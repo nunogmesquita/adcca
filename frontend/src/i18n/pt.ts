@@ -2410,7 +2410,16 @@ export const pt = {
 				pairSiblingCoach: "Irmãos + Filho de treinador",
 				pairMultiCoach: "Múltiplas atividades + Filho de treinador",
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
-				paymentReminderDayLabel: "Dia do mês para lembretes de pagamento",
+			},
+			paymentTerms: {
+				dueDaysLabel: "Dias até ao vencimento",
+				dueDaysHint: "O vencimento é a data de envio da fatura mais estes dias.",
+				graceDaysLabel: "Dias de validade após o vencimento",
+				graceDaysHint:
+					"A referência Multibanco e o link MB WAY continuam válidos durante estes dias.",
+				reminderIntervalLabel: "Dias entre lembretes",
+				reminderIntervalHint:
+					"Um lembrete segue no dia em que a fatura fica em atraso e depois a cada estes dias.",
 			},
 			blackouts: {
 				title: "Feriados e pausas letivas",

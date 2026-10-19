@@ -4,6 +4,7 @@ import type { AssociationSettings } from "@/api/settings";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
+import { PaymentTermsFields } from "./PaymentTermsFields";
 
 const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	{ key: "siblingMultiActivityCumulative", label: t("admin.settings.discounts.pairSiblingMulti") },
@@ -117,23 +118,7 @@ export function DiscountsSection({
 						/>
 					</div>
 
-					<div>
-						<label
-							className="mb-1 block text-sm font-medium text-on-surface"
-							htmlFor="payment-reminder-day"
-						>
-							{t("admin.settings.discounts.paymentReminderDayLabel")}
-						</label>
-						<input
-							id="payment-reminder-day"
-							type="number"
-							min={1}
-							max={28}
-							value={form.paymentReminderDayOfMonth}
-							onChange={(e) => setField("paymentReminderDayOfMonth", Number(e.target.value))}
-							className="form-input w-24"
-						/>
-					</div>
+					<PaymentTermsFields values={form} onChange={setField} />
 
 					{message && <Feedback ok={message.ok} text={message.text} />}
 				</div>
