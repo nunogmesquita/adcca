@@ -1,0 +1,310 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt">
+<head>
+    <meta charset="UTF-8"/>
+    <title>Nota de Pagamento {{note_number}}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 1.6cm 1.8cm;
+        }
+
+        body {
+            font-family: Helvetica, sans-serif;
+            font-size: 10pt;
+            color: #1a1a1a;
+            line-height: 1.4;
+        }
+
+        .header {
+            width: 100%;
+        }
+
+        .header td {
+            vertical-align: top;
+        }
+
+        .crest {
+            width: 70px;
+            height: auto;
+        }
+
+        .receipt-no {
+            text-align: right;
+            font-size: 13pt;
+            font-weight: bold;
+            color: #0b3d6b;
+        }
+
+        .parties {
+            width: 100%;
+            margin-top: 18px;
+        }
+
+        .parties td {
+            vertical-align: top;
+            width: 50%;
+        }
+
+        .assoc-name {
+            font-weight: bold;
+            font-size: 11pt;
+            color: #0b3d6b;
+        }
+
+        .to-label {
+            color: #555555;
+        }
+
+        .meta {
+            width: 100%;
+            margin-top: 16px;
+            border-top: 1px solid #cfcfcf;
+            border-bottom: 1px solid #cfcfcf;
+        }
+
+        .meta td {
+            padding: 6px 4px;
+            font-size: 9pt;
+        }
+
+        .meta .label {
+            color: #777777;
+            display: block;
+            font-size: 8pt;
+            text-transform: uppercase;
+            letter-spacing: 0.4px;
+        }
+
+        table.items {
+            width: 100%;
+            border-collapse: collapse;
+            margin-top: 18px;
+        }
+
+        table.items th {
+            background: #0b3d6b;
+            color: #ffffff;
+            font-size: 8.5pt;
+            text-align: left;
+            padding: 6px 8px;
+        }
+
+        table.items th.num, table.items td.num {
+            text-align: right;
+        }
+
+        table.items td {
+            padding: 6px 8px;
+            border-bottom: 1px solid #e4e4e4;
+            font-size: 9.5pt;
+        }
+
+        .lower {
+            width: 100%;
+            margin-top: 18px;
+        }
+
+        .lower td {
+            vertical-align: top;
+        }
+
+        .obs {
+            width: 45%;
+            font-size: 9pt;
+            color: #444444;
+            padding-right: 20px;
+        }
+
+        .obs-title {
+            font-weight: bold;
+            color: #333333;
+            margin-bottom: 4px;
+        }
+
+        table.summary {
+            width: 55%;
+            border-collapse: collapse;
+        }
+
+        table.summary td {
+            white-space: nowrap;
+            padding: 5px 8px;
+            font-size: 9.5pt;
+        }
+
+        table.summary td.sval {
+            text-align: right;
+        }
+
+        table.summary tr.total td {
+            border-top: 2px solid #0b3d6b;
+            font-weight: bold;
+            font-size: 11pt;
+            color: #0b3d6b;
+        }
+
+        .overdue {
+            color: #b30909;
+            font-size: 10pt;
+            margin-left: 8px;
+        }
+
+        .pay {
+            width: 100%;
+            margin-top: 22px;
+            border: 1px solid #0b3d6b;
+            border-collapse: collapse;
+        }
+
+        .pay td {
+            vertical-align: top;
+            padding: 10px 12px;
+        }
+
+        .pay .pay-title {
+            background: #0b3d6b;
+            color: #ffffff;
+            font-weight: bold;
+            font-size: 10pt;
+            padding: 6px 12px;
+        }
+
+        .pay .method {
+            font-weight: bold;
+            color: #0b3d6b;
+            font-size: 11pt;
+            margin-bottom: 6px;
+        }
+
+        .pay table.mb td {
+            padding: 2px 10px 2px 0;
+            font-size: 10pt;
+        }
+
+        .pay table.mb td.k {
+            color: #777777;
+        }
+
+        .pay .ref {
+            font-size: 13pt;
+            font-weight: bold;
+            letter-spacing: 1px;
+        }
+
+        .pay .small {
+            font-size: 8pt;
+            color: #666666;
+        }
+
+        .pay img.qr {
+            width: 110px;
+            height: 110px;
+        }
+
+        .footer {
+            margin-top: 42px;
+            padding-top: 10px;
+            border-top: 1px solid #cfcfcf;
+            text-align: center;
+            font-size: 8pt;
+            color: #888888;
+        }
+    </style>
+</head>
+<body>
+
+<table class="header">
+    <tr>
+        <td style="width:80px"><img class="crest" src="{{logo_src}}" alt="ADCCA"/></td>
+        <td class="receipt-no">Nota de Pagamento n.&#186; {{note_number}}{{overdue_mark}}</td>
+    </tr>
+</table>
+
+<table class="parties">
+    <tr>
+        <td>
+            <div class="assoc-name">Associa&#231;&#227;o Desportiva Col&#233;gio Caldinhas</div>
+            <div>{{assoc_address}}</div>
+            <div>Contribuinte/NIF: {{assoc_nif}}</div>
+            <div>{{assoc_email}}</div>
+            <div>{{assoc_phone}}</div>
+            <div>{{assoc_website}}</div>
+        </td>
+        <td>
+            <div class="to-label">Exmo.(a) Sr.(a)</div>
+            <div><strong>{{payer_name}}</strong></div>
+            <div>{{payer_address}}</div>
+            <div>{{payer_postal_city}}</div>
+        </td>
+    </tr>
+</table>
+
+<table class="meta">
+    <tr>
+        <td><span class="label">NIF</span>{{payer_nif}}</td>
+        <td><span class="label">Data</span>{{issue_date}}</td>
+        <td><span class="label">Vencimento</span>{{due_date}}</td>
+        <td><span class="label">Fatura</span>{{reference}}</td>
+    </tr>
+</table>
+
+<table class="items">
+    <thead>
+        <tr>
+            <th>C&#243;digo</th>
+            <th>Descri&#231;&#227;o</th>
+            <th class="num">Qtd.</th>
+            <th class="num">Pre&#231;o</th>
+            <th class="num">IVA</th>
+            <th class="num">Desc.</th>
+        </tr>
+    </thead>
+    <tbody>
+        {{line_items_rows}}
+    </tbody>
+</table>
+
+<table class="lower">
+    <tr>
+        <td class="obs">
+            <div class="obs-title">Observa&#231;&#245;es</div>
+            <div>{{observations}}</div>
+        </td>
+        <td>
+            <table class="summary">
+                <tr>
+                    <td>Soma</td>
+                    <td class="sval">{{sum_amount}} &#8364;</td>
+                </tr>
+                <tr>
+                    <td>Desconto</td>
+                    <td class="sval">{{discount_amount}} &#8364;</td>
+                </tr>
+                <tr>
+                    <td>IVA</td>
+                    <td class="sval">{{vat_amount}} &#8364;</td>
+                </tr>
+                <tr>
+                    <td>Total</td>
+                    <td class="sval">{{total_amount}} &#8364;</td>
+                </tr>
+                {{credit_row}}
+                <tr class="total">
+                    <td>Total a pagar</td>
+                    <td class="sval">{{amount_due}} &#8364;</td>
+                </tr>
+            </table>
+        </td>
+    </tr>
+</table>
+
+{{payment_options}}
+
+<div class="footer">
+    ADCCA &#183; {{assoc_website}}
+</div>
+
+</body>
+</html>
