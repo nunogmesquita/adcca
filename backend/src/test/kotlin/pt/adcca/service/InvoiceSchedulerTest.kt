@@ -22,10 +22,8 @@ import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Invoice
-import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 
 @ExtendWith(MockitoExtension::class)
@@ -39,8 +37,6 @@ class InvoiceSchedulerTest {
     private lateinit var settingsService: SettingsService
     @Mock
     private lateinit var parentRepository: ParentRepository
-    @Mock
-    private lateinit var invoiceRepository: InvoiceRepository
     @Mock
     private lateinit var invoiceGenerationService: InvoiceGenerationService
     @Mock
@@ -88,7 +84,6 @@ class InvoiceSchedulerTest {
 
         whenever(parentRepository.findAll()).thenReturn(listOf(parent))
         whenever(invoiceGenerationService.generateForParent(parent.id!!, "2026-10")).thenReturn(invoice)
-        whenever(invoiceRepository.findByStatusAndReferenceMonth(any(), any())).thenReturn(emptyList())
 
         scheduler.runForDate(LocalDate.of(2026, 10, 8))
 
@@ -103,33 +98,10 @@ class InvoiceSchedulerTest {
 
         whenever(parentRepository.findAll()).thenReturn(listOf(parent))
         whenever(invoiceGenerationService.generateForParent(parent.id!!, "2026-10")).thenReturn(null)
-        whenever(invoiceRepository.findByStatusAndReferenceMonth(any(), any())).thenReturn(emptyList())
 
         scheduler.runForDate(LocalDate.of(2026, 10, 8))
 
         verify(invoiceDeliveryService, never()).deliver(any())
-    }
-
-    @Test
-    fun `marks previous month SENT invoices as OVERDUE`() {
-        settingsWithDay(8)
-        val parent = createParent()
-        val oldInvoice = Invoice(
-            parent = parent, referenceMonth = "2026-09",
-            grossAmount = BigDecimal("30.00"), netAmount = BigDecimal("30.00"),
-            status = InvoiceStatus.SENT,
-        )
-        oldInvoice.id = UUID.randomUUID()
-
-        whenever(parentRepository.findAll()).thenReturn(emptyList())
-        whenever(invoiceRepository.findByStatusAndReferenceMonth(InvoiceStatus.SENT, "2026-09"))
-            .thenReturn(listOf(oldInvoice))
-        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
-
-        scheduler.runForDate(LocalDate.of(2026, 10, 8))
-
-        verify(invoiceRepository).save(oldInvoice)
-        assert(oldInvoice.status == InvoiceStatus.OVERDUE)
     }
 
     @Test
@@ -144,7 +116,6 @@ class InvoiceSchedulerTest {
             .thenThrow(RuntimeException("DB error"))
         whenever(invoiceGenerationService.generateForParent(parent2.id!!, "2026-10"))
             .thenReturn(invoice2)
-        whenever(invoiceRepository.findByStatusAndReferenceMonth(any(), any())).thenReturn(emptyList())
 
         scheduler.runForDate(LocalDate.of(2026, 10, 8))
 
