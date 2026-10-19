@@ -51,6 +51,12 @@ data class IfthenpayProperties(
     /** Base URL for the ifthenpay API. Use http://localhost:8089 for WireMock local testing */
     val apiBaseUrl: String = "https://api.ifthenpay.com",
 
+    /** Base URL of the List of Payments service, which lives on a different host than the API. */
+    val paymentsListBaseUrl: String = "https://ifthenpay.com",
+
+    /** How many days back the daily reconciliation looks for payments we may have missed. */
+    val reconciliationLookbackDays: Long = 7,
+
     /** Whether ifthenpay integration is enabled */
     val enabled: Boolean = false,
 ) {
