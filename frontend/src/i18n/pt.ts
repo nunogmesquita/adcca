@@ -369,6 +369,28 @@ export const pt = {
 			message: "A página que procura não existe ou mudou de sítio.",
 			backHome: "Ir para o início",
 		},
+		paymentResult: {
+			backHome: "Ir para o início",
+			contactUs: "Contacte-nos",
+			success: {
+				label: "Pagamento",
+				title: "Pagamento recebido",
+				message:
+					"Obrigado! Assim que o pagamento for confirmado enviamos o recibo para o seu email. Se não o receber nas próximas horas, contacte-nos.",
+			},
+			error: {
+				label: "Pagamento",
+				title: "Não foi possível concluir o pagamento",
+				message:
+					"O pagamento não foi concluído e nada foi cobrado. Pode tentar de novo com o link do email, ou pagar por Multibanco com os dados da Nota de Pagamento.",
+			},
+			cancelled: {
+				label: "Pagamento",
+				title: "Pagamento cancelado",
+				message:
+					"Cancelou o pagamento e nada foi cobrado. Pode pagar mais tarde com o link do email ou por Multibanco, até à data de validade.",
+			},
+		},
 		schedules: {
 			title: "Horários e Atividades {{season}}",
 			subtitle: "Encontre a atividade certa para o/a seu/sua filho/a",
