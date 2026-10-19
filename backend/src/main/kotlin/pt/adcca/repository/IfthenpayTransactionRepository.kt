@@ -11,6 +11,8 @@ interface IfthenpayTransactionRepository : JpaRepository<IfthenpayTransaction, U
     /** Order ids are unique, so the callback identifies exactly one instrument. */
     fun findByOrderId(orderId: String): IfthenpayTransaction?
 
+    fun findAllByOrderIdIn(orderIds: Collection<String>): List<IfthenpayTransaction>
+
     /** An invoice accumulates instruments over its life; this returns all of them, any status. */
     fun findAllByInvoiceId(invoiceId: UUID): List<IfthenpayTransaction>
 
