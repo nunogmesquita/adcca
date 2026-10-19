@@ -69,6 +69,16 @@ class Invoice(
     @Column(name = "receipt_sequence")
     var receiptSequence: Int? = null,
 
+    /** Formatted Nota de Pagamento number "YYYY/N", allocated when the invoice is first sent. */
+    @Column(name = "payment_note_number", length = 20)
+    var paymentNoteNumber: String? = null,
+
+    @Column(name = "payment_note_year")
+    var paymentNoteYear: Int? = null,
+
+    @Column(name = "payment_note_sequence")
+    var paymentNoteSequence: Int? = null,
+
     @OneToMany(mappedBy = "invoice", cascade = [CascadeType.ALL], orphanRemoval = true)
     var lineItems: MutableList<InvoiceLineItem> = mutableListOf(),
 
