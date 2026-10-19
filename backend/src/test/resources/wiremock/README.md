@@ -18,9 +18,19 @@ app:
   ifthenpay:
     enabled: true
     api-base-url: http://localhost:8089
+    mb-key: test-mb-key
+    mbway-key: test-mbway-key
+    backoffice-key: test-backoffice-key
     gateway-key: test-gateway-key
     anti-phishing-key: test-apk
 ```
+
+The stubs mirror the real responses seen on the live API:
+
+- `POST /multibanco/reference/init` returns a fixed Multibanco entity and reference.
+- `POST /gateway/pinpay/{key}` returns an MB WAY Pay By Link (`RedirectUrl`).
+
+Both return the same values for every call, so two invoices share one reference locally.
 
 ## Simulating a webhook callback
 

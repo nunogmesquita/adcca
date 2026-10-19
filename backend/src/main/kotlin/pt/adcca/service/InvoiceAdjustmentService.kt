@@ -12,8 +12,6 @@ import pt.adcca.error.Messages
 import pt.adcca.model.Enrollment
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
-import pt.adcca.model.TransactionStatus
-import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 
@@ -35,7 +33,7 @@ class InvoiceAdjustmentService(
     private val invoiceRepository: InvoiceRepository,
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val parentCreditService: ParentCreditService,
-    private val transactionRepository: IfthenpayTransactionRepository,
+    private val paymentInstrumentService: PaymentInstrumentService,
 ) {
 
     private val log = LoggerFactory.getLogger(InvoiceAdjustmentService::class.java)
@@ -148,18 +146,12 @@ class InvoiceAdjustmentService(
     }
 
     /**
-     * A Pay-By-Link charges the amount it was created with, and the webhook rejects any other
-     * amount, so a link issued before the invoice changed can no longer be paid. Expire it; a new
-     * link is issued when the invoice is (re)sent.
+     * An instrument is issued for one amount and the webhook checks that amount, so ones issued
+     * before the invoice changed are superseded. The next (re)send or reminder issues new ones.
      */
     private fun expirePaymentLink(invoice: Invoice) {
-        if (invoice.payLinkUrl == null) return
         invoice.payLinkUrl = null
-        transactionRepository.findAllByInvoiceIdAndStatus(invoice.id!!, TransactionStatus.PENDING)
-            .forEach {
-                it.status = TransactionStatus.EXPIRED
-                transactionRepository.save(it)
-            }
+        paymentInstrumentService.supersedePending(invoice)
     }
 
     /**

@@ -28,6 +28,7 @@ data class ReminderResult(
 class PaymentReminderService(
     private val invoiceRepository: InvoiceRepository,
     private val emailService: EmailService,
+    private val paymentInstrumentService: PaymentInstrumentService,
 ) {
 
     private val log = LoggerFactory.getLogger(PaymentReminderService::class.java)
@@ -40,7 +41,7 @@ class PaymentReminderService(
     private val reminderStatuses = listOf(InvoiceStatus.SENT, InvoiceStatus.OVERDUE)
 
     /** Sends reminders for every currently unpaid (SENT / OVERDUE) invoice. */
-    @Transactional(readOnly = true)
+    @Transactional
     fun sendRemindersForAllUnpaid(): ReminderResult =
         send(invoiceRepository.findByStatusIn(reminderStatuses))
 
@@ -48,7 +49,7 @@ class PaymentReminderService(
      * Sends a reminder for a single invoice, identified by [invoiceId]. Throws if the invoice does
      * not exist. Invoices that are not in a reminder-eligible status are counted as skipped.
      */
-    @Transactional(readOnly = true)
+    @Transactional
     fun sendReminderForInvoice(invoiceId: UUID): ReminderResult {
         val invoice = invoiceRepository.findById(invoiceId)
             .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(invoiceId)) }
@@ -69,6 +70,8 @@ class PaymentReminderService(
             if (!first) throttle()
             first = false
             try {
+                // A reminder reuses the live instruments; new ones only if they expired or the amount changed.
+                paymentInstrumentService.ensureLivePair(invoice)
                 if (emailService.sendPaymentReminder(invoice, invoice.parent)) sent++ else skipped++
             } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
                 log.error("Failed to send payment reminder for invoice {}: {}", invoice.id, e.message, e)

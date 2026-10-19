@@ -25,6 +25,7 @@ import pt.adcca.repository.InvoiceRepository
 import pt.adcca.service.EmailService
 import pt.adcca.service.InvoiceCancellationService
 import pt.adcca.service.InvoiceGenerationService
+import pt.adcca.service.PaymentInstrumentService
 import pt.adcca.service.PaymentReminderService
 import pt.adcca.service.ReminderResult
 
@@ -38,6 +39,7 @@ class InvoiceController(
     private val emailService: EmailService,
     private val paymentReminderService: PaymentReminderService,
     private val invoiceCancellationService: InvoiceCancellationService,
+    private val paymentInstrumentService: PaymentInstrumentService,
 ) {
 
     @GetMapping
@@ -70,7 +72,8 @@ class InvoiceController(
     fun resendEmail(@PathVariable id: UUID) {
         val invoice = invoiceRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(id)) }
-        emailService.sendPaymentEmail(invoice, invoice.parent, invoice.payLinkUrl ?: "")
+        val instruments = paymentInstrumentService.ensureLivePair(invoice)
+        emailService.sendPaymentEmail(invoice, invoice.parent, instruments.mbwayLink?.payLinkUrl ?: "")
     }
 
     /** Manually sends a payment reminder for a single unpaid invoice. */

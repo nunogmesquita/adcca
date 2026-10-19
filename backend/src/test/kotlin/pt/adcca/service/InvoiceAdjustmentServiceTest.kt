@@ -21,17 +21,14 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
 import pt.adcca.model.ParentCredit
-import pt.adcca.model.TransactionStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 
@@ -51,7 +48,7 @@ class InvoiceAdjustmentServiceTest {
     private lateinit var parentCreditService: ParentCreditService
 
     @Mock
-    private lateinit var transactionRepository: IfthenpayTransactionRepository
+    private lateinit var paymentInstrumentService: PaymentInstrumentService
 
     private val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
         .apply { id = UUID.randomUUID() }
@@ -259,23 +256,18 @@ class InvoiceAdjustmentServiceTest {
     }
 
     @Test
-    fun `changing a sent invoice's amount expires its payment link`() {
+    fun `changing a sent invoice's amount supersedes its payment instruments`() {
         val enr = enrollment()
         val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT).apply { payLinkUrl = "https://pay/old" }
-        val transaction = IfthenpayTransaction(
-            invoice = invoice, orderId = "order", amount = invoice.netAmount, payLinkUrl = "https://pay/old", status = TransactionStatus.PENDING,
-        )
         whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
-        whenever(transactionRepository.findAllByInvoiceIdAndStatus(invoice.id!!, TransactionStatus.PENDING))
-            .thenReturn(listOf(transaction))
 
         service.applyForCancelledEnrollment(
             enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal("12.50"))),
         )
 
-        // The old link charges the old amount, which the webhook would reject as a mismatch.
+        // The old instruments charge the old amount, which the webhook would reject as a mismatch.
         assertEquals(null, invoice.payLinkUrl)
-        assertEquals(TransactionStatus.EXPIRED, transaction.status)
+        verify(paymentInstrumentService).supersedePending(invoice)
     }
 }

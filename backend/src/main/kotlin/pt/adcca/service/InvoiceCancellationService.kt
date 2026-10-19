@@ -21,6 +21,7 @@ class InvoiceCancellationService(
     private val invoiceRepository: InvoiceRepository,
     private val parentCreditService: ParentCreditService,
     private val emailService: EmailService,
+    private val paymentInstrumentService: PaymentInstrumentService,
 ) {
 
     private val log = LoggerFactory.getLogger(InvoiceCancellationService::class.java)
@@ -41,6 +42,8 @@ class InvoiceCancellationService(
         val restored = parentCreditService.restoreForInvoice(invoice)
         invoice.status = InvoiceStatus.CANCELLED
         invoiceRepository.save(invoice)
+        // ifthenpay cannot cancel a reference; a late payment on it becomes parent credit.
+        paymentInstrumentService.supersedePending(invoice)
         log.info("Invoice {} cancelled; restored {} credit", id, restored)
 
         emailService.sendInvoiceCancelled(invoice, invoice.parent)

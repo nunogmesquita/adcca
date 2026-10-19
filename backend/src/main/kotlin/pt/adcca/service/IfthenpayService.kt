@@ -6,9 +6,6 @@ import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import org.springframework.web.client.RestClient
-import org.springframework.web.client.RestClientException
-import org.springframework.web.client.body
 import pt.adcca.config.IfthenpayProperties
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.IfthenpayTransaction
@@ -21,48 +18,12 @@ import pt.adcca.repository.IfthenpayTransactionRepository
 class IfthenpayService(
     private val properties: IfthenpayProperties,
     private val transactionRepository: IfthenpayTransactionRepository,
-    private val restClient: RestClient,
     private val failureRecorder: IfthenpayFailureRecorder,
     private val receiptNumberService: ReceiptNumberService,
     private val emailService: EmailService,
 ) {
 
     private val log = LoggerFactory.getLogger(IfthenpayService::class.java)
-
-    /**
-     * Creates a Pay By Link payment for the given invoice.
-     * Returns the payment URL, or null if ifthenpay is disabled.
-     */
-    @Transactional
-    fun createPayByLink(invoice: Invoice): String? {
-        if (!properties.enabled) {
-            log.debug("ifthenpay disabled, skipping Pay By Link for invoice {}", invoice.id)
-            return null
-        }
-
-        val orderId = invoice.id.toString().take(MAX_ORDER_ID_LENGTH)
-        val amount = invoice.netAmount.toPlainString()
-        val description = "ADCCA - Pagamento ${invoice.referenceMonth}"
-
-        val response = callCreatePayByLink(orderId, amount, description)
-        val payLinkUrl = response?.paymentUrl
-
-        if (payLinkUrl == null) {
-            log.error("Failed to create Pay By Link for invoice {}", invoice.id)
-            return null
-        }
-
-        val transaction = IfthenpayTransaction(
-            invoice = invoice,
-            orderId = orderId,
-            amount = invoice.netAmount,
-            payLinkUrl = payLinkUrl,
-            status = TransactionStatus.PENDING,
-        )
-        transactionRepository.save(transaction)
-
-        return payLinkUrl
-    }
 
     /**
      * Processes an incoming payment webhook callback from ifthenpay atomically.
@@ -190,48 +151,11 @@ class IfthenpayService(
             null
         }
 
-    private fun callCreatePayByLink(
-        orderId: String,
-        amount: String,
-        description: String,
-    ): PayByLinkResponse? {
-        return try {
-            val url = "${properties.apiBaseUrl}/gateway/paybylink"
-
-            val body = mapOf(
-                "gatewayKey" to properties.gatewayKey,
-                "orderId" to orderId,
-                "amount" to amount,
-                "description" to description,
-                "lang" to "pt",
-                "successUrl" to properties.successUrl,
-                "errorUrl" to properties.errorUrl,
-                "cancelUrl" to properties.cancelUrl,
-            )
-
-            restClient.post()
-                .uri(url)
-                .body(body)
-                .retrieve()
-                .body<PayByLinkResponse>()
-        } catch (e: RestClientException) {
-            log.error("ifthenpay API call failed: {}", e.message, e)
-            null
-        }
-    }
-
     companion object {
-        private const val MAX_ORDER_ID_LENGTH = 15
-
         /** Single generic rejection message: details go to the log, never back to the caller. */
         private const val INVALID_CALLBACK = "Invalid payment callback"
     }
 }
-
-@com.fasterxml.jackson.annotation.JsonIgnoreProperties(ignoreUnknown = true)
-data class PayByLinkResponse(
-    val paymentUrl: String? = null,
-)
 
 /**
  * Outcome of processing a payment webhook.

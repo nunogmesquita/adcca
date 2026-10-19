@@ -17,9 +17,11 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
+import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.Parent
+import pt.adcca.model.PaymentMethod
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.InvoiceRepository
 
@@ -31,7 +33,7 @@ class InvoiceDeliveryServiceTest {
     private lateinit var service: InvoiceDeliveryService
 
     @Mock
-    private lateinit var ifthenpayService: IfthenpayService
+    private lateinit var paymentInstrumentService: PaymentInstrumentService
     @Mock
     private lateinit var emailService: EmailService
     @Mock
@@ -54,25 +56,28 @@ class InvoiceDeliveryServiceTest {
         return inv
     }
 
+    private fun link(inv: Invoice, url: String) = IfthenpayTransaction(
+        invoice = inv, orderId = "1", method = PaymentMethod.MBWAY_LINK, amount = inv.netAmount, payLinkUrl = url,
+    )
+
     @Test
     fun `creates pay link, emails it, and marks the invoice sent`() {
         val inv = invoice()
-        whenever(ifthenpayService.createPayByLink(inv)).thenReturn("https://pay.link/123")
+        whenever(paymentInstrumentService.ensureLivePair(inv)).thenReturn(PaymentInstruments(null, link(inv, "https://pay.link/123")))
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
 
         val result = service.deliver(inv)
 
-        verify(ifthenpayService).createPayByLink(inv)
+        verify(paymentInstrumentService).ensureLivePair(inv)
         verify(emailService).sendPaymentEmail(eq(inv), eq(inv.parent), eq("https://pay.link/123"))
         verify(invoiceRepository).save(inv)
-        assertEquals("https://pay.link/123", result.payLinkUrl)
         assertEquals(InvoiceStatus.SENT, result.status)
     }
 
     @Test
     fun `tolerates a missing pay link and still sends the email`() {
         val inv = invoice()
-        whenever(ifthenpayService.createPayByLink(inv)).thenReturn(null)
+        whenever(paymentInstrumentService.ensureLivePair(inv)).thenReturn(PaymentInstruments(null, null))
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
 
         val result = service.deliver(inv)
@@ -96,7 +101,7 @@ class InvoiceDeliveryServiceTest {
         assertEquals(InvoiceStatus.PAID, result.status)
         assertNotNull(result.paidAt)
         assertEquals("R-2026-1", result.receiptNumber)
-        verify(ifthenpayService, never()).createPayByLink(any())
+        verify(paymentInstrumentService, never()).ensureLivePair(any())
         verify(emailService, never()).sendPaymentEmail(any(), any(), any())
         verify(emailService).sendReceiptEmailWithPdf(eq(inv), eq(inv.parent), any(), eq("R-2026-1"))
     }

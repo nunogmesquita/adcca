@@ -28,6 +28,9 @@ class ProdSecretsGuard(
             }
             if (ifthenpayProperties.enabled) {
                 val keys = listOf(
+                    "mb-key" to ifthenpayProperties.mbKey,
+                    "mbway-key" to ifthenpayProperties.mbwayKey,
+                    "backoffice-key" to ifthenpayProperties.backofficeKey,
                     "gateway-key" to ifthenpayProperties.gatewayKey,
                     "anti-phishing-key" to ifthenpayProperties.antiPhishingKey,
                 )

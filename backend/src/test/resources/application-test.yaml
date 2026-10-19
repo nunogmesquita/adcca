@@ -45,6 +45,9 @@ app:
 
   ifthenpay:
     enabled: false
+    mb-key: test-mb-key
+    mbway-key: test-mbway-key
+    backoffice-key: test-backoffice-key
     gateway-key: test-gateway-key
     anti-phishing-key: test-apk
     success-url: http://localhost/success

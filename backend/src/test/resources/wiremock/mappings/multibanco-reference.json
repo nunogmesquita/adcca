@@ -1,0 +1,22 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPath": "/multibanco/reference/init"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "Amount": "1.00",
+      "Entity": "12345",
+      "ExpiryDate": "31-12-2099",
+      "Message": "Success",
+      "OrderId": "100000",
+      "Reference": "123456789",
+      "RequestId": "mock-request-id-001",
+      "Status": "0"
+    }
+  }
+}
