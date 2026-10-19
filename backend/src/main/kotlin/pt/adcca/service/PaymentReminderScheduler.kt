@@ -8,15 +8,13 @@ import org.springframework.stereotype.Component
 import pt.adcca.config.BusinessTime
 
 /**
- * Daily scheduled job that, on the configured reminder day of the month, emails every parent with
- * an unpaid (SENT / OVERDUE) invoice. Mirrors [InvoiceScheduler]'s "fire daily, act only on day N"
- * pattern; runs at 09:00 to avoid colliding with the 08:00 invoice-generation and birthday jobs.
- * The actual sending is delegated to [PaymentReminderService] so the manual admin trigger shares
- * identical behaviour.
+ * Daily scheduled job that turns invoices past their due date OVERDUE and sends the payment
+ * reminders: on the day an invoice goes overdue, then every `paymentReminderIntervalDays` until it
+ * is paid. Runs at 09:00 to avoid colliding with the 08:00 invoice-generation and birthday jobs.
+ * The work is in [PaymentReminderService], which the manual admin trigger shares.
  */
 @Component
 class PaymentReminderScheduler(
-    private val settingsService: SettingsService,
     private val paymentReminderService: PaymentReminderService,
 ) {
 
@@ -28,16 +26,10 @@ class PaymentReminderScheduler(
         runForDate(LocalDate.now())
     }
 
-    /** Testable seam: runs the reminder sweep only when [today] is the configured reminder day. */
+    /** Testable seam: runs the sweep as if today were [today]. */
     fun runForDate(today: LocalDate) {
-        val reminderDay = settingsService.getSettings().paymentReminderDayOfMonth
-        if (today.dayOfMonth != reminderDay) {
-            log.debug("Today ({}) is not the reminder day ({}), skipping", today.dayOfMonth, reminderDay)
-            return
-        }
-
         log.info("Payment reminder sweep started for {}", today)
-        val result = paymentReminderService.sendRemindersForAllUnpaid()
+        val result = paymentReminderService.runDailySweep(today)
         log.info(
             "Payment reminder sweep completed for {}: sent={}, skipped={}, failed={}",
             today,

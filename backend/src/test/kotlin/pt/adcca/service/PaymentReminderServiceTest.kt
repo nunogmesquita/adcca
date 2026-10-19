@@ -1,6 +1,8 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -17,6 +19,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.Parent
@@ -36,6 +39,9 @@ class PaymentReminderServiceTest {
 
     @Mock
     private lateinit var paymentInstrumentService: PaymentInstrumentService
+
+    @Mock
+    private lateinit var settingsService: SettingsService
 
     private fun invoice(status: InvoiceStatus): Invoice {
         val parent = Parent(
@@ -123,5 +129,66 @@ class PaymentReminderServiceTest {
         org.junit.jupiter.api.Assertions.assertThrows(pt.adcca.error.NotFoundException::class.java) {
             service.sendReminderForInvoice(id)
         }
+    }
+
+    // --- Daily sweep ---
+
+    private val today = LocalDate.of(2026, 11, 20)
+
+    private fun dueInvoice(status: InvoiceStatus, dueDate: String, lastReminder: String? = null) =
+        invoice(status).apply {
+            this.dueDate = LocalDate.parse(dueDate)
+            lastReminderAt = lastReminder?.let { Instant.parse(it) }
+        }
+
+    private fun sweepWith(sent: List<Invoice> = emptyList(), overdue: List<Invoice> = emptyList()) {
+        whenever(settingsService.getSettings()).thenReturn(AssociationSettings(paymentReminderIntervalDays = 15))
+        whenever(invoiceRepository.findByStatusAndDueDateBefore(InvoiceStatus.SENT, today)).thenReturn(sent)
+        whenever(invoiceRepository.findByStatus(InvoiceStatus.OVERDUE)).thenReturn(overdue)
+    }
+
+    @Test
+    fun `the sweep marks a past-due SENT invoice overdue and reminds it the same day`() {
+        val inv = dueInvoice(InvoiceStatus.SENT, "2026-11-16")
+        // Marking it OVERDUE makes the next query return it.
+        sweepWith(sent = listOf(inv), overdue = listOf(inv))
+        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(true)
+
+        val result = service.runDailySweep(today)
+
+        assertEquals(InvoiceStatus.OVERDUE, inv.status)
+        assertEquals(1, result.sent)
+        assertNotNull(inv.lastReminderAt)
+    }
+
+    @Test
+    fun `the sweep reminds an overdue invoice once the interval has passed`() {
+        val inv = dueInvoice(InvoiceStatus.OVERDUE, "2026-10-01", lastReminder = "2026-11-05T09:00:00Z")
+        sweepWith(overdue = listOf(inv))
+        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(true)
+
+        assertEquals(1, service.runDailySweep(today).sent)
+    }
+
+    @Test
+    fun `the sweep leaves an overdue invoice alone before the interval has passed`() {
+        val inv = dueInvoice(InvoiceStatus.OVERDUE, "2026-10-01", lastReminder = "2026-11-06T09:00:00Z")
+        sweepWith(overdue = listOf(inv))
+
+        val result = service.runDailySweep(today)
+
+        assertEquals(0, result.sent)
+        verify(emailService, never()).sendPaymentReminder(any(), any())
+    }
+
+    @Test
+    fun `the sweep still marks invoices overdue when no email goes out`() {
+        val inv = dueInvoice(InvoiceStatus.SENT, "2026-11-16")
+        sweepWith(sent = listOf(inv), overdue = listOf(inv))
+        whenever(emailService.sendPaymentReminder(any(), any())).thenReturn(false)
+
+        service.runDailySweep(today)
+
+        assertEquals(InvoiceStatus.OVERDUE, inv.status)
     }
 }
