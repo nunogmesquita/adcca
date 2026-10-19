@@ -7,6 +7,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
@@ -121,7 +122,7 @@ class InvoiceGenerationService(
             invoice,
             lineItems,
         )
-        addFirstMonthFees(enrollment, athlete, invoice, lineItems, forceInitialFees = true)
+        addInitialFees(athlete, listOf(enrollment), invoice, lineItems, forceInitialFees = true)
 
         return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
     }
@@ -237,21 +238,20 @@ class InvoiceGenerationService(
         // Use shared discount context resolution
         val discountContext = feeCalculationService.resolveDiscountContext(athlete, enrollments)
 
-        enrollments
-            .filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
-            .forEach { enrollment ->
-                addMonthlyFee(
-                    enrollment,
-                    settings,
-                    discountContext.hasSibling,
-                    discountContext.isCoachChild,
-                    discountContext.activeEnrollmentCount,
-                    athlete,
-                    invoice,
-                    lineItems,
-                )
-                addFirstMonthFees(enrollment, athlete, invoice, lineItems)
-            }
+        val billable = enrollments.filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
+        billable.forEach { enrollment ->
+            addMonthlyFee(
+                enrollment,
+                settings,
+                discountContext.hasSibling,
+                discountContext.isCoachChild,
+                discountContext.activeEnrollmentCount,
+                athlete,
+                invoice,
+                lineItems,
+            )
+        }
+        addInitialFees(athlete, billable, invoice, lineItems)
     }
 
     private fun addAthleteOverrideFee(
@@ -272,9 +272,12 @@ class InvoiceGenerationService(
                 ),
             )
         }
-        enrollments
-            .filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
-            .forEach { addFirstMonthFees(it, athlete, invoice, lineItems) }
+        addInitialFees(
+            athlete,
+            enrollments.filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) },
+            invoice,
+            lineItems,
+        )
     }
 
     private fun addMonthlyFee(
@@ -319,46 +322,66 @@ class InvoiceGenerationService(
     /**
      * Adds the season's one-time initial fees (insurance, annual enrollment) to the invoice.
      *
+     * An athlete pays each fee once per season, however many activities they are in: when the
+     * activities' fees differ, the highest one applies. What earlier invoices already charged for
+     * the season counts towards it, so a later, dearer activity only adds the difference.
+     *
      * These target the season's September invoice. On the regular monthly batch they are only added
      * when [invoice]'s reference month is that September. [forceInitialFees] is the escape hatch for
      * the off-cycle catch-up invoice (see the catch-up path): an athlete who joins after September's
-     * run gets their initial fees on that first catch-up invoice instead. The once-per-season keying
-     * in [shouldChargeInsurance]/[shouldChargeEnrollmentFee] still prevents any double billing.
+     * run gets their initial fees on that first catch-up invoice instead.
      */
-    private fun addFirstMonthFees(
-        enrollment: Enrollment,
+    private fun addInitialFees(
         athlete: Athlete,
+        enrollments: List<Enrollment>,
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
         forceInitialFees: Boolean = false,
     ) {
-        if (!forceInitialFees && !isSeptemberInvoice(enrollment, invoice)) return
+        enrollments
+            .filter { forceInitialFees || isSeptemberInvoice(it, invoice) }
+            .groupBy { it.activity.season }
+            .forEach { (season, inSeason) ->
+                addInitialFee(athlete, season, inSeason, invoice, lineItems, LineItemType.INSURANCE, "Seguro") {
+                    it.insuranceFee
+                }
+                addInitialFee(
+                    athlete,
+                    season,
+                    inSeason,
+                    invoice,
+                    lineItems,
+                    LineItemType.ENROLLMENT_FEE,
+                    "Taxa de inscrição",
+                ) { it.annualEnrollmentFee }
+            }
+    }
 
-        val activity = enrollment.activity
-
-        if (shouldChargeInsurance(enrollment)) {
-            lineItems.add(
-                InvoiceLineItem(
-                    invoice = invoice,
-                    enrollment = enrollment,
-                    description = "Seguro - ${activity.sport} (${athlete.name})",
-                    amount = activity.insuranceFee!!,
-                    type = LineItemType.INSURANCE,
-                ),
-            )
-        }
-
-        if (shouldChargeEnrollmentFee(enrollment)) {
-            lineItems.add(
-                InvoiceLineItem(
-                    invoice = invoice,
-                    enrollment = enrollment,
-                    description = "Taxa de inscrição - ${activity.sport} (${athlete.name})",
-                    amount = activity.annualEnrollmentFee!!,
-                    type = LineItemType.ENROLLMENT_FEE,
-                ),
-            )
-        }
+    private fun addInitialFee(
+        athlete: Athlete,
+        season: String,
+        enrollments: List<Enrollment>,
+        invoice: Invoice,
+        lineItems: MutableList<InvoiceLineItem>,
+        type: LineItemType,
+        label: String,
+        feeOf: (Activity) -> BigDecimal?,
+    ) {
+        val highest = enrollments
+            .filter { (feeOf(it.activity) ?: BigDecimal.ZERO) > BigDecimal.ZERO }
+            .maxByOrNull { feeOf(it.activity)!! }
+            ?: return
+        val owed = feeOf(highest.activity)!! - invoiceLineItemRepository.sumSeasonCharge(athlete.id!!, season, type)
+        if (owed <= BigDecimal.ZERO) return
+        lineItems.add(
+            InvoiceLineItem(
+                invoice = invoice,
+                enrollment = highest,
+                description = "$label - ${highest.activity.sport} (${athlete.name})",
+                amount = owed,
+                type = type,
+            ),
+        )
     }
 
     /** True when [invoice]'s reference month is the September of the enrollment's season. */
@@ -369,35 +392,6 @@ class InvoiceGenerationService(
     private fun isWithinBillingWindow(enrollment: Enrollment, invoice: Invoice): Boolean =
         BillingCalendar.billingWindow(enrollment.activity.season)
             .contains(YearMonth.parse(invoice.referenceMonth))
-
-    /**
-     * Once-per-season charges are keyed by athlete + sport + season, so they are billed exactly
-     * once per season even across re-enrollment (a new Enrollment row) and are re-billed in a new
-     * season.
-     */
-    private fun shouldChargeInsurance(enrollment: Enrollment): Boolean {
-        val activity = enrollment.activity
-        return activity.insuranceFee != null &&
-            activity.insuranceFee!! > BigDecimal.ZERO &&
-            !invoiceLineItemRepository.existsSeasonCharge(
-                athleteId = enrollment.athlete.id!!,
-                sport = activity.sport,
-                season = activity.season,
-                type = LineItemType.INSURANCE,
-            )
-    }
-
-    private fun shouldChargeEnrollmentFee(enrollment: Enrollment): Boolean {
-        val activity = enrollment.activity
-        return activity.annualEnrollmentFee != null &&
-            activity.annualEnrollmentFee!! > BigDecimal.ZERO &&
-            !invoiceLineItemRepository.existsSeasonCharge(
-                athleteId = enrollment.athlete.id!!,
-                sport = activity.sport,
-                season = activity.season,
-                type = LineItemType.ENROLLMENT_FEE,
-            )
-    }
 
     private fun addEquipmentOrders(
         parentId: UUID,

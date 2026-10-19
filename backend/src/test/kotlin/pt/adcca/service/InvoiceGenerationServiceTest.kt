@@ -74,6 +74,11 @@ class InvoiceGenerationServiceTest {
     @Mock
     private lateinit var coloniasEnrollmentService: ColoniasEnrollmentService
 
+    @org.junit.jupiter.api.BeforeEach
+    fun noPriorSeasonCharges() {
+        whenever(invoiceLineItemRepository.sumSeasonCharge(any(), any(), any())).thenReturn(BigDecimal.ZERO)
+    }
+
     private fun createParent(): Parent {
         val p = Parent(name = "Maria", email = "m@test.com", relation = ParentRelation.MAE)
         p.id = UUID.randomUUID()
@@ -273,12 +278,10 @@ class InvoiceGenerationServiceTest {
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
 
-        // Simulate a prior insurance charge for this athlete+sport+season.
+        // Simulate a prior insurance charge for this athlete+season.
         whenever(
-            invoiceLineItemRepository.existsSeasonCharge(
-                eq(athlete.id!!), eq(activity.sport), eq(activity.season), eq(LineItemType.INSURANCE),
-            ),
-        ).thenReturn(true)
+            invoiceLineItemRepository.sumSeasonCharge(eq(athlete.id!!), eq(activity.season), eq(LineItemType.INSURANCE)),
+        ).thenReturn(BigDecimal("15.00"))
         whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
             .thenReturn(FeeBreakdownResponse(
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
@@ -466,10 +469,8 @@ class InvoiceGenerationServiceTest {
         whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
         // Prior season was charged, but the new season has no prior charge.
         whenever(
-            invoiceLineItemRepository.existsSeasonCharge(
-                eq(athlete.id!!), eq(activity.sport), eq("2027/2028"), eq(LineItemType.ENROLLMENT_FEE),
-            ),
-        ).thenReturn(false)
+            invoiceLineItemRepository.sumSeasonCharge(eq(athlete.id!!), eq("2027/2028"), eq(LineItemType.ENROLLMENT_FEE)),
+        ).thenReturn(BigDecimal.ZERO)
         whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
             .thenReturn(
                 FeeBreakdownResponse(
@@ -533,6 +534,76 @@ class InvoiceGenerationServiceTest {
         assertNotNull(result)
         assertEquals(0, result!!.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
         assertEquals(1, result.lineItems.count { it.type == LineItemType.INSURANCE })
+    }
+
+    // --- One insurance / enrollment fee per athlete and season ---
+
+    private fun stubSeptemberBatch(parent: Parent, athlete: Athlete, enrollments: List<Enrollment>) {
+        stubCommon(parent, listOf(athlete), month = "2026-09")
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(enrollments)
+        whenever(feeSuspensionService.isEnrollmentSuspended(any(), any())).thenReturn(false)
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
+            ))
+    }
+
+    @Test
+    fun `an athlete in two activities pays only the highest insurance and enrollment fee`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val futsal = createActivity("Futsal").apply {
+            insuranceFee = BigDecimal("10.00")
+            annualEnrollmentFee = BigDecimal("20.00")
+        }
+        val ginastica = createActivity("Ginástica").apply {
+            insuranceFee = BigDecimal("15.00")
+            annualEnrollmentFee = BigDecimal("12.00")
+        }
+        stubSeptemberBatch(
+            parent, athlete, listOf(createEnrollment(athlete, parent, futsal), createEnrollment(athlete, parent, ginastica)),
+        )
+
+        val result = service.generateForParent(parent.id!!, "2026-09")!!
+
+        val insurance = result.lineItems.filter { it.type == LineItemType.INSURANCE }
+        val enrollmentFee = result.lineItems.filter { it.type == LineItemType.ENROLLMENT_FEE }
+        assertEquals(1, insurance.size)
+        assertEquals(0, BigDecimal("15.00").compareTo(insurance[0].amount))
+        assertEquals(1, enrollmentFee.size)
+        assertEquals(0, BigDecimal("20.00").compareTo(enrollmentFee[0].amount))
+    }
+
+    @Test
+    fun `a dearer activity only adds the difference to what the season already charged`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity().apply { insuranceFee = BigDecimal("15.00") }
+        stubSeptemberBatch(parent, athlete, listOf(createEnrollment(athlete, parent, activity)))
+        whenever(
+            invoiceLineItemRepository.sumSeasonCharge(eq(athlete.id!!), eq(activity.season), eq(LineItemType.INSURANCE)),
+        ).thenReturn(BigDecimal("10.00"))
+
+        val result = service.generateForParent(parent.id!!, "2026-09")!!
+
+        val insurance = result.lineItems.single { it.type == LineItemType.INSURANCE }
+        assertEquals(0, BigDecimal("5.00").compareTo(insurance.amount))
+    }
+
+    @Test
+    fun `a cheaper activity adds nothing once a dearer one was charged`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity().apply { insuranceFee = BigDecimal("10.00") }
+        stubSeptemberBatch(parent, athlete, listOf(createEnrollment(athlete, parent, activity)))
+        whenever(
+            invoiceLineItemRepository.sumSeasonCharge(eq(athlete.id!!), eq(activity.season), eq(LineItemType.INSURANCE)),
+        ).thenReturn(BigDecimal("15.00"))
+
+        val result = service.generateForParent(parent.id!!, "2026-09")!!
+
+        assertEquals(0, result.lineItems.count { it.type == LineItemType.INSURANCE })
     }
 
     // --- Off-cycle catch-up invoice ---
