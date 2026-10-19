@@ -17,9 +17,22 @@ import org.springframework.boot.context.properties.ConfigurationProperties
  * 3. Set api-base-url: http://localhost:8089 and enabled: true
  * 4. Trigger payment flow → WireMock returns fake payment URLs
  * 5. Simulate webhook by calling GET /api/v1/webhooks/ifthenpay?val=X&oid=Y&tid=Z&apk=test-apk
+ *
+ * ## Keys
+ * Multibanco references use [mbKey] directly. MB WAY goes through Pay By Link: the dynamic
+ * [gatewayKey] creates the link and [mbwayKey] is the account it is restricted to.
  */
 @ConfigurationProperties(prefix = "app.ifthenpay")
 data class IfthenpayProperties(
+    /** Multibanco key (dynamic references). */
+    val mbKey: String = PLACEHOLDER_KEY,
+
+    /** MB WAY key, the account the Pay By Link is restricted to. */
+    val mbwayKey: String = PLACEHOLDER_KEY,
+
+    /** Backoffice key, used to list payments for reconciliation. */
+    val backofficeKey: String = PLACEHOLDER_KEY,
+
     /** Gateway key for Pay By Link / PinPay. */
     val gatewayKey: String = PLACEHOLDER_KEY,
 

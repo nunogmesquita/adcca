@@ -33,6 +33,18 @@ class ProdSecretsGuardTest {
     }
 
     @Test
+    fun `refuses an enabled ifthenpay integration with one key still a placeholder`() {
+        val allSet = IfthenpayProperties(
+            enabled = true, mbKey = "a", mbwayKey = "b", backofficeKey = "c", gatewayKey = "d", antiPhishingKey = "e",
+        )
+        assertDoesNotThrow { guard(OtpProperties(jwtSecret = strongSecret), allSet).afterPropertiesSet() }
+        assertThrows(IllegalStateException::class.java) {
+            guard(OtpProperties(jwtSecret = strongSecret), allSet.copy(mbwayKey = IfthenpayProperties.PLACEHOLDER_KEY))
+                .afterPropertiesSet()
+        }
+    }
+
+    @Test
     fun `accepts a real OTP secret with ifthenpay disabled`() {
         assertDoesNotThrow { guard(OtpProperties(jwtSecret = strongSecret)).afterPropertiesSet() }
     }
