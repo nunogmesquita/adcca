@@ -7,6 +7,7 @@ import jakarta.mail.internet.MimeMessage
 import jakarta.mail.internet.MimeMultipart
 import jakarta.mail.util.ByteArrayDataSource
 import java.io.ByteArrayOutputStream
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.Period
 import java.util.Properties
@@ -118,6 +119,52 @@ class EmailService(
 
         sendEmail(parent.email, email.subject, email.html)
         log.info("Invoice cancellation email sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
+    }
+
+    /**
+     * Tells the parent that a payment could not settle its invoice and was added to their credit,
+     * and tells the club so it can offer a refund if the parent asks. [reason] is a short Portuguese
+     * phrase, e.g. "a fatura já estava paga". Suppressed when email is globally disabled.
+     */
+    fun sendPaymentCredited(
+        invoice: Invoice,
+        parent: Parent,
+        amount: BigDecimal,
+        method: String,
+        orderId: String,
+        reason: String,
+    ) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping credited-payment emails for invoice {}", invoice.id)
+            return
+        }
+        val month = formatMonth(invoice.referenceMonth)
+        val parentEmail = emailRenderer.render(
+            TEMPLATE_PAYMENT_CREDITED,
+            mapOf(
+                "parentName" to parent.name,
+                "month" to month,
+                "amount" to amount.toPlainString(),
+                "reason" to reason,
+            ),
+        )
+        if (parentEmail != null) sendEmail(parent.email, parentEmail.subject, parentEmail.html)
+
+        val clubEmail = emailRenderer.render(
+            TEMPLATE_PAYMENT_CREDITED_CLUB,
+            mapOf(
+                "parentName" to parent.name,
+                "parentEmail" to parent.email,
+                "month" to month,
+                "invoiceId" to invoice.id.toString(),
+                "amount" to amount.toPlainString(),
+                "method" to method,
+                "orderId" to orderId,
+                "reason" to reason,
+            ),
+        )
+        if (clubEmail != null) sendEmail(contactRecipient, clubEmail.subject, clubEmail.html)
+        log.info("Credited-payment emails sent for invoice {} (parent {})", invoice.id, maskEmail(parent.email))
     }
 
     fun sendReceiptEmail(invoice: Invoice, parent: Parent) {
@@ -576,6 +623,8 @@ class EmailService(
         const val TEMPLATE_PAYMENT_RECEIPT = "payment-receipt"
         const val TEMPLATE_PAYMENT_REMINDER = "payment-reminder"
         const val TEMPLATE_INVOICE_CANCELLED = "invoice-cancelled"
+        const val TEMPLATE_PAYMENT_CREDITED = "payment-credited"
+        const val TEMPLATE_PAYMENT_CREDITED_CLUB = "payment-credited-club"
         const val TEMPLATE_ENROLLMENT_CONFIRMATION = "enrollment-confirmation"
         const val TEMPLATE_ENROLLMENT_CHANGES = "enrollment-changes"
         const val TEMPLATE_COLONIAS_CONFIRMATION = "colonias-confirmation"

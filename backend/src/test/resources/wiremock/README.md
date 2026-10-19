@@ -34,10 +34,12 @@ Both return the same values for every call, so two invoices share one reference 
 
 ## Simulating a webhook callback
 
-After a payment is created, simulate the ifthenpay callback by calling:
+After an invoice is sent, a payment is simulated by calling the callback with the instrument's
+order id (see `ifthenpay_transactions.order_id`) and the amount it was issued for:
 
 ```bash
-curl "http://localhost:8080/api/v1/webhooks/ifthenpay?val=45.00&oid=<orderId>&tid=mock-txn-123&apk=test-apk"
+curl "http://localhost:8080/api/v1/webhooks/ifthenpay?key=test-apk&orderId=<orderId>&amount=45.00&requestId=mock-1&payment_datetime=16-10-2026%2010:30:00&payment_method=MB"
 ```
 
-This will mark the invoice as PAID and trigger the receipt email.
+This marks the invoice as PAID and triggers the receipt email. Calling it again for the other
+instrument of the same invoice adds the amount to the parent's credit instead.

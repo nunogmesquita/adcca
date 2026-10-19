@@ -2,14 +2,26 @@ package pt.adcca.repository
 
 import java.math.BigDecimal
 import java.util.UUID
+import jakarta.persistence.LockModeType
 import org.springframework.data.jpa.repository.JpaRepository
+import org.springframework.data.jpa.repository.Lock
 import org.springframework.data.jpa.repository.Query
+import org.springframework.data.repository.query.Param
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 
 @Suppress("TooManyFunctions")
 interface InvoiceRepository : JpaRepository<Invoice, UUID> {
     fun findByParentId(parentId: UUID): List<Invoice>
+
+    /**
+     * Loads the invoice holding a row lock until the transaction ends. Payment callbacks use it so
+     * two callbacks for the same invoice (e.g. its Multibanco reference and its MB WAY link both
+     * paid) are processed one after the other.
+     */
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select i from Invoice i where i.id = :id")
+    fun findByIdForUpdate(@Param("id") id: UUID): Invoice?
 
     /** The parent's regular (batch) invoice for the month; off-cycle catch-up invoices are separate. */
     fun findByParentIdAndReferenceMonthAndOffCycleFalse(parentId: UUID, referenceMonth: String): Invoice?
