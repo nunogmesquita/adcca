@@ -9,13 +9,13 @@ import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
 
 /**
- * Delivers a generated invoice to the parent: creates an ifthenpay Pay By Link, emails it, and
+ * Delivers a generated invoice to the parent: issues the Multibanco reference and MB WAY link, emails them, and
  * marks the invoice SENT. Shared by the monthly batch ([InvoiceScheduler]) and the off-cycle
  * catch-up path so both deliver invoices identically.
  */
 @Service
 class InvoiceDeliveryService(
-    private val ifthenpayService: IfthenpayService,
+    private val paymentInstrumentService: PaymentInstrumentService,
     private val emailService: EmailService,
     private val invoiceRepository: InvoiceRepository,
     private val receiptNumberService: ReceiptNumberService,
@@ -25,17 +25,14 @@ class InvoiceDeliveryService(
     private val log = LoggerFactory.getLogger(InvoiceDeliveryService::class.java)
 
     /**
-     * Creates the pay link, sends the payment email, and persists the invoice as SENT. A missing
-     * pay link is tolerated (email is still sent with an empty link), matching the batch behavior.
+     * Issues the payment instruments, sends the payment email, and persists the invoice as SENT. A
+     * missing instrument is tolerated (the email is still sent), matching the batch behavior.
      */
     @Transactional
     fun deliver(invoice: Invoice): Invoice {
         if (invoice.netAmount.signum() == 0) return settleByCredit(invoice)
-        val payLink = ifthenpayService.createPayByLink(invoice)
-        if (payLink != null) {
-            invoice.payLinkUrl = payLink
-        }
-        emailService.sendPaymentEmail(invoice, invoice.parent, payLink ?: "")
+        val instruments = paymentInstrumentService.ensureLivePair(invoice)
+        emailService.sendPaymentEmail(invoice, invoice.parent, instruments.mbwayLink?.payLinkUrl ?: "")
         invoice.status = InvoiceStatus.SENT
         invoice.sentAt = Instant.now()
         return invoiceRepository.save(invoice)

@@ -32,6 +32,9 @@ class PaymentReminderServiceTest {
     @Mock
     private lateinit var emailService: EmailService
 
+    @Mock
+    private lateinit var paymentInstrumentService: PaymentInstrumentService
+
     private fun invoice(status: InvoiceStatus): Invoice {
         val parent = Parent(
             name = "Ana",
@@ -58,6 +61,8 @@ class PaymentReminderServiceTest {
 
         assertEquals(2, result.sent)
         assertEquals(0, result.skipped)
+        // Each reminder carries live payment instruments (reused unless expired or the amount changed).
+        invoices.forEach { verify(paymentInstrumentService).ensureLivePair(it) }
         assertEquals(0, result.failed)
         verify(emailService, times(2)).sendPaymentReminder(any(), any())
     }

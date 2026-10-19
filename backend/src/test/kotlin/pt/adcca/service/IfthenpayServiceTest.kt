@@ -17,7 +17,6 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
-import org.springframework.web.client.RestClient
 import pt.adcca.config.IfthenpayProperties
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.IfthenpayTransaction
@@ -39,9 +38,6 @@ class IfthenpayServiceTest {
 
     @Mock
     private lateinit var transactionRepository: IfthenpayTransactionRepository
-
-    @Mock
-    private lateinit var restClient: RestClient
 
     @Mock
     private lateinit var failureRecorder: IfthenpayFailureRecorder
@@ -68,16 +64,6 @@ class IfthenpayServiceTest {
         invoice.createdAt = Instant.now()
         invoice.updatedAt = Instant.now()
         return invoice
-    }
-
-    @Test
-    fun `createPayByLink returns null when disabled`() {
-        whenever(properties.enabled).thenReturn(false)
-        val invoice = createInvoice()
-
-        val result = service.createPayByLink(invoice)
-
-        assertNull(result)
     }
 
     @Test
