@@ -99,7 +99,9 @@ class EmailServiceIT : IntegrationTestBase() {
         val (invoice, parent) = createInvoiceWithParent()
 
         assertDoesNotThrow {
-            emailService.sendPaymentEmail(invoice, parent, "https://pay.link/test")
+            emailService.sendPaymentEmail(
+                invoice, parent, PaymentNotice(PaymentInstruments(null, null), "2026/1", null),
+            )
         }
     }
 

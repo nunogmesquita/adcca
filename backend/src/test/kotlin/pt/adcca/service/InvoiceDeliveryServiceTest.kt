@@ -33,7 +33,7 @@ class InvoiceDeliveryServiceTest {
     private lateinit var service: InvoiceDeliveryService
 
     @Mock
-    private lateinit var paymentInstrumentService: PaymentInstrumentService
+    private lateinit var paymentNoticeService: PaymentNoticeService
     @Mock
     private lateinit var emailService: EmailService
     @Mock
@@ -43,15 +43,13 @@ class InvoiceDeliveryServiceTest {
     @Mock
     private lateinit var receiptPdfService: ReceiptPdfService
     @Mock
-    private lateinit var paymentNoteNumberService: PaymentNoteNumberService
-    @Mock
     private lateinit var settingsService: SettingsService
 
     @org.junit.jupiter.api.BeforeEach
     fun setUp() {
         service = InvoiceDeliveryService(
-            paymentInstrumentService, emailService, invoiceRepository, receiptNumberService,
-            receiptPdfService, paymentNoteNumberService, settingsService,
+            paymentNoticeService, emailService, invoiceRepository, receiptNumberService,
+            receiptPdfService, settingsService,
         )
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings(paymentDueDays = 8))
     }
@@ -69,48 +67,18 @@ class InvoiceDeliveryServiceTest {
         return inv
     }
 
-    private fun link(inv: Invoice, url: String) = IfthenpayTransaction(
-        invoice = inv, orderId = "1", method = PaymentMethod.MBWAY_LINK, amount = inv.netAmount, payLinkUrl = url,
-    )
-
     @Test
-    fun `sets the due date and payment note number before issuing the instruments`() {
+    fun `sets the due date, sends the payment email and marks the invoice sent`() {
         val inv = invoice()
-        whenever(paymentInstrumentService.ensureLivePair(inv)).thenReturn(PaymentInstruments(null, null))
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
-        val order = org.mockito.Mockito.inOrder(paymentNoteNumberService, paymentInstrumentService)
 
         val result = service.deliver(inv)
 
         assertEquals(LocalDate.now().plusDays(8), result.dueDate)
-        order.verify(paymentNoteNumberService).assign(inv)
-        order.verify(paymentInstrumentService).ensureLivePair(inv)
-    }
-
-    @Test
-    fun `creates pay link, emails it, and marks the invoice sent`() {
-        val inv = invoice()
-        whenever(paymentInstrumentService.ensureLivePair(inv)).thenReturn(PaymentInstruments(null, link(inv, "https://pay.link/123")))
-        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
-
-        val result = service.deliver(inv)
-
-        verify(paymentInstrumentService).ensureLivePair(inv)
-        verify(emailService).sendPaymentEmail(eq(inv), eq(inv.parent), eq("https://pay.link/123"))
+        assertEquals(InvoiceStatus.SENT, result.status)
+        assertNotNull(result.sentAt)
+        verify(paymentNoticeService).sendPaymentEmail(inv)
         verify(invoiceRepository).save(inv)
-        assertEquals(InvoiceStatus.SENT, result.status)
-    }
-
-    @Test
-    fun `tolerates a missing pay link and still sends the email`() {
-        val inv = invoice()
-        whenever(paymentInstrumentService.ensureLivePair(inv)).thenReturn(PaymentInstruments(null, null))
-        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
-
-        val result = service.deliver(inv)
-
-        verify(emailService).sendPaymentEmail(eq(inv), eq(inv.parent), eq(""))
-        assertEquals(InvoiceStatus.SENT, result.status)
     }
 
     @Test
@@ -128,8 +96,7 @@ class InvoiceDeliveryServiceTest {
         assertEquals(InvoiceStatus.PAID, result.status)
         assertNotNull(result.paidAt)
         assertEquals("R-2026-1", result.receiptNumber)
-        verify(paymentInstrumentService, never()).ensureLivePair(any())
-        verify(emailService, never()).sendPaymentEmail(any(), any(), any())
+        verify(paymentNoticeService, never()).sendPaymentEmail(any())
         verify(emailService).sendReceiptEmailWithPdf(eq(inv), eq(inv.parent), any(), eq("R-2026-1"))
     }
 }

@@ -30,8 +30,7 @@ data class ReminderResult(
 @Service
 class PaymentReminderService(
     private val invoiceRepository: InvoiceRepository,
-    private val emailService: EmailService,
-    private val paymentInstrumentService: PaymentInstrumentService,
+    private val paymentNoticeService: PaymentNoticeService,
     private val settingsService: SettingsService,
 ) {
 
@@ -98,9 +97,8 @@ class PaymentReminderService(
             if (!first) throttle()
             first = false
             try {
-                // A reminder reuses the live instruments; new ones only if they expired or the amount changed.
-                paymentInstrumentService.ensureLivePair(invoice)
-                if (emailService.sendPaymentReminder(invoice, invoice.parent)) {
+                // The reminder reuses the live instruments; new ones only if they expired or the amount changed.
+                if (paymentNoticeService.sendReminder(invoice)) {
                     invoice.lastReminderAt = Instant.now()
                     invoiceRepository.save(invoice)
                     sent++

@@ -104,7 +104,7 @@ class PaymentNotePdfService(
         "<td><div class=\"method\">Multibanco</div><table class=\"mb\">" +
             "<tr><td class=\"k\">Entidade</td><td class=\"ref\">${esc(instrument.entity ?: "")}</td></tr>" +
             "<tr><td class=\"k\">Refer&#234;ncia</td>" +
-            "<td class=\"ref\">${esc(groupReference(instrument.reference))}</td></tr>" +
+            "<td class=\"ref\">${esc(PaymentDisplay.reference(instrument.reference))}</td></tr>" +
             "<tr><td class=\"k\">Valor</td><td class=\"ref\">${money(instrument.amount)} &#8364;</td></tr>" +
             "</table>${validUntil(instrument)}</td>"
 
@@ -115,20 +115,15 @@ class PaymentNotePdfService(
             "<div class=\"small\">Leia o c&#243;digo ou abra ${esc(link)}</div>${validUntil(instrument)}</td>"
     }
 
-    /** ifthenpay references print in groups of three digits: 598 026 190. */
-    private fun groupReference(reference: String?): String =
-        reference.orEmpty().filter { !it.isWhitespace() }.chunked(REFERENCE_GROUP).joinToString(" ")
-
     /** [expiresAt][IfthenpayTransaction.expiresAt] is the start of the day after the last payable day. */
     private fun validUntil(instrument: IfthenpayTransaction): String {
-        val last = instrument.expiresAt?.minusSeconds(1)?.let { dateFormatter.format(it) } ?: return ""
+        val last = PaymentDisplay.lastPayableDate(instrument)?.let { DATE.format(it) } ?: return ""
         return "<div class=\"small\">V&#225;lido at&#233; $last</div>"
     }
 
     private companion object {
         const val TEMPLATE_PATH = "receipt/payment-note-template.html"
         const val LOGO_PATH = "receipt/logo-adcca.png"
-        const val REFERENCE_GROUP = 3
         const val OBSERVATIONS = "Este documento não serve de recibo. O recibo é enviado após o pagamento."
         const val OVERDUE_MARK = "<span class=\"overdue\">EM ATRASO</span>"
         val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
