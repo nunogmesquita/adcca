@@ -36,6 +36,14 @@ class ProdSecretsGuard(
                 )
                 keys.filter { (_, value) -> value == IfthenpayProperties.PLACEHOLDER_KEY || value.isBlank() }
                     .forEach { (name, _) -> add("app.ifthenpay.$name is unset while ifthenpay is enabled") }
+                val urls = listOf(
+                    "success-url" to ifthenpayProperties.successUrl,
+                    "error-url" to ifthenpayProperties.errorUrl,
+                    "cancel-url" to ifthenpayProperties.cancelUrl,
+                    "api-base-url" to ifthenpayProperties.apiBaseUrl,
+                )
+                urls.filter { (_, value) -> "localhost" in value }
+                    .forEach { (name, _) -> add("app.ifthenpay.$name points at localhost while ifthenpay is enabled") }
             }
         }
         check(problems.isEmpty()) { "Refusing to start with insecure configuration: ${problems.joinToString("; ")}" }

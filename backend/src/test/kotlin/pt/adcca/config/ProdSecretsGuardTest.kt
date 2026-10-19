@@ -36,10 +36,26 @@ class ProdSecretsGuardTest {
     fun `refuses an enabled ifthenpay integration with one key still a placeholder`() {
         val allSet = IfthenpayProperties(
             enabled = true, mbKey = "a", mbwayKey = "b", backofficeKey = "c", gatewayKey = "d", antiPhishingKey = "e",
+            successUrl = "https://adcca.pt/s", errorUrl = "https://adcca.pt/e", cancelUrl = "https://adcca.pt/c",
         )
         assertDoesNotThrow { guard(OtpProperties(jwtSecret = strongSecret), allSet).afterPropertiesSet() }
         assertThrows(IllegalStateException::class.java) {
             guard(OtpProperties(jwtSecret = strongSecret), allSet.copy(mbwayKey = IfthenpayProperties.PLACEHOLDER_KEY))
+                .afterPropertiesSet()
+        }
+    }
+
+    @Test
+    fun `refuses an enabled ifthenpay integration whose redirect URL still points at localhost`() {
+        val realKeys = IfthenpayProperties(
+            enabled = true, mbKey = "a", mbwayKey = "b", backofficeKey = "c", gatewayKey = "d", antiPhishingKey = "e",
+            successUrl = "https://adcca.pt/pagamento/sucesso",
+            errorUrl = "https://adcca.pt/pagamento/erro",
+            cancelUrl = "https://adcca.pt/pagamento/cancelado",
+        )
+        assertDoesNotThrow { guard(OtpProperties(jwtSecret = strongSecret), realKeys).afterPropertiesSet() }
+        assertThrows(IllegalStateException::class.java) {
+            guard(OtpProperties(jwtSecret = strongSecret), realKeys.copy(cancelUrl = "http://localhost:5173/x"))
                 .afterPropertiesSet()
         }
     }
