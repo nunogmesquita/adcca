@@ -1,19 +1,13 @@
 package pt.adcca.service
 
-import java.io.ByteArrayOutputStream
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
-import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
-import org.springframework.core.io.ClassPathResource
 import org.springframework.stereotype.Service
-import org.xhtmlrenderer.pdf.ITextRenderer
 import pt.adcca.config.BusinessTime
 import pt.adcca.model.Invoice
-import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.Parent
 import pt.adcca.service.ReceiptPdfService.Companion.TEMPLATE_PATH
 
@@ -42,17 +36,11 @@ class ReceiptPdfService(
     private val observations: String,
 ) {
 
-    private val log = LoggerFactory.getLogger(ReceiptPdfService::class.java)
-
     private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(LISBON)
 
-    private val template: String by lazy {
-        ClassPathResource(
-            TEMPLATE_PATH,
-        ).inputStream.use { it.readBytes().decodeToString() }
-    }
+    private val template: String by lazy { PdfTemplateSupport.loadTemplate(TEMPLATE_PATH) }
 
-    private val logoDataUri: String by lazy { buildLogoDataUri() }
+    private val logoDataUri: String by lazy { PdfTemplateSupport.logoDataUri(LOGO_PATH) }
 
     /**
      * Renders [invoice] (paid, with an allocated receipt number) into PDF bytes. The payer details
@@ -62,19 +50,13 @@ class ReceiptPdfService(
         val parent = invoice.parent
         val html = fillTemplate(invoice, parent)
 
-        val renderer = ITextRenderer()
-        renderer.setDocumentFromString(html)
-        renderer.layout()
-        return ByteArrayOutputStream().use { out ->
-            renderer.createPDF(out)
-            out.toByteArray()
-        }
+        return PdfTemplateSupport.renderPdf(html)
     }
 
     private fun fillTemplate(invoice: Invoice, parent: Parent): String {
-        val lineSum = invoice.lineItems.sumAmount { it.amount }
-        val discountSum = invoice.lineItems.sumAmount { it.discount }
-        val vatSum = invoice.lineItems.sumAmount { computeLineVat(it) }
+        val lineSum = PdfTemplateSupport.sumAmount(invoice.lineItems) { it.amount }
+        val discountSum = PdfTemplateSupport.sumAmount(invoice.lineItems) { it.discount }
+        val vatSum = PdfTemplateSupport.sumAmount(invoice.lineItems, PdfTemplateSupport::lineVat)
 
         return template
             .replace("{{receipt_number}}", esc(invoice.receiptNumber ?: ""))
@@ -91,7 +73,7 @@ class ReceiptPdfService(
             .replace("{{issue_date}}", esc(dateFormatter.format(invoice.paidAt ?: Instant.now())))
             .replace("{{payment_date}}", esc(invoice.paidAt?.let { dateFormatter.format(it) } ?: "—"))
             .replace("{{reference}}", esc(invoice.receiptNumber ?: invoice.id.toString()))
-            .replace("{{line_items_rows}}", buildRows(invoice.lineItems))
+            .replace("{{line_items_rows}}", PdfTemplateSupport.lineItemRows(invoice.lineItems))
             .replace("{{observations}}", esc(observations))
             .replace("{{sum_amount}}", money(lineSum))
             .replace("{{discount_amount}}", money(discountSum))
@@ -99,49 +81,13 @@ class ReceiptPdfService(
             .replace("{{total_amount}}", money(lineSum.subtract(discountSum).add(vatSum)))
     }
 
-    private fun buildRows(lineItems: List<InvoiceLineItem>): String =
-        lineItems.joinToString("") { item ->
-            "<tr>" +
-                "<td>${esc(item.type.receiptCode)}</td>" +
-                "<td>${esc(item.description)}</td>" +
-                "<td class=\"num\">1</td>" +
-                "<td class=\"num\">${money(item.amount)} &#8364;</td>" +
-                "<td class=\"num\">${item.vatRate.stripTrailingZeros().toPlainString()}%</td>" +
-                "<td class=\"num\">${money(item.discount)} &#8364;</td>" +
-                "</tr>"
-        }
+    private fun esc(value: String) = PdfTemplateSupport.esc(value)
 
-    private fun computeLineVat(item: InvoiceLineItem): BigDecimal {
-        val base = item.amount.subtract(item.discount)
-        return base.multiply(item.vatRate).divide(ONE_HUNDRED, 2, RoundingMode.HALF_UP)
-    }
-
-    private fun List<InvoiceLineItem>.sumAmount(selector: (InvoiceLineItem) -> BigDecimal): BigDecimal =
-        this.fold(BigDecimal.ZERO) { acc, item -> acc.add(selector(item)) }
-
-    private fun money(value: BigDecimal): String = value.setScale(2, RoundingMode.HALF_UP).toPlainString()
-
-    private fun buildLogoDataUri(): String {
-        return try {
-            val bytes = ClassPathResource(LOGO_PATH).inputStream.use { it.readBytes() }
-            "data:image/png;base64,${java.util.Base64.getEncoder().encodeToString(bytes)}"
-        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.warn("Receipt crest logo not found at {}: {}", LOGO_PATH, e.message)
-            ""
-        }
-    }
-
-    /** Minimal XML/HTML escaping for values interpolated into the XHTML template. */
-    private fun esc(value: String): String = value
-        .replace("&", "&amp;")
-        .replace("<", "&lt;")
-        .replace(">", "&gt;")
-        .replace("\"", "&quot;")
+    private fun money(value: BigDecimal) = PdfTemplateSupport.money(value)
 
     companion object {
         private const val TEMPLATE_PATH = "receipt/receipt-template.html"
         private const val LOGO_PATH = "receipt/logo-adcca.png"
-        private val ONE_HUNDRED = BigDecimal(100)
         private val LISBON: ZoneId = BusinessTime.ZONE_ID
     }
 }
