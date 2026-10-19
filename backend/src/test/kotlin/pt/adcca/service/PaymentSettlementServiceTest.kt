@@ -1,0 +1,199 @@
+package pt.adcca.service
+
+import jakarta.persistence.EntityManager
+import java.math.BigDecimal
+import java.time.Instant
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.mock
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
+import org.mockito.kotlin.whenever
+import pt.adcca.error.BadRequestException
+import pt.adcca.model.IfthenpayTransaction
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.Parent
+import pt.adcca.model.PaymentMethod
+import pt.adcca.model.TransactionStatus
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.IfthenpayTransactionRepository
+import pt.adcca.repository.InvoiceRepository
+
+class PaymentSettlementServiceTest {
+
+    private val transactionRepository: IfthenpayTransactionRepository = mock()
+    private val invoiceRepository: InvoiceRepository = mock()
+    private val failureRecorder: IfthenpayFailureRecorder = mock()
+    private val receiptNumberService: ReceiptNumberService = mock()
+    private val parentCreditService: ParentCreditService = mock()
+    private val emailService: EmailService = mock()
+    private val entityManager: EntityManager = mock()
+
+    private val service = PaymentSettlementService(
+        transactionRepository, invoiceRepository, failureRecorder, receiptNumberService,
+        parentCreditService, emailService, entityManager,
+    )
+
+    private val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
+        .apply { id = UUID.randomUUID() }
+
+    private fun invoice(status: InvoiceStatus = InvoiceStatus.SENT) = Invoice(
+        parent = parent,
+        referenceMonth = "2026-10",
+        grossAmount = BigDecimal("50.00"),
+        netAmount = BigDecimal("50.00"),
+        status = status,
+    ).apply { id = UUID.randomUUID() }
+
+    private fun instrument(
+        invoice: Invoice,
+        amount: String = "50.00",
+        status: TransactionStatus = TransactionStatus.PENDING,
+        orderId: String = "100001",
+    ) = IfthenpayTransaction(
+        invoice = invoice, orderId = orderId, method = PaymentMethod.MULTIBANCO,
+        amount = BigDecimal(amount), status = status,
+    ).apply { id = UUID.randomUUID() }
+
+    private fun given(invoice: Invoice, vararg instruments: IfthenpayTransaction) {
+        whenever(invoiceRepository.findByIdForUpdate(invoice.id!!)).thenReturn(invoice)
+        instruments.forEach { whenever(transactionRepository.findByOrderId(it.orderId)).thenReturn(it) }
+        whenever(transactionRepository.findAllByInvoiceIdAndStatus(invoice.id!!, TransactionStatus.PENDING))
+            .thenReturn(instruments.filter { it.status == TransactionStatus.PENDING })
+    }
+
+    private fun settle(orderId: String = "100001", amount: String = "50.00") =
+        service.settle(orderId, BigDecimal(amount), Instant.parse("2026-10-16T09:30:00Z"), "req-1")
+
+    @Test
+    fun `an open invoice is marked paid with a receipt and the sibling instrument is superseded`() {
+        val invoice = invoice()
+        val paid = instrument(invoice)
+        val sibling = instrument(invoice, orderId = "100002")
+        given(invoice, paid, sibling)
+
+        val result = settle()
+
+        assertEquals(SettlementOutcome.PAID, result.outcome)
+        assertEquals(InvoiceStatus.PAID, invoice.status)
+        assertEquals(Instant.parse("2026-10-16T09:30:00Z"), invoice.paidAt)
+        assertEquals(TransactionStatus.PAID, paid.status)
+        assertEquals("req-1", paid.requestId)
+        assertEquals(TransactionStatus.SUPERSEDED, sibling.status)
+        verify(receiptNumberService).assign(invoice)
+        verify(entityManager).refresh(paid)
+    }
+
+    @Test
+    fun `an overdue invoice can be paid`() {
+        val invoice = invoice(InvoiceStatus.OVERDUE)
+        given(invoice, instrument(invoice))
+
+        assertEquals(SettlementOutcome.PAID, settle().outcome)
+    }
+
+    @Test
+    fun `a superseded instrument for the current amount still pays the invoice`() {
+        val invoice = invoice()
+        given(invoice, instrument(invoice, status = TransactionStatus.SUPERSEDED))
+
+        assertEquals(SettlementOutcome.PAID, settle().outcome)
+        assertEquals(InvoiceStatus.PAID, invoice.status)
+    }
+
+    @Test
+    fun `an instrument for an old amount becomes credit and leaves the invoice open`() {
+        val invoice = invoice().apply { netAmount = BigDecimal("40.00") }
+        val old = instrument(invoice, amount = "50.00", status = TransactionStatus.SUPERSEDED)
+        given(invoice, old)
+
+        val result = settle()
+
+        assertEquals(SettlementOutcome.CREDITED, result.outcome)
+        assertEquals(InvoiceStatus.SENT, invoice.status)
+        assertEquals(TransactionStatus.CREDITED, old.status)
+        verify(parentCreditService).addCredit(eq(parent.id!!), eq(BigDecimal("50.00")), any())
+        verify(receiptNumberService, never()).assign(any())
+    }
+
+    @Test
+    fun `a payment on an already paid invoice becomes credit and notifies the parent and club`() {
+        val invoice = invoice(InvoiceStatus.PAID)
+        val late = instrument(invoice)
+        given(invoice, late)
+
+        val result = settle()
+
+        assertEquals(SettlementOutcome.CREDITED, result.outcome)
+        assertEquals(TransactionStatus.CREDITED, late.status)
+        verify(parentCreditService).addCredit(eq(parent.id!!), eq(BigDecimal("50.00")), any())
+        verify(emailService).sendPaymentCredited(
+            eq(invoice), eq(parent), eq(BigDecimal("50.00")), eq("MULTIBANCO"), eq("100001"), any(),
+        )
+    }
+
+    @Test
+    fun `a payment on a cancelled invoice becomes credit`() {
+        val invoice = invoice(InvoiceStatus.CANCELLED)
+        given(invoice, instrument(invoice))
+
+        assertEquals(SettlementOutcome.CREDITED, settle().outcome)
+        assertEquals(InvoiceStatus.CANCELLED, invoice.status)
+    }
+
+    @Test
+    fun `a replay of a settled instrument changes nothing`() {
+        val invoice = invoice(InvoiceStatus.PAID)
+        given(invoice, instrument(invoice, status = TransactionStatus.PAID))
+
+        assertEquals(SettlementOutcome.IGNORED, settle().outcome)
+        verify(parentCreditService, never()).addCredit(any(), any(), any())
+        verify(receiptNumberService, never()).assign(any())
+    }
+
+    @Test
+    fun `a negative amount is a refund notice and is ignored`() {
+        val invoice = invoice()
+        val pending = instrument(invoice)
+        given(invoice, pending)
+
+        assertEquals(SettlementOutcome.IGNORED, settle(amount = "-50.00").outcome)
+        assertEquals(TransactionStatus.PENDING, pending.status)
+        assertEquals(InvoiceStatus.SENT, invoice.status)
+    }
+
+    @Test
+    fun `an amount that differs from the instrument is rejected and recorded as failed`() {
+        val invoice = invoice()
+        given(invoice, instrument(invoice))
+
+        assertThrows(BadRequestException::class.java) { settle(amount = "10.00") }
+
+        verify(failureRecorder).markFailed("100001")
+        assertEquals(InvoiceStatus.SENT, invoice.status)
+        verify(invoiceRepository, never()).findByIdForUpdate(any())
+    }
+
+    @Test
+    fun `an unknown order id is rejected`() {
+        whenever(transactionRepository.findByOrderId("nope")).thenReturn(null)
+
+        assertThrows(BadRequestException::class.java) { settle(orderId = "nope") }
+    }
+
+    @Test
+    fun `the paid time falls back to now`() {
+        val invoice = invoice()
+        given(invoice, instrument(invoice))
+
+        service.settle("100001", BigDecimal("50.00"), null, null)
+
+        assertNotNull(invoice.paidAt)
+    }
+}

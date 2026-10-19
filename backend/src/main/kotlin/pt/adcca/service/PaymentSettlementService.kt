@@ -1,0 +1,166 @@
+package pt.adcca.service
+
+import jakarta.persistence.EntityManager
+import java.math.BigDecimal
+import java.time.Instant
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.BadRequestException
+import pt.adcca.model.IfthenpayTransaction
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.TransactionStatus
+import pt.adcca.repository.IfthenpayTransactionRepository
+import pt.adcca.repository.InvoiceRepository
+
+enum class SettlementOutcome {
+    /** The invoice was marked PAID by this payment. */
+    PAID,
+
+    /** The payment could not settle the invoice, so the amount went to the parent's credit. */
+    CREDITED,
+
+    /** Nothing to do: a replay of a payment already handled, or a refund notice. */
+    IGNORED,
+}
+
+data class SettlementResult(val invoice: Invoice, val outcome: SettlementOutcome) {
+    val newlyPaid: Boolean get() = outcome == SettlementOutcome.PAID
+}
+
+/**
+ * Applies a confirmed ifthenpay payment to the invoice it was issued for. Shared by the callback
+ * webhook and the reconciliation job, so both settle payments identically.
+ *
+ * The invoice row is locked first, so concurrent payments for one invoice run one at a time, and
+ * the instrument is re-read under that lock. A payment settles the invoice when the invoice is
+ * still open and the instrument's amount is still what the invoice charges; this deliberately
+ * includes a reference that was replaced by a newer one with the same amount, because the parent
+ * did pay the debt. Anything else (invoice already paid or cancelled, or an older amount) becomes
+ * parent credit and is flagged to the club, so money is never lost.
+ */
+@Service
+class PaymentSettlementService(
+    private val transactionRepository: IfthenpayTransactionRepository,
+    private val invoiceRepository: InvoiceRepository,
+    private val failureRecorder: IfthenpayFailureRecorder,
+    private val receiptNumberService: ReceiptNumberService,
+    private val parentCreditService: ParentCreditService,
+    private val emailService: EmailService,
+    private val entityManager: EntityManager,
+) {
+
+    private val log = LoggerFactory.getLogger(PaymentSettlementService::class.java)
+
+    /**
+     * @param orderId the order id ifthenpay reports (identifies the instrument)
+     * @param reportedAmount the amount ifthenpay says was paid; negative means a refund
+     * @param paidAt when ifthenpay says it was paid; defaults to now
+     * @param requestId ifthenpay's reference for the payment, kept on the instrument
+     * @throws BadRequestException when the order id is unknown or the amount does not match
+     */
+    @Transactional
+    fun settle(orderId: String, reportedAmount: BigDecimal, paidAt: Instant?, requestId: String?): SettlementResult {
+        val instrument = transactionRepository.findByOrderId(orderId) ?: throw BadRequestException(INVALID_CALLBACK)
+
+        if (reportedAmount.signum() < 0) {
+            // A refund notice. We refund by hand in the ifthenpay backoffice and keep our records as they are.
+            log.warn("ifthenpay refund notice for orderId={} amount={}; no action taken", orderId, reportedAmount)
+            return SettlementResult(instrument.invoice, SettlementOutcome.IGNORED)
+        }
+        if (reportedAmount.compareTo(instrument.amount) != 0) {
+            log.error(
+                "Payment amount mismatch for orderId={}: reported={}, issued={}",
+                orderId,
+                reportedAmount,
+                instrument.amount,
+            )
+            // Own transaction, so the FAILED marker survives the rollback caused by the exception.
+            failureRecorder.markFailed(orderId)
+            throw BadRequestException(INVALID_CALLBACK)
+        }
+
+        val invoice = invoiceRepository.findByIdForUpdate(instrument.invoice.id!!)
+            ?: throw BadRequestException(INVALID_CALLBACK)
+        // Another callback may have settled this instrument while we waited for the lock.
+        entityManager.refresh(instrument)
+
+        if (instrument.status == TransactionStatus.PAID || instrument.status == TransactionStatus.CREDITED) {
+            log.info("Payment replay ignored for already-settled orderId={}", orderId)
+            return SettlementResult(invoice, SettlementOutcome.IGNORED)
+        }
+
+        instrument.paidAt = paidAt ?: Instant.now()
+        instrument.requestId = requestId ?: instrument.requestId
+
+        val problem = whyInvoiceCannotTakeIt(invoice, instrument)
+        return if (problem == null) {
+            markPaid(invoice, instrument)
+        } else {
+            creditInstead(invoice, instrument, problem)
+        }
+    }
+
+    private fun whyInvoiceCannotTakeIt(invoice: Invoice, instrument: IfthenpayTransaction): String? = when {
+        invoice.status == InvoiceStatus.PAID -> "a fatura já estava paga"
+        invoice.status == InvoiceStatus.CANCELLED -> "a fatura foi anulada"
+        invoice.status != InvoiceStatus.SENT && invoice.status != InvoiceStatus.OVERDUE ->
+            "a fatura não estava em cobrança"
+        instrument.amount.compareTo(invoice.netAmount) != 0 -> "o valor da fatura mudou entretanto"
+        else -> null
+    }
+
+    private fun markPaid(invoice: Invoice, instrument: IfthenpayTransaction): SettlementResult {
+        instrument.status = TransactionStatus.PAID
+        transactionRepository.save(instrument)
+
+        // Whatever else was payable for this invoice is now moot.
+        transactionRepository.findAllByInvoiceIdAndStatus(invoice.id!!, TransactionStatus.PENDING)
+            .filter { it.id != instrument.id }
+            .forEach {
+                it.status = TransactionStatus.SUPERSEDED
+                transactionRepository.save(it)
+            }
+
+        invoice.status = InvoiceStatus.PAID
+        invoice.paidAt = instrument.paidAt
+        // Same transaction as the PAID transition: never a paid invoice without a receipt number.
+        receiptNumberService.assign(invoice)
+        log.info("Invoice {} paid via {} (orderId={})", invoice.id, instrument.method, instrument.orderId)
+        return SettlementResult(invoice, SettlementOutcome.PAID)
+    }
+
+    private fun creditInstead(invoice: Invoice, instrument: IfthenpayTransaction, reason: String): SettlementResult {
+        instrument.status = TransactionStatus.CREDITED
+        transactionRepository.save(instrument)
+
+        parentCreditService.addCredit(
+            parentId = invoice.parent.id!!,
+            amount = instrument.amount,
+            reason = "Pagamento ${instrument.method} ${instrument.orderId} " +
+                "da fatura ${invoice.referenceMonth}: $reason",
+        )
+        log.warn(
+            "Payment on orderId={} could not settle invoice {} ({}); {} added to parent credit",
+            instrument.orderId,
+            invoice.id,
+            reason,
+            instrument.amount,
+        )
+        emailService.sendPaymentCredited(
+            invoice = invoice,
+            parent = invoice.parent,
+            amount = instrument.amount,
+            method = instrument.method.name,
+            orderId = instrument.orderId,
+            reason = reason,
+        )
+        return SettlementResult(invoice, SettlementOutcome.CREDITED)
+    }
+
+    companion object {
+        /** Single generic rejection message: details go to the log, never back to the caller. */
+        const val INVALID_CALLBACK = "Invalid payment callback"
+    }
+}
