@@ -267,7 +267,8 @@ class InvoiceAdjustmentServiceTest {
         )
         whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
-        whenever(transactionRepository.findByInvoiceId(invoice.id!!)).thenReturn(transaction)
+        whenever(transactionRepository.findAllByInvoiceIdAndStatus(invoice.id!!, TransactionStatus.PENDING))
+            .thenReturn(listOf(transaction))
 
         service.applyForCancelledEnrollment(
             enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal("12.50"))),

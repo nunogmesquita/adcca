@@ -155,9 +155,8 @@ class InvoiceAdjustmentService(
     private fun expirePaymentLink(invoice: Invoice) {
         if (invoice.payLinkUrl == null) return
         invoice.payLinkUrl = null
-        transactionRepository.findByInvoiceId(invoice.id!!)
-            ?.takeIf { it.status == TransactionStatus.PENDING }
-            ?.let {
+        transactionRepository.findAllByInvoiceIdAndStatus(invoice.id!!, TransactionStatus.PENDING)
+            .forEach {
                 it.status = TransactionStatus.EXPIRED
                 transactionRepository.save(it)
             }
