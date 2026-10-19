@@ -23,7 +23,8 @@ import pt.adcca.config.IfthenpayProperties
 class IfthenpayClientTest {
 
     private val properties = IfthenpayProperties(
-        mbKey = "MB-KEY", mbwayKey = "MBWAY-KEY", gatewayKey = "GATEWAY-KEY",
+        mbKey = "MB-KEY", mbwayKey = "MBWAY-KEY", gatewayKey = "GATEWAY-KEY", backofficeKey = "BO-KEY",
+        paymentsListBaseUrl = "https://list.test",
         successUrl = "https://app/ok", errorUrl = "https://app/erro", cancelUrl = "https://app/cancelado",
         apiBaseUrl = "https://api.test", enabled = true,
     )
@@ -99,6 +100,47 @@ class IfthenpayClientTest {
             .andRespond(withSuccess("""{"PinCode":"1","PinpayUrl":"https://pinpay.pt/1"}""", MediaType.APPLICATION_JSON))
 
         assertEquals("https://pinpay.pt/1", client.createMbwayPayByLink("1", BigDecimal.TEN, "x", LocalDate.now()).url)
+    }
+
+    @Test
+    fun `lists payments from the XML wrapped JSON`() {
+        val xml = """<?xml version="1.0" encoding="utf-8"?>
+            <string xmlns="http://tempuri.org/">[
+            {"Entidade":"MB","SubEntidade":null,"Referencia":"598026190","Valor":"43,5","Id":"100001",
+             "DtHrPagamento":"16-10-2026 10:30:00","Processamento":"x","Terminal":"y","Tarifa":"0,9",
+             "ValorLiquido":"42,6","CodigoErro":null,"MensagemErro":null},
+            {"Entidade":"MBWAY","SubEntidade":null,"Referencia":"","Valor":"58","Id":"100002",
+             "DtHrPagamento":"17-10-2026 09:00:00"},
+            {"Entidade":"MB","Valor":"oops","Id":"7"}]</string>""".trimIndent()
+        server.expect(
+            requestTo(
+                "https://list.test/ifmbws/ifmbws.asmx/getPaymentsJsonWithSandBox?chavebackoffice=BO-KEY" +
+                    "&entidade=&subentidade=&dtHrInicio=10-10-2026%2000%3A00%3A00&dtHrFim=17-10-2026%2023%3A59%3A59" +
+                    "&referencia=&valor=&sandbox=0",
+            ),
+        ).andExpect(method(HttpMethod.GET)).andRespond(withSuccess(xml, MediaType.TEXT_XML))
+
+        val payments = client.listPayments(
+            java.time.LocalDateTime.of(2026, 10, 10, 0, 0, 0),
+            java.time.LocalDateTime.of(2026, 10, 17, 23, 59, 59),
+        )
+
+        assertEquals(2, payments.size)
+        assertEquals("MB", payments[0].entity)
+        assertEquals("598026190", payments[0].reference)
+        assertEquals(java.math.BigDecimal("43.5"), payments[0].amount)
+        assertEquals("100001", payments[0].orderId)
+        assertEquals(java.time.Instant.parse("2026-10-16T09:30:00Z"), payments[0].paidAt)
+        assertEquals(java.math.BigDecimal("58"), payments[1].amount)
+        server.verify()
+    }
+
+    @Test
+    fun `an empty payments answer is an empty list`() {
+        server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://list.test/")))
+            .andRespond(withSuccess("""<string xmlns="http://tempuri.org/"></string>""", MediaType.TEXT_XML))
+
+        assertEquals(emptyList<ListedPayment>(), client.listPayments(java.time.LocalDateTime.now(), java.time.LocalDateTime.now()))
     }
 
     @Test

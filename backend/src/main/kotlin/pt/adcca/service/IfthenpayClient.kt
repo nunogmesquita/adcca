@@ -2,11 +2,19 @@ package pt.adcca.service
 
 import com.fasterxml.jackson.annotation.JsonIgnoreProperties
 import com.fasterxml.jackson.annotation.JsonProperty
+import com.fasterxml.jackson.module.kotlin.jacksonObjectMapper
+import com.fasterxml.jackson.module.kotlin.readValue
 import java.math.BigDecimal
 import java.math.RoundingMode
 import java.time.LocalDate
+import java.time.LocalDateTime
+import java.time.ZoneId
+import javax.xml.XMLConstants
+import javax.xml.parsers.DocumentBuilderFactory
 import java.time.format.DateTimeFormatter
 import org.springframework.stereotype.Component
+import org.xml.sax.InputSource
+import java.io.StringReader
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
 import org.springframework.web.client.body
@@ -96,6 +104,49 @@ class IfthenpayClient(
         return MbwayPayByLink(url = url, pinCode = response.pinCode)
     }
 
+    /**
+     * Lists the payments received between [from] and [to] (Lisbon time), using the backoffice key.
+     * The service returns the whole ifthenpay account, other merchants' keys of ours included, so the
+     * caller must match rows to its own order ids.
+     */
+    fun listPayments(from: LocalDateTime, to: LocalDateTime): List<ListedPayment> {
+        val body = call("List of Payments") {
+            restClient.get()
+                .uri(
+                    "${properties.paymentsListBaseUrl}/ifmbws/ifmbws.asmx/getPaymentsJsonWithSandBox" +
+                        "?chavebackoffice={key}&entidade=&subentidade=&dtHrInicio={from}&dtHrFim={to}" +
+                        "&referencia=&valor=&sandbox=0",
+                    mapOf(
+                        "key" to properties.backofficeKey,
+                        "from" to from.format(LIST_FORMAT),
+                        "to" to to.format(LIST_FORMAT),
+                    ),
+                )
+                .retrieve()
+                .body<String>()
+        }
+        return parsePayments(body)
+    }
+
+    /** The service answers with the JSON array as the text of an XML `<string>` element. */
+    private fun parsePayments(xml: String): List<ListedPayment> {
+        val json = try {
+            val factory = DocumentBuilderFactory.newInstance().apply {
+                setFeature(XMLConstants.FEATURE_SECURE_PROCESSING, true)
+                setFeature("http://apache.org/xml/features/disallow-doctype-decl", true)
+            }
+            factory.newDocumentBuilder().parse(InputSource(StringReader(xml))).documentElement.textContent.trim()
+        } catch (e: org.xml.sax.SAXException) {
+            throw IfthenpayException("List of Payments: unreadable response", e)
+        }
+        if (json.isEmpty()) return emptyList()
+        return try {
+            JSON.readValue<List<ListedPaymentRow>>(json).mapNotNull { it.toListedPayment() }
+        } catch (e: com.fasterxml.jackson.core.JsonProcessingException) {
+            throw IfthenpayException("List of Payments: unreadable payments", e)
+        }
+    }
+
     private fun <T : Any> call(what: String, block: () -> T?): T =
         try {
             block() ?: throw IfthenpayException("$what: empty response")
@@ -107,6 +158,8 @@ class IfthenpayClient(
     private fun formatAmount(amount: BigDecimal): String = amount.setScale(2, RoundingMode.HALF_UP).toPlainString()
 
     private companion object {
+        val LIST_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
+        val JSON = jacksonObjectMapper()
         const val SUCCESS_STATUS = "0"
         const val MBWAY_METHOD = "2"
         const val MAX_MB_DESCRIPTION = 100
@@ -133,3 +186,54 @@ data class PinpayResponse(
     @JsonProperty("PinpayUrl") val pinpayUrl: String? = null,
     @JsonProperty("RedirectUrl") val redirectUrl: String? = null,
 )
+
+/** One payment from the List of Payments, reduced to what reconciliation needs. */
+data class ListedPayment(
+    /** `MB` or `MBWAY`. */
+    val entity: String,
+    val reference: String?,
+    val amount: BigDecimal,
+    /** Our order id (the `orderId` we sent when creating the reference or link). */
+    val orderId: String,
+    val paidAt: java.time.Instant?,
+)
+
+@JsonIgnoreProperties(ignoreUnknown = true)
+internal data class ListedPaymentRow(
+    @JsonProperty("Entidade") val entity: String? = null,
+    @JsonProperty("Referencia") val reference: String? = null,
+    @JsonProperty("Valor") val amount: String? = null,
+    @JsonProperty("Id") val id: String? = null,
+    @JsonProperty("DtHrPagamento") val paidAt: String? = null,
+) {
+    /** Null for a row we cannot use (no id or no readable amount). */
+    fun toListedPayment(): ListedPayment? {
+        val orderId = id?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+        val value = parseAmount(amount) ?: return null
+        return ListedPayment(
+            entity = entity.orEmpty().trim().uppercase(),
+            reference = reference?.trim(),
+            amount = value,
+            orderId = orderId,
+            paidAt = paidAt?.let(::parseDate),
+        )
+    }
+
+    private fun parseAmount(raw: String?): BigDecimal? {
+        val text = raw?.trim().orEmpty()
+        // "43,5" or "58"; a thousands point ("1.043,5") is dropped when a decimal comma is present.
+        val normalised = if (text.contains(',')) text.replace(".", "").replace(',', '.') else text
+        return normalised.toBigDecimalOrNull()
+    }
+
+    private fun parseDate(raw: String): java.time.Instant? =
+        try {
+            LocalDateTime.parse(raw.trim(), DATE_FORMAT).atZone(ZoneId.of("Europe/Lisbon")).toInstant()
+        } catch (e: java.time.format.DateTimeParseException) {
+            null
+        }
+
+    private companion object {
+        val DATE_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd-MM-yyyy HH:mm:ss")
+    }
+}
