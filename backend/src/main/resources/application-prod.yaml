@@ -78,3 +78,10 @@ app:
     # script because changing that script's env vars replaces the EC2 instance.
     # Update when the frontend moves to adcca.pt.
     asset-base-url: https://d202ndkvgr2ql2.cloudfront.net
+  # Keys and the enabled switch come from SSM /adcca/ifthenpay/* as APP_IFTHENPAY_* (refresh
+  # script). Without them the integration stays disabled. The redirect URLs follow the
+  # frontend origin above, so moving the site to adcca.pt changes them too.
+  ifthenpay:
+    success-url: ${app.email.asset-base-url}/pagamento/sucesso
+    error-url: ${app.email.asset-base-url}/pagamento/erro
+    cancel-url: ${app.email.asset-base-url}/pagamento/cancelado

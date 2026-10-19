@@ -37,12 +37,21 @@ DB_PASSWORD=$(echo "$DB_SECRET" | jq -er .password)
 APP_SECRET=$(aws secretsmanager get-secret-value --secret-id "$APP_SECRET_ID" --region "$REGION" --query SecretString --output text)
 OTP_JWT_SECRET=$(echo "$APP_SECRET" | jq -er .otpJwtSecret)
 
+# ifthenpay keys and the enabled switch: every parameter under /adcca/ifthenpay becomes
+# APP_IFTHENPAY_<NAME> (mb-key -> APP_IFTHENPAY_MB_KEY). Missing parameters leave the
+# integration disabled, so the refresh works before the keys exist.
+echo "[adcca-refresh] Fetching ifthenpay parameters..."
+IFTHENPAY_ENV=$(aws ssm get-parameters-by-path --path /adcca/ifthenpay --with-decryption --region "$REGION" \
+  --query 'Parameters[].[Name,Value]' --output json \
+  | jq -r '.[] | [(.[0] | split("/") | last | ascii_upcase | gsub("-"; "_")), .[1]] | select(.[0] | test("^[A-Z_]+$")) | select(.[1] | test("^[^\n\r]+$")) | "APP_IFTHENPAY_\(.[0])=\(.[1])"')
+
 # Secrets go to the container through a root-only env file rather than `-e NAME=value`
 # arguments, so they never appear on the docker client's command line (ps, shell history).
 ENV_FILE=$(mktemp)
 chmod 600 "$ENV_FILE"
 trap 'rm -f "$ENV_FILE"' EXIT
 printf 'DB_PASSWORD=%s\nAPP_OTP_JWT_SECRET=%s\n' "$DB_PASSWORD" "$OTP_JWT_SECRET" > "$ENV_FILE"
+[ -z "$IFTHENPAY_ENV" ] || printf '%s\n' "$IFTHENPAY_ENV" >> "$ENV_FILE"
 
 echo "[adcca-refresh] Logging in to ECR..."
 aws ecr get-login-password --region "$REGION" | docker login --username AWS --password-stdin "$REPO"

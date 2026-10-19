@@ -339,6 +339,26 @@ npx cdk context --reset "ssm:account=600696219223:parameterName=/aws/service/ami
 npx cdk diff AdccaBackend   # then merge; the deploy replaces the instance
 ```
 
+**ifthenpay (payments).** Config lives in SSM Parameter Store under `/adcca/ifthenpay/`, created by
+hand (never pass the values through chat or an MCP): SecureStrings `mb-key`, `mbway-key`,
+`backoffice-key`, `gateway-key`, `anti-phishing-key`, and the String `enabled` (`true`/`false`;
+absent means disabled). `adcca-refresh.sh` turns every parameter into `APP_IFTHENPAY_<NAME>` in the
+root-only env file, and `ProdSecretsGuard` refuses to start with the integration enabled while a key
+is unset or a redirect/API URL points at localhost. The success/error/cancel URLs derive from
+`app.email.asset-base-url`, so they follow the frontend when it moves to `adcca.pt`.
+
+- *Callbacks* (set in the ifthenpay backoffice, one per key): the exact templates are in the
+  `WebhookController` KDoc (Multibanco uses `orderId=[ORDER_ID]` and `payment_method=MB`; Pay By Link
+  uses `orderId=[ID]`). Cloudflare must not challenge or bot-fight `GET /api/v1/webhooks/*`. Caddy has
+  no access log, so the `key` query parameter is not logged; keep it that way.
+- *Enabling:* `aws ssm put-parameter --name /adcca/ifthenpay/enabled --value true --type String --overwrite`
+  then run `/usr/local/bin/adcca-refresh.sh` on the instance (as in "Look at the box"). Disable the same
+  way with `false`. Changing keys needs the same refresh.
+- *Reconciliation:* a daily 10:00 job re-reads the last 7 days of payments and settles any callback we
+  missed. Check by hand with the ifthenpay MCP `payments_list`, or search the logs for `RECONCILIATION_COMPLETED`.
+- *First go-live:* a €1 Multibanco reference and a €1 MB WAY link, then a canary invoice with the
+  test athlete; confirm the callback history in the backoffice and the receipt email.
+
 **Cloudflare publishes new ranges:** update `CLOUDFLARE_IPV4_RANGES` from
 https://www.cloudflare.com/ips-v4 and deploy. **Switching `api.adcca.pt` to DNS-only** (so
 Caddy terminates TLS) needs the Caddyfile to name the host and ports 80/443 opened to the world.
@@ -408,8 +428,9 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
   before real families' data goes in.
 - **SES domain (DKIM) for `adcca.pt`:** only `info@adcca.pt` is verified. Better deliverability;
   needs DNS records in Cloudflare.
-- **ifthenpay go-live:** keys, the success/error/cancel URLs (default to `localhost:5173`), and
-  `enabled: true`.
+- **ifthenpay go-live:** the wiring is deployed-ready (see the runbook); what is left is the
+  Stage-1 €1 test, a canary invoice with the test athlete, and ifthenpay's confirmation of the
+  two callbacks.
 - **The deploy role is assumable from pull requests.** Fine solo; give the `cdk diff` job a
   read-only role before adding collaborators.
 - **Enforce the Content-Security-Policy:** it is report-only. Check the browser console for
