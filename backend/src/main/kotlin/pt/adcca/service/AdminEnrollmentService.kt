@@ -159,15 +159,14 @@ class AdminEnrollmentService(
         val saved = enrollmentSubmissionRepository.save(submission)
 
         // Auto-assign athlete to default team for each confirmed activity (waitlisted are held)
-        saved.enrollments
-            .filter { it.status == EnrollmentStatus.ACTIVE }
-            .forEach { enrollment ->
-                teamService.assignAthleteToDefaultTeam(
-                    activityId = enrollment.activity.id!!,
-                    athleteId = athlete.id!!,
-                )
-                eventPublisher.publishEvent(EnrollmentActivatedEvent(enrollment.id!!))
-            }
+        val confirmed = saved.enrollments.filter { it.status == EnrollmentStatus.ACTIVE }
+        confirmed.forEach { enrollment ->
+            teamService.assignAthleteToDefaultTeam(
+                activityId = enrollment.activity.id!!,
+                athleteId = athlete.id!!,
+            )
+        }
+        if (confirmed.isNotEmpty()) eventPublisher.publishEvent(EnrollmentsActivatedEvent(confirmed.map { it.id!! }))
 
         // Notify parent of the added activities (suppressed internally when empty).
         emailService.sendEnrollmentChanges(
@@ -220,10 +219,10 @@ class AdminEnrollmentService(
         val saved = enrollmentSubmissionRepository.save(submission)
 
         // Bill only genuinely-added activities that resolved to ACTIVE (not pre-existing seats).
-        saved.enrollments
+        val added = saved.enrollments
             .filter { it.status == EnrollmentStatus.ACTIVE }
             .filter { (it.activity.sport to it.activity.level) in diff.addedKeys }
-            .forEach { eventPublisher.publishEvent(EnrollmentActivatedEvent(it.id!!)) }
+        if (added.isNotEmpty()) eventPublisher.publishEvent(EnrollmentsActivatedEvent(added.map { it.id!! }))
 
         // Notify parent of the enrollment diff, then reconcile archive state.
         emailService.sendEnrollmentChanges(

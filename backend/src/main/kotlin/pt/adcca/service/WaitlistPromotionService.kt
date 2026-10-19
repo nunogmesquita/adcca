@@ -86,7 +86,7 @@ class WaitlistPromotionService(
             season = activity.season,
         )
 
-        eventPublisher.publishEvent(EnrollmentActivatedEvent(enrollment.id!!))
+        eventPublisher.publishEvent(EnrollmentsActivatedEvent(listOf(enrollment.id!!)))
     }
 
     /**

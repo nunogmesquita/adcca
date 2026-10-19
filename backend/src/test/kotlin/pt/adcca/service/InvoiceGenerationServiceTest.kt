@@ -631,7 +631,7 @@ class InvoiceGenerationServiceTest {
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("15.00"),
             ))
 
-        val result = service.generateCatchUpForEnrollment(enrollment.id!!, "2026-10")
+        val result = service.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").singleOrNull()
 
         assertNotNull(result)
         assertEquals(true, result!!.offCycle)
@@ -651,7 +651,7 @@ class InvoiceGenerationServiceTest {
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
 
-        val result = service.generateCatchUpForEnrollment(enrollment.id!!, "2026-10")
+        val result = service.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").singleOrNull()
 
         assertNull(result)
     }
@@ -678,10 +678,82 @@ class InvoiceGenerationServiceTest {
             ))
 
         // October catch-up (not September) still charges the insurance initial fee.
-        val result = service.generateCatchUpForEnrollment(enrollment.id!!, "2026-10")
+        val result = service.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").singleOrNull()
 
         assertNotNull(result)
         assertEquals(1, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
+    }
+
+    @Test
+    fun `enrollments activated together share one catch-up invoice with a single set of initial fees`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val futsal = createActivity("Futsal").apply { insuranceFee = BigDecimal("10.00") }
+        val ginastica = createActivity("Ginástica").apply { insuranceFee = BigDecimal("15.00") }
+        val first = createEnrollment(athlete, parent, futsal)
+        val second = createEnrollment(athlete, parent, ginastica)
+
+        stubCatchUp(first, second)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(first, second))
+
+        val result = service.generateCatchUpForEnrollments(listOf(first.id!!, second.id!!), "2026-10")
+
+        val invoice = result.single()
+        assertEquals(2, invoice.lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+        val insurance = invoice.lineItems.single { it.type == LineItemType.INSURANCE }
+        assertEquals(0, BigDecimal("15.00").compareTo(insurance.amount))
+        // 2 x 15 monthly + 15 insurance
+        assertEquals(0, BigDecimal("45.00").compareTo(invoice.grossAmount))
+    }
+
+    @Test
+    fun `catch-up enrollments of different parents get one invoice each`() {
+        val maria = createParent()
+        val rui = createParent()
+        val tomas = createAthlete(maria)
+        val ines = createAthlete(rui, "Inês")
+        val first = createEnrollment(tomas, maria, createActivity())
+        val second = createEnrollment(ines, rui, createActivity("Ginástica"))
+
+        stubCatchUp(first, second)
+        whenever(enrollmentRepository.findByAthleteId(tomas.id!!)).thenReturn(listOf(first))
+        whenever(enrollmentRepository.findByAthleteId(ines.id!!)).thenReturn(listOf(second))
+        whenever(parentCreditService.applyToInvoice(eq(rui.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
+
+        val result = service.generateCatchUpForEnrollments(listOf(first.id!!, second.id!!), "2026-10")
+
+        assertEquals(2, result.size)
+        assertEquals(setOf(maria.id, rui.id), result.map { it.parent.id }.toSet())
+    }
+
+    @Test
+    fun `a non-billable enrollment is left off the shared catch-up invoice`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val active = createEnrollment(athlete, parent, createActivity())
+        val waitlisted = createEnrollment(athlete, parent, createActivity("Ginástica"))
+            .apply { status = pt.adcca.model.EnrollmentStatus.WAITLISTED }
+
+        stubCatchUp(active, waitlisted)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(active, waitlisted))
+
+        val result = service.generateCatchUpForEnrollments(listOf(active.id!!, waitlisted.id!!), "2026-10")
+
+        assertEquals(1, result.single().lineItems.count { it.type == LineItemType.MONTHLY_FEE })
+    }
+
+    private fun stubCatchUp(vararg enrollments: Enrollment) {
+        enrollments.forEach { whenever(enrollmentRepository.findById(it.id!!)).thenReturn(Optional.of(it)) }
+        whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
+        whenever(feeCalculationService.resolveDiscountContext(any(), any())).thenReturn(
+            DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
+        )
+        whenever(parentCreditService.applyToInvoice(any(), any(), any())).thenReturn(BigDecimal.ZERO)
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("15.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("15.00"),
+            ))
     }
 
     // --- Season billing window (Sept-June) ---
@@ -741,7 +813,7 @@ class InvoiceGenerationServiceTest {
 
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
 
-        val result = service.generateCatchUpForEnrollment(enrollment.id!!, "2027-08")
+        val result = service.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2027-08").singleOrNull()
 
         assertNull(result)
     }

@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
+import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
@@ -55,36 +56,35 @@ class EnrollmentCatchUpBillingListenerTest {
     }
 
     @Test
-    fun `does nothing when enrollment activates on or before the payment day`() {
+    fun `does nothing when enrollments activate on or before the payment day`() {
         settingsWithDay(8)
-        val enrollmentId = UUID.randomUUID()
 
-        listener.handle(EnrollmentActivatedEvent(enrollmentId), LocalDate.of(2026, 10, 8))
+        listener.handle(EnrollmentsActivatedEvent(listOf(UUID.randomUUID())), LocalDate.of(2026, 10, 8))
 
-        verify(invoiceGenerationService, never()).generateCatchUpForEnrollment(any(), any())
+        verify(invoiceGenerationService, never()).generateCatchUpForEnrollments(any(), any())
         verify(invoiceDeliveryService, never()).deliver(any())
     }
 
     @Test
-    fun `generates and delivers a catch-up invoice after the payment day`() {
+    fun `generates and delivers one catch-up invoice for enrollments activated together`() {
         settingsWithDay(8)
-        val enrollmentId = UUID.randomUUID()
+        val ids = listOf(UUID.randomUUID(), UUID.randomUUID())
         val inv = invoice()
-        whenever(invoiceGenerationService.generateCatchUpForEnrollment(enrollmentId, "2026-10")).thenReturn(inv)
+        whenever(invoiceGenerationService.generateCatchUpForEnrollments(ids, "2026-10")).thenReturn(listOf(inv))
 
-        listener.handle(EnrollmentActivatedEvent(enrollmentId), LocalDate.of(2026, 10, 20))
+        listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
 
-        verify(invoiceGenerationService).generateCatchUpForEnrollment(enrollmentId, "2026-10")
-        verify(invoiceDeliveryService).deliver(inv)
+        verify(invoiceGenerationService).generateCatchUpForEnrollments(ids, "2026-10")
+        verify(invoiceDeliveryService, times(1)).deliver(inv)
     }
 
     @Test
     fun `does not deliver when there is nothing to bill`() {
         settingsWithDay(8)
-        val enrollmentId = UUID.randomUUID()
-        whenever(invoiceGenerationService.generateCatchUpForEnrollment(eq(enrollmentId), any())).thenReturn(null)
+        val ids = listOf(UUID.randomUUID())
+        whenever(invoiceGenerationService.generateCatchUpForEnrollments(eq(ids), any())).thenReturn(emptyList())
 
-        listener.handle(EnrollmentActivatedEvent(enrollmentId), LocalDate.of(2026, 10, 20))
+        listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
 
         verify(invoiceDeliveryService, never()).deliver(any())
     }
@@ -92,12 +92,12 @@ class EnrollmentCatchUpBillingListenerTest {
     @Test
     fun `swallows generation failures so the enrollment is not affected`() {
         settingsWithDay(8)
-        val enrollmentId = UUID.randomUUID()
-        whenever(invoiceGenerationService.generateCatchUpForEnrollment(eq(enrollmentId), any()))
+        val ids = listOf(UUID.randomUUID())
+        whenever(invoiceGenerationService.generateCatchUpForEnrollments(eq(ids), any()))
             .thenThrow(RuntimeException("boom"))
 
         // Must not throw.
-        listener.handle(EnrollmentActivatedEvent(enrollmentId), LocalDate.of(2026, 10, 20))
+        listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
 
         verify(invoiceDeliveryService, never()).deliver(any())
     }

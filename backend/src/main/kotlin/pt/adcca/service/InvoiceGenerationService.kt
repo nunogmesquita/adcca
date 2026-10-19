@@ -17,6 +17,7 @@ import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
+import pt.adcca.model.Parent
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.InvoiceLineItemRepository
@@ -68,36 +69,42 @@ class InvoiceGenerationService(
     }
 
     /**
-     * Generates an off-cycle catch-up invoice covering ONLY the given enrollment's charges for
-     * [referenceMonth]: its prorated join-month monthly fee plus the season's one-time initial fees
-     * (insurance, annual enrollment). Used when an enrollment becomes active after the month's batch
-     * run already happened, so the athlete is billed immediately on a separate document rather than
-     * waiting for (and mixing into) the next month's invoice.
+     * Generates the off-cycle catch-up invoices for enrollments that became active together after
+     * the month's batch run: one invoice per parent covering ONLY those enrollments' charges for
+     * [referenceMonth] (each prorated join-month monthly fee, plus the season's one-time initial
+     * fees: insurance and annual enrollment, once per athlete). The athletes are billed immediately
+     * on a separate document rather than waiting for (and mixing into) the next month's invoice.
      *
-     * Unlike [generateForParent] this is NOT keyed by parent+month, so multiple late joiners in the
-     * same family each get their own invoice. Returns null if there is nothing to bill (e.g. the
-     * enrollment is not active, is suspended, or prorates to zero with no initial fees due).
+     * Unlike [generateForParent] this is NOT keyed by parent+month, so enrollments activated in
+     * separate requests each get their own invoice. Enrollments that are not active, are suspended
+     * or fall outside the season's billing window are skipped; a parent with nothing left to bill
+     * gets no invoice.
      */
     @Transactional
-    fun generateCatchUpForEnrollment(enrollmentId: UUID, referenceMonth: String): Invoice? {
-        val enrollment = enrollmentRepository.findById(enrollmentId)
-            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+    fun generateCatchUpForEnrollments(enrollmentIds: List<UUID>, referenceMonth: String): List<Invoice> {
+        val billable = enrollmentIds.distinct()
+            .map { id ->
+                enrollmentRepository.findById(id)
+                    .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(id)) }
+            }
+            .filter { isCatchUpBillable(it, referenceMonth) }
 
-        val athlete = enrollment.athlete
-        val parent = athlete.parent
-        val parentId = parent.id!!
+        val byParent = billable.groupBy { it.athlete.parent.id!! }.values
+        return byParent.mapNotNull { catchUpInvoiceFor(it.first().athlete.parent, it, referenceMonth) }
+    }
 
-        // Nothing to bill when the enrollment is not active, the month is off-season (outside the
-        // Sept-June window), or the parent/athlete/enrollment is suspended.
+    /** Nothing to bill when the enrollment is not active, off-season (outside Sept-June) or suspended. */
+    private fun isCatchUpBillable(enrollment: Enrollment, referenceMonth: String): Boolean {
+        val athleteId = enrollment.athlete.id!!
         val offSeason = !BillingCalendar.billingWindow(enrollment.activity.season)
             .contains(YearMonth.parse(referenceMonth))
-        val suspended = feeSuspensionService.isParentSuspended(parentId) ||
-            feeSuspensionService.isAthleteSuspended(athlete.id!!) ||
-            feeSuspensionService.isEnrollmentSuspended(enrollmentId)
-        if (enrollment.status != EnrollmentStatus.ACTIVE || offSeason || suspended) {
-            return null
-        }
+        val suspended = feeSuspensionService.isParentSuspended(enrollment.athlete.parent.id!!) ||
+            feeSuspensionService.isAthleteSuspended(athleteId) ||
+            feeSuspensionService.isEnrollmentSuspended(enrollment.id!!)
+        return enrollment.status == EnrollmentStatus.ACTIVE && !offSeason && !suspended
+    }
 
+    private fun catchUpInvoiceFor(parent: Parent, enrollments: List<Enrollment>, referenceMonth: String): Invoice? {
         val invoice = Invoice(
             parent = parent,
             referenceMonth = referenceMonth,
@@ -105,26 +112,30 @@ class InvoiceGenerationService(
             netAmount = BigDecimal.ZERO,
             offCycle = true,
         )
-
         val settings = settingsService.getSettings()
-        val activeEnrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
-            .filter { it.status == EnrollmentStatus.ACTIVE }
-        val discountContext = feeCalculationService.resolveDiscountContext(athlete, activeEnrollments)
-
         val lineItems = mutableListOf<InvoiceLineItem>()
-        addMonthlyFee(
-            enrollment,
-            settings,
-            discountContext.hasSibling,
-            discountContext.isCoachChild,
-            discountContext.activeEnrollmentCount,
-            athlete,
-            invoice,
-            lineItems,
-        )
-        addInitialFees(athlete, listOf(enrollment), invoice, lineItems, forceInitialFees = true)
 
-        return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
+        enrollments.groupBy { it.athlete.id!! }.values.forEach { athleteEnrollments ->
+            val athlete = athleteEnrollments.first().athlete
+            val activeEnrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
+                .filter { it.status == EnrollmentStatus.ACTIVE }
+            val discountContext = feeCalculationService.resolveDiscountContext(athlete, activeEnrollments)
+            athleteEnrollments.forEach { enrollment ->
+                addMonthlyFee(
+                    enrollment,
+                    settings,
+                    discountContext.hasSibling,
+                    discountContext.isCoachChild,
+                    discountContext.activeEnrollmentCount,
+                    athlete,
+                    invoice,
+                    lineItems,
+                )
+            }
+            addInitialFees(athlete, athleteEnrollments, invoice, lineItems, forceInitialFees = true)
+        }
+
+        return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parent.id!!)
     }
 
     /**
