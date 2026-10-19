@@ -33,6 +33,22 @@ class EmailTemplatesPreviewTest {
         EmailService.TEMPLATE_PAYMENT_REMINDER to invoiceVars,
         EmailService.TEMPLATE_PAYMENT_RECEIPT to invoiceVars,
         EmailService.TEMPLATE_INVOICE_CANCELLED to invoiceVars,
+        EmailService.TEMPLATE_PAYMENT_CREDITED to mapOf(
+            "parentName" to "Maria Silva",
+            "month" to "Outubro 2026",
+            "amount" to "45.00",
+            "reason" to "a fatura já estava paga",
+        ),
+        EmailService.TEMPLATE_PAYMENT_CREDITED_CLUB to mapOf(
+            "parentName" to "Maria Silva",
+            "parentEmail" to "maria@exemplo.pt",
+            "month" to "Outubro 2026",
+            "invoiceId" to "11111111-1111-1111-1111-111111111111",
+            "amount" to "45.00",
+            "method" to "MULTIBANCO",
+            "orderId" to "100001",
+            "reason" to "a fatura já estava paga",
+        ),
         EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION to mapOf(
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "season" to "2026/2027",
             "activities" to listOf("Futsal - Petizes", "Voleibol - Minis"),

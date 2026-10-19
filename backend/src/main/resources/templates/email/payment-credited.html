@@ -1,0 +1,15 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Pagamento recebido como crédito ${month}|">ADCCA - Pagamento recebido como crédito</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p>Recebemos um pagamento de <strong><span th:text="${amount}">45.00</span> EUR</strong> referente ao mês de <strong th:text="${month}">Outubro 2026</strong>, mas já não havia nada por pagar nessa fatura (<span th:text="${reason}">a fatura já estava paga</span>).</p>
+    <p>O valor ficou como <strong>crédito na sua conta</strong> e será descontado automaticamente nas próximas faturas.</p>
+    <p>Em caso de dúvida, contacte-nos.</p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

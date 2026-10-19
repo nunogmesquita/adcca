@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Pagamento convertido em crédito (${parentName})|">ADCCA - Pagamento convertido em crédito</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Pagamento convertido em crédito</h2>
+    <p>Foi recebido um pagamento que não pôde ser aplicado à fatura e foi adicionado ao crédito do encarregado de educação.</p>
+    <ul>
+        <li>Encarregado de educação: <strong th:text="${parentName}">Maria Silva</strong> (<span th:text="${parentEmail}">maria@test.com</span>)</li>
+        <li>Fatura: <span th:text="${month}">Outubro 2026</span> (<span th:text="${invoiceId}">id</span>)</li>
+        <li>Valor: <strong><span th:text="${amount}">45.00</span> EUR</strong></li>
+        <li>Método: <span th:text="${method}">MULTIBANCO</span>, pedido <span th:text="${orderId}">100001</span></li>
+        <li>Motivo: <span th:text="${reason}">a fatura já estava paga</span></li>
+    </ul>
+    <p>Se o encarregado de educação preferir a devolução, esta tem de ser feita manualmente no backoffice da ifthenpay.</p>
+</th:block>
+</body>
+</html>

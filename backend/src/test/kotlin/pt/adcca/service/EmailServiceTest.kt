@@ -175,6 +175,24 @@ class EmailServiceTest {
     }
 
     @Test
+    fun `sendPaymentCredited emails the parent and the club`() {
+        val sent = captureSent()
+        val parent = createParent()
+
+        createService().sendPaymentCredited(
+            createInvoice(parent), parent, BigDecimal("45.00"), "MULTIBANCO", "100001", "a fatura já estava paga",
+        )
+
+        assertEquals(2, sent.allValues.size)
+        val toParent = sent.allValues.first { it.destination().toAddresses().contains("maria@test.com") }
+        assertTrue(toParent.html.contains("crédito na sua conta"))
+        assertTrue(toParent.html.contains("45.00"))
+        val toClub = sent.allValues.first { it.destination().toAddresses().contains("info@adcca.pt") }
+        assertTrue(toClub.html.contains("100001"))
+        assertTrue(toClub.html.contains("a fatura já estava paga"))
+    }
+
+    @Test
     fun `sendPaymentReminder omits the pay button when the invoice has no pay link`() {
         val sent = captureSent()
         val parent = createParent()
