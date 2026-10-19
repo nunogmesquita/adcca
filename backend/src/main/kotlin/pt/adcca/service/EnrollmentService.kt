@@ -368,8 +368,8 @@ class EnrollmentService(
                 activityId = enrollment.activity.id!!,
                 athleteId = athlete.id!!,
             )
-            eventPublisher.publishEvent(EnrollmentActivatedEvent(enrollment.id!!))
         }
+        if (confirmed.isNotEmpty()) eventPublisher.publishEvent(EnrollmentsActivatedEvent(confirmed.map { it.id!! }))
 
         if (confirmed.isNotEmpty()) {
             if (sendConfirmationEmail) {

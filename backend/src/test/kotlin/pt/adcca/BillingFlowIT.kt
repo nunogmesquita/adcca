@@ -189,7 +189,7 @@ class BillingFlowIT : IntegrationTestBase() {
         // Joins Oct 5 (FULL tier), after October's run already happened.
         val enrollment = enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 10, 5))
 
-        val catchUp = invoiceGenerationService.generateCatchUpForEnrollment(enrollment.id!!, "2026-10")
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").singleOrNull()
 
         assertNotNull(catchUp)
         assertTrue(catchUp!!.offCycle)
@@ -213,7 +213,7 @@ class BillingFlowIT : IntegrationTestBase() {
         )
         val lateEnrollment = enroll(parent, sibling, act, effectiveStart = LocalDate.of(2026, 10, 5))
 
-        val catchUp = invoiceGenerationService.generateCatchUpForEnrollment(lateEnrollment.id!!, "2026-10")
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(lateEnrollment.id!!), "2026-10").singleOrNull()
         invoiceRepository.flush()
 
         assertNotNull(catchUp)

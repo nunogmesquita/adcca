@@ -1,5 +1,6 @@
 package pt.adcca.repository
 
+import java.math.BigDecimal
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
@@ -24,26 +25,24 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     fun findInvoicesForEnrollment(enrollmentId: UUID): List<pt.adcca.model.Invoice>
 
     /**
-     * Whether a once-per-season charge (insurance / annual enrollment fee) of [type] was already
-     * billed to [athleteId] for the given [sport] in [season]. Scoped by athlete+sport+season rather
-     * than by enrollment id so a re-enrollment within the same season is not charged twice.
+     * Total of the once-per-season charges (insurance / annual enrollment fee) of [type] already
+     * billed to [athleteId] for [season], across all of the athlete's activities: an athlete pays
+     * one of each per season, whatever the number of activities.
      */
     @Query(
         """
-        SELECT COUNT(li) > 0
+        SELECT COALESCE(SUM(li.amount), 0)
         FROM InvoiceLineItem li
         WHERE li.type = :type
           AND li.enrollment.athlete.id = :athleteId
-          AND li.enrollment.activity.sport = :sport
           AND li.enrollment.activity.season = :season
         """,
     )
-    fun existsSeasonCharge(
+    fun sumSeasonCharge(
         athleteId: UUID,
-        sport: String,
         season: String,
         type: LineItemType,
-    ): Boolean
+    ): BigDecimal
 
     @Query(
         """
