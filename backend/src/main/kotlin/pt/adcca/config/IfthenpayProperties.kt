@@ -15,7 +15,7 @@ import org.springframework.boot.context.properties.ConfigurationProperties
  * 1. Start WireMock: docker run -p 8089:8080 wiremock/wiremock
  * 2. Load stubs from backend/src/test/resources/wiremock/
  * 3. Set api-base-url: http://localhost:8089 and enabled: true
- * 4. Trigger payment flow → WireMock returns fake payment URLs
+ * 4. Send an invoice → WireMock returns a fake Multibanco reference and MB WAY link
  * 5. Simulate webhook by calling GET /api/v1/webhooks/ifthenpay?val=X&oid=Y&tid=Z&apk=test-apk
  *
  * ## Keys

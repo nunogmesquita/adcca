@@ -1,0 +1,17 @@
+{
+  "request": {
+    "method": "POST",
+    "urlPathPattern": "/gateway/pinpay/.+"
+  },
+  "response": {
+    "status": 200,
+    "headers": {
+      "Content-Type": "application/json"
+    },
+    "jsonBody": {
+      "PinCode": "0123456789",
+      "PinpayUrl": "https://pinpay.pt/0123456789",
+      "RedirectUrl": "https://pinpay.pt/MockRedirect"
+    }
+  }
+}
