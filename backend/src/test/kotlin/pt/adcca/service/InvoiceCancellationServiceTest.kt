@@ -37,6 +37,9 @@ class InvoiceCancellationServiceTest {
     @Mock
     private lateinit var emailService: EmailService
 
+    @Mock
+    private lateinit var paymentInstrumentService: PaymentInstrumentService
+
     private fun invoice(status: InvoiceStatus): Invoice {
         val parent = Parent(name = "Ana", email = "ana@example.com", relation = ParentRelation.MAE)
         val inv = Invoice(
@@ -58,6 +61,7 @@ class InvoiceCancellationServiceTest {
 
         val result = service.cancel(inv.id!!)
 
+        verify(paymentInstrumentService).supersedePending(inv)
         assertEquals(InvoiceStatus.CANCELLED, result.status)
         verify(parentCreditService).restoreForInvoice(inv)
         verify(invoiceRepository).save(inv)
