@@ -218,7 +218,9 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				<SelectField
 					label={t("admin.activities.form.coachLabel")}
 					value={coachId}
-					options={coaches.map((c) => ({ value: c.id, label: c.name }))}
+					options={coaches
+						.toSorted((a, b) => a.name.localeCompare(b.name, "pt"))
+						.map((c) => ({ value: c.id, label: c.name }))}
 					onChange={setCoachId}
 					nullable
 					nullLabel={t("admin.activities.form.noCoach")}
