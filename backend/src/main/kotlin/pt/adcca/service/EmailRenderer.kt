@@ -21,7 +21,7 @@ data class RenderedEmail(val subject: String, val html: String)
 class EmailRenderer(
     private val templateEngine: ITemplateEngine,
     @Value($$"${app.email.asset-base-url:http://localhost:5173}") private val assetBaseUrl: String,
-    @Value($$"${app.receipt.assoc-address:Rua de Caldinhas, 4780 Santo Tirso}") private val assocAddress: String,
+    @Value($$"${app.receipt.assoc-address:Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias}") private val assocAddress: String,
     @Value($$"${app.receipt.assoc-email:info@adcca.pt}") private val assocEmail: String,
     @Value($$"${app.receipt.assoc-website:www.adcca.pt}") private val assocWebsite: String,
 ) {

@@ -22,7 +22,7 @@ import pt.adcca.service.ReceiptPdfService.Companion.TEMPLATE_PATH
  */
 @Service
 class ReceiptPdfService(
-    @Value($$"${app.receipt.assoc-address:Rua de Caldinhas, 4780 Santo Tirso}")
+    @Value($$"${app.receipt.assoc-address:Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias}")
     private val assocAddress: String,
     @Value($$"${app.receipt.assoc-nif:509848206}")
     private val assocNif: String,

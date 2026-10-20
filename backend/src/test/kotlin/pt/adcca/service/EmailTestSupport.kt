@@ -22,7 +22,7 @@ fun testEmailRenderer(): EmailRenderer {
     return EmailRenderer(
         templateEngine = engine,
         assetBaseUrl = "https://assets.example.com/",
-        assocAddress = "Rua de Caldinhas, 4780 Santo Tirso",
+        assocAddress = "Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias",
         assocEmail = "info@adcca.pt",
         assocWebsite = "www.adcca.pt",
     )

@@ -22,7 +22,7 @@ import pt.adcca.model.enums.ParentRelation
 class PaymentNotePdfServiceTest {
 
     private val service = PaymentNotePdfService(
-        QrCodeService(), "Rua de Caldinhas, 4780 Santo Tirso", "509848206", "info@adcca.pt", "", "www.adcca.pt",
+        QrCodeService(), "Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias", "509848206", "info@adcca.pt", "", "www.adcca.pt",
     )
 
     private fun invoice(status: InvoiceStatus = InvoiceStatus.SENT, credit: String = "0.00"): Invoice {
