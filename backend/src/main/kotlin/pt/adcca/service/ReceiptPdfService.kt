@@ -22,15 +22,15 @@ import pt.adcca.service.ReceiptPdfService.Companion.TEMPLATE_PATH
  */
 @Service
 class ReceiptPdfService(
-    @Value($$"${app.receipt.assoc-address:Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias}")
+    @Value($$"${app.receipt.assoc-address}")
     private val assocAddress: String,
-    @Value($$"${app.receipt.assoc-nif:509848206}")
+    @Value($$"${app.receipt.assoc-nif}")
     private val assocNif: String,
-    @Value($$"${app.receipt.assoc-email:info@adcca.pt}")
+    @Value($$"${app.receipt.assoc-email}")
     private val assocEmail: String,
-    @Value($$"${app.receipt.assoc-phone:}")
+    @Value($$"${app.receipt.assoc-phone}")
     private val assocPhone: String,
-    @Value($$"${app.receipt.assoc-website:www.adcca.pt}")
+    @Value($$"${app.receipt.assoc-website}")
     private val assocWebsite: String,
     @Value($$"${app.receipt.observations:Documento processado pela Associação Desportiva Colégio Caldinhas.}")
     private val observations: String,
