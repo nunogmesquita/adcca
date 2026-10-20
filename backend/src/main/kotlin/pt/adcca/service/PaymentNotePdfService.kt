@@ -3,8 +3,8 @@ package pt.adcca.service
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.format.DateTimeFormatter
-import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import pt.adcca.config.AssociationProperties
 import pt.adcca.config.BusinessTime
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
@@ -23,16 +23,7 @@ import pt.adcca.service.PdfTemplateSupport.money
 @Service
 class PaymentNotePdfService(
     private val qrCodeService: QrCodeService,
-    @Value($$"${app.receipt.assoc-address}")
-    private val assocAddress: String,
-    @Value($$"${app.receipt.assoc-nif}")
-    private val assocNif: String,
-    @Value($$"${app.receipt.assoc-email}")
-    private val assocEmail: String,
-    @Value($$"${app.receipt.assoc-phone}")
-    private val assocPhone: String,
-    @Value($$"${app.receipt.assoc-website}")
-    private val assocWebsite: String,
+    private val association: AssociationProperties,
 ) {
 
     private val dateFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy").withZone(BusinessTime.ZONE_ID)
@@ -56,11 +47,11 @@ class PaymentNotePdfService(
             .replace("{{note_number}}", esc(invoice.paymentNoteNumber ?: ""))
             .replace("{{overdue_mark}}", if (invoice.status == InvoiceStatus.OVERDUE) OVERDUE_MARK else "")
             .replace("{{logo_src}}", logoDataUri)
-            .replace("{{assoc_address}}", esc(assocAddress))
-            .replace("{{assoc_nif}}", esc(assocNif))
-            .replace("{{assoc_email}}", esc(assocEmail))
-            .replace("{{assoc_phone}}", esc(assocPhone))
-            .replace("{{assoc_website}}", esc(assocWebsite))
+            .replace("{{assoc_address}}", esc(association.address))
+            .replace("{{assoc_nif}}", esc(association.nif))
+            .replace("{{assoc_email}}", esc(association.email))
+            .replace("{{assoc_phone}}", esc(association.phone))
+            .replace("{{assoc_website}}", esc(association.website))
             .replace("{{payer_name}}", esc(parent.name))
             .replace("{{payer_address}}", esc(parent.address ?: ""))
             .replace("{{payer_postal_city}}", esc(listOfNotNull(parent.postalCode, parent.city).joinToString(" ")))
@@ -92,7 +83,7 @@ class PaymentNotePdfService(
         if (multibanco == null && mbway == null) {
             return "<table class=\"pay\"><tr><td class=\"pay-title\">Op&#231;&#245;es de pagamento</td></tr>" +
                 "<tr><td>Os dados de pagamento n&#227;o est&#227;o dispon&#237;veis neste momento. " +
-                "Contacte-nos em ${esc(assocEmail)}.</td></tr></table>"
+                "Contacte-nos em ${esc(association.email)}.</td></tr></table>"
         }
         val cells = listOfNotNull(multibanco, mbway)
         return "<table class=\"pay\"><tr><td class=\"pay-title\" colspan=\"${cells.size}\">" +

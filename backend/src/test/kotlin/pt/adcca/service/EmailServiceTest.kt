@@ -21,6 +21,7 @@ import org.springframework.transaction.support.TransactionSynchronization
 import org.springframework.transaction.support.TransactionSynchronizationManager
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import pt.adcca.config.AssociationProperties
 import pt.adcca.controller.dto.ContactRequest
 import pt.adcca.model.Athlete
 import pt.adcca.model.IfthenpayTransaction
@@ -143,9 +144,7 @@ class EmailServiceTest {
                 setTemplateResolver(ClassLoaderTemplateResolver().apply { prefix = "no-such-dir/" })
             },
             assetBaseUrl = "https://assets.example.com",
-            assocAddress = "",
-            assocEmail = "",
-            assocWebsite = "",
+            association = AssociationProperties(address = "", nif = "", email = "", phone = "", website = ""),
         )
         val service = createService(renderer = brokenRenderer)
         val parent = createParent()

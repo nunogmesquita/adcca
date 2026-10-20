@@ -6,6 +6,7 @@ import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
+import pt.adcca.config.AssociationProperties
 import pt.adcca.config.BusinessTime
 import pt.adcca.model.Invoice
 import pt.adcca.model.Parent
@@ -22,16 +23,7 @@ import pt.adcca.service.ReceiptPdfService.Companion.TEMPLATE_PATH
  */
 @Service
 class ReceiptPdfService(
-    @Value($$"${app.receipt.assoc-address}")
-    private val assocAddress: String,
-    @Value($$"${app.receipt.assoc-nif}")
-    private val assocNif: String,
-    @Value($$"${app.receipt.assoc-email}")
-    private val assocEmail: String,
-    @Value($$"${app.receipt.assoc-phone}")
-    private val assocPhone: String,
-    @Value($$"${app.receipt.assoc-website}")
-    private val assocWebsite: String,
+    private val association: AssociationProperties,
     @Value($$"${app.receipt.observations:Documento processado pela Associação Desportiva Colégio Caldinhas.}")
     private val observations: String,
 ) {
@@ -61,11 +53,11 @@ class ReceiptPdfService(
         return template
             .replace("{{receipt_number}}", esc(invoice.receiptNumber ?: ""))
             .replace("{{logo_src}}", logoDataUri)
-            .replace("{{assoc_address}}", esc(assocAddress))
-            .replace("{{assoc_nif}}", esc(assocNif))
-            .replace("{{assoc_email}}", esc(assocEmail))
-            .replace("{{assoc_phone}}", esc(assocPhone))
-            .replace("{{assoc_website}}", esc(assocWebsite))
+            .replace("{{assoc_address}}", esc(association.address))
+            .replace("{{assoc_nif}}", esc(association.nif))
+            .replace("{{assoc_email}}", esc(association.email))
+            .replace("{{assoc_phone}}", esc(association.phone))
+            .replace("{{assoc_website}}", esc(association.website))
             .replace("{{payer_name}}", esc(parent.name))
             .replace("{{payer_address}}", esc(parent.address ?: ""))
             .replace("{{payer_postal_city}}", esc(listOfNotNull(parent.postalCode, parent.city).joinToString(" ")))
