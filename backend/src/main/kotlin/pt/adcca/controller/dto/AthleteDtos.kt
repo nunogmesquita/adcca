@@ -140,7 +140,7 @@ data class UpdateAthleteRequest(
     override val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{3}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     override val cc: String? = null,
 
     override val ccValidity: LocalDate? = null,
@@ -202,7 +202,7 @@ data class UpdateAthleteParentRequest(
     override val nif: String? = null,
 
     @field:Size(max = 14)
-    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]{3}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
+    @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
     override val cc: String? = null,
 
     override val ccValidity: LocalDate? = null,

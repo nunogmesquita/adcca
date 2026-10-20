@@ -19,6 +19,10 @@ describe("validateCc", () => {
 		expect(validateCc("12345678 ZZ90")).toBe(true);
 	});
 
+	it("should accept the printed format with spaces between the groups", () => {
+		expect(validateCc("12345678 0 ZZ4")).toBe(true);
+	});
+
 	it("should accept all-digit suffix", () => {
 		expect(validateCc("123456781234")).toBe(true);
 	});
