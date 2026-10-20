@@ -17,14 +17,15 @@ import pt.adcca.service.SettlementOutcome
  *
  * The callback URLs registered in the ifthenpay backoffice (one per key) are:
  *  - Multibanco: `key=[ANTI_PHISHING_KEY]&orderId=[ORDER_ID]&amount=[AMOUNT]&requestId=[REQUEST_ID]
- *    &reference=[REFERENCE]&payment_datetime=[PAYMENT_DATETIME]&payment_method=MB`
+ *    &entity=[ENTITY]&reference=[REFERENCE]&payment_datetime=[PAYMENT_DATETIME]&payment_method=MB`
  *  - MB WAY (Pay By Link): the same, with `orderId=[ID]`, no `requestId`/`reference`, and
  *    `payment_method=[PAYMENT_METHOD]`.
  *
  * (Shown wrapped; each is one query string on `/api/v1/webhooks/ifthenpay`.)
  *
- * `key`, `orderId` and `amount` are required. `reference` is sent too but not read: the order id
- * already identifies the instrument.
+ * `key`, `orderId` and `amount` are required. `entity` and `reference` are sent too (ifthenpay's
+ * support asked for `entity` in the Multibanco template) but not read: the order id already
+ * identifies the instrument.
  */
 @RestController
 @RequestMapping("/api/v1/webhooks")

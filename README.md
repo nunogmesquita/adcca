@@ -348,7 +348,7 @@ is unset or a redirect/API URL points at localhost. The success/error/cancel URL
 `app.email.asset-base-url`, so they follow the frontend when it moves to `adcca.pt`.
 
 - *Callbacks* (set in the ifthenpay backoffice, one per key): the exact templates are in the
-  `WebhookController` KDoc (Multibanco uses `orderId=[ORDER_ID]` and `payment_method=MB`; Pay By Link
+  `WebhookController` KDoc (Multibanco uses `orderId=[ORDER_ID]`, `entity=[ENTITY]` and `payment_method=MB`; Pay By Link
   uses `orderId=[ID]`). Cloudflare must not challenge or bot-fight `GET /api/v1/webhooks/*`. Caddy has
   no access log, so the `key` query parameter is not logged; keep it that way.
 - *Enabling:* `aws ssm put-parameter --name /adcca/ifthenpay/enabled --value true --type String --overwrite`
