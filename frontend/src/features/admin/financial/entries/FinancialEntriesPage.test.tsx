@@ -19,8 +19,22 @@ const mockFetchEntries = fetchEntries as ReturnType<typeof vi.fn>;
 const mockGenerateRecurring = generateRecurring as ReturnType<typeof vi.fn>;
 
 const mockCategories = [
-	{ id: "cat-1", name: "Aluguer", type: "REVENUE" as const, isDefault: true, createdAt: null },
-	{ id: "cat-2", name: "Manutenção", type: "COST" as const, isDefault: true, createdAt: null },
+	{
+		id: "cat-1",
+		name: "Aluguer",
+		type: "REVENUE" as const,
+		systemKey: "HONORARIOS",
+		allowsManualEntries: true,
+		createdAt: null,
+	},
+	{
+		id: "cat-2",
+		name: "Manutenção",
+		type: "COST" as const,
+		systemKey: "HONORARIOS",
+		allowsManualEntries: true,
+		createdAt: null,
+	},
 ];
 
 const mockEntries = [

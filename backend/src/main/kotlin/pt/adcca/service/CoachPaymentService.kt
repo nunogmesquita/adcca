@@ -11,6 +11,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Coach
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
+import pt.adcca.model.enums.FinancialSystemKey
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
@@ -134,12 +135,8 @@ class CoachPaymentService(
     }
 
     private fun honorariosCategory(): FinancialCategory =
-        categoryRepository.findById(FinancialCategory.HONORARIOS_CATEGORY_ID)
-            .orElseThrow {
-                NotFoundException(
-                    Messages.FINANCIAL_CATEGORY_NOT_FOUND.format(FinancialCategory.HONORARIOS_CATEGORY_ID),
-                )
-            }
+        categoryRepository.findBySystemKey(FinancialSystemKey.HONORARIOS)
+            ?: throw NotFoundException(Messages.FINANCIAL_CATEGORY_NOT_FOUND.format(FinancialSystemKey.HONORARIOS))
 
     companion object {
         const val MONTHLY_FEE_DESCRIPTION = "Honorários mensais - %s"

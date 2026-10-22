@@ -10,8 +10,10 @@ import java.util.UUID
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.repository.FinancialCategoryRepository
@@ -51,6 +53,7 @@ class FinancialEntryService(
     ): FinancialEntry {
         val category = categoryRepository.findById(categoryId)
             .orElseThrow { NotFoundException(Messages.FINANCIAL_CATEGORY_NOT_FOUND.format(categoryId)) }
+        requireManualEntries(category)
 
         val entry = FinancialEntry(
             category = category,
@@ -76,6 +79,7 @@ class FinancialEntryService(
         if (categoryId != null && categoryId != entry.category.id) {
             val category = categoryRepository.findById(categoryId)
                 .orElseThrow { NotFoundException(Messages.FINANCIAL_CATEGORY_NOT_FOUND.format(categoryId)) }
+            requireManualEntries(category)
             entry.category = category
         }
         entry.description = description.trim()
@@ -83,6 +87,12 @@ class FinancialEntryService(
         entry.date = date
         entry.recurrenceEnd = recurrenceEnd
         return entryRepository.save(entry)
+    }
+
+    private fun requireManualEntries(category: FinancialCategory) {
+        if (!category.allowsManualEntries) {
+            throw ConflictException(Messages.FINANCIAL_CATEGORY_NO_MANUAL_ENTRIES.format(category.name))
+        }
     }
 
     @Transactional

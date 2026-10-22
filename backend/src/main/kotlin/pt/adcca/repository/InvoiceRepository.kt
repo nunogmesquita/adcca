@@ -73,6 +73,17 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
 
     @Query(
         """
+        SELECT COALESCE(SUM(i.creditApplied), 0)
+        FROM Invoice i
+        WHERE i.status = 'PAID'
+        AND i.referenceMonth >= :monthFrom
+        AND i.referenceMonth <= :monthTo
+        """,
+    )
+    fun getTotalCreditAppliedBetween(monthFrom: String, monthTo: String): BigDecimal
+
+    @Query(
+        """
         SELECT i.parent.id, i.parent.name, SUM(i.netAmount)
         FROM Invoice i
         WHERE i.status IN ('SENT', 'OVERDUE')

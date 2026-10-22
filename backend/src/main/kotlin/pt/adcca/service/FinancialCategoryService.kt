@@ -34,7 +34,6 @@ class FinancialCategoryService(
         val category = FinancialCategory(
             name = trimmedName,
             type = type,
-            isDefault = false,
         )
         return categoryRepository.save(category)
     }
@@ -53,6 +52,9 @@ class FinancialCategoryService(
     @Transactional
     fun delete(id: UUID) {
         val category = findById(id)
+        if (category.isSystem) {
+            throw ConflictException(Messages.FINANCIAL_CATEGORY_SYSTEM_PROTECTED.format(category.name))
+        }
         if (entryRepository.existsByCategoryId(id)) {
             throw ConflictException(Messages.FINANCIAL_CATEGORY_HAS_ENTRIES.format(category.name))
         }

@@ -4,17 +4,23 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
+import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
+import pt.adcca.model.LineItemType
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.model.enums.FinancialPeriod
+import pt.adcca.model.enums.FinancialSystemKey
+import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
@@ -33,6 +39,14 @@ class FinancialReportServiceTest {
 
     @Mock
     private lateinit var entryRepository: FinancialEntryRepository
+
+    @Mock
+    private lateinit var categoryRepository: FinancialCategoryRepository
+
+    @BeforeEach
+    fun noCreditsByDefault() {
+        lenient().`when`(invoiceRepository.getTotalCreditAppliedBetween(any(), any())).thenReturn(BigDecimal.ZERO)
+    }
 
     // --- Period resolution tests ---
 
@@ -176,9 +190,9 @@ class FinancialReportServiceTest {
     }
 
     @Test
-    fun `getUnifiedMetrics includes Desporto in revenue breakdown when invoice revenue exists`() {
+    fun `getUnifiedMetrics breaks invoice revenue down by line type under the category names`() {
         whenever(invoiceRepository.getTotalRevenueBetween(any(), any()))
-            .thenReturn(BigDecimal("500.00"))
+            .thenReturn(BigDecimal("450.00"))
         whenever(entryRepository.sumAmountByTypeAndDateBetween(any(), any(), any()))
             .thenReturn(BigDecimal.ZERO)
         whenever(invoiceRepository.getRevenuePerMonthBetween(any(), any()))
@@ -189,14 +203,31 @@ class FinancialReportServiceTest {
             .thenReturn(listOf(arrayOf("Aluguer" as Any, BigDecimal("200.00") as Any)))
         whenever(entryRepository.sumAmountByCategoryAndDateBetween(eq(FinancialCategoryType.COST), any(), any()))
             .thenReturn(emptyList())
+        whenever(categoryRepository.findAll()).thenReturn(
+            listOf(FinancialCategory("Quotas", FinancialCategoryType.REVENUE, FinancialSystemKey.MONTHLY_FEE)),
+        )
+        whenever(invoiceLineItemRepository.sumPaidAmountByTypeBetween(any(), any())).thenReturn(
+            listOf(
+                arrayOf(LineItemType.MONTHLY_FEE as Any, BigDecimal("400.00") as Any),
+                arrayOf(LineItemType.INSURANCE as Any, BigDecimal("60.00") as Any),
+            ),
+        )
+        whenever(invoiceRepository.getTotalCreditAppliedBetween(any(), any())).thenReturn(BigDecimal("10.00"))
 
         val result = service.getUnifiedMetrics(FinancialPeriod.THIS_YEAR, null, null)
 
-        assertEquals(2, result.revenueByCategoryBreakdown.size)
-        assertEquals("Desporto", result.revenueByCategoryBreakdown[0].category)
-        assertEquals(BigDecimal("500.00"), result.revenueByCategoryBreakdown[0].amount)
-        assertEquals("Aluguer", result.revenueByCategoryBreakdown[1].category)
-        assertEquals(BigDecimal("200.00"), result.revenueByCategoryBreakdown[1].amount)
+        val breakdown = result.revenueByCategoryBreakdown.map { it.category to it.amount }
+        assertEquals(
+            listOf(
+                "Quotas" to BigDecimal("400.00"),
+                "INSURANCE" to BigDecimal("60.00"),
+                "Créditos aplicados" to BigDecimal("-10.00"),
+                "Aluguer" to BigDecimal("200.00"),
+            ),
+            breakdown,
+        )
+        // The invoice rows add up to the paid invoices' net amount.
+        assertEquals(BigDecimal("450.00"), breakdown.take(3).fold(BigDecimal.ZERO) { acc, r -> acc.add(r.second) })
     }
 
     @Test

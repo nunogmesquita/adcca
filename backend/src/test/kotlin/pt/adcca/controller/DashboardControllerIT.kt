@@ -11,6 +11,7 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Coach
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
+import pt.adcca.model.enums.FinancialSystemKey
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
@@ -67,7 +68,7 @@ class DashboardControllerIT : IntegrationTestBase() {
     @Test
     fun `Coach payment COST is reflected in dashboard unified metrics`() {
         val coach = coachRepository.save(Coach(name = "Dash Coach ${System.nanoTime()}"))
-        val honorarios = categoryRepository.findById(FinancialCategory.HONORARIOS_CATEGORY_ID).get()
+        val honorarios = categoryRepository.findBySystemKey(FinancialSystemKey.HONORARIOS)!!
         entryRepository.save(
             FinancialEntry(
                 category = honorarios,

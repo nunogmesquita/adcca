@@ -2406,7 +2406,7 @@ export const pt = {
 				type: "Tipo",
 				revenue: "Receita",
 				cost: "Custo",
-				default: "Predefinida",
+				default: "Sistema",
 				duplicateError: "Já existe uma categoria com este nome e tipo.",
 			},
 			// Entries management

@@ -1,9 +1,10 @@
-import { type SubmitEvent, useEffect, useState } from "react";
+import { type SubmitEvent, useEffect, useMemo, useState } from "react";
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { Button } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { selectableEntryCategories } from "./selectableEntryCategories";
 
 interface EntryFormDialogProps {
 	open: boolean;
@@ -30,6 +31,10 @@ export function EntryFormDialog({
 	const isEditing = !!entry;
 
 	const [categoryId, setCategoryId] = useState("");
+	const selectable = useMemo(
+		() => selectableEntryCategories(categories, entry?.categoryId),
+		[categories, entry],
+	);
 	const [description, setDescription] = useState("");
 	const [amount, setAmount] = useState("");
 	const [date, setDate] = useState("");
@@ -48,7 +53,7 @@ export function EntryFormDialog({
 			setIsRecurring(entry.isRecurring);
 			setRecurrenceEnd(entry.recurrenceEnd ?? "");
 		} else {
-			setCategoryId(categories[0]?.id ?? "");
+			setCategoryId(selectable[0]?.id ?? "");
 			setDescription("");
 			setAmount("");
 			setDate(todayIso());
@@ -56,7 +61,7 @@ export function EntryFormDialog({
 			setRecurrenceEnd("");
 		}
 		setError(null);
-	}, [entry, open, categories]);
+	}, [entry, open, selectable]);
 
 	async function handleSubmit(e: SubmitEvent<HTMLFormElement>) {
 		e.preventDefault();
@@ -105,7 +110,7 @@ export function EntryFormDialog({
 						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
 						required
 					>
-						{categories.map((c) => (
+						{selectable.map((c) => (
 							<option key={c.id} value={c.id}>
 								{c.name} (
 								{c.type === "REVENUE"

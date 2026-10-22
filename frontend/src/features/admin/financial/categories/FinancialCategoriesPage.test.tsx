@@ -21,15 +21,24 @@ const mockCategories = [
 		id: "1",
 		name: "Aluguer de pavilhão",
 		type: "REVENUE" as const,
-		isDefault: true,
+		systemKey: "HONORARIOS",
+		allowsManualEntries: true,
 		createdAt: "2024-01-01",
 	},
-	{ id: "2", name: "Manutenção", type: "COST" as const, isDefault: true, createdAt: "2024-01-01" },
+	{
+		id: "2",
+		name: "Manutenção",
+		type: "COST" as const,
+		systemKey: "HONORARIOS",
+		allowsManualEntries: true,
+		createdAt: "2024-01-01",
+	},
 	{
 		id: "3",
 		name: "Patrocínios",
 		type: "REVENUE" as const,
-		isDefault: false,
+		systemKey: null,
+		allowsManualEntries: true,
 		createdAt: "2024-03-01",
 	},
 ];
@@ -73,13 +82,13 @@ describe("FinancialCategoriesPage", () => {
 		expect(screen.getAllByText("Custo").length).toBeGreaterThanOrEqual(1);
 	});
 
-	it("should show default badge for seeded categories", async () => {
+	it("should show the system badge only on system categories", async () => {
 		renderPage();
 
 		await waitFor(() => {
 			expect(screen.getByText("Aluguer de pavilhão")).toBeInTheDocument();
 		});
-		expect(screen.getAllByText("Predefinida").length).toBeGreaterThanOrEqual(2);
+		expect(screen.getAllByText("Sistema")).toHaveLength(2);
 	});
 
 	it("should open create dialog and submit", async () => {
@@ -88,7 +97,8 @@ describe("FinancialCategoriesPage", () => {
 			id: "4",
 			name: "Novo",
 			type: "COST",
-			isDefault: false,
+			systemKey: null,
+			allowsManualEntries: true,
 			createdAt: "2024-05-01",
 		});
 

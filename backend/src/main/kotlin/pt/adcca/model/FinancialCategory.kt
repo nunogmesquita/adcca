@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
 import pt.adcca.model.enums.FinancialCategoryType
+import pt.adcca.model.enums.FinancialSystemKey
 
 @Entity
 @Table(name = "financial_categories")
@@ -18,12 +19,11 @@ class FinancialCategory(
     @Column(nullable = false, length = 10)
     var type: FinancialCategoryType,
 
-    @Column(name = "is_default", nullable = false)
-    var isDefault: Boolean = false,
+    @Enumerated(EnumType.STRING)
+    @Column(name = "system_key", length = 30)
+    val systemKey: FinancialSystemKey? = null,
 
 ) : BaseEntity() {
-    companion object {
-        val HONORARIOS_CATEGORY_ID: java.util.UUID =
-            java.util.UUID.fromString("20000000-0000-0000-0000-000000000005")
-    }
+    val isSystem: Boolean get() = systemKey != null
+    val allowsManualEntries: Boolean get() = systemKey?.allowsManualEntries ?: true
 }

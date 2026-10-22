@@ -52,7 +52,7 @@ export function renderCategoryCell(c: FinancialCategory, field: CategorySortFiel
 			return (
 				<span className="font-medium text-on-surface">
 					{c.name}
-					{c.isDefault && (
+					{c.systemKey && (
 						<span className="ml-2 rounded bg-surface-container px-1.5 py-0.5 text-[10px] font-medium text-text-muted">
 							{t("admin.financial.categories.default")}
 						</span>
