@@ -24,8 +24,6 @@ function createFields(overrides: Partial<SubmitFields> = {}): SubmitFields {
 			nif: "123456789",
 			cc: "",
 			ccValidity: "",
-			niss: "",
-			healthNumber: "",
 			address: " Rua Principal 5 ",
 			zipCode: "4000-100",
 			city: "Porto",
@@ -170,7 +168,6 @@ describe("useEnrollmentSubmit", () => {
 
 		const athlete = mockedSubmit.mock.calls[0][0].athlete;
 		expect(athlete.cc).toBeUndefined();
-		expect(athlete.niss).toBeUndefined();
 		expect(athlete.ccValidity).toBeUndefined();
 	});
 

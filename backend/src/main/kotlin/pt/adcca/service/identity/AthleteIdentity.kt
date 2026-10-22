@@ -12,14 +12,12 @@ import java.time.LocalDate
  */
 data class AthleteIdentity(
     val cc: String?,
-    val niss: String?,
     val nif: String?,
-    val healthNumber: String?,
     val nameKey: String?,
     val birthDate: LocalDate?,
 ) {
     /** True when any strong government ID is present. */
-    fun hasStrongId(): Boolean = cc != null || niss != null || nif != null || healthNumber != null
+    fun hasStrongId(): Boolean = cc != null || nif != null
 
     /** True when the name+birthDate signal is complete enough to compare. */
     fun hasNameDob(): Boolean = nameKey != null && birthDate != null
@@ -27,16 +25,12 @@ data class AthleteIdentity(
     companion object {
         fun from(
             cc: String?,
-            niss: String?,
             nif: String?,
-            healthNumber: String?,
             name: String?,
             birthDate: LocalDate?,
         ): AthleteIdentity = AthleteIdentity(
             cc = IdentityNormalizer.normalizeId(cc),
-            niss = IdentityNormalizer.normalizeId(niss),
             nif = IdentityNormalizer.normalizeId(nif),
-            healthNumber = IdentityNormalizer.normalizeId(healthNumber),
             nameKey = IdentityNormalizer.nameKey(name),
             birthDate = birthDate,
         )

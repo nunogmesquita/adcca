@@ -23,10 +23,6 @@ function renderStepAthlete(overrides: Partial<Parameters<typeof StepAthlete>[0]>
 		setCc: vi.fn(),
 		ccValidity: "",
 		setCcValidity: vi.fn(),
-		niss: "",
-		setNiss: vi.fn(),
-		utente: "",
-		setUtente: vi.fn(),
 		address: "",
 		setAddress: vi.fn(),
 		zipCode: "",
@@ -184,21 +180,6 @@ describe("StepAthlete", () => {
 
 		// Then
 		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
-	});
-
-	it("should disable continue when NISS is filled but not 11 digits", () => {
-		// Given / When
-		renderStepAthlete({
-			name: "João Silva",
-			birthDate: "2017-05-10",
-			schoolYear: "ANO_1",
-			gender: "M",
-			isColegioStudent: true,
-			niss: "123",
-		});
-
-		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
 
 	it("should disable continue when isColegioStudent is null", () => {

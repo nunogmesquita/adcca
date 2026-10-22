@@ -374,8 +374,6 @@ class AdminEnrollmentService(
                 phone = athlete.phone,
                 nif = athlete.nif,
                 cc = athlete.cc,
-                niss = athlete.niss,
-                healthNumber = athlete.healthNumber,
                 address = athlete.address,
                 zipCode = athlete.zipCode,
                 city = athlete.city,

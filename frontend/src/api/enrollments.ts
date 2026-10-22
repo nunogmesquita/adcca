@@ -19,8 +19,6 @@ export interface AthleteAdmin {
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
-	niss: string | null;
-	healthNumber: string | null;
 	address: string | null;
 	zipCode: string | null;
 	city: string | null;
@@ -56,8 +54,6 @@ export interface CreateAdminEnrollmentRequest {
 		schoolYear?: string;
 		nif?: string;
 		cc?: string;
-		niss?: string;
-		healthNumber?: string;
 		address?: string;
 		zipCode?: string;
 		city?: string;

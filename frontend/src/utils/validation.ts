@@ -9,8 +9,6 @@ const PT_IBAN_REGEX = /^PT50\d{21}$/;
 const PT_PHONE_REGEX = /^9\d{8}$/;
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const PT_ZIP_CODE_REGEX = /^\d{4}-\d{3}$/;
-const NISS_REGEX = /^\d{11}$/;
-const HEALTH_NUMBER_REGEX = /^\d{9}$/;
 
 // --- Validators ---
 
@@ -55,14 +53,6 @@ export function validateZipCode(zipCode: string): boolean {
 	return PT_ZIP_CODE_REGEX.test(zipCode);
 }
 
-export function validateNiss(niss: string): boolean {
-	return NISS_REGEX.test(niss);
-}
-
-export function validateHealthNumber(healthNumber: string): boolean {
-	return HEALTH_NUMBER_REGEX.test(healthNumber);
-}
-
 export function timesOverlap(startA: string, endA: string, startB: string, endB: string): boolean {
 	const toMin = (t: string) => {
 		const parts = t.split(":").map(Number);
@@ -98,12 +88,6 @@ export const validationMessages = {
 	},
 	get invalidZipCode() {
 		return t("enrollment.validation.invalidZipCode");
-	},
-	get invalidNiss() {
-		return t("enrollment.validation.invalidNiss");
-	},
-	get invalidHealthNumber() {
-		return t("enrollment.validation.invalidUtente");
 	},
 	get formHasErrors() {
 		return t("admin.coaches.validationErrors");

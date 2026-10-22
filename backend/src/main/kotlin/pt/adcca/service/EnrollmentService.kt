@@ -467,8 +467,6 @@ class EnrollmentService(
             nif = athlete.nif,
             cc = athlete.cc,
             ccValidity = athlete.ccValidity,
-            niss = athlete.niss,
-            healthNumber = athlete.healthNumber,
             address = athlete.address,
             zipCode = athlete.zipCode,
             city = athlete.city,

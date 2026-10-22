@@ -105,8 +105,6 @@ export interface CreateEnrollmentRequest {
 		nif?: string;
 		cc?: string;
 		ccValidity?: string;
-		niss?: string;
-		healthNumber?: string;
 		address?: string;
 		zipCode?: string;
 		city?: string;
@@ -276,8 +274,6 @@ export interface AthleteRenewalData {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
-	niss: string | null;
-	healthNumber: string | null;
 	address: string | null;
 	zipCode: string | null;
 	city: string | null;
@@ -308,8 +304,6 @@ export interface AthleteMatchRequest {
 	birthDate: string;
 	nif?: string;
 	cc?: string;
-	niss?: string;
-	healthNumber?: string;
 }
 
 export interface AthleteMatchResponse {

@@ -111,8 +111,6 @@ class AthleteServiceTest {
         nif: String? = null,
         cc: String? = null,
         ccValidity: LocalDate? = null,
-        niss: String? = null,
-        healthNumber: String? = null,
         address: String? = null,
         zipCode: String? = null,
         city: String? = null,
@@ -128,8 +126,6 @@ class AthleteServiceTest {
             nif = nif,
             cc = cc,
             ccValidity = ccValidity,
-            niss = niss,
-            healthNumber = healthNumber,
             address = address,
             zipCode = zipCode,
             city = city,
@@ -431,8 +427,6 @@ class AthleteServiceTest {
             nif = "999888777",
             cc = "99887766ZZ3",
             ccValidity = LocalDate.of(2030, 12, 31),
-            niss = "99887766543",
-            healthNumber = "987654321",
             address = "Av. da Liberdade, 100",
             zipCode = "4700-001",
             city = "Guimarães",
@@ -475,8 +469,6 @@ class AthleteServiceTest {
         assertEquals("999888777", result.nif)
         assertEquals("99887766ZZ3", result.cc)
         assertEquals("2030-12-31", result.ccValidity)
-        assertEquals("99887766543", result.niss)
-        assertEquals("987654321", result.healthNumber)
         assertEquals("Av. da Liberdade, 100", result.address)
         assertEquals("4700-001", result.zipCode)
         assertEquals("Guimarães", result.city)
@@ -819,8 +811,6 @@ class AthleteServiceTest {
             schoolYear = "ANO_5",
             nif = "111222333",
             cc = "11223344ZZ0",
-            niss = "11223344567",
-            healthNumber = "123456789",
             address = "Rua Nova, 10",
             zipCode = "4710-200",
             city = "Braga",
@@ -856,8 +846,6 @@ class AthleteServiceTest {
         assertEquals("ANO_5", result.schoolYear)
         assertEquals("111222333", result.nif)
         assertEquals("11223344ZZ0", result.cc)
-        assertEquals("11223344567", result.niss)
-        assertEquals("123456789", result.healthNumber)
         assertEquals("Rua Nova, 10", result.address)
         assertEquals("4710-200", result.zipCode)
         assertEquals("Braga", result.city)
@@ -921,8 +909,6 @@ class AthleteServiceTest {
             schoolYear = "ANO_4",
             nif = "",          // blank → should become null
             cc = "  ",         // whitespace → should become null
-            niss = null,
-            healthNumber = null,
             address = "   ",   // whitespace → should become null
             zipCode = null,
             city = null,

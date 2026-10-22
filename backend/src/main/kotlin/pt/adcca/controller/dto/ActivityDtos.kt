@@ -179,8 +179,6 @@ data class AthleteAdminResponse(
     val phone: String?,
     val nif: String?,
     val cc: String?,
-    val niss: String?,
-    val healthNumber: String?,
     val address: String?,
     val zipCode: String?,
     val city: String?,
@@ -265,12 +263,6 @@ data class AdminAthleteRequest(
     override val cc: String? = null,
 
     override val ccValidity: LocalDate? = null,
-
-    @field:Size(max = 11)
-    override val niss: String? = null,
-
-    @field:Size(max = 9)
-    override val healthNumber: String? = null,
 
     @field:Size(max = 255)
     override val address: String? = null,

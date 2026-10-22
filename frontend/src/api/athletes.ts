@@ -85,8 +85,6 @@ export interface AthleteDetail {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
-	niss: string | null;
-	healthNumber: string | null;
 	address: string | null;
 	zipCode: string | null;
 	city: string | null;
@@ -111,8 +109,6 @@ export interface UpdateAthleteRequest {
 	nif?: string | null;
 	cc?: string | null;
 	ccValidity?: string | null;
-	niss?: string | null;
-	healthNumber?: string | null;
 	address?: string | null;
 	zipCode?: string | null;
 	city?: string | null;

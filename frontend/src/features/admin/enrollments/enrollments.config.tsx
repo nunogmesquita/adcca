@@ -14,8 +14,6 @@ export type EnrollmentSortField =
 	| "phone"
 	| "nif"
 	| "cc"
-	| "niss"
-	| "healthNumber"
 	| "address"
 	| "zipCode"
 	| "city"
@@ -40,8 +38,6 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 	{ key: "phone", label: t("admin.enrollments.config.colPhone"), defaultVisible: false },
 	{ key: "nif", label: t("admin.enrollments.config.colNif"), defaultVisible: false },
 	{ key: "cc", label: t("admin.enrollments.config.colCc"), defaultVisible: false },
-	{ key: "niss", label: t("admin.enrollments.config.colNiss"), defaultVisible: false },
-	{ key: "healthNumber", label: t("admin.enrollments.config.colUtente"), defaultVisible: false },
 	{ key: "address", label: t("admin.enrollments.config.colAddress"), defaultVisible: false },
 	{ key: "zipCode", label: t("admin.enrollments.config.colZipCode"), defaultVisible: false },
 	{ key: "city", label: t("admin.enrollments.config.colCity"), defaultVisible: false },
@@ -153,10 +149,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 				return e.athlete.nif ?? "";
 			case "cc":
 				return e.athlete.cc ?? "";
-			case "niss":
-				return e.athlete.niss ?? "";
-			case "healthNumber":
-				return e.athlete.healthNumber ?? "";
 			case "address":
 				return e.athlete.address ?? "";
 			case "zipCode":
@@ -191,8 +183,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 		phone: e.athlete.phone ?? "",
 		nif: e.athlete.nif ?? "",
 		cc: e.athlete.cc ?? "",
-		niss: e.athlete.niss ?? "",
-		healthNumber: e.athlete.healthNumber ?? "",
 		address: e.athlete.address ?? "",
 		zipCode: e.athlete.zipCode ?? "",
 		city: e.athlete.city ?? "",
@@ -228,10 +218,6 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 			return e.athlete.nif ?? <span className="text-text-light">—</span>;
 		case "cc":
 			return e.athlete.cc ?? <span className="text-text-light">—</span>;
-		case "niss":
-			return e.athlete.niss ?? <span className="text-text-light">—</span>;
-		case "healthNumber":
-			return e.athlete.healthNumber ?? <span className="text-text-light">—</span>;
 		case "address":
 			return e.athlete.address ?? <span className="text-text-light">—</span>;
 		case "zipCode":

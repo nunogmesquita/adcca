@@ -69,8 +69,6 @@ export function RenewalPage() {
 					nif: data.nif ?? "",
 					cc: data.cc ?? "",
 					ccValidity: data.ccValidity ?? "",
-					niss: data.niss ?? "",
-					healthNumber: data.healthNumber ?? "",
 					address: data.address ?? "",
 					zipCode: data.zipCode ?? "",
 					city: data.city ?? "",

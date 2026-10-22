@@ -301,7 +301,6 @@ class CoachSquadServiceTest {
             name = "Test Athlete",
             birthDate = LocalDate.of(2015, 3, 10),
             gender = Gender.M,
-            healthNumber = "123456789",
             height = 140,
             weight = 35,
             parent = parent,

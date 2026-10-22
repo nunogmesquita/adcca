@@ -5,9 +5,7 @@ import {
 	timesOverlap,
 	validateCc,
 	validateEmail,
-	validateHealthNumber,
 	validateNif,
-	validateNiss,
 	validatePhone,
 	validateZipCode,
 } from "./validation";
@@ -252,54 +250,6 @@ describe("validateZipCode", () => {
 
 	it("should reject zip code too long", () => {
 		expect(validateZipCode("47800-0350")).toBe(false);
-	});
-});
-
-describe("validateNiss", () => {
-	it("should accept valid 11-digit NISS", () => {
-		expect(validateNiss("12345678901")).toBe(true);
-	});
-
-	it("should reject 10-digit number", () => {
-		expect(validateNiss("1234567890")).toBe(false);
-	});
-
-	it("should reject 12-digit number", () => {
-		expect(validateNiss("123456789012")).toBe(false);
-	});
-
-	it("should reject empty string", () => {
-		expect(validateNiss("")).toBe(false);
-	});
-
-	it("should reject NISS with letters", () => {
-		expect(validateNiss("1234567890a")).toBe(false);
-	});
-
-	it("should reject NISS with spaces", () => {
-		expect(validateNiss("123 456 789")).toBe(false);
-	});
-});
-
-describe("validateHealthNumber", () => {
-	it("should accept valid 9-digit health number", () => {
-		expect(validateHealthNumber("123456789")).toBe(true);
-	});
-
-	it("should reject 8-digit number", () => {
-		expect(validateHealthNumber("12345678")).toBe(false);
-	});
-
-	it("should reject 10-digit number", () => {
-		expect(validateHealthNumber("1234567890")).toBe(false);
-	});
-
-	it("should reject empty string", () => {
-		expect(validateHealthNumber("")).toBe(false);
-	});
-
-	it("should reject health number with letters", () => {
-		expect(validateHealthNumber("12345678a")).toBe(false);
 	});
 });
 

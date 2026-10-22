@@ -35,10 +35,6 @@ interface Props {
 		setCc: (v: string) => void;
 		ccValidity: string;
 		setCcValidity: (v: string) => void;
-		niss: string;
-		setNiss: (v: string) => void;
-		utente: string;
-		setUtente: (v: string) => void;
 		address: string;
 		setAddress: (v: string) => void;
 		zipCode: string;
@@ -197,10 +193,6 @@ export function EnrollmentSteps({
 					setCc={athlete.setCc}
 					ccValidity={athlete.ccValidity}
 					setCcValidity={athlete.setCcValidity}
-					niss={athlete.niss}
-					setNiss={athlete.setNiss}
-					utente={athlete.utente}
-					setUtente={athlete.setUtente}
 					address={athlete.address}
 					setAddress={athlete.setAddress}
 					zipCode={athlete.zipCode}

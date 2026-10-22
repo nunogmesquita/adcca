@@ -9,9 +9,7 @@ import { t } from "@/i18n";
 import {
 	validationMessages as msg,
 	validateCc,
-	validateHealthNumber,
 	validateNif,
-	validateNiss,
 	validatePhone,
 } from "@/utils/validation";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
@@ -39,8 +37,6 @@ export function CreateEnrollmentForm({
 	const [schoolYear, setSchoolYear] = useState("");
 	const [athleteNif, setAthleteNif] = useState("");
 	const [athleteCc, setAthleteCc] = useState("");
-	const [athleteNiss, setAthleteNiss] = useState("");
-	const [healthNumber, setHealthNumber] = useState("");
 	const [address, setAddress] = useState("");
 	const [zipCode, setZipCode] = useState("");
 	const [city, setCity] = useState("");
@@ -99,8 +95,6 @@ export function CreateEnrollmentForm({
 				setSchoolYear(athlete.schoolYear ?? "");
 				setAthleteNif(athlete.nif ?? "");
 				setAthleteCc(athlete.cc ?? "");
-				setAthleteNiss(athlete.niss ?? "");
-				setHealthNumber(athlete.healthNumber ?? "");
 				setAddress(athlete.address ?? "");
 				setZipCode(athlete.zipCode ?? "");
 				setCity(athlete.city ?? "");
@@ -131,8 +125,6 @@ export function CreateEnrollmentForm({
 			[athletePhone, validatePhone],
 			[athleteNif, validateNif],
 			[athleteCc, validateCc],
-			[athleteNiss, validateNiss],
-			[healthNumber, validateHealthNumber],
 			[parentPhone, validatePhone],
 			[parentNif, validateNif],
 			[parentCc, validateCc],
@@ -156,8 +148,6 @@ export function CreateEnrollmentForm({
 			schoolYear,
 			athleteNif,
 			athleteCc,
-			athleteNiss,
-			healthNumber,
 			address,
 			zipCode,
 			city,
@@ -228,8 +218,6 @@ export function CreateEnrollmentForm({
 					athletePhone={athletePhone}
 					athleteNif={athleteNif}
 					athleteCc={athleteCc}
-					athleteNiss={athleteNiss}
-					healthNumber={healthNumber}
 					address={address}
 					zipCode={zipCode}
 					city={city}
@@ -244,8 +232,6 @@ export function CreateEnrollmentForm({
 					onAthletePhone={setAthletePhone}
 					onAthleteNif={setAthleteNif}
 					onAthleteCc={setAthleteCc}
-					onAthleteNiss={setAthleteNiss}
-					onHealthNumber={setHealthNumber}
 					onAddress={setAddress}
 					onZipCode={setZipCode}
 					onCity={setCity}

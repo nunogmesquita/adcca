@@ -12,8 +12,6 @@ const baseInput = {
 	birthDate: "2015-03-10",
 	nif: "",
 	cc: "",
-	niss: "",
-	healthNumber: "",
 };
 
 beforeEach(() => {

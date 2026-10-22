@@ -18,8 +18,6 @@ data class AthleteRenewalResponse(
     val nif: String?,
     val cc: String?,
     val ccValidity: LocalDate?,
-    val niss: String?,
-    val healthNumber: String?,
     val address: String?,
     val zipCode: String?,
     val city: String?,

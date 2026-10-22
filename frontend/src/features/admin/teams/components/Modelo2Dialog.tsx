@@ -34,8 +34,6 @@ export function Modelo2Dialog({
 				gender: full.gender,
 				nif: full.nif,
 				cc: full.cc,
-				niss: full.niss,
-				healthNumber: full.healthNumber,
 				address: full.address,
 				zipCode: full.zipCode,
 				city: full.city,

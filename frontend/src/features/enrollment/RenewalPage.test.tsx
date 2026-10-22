@@ -49,8 +49,6 @@ const mockRenewalData = {
 	nif: "123456789",
 	cc: null,
 	ccValidity: null,
-	niss: null,
-	healthNumber: null,
 	address: "Rua das Flores 10",
 	zipCode: "4780-035",
 	city: "Famalicão",

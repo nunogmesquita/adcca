@@ -15,9 +15,7 @@ import {
 	validationMessages as msg,
 	validateCc,
 	validateEmail,
-	validateHealthNumber,
 	validateNif,
-	validateNiss,
 	validatePhone,
 	validateZipCode,
 	yesterdayIso,
@@ -54,10 +52,6 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		setCc,
 		ccValidity,
 		setCcValidity,
-		niss,
-		setNiss,
-		healthNumber,
-		setHealthNumber,
 		address,
 		setAddress,
 		zipCode,
@@ -97,8 +91,6 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			[phone, validatePhone],
 			[nif, validateNif],
 			[cc, validateCc],
-			[niss, validateNiss],
-			[healthNumber, validateHealthNumber],
 			[zipCode, validateZipCode],
 		];
 
@@ -138,8 +130,6 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				nif: nif || null,
 				cc: cc || null,
 				ccValidity: ccValidity || null,
-				niss: niss || null,
-				healthNumber: healthNumber || null,
 				address: address || null,
 				zipCode: zipCode || null,
 				city: city || null,
@@ -305,24 +295,6 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						value={ccValidity}
 						type="date"
 						onChange={setCcValidity}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.niss")}
-						value={niss}
-						onChange={setNiss}
-						maxLength={11}
-						digitsOnly
-						validate={validateNiss}
-						errorMessage={msg.invalidNiss}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.healthNumber")}
-						value={healthNumber}
-						onChange={setHealthNumber}
-						maxLength={9}
-						digitsOnly
-						validate={validateHealthNumber}
-						errorMessage={msg.invalidHealthNumber}
 					/>
 					<Field
 						label={t("admin.shared.fieldLabels.address")}

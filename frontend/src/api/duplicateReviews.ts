@@ -7,7 +7,7 @@ export interface DuplicateReview {
 	newAthleteName: string;
 	matchedAthleteId: string;
 	matchedAthleteName: string;
-	/** CONFIDENT: shared CC/NISS/NIF/health number. NEAR_MISS: first+last name and birth date. */
+	/** CONFIDENT: shared CC/NIF. NEAR_MISS: first+last name and birth date. */
 	matchType: "CONFIDENT" | "NEAR_MISS";
 	createdAt: string | null;
 }
