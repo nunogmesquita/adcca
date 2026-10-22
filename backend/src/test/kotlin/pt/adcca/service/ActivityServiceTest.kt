@@ -520,6 +520,40 @@ class ActivityServiceTest {
         }
     }
 
+    @Test
+    fun `Should reject birth years before 2000, in the future or repeated`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = id
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+
+        listOf(listOf(1999), listOf(LocalDate.now().year + 1), listOf(2010, 2010)).forEach { years ->
+            assertThrows(BadRequestException::class.java) {
+                activityService.updateActivity(
+                    id = id,
+                    level = "PETIZES",
+                    schedule = emptyList(),
+                    coachId = null,
+                    price = BigDecimal("27.00"),
+                    location = "Pavilhão",
+                    program = "Regular",
+                    birthYears = years,
+                    schoolYears = emptyList(),
+                    startDate = null,
+                    note = null,
+                    insuranceFee = null,
+                    annualEnrollmentFee = null,
+                )
+            }
+        }
+    }
+
     // --- Same sport+level+season price consistency guard ---
 
     @Test

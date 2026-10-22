@@ -18,6 +18,8 @@ import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.SeasonRepository
 
+private const val MIN_BIRTH_YEAR = 2000
+
 @Service
 class ActivityService(
     private val activityRepository: ActivityRepository,
@@ -70,6 +72,16 @@ class ActivityService(
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
     }
 
+    private fun requireValidBirthYears(birthYears: List<Int>) {
+        val max = LocalDate.now().year
+        birthYears.firstOrNull { it < MIN_BIRTH_YEAR || it > max }?.let {
+            throw BadRequestException(Messages.ACTIVITY_BIRTH_YEAR_INVALID.format(it, MIN_BIRTH_YEAR, max))
+        }
+        birthYears.groupingBy { it }.eachCount().entries.firstOrNull { it.value > 1 }?.let {
+            throw BadRequestException(Messages.ACTIVITY_BIRTH_YEAR_DUPLICATE.format(it.key))
+        }
+    }
+
     private fun resolveCoach(coachId: UUID?) = coachId?.let {
         coachRepository.findById(it).orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(it)) }
     }
@@ -92,6 +104,7 @@ class ActivityService(
         annualEnrollmentFee: BigDecimal?,
         extras: ActivityExtras = ActivityExtras(),
     ): Activity {
+        requireValidBirthYears(birthYears)
         requireConsistentGroupPrice(season = season, sport = sport, level = level, price = price, selfId = null)
 
         val activity = Activity(
@@ -141,6 +154,7 @@ class ActivityService(
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
+        requireValidBirthYears(birthYears)
         requireConsistentGroupPrice(
             season = activity.season,
             sport = activity.sport,

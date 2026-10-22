@@ -62,6 +62,9 @@ object Messages {
         "Já existe uma atividade %s / %s nesta época com um preço diferente (%s EUR). " +
             "Atividades da mesma modalidade e escalão devem ter o mesmo preço."
 
+    const val ACTIVITY_BIRTH_YEAR_INVALID = "Ano de nascimento inválido: %s (entre %s e %s)"
+    const val ACTIVITY_BIRTH_YEAR_DUPLICATE = "Ano de nascimento repetido: %s"
+
     // Athlete
     const val ATHLETE_NOT_FOUND = "Atleta não encontrado: %s"
     const val ATHLETE_SELF_SIBLING = "Um atleta não pode ser irmão de si próprio"
