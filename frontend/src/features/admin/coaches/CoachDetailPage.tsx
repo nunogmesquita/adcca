@@ -76,19 +76,17 @@ export function CoachDetailPage() {
 			.finally(() => setLoading(false));
 	}, [id]);
 
-	/** The server's coach after an account action: the form follows it. */
+	/** The server's coach after an account action: the form follows it unless it is being edited. */
 	function applyServerCoach(updated: CoachDetail) {
 		setCoach(updated);
-		setForm(buildFormFromCoach(updated));
+		if (!editing) setForm(buildFormFromCoach(updated));
 	}
 
+	/** Reloads the documents and photo. The form is left alone so edits in progress survive an upload. */
 	function refreshCoach() {
 		if (!id) return;
 		fetchCoachById(id)
-			.then((data) => {
-				setCoach(data);
-				setForm(buildFormFromCoach(data));
-			})
+			.then(setCoach)
 			.catch(() => {});
 	}
 
