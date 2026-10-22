@@ -19,8 +19,12 @@ import pt.adcca.controller.dto.YearOverYearResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.FinancialEntry
+import pt.adcca.model.Invoice
+import pt.adcca.model.LineItemType
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.model.enums.FinancialPeriod
+import pt.adcca.model.enums.FinancialSystemKey
+import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
@@ -30,6 +34,7 @@ class FinancialReportService(
     private val invoiceRepository: InvoiceRepository,
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val entryRepository: FinancialEntryRepository,
+    private val categoryRepository: FinancialCategoryRepository,
 ) {
 
     /**
@@ -213,10 +218,20 @@ class FinancialReportService(
     ): List<CategoryBreakdownResponse> {
         val result = mutableListOf<CategoryBreakdownResponse>()
 
-        // Invoice revenue as "Desporto" category
-        val invoiceRevenue = invoiceRepository.getTotalRevenueBetween(monthFrom, monthTo)
-        if (invoiceRevenue > BigDecimal.ZERO) {
-            result.add(CategoryBreakdownResponse(category = "Desporto", amount = invoiceRevenue))
+        // Paid invoice lines by type, under the name of their system category (so renames show)
+        val names = invoiceCategoryNames()
+        val byType = invoiceLineItemRepository.sumPaidAmountByTypeBetween(monthFrom, monthTo)
+            .associate { it[0] as LineItemType to it[1] as BigDecimal }
+        for (key in FinancialSystemKey.entries) {
+            val amount = key.lineItem?.let { byType[it] }
+            if (amount != null && amount.signum() != 0) {
+                result.add(CategoryBreakdownResponse(category = names.getValue(key), amount = amount))
+            }
+        }
+        val credits = (byType[LineItemType.CREDIT] ?: BigDecimal.ZERO)
+            .subtract(invoiceRepository.getTotalCreditAppliedBetween(monthFrom, monthTo))
+        if (credits.signum() != 0) {
+            result.add(CategoryBreakdownResponse(category = CREDITS_APPLIED_LABEL, amount = credits))
         }
 
         // Custom revenue entries by category
@@ -297,17 +312,9 @@ class FinancialReportService(
         // Invoice revenue (only if type is null or REVENUE)
         if (type == null || type == FinancialCategoryType.REVENUE) {
             val paidInvoices = invoiceRepository.findByStatusAndReferenceMonthRange(monthFrom, monthTo)
+            val names = invoiceCategoryNames()
             for (invoice in paidInvoices) {
-                rows.add(
-                    FinancialExportRow(
-                        date = invoice.referenceMonth,
-                        source = SOURCE_INVOICE,
-                        category = "Desporto",
-                        description = "Fatura ${invoice.parent.name}",
-                        type = "REVENUE",
-                        amount = invoice.netAmount,
-                    ),
-                )
+                rows.addAll(invoiceRows(invoice, names))
             }
         }
 
@@ -329,6 +336,35 @@ class FinancialReportService(
         }
 
         return rows.sortedBy { it.date }
+    }
+
+    /**
+     * One row per line item type of the paid [invoice], plus a negative "Créditos aplicados" row
+     * when credit was used, so the rows add up to the invoice's net amount.
+     */
+    private fun invoiceRows(invoice: Invoice, names: Map<FinancialSystemKey, String>): List<FinancialExportRow> {
+        fun row(category: String, amount: BigDecimal) = FinancialExportRow(
+            date = invoice.referenceMonth,
+            source = SOURCE_INVOICE,
+            category = category,
+            description = "Fatura ${invoice.parent.name}",
+            type = "REVENUE",
+            amount = amount,
+        )
+
+        val byType = invoice.lineItems.groupBy { it.type }
+            .mapValues { (_, items) -> items.sumOf { it.amount.subtract(it.discount) } }
+        val rows = FinancialSystemKey.entries.mapNotNull { key ->
+            val amount = key.lineItem?.let { byType[it] }
+            if (amount == null || amount.signum() == 0) null else row(names.getValue(key), amount)
+        }
+        val credits = (byType[LineItemType.CREDIT] ?: BigDecimal.ZERO).subtract(invoice.creditApplied)
+        return if (credits.signum() == 0) rows else rows + row(CREDITS_APPLIED_LABEL, credits)
+    }
+
+    private fun invoiceCategoryNames(): Map<FinancialSystemKey, String> {
+        val stored = categoryRepository.findAll().mapNotNull { c -> c.systemKey?.let { it to c.name } }.toMap()
+        return FinancialSystemKey.entries.associateWith { stored[it] ?: it.name }
     }
 
     @Suppress("SpreadOperator")
@@ -375,6 +411,7 @@ class FinancialReportService(
         private const val LAST_DAY_DEC = 31
         private const val SOURCE_INVOICE = "Fatura"
         private const val SOURCE_MANUAL = "Entrada manual"
+        private const val CREDITS_APPLIED_LABEL = "Créditos aplicados"
         private const val TOP_DEBTORS_LIMIT = 10
     }
 }

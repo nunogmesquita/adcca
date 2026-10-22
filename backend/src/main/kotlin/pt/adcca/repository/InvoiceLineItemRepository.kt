@@ -73,4 +73,20 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
         """,
     )
     fun getRevenuePerSportBetween(monthFrom: String, monthTo: String): List<Array<Any>>
+
+    /**
+     * Line amounts of PAID invoices in the `yyyy-MM` [monthFrom]..[monthTo] window, net of the line
+     * discount, grouped by line item type. Feeds the revenue breakdown of the financial report.
+     */
+    @Query(
+        """
+        SELECT li.type, SUM(li.amount - li.discount)
+        FROM InvoiceLineItem li
+        WHERE li.invoice.status = 'PAID'
+          AND li.invoice.referenceMonth >= :monthFrom
+          AND li.invoice.referenceMonth <= :monthTo
+        GROUP BY li.type
+        """,
+    )
+    fun sumPaidAmountByTypeBetween(monthFrom: String, monthTo: String): List<Array<Any>>
 }
