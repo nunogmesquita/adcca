@@ -73,6 +73,11 @@ export async function fetchAdminActivities(season?: string): Promise<AdminActivi
 	return response.json();
 }
 
+export async function fetchAdminActivity(id: string): Promise<AdminActivity> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}`);
+	return response.json();
+}
+
 export async function createActivity(request: CreateActivityRequest): Promise<AdminActivity> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities`, {
 		method: "POST",

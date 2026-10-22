@@ -5,8 +5,7 @@ import {
 	type AdminActivity,
 	deleteActivity,
 	fetchActivityAthletes,
-	fetchAdminActivities,
-	fetchSeasons,
+	fetchAdminActivity,
 	updateActivity,
 } from "@/api/admin.ts";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
@@ -56,6 +55,7 @@ export function ActivityDetailPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 
 	const {
 		level,
@@ -105,20 +105,10 @@ export function ActivityDetailPage() {
 		setLoading(true);
 		setError(null);
 
-		async function load() {
-			const seasons = await fetchSeasons();
-			const activeSeason = seasons.find((s) => s.active);
-			if (!activeSeason) return null;
-			const activities = await fetchAdminActivities(activeSeason.name);
-			return activities.find((a) => a.id === id) ?? null;
-		}
-
-		Promise.all([load(), fetchActivityAthletes(id)])
+		Promise.all([fetchAdminActivity(id), fetchActivityAthletes(id)])
 			.then(([act, enrolledAthletes]) => {
-				if (act) {
-					setActivity(act);
-					resetForm(act);
-				}
+				setActivity(act);
+				resetForm(act);
 				setAthletes(enrolledAthletes);
 			})
 			.catch((err) =>
@@ -180,6 +170,19 @@ export function ActivityDetailPage() {
 			);
 		} finally {
 			setSaving(false);
+		}
+	}
+
+	async function runDelete(action: () => Promise<void>) {
+		setDeleteError(null);
+		try {
+			await action();
+		} catch (err) {
+			setDeleteError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+			);
 		}
 	}
 
@@ -481,18 +484,24 @@ export function ActivityDetailPage() {
 				<ActivityDeleteDialog
 					activity={activity}
 					warning={deleteWarning}
-					onConfirm={async () => {
-						const result = await deleteActivity(activity.id);
-						if (result.deleted) navigate(`${panelBase}/atividades`);
-						else setDeleteWarning(result.message);
-					}}
-					onForceConfirm={async () => {
-						await deleteActivity(activity.id, true);
-						navigate(`${panelBase}/atividades`);
-					}}
+					error={deleteError}
+					onConfirm={() =>
+						runDelete(async () => {
+							const result = await deleteActivity(activity.id);
+							if (result.deleted) navigate(`${panelBase}/atividades`);
+							else setDeleteWarning(result.message);
+						})
+					}
+					onForceConfirm={() =>
+						runDelete(async () => {
+							await deleteActivity(activity.id, true);
+							navigate(`${panelBase}/atividades`);
+						})
+					}
 					onCancel={() => {
 						setShowDeleteDialog(false);
 						setDeleteWarning(null);
+						setDeleteError(null);
 					}}
 				/>
 			)}

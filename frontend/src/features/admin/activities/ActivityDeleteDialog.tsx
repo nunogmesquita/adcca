@@ -5,6 +5,7 @@ import { t } from "@/i18n";
 interface ActivityDeleteDialogProps {
 	activity: AdminActivity;
 	warning: string | null;
+	error: string | null;
 	onConfirm: () => void;
 	onForceConfirm: () => void;
 	onCancel: () => void;
@@ -13,6 +14,7 @@ interface ActivityDeleteDialogProps {
 export function ActivityDeleteDialog({
 	activity,
 	warning,
+	error,
 	onForceConfirm,
 	onConfirm,
 	onCancel,
@@ -24,6 +26,11 @@ export function ActivityDeleteDialog({
 			title={t("admin.activities.deleteDialogTitle")}
 			maxWidth="max-w-md"
 		>
+			{error && (
+				<p role="alert" className="mb-3 text-sm text-status-danger-text">
+					{error}
+				</p>
+			)}
 			{warning ? (
 				<>
 					<div className="rounded-lg border border-status-warning-text/30 bg-status-warning-bg p-3 text-sm text-status-warning-text">
