@@ -72,6 +72,13 @@ class ActivityService(
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
     }
 
+    /** Times are HH:mm (checked on the request), so comparing the strings compares the times. */
+    private fun requireValidSchedule(schedule: List<ScheduleSlot>) {
+        schedule.firstOrNull { it.startTime >= it.endTime }?.let {
+            throw BadRequestException(Messages.ACTIVITY_SCHEDULE_END_BEFORE_START.format(it.startTime, it.endTime))
+        }
+    }
+
     private fun requireValidBirthYears(birthYears: List<Int>) {
         val max = LocalDate.now().year
         birthYears.firstOrNull { it < MIN_BIRTH_YEAR || it > max }?.let {
@@ -105,6 +112,7 @@ class ActivityService(
         extras: ActivityExtras = ActivityExtras(),
     ): Activity {
         requireValidBirthYears(birthYears)
+        requireValidSchedule(schedule)
         requireConsistentGroupPrice(season = season, sport = sport, level = level, price = price, selfId = null)
 
         val activity = Activity(
@@ -155,6 +163,7 @@ class ActivityService(
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
         requireValidBirthYears(birthYears)
+        requireValidSchedule(schedule)
         requireConsistentGroupPrice(
             season = activity.season,
             sport = activity.sport,

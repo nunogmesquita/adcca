@@ -34,8 +34,10 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -551,6 +553,38 @@ class ActivityServiceTest {
                     annualEnrollmentFee = null,
                 )
             }
+        }
+    }
+
+    @Test
+    fun `Should reject a schedule slot that does not end after it starts`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = id
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+
+        assertThrows(BadRequestException::class.java) {
+            activityService.updateActivity(
+                id = id,
+                level = "PETIZES",
+                schedule = listOf(ScheduleSlot(Weekday.MONDAY, "18:00", "18:00")),
+                coachId = null,
+                price = BigDecimal("27.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = listOf(2017),
+                schoolYears = emptyList(),
+                startDate = null,
+                note = null,
+                insuranceFee = null,
+                annualEnrollmentFee = null,
+            )
         }
     }
 

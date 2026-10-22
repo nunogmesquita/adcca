@@ -94,6 +94,26 @@ class AdminActivityControllerIT : IntegrationTestBase() {
             }
     }
 
+    @Test
+    fun `Should reject a schedule time that is not HH mm`() {
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"season":"2026/2027","sport":"Futsal","level":"IT Horario","price":27,
+                "location":"Pavilhão","program":"Regular",
+                "schedule":[{"weekday":"MONDAY","startTime":"","endTime":"18:00"}]}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `Should reject a schedule that ends before it starts`() {
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"season":"2026/2027","sport":"Futsal","level":"IT Horario","price":27,
+                "location":"Pavilhão","program":"Regular",
+                "schedule":[{"weekday":"MONDAY","startTime":"19:00","endTime":"18:00"}]}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
     // --- Sports ---
 
     @Test

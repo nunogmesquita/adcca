@@ -62,6 +62,8 @@ object Messages {
         "Já existe uma atividade %s / %s nesta época com um preço diferente (%s EUR). " +
             "Atividades da mesma modalidade e escalão devem ter o mesmo preço."
 
+    const val ACTIVITY_SCHEDULE_TIME_INVALID = "Hora inválida (use HH:mm)"
+    const val ACTIVITY_SCHEDULE_END_BEFORE_START = "A hora de fim tem de ser depois da hora de início (%s-%s)"
     const val ACTIVITY_BIRTH_YEAR_INVALID = "Ano de nascimento inválido: %s (entre %s e %s)"
     const val ACTIVITY_BIRTH_YEAR_DUPLICATE = "Ano de nascimento repetido: %s"
 
