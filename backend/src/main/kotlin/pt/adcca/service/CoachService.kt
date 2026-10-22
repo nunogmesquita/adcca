@@ -43,6 +43,7 @@ class CoachService(
         val coach = Coach(name = "", kind = request.kind ?: CoachKind.COACH)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
+        dropLicencesWithoutFutsal(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
         return saved.toResponse(documentService)
     }
@@ -57,6 +58,7 @@ class CoachService(
         coachAccountService.onEmailChanged(coach, request.email)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
+        dropLicencesWithoutFutsal(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
         return saved.toResponse(documentService)
     }
@@ -76,6 +78,21 @@ class CoachService(
             coachRepository.existsByEmailIgnoreCaseAndIdNot(normalized, ownId)
         }
         if (taken) throw ConflictException(Messages.COACH_EMAIL_TAKEN)
+    }
+
+    /**
+     * Licences are for futsal coaches only. A coach without Futsal keeps no licence data, and the
+     * TPTD and UEFA documents are deleted (database and storage).
+     */
+    fun dropLicencesWithoutFutsal(coach: Coach) {
+        if (SportRules.hasLicences(coach.sports)) return
+        coach.tptdNumber = null
+        coach.tptdGrade = null
+        coach.uefaGrade = null
+        val licenceDocuments = setOf(DocumentType.TPTD_CERTIFICATE.name, DocumentType.UEFA_LICENSE.name)
+        documentService.getDocuments(EntityType.COACH, coach.id!!)
+            .filter { it.docType in licenceDocuments }
+            .forEach { documentService.deleteDocument(UUID.fromString(it.id)) }
     }
 
     /** Every declared sport must exist in the sports table. */

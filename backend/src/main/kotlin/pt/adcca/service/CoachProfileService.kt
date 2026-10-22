@@ -57,6 +57,7 @@ class CoachProfileService(
         coach.tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
         coach.tptdGrade = request.tptdGrade
         coach.uefaGrade = request.uefaGrade
+        coachService.dropLicencesWithoutFutsal(coach)
         if (coach.activatedAt == null) coach.activatedAt = now()
 
         if (request.complete == true) {

@@ -351,4 +351,53 @@ class CoachServiceTest {
         verify(coachAccountService).onEmailChanged(coach, "new@adcca.pt")
         assertEquals("new@adcca.pt", coach.email)
     }
+
+    @Test
+    fun `Should clear the licences and delete their documents when Futsal is dropped`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id, sports = listOf("Futsal", "Xadrez")).apply {
+            tptdNumber = "TPTD-1"
+            tptdGrade = pt.adcca.model.TptdGrade.GRAU_II
+            uefaGrade = pt.adcca.model.UefaGrade.B
+        }
+        val tptd = documentResponse(DocumentType.TPTD_CERTIFICATE)
+        val uefa = documentResponse(DocumentType.UEFA_LICENSE)
+        val cc = documentResponse(DocumentType.CITIZEN_CARD)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(tptd, uefa, cc))
+
+        coachService.updateCoach(
+            id,
+            UpdateCoachRequest(
+                fullName = "João Silva",
+                sports = listOf("Xadrez"),
+                tptdNumber = "TPTD-1",
+                tptdGrade = pt.adcca.model.TptdGrade.GRAU_II,
+            ),
+        )
+
+        assertEquals(null, coach.tptdNumber)
+        assertEquals(null, coach.tptdGrade)
+        assertEquals(null, coach.uefaGrade)
+        verify(documentService).deleteDocument(UUID.fromString(tptd.id))
+        verify(documentService).deleteDocument(UUID.fromString(uefa.id))
+        Mockito.verify(documentService, Mockito.never()).deleteDocument(UUID.fromString(cc.id))
+    }
+
+    @Test
+    fun `Should keep the licences of a coach who still has Futsal`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        coachService.updateCoach(
+            id,
+            UpdateCoachRequest(fullName = "João Silva", sports = listOf("Futsal"), tptdNumber = "TPTD-1"),
+        )
+
+        assertEquals("TPTD-1", coach.tptdNumber)
+        Mockito.verify(documentService, Mockito.never()).deleteDocument(any())
+    }
 }

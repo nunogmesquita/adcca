@@ -87,6 +87,7 @@ class CoachControllerIT : IntegrationTestBase() {
         val body = mapOf(
             "fullName" to "Maria Inês da Silva",
             "kind" to "STAFF",
+            "sports" to listOf("Futsal"),
             "tptdNumber" to "TPTD-1234",
             "tptdGrade" to "GRAU_II",
             "uefaGrade" to "B",
