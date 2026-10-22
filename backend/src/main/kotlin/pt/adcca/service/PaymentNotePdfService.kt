@@ -10,7 +10,7 @@ import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.service.PdfTemplateSupport.esc
-import pt.adcca.service.PdfTemplateSupport.money
+import pt.adcca.service.PdfTemplateSupport.moneyPt as money
 
 /**
  * Renders the Nota de Pagamento: the receipt's layout with the Vencimento instead of the payment
@@ -59,15 +59,15 @@ class PaymentNotePdfService(
             .replace("{{issue_date}}", esc(dateFormatter.format(invoice.sentAt ?: Instant.now())))
             .replace("{{due_date}}", esc(invoice.dueDate?.let { DATE.format(it) } ?: "—"))
             .replace("{{reference}}", esc(invoice.referenceMonth))
-            .replace("{{line_items_rows}}", PdfTemplateSupport.lineItemRows(items))
+            .replace("{{line_items_rows}}", PdfTemplateSupport.lineItemRows(items, ::money, discountAsNegative = true))
             .replace("{{observations}}", esc(OBSERVATIONS))
             .replace("{{sum_amount}}", money(lineSum))
-            .replace("{{discount_amount}}", money(discountSum))
+            .replace("{{discount_amount}}", PdfTemplateSupport.discount(discountSum, ::money, asNegative = true))
             .replace("{{vat_amount}}", money(vatSum))
             .replace("{{total_amount}}", money(lineSum.subtract(discountSum).add(vatSum)))
             .replace("{{credit_row}}", creditRow(invoice.creditApplied))
             .replace("{{amount_due}}", money(invoice.netAmount))
-            .replace("{{payment_options}}", paymentOptions(invoice, instruments))
+            .replace("{{payment_options}}", paymentOptions(instruments))
     }
 
     private fun creditRow(credit: BigDecimal): String =
@@ -77,7 +77,7 @@ class PaymentNotePdfService(
             "<tr><td>Cr&#233;dito aplicado</td><td class=\"sval\">-${money(credit)} &#8364;</td></tr>"
         }
 
-    private fun paymentOptions(invoice: Invoice, instruments: PaymentInstruments): String {
+    private fun paymentOptions(instruments: PaymentInstruments): String {
         val multibanco = instruments.multibanco?.let { multibancoCell(it) }
         val mbway = instruments.mbwayLink?.let { mbwayCell(it) }
         if (multibanco == null && mbway == null) {
@@ -87,7 +87,7 @@ class PaymentNotePdfService(
         }
         val cells = listOfNotNull(multibanco, mbway)
         return "<table class=\"pay\"><tr><td class=\"pay-title\" colspan=\"${cells.size}\">" +
-            "Op&#231;&#245;es de pagamento &#8212; ${money(invoice.netAmount)} &#8364;</td></tr>" +
+            "Op&#231;&#245;es de pagamento</td></tr>" +
             "<tr>${cells.joinToString("")}</tr></table>"
     }
 

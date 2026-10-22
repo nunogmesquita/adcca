@@ -103,8 +103,8 @@ class PaymentNotePdfServiceTest {
 
         val text = textOf(service.generate(invoice, instruments(invoice)))
 
-        assertTrue(text.contains("Crédito aplicado") && text.contains("-5.00"), text)
-        assertTrue(text.contains("Total a pagar 45.00"), text)
+        assertTrue(text.contains("Crédito aplicado") && text.contains("-5,00"), text)
+        assertTrue(text.contains("Total a pagar 45,00"), text)
     }
 
     @Test
@@ -114,5 +114,48 @@ class PaymentNotePdfServiceTest {
         val text = textOf(service.generate(invoice, PaymentInstruments(null, null)))
 
         assertTrue(text.contains("não estão disponíveis"), text)
+    }
+
+    private fun discounted(): Invoice = invoice().apply {
+        lineItems.clear()
+        lineItems.add(
+            InvoiceLineItem(
+                invoice = this, description = "Futsal - PETIZES (Tomás)",
+                amount = BigDecimal("12.50"), discount = BigDecimal("1.25"), type = LineItemType.MONTHLY_FEE,
+            ),
+        )
+        grossAmount = BigDecimal("11.25")
+        netAmount = BigDecimal("11.25")
+    }
+
+    @Test
+    fun `a discount is shown as a negative amount, on the line and in the totals`() {
+        val invoice = discounted()
+
+        val text = textOf(service.generate(invoice, instruments(invoice)))
+
+        assertTrue(text.contains("12,50 € 0% -1,25 €"), text)
+        assertTrue(text.contains("Desconto -1,25 €"), text)
+        assertTrue(text.contains("Total a pagar 11,25 €"), text)
+    }
+
+    @Test
+    fun `every amount on the note uses the decimal comma`() {
+        val invoice = discounted()
+
+        val text = textOf(service.generate(invoice, instruments(invoice)))
+
+        assertFalse(Regex("\\d\\.\\d{2} €").containsMatchIn(text), text)
+    }
+
+    @Test
+    fun `the payment options title carries no amount but the Multibanco box keeps its value`() {
+        val invoice = invoice()
+
+        val text = textOf(service.generate(invoice, instruments(invoice)))
+
+        assertTrue(text.contains("Opções de pagamento Multibanco"), text)
+        assertFalse(text.contains("Opções de pagamento —"), text)
+        assertTrue(text.contains("Valor 50,00 €"), text)
     }
 }

@@ -52,6 +52,9 @@ internal object PdfTemplateSupport {
 
     fun money(value: BigDecimal): String = value.setScale(2, RoundingMode.HALF_UP).toPlainString()
 
+    /** [money] with the Portuguese decimal comma. */
+    fun moneyPt(value: BigDecimal): String = money(value).replace('.', ',')
+
     fun sumAmount(items: List<InvoiceLineItem>, selector: (InvoiceLineItem) -> BigDecimal): BigDecimal =
         items.fold(BigDecimal.ZERO) { acc, item -> acc.add(selector(item)) }
 
@@ -60,16 +63,27 @@ internal object PdfTemplateSupport {
         return base.multiply(item.vatRate).divide(ONE_HUNDRED, 2, RoundingMode.HALF_UP)
     }
 
-    /** The `<tr>` rows of the Código / Descrição / Qtd / Preço / IVA / Desc table. */
-    fun lineItemRows(lineItems: List<InvoiceLineItem>): String =
+    /**
+     * The `<tr>` rows of the Código / Descrição / Qtd / Preço / IVA / Desc table, with amounts
+     * written by [format]. A discount is shown as a negative amount when [discountAsNegative].
+     */
+    fun lineItemRows(
+        lineItems: List<InvoiceLineItem>,
+        format: (BigDecimal) -> String = ::money,
+        discountAsNegative: Boolean = false,
+    ): String =
         lineItems.joinToString("") { item ->
             "<tr>" +
                 "<td>${esc(item.type.receiptCode)}</td>" +
                 "<td>${esc(item.description)}</td>" +
                 "<td class=\"num\">1</td>" +
-                "<td class=\"num\">${money(item.amount)} &#8364;</td>" +
+                "<td class=\"num\">${format(item.amount)} &#8364;</td>" +
                 "<td class=\"num\">${item.vatRate.stripTrailingZeros().toPlainString()}%</td>" +
-                "<td class=\"num\">${money(item.discount)} &#8364;</td>" +
+                "<td class=\"num\">${discount(item.discount, format, discountAsNegative)} &#8364;</td>" +
                 "</tr>"
         }
+
+    /** A discount as written on a bill: negative ("-1,25") when [asNegative] and there is one. */
+    fun discount(value: BigDecimal, format: (BigDecimal) -> String, asNegative: Boolean): String =
+        if (asNegative && value.signum() > 0) "-${format(value)}" else format(value)
 }
