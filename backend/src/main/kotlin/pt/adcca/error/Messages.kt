@@ -339,6 +339,7 @@ object Messages {
     const val ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED =
         "O atleta de destino já está inscrito em %s - %s"
     const val DUPLICATE_REVIEW_NOT_FOUND = "Revisão de duplicado não encontrada: %s"
+    const val COACH_CHILD_CLAIM_NOT_FOUND = "Pedido de desconto filho de treinador não encontrado: %s"
 
     // Discount declarations recorded on parent-submitted enrollments for admin review
     const val CLAIMED_COACH_CHILD_DISCOUNT =

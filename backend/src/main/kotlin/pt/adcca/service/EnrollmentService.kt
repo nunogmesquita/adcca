@@ -54,6 +54,7 @@ class EnrollmentService(
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val uploadGrantService: UploadGrantService,
     private val measurementService: AthleteMeasurementService,
+    private val coachChildClaimService: CoachChildClaimService,
 ) {
 
     @Transactional
@@ -91,6 +92,7 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent)
+        if (request.isCoachChild) coachChildClaimService.record(parent)
 
         // Uploads after an anonymous submission may only target what it created: the new athlete,
         // and the parent only when this submission created it.
@@ -143,6 +145,7 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent)
+        if (request.isCoachChild) coachChildClaimService.record(parent)
 
         // Renewing an archived athlete brings them back.
         athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
