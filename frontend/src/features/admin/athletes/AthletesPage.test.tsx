@@ -23,6 +23,7 @@ vi.mock("@/utils/fillExameMedico", () => ({
 }));
 
 vi.mock("@/api/admin", () => ({
+	deleteAthlete: vi.fn(),
 	fetchAthletes: vi.fn().mockResolvedValue([
 		{
 			id: "ath-1",

@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
+import { deleteAdminEnrollment, type EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
@@ -9,6 +9,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
 import { CreateEnrollmentForm } from "./CreateEnrollmentForm";
 import { EnrollmentForm } from "./EnrollmentForm";
@@ -31,6 +32,18 @@ export function EnrollmentsPage() {
 	const [showCreateForm, setShowCreateForm] = useState(!!preselectedAthleteId);
 
 	const list = useAdminList<EnrollmentSubmissionAdmin, EnrollmentSortField>(enrollmentsConfig);
+
+	const bulk = useBulkDelete({
+		remove: async (id) => {
+			const result = await deleteAdminEnrollment(id);
+			if (!result.deleted) throw new Error(result.message);
+		},
+		labelOf: (id) => {
+			const item = list.items.find((i) => i.id === id);
+			return item ? item.athlete.name : id;
+		},
+		refresh: list.refresh,
+	});
 
 	// Load seasons and set active
 	useEffect(() => {
@@ -135,7 +148,9 @@ export function EnrollmentsPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.enrollments.entityLabel")}
+					onBulkDelete={bulk.onBulkDelete}
 				/>
+				{bulk.resultDialog}
 			</div>
 		);
 	}

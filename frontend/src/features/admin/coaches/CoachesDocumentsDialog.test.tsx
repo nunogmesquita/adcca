@@ -18,6 +18,7 @@ vi.mock("@/utils/documentDownload", () => ({
 }));
 
 vi.mock("@/api/admin", () => ({
+	deleteCoach: vi.fn(),
 	fetchCoaches: (...args: unknown[]) => mockFetchCoaches(...args),
 	fetchCoachById: (...args: unknown[]) => mockFetchCoachById(...args),
 	createCoach: vi.fn(),
