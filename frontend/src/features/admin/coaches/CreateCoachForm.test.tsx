@@ -10,9 +10,10 @@ vi.mock("@/api/admin.ts", () => api);
 vi.mock("./uploadStagedDocuments", () => upload);
 
 function show() {
-	const onSave = vi.fn();
-	render(<CreateCoachForm onSave={onSave} onCancel={() => {}} />);
-	return onSave;
+	const onCreated = vi.fn();
+	const onOpenCoach = vi.fn();
+	render(<CreateCoachForm onCreated={onCreated} onOpenCoach={onOpenCoach} onCancel={() => {}} />);
+	return { onCreated, onOpenCoach };
 }
 
 beforeEach(() => {
@@ -26,7 +27,7 @@ afterEach(() => {
 
 describe("CreateCoachForm", () => {
 	it("creates a coach from the name parts, with NIF and CC, which the form used to drop", async () => {
-		const onSave = show();
+		const { onCreated } = show();
 
 		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
 		await userEvent.type(screen.getByLabelText("Apelido"), "Costa");
@@ -45,7 +46,7 @@ describe("CreateCoachForm", () => {
 				cc: "123456789ZZ4",
 			}),
 		);
-		expect(onSave).toHaveBeenCalledWith("new-id");
+		expect(onCreated).toHaveBeenCalled();
 	});
 
 	it("can create staff, who never get a login", async () => {
@@ -76,40 +77,40 @@ describe("CreateCoachForm", () => {
 
 	it("shows why creating failed and does not leave the page", async () => {
 		api.createCoach.mockRejectedValue(new Error("Já existe um treinador com este email"));
-		const onSave = show();
+		const { onCreated } = show();
 
 		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		expect(await screen.findByText("Já existe um treinador com este email")).toBeInTheDocument();
-		expect(onSave).not.toHaveBeenCalled();
+		expect(onCreated).not.toHaveBeenCalled();
 	});
 
 	it("uploads the chosen documents for the new coach before leaving the page", async () => {
-		const onSave = show();
+		const { onCreated } = show();
 		const photo = new File(["x"], "foto.png", { type: "image/png" });
 
 		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
 		await userEvent.upload(screen.getByLabelText("Fotografia"), photo);
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
-		await waitFor(() => expect(onSave).toHaveBeenCalledWith("new-id"));
+		await waitFor(() => expect(onCreated).toHaveBeenCalled());
 		expect(upload.uploadStagedDocuments).toHaveBeenCalledWith("new-id", { PHOTO: photo });
 	});
 
 	it("does not call the upload when no document was chosen", async () => {
-		const onSave = show();
+		const { onCreated } = show();
 
 		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
-		await waitFor(() => expect(onSave).toHaveBeenCalledWith("new-id"));
+		await waitFor(() => expect(onCreated).toHaveBeenCalled());
 		expect(upload.uploadStagedDocuments).not.toHaveBeenCalled();
 	});
 
 	it("says which documents failed, keeps the coach and opens it instead of creating another", async () => {
 		upload.uploadStagedDocuments.mockResolvedValue(["PHOTO"]);
-		const onSave = show();
+		const { onCreated, onOpenCoach } = show();
 
 		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
 		await userEvent.upload(
@@ -121,11 +122,12 @@ describe("CreateCoachForm", () => {
 		expect(await screen.findByRole("status")).toHaveTextContent(
 			"O treinador foi criado, mas não foi possível enviar: Fotografia",
 		);
-		expect(onSave).not.toHaveBeenCalled();
+		expect(onCreated).not.toHaveBeenCalled();
+		expect(onOpenCoach).not.toHaveBeenCalled();
 
 		await userEvent.click(screen.getByRole("button", { name: "Abrir treinador" }));
 
-		expect(onSave).toHaveBeenCalledWith("new-id");
+		expect(onOpenCoach).toHaveBeenCalledWith("new-id");
 		expect(api.createCoach).toHaveBeenCalledTimes(1);
 	});
 });

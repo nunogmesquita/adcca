@@ -46,6 +46,7 @@ function renderTable() {
 			exportColumns={[{ key: "name", label: "Nome" }]}
 			exportData={exportData}
 			entityLabel="linhas"
+			onBulkDelete={vi.fn()}
 		/>,
 	);
 }
@@ -96,6 +97,7 @@ describe("DataTable selection", () => {
 			exportTitle: "Test",
 			exportColumns: [{ key: "name", label: "Nome" }],
 			entityLabel: "linhas",
+			onBulkDelete: vi.fn(),
 		};
 		const { rerender } = render(<DataTable {...props} rows={rows} exportData={exportData} />);
 
@@ -110,5 +112,50 @@ describe("DataTable selection", () => {
 		);
 
 		expect(screen.getByText("1 selecionado(s)")).toBeInTheDocument();
+	});
+});
+
+describe("DataTable without bulk handlers", () => {
+	const props = {
+		columns,
+		rows,
+		renderCell: (row: Row, key: "name") => row[key],
+		sortField: "name" as const,
+		sortDir: "asc" as const,
+		onSort: vi.fn(),
+		onRowClick: vi.fn(),
+		exportTitle: "Test",
+		exportColumns: [{ key: "name", label: "Nome" }],
+		exportData,
+		entityLabel: "linhas",
+	};
+
+	it("shows neither checkboxes nor the row delete button", async () => {
+		const user = userEvent.setup();
+		render(<DataTable {...props} />);
+
+		await user.hover(screen.getByText("Ana"));
+
+		expect(screen.queryAllByRole("checkbox")).toHaveLength(0);
+		expect(screen.queryByTitle("Eliminar")).not.toBeInTheDocument();
+	});
+
+	it("shows checkboxes but no delete button with only bulk actions", async () => {
+		const user = userEvent.setup();
+		render(<DataTable {...props} renderBulkActions={() => <span>acao</span>} />);
+
+		await user.hover(screen.getByText("Ana"));
+
+		expect(screen.getAllByRole("checkbox")).toHaveLength(4);
+		expect(screen.queryByTitle("Eliminar")).not.toBeInTheDocument();
+	});
+
+	it("shows the row delete button with onBulkDelete", async () => {
+		const user = userEvent.setup();
+		render(<DataTable {...props} onBulkDelete={vi.fn()} />);
+
+		await user.hover(screen.getByText("Ana"));
+
+		expect(screen.getByTitle("Eliminar")).toBeInTheDocument();
 	});
 });

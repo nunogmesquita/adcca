@@ -5,13 +5,8 @@ import { CheckboxField, Field, SelectField } from "@/components/form";
 import { Button } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import type { ScheduleEntry } from "../scheduleEntries";
 import { ScheduleSlotEditor } from "./ScheduleSlotEditor";
-
-interface ScheduleEntry {
-	weekday: string;
-	startTime: string;
-	endTime: string;
-}
 
 interface ActivityFormFieldsProps {
 	isEdit: boolean;
@@ -218,7 +213,9 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				<SelectField
 					label={t("admin.activities.form.coachLabel")}
 					value={coachId}
-					options={coaches.map((c) => ({ value: c.id, label: c.name }))}
+					options={coaches
+						.toSorted((a, b) => a.name.localeCompare(b.name, "pt"))
+						.map((c) => ({ value: c.id, label: c.name }))}
 					onChange={setCoachId}
 					nullable
 					nullLabel={t("admin.activities.form.noCoach")}

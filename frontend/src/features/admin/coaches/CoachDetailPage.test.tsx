@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchCoachById } from "@/api/admin";
 import { CoachDetailPage } from "./CoachDetailPage";
 
 const mockNavigate = vi.fn();
@@ -11,6 +12,23 @@ vi.mock("react-router", () => ({
 	useNavigate: () => mockNavigate,
 	Link: ({ children, to }: { children: React.ReactNode; to: string }) => (
 		<a href={to}>{children}</a>
+	),
+}));
+
+vi.mock("@/components/DocumentUpload", () => ({
+	DocumentUpload: ({
+		label,
+		onUploadComplete,
+	}: {
+		label: string;
+		onUploadComplete: () => void;
+	}) => (
+		<div>
+			<span>{label}</span>
+			<button type="button" onClick={onUploadComplete}>
+				{`carregar ${label}`}
+			</button>
+		</div>
 	),
 }));
 
@@ -183,6 +201,26 @@ describe("CoachDetailPage", () => {
 				expect.objectContaining({ givenName: "Tiago", familyName: "Ferreira" }),
 			);
 		});
+	});
+
+	it("keeps the edits in the form when a document is uploaded", async () => {
+		const user = userEvent.setup();
+		render(<CoachDetailPage />);
+		await waitFor(() => {
+			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
+		});
+		await user.click(screen.getAllByText("Editar")[0] as HTMLElement);
+		const phone = screen.getByDisplayValue("912100005");
+		await user.clear(phone);
+		await user.type(phone, "913333333");
+
+		const callsBefore = vi.mocked(fetchCoachById).mock.calls.length;
+		await user.click(screen.getByText("carregar Cartão de Cidadão"));
+
+		await waitFor(() => {
+			expect(vi.mocked(fetchCoachById).mock.calls.length).toBe(callsBefore + 1);
+		});
+		expect(screen.getByDisplayValue("913333333")).toBeInTheDocument();
 	});
 
 	it("should navigate back when clicking back link", async () => {

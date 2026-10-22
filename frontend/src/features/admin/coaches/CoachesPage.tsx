@@ -36,7 +36,12 @@ export function CoachesPage() {
 	if (showCreateForm) {
 		return (
 			<CreateCoachForm
-				onSave={(id) => {
+				onCreated={() => {
+					setShowCreateForm(false);
+					list.refresh();
+					navigate("/admin/equipa-tecnica");
+				}}
+				onOpenCoach={(id) => {
 					setShowCreateForm(false);
 					navigate(`/admin/equipa-tecnica/${id}`);
 				}}

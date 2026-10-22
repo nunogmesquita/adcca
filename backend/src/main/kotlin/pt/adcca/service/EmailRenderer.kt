@@ -6,6 +6,7 @@ import org.springframework.stereotype.Component
 import org.springframework.web.util.HtmlUtils
 import org.thymeleaf.ITemplateEngine
 import org.thymeleaf.context.Context
+import pt.adcca.config.AssociationProperties
 import pt.adcca.service.EmailRenderer.Companion.TEMPLATE_DIR
 
 /** A rendered transactional email: plain-text [subject] and the full [html] body. */
@@ -21,9 +22,7 @@ data class RenderedEmail(val subject: String, val html: String)
 class EmailRenderer(
     private val templateEngine: ITemplateEngine,
     @Value($$"${app.email.asset-base-url:http://localhost:5173}") private val assetBaseUrl: String,
-    @Value($$"${app.receipt.assoc-address:Rua de Caldinhas, 4780 Santo Tirso}") private val assocAddress: String,
-    @Value($$"${app.receipt.assoc-email:info@adcca.pt}") private val assocEmail: String,
-    @Value($$"${app.receipt.assoc-website:www.adcca.pt}") private val assocWebsite: String,
+    private val association: AssociationProperties,
 ) {
 
     private val log = LoggerFactory.getLogger(EmailRenderer::class.java)
@@ -37,9 +36,9 @@ class EmailRenderer(
         val context = Context().apply {
             setVariables(variables)
             setVariable("assetBaseUrl", assetBaseUrl.trimEnd('/'))
-            setVariable("assocAddress", assocAddress)
-            setVariable("assocEmail", assocEmail)
-            setVariable("assocWebsite", assocWebsite)
+            setVariable("assocAddress", association.address)
+            setVariable("assocEmail", association.email)
+            setVariable("assocWebsite", association.website)
         }
         return try {
             val html = templateEngine.process("$TEMPLATE_DIR/$template", context)

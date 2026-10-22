@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import pt.adcca.config.AssociationProperties
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
@@ -22,7 +23,14 @@ import pt.adcca.model.enums.ParentRelation
 class PaymentNotePdfServiceTest {
 
     private val service = PaymentNotePdfService(
-        QrCodeService(), "Rua de Caldinhas, 4780 Santo Tirso", "509848206", "info@adcca.pt", "", "www.adcca.pt",
+        QrCodeService(),
+        AssociationProperties(
+            address = "Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias",
+            nif = "509848206",
+            email = "info@adcca.pt",
+            phone = "",
+            website = "www.adcca.pt",
+        ),
     )
 
     private fun invoice(status: InvoiceStatus = InvoiceStatus.SENT, credit: String = "0.00"): Invoice {

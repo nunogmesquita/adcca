@@ -8,6 +8,7 @@ export interface AdminActivity {
 	season: string;
 	schedule: { weekday: string; startTime: string; endTime: string }[];
 	coach: string | null;
+	coachId: string | null;
 	price: number;
 	location: string;
 	program: string;
@@ -69,6 +70,11 @@ export async function fetchAdminActivities(season?: string): Promise<AdminActivi
 		? `${API_BASE_URL}/api/v1/admin/activities?season=${encodeURIComponent(season)}`
 		: `${API_BASE_URL}/api/v1/admin/activities`;
 	const response = await authFetch(url);
+	return response.json();
+}
+
+export async function fetchAdminActivity(id: string): Promise<AdminActivity> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}`);
 	return response.json();
 }
 

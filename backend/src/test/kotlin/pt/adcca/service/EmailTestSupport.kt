@@ -3,6 +3,7 @@ package pt.adcca.service
 import org.thymeleaf.spring6.SpringTemplateEngine
 import org.thymeleaf.templatemode.TemplateMode
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver
+import pt.adcca.config.AssociationProperties
 
 /**
  * Builds an [EmailRenderer] over the real classpath templates, resolved the same way as Spring
@@ -22,8 +23,12 @@ fun testEmailRenderer(): EmailRenderer {
     return EmailRenderer(
         templateEngine = engine,
         assetBaseUrl = "https://assets.example.com/",
-        assocAddress = "Rua de Caldinhas, 4780 Santo Tirso",
-        assocEmail = "info@adcca.pt",
-        assocWebsite = "www.adcca.pt",
+        association = AssociationProperties(
+            address = "Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias",
+            nif = "509848206",
+            email = "info@adcca.pt",
+            phone = "",
+            website = "www.adcca.pt",
+        ),
     )
 }

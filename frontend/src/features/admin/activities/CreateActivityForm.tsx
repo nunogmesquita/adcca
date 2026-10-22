@@ -4,6 +4,7 @@ import { createActivity } from "@/api/admin";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { ActivityFormFields } from "./components/ActivityFormFields";
+import { newScheduleEntry, toScheduleRequest } from "./scheduleEntries";
 import { useActivityFormState } from "./useActivityFormState";
 
 interface CreateActivityFormProps {
@@ -62,7 +63,9 @@ export function CreateActivityForm({
 		loadReferenceData,
 	} = useActivityFormState({
 		initialProgram: "Regular",
-		initialSchedule: [{ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }],
+		initialSchedule: [
+			newScheduleEntry({ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }),
+		],
 	});
 
 	useEffect(() => {
@@ -82,7 +85,7 @@ export function CreateActivityForm({
 				season,
 				sport,
 				level,
-				schedule,
+				schedule: toScheduleRequest(schedule),
 				coachId: coachId || undefined,
 				price: Number.parseFloat(price),
 				location,

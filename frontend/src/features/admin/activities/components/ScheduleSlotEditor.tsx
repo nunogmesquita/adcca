@@ -1,11 +1,6 @@
 import { WEEKDAYS } from "@/data/constants";
 import { t } from "@/i18n";
-
-interface ScheduleEntry {
-	weekday: string;
-	startTime: string;
-	endTime: string;
-}
+import { newScheduleEntry, type ScheduleEntry } from "../scheduleEntries";
 
 interface ScheduleSlotEditorProps {
 	schedule: ScheduleEntry[];
@@ -14,7 +9,10 @@ interface ScheduleSlotEditorProps {
 
 export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlotEditorProps>) {
 	function add() {
-		onChange([...schedule, { weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }]);
+		onChange([
+			...schedule,
+			newScheduleEntry({ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }),
+		]);
 	}
 
 	function remove(index: number) {
@@ -44,10 +42,7 @@ export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlot
 			</div>
 			<div className="space-y-2">
 				{schedule.map((slot, i) => (
-					<div
-						key={`${slot.weekday}-${slot.startTime}-${slot.endTime}`}
-						className="flex items-center gap-2"
-					>
+					<div key={slot.uid} className="flex items-center gap-2">
 						<select
 							value={slot.weekday}
 							onChange={(e) => update(i, "weekday", e.target.value)}

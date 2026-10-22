@@ -6,7 +6,7 @@
 <body>
 <th:block th:fragment="content">
     <h2>Olá <span th:text="${recipientName}">Maria</span>,</h2>
-    <p>A sua encomenda de equipamentos está pronta e disponível para levantamento na sede da ADCCA.</p>
+    <p>A sua encomenda de equipamentos está pronta e disponível para levantamento no pavilhão do Colégio das Caldinhas</p>
     <h3>Artigos:</h3>
     <th:block th:replace="~{email/fragments :: list(${items})}"></th:block>
     <p>Pode levantar a encomenda durante o horário de funcionamento.</p>

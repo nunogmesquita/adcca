@@ -8,6 +8,7 @@ import org.apache.pdfbox.text.PDFTextStripper
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import pt.adcca.config.AssociationProperties
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
@@ -18,11 +19,13 @@ import pt.adcca.model.enums.ParentRelation
 class ReceiptPdfServiceTest {
 
     private fun service() = ReceiptPdfService(
-        assocAddress = "Rua de Caldinhas, 4780 Santo Tirso",
-        assocNif = "509848206",
-        assocEmail = "info@adcca.pt",
-        assocPhone = "252 000 000",
-        assocWebsite = "www.adcca.pt",
+        association = AssociationProperties(
+            address = "Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias",
+            nif = "509848206",
+            email = "info@adcca.pt",
+            phone = "252 000 000",
+            website = "www.adcca.pt",
+        ),
         observations = "Documento processado.",
     )
 

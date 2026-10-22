@@ -43,3 +43,12 @@ management:
     web:
       exposure:
         include: health
+
+app:
+  association:
+    # Printed on receipts, payment notes and the email footer.
+    address: "Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias"
+    nif: "509848206"
+    email: info@adcca.pt
+    phone: "915 448 873"
+    website: www.adcca.pt
