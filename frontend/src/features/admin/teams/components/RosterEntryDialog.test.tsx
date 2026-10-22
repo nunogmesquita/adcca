@@ -21,6 +21,7 @@ function setup() {
 	const onConfirm = vi.fn();
 	render(
 		<RosterEntryDialog
+			sport="Futsal"
 			athlete={ana}
 			teammates={[ana, rui]}
 			onConfirm={onConfirm}
@@ -33,14 +34,13 @@ function setup() {
 afterEach(cleanup);
 
 describe("RosterEntryDialog", () => {
-	it("saves a new number together with the position", async () => {
+	it("saves a new number without touching the position", async () => {
 		const onConfirm = setup();
 		const number = screen.getByRole("spinbutton");
 		await userEvent.clear(number);
 		await userEvent.type(number, "10");
-		await userEvent.selectOptions(screen.getByRole("combobox"), "FIXO");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-		expect(onConfirm).toHaveBeenCalledWith({ jerseyNumber: 10, position: "FIXO" });
+		expect(onConfirm).toHaveBeenCalledWith({ jerseyNumber: 10 });
 	});
 
 	it("refuses a number a teammate already wears", async () => {
@@ -57,6 +57,20 @@ describe("RosterEntryDialog", () => {
 		const onConfirm = setup();
 		await userEvent.clear(screen.getByRole("spinbutton"));
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-		expect(onConfirm).toHaveBeenCalledWith({ jerseyNumber: null, position: null });
+		expect(onConfirm).toHaveBeenCalledWith({ jerseyNumber: null });
+	});
+
+	it("shows the position as read-only text", () => {
+		render(
+			<RosterEntryDialog
+				sport="Futsal"
+				athlete={{ ...ana, position: "PIVOT" }}
+				teammates={[ana]}
+				onConfirm={vi.fn()}
+				onCancel={vi.fn()}
+			/>,
+		);
+		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+		expect(screen.getByText("A posição é definida pelo treinador.")).toBeInTheDocument();
 	});
 });

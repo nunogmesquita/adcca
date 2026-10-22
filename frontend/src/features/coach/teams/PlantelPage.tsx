@@ -13,7 +13,7 @@ type SortField = "jersey" | "name" | "status";
 const STATUS_ORDER = { INJURED: 0, RECOVERING: 1, SUSPENDED: 2, AVAILABLE: 3 } as const;
 
 export function PlantelPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, sport } = useTeamContext();
 	const [squad, setSquad] = useState<SquadAthlete[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -100,6 +100,7 @@ export function PlantelPage() {
 
 			{selectedAthlete && (
 				<AthleteDetailModal
+					sport={sport}
 					athlete={selectedAthlete}
 					teamId={teamId}
 					onClose={() => setSelectedAthlete(null)}

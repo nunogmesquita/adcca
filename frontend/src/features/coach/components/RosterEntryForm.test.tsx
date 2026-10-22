@@ -29,7 +29,7 @@ afterEach(() => {
 
 describe("RosterEntryForm", () => {
 	it("only offers to save once something changed", async () => {
-		render(<RosterEntryForm athlete={athlete} teamId="t1" onSaved={vi.fn()} />);
+		render(<RosterEntryForm sport="Futsal" athlete={athlete} teamId="t1" onSaved={vi.fn()} />);
 		const save = screen.getByRole("button", { name: "Guardar número e posição" });
 		expect(save).toBeDisabled();
 		await userEvent.selectOptions(screen.getByRole("combobox"), "ALA");
@@ -40,7 +40,7 @@ describe("RosterEntryForm", () => {
 		const updated = { ...athlete, jerseyNumber: 10, position: "PIVOT" as const };
 		updateRosterEntry.mockResolvedValue(updated);
 		const onSaved = vi.fn();
-		render(<RosterEntryForm athlete={athlete} teamId="t1" onSaved={onSaved} />);
+		render(<RosterEntryForm sport="Futsal" athlete={athlete} teamId="t1" onSaved={onSaved} />);
 
 		const number = screen.getByRole("spinbutton");
 		await userEvent.clear(number);
@@ -59,7 +59,7 @@ describe("RosterEntryForm", () => {
 		updateRosterEntry.mockRejectedValue(
 			new Error("O número 9 já está atribuído a outro atleta desta equipa"),
 		);
-		render(<RosterEntryForm athlete={athlete} teamId="t1" onSaved={vi.fn()} />);
+		render(<RosterEntryForm sport="Futsal" athlete={athlete} teamId="t1" onSaved={vi.fn()} />);
 
 		const number = screen.getByRole("spinbutton");
 		await userEvent.clear(number);
@@ -70,11 +70,18 @@ describe("RosterEntryForm", () => {
 	});
 
 	it("refuses a number above 99 without calling the server", async () => {
-		render(<RosterEntryForm athlete={athlete} teamId="t1" onSaved={vi.fn()} />);
+		render(<RosterEntryForm sport="Futsal" athlete={athlete} teamId="t1" onSaved={vi.fn()} />);
 		const number = screen.getByRole("spinbutton");
 		await userEvent.clear(number);
 		await userEvent.type(number, "100");
 		expect(screen.getByText("Indique um número entre 0 e 99.")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Guardar número e posição" })).toBeDisabled();
+	});
+
+	it("renders nothing for a sport without numbered shirts or positions", () => {
+		const { container } = render(
+			<RosterEntryForm sport="Xadrez" athlete={athlete} teamId="t1" onSaved={vi.fn()} />,
+		);
+		expect(container).toBeEmptyDOMElement();
 	});
 });

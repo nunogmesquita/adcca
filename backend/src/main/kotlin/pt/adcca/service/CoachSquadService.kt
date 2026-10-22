@@ -89,11 +89,19 @@ class CoachSquadService(
         return getSquad(teamId, coachId).first { it.athleteId == athleteId }
     }
 
-    /** The squad is the roster minus athletes whose enrollment was cancelled; their history stays. */
+    /**
+     * The squad is the roster minus athletes with no ACTIVE enrollment in the team's sport and season;
+     * their history stays.
+     */
     fun activeSquad(team: Team): List<TeamAthlete> {
-        val active = enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(team.activity.id!!))
-            .map { it.athleteId }
-            .toSet()
+        if (team.teamAthletes.isEmpty()) return emptyList()
+        val activity = team.activity
+        val active = enrollmentRepository
+            .findActiveAthleteIdsBySeasonAndSport(
+                team.teamAthletes.map { it.athlete.id!! },
+                activity.season,
+                activity.sport,
+            ).toSet()
         return team.teamAthletes.filter { it.athlete.id in active }
     }
 

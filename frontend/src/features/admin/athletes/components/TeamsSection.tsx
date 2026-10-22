@@ -77,9 +77,8 @@ export function TeamsSection({
 	return (
 		<div className="space-y-4">
 			{activeSelections.map((sel) => {
-				const teams = (availableTeamsByActivity[sel.sport] ?? []).filter(
-					(t) => t.level === sel.level,
-				);
+				// Any team of the sport: playing up into another level is allowed, the server checks.
+				const teams = availableTeamsByActivity[sel.sport] ?? [];
 				const currentMembership = athleteTeams.find((t) =>
 					teams.some((team) => team.id === t.team.id),
 				);
@@ -88,9 +87,7 @@ export function TeamsSection({
 				return (
 					<div key={sel.enrollmentId} className="flex items-center gap-3">
 						<div className="min-w-0 flex-1">
-							<p className="text-xs font-medium text-text-light mb-1">
-								{sel.sport} — {sel.level}
-							</p>
+							<p className="text-xs font-medium text-text-light mb-1">{sel.sport}</p>
 							{teams.length === 0 ? (
 								<p className="text-sm text-text-light">{t("admin.athletes.teams.noTeams")}</p>
 							) : (
@@ -105,7 +102,7 @@ export function TeamsSection({
 									<option value="">{t("admin.athletes.teams.noTeam")}</option>
 									{teams.map((team) => (
 										<option key={team.id} value={team.id}>
-											{team.name}
+											{team.name} — {team.level}
 										</option>
 									))}
 								</select>

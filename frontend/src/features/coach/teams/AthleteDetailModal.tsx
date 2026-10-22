@@ -21,6 +21,7 @@ const INJURY_MAX = 500;
 const NOTES_MAX = 2000;
 
 interface AthleteDetailModalProps {
+	sport: string;
 	athlete: SquadAthlete;
 	teamId: string;
 	onClose: () => void;
@@ -30,6 +31,7 @@ interface AthleteDetailModalProps {
 }
 
 export function AthleteDetailModal({
+	sport,
 	athlete,
 	teamId,
 	onClose,
@@ -104,6 +106,7 @@ export function AthleteDetailModal({
 
 			<div className="mt-5">
 				<RosterEntryForm
+					sport={sport}
 					key={`${athlete.jerseyNumber}-${athlete.position}`}
 					athlete={athlete}
 					teamId={teamId}

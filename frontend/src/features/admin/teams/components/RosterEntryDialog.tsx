@@ -3,24 +3,28 @@ import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
 import { RosterEntryFields } from "@/components/form/RosterEntryFields";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
-import { type PlayerPosition, parseJerseyNumber } from "@/utils/playerPosition";
+import { parseJerseyNumber } from "@/utils/playerPosition";
 
 interface RosterEntryDialogProps {
+	sport: string;
 	athlete: TeamAthlete;
 	teammates: TeamAthlete[];
 	onConfirm: (entry: RosterEntryUpdate) => void;
 	onCancel: () => void;
 }
 
-/** Edits a player's number and position on a team; a number another player wears is refused. */
+/**
+ * Edits a player's shirt number on a team; a number another player wears is refused. The position
+ * is shown but belongs to the coach.
+ */
 export function RosterEntryDialog({
+	sport,
 	athlete,
 	teammates,
 	onConfirm,
 	onCancel,
 }: Readonly<RosterEntryDialogProps>) {
 	const [jersey, setJersey] = useState(athlete.jerseyNumber?.toString() ?? "");
-	const [position, setPosition] = useState<PlayerPosition | null>(athlete.position);
 
 	const number = parseJerseyNumber(jersey);
 	const owner =
@@ -34,7 +38,7 @@ export function RosterEntryDialog({
 
 	const submit = () => {
 		if (numberError || number === undefined) return;
-		onConfirm({ jerseyNumber: number, position });
+		onConfirm({ jerseyNumber: number });
 	};
 
 	return (
@@ -51,10 +55,12 @@ export function RosterEntryDialog({
 				}}
 			>
 				<RosterEntryFields
+					sport={sport}
+					canEditPosition={false}
 					jerseyNumber={jersey}
-					position={position}
+					position={athlete.position}
 					onJerseyNumberChange={setJersey}
-					onPositionChange={setPosition}
+					onPositionChange={() => undefined}
 					numberError={numberError}
 					autoFocus
 				/>

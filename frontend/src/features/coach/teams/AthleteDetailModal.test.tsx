@@ -31,6 +31,7 @@ function show(overrides: Partial<SquadAthlete> = {}) {
 	const onClose = vi.fn();
 	render(
 		<AthleteDetailModal
+			sport="Futsal"
 			athlete={{ ...athlete, ...overrides }}
 			teamId="t1"
 			onClose={onClose}

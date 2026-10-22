@@ -5,15 +5,17 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { type PlayerPosition, parseJerseyNumber } from "@/utils/playerPosition";
+import { hasJerseyNumbers, hasPositions } from "@/utils/sportRules";
 
 interface RosterEntryFormProps {
+	readonly sport: string;
 	readonly athlete: SquadAthlete;
 	readonly teamId: string;
 	readonly onSaved: (updated: SquadAthlete) => void;
 }
 
 /** The player's shirt number and position, saved on their own so the clinical form stays separate. */
-export function RosterEntryForm({ athlete, teamId, onSaved }: RosterEntryFormProps) {
+export function RosterEntryForm({ sport, athlete, teamId, onSaved }: RosterEntryFormProps) {
 	const [jersey, setJersey] = useState(athlete.jerseyNumber?.toString() ?? "");
 	const [position, setPosition] = useState<PlayerPosition | null>(athlete.position);
 	const [saving, setSaving] = useState(false);
@@ -39,12 +41,16 @@ export function RosterEntryForm({ athlete, teamId, onSaved }: RosterEntryFormPro
 		}
 	};
 
+	if (!hasJerseyNumbers(sport) && !hasPositions(sport)) return null;
+
 	return (
 		<form onSubmit={submit} aria-label={t("coach.rosterEntry.title")}>
 			<h4 className="text-sm font-semibold text-on-surface">{t("coach.rosterEntry.title")}</h4>
 			{error && <Alert className="mt-2">{error}</Alert>}
 			<div className="mt-3">
 				<RosterEntryFields
+					sport={sport}
+					canEditPosition
 					jerseyNumber={jersey}
 					position={position}
 					onJerseyNumberChange={setJersey}

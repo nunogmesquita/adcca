@@ -25,6 +25,7 @@ import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -126,6 +127,19 @@ class TeamControllerIT : IntegrationTestBase() {
                 parent = parent,
             ),
         )
+    }
+
+    private fun enroll(athlete: Athlete) {
+        val submission = enrollmentSubmissionRepository.save(
+            EnrollmentSubmission(
+                athlete = athlete,
+                parent = athlete.parent,
+                season = "2026/2027",
+                consentCancel = true,
+                consentData = true,
+            ),
+        )
+        enrollmentRepository.save(Enrollment(submission = submission, athlete = athlete, activity = activity))
     }
 
     @Test
@@ -282,6 +296,8 @@ class TeamControllerIT : IntegrationTestBase() {
         val team = teamRepository.save(Team(name = "Team Athletes", activity = activity))
         val athlete1 = createTestAthlete("Athlete One")
         val athlete2 = createTestAthlete("Athlete Two")
+        enroll(athlete1)
+        enroll(athlete2)
 
         val request = mapOf(
             "athleteIds" to listOf(athlete1.id.toString(), athlete2.id.toString()),
@@ -300,6 +316,22 @@ class TeamControllerIT : IntegrationTestBase() {
             jsonPath("$.athletes.length()") { value(2) }
             jsonPath("$.athletes[?(@.jerseyNumber == 7)]") { exists() }
             jsonPath("$.athletes[?(@.jerseyNumber == 10)]") { exists() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 listing the athletes who are not enrolled`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Team Not Enrolled", activity = activity))
+        val athlete = createTestAthlete("Not Enrolled")
+
+        // When / Then
+        mockMvc.post("/api/v1/admin/teams/${team.id}/athletes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("athleteIds" to listOf(athlete.id.toString())))
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Not Enrolled")) }
         }
     }
 
@@ -338,7 +370,7 @@ class TeamControllerIT : IntegrationTestBase() {
             ),
         )
 
-        val request = mapOf("jerseyNumber" to 99, "position" to "ALA")
+        val request = mapOf("jerseyNumber" to 99)
 
         // When / Then
         mockMvc.put("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}") {
@@ -347,7 +379,50 @@ class TeamControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isOk() }
             jsonPath("$.athletes[0].jerseyNumber") { value(99) }
-            jsonPath("$.athletes[0].position") { value("ALA") }
+        }
+    }
+
+    @Test
+    fun `Should keep the coach's position when the admin changes the number`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Team Keep Position", activity = activity))
+        val athlete = createTestAthlete("Keeps Position")
+        teamAthleteRepository.save(
+            TeamAthlete(
+                id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!),
+                team = team,
+                athlete = athlete,
+                jerseyNumber = 5,
+                position = PlayerPosition.PIVOT,
+            ),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("jerseyNumber" to 8))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.athletes[0].jerseyNumber") { value(8) }
+            jsonPath("$.athletes[0].position") { value("PIVOT") }
+        }
+    }
+
+    @Test
+    fun `Should reject a position set by the admin`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Team Admin Position", activity = activity))
+        val athlete = createTestAthlete("No Admin Position")
+        teamAthleteRepository.save(
+            TeamAthlete(id = TeamAthleteId(team.id!!, athlete.id!!), team = team, athlete = athlete),
+        )
+
+        // When / Then
+        mockMvc.put("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("jerseyNumber" to 8, "position" to "ALA"))
+        }.andExpect {
+            status { isBadRequest() }
         }
     }
 

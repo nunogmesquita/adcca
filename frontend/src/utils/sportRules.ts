@@ -5,3 +5,15 @@ export const FUTSAL = "Futsal";
 export function hasLicences(sports: readonly string[] | null | undefined): boolean {
 	return (sports ?? []).includes(FUTSAL);
 }
+
+export const VOLEIBOL = "Voleibol";
+
+/** Only futsal and volleyball players wear numbered shirts. */
+export function hasJerseyNumbers(sport: string): boolean {
+	return sport === FUTSAL || sport === VOLEIBOL;
+}
+
+/** Positions are recorded for futsal players only. */
+export function hasPositions(sport: string): boolean {
+	return sport === FUTSAL;
+}

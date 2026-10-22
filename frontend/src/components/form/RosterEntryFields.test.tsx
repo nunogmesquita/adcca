@@ -8,6 +8,8 @@ function setup(props: Partial<React.ComponentProps<typeof RosterEntryFields>> = 
 	const onPositionChange = vi.fn();
 	render(
 		<RosterEntryFields
+			sport="Futsal"
+			canEditPosition
 			jerseyNumber=""
 			position={null}
 			onJerseyNumberChange={onJerseyNumberChange}
@@ -45,5 +47,24 @@ describe("RosterEntryFields", () => {
 		setup({ jerseyNumber: "7", numberError: "O número 7 já é de Ana." });
 		expect(screen.getByText("O número 7 já é de Ana.")).toBeInTheDocument();
 		expect(screen.getByRole("spinbutton")).toHaveAttribute("aria-invalid", "true");
+	});
+
+	it("shows only the shirt number for volleyball", () => {
+		setup({ sport: "Voleibol" });
+		expect(screen.getByRole("spinbutton")).toBeInTheDocument();
+		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+	});
+
+	it("shows neither field for a sport without numbered shirts or positions", () => {
+		setup({ sport: "Xadrez" });
+		expect(screen.queryByRole("spinbutton")).not.toBeInTheDocument();
+		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+	});
+
+	it("shows the position as read-only text when the user cannot edit it", () => {
+		setup({ canEditPosition: false, position: "ALA" });
+		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+		expect(screen.getByText("Ala")).toBeInTheDocument();
+		expect(screen.getByText("A posição é definida pelo treinador.")).toBeInTheDocument();
 	});
 });

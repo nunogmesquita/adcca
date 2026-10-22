@@ -79,15 +79,15 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
         statuses: Collection<EnrollmentStatus>,
     ): List<UUID>
 
-    /** Who is on a squad today: athletes with an ACTIVE enrollment in each of the activities. */
+    /** Athletes, among [athleteIds], with an ACTIVE enrollment in any activity of [sport] in [season]. */
     @Query(
         """
-        SELECT new pt.adcca.repository.ActivityAthleteRef(e.activity.id, e.athlete.id)
-        FROM Enrollment e
-        WHERE e.activity.id IN :activityIds AND e.status = pt.adcca.model.EnrollmentStatus.ACTIVE
+        SELECT DISTINCT e.athlete.id FROM Enrollment e
+        WHERE e.athlete.id IN :athleteIds AND e.activity.season = :season AND e.activity.sport = :sport
+        AND e.status = pt.adcca.model.EnrollmentStatus.ACTIVE
         """,
     )
-    fun findActiveAthleteRefsByActivityIdIn(activityIds: Collection<UUID>): List<ActivityAthleteRef>
+    fun findActiveAthleteIdsBySeasonAndSport(athleteIds: Collection<UUID>, season: String, sport: String): List<UUID>
 
     /** Who is enrolled, with [status], in each of [activityIds]: ids only, no entities loaded. */
     @Query(
@@ -101,6 +101,3 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
 }
 
 data class RosterKey(val activityId: UUID, val enrollmentId: UUID, val athleteId: UUID, val parentId: UUID)
-
-/** An athlete with a confirmed enrollment in an activity. */
-data class ActivityAthleteRef(val activityId: UUID, val athleteId: UUID)

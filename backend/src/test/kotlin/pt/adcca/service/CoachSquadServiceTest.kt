@@ -32,7 +32,6 @@ import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.ActivityAthleteRef
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.TeamRepository
 
@@ -278,11 +277,14 @@ class CoachSquadServiceTest {
 
     /** Every athlete on the roster has a confirmed enrollment, unless a test says otherwise. */
     private fun stubActiveEnrollments(team: Team, vararg except: UUID) {
-        val refs = team.teamAthletes
-            .filter { it.athlete.id !in except }
-            .map { ActivityAthleteRef(team.activity.id!!, it.athlete.id!!) }
-        Mockito.lenient().`when`(enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(team.activity.id!!)))
-            .thenReturn(refs)
+        val ids = team.teamAthletes.map { it.athlete.id!! }.filter { it !in except }
+        Mockito.lenient().`when`(
+            enrollmentRepository.findActiveAthleteIdsBySeasonAndSport(
+                any(),
+                eq(team.activity.season),
+                eq(team.activity.sport),
+            ),
+        ).thenReturn(ids)
     }
 
     private fun createTeamWithAthlete(

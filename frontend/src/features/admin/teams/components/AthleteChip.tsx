@@ -9,6 +9,7 @@ import { downloadModelo2 } from "@/utils/fillModelo2.ts";
 import { RosterEntryDialog } from "./RosterEntryDialog";
 
 interface AthleteChipProps {
+	sport: string;
 	athlete: TeamAthlete;
 	teamId: string;
 	teammates: TeamAthlete[];
@@ -20,6 +21,7 @@ interface AthleteChipProps {
 }
 
 export function AthleteChip({
+	sport,
 	athlete,
 	teamId,
 	teammates,
@@ -130,6 +132,7 @@ export function AthleteChip({
 			</button>
 			{editingJersey && (
 				<RosterEntryDialog
+					sport={sport}
 					athlete={athlete}
 					teammates={teammates}
 					onConfirm={handleRosterEntryConfirm}
