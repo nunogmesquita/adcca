@@ -166,6 +166,9 @@ class TeamService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
+        if (jerseyNumbers.orEmpty().values.any { it != null }) {
+            requireSportUses(team.activity.sport, jerseyNumbers = true, positions = false)
+        }
         val newIds = athleteIds.filterNot {
             teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = teamId, athleteId = it)
         } // already assigned athletes are skipped
@@ -203,11 +206,22 @@ class TeamService(
         teamRepository.save(team)
     }
 
-    /** Sets a player's number and position on the team; null clears either. Numbers are unique per team. */
+    /**
+     * Sets a player's number and position on the team; null clears either. Numbers are unique per
+     * team. With [editPosition] false (the admin path) the position is left as the coach set it.
+     * A number or position the team's sport doesn't use is refused.
+     */
     @Transactional
-    fun updateRosterEntry(teamId: UUID, athleteId: UUID, jerseyNumber: Int?, position: PlayerPosition?): Team {
+    fun updateRosterEntry(
+        teamId: UUID,
+        athleteId: UUID,
+        jerseyNumber: Int?,
+        position: PlayerPosition?,
+        editPosition: Boolean = true,
+    ): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        requireSportUses(team.activity.sport, jerseyNumber != null, editPosition && position != null)
 
         val entry = team.teamAthletes.find { it.id.athleteId == athleteId }
             ?: throw NotFoundException(Messages.TEAM_ATHLETE_NOT_MEMBER.format(athleteId, teamId))
@@ -217,7 +231,7 @@ class TeamService(
         }
 
         entry.jerseyNumber = jerseyNumber
-        entry.position = position
+        if (editPosition) entry.position = position
         return teamRepository.save(team)
     }
 
@@ -396,5 +410,14 @@ private fun requireEligible(enrollmentRepository: EnrollmentRepository, team: Te
     }
     if (problems.isNotEmpty()) {
         throw BadRequestException(Messages.TEAM_ATHLETES_REJECTED.format(problems.joinToString("; ")))
+    }
+}
+
+private fun requireSportUses(sport: String, jerseyNumbers: Boolean, positions: Boolean) {
+    if (jerseyNumbers && !SportRules.hasJerseyNumbers(sport)) {
+        throw BadRequestException(Messages.ROSTER_SPORT_NO_JERSEY_NUMBERS.format(sport))
+    }
+    if (positions && !SportRules.hasPositions(sport)) {
+        throw BadRequestException(Messages.ROSTER_SPORT_NO_POSITIONS.format(sport))
     }
 }

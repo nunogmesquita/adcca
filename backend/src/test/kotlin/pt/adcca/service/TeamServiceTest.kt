@@ -665,6 +665,88 @@ class TeamServiceTest {
     }
 
     @Test
+    fun `Should leave the position alone when the position is not being edited`() {
+        // Given
+        val team = createTeam()
+        val athlete = createAthlete()
+        team.teamAthletes.add(
+            TeamAthlete(
+                id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!),
+                team = team,
+                athlete = athlete,
+                jerseyNumber = 7,
+                position = PlayerPosition.ALA,
+            ),
+        )
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = teamService.updateRosterEntry(team.id!!, athlete.id!!, 9, null, editPosition = false)
+
+        // Then
+        assertEquals(9, result.teamAthletes[0].jerseyNumber)
+        assertEquals(PlayerPosition.ALA, result.teamAthletes[0].position)
+    }
+
+    @Test
+    fun `Should refuse a position for a sport without positions`() {
+        // Given
+        val team = createTeam(activity = createActivity(sport = "Voleibol"))
+        val athlete = createAthlete()
+        team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, athlete.id!!), team, athlete))
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+
+        // When / Then
+        assertThrows(BadRequestException::class.java) {
+            teamService.updateRosterEntry(team.id!!, athlete.id!!, jerseyNumber = null, position = PlayerPosition.ALA)
+        }
+    }
+
+    @Test
+    fun `Should allow a jersey number in volleyball`() {
+        // Given
+        val team = createTeam(activity = createActivity(sport = "Voleibol"))
+        val athlete = createAthlete()
+        team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, athlete.id!!), team, athlete))
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = teamService.updateRosterEntry(team.id!!, athlete.id!!, jerseyNumber = 4, position = null)
+
+        // Then
+        assertEquals(4, result.teamAthletes[0].jerseyNumber)
+    }
+
+    @Test
+    fun `Should refuse a jersey number for a sport without numbered shirts`() {
+        // Given
+        val team = createTeam(activity = createActivity(sport = "Xadrez"))
+        val athlete = createAthlete()
+        team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, athlete.id!!), team, athlete))
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+
+        // When / Then
+        assertThrows(BadRequestException::class.java) {
+            teamService.updateRosterEntry(team.id!!, athlete.id!!, jerseyNumber = 4, position = null)
+        }
+    }
+
+    @Test
+    fun `Should refuse jersey numbers when adding athletes to a sport without numbered shirts`() {
+        // Given
+        val team = createTeam(activity = createActivity(sport = "Xadrez"))
+        val athlete = createAthlete()
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+
+        // When / Then
+        assertThrows(BadRequestException::class.java) {
+            teamService.addAthletes(team.id!!, listOf(athlete.id!!), mapOf(athlete.id!! to 4))
+        }
+    }
+
+    @Test
     fun `Should refuse a jersey number already used on the team`() {
         // Given
         val team = createTeam()

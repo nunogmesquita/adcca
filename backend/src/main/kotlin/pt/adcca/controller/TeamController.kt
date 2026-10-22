@@ -23,6 +23,8 @@ import pt.adcca.controller.dto.TeamResponse
 import pt.adcca.controller.dto.UpdateTeamRosterEntryRequest
 import pt.adcca.controller.dto.UpdateTeamRequest
 import pt.adcca.controller.dto.toResponse
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.TeamAthlete
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.FeeSuspensionService
@@ -154,7 +156,8 @@ class TeamController(
         @PathVariable athleteId: UUID,
         @Valid @RequestBody request: UpdateTeamRosterEntryRequest,
     ): TeamResponse {
-        teamService.updateRosterEntry(id, athleteId, request.jerseyNumber, request.position)
+        if (request.position != null) throw BadRequestException(Messages.ROSTER_POSITION_COACH_ONLY)
+        teamService.updateRosterEntry(id, athleteId, request.jerseyNumber, null, editPosition = false)
         return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 
