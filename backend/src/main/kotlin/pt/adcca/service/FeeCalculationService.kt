@@ -153,6 +153,7 @@ class FeeCalculationService(
             basePrice = basePrice,
             discounts = discounts,
             totalMonthlyFee = totalMonthlyFee,
+            billedBase = applyPercentage(basePrice, monthPercentage),
         )
     }
 

@@ -50,7 +50,7 @@ class InvoiceLineItem(
     @Column(name = "vat_rate", nullable = false, precision = 5, scale = 2)
     var vatRate: BigDecimal = BigDecimal.ZERO,
 
-    /** Per-line discount amount in currency. Defaults to 0 (no discount). */
+    /** Per-line discount in currency, taken off [amount]. Defaults to 0 (no discount). */
     @Column(nullable = false, precision = 10, scale = 2)
     var discount: BigDecimal = BigDecimal.ZERO,
 
@@ -65,6 +65,9 @@ class InvoiceLineItem(
 
     @Column(name = "created_at", nullable = false, updatable = false)
     var createdAt: Instant? = null
+
+    /** What the line bills: [amount] (before discount) minus [discount]. */
+    val netAmount: BigDecimal get() = amount.subtract(discount)
 
     @PrePersist
     fun prePersist() {

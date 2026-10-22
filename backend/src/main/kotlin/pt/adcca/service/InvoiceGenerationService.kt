@@ -194,7 +194,7 @@ class InvoiceGenerationService(
         lineItems: List<InvoiceLineItem>,
         parentId: UUID,
     ): Invoice {
-        val grossAmount = lineItems.sumOf { it.amount }
+        val grossAmount = lineItems.sumOf { it.netAmount }
         invoice.grossAmount = grossAmount
         val creditApplied = parentCreditService.applyToInvoice(parentId, invoice, grossAmount)
         invoice.creditApplied = creditApplied
@@ -318,12 +318,15 @@ class InvoiceGenerationService(
         // month before the enrollment's first billed month; such months add no monthly-fee line.
         val fee = breakdown.totalMonthlyFee
         if (fee > BigDecimal.ZERO) {
+            // The line carries the fee before discounts and the discount apart, so the bill can show it.
+            val before = (breakdown.billedBase ?: fee).max(fee)
             lineItems.add(
                 InvoiceLineItem(
                     invoice = invoice,
                     enrollment = enrollment,
                     description = "${enrollment.activity.sport} - ${enrollment.activity.level} (${athlete.name})",
-                    amount = fee,
+                    amount = before,
+                    discount = before.subtract(fee),
                     type = LineItemType.MONTHLY_FEE,
                 ),
             )

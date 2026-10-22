@@ -87,7 +87,7 @@ class InvoiceAdjustmentService(
                 val amount = adjustment.amount
                     ?: throw BadRequestException(Messages.INVOICE_ADJUSTMENT_AMOUNT_REQUIRED)
                 // At most what this enrollment was billed on the invoice.
-                val billed = invoice.lineItems.filter { it.enrollment?.id == enrollment.id }.sumOf { it.amount }
+                val billed = invoice.lineItems.filter { it.enrollment?.id == enrollment.id }.sumOf { it.netAmount }
                 if (amount <= BigDecimal.ZERO || amount > billed) {
                     throw BadRequestException(Messages.INVOICE_CREDIT_OUT_OF_RANGE.format(billed.toPlainString()))
                 }
@@ -132,6 +132,7 @@ class InvoiceAdjustmentService(
                 // total on this invoice becomes exactly newAmount.
                 items.forEachIndexed { index, item ->
                     item.amount = if (index == 0) newAmount else BigDecimal.ZERO
+                    item.discount = BigDecimal.ZERO
                 }
                 recompute(invoice)
             }
@@ -159,7 +160,7 @@ class InvoiceAdjustmentService(
      * up to the new gross; any excess goes back to the parent's balance instead of being lost.
      */
     private fun recompute(invoice: Invoice) {
-        val gross = invoice.lineItems.sumOf { it.amount }
+        val gross = invoice.lineItems.sumOf { it.netAmount }
         val excessCredit = invoice.creditApplied.subtract(gross)
         if (excessCredit > BigDecimal.ZERO) {
             parentCreditService.addCredit(

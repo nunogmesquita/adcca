@@ -212,6 +212,32 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
+    fun `a discounted monthly fee keeps the fee before discount and the discount apart`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val enrollment = createEnrollment(athlete, parent, createActivity())
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(
+                basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("27.00"),
+                billedBase = BigDecimal("30.00"),
+            ))
+
+        val result = service.generateForParent(parent.id!!, "2026-10")!!
+
+        val line = result.lineItems.single { it.type == LineItemType.MONTHLY_FEE }
+        assertEquals(0, BigDecimal("30.00").compareTo(line.amount))
+        assertEquals(0, BigDecimal("3.00").compareTo(line.discount))
+        assertEquals(0, BigDecimal("27.00").compareTo(line.netAmount))
+        // The bill still asks for the discounted fee.
+        assertEquals(0, BigDecimal("27.00").compareTo(result.grossAmount))
+    }
+
+    @Test
     fun `adds insurance and enrollment fee on the season September invoice`() {
         val parent = createParent()
         val athlete = createAthlete(parent)

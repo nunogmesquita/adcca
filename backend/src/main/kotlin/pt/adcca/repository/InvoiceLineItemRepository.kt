@@ -46,7 +46,7 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
 
     @Query(
         """
-        SELECT li.enrollment.activity.sport, SUM(li.amount)
+        SELECT li.enrollment.activity.sport, SUM(li.amount - li.discount)
         FROM InvoiceLineItem li
         WHERE li.type = 'MONTHLY_FEE' AND li.enrollment IS NOT NULL
           AND li.invoice.status = 'PAID'
@@ -62,14 +62,14 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
      */
     @Query(
         """
-        SELECT li.enrollment.activity.sport, SUM(li.amount)
+        SELECT li.enrollment.activity.sport, SUM(li.amount - li.discount)
         FROM InvoiceLineItem li
         WHERE li.type = 'MONTHLY_FEE' AND li.enrollment IS NOT NULL
           AND li.invoice.status = 'PAID'
           AND li.invoice.referenceMonth >= :monthFrom
           AND li.invoice.referenceMonth <= :monthTo
         GROUP BY li.enrollment.activity.sport
-        ORDER BY SUM(li.amount) DESC
+        ORDER BY SUM(li.amount - li.discount) DESC
         """,
     )
     fun getRevenuePerSportBetween(monthFrom: String, monthTo: String): List<Array<Any>>

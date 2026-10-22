@@ -34,6 +34,8 @@ data class FeeBreakdownResponse(
     val totalMonthlyFee: BigDecimal,
     val isOverridden: Boolean = false,
     val overrideNote: String? = null,
+    /** The fee before discounts, prorated like [totalMonthlyFee]; null when it equals it. */
+    val billedBase: BigDecimal? = null,
 )
 
 data class DiscountLineResponse(

@@ -19,7 +19,7 @@
     <tbody>
     <tr th:each="item : ${items}">
         <td style="padding:4px 8px;" th:text="${item.description}">Futsal</td>
-        <td style="padding:4px 8px;text-align:right;" th:text="|${item.amount.toPlainString()} EUR|">30.00 EUR</td>
+        <td style="padding:4px 8px;text-align:right;" th:text="|${item.netAmount.toPlainString()} EUR|">30.00 EUR</td>
     </tr>
     </tbody>
 </table>
