@@ -182,7 +182,7 @@ class CoachServiceTest {
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
         val request = UpdateCoachRequest(
-            name = "New Name",
+            fullName = "New Name",
             birthDate = LocalDate.of(1990, 6, 15),
             sports = listOf("Voleibol", "Futsal"),
             phone = "919876543",
@@ -208,7 +208,7 @@ class CoachServiceTest {
     @Test
     fun `Should require a name on create`() {
         val ex = assertThrows(BadRequestException::class.java) {
-            coachService.createCoach(CreateCoachRequest(name = "  "))
+            coachService.createCoach(CreateCoachRequest(fullName = "  "))
         }
 
         assertEquals("Nome é obrigatório", ex.message)
@@ -220,7 +220,7 @@ class CoachServiceTest {
         whenever(coachRepository.existsByEmailIgnoreCase("Joao@Adcca.pt")).thenReturn(true)
 
         val ex = assertThrows(ConflictException::class.java) {
-            coachService.createCoach(CreateCoachRequest(name = "João", email = "Joao@Adcca.pt"))
+            coachService.createCoach(CreateCoachRequest(fullName = "João", email = "Joao@Adcca.pt"))
         }
 
         assertEquals("Já existe um treinador com este email", ex.message)
@@ -233,7 +233,7 @@ class CoachServiceTest {
         whenever(coachRepository.existsByEmailIgnoreCaseAndIdNot("joao@adcca.pt", id)).thenReturn(false)
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
-        val result = coachService.updateCoach(id, UpdateCoachRequest(name = "João Silva", email = "joao@adcca.pt"))
+        val result = coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", email = "joao@adcca.pt"))
 
         assertEquals("joao@adcca.pt", result.email)
     }
@@ -244,11 +244,10 @@ class CoachServiceTest {
             (it.arguments[0] as Coach).apply { id = UUID.randomUUID() }
         }
 
-        val result = coachService.createCoach(CreateCoachRequest(name = "Bruno Abílio", kind = CoachKind.STAFF))
+        val result = coachService.createCoach(CreateCoachRequest(fullName = "Bruno Abílio", kind = CoachKind.STAFF))
 
         assertEquals(CoachKind.STAFF, result.kind)
-        assertEquals("Bruno", result.givenName)
-        assertEquals("Abílio", result.familyName)
+        assertEquals("Abílio", result.fullName.substringAfter(" "))
     }
 
     @Test
@@ -257,7 +256,7 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(createCoach(id = id)))
 
         val ex = assertThrows(BadRequestException::class.java) {
-            coachService.updateCoach(id, UpdateCoachRequest(name = "Coach", sports = listOf("Futsal", "Quidditch")))
+            coachService.updateCoach(id, UpdateCoachRequest(fullName = "Coach", sports = listOf("Futsal", "Quidditch")))
         }
 
         assertEquals("Modalidade desconhecida: Quidditch", ex.message)
@@ -273,7 +272,7 @@ class CoachServiceTest {
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
         val request = UpdateCoachRequest(
-            name = "  Trimmed Name  ",
+            fullName = "  Trimmed Name  ",
             phone = "",
             email = "  ",
             nif = null,
@@ -297,7 +296,7 @@ class CoachServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            coachService.updateCoach(unknownId, UpdateCoachRequest(name = "Name"))
+            coachService.updateCoach(unknownId, UpdateCoachRequest(fullName = "Name"))
         }
     }
 
@@ -347,7 +346,7 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
-        coachService.updateCoach(id, UpdateCoachRequest(name = "João Silva", email = "new@adcca.pt"))
+        coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", email = "new@adcca.pt"))
 
         verify(coachAccountService).onEmailChanged(coach, "new@adcca.pt")
         assertEquals("new@adcca.pt", coach.email)

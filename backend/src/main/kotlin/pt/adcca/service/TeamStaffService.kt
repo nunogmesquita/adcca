@@ -68,8 +68,7 @@ class TeamStaffService(
         val person = coachRepository.save(
             Coach(
                 name = "",
-                givenName = request.givenName?.trim(),
-                familyName = request.familyName?.trim()?.ifEmpty { null },
+                fullName = request.fullName.orEmpty(),
                 phone = request.phone?.ifBlank { null },
                 kind = CoachKind.STAFF,
             ),

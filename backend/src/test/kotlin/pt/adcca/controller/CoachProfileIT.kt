@@ -54,7 +54,7 @@ class CoachProfileIT : IntegrationTestBase() {
     }
 
     private val body = """
-        {"givenName":"Rita","familyName":"da Costa","birthDate":"1990-05-01","phone":"912345678",
+        {"fullName":"Rita da Costa","birthDate":"1990-05-01","phone":"912345678",
          "nif":"123456789","sports":["Futsal"],"tptdNumber":"TPTD-1","tptdValidUntil":"2027-06-30",
          "uefaGrade":"B","uefaValidUntil":"2028-01-31"%s}
     """.trimIndent()
@@ -63,8 +63,7 @@ class CoachProfileIT : IntegrationTestBase() {
     fun `the first look shows a profile with what is missing and no pay or account fields`() {
         mvc.get("/api/v1/coach/me") { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$.givenName") { value("Rita") }
-            jsonPath("$.familyName") { value("Costa") }
+            jsonPath("$.fullName") { value("Rita Costa") }
             jsonPath("$.email") { value("rita-profile@adcca.pt") }
             jsonPath("$.profileComplete") { value(false) }
             jsonPath("$.missingFields[0]") { value("phone") }
@@ -82,7 +81,7 @@ class CoachProfileIT : IntegrationTestBase() {
             content = body.format("")
         }.andExpect {
             status { isOk() }
-            jsonPath("$.familyName") { value("da Costa") }
+            jsonPath("$.fullName") { value("Rita da Costa") }
             jsonPath("$.tptdNumber") { value("TPTD-1") }
             jsonPath("$.uefaGrade") { value("B") }
             jsonPath("$.profileComplete") { value(false) }
@@ -98,7 +97,8 @@ class CoachProfileIT : IntegrationTestBase() {
         }
 
         val saved = coachRepository.findById(coach.id!!).get()
-        check(saved.name == "Rita da Costa")
+        check(saved.fullName == "Rita da Costa")
+        check(saved.name == "Rita Costa")
         check(saved.email == "rita-profile@adcca.pt")
         check(saved.monthlyPayment == java.math.BigDecimal("450.00"))
     }
@@ -108,7 +108,7 @@ class CoachProfileIT : IntegrationTestBase() {
         mvc.put("/api/v1/coach/me") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"givenName":"Rita","familyName":"Costa","complete":true}"""
+            content = """{"fullName":"Rita Costa","complete":true}"""
         }.andExpect {
             status { isBadRequest() }
             jsonPath("$.detail") { value("Faltam dados para concluir o perfil: phone, birthDate") }
@@ -120,7 +120,7 @@ class CoachProfileIT : IntegrationTestBase() {
         mvc.put("/api/v1/coach/me") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"givenName":"","familyName":"Costa","phone":"123","sports":["Quidditch"]}"""
+            content = """{"fullName":"","phone":"123","sports":["Quidditch"]}"""
         }.andExpect { status { isBadRequest() } }
         mvc.put("/api/v1/coach/me") {
             with(coachJwt)

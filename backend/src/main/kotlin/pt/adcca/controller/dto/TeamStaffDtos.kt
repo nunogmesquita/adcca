@@ -50,11 +50,8 @@ data class AddStaffMemberRequest(
 
 data class CreateStaffPersonRequest(
     @field:NotBlank
-    @field:Size(max = 100)
-    val givenName: String? = null,
-
-    @field:Size(max = 100)
-    val familyName: String? = null,
+    @field:Size(max = 255)
+    val fullName: String? = null,
 
     @field:Pattern(regexp = "^$|^9\\d{8}$", message = pt.adcca.error.Messages.PHONE_INVALID)
     val phone: String? = null,

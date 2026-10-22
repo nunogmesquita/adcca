@@ -11,13 +11,7 @@ import pt.adcca.model.UefaGrade
 
 data class CreateCoachRequest(
     @field:Size(max = 255)
-    override val name: String? = null,
-
-    @field:Size(max = 100)
-    override val givenName: String? = null,
-
-    @field:Size(max = 100)
-    override val familyName: String? = null,
+    override val fullName: String? = null,
 
     /** COACH (the default) may be invited to sign in; STAFF never can. Fixed at creation. */
     val kind: CoachKind? = null,
@@ -54,13 +48,7 @@ data class CreateCoachRequest(
 
 data class UpdateCoachRequest(
     @field:Size(max = 255)
-    override val name: String? = null,
-
-    @field:Size(max = 100)
-    override val givenName: String? = null,
-
-    @field:Size(max = 100)
-    override val familyName: String? = null,
+    override val fullName: String? = null,
 
     override val birthDate: LocalDate? = null,
     override val sports: List<String>? = null,
@@ -98,8 +86,7 @@ enum class CoachAccountStatus { NO_ACCOUNT, INVITED, PROFILE_PENDING, ACTIVE, IN
 data class CoachResponse(
     val id: String,
     val name: String,
-    val givenName: String? = null,
-    val familyName: String? = null,
+    val fullName: String = name,
     val kind: CoachKind = CoachKind.COACH,
     val active: Boolean = true,
     val accountStatus: CoachAccountStatus = CoachAccountStatus.NO_ACCOUNT,

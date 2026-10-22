@@ -62,7 +62,7 @@ class CoachService(
     }
 
     private fun validateName(request: CoachFieldsRequest) {
-        if (request.givenName.isNullOrBlank() && request.name.isNullOrBlank()) {
+        if (request.fullName.isNullOrBlank()) {
             throw BadRequestException(Messages.NAME_REQUIRED)
         }
     }
@@ -128,8 +128,7 @@ internal fun Coach.toResponse(documentService: DocumentService): CoachResponse {
 internal fun Coach.toBaseResponse() = CoachResponse(
     id = id.toString(),
     name = name,
-    givenName = givenName,
-    familyName = familyName,
+    fullName = fullName,
     kind = kind,
     active = active,
     accountStatus = accountStatus(),

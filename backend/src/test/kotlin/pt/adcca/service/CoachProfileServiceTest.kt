@@ -52,7 +52,7 @@ class CoachProfileServiceTest {
     private val id = UUID.randomUUID()
 
     private fun coach(phone: String? = null, birthDate: LocalDate? = null) =
-        Coach(name = "Rita Costa", givenName = "Rita", familyName = "Costa", email = "rita@adcca.pt").apply {
+        Coach(name = "Rita Costa", fullName = "Rita Costa", email = "rita@adcca.pt").apply {
             this.id = this@CoachProfileServiceTest.id
             this.phone = phone
             this.birthDate = birthDate
@@ -69,8 +69,7 @@ class CoachProfileServiceTest {
 
     private fun request(complete: Boolean? = null, phone: String? = "912345678", birthDate: LocalDate? = LocalDate.of(1990, 5, 1)) =
         UpdateCoachProfileRequest(
-            givenName = " Rita ",
-            familyName = " da Costa ",
+            fullName = " Rita  da Costa ",
             birthDate = birthDate,
             phone = phone,
             nif = "123456789",
@@ -116,7 +115,9 @@ class CoachProfileServiceTest {
         val profile = service.update(id, request())
 
         assertEquals("Rita", coach.givenName)
-        assertEquals("da Costa", coach.familyName)
+        assertEquals("Costa", coach.familyName)
+        assertEquals("Rita da Costa", coach.fullName)
+        assertEquals("Rita Costa", coach.name)
         assertEquals("TPTD-1", coach.tptdNumber)
         assertEquals(LocalDate.of(2027, 6, 30), coach.tptdValidUntil)
         assertEquals(UefaGrade.B, coach.uefaGrade)

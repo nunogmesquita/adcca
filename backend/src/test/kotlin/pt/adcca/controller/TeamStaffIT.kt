@@ -110,7 +110,7 @@ class TeamStaffIT : IntegrationTestBase() {
     fun `a coach creates a staff person without a login`() {
         post(
             "${staff()}/new-person",
-            """{"givenName":"Rita","familyName":"Gomes","phone":"912345678","functions":[{"function":"FISIOTERAPEUTA"}]}""",
+            """{"fullName":"Rita Gomes","phone":"912345678","functions":[{"function":"FISIOTERAPEUTA"}]}""",
         ).andExpect {
             status { isOk() }
             jsonPath("$[?(@.name=='Rita Gomes')].kind") { value("STAFF") }

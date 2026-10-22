@@ -22,15 +22,13 @@ enum class UefaGrade { C, B, A, PRO }
 @Table(name = "coaches")
 class Coach(
 
-    /** Always "given family"; derived from the two name parts whenever they are set. */
+    /** Short form, "first last"; derived from [fullName] whenever that is set. */
     @Column(nullable = false)
     var name: String,
 
-    @Column(name = "given_name", length = 100)
-    var givenName: String? = null,
-
-    @Column(name = "family_name", length = 100)
-    var familyName: String? = null,
+    /** What the person is called in full; the source of [name] and of the Cognito name parts. */
+    @Column(name = "full_name", nullable = false)
+    var fullName: String = "",
 
     @Column(name = "birth_date")
     var birthDate: LocalDate? = null,
@@ -94,32 +92,34 @@ class Coach(
     @Column(name = "profile_completed_at")
     var profileCompletedAt: Instant? = null
 
+    /** The first word of [fullName]. */
+    val givenName: String? get() = splitName(fullName).first.ifEmpty { null }
+
+    /** The last word of [fullName]; none for a single-word name. */
+    val familyName: String? get() = splitName(fullName).second
+
     /**
-     * Keeps the two name parts and [name] consistent. Rows written before the split (or by code
-     * that only knows [name]) get their parts from it; otherwise [name] follows the parts.
+     * Keeps [fullName] and [name] consistent. Rows written by code that only knows [name] get
+     * their full name from it; otherwise [name] follows [fullName].
      */
     @PrePersist
     @PreUpdate
     fun syncNames() {
-        if (givenName.isNullOrBlank()) {
-            val (given, family) = splitName(name)
-            givenName = given
-            familyName = family
-        } else {
-            name = fullName(givenName, familyName)
-        }
+        if (fullName.isBlank()) fullName = name
+        fullName = fullName.trim().replace(WHITESPACE, " ")
+        val (given, family) = splitName(fullName)
+        name = listOfNotNull(given.ifEmpty { null }, family).joinToString(" ")
     }
 
     companion object {
-        /** The first word is the given name, the rest the family name. */
+        private val WHITESPACE = Regex("\\s+")
+
+        /** The first word is the given name, the last word the family name. */
         fun splitName(full: String): Pair<String, String?> {
-            val trimmed = full.trim()
-            val given = trimmed.substringBefore(' ')
-            val family = trimmed.substringAfter(' ', "").trim().ifEmpty { null }
+            val words = full.trim().split(WHITESPACE).filter { it.isNotEmpty() }
+            val given = words.firstOrNull().orEmpty()
+            val family = if (words.size > 1) words.last() else null
             return given to family
         }
-
-        fun fullName(given: String?, family: String?): String =
-            listOfNotNull(given?.trim()?.ifEmpty { null }, family?.trim()?.ifEmpty { null }).joinToString(" ")
     }
 }

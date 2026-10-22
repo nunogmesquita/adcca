@@ -31,20 +31,20 @@ class CoachControllerIT : IntegrationTestBase() {
 
     @Test
     fun `Should list coaches`() {
-        coachRepository.save(Coach(name = "IT Coach List", sports = listOf("Futsal")))
+        coachRepository.save(Coach(name = "IT List", sports = listOf("Futsal")))
 
         mockMvc.get("/api/v1/admin/coaches")
             .andExpect {
                 status { isOk() }
                 jsonPath("$") { isArray() }
-                jsonPath("$[?(@.name == 'IT Coach List')]") { exists() }
+                jsonPath("$[?(@.name == 'IT List')]") { exists() }
             }
     }
 
     @Test
     fun `Should create a coach`() {
         val body = mapOf(
-            "name" to "IT New Coach",
+            "fullName" to "IT New",
             "birthDate" to "1988-03-15",
             "sports" to listOf("Voleibol"),
             "phone" to "912111222",
@@ -57,7 +57,7 @@ class CoachControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.id") { exists() }
-            jsonPath("$.name") { value("IT New Coach") }
+            jsonPath("$.name") { value("IT New") }
             jsonPath("$.birthDate") { value("1988-03-15") }
             jsonPath("$.sports[0]") { value("Voleibol") }
             jsonPath("$.phone") { value("912111222") }
@@ -65,10 +65,9 @@ class CoachControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should create a staff member from name parts with licence data`() {
+    fun `Should create a staff member from a full name with licence data`() {
         val body = mapOf(
-            "givenName" to "Maria Inês",
-            "familyName" to "da Silva",
+            "fullName" to "Maria Inês da Silva",
             "kind" to "STAFF",
             "tptdNumber" to "TPTD-1234",
             "tptdValidUntil" to "2027-06-30",
@@ -81,9 +80,8 @@ class CoachControllerIT : IntegrationTestBase() {
             content = objectMapper.writeValueAsString(body)
         }.andExpect {
             status { isCreated() }
-            jsonPath("$.name") { value("Maria Inês da Silva") }
-            jsonPath("$.givenName") { value("Maria Inês") }
-            jsonPath("$.familyName") { value("da Silva") }
+            jsonPath("$.fullName") { value("Maria Inês da Silva") }
+            jsonPath("$.name") { value("Maria Silva") }
             jsonPath("$.kind") { value("STAFF") }
             jsonPath("$.accountStatus") { value("NO_ACCOUNT") }
             jsonPath("$.tptdNumber") { value("TPTD-1234") }
@@ -100,20 +98,20 @@ class CoachControllerIT : IntegrationTestBase() {
 
         mockMvc.post("/api/v1/admin/coaches") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("name" to "Segundo", "email" to email.uppercase()))
+            content = objectMapper.writeValueAsString(mapOf("fullName" to "Segundo", "email" to email.uppercase()))
         }.andExpect {
             status { isConflict() }
         }
     }
 
     @Test
-    fun `Should split the names of a coach saved with only a whole name`() {
+    fun `Should fill the full name of a coach saved with only a name`() {
         val saved = coachRepository.save(Coach(name = "Rita Costa Pereira"))
 
         mockMvc.get("/api/v1/admin/coaches/${saved.id}").andExpect {
             status { isOk() }
-            jsonPath("$.givenName") { value("Rita") }
-            jsonPath("$.familyName") { value("Costa Pereira") }
+            jsonPath("$.fullName") { value("Rita Costa Pereira") }
+            jsonPath("$.name") { value("Rita Pereira") }
         }
     }
 
@@ -121,7 +119,7 @@ class CoachControllerIT : IntegrationTestBase() {
     fun `Should return 400 when creating coach without name`() {
         mockMvc.post("/api/v1/admin/coaches") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("name" to ""))
+            content = objectMapper.writeValueAsString(mapOf("fullName" to ""))
         }.andExpect {
             status { isBadRequest() }
         }
@@ -130,7 +128,7 @@ class CoachControllerIT : IntegrationTestBase() {
     @Test
     fun `Should return coach by ID`() {
         val coach = coachRepository.save(Coach(
-            name = "IT Coach Detail",
+            name = "IT Detail",
             sports = listOf("Xadrez"),
             phone = "913222333",
             email = "it-detail-coach@adcca.pt",
@@ -141,7 +139,7 @@ class CoachControllerIT : IntegrationTestBase() {
             .andExpect {
                 status { isOk() }
                 jsonPath("$.id") { value(coach.id.toString()) }
-                jsonPath("$.name") { value("IT Coach Detail") }
+                jsonPath("$.name") { value("IT Detail") }
                 jsonPath("$.sports[0]") { value("Xadrez") }
                 jsonPath("$.phone") { value("913222333") }
                 jsonPath("$.nif") { value("111222333") }
@@ -159,11 +157,11 @@ class CoachControllerIT : IntegrationTestBase() {
     @Test
     fun `Should update a coach`() {
         val coach = coachRepository.save(Coach(
-            name = "IT Coach Before",
+            name = "IT Before",
             sports = listOf("Futsal"),
         ))
         val body = mapOf(
-            "name" to "IT Coach After",
+            "fullName" to "IT After",
             "sports" to listOf("Futsal", "Voleibol"),
             "phone" to "914333444",
             "email" to "updated@adcca.pt",
@@ -174,7 +172,7 @@ class CoachControllerIT : IntegrationTestBase() {
             content = objectMapper.writeValueAsString(body)
         }.andExpect {
             status { isOk() }
-            jsonPath("$.name") { value("IT Coach After") }
+            jsonPath("$.name") { value("IT After") }
             jsonPath("$.sports.length()") { value(2) }
             jsonPath("$.phone") { value("914333444") }
             jsonPath("$.email") { value("updated@adcca.pt") }
@@ -185,7 +183,7 @@ class CoachControllerIT : IntegrationTestBase() {
     fun `Should return 404 when updating non-existent coach`() {
         mockMvc.put("/api/v1/admin/coaches/00000000-0000-0000-0000-000000000000") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("name" to "Ghost"))
+            content = objectMapper.writeValueAsString(mapOf("fullName" to "Ghost"))
         }.andExpect {
             status { isNotFound() }
         }
@@ -193,7 +191,7 @@ class CoachControllerIT : IntegrationTestBase() {
 
     @Test
     fun `Should delete a coach`() {
-        val coach = coachRepository.save(Coach(name = "IT Coach Delete", sports = emptyList()))
+        val coach = coachRepository.save(Coach(name = "IT Delete", sports = emptyList()))
 
         mockMvc.delete("/api/v1/admin/coaches/${coach.id}")
             .andExpect {
@@ -218,7 +216,7 @@ class CoachControllerIT : IntegrationTestBase() {
         val response = mockMvc.post("/api/v1/admin/coaches") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(
-                mapOf("name" to name, "kind" to kind, "email" to "acct-${System.nanoTime()}@adcca.pt"),
+                mapOf("fullName" to name, "kind" to kind, "email" to "acct-${System.nanoTime()}@adcca.pt"),
             )
         }.andReturn().response.contentAsString
         return objectMapper.readTree(response).get("id").asText()

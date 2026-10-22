@@ -93,7 +93,6 @@ object Messages {
     const val COACH_EMAIL_LOCKED = "Este treinador tem conta de acesso: o email não pode ficar vazio"
     const val COACH_FAMILY_NAME_REQUIRED = "Indique o nome próprio e o apelido do treinador antes de o convidar"
     const val COACH_ALREADY_SIGNED_IN = "O treinador já definiu a palavra-passe; não é preciso reenviar o convite"
-    const val FAMILY_NAME_REQUIRED = "Apelido é obrigatório"
     const val COACH_PROFILE_INCOMPLETE = "Faltam dados para concluir o perfil: %s"
     const val COACH_DOCUMENT_NOT_YOURS = "Este documento não pertence ao seu perfil"
     const val COACH_HAS_HISTORY =

@@ -9,14 +9,8 @@ import pt.adcca.model.Coach
  * that a name was sent (see [CoachService]).
  */
 fun Coach.applyFieldsFrom(request: CoachFieldsRequest) {
-    val (given, family) = if (!request.givenName.isNullOrBlank()) {
-        request.givenName!!.trim() to request.familyName?.trim()?.ifBlank { null }
-    } else {
-        Coach.splitName(request.name.orEmpty())
-    }
-    givenName = given
-    familyName = family
-    name = Coach.fullName(given, family)
+    fullName = request.fullName.orEmpty()
+    syncNames()
     birthDate = request.birthDate
     sports = request.sports ?: emptyList()
     phone = request.phone?.ifBlank { null }

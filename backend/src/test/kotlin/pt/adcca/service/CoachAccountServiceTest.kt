@@ -45,8 +45,7 @@ class CoachAccountServiceTest {
         val id = UUID.randomUUID()
         val coach = Coach(
             name = "Rita Costa",
-            givenName = given,
-            familyName = family,
+            fullName = listOfNotNull(given, family).joinToString(" "),
             email = email,
             kind = kind,
             active = active,

@@ -15,8 +15,7 @@ import pt.adcca.model.UefaGrade
  */
 data class CoachProfileResponse(
     val id: String,
-    val givenName: String?,
-    val familyName: String?,
+    val fullName: String,
     /** The login. The coach cannot change it; an admin can. */
     val email: String?,
     val birthDate: String?,
@@ -40,12 +39,8 @@ data class CoachProfileResponse(
 
 data class UpdateCoachProfileRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
-    @field:Size(max = 100)
-    val givenName: String,
-
-    @field:NotBlank(message = Messages.FAMILY_NAME_REQUIRED)
-    @field:Size(max = 100)
-    val familyName: String,
+    @field:Size(max = 255)
+    val fullName: String,
 
     val birthDate: LocalDate? = null,
 

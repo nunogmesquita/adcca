@@ -45,8 +45,8 @@ class CoachProfileService(
         val coach = find(coachId)
         coachService.validateSports(request.sports)
 
-        coach.givenName = request.givenName.trim()
-        coach.familyName = request.familyName.trim()
+        coach.fullName = request.fullName
+        coach.syncNames()
         coach.birthDate = request.birthDate
         coach.phone = request.phone?.ifBlank { null }
         coach.nif = request.nif?.ifBlank { null }
@@ -92,8 +92,7 @@ class CoachProfileService(
         val missing = missingFields(coach)
         return CoachProfileResponse(
             id = full.id,
-            givenName = coach.givenName,
-            familyName = coach.familyName,
+            fullName = coach.fullName,
             email = coach.email,
             birthDate = full.birthDate,
             phone = coach.phone,
