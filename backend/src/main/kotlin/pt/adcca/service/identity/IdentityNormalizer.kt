@@ -6,7 +6,7 @@ import java.text.Normalizer
  * Pure string normalization for athlete identity matching. No DB, no state.
  *
  * Two normalization families:
- * - [normalizeId]: government IDs (CC/NISS/NIF/health number) — strip everything but
+ * - [normalizeId]: government IDs (CC/NIF) — strip everything but
  *   alphanumerics and uppercase, so "12345678 9ZZ0" and "123456789zz0" compare equal.
  * - [normalizeName] / [nameTokens]: diacritic-stripped, lowercased, whitespace-collapsed,
  *   so "José  Silva" and "jose silva" compare equal, and first+last tokens survive middle names.

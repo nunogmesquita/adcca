@@ -17,8 +17,6 @@ data class AthleteMatchRequest(
 
     val nif: String? = null,
     val cc: String? = null,
-    val niss: String? = null,
-    val healthNumber: String? = null,
 )
 
 /**

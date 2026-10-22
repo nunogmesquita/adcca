@@ -52,10 +52,7 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
         value = """
             SELECT * FROM athletes a
             WHERE (CAST(:cc AS text) IS NOT NULL AND athlete_normalize_id(a.cc) = CAST(:cc AS text))
-               OR (CAST(:niss AS text) IS NOT NULL AND athlete_normalize_id(a.niss) = CAST(:niss AS text))
                OR (CAST(:nif AS text) IS NOT NULL AND athlete_normalize_id(a.nif) = CAST(:nif AS text))
-               OR (CAST(:healthNumber AS text) IS NOT NULL
-                   AND athlete_normalize_id(a.health_number) = CAST(:healthNumber AS text))
                OR (CAST(:nameKey AS text) IS NOT NULL AND a.name_key = CAST(:nameKey AS text)
                    AND CAST(:birthDate AS date) IS NOT NULL AND a.birth_date = CAST(:birthDate AS date))
         """,
@@ -63,9 +60,7 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     )
     fun findIdentityMatchCandidates(
         cc: String?,
-        niss: String?,
         nif: String?,
-        healthNumber: String?,
         nameKey: String?,
         birthDate: java.time.LocalDate?,
     ): List<Athlete>

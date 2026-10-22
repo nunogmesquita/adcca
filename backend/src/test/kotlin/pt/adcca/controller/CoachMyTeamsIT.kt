@@ -89,12 +89,11 @@ class CoachMyTeamsIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `squad shows only enrolled athletes and never the health number`() {
+    fun `squad shows only enrolled athletes`() {
         mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/squad") { with(coachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$.length()") { value(1) }
             jsonPath("$[0].name") { value("Enrolled") }
-            jsonPath("$[0].healthNumber") { doesNotExist() }
         }
     }
 
@@ -182,7 +181,7 @@ class CoachMyTeamsIT : IntegrationTestBase() {
                 birthDate = LocalDate.of(2013, 3, 1),
                 gender = Gender.M,
                 parent = parent,
-            ).apply { healthNumber = "123456789" },
+            ),
         )
         val submission = EnrollmentSubmission(
             athlete = athlete,

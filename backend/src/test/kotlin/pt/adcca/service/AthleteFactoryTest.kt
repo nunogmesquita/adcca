@@ -33,8 +33,6 @@ class AthleteFactoryTest {
             nif = "123456789",
             cc = "12345678",
             ccValidity = LocalDate.of(2030, 1, 1),
-            niss = "12345678901",
-            healthNumber = "123456789",
             address = " Rua Principal 5 ",
             zipCode = " 4000-100 ",
             city = " Porto ",
@@ -53,8 +51,6 @@ class AthleteFactoryTest {
         assertEquals("123456789", athlete.nif)
         assertEquals("12345678", athlete.cc)
         assertEquals(LocalDate.of(2030, 1, 1), athlete.ccValidity)
-        assertEquals("12345678901", athlete.niss)
-        assertEquals("123456789", athlete.healthNumber)
         assertEquals("Rua Principal 5", athlete.address) // trimmed
         assertEquals("4000-100", athlete.zipCode) // trimmed
         assertEquals("Porto", athlete.city) // trimmed
@@ -76,8 +72,6 @@ class AthleteFactoryTest {
             nif = "",
             cc = "  ",
             ccValidity = null,
-            niss = "",
-            healthNumber = "  ",
             address = "  ",
             zipCode = "",
             city = "",
@@ -95,8 +89,6 @@ class AthleteFactoryTest {
         assertNull(athlete.nif)
         assertNull(athlete.cc)
         assertNull(athlete.ccValidity)
-        assertNull(athlete.niss)
-        assertNull(athlete.healthNumber)
         assertNull(athlete.address)
         assertNull(athlete.zipCode)
         assertNull(athlete.city)
@@ -117,8 +109,6 @@ class AthleteFactoryTest {
             nif = null,
             cc = null,
             ccValidity = null,
-            niss = null,
-            healthNumber = null,
             address = null,
             zipCode = null,
             city = null,
@@ -133,8 +123,6 @@ class AthleteFactoryTest {
         assertEquals("Pedro", athlete.name)
         assertNull(athlete.nif)
         assertNull(athlete.cc)
-        assertNull(athlete.niss)
-        assertNull(athlete.healthNumber)
         assertNull(athlete.address)
         assertNull(athlete.zipCode)
         assertNull(athlete.city)

@@ -27,9 +27,7 @@ class EnrollmentMatchService(
     fun check(request: AthleteMatchRequest): AthleteMatchResponse {
         val best = athleteMatchService.findBestMatch(
             cc = request.cc,
-            niss = request.niss,
             nif = request.nif,
-            healthNumber = request.healthNumber,
             name = request.name,
             birthDate = request.birthDate,
         )

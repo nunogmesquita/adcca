@@ -12,12 +12,10 @@ class AthleteIdentityMatcherTest {
 
     private fun identity(
         cc: String? = null,
-        niss: String? = null,
         nif: String? = null,
-        healthNumber: String? = null,
         name: String? = null,
         birthDate: LocalDate? = null,
-    ) = AthleteIdentity.from(cc, niss, nif, healthNumber, name, birthDate)
+    ) = AthleteIdentity.from(cc, nif, name, birthDate)
 
     private val dob = LocalDate.of(2015, 3, 10)
 
@@ -34,20 +32,6 @@ class AthleteIdentityMatcherTest {
     fun `confident when NIF matches`() {
         val a = identity(nif = "123456789")
         val b = identity(nif = "123456789")
-        assertEquals(MatchTier.CONFIDENT, matcher.classify(a, b))
-    }
-
-    @Test
-    fun `confident when NISS matches`() {
-        val a = identity(niss = "12345678901")
-        val b = identity(niss = "12345678901")
-        assertEquals(MatchTier.CONFIDENT, matcher.classify(a, b))
-    }
-
-    @Test
-    fun `confident when health number matches`() {
-        val a = identity(healthNumber = "987654321")
-        val b = identity(healthNumber = "987654321")
         assertEquals(MatchTier.CONFIDENT, matcher.classify(a, b))
     }
 

@@ -31,13 +31,11 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         name: String = "João Silva",
         birthDate: LocalDate = dob,
         cc: String? = null,
-        niss: String? = null,
         nif: String? = null,
-        healthNumber: String? = null,
         archived: Boolean = false,
     ): Athlete {
         val a = Athlete(name = name, birthDate = birthDate, gender = Gender.M, parent = parent())
-        a.cc = cc; a.niss = niss; a.nif = nif; a.healthNumber = healthNumber
+        a.cc = cc; a.nif = nif
         if (archived) a.deletedAt = Instant.now()
         return athleteRepository.saveAndFlush(a)
     }
@@ -47,7 +45,7 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         val existing = athlete(cc = "123456789ZZ0")
 
         val best = service.findBestMatch(
-            cc = "12345678 9zz0", niss = null, nif = null, healthNumber = null,
+            cc = "12345678 9zz0", nif = null,
             name = "Totally Different", birthDate = LocalDate.of(2000, 1, 1),
         )
 
@@ -61,7 +59,7 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         val existing = athlete(name = "José Antonio$suffix")
 
         val best = service.findBestMatch(
-            cc = null, niss = null, nif = null, healthNumber = null,
+            cc = null, nif = null,
             name = "jose  antonio$suffix", birthDate = dob,
         )
 
@@ -75,7 +73,7 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         athlete(name = name, birthDate = dob)
 
         val best = service.findBestMatch(
-            cc = null, niss = null, nif = null, healthNumber = null,
+            cc = null, nif = null,
             name = name, birthDate = LocalDate.of(2016, 3, 10),
         )
 
@@ -88,7 +86,7 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         athlete(name = "Maria Costa", birthDate = LocalDate.of(2010, 1, 1))
 
         val matches = service.findMatches(
-            cc = null, niss = null, nif = null, healthNumber = null,
+            cc = null, nif = null,
             name = unique, birthDate = LocalDate.of(2001, 2, 3),
         )
 
@@ -100,7 +98,7 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         val archived = athlete(cc = "999888777AA1", archived = true)
 
         val best = service.findBestMatch(
-            cc = "999888777AA1", niss = null, nif = null, healthNumber = null,
+            cc = "999888777AA1", nif = null,
             name = null, birthDate = null,
         )
 
@@ -114,7 +112,7 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         athlete(name = nmName, birthDate = dob)
 
         val matches = service.findMatches(
-            cc = "111222333BB2", niss = null, nif = null, healthNumber = null,
+            cc = "111222333BB2", nif = null,
             name = nmName, birthDate = dob,
         )
 
@@ -127,7 +125,7 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         val self = athlete(cc = "555666777CC3")
 
         val matches = service.findMatches(
-            cc = "555666777CC3", niss = null, nif = null, healthNumber = null,
+            cc = "555666777CC3", nif = null,
             name = null, birthDate = null, excludeAthleteId = self.id,
         )
 
@@ -139,7 +137,7 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         athlete(name = "João Silva", birthDate = dob)
 
         val matches = service.findMatches(
-            cc = null, niss = null, nif = null, healthNumber = null,
+            cc = null, nif = null,
             name = "João Silva", birthDate = null,
         )
 

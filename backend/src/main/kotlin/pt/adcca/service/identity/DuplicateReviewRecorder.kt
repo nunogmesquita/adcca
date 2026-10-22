@@ -34,9 +34,7 @@ class DuplicateReviewRecorder(
     fun record(newAthlete: Athlete) {
         val matches = athleteMatchService.findMatches(
             cc = newAthlete.cc,
-            niss = newAthlete.niss,
             nif = newAthlete.nif,
-            healthNumber = newAthlete.healthNumber,
             name = newAthlete.name,
             birthDate = newAthlete.birthDate,
             excludeAthleteId = newAthlete.id,

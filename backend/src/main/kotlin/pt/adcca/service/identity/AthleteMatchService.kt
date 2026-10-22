@@ -27,21 +27,17 @@ class AthleteMatchService(
     @Transactional(readOnly = true)
     fun findMatches(
         cc: String?,
-        niss: String?,
         nif: String?,
-        healthNumber: String?,
         name: String?,
         birthDate: LocalDate?,
         excludeAthleteId: UUID? = null,
     ): List<AthleteMatch> {
-        val incoming = AthleteIdentity.from(cc, niss, nif, healthNumber, name, birthDate)
+        val incoming = AthleteIdentity.from(cc, nif, name, birthDate)
         if (!incoming.hasStrongId() && !incoming.hasNameDob()) return emptyList()
 
         val candidates = athleteRepository.findIdentityMatchCandidates(
             cc = incoming.cc,
-            niss = incoming.niss,
             nif = incoming.nif,
-            healthNumber = incoming.healthNumber,
             nameKey = IdentityNormalizer.nameKey(name),
             birthDate = birthDate,
         )
@@ -58,12 +54,10 @@ class AthleteMatchService(
     @Transactional(readOnly = true)
     fun findBestMatch(
         cc: String?,
-        niss: String?,
         nif: String?,
-        healthNumber: String?,
         name: String?,
         birthDate: LocalDate?,
         excludeAthleteId: UUID? = null,
     ): AthleteMatch? =
-        findMatches(cc, niss, nif, healthNumber, name, birthDate, excludeAthleteId).firstOrNull()
+        findMatches(cc, nif, name, birthDate, excludeAthleteId).firstOrNull()
 }
