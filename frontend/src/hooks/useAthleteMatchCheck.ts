@@ -9,8 +9,6 @@ export interface AthleteMatchInput {
 	birthDate: string;
 	nif: string;
 	cc: string;
-	niss: string;
-	healthNumber: string;
 }
 
 /**
@@ -29,7 +27,7 @@ export function useAthleteMatchCheck(
 	enabled = true,
 ): AthleteMatchResponse | null {
 	const [match, setMatch] = useState<AthleteMatchResponse | null>(null);
-	const { name, birthDate, nif, cc, niss, healthNumber } = input;
+	const { name, birthDate, nif, cc } = input;
 
 	useEffect(() => {
 		if (!enabled) {
@@ -38,11 +36,7 @@ export function useAthleteMatchCheck(
 		}
 
 		const hasNameDob = name.trim().length > 0 && birthDate.length > 0;
-		const hasValidId =
-			(nif.length > 0 && validateNif(nif)) ||
-			(cc.length > 0 && validateCc(cc)) ||
-			niss.length === 11 ||
-			healthNumber.length === 9;
+		const hasValidId = (nif.length > 0 && validateNif(nif)) || (cc.length > 0 && validateCc(cc));
 
 		if (!hasNameDob && !hasValidId) {
 			setMatch(null);
@@ -57,8 +51,6 @@ export function useAthleteMatchCheck(
 					birthDate,
 					nif: nif || undefined,
 					cc: cc || undefined,
-					niss: niss || undefined,
-					healthNumber: healthNumber || undefined,
 				},
 				controller.signal,
 			)
@@ -79,7 +71,7 @@ export function useAthleteMatchCheck(
 			clearTimeout(timer);
 			controller.abort();
 		};
-	}, [enabled, name, birthDate, nif, cc, niss, healthNumber]);
+	}, [enabled, name, birthDate, nif, cc]);
 
 	return match;
 }

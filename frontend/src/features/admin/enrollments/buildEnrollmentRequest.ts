@@ -8,8 +8,6 @@ export interface EnrollmentFormFields {
 	schoolYear: string;
 	athleteNif: string;
 	athleteCc: string;
-	athleteNiss: string;
-	healthNumber: string;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -40,8 +38,6 @@ export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdmi
 			schoolYear: fields.schoolYear || undefined,
 			nif: fields.athleteNif || undefined,
 			cc: fields.athleteCc || undefined,
-			niss: fields.athleteNiss || undefined,
-			healthNumber: fields.healthNumber || undefined,
 			address: fields.address || undefined,
 			zipCode: fields.zipCode || undefined,
 			city: fields.city || undefined,

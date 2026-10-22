@@ -4,7 +4,7 @@ import { purgeLegacyDraft } from "@/hooks/useFormPersistence";
 
 const DEBOUNCE_MS = 500;
 
-// Drafts carry NIF/CC/NISS, so they live in sessionStorage (see useFormPersistence).
+// Drafts carry NIF/CC, so they live in sessionStorage (see useFormPersistence).
 
 export interface EnrollmentPersistedState {
 	step: string;

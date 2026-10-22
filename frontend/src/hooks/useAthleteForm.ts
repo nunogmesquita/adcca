@@ -9,8 +9,6 @@ export interface AthleteFormState {
 	nif: string;
 	cc: string;
 	ccValidity: string;
-	niss: string;
-	healthNumber: string;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -28,8 +26,6 @@ const INITIAL_STATE: AthleteFormState = {
 	nif: "",
 	cc: "",
 	ccValidity: "",
-	niss: "",
-	healthNumber: "",
 	address: "",
 	zipCode: "",
 	city: "",
@@ -57,8 +53,6 @@ export function useAthleteForm(initial?: Partial<AthleteFormState>) {
 	const setNif = useCallback((v: string) => setField("nif", v), [setField]);
 	const setCc = useCallback((v: string) => setField("cc", v), [setField]);
 	const setCcValidity = useCallback((v: string) => setField("ccValidity", v), [setField]);
-	const setNiss = useCallback((v: string) => setField("niss", v), [setField]);
-	const setHealthNumber = useCallback((v: string) => setField("healthNumber", v), [setField]);
 	const setAddress = useCallback((v: string) => setField("address", v), [setField]);
 	const setZipCode = useCallback((v: string) => setField("zipCode", v), [setField]);
 	const setCity = useCallback((v: string) => setField("city", v), [setField]);
@@ -91,10 +85,6 @@ export function useAthleteForm(initial?: Partial<AthleteFormState>) {
 		setCc,
 		ccValidity: form.ccValidity,
 		setCcValidity,
-		niss: form.niss,
-		setNiss,
-		healthNumber: form.healthNumber,
-		setHealthNumber,
 		address: form.address,
 		setAddress,
 		zipCode: form.zipCode,

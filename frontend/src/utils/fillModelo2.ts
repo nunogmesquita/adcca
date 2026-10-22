@@ -8,8 +8,6 @@ export interface Modelo2Data {
 	gender: string; // "M" | "F"
 	nif?: string | null;
 	cc?: string | null;
-	niss?: string | null;
-	healthNumber?: string | null;
 	address?: string | null;
 	zipCode?: string | null;
 	city?: string | null;

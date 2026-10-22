@@ -7,9 +7,7 @@ import {
 	validationMessages as msg,
 	validateCc,
 	validateEmail,
-	validateHealthNumber,
 	validateNif,
-	validateNiss,
 	validatePhone,
 	validateZipCode,
 	yesterdayIso,
@@ -141,26 +139,6 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 						/>
 						{editing && <CcValidityWarning ccValidity={form.ccValidity} />}
 					</div>
-					<Field
-						label={t("admin.shared.fieldLabels.niss")}
-						value={form.niss ?? ""}
-						editing={editing}
-						onChange={(v) => set({ niss: v || null })}
-						maxLength={11}
-						digitsOnly
-						validate={validateNiss}
-						errorMessage={msg.invalidNiss}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.healthNumber")}
-						value={form.healthNumber ?? ""}
-						editing={editing}
-						onChange={(v) => set({ healthNumber: v || null })}
-						maxLength={9}
-						digitsOnly
-						validate={validateHealthNumber}
-						errorMessage={msg.invalidHealthNumber}
-					/>
 					<Field
 						label={t("admin.shared.fieldLabels.address")}
 						value={form.address ?? ""}

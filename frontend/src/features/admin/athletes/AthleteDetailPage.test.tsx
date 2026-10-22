@@ -23,8 +23,6 @@ const baseAthlete = {
 	nif: "999888773",
 	cc: "12345678ZZ30",
 	ccValidity: "2030-12-31",
-	niss: "99887766543",
-	healthNumber: "987654321",
 	address: "Av. da Liberdade, 100",
 	zipCode: "4700-001",
 	city: "Guimarães",

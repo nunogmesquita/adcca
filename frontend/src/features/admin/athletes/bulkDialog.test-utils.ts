@@ -55,8 +55,6 @@ export function makeDetail(id: string, name: string) {
 		nif: null,
 		cc: null,
 		ccValidity: null,
-		niss: null,
-		healthNumber: null,
 		address: null,
 		zipCode: null,
 		city: null,

@@ -18,8 +18,6 @@ function createValues(overrides: Partial<SnapshotValues> = {}): SnapshotValues {
 			nif: "",
 			cc: "",
 			ccValidity: "",
-			niss: "",
-			healthNumber: "",
 			address: "",
 			zipCode: "",
 			city: "",

@@ -49,8 +49,6 @@ export function EnrollmentForm({
 	const [schoolYear, setSchoolYear] = useState(enrollment.athlete.schoolYear ?? "");
 	const [athleteNif, setAthleteNif] = useState(enrollment.athlete.nif ?? "");
 	const [athleteCc, setAthleteCc] = useState(enrollment.athlete.cc ?? "");
-	const [athleteNiss, setAthleteNiss] = useState(enrollment.athlete.niss ?? "");
-	const [healthNumber, setHealthNumber] = useState(enrollment.athlete.healthNumber ?? "");
 	const [address, setAddress] = useState(enrollment.athlete.address ?? "");
 	const [zipCode, setZipCode] = useState(enrollment.athlete.zipCode ?? "");
 	const [city, setCity] = useState(enrollment.athlete.city ?? "");
@@ -137,8 +135,6 @@ export function EnrollmentForm({
 		setSchoolYear(enrollment.athlete.schoolYear ?? "");
 		setAthleteNif(enrollment.athlete.nif ?? "");
 		setAthleteCc(enrollment.athlete.cc ?? "");
-		setAthleteNiss(enrollment.athlete.niss ?? "");
-		setHealthNumber(enrollment.athlete.healthNumber ?? "");
 		setAddress(enrollment.athlete.address ?? "");
 		setZipCode(enrollment.athlete.zipCode ?? "");
 		setCity(enrollment.athlete.city ?? "");
@@ -184,8 +180,6 @@ export function EnrollmentForm({
 			schoolYear,
 			athleteNif,
 			athleteCc,
-			athleteNiss,
-			healthNumber,
 			address,
 			zipCode,
 			city,
@@ -282,8 +276,6 @@ export function EnrollmentForm({
 						athletePhone={athletePhone}
 						athleteNif={athleteNif}
 						athleteCc={athleteCc}
-						athleteNiss={athleteNiss}
-						healthNumber={healthNumber}
 						address={address}
 						zipCode={zipCode}
 						city={city}
@@ -298,8 +290,6 @@ export function EnrollmentForm({
 						onAthletePhone={setAthletePhone}
 						onAthleteNif={setAthleteNif}
 						onAthleteCc={setAthleteCc}
-						onAthleteNiss={setAthleteNiss}
-						onHealthNumber={setHealthNumber}
 						onAddress={setAddress}
 						onZipCode={setZipCode}
 						onCity={setCity}

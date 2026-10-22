@@ -26,10 +26,6 @@ interface StepAthleteProps {
 	setCc: (v: string) => void;
 	ccValidity: string;
 	setCcValidity: (v: string) => void;
-	niss: string;
-	setNiss: (v: string) => void;
-	utente: string;
-	setUtente: (v: string) => void;
 	address: string;
 	setAddress: (v: string) => void;
 	zipCode: string;
@@ -66,10 +62,6 @@ export function StepAthlete({
 	setCc,
 	ccValidity,
 	setCcValidity,
-	niss,
-	setNiss,
-	utente,
-	setUtente,
 	address,
 	setAddress,
 	zipCode,
@@ -90,7 +82,7 @@ export function StepAthlete({
 }: Readonly<StepAthleteProps>) {
 	const [matchDismissed, setMatchDismissed] = useState(false);
 	const detectedMatch = useAthleteMatchCheck(
-		{ name, birthDate, nif, cc, niss, healthNumber: utente },
+		{ name, birthDate, nif, cc },
 		onConfirmedMatch != null,
 	);
 	// Once dismissed, stay quiet while the inputs keep matching (avoids re-nagging on each keypress);
@@ -102,16 +94,7 @@ export function StepAthlete({
 
 	const nifValid = !nif || validateNif(nif);
 	const ccValid = !cc || validateCc(cc);
-	const nissValid = !niss || niss.length === 11;
-	const utenteValid = !utente || utente.length === 9;
-	const canProceed =
-		name.trim() &&
-		gender &&
-		isColegioStudent !== null &&
-		nifValid &&
-		ccValid &&
-		nissValid &&
-		utenteValid;
+	const canProceed = name.trim() && gender && isColegioStudent !== null && nifValid && ccValid;
 
 	const zipValid = !zipCode || /^\d{4}-\d{3}$/.test(zipCode);
 	const phoneValid = !athletePhone || /^9\d{8}$/.test(athletePhone);
@@ -212,44 +195,6 @@ export function StepAthlete({
 							/>
 							<CcValidityWarning ccValidity={ccValidity} />
 						</>
-					)}
-				</FormField>
-				<FormField
-					label={t("enrollment.stepAthlete.niss")}
-					optional
-					hint={t("enrollment.hints.niss")}
-					error={nissValid ? null : t("enrollment.validation.invalidNiss")}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							inputMode="numeric"
-							autoComplete="off"
-							value={niss}
-							onChange={(e) => setNiss(e.target.value.replace(/\D/g, ""))}
-							maxLength={11}
-							className="form-input"
-						/>
-					)}
-				</FormField>
-				<FormField
-					label={t("enrollment.stepAthlete.utente")}
-					optional
-					hint={t("enrollment.hints.utente")}
-					error={utenteValid ? null : t("enrollment.validation.invalidUtente")}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							inputMode="numeric"
-							autoComplete="off"
-							value={utente}
-							onChange={(e) => setUtente(e.target.value.replace(/\D/g, ""))}
-							maxLength={9}
-							className="form-input"
-						/>
 					)}
 				</FormField>
 			</FieldGroup>

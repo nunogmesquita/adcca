@@ -4,9 +4,7 @@ import { t } from "@/i18n";
 import {
 	validationMessages as msg,
 	validateCc,
-	validateHealthNumber,
 	validateNif,
-	validateNiss,
 	validatePhone,
 	yesterdayIso,
 } from "@/utils/validation";
@@ -19,8 +17,6 @@ interface AthleteFieldsGridProps {
 	athletePhone: string;
 	athleteNif: string;
 	athleteCc: string;
-	athleteNiss: string;
-	healthNumber: string;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -35,8 +31,6 @@ interface AthleteFieldsGridProps {
 	onAthletePhone: (v: string) => void;
 	onAthleteNif: (v: string) => void;
 	onAthleteCc: (v: string) => void;
-	onAthleteNiss: (v: string) => void;
-	onHealthNumber: (v: string) => void;
 	onAddress: (v: string) => void;
 	onZipCode: (v: string) => void;
 	onCity: (v: string) => void;
@@ -53,8 +47,6 @@ export function AthleteFieldsGrid({
 	athletePhone,
 	athleteNif,
 	athleteCc,
-	athleteNiss,
-	healthNumber,
 	address,
 	zipCode,
 	city,
@@ -69,8 +61,6 @@ export function AthleteFieldsGrid({
 	onAthletePhone,
 	onAthleteNif,
 	onAthleteCc,
-	onAthleteNiss,
-	onHealthNumber,
 	onAddress,
 	onZipCode,
 	onCity,
@@ -140,26 +130,6 @@ export function AthleteFieldsGrid({
 				maxLength={13}
 				validate={validateCc}
 				errorMessage={msg.invalidCc}
-			/>
-			<Field
-				label={t("admin.shared.fieldLabels.niss")}
-				value={athleteNiss}
-				editing={editing}
-				onChange={onAthleteNiss}
-				maxLength={11}
-				digitsOnly
-				validate={validateNiss}
-				errorMessage={msg.invalidNiss}
-			/>
-			<Field
-				label={t("admin.shared.fieldLabels.healthNumber")}
-				value={healthNumber}
-				editing={editing}
-				onChange={onHealthNumber}
-				maxLength={9}
-				digitsOnly
-				validate={validateHealthNumber}
-				errorMessage={msg.invalidHealthNumber}
 			/>
 			<Field
 				label={t("admin.shared.fieldLabels.address")}

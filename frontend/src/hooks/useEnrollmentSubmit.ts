@@ -19,8 +19,6 @@ interface AthleteFields {
 	nif: string;
 	cc: string;
 	ccValidity: string;
-	niss: string;
-	healthNumber: string;
 	address: string;
 	zipCode: string;
 	city: string;
@@ -81,8 +79,6 @@ export function useEnrollmentSubmit(
 				nif: a.nif || undefined,
 				cc: a.cc || undefined,
 				ccValidity: a.ccValidity || undefined,
-				niss: a.niss || undefined,
-				healthNumber: a.healthNumber || undefined,
 				address: a.address || undefined,
 				zipCode: a.zipCode || undefined,
 				city: a.city || undefined,
