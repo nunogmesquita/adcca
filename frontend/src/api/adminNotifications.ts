@@ -17,18 +17,6 @@ export interface CcExpiryNotification {
 	renewalRequestedAt: string | null;
 }
 
-/**
- * A coaching licence that has expired (EXPIRED) or expires within 30 days (EXPIRING). A coach
- * with both licences in that state appears once for each.
- */
-export interface LicenseExpiryNotification {
-	coachId: string;
-	coachName: string;
-	licenseType: "TPTD" | "UEFA";
-	licenseValidUntil: string;
-	status: "EXPIRED" | "EXPIRING";
-}
-
 /** emailSent is false when email is disabled in this environment (the request is still recorded). */
 export interface CcRenewalRequestResult {
 	requestedAt: string;
@@ -40,8 +28,6 @@ export interface AdminNotifications {
 	badgeCount: number;
 	duplicates: NotificationSection<DuplicateReview>;
 	ccExpiry: NotificationSection<CcExpiryNotification>;
-	/** Missing from a server older than this section, so readers treat it as empty. */
-	licenseExpiry?: NotificationSection<LicenseExpiryNotification>;
 }
 
 export async function fetchAdminNotifications(): Promise<AdminNotifications> {

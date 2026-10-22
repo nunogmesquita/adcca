@@ -81,13 +81,13 @@ describe("CreateCoachForm", () => {
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
 		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
-		await userEvent.selectOptions(screen.getByRole("combobox"), "B");
+		const [tptdGrade, uefaGrade] = screen.getAllByRole("combobox");
+		await userEvent.selectOptions(tptdGrade as HTMLElement, "GRAU_II");
+		await userEvent.selectOptions(uefaGrade as HTMLElement, "B");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		const sent = api.createCoach.mock.calls[0][0];
-		expect(sent).toMatchObject({ tptdNumber: "TPTD-9", uefaGrade: "B" });
-		expect(sent.tptdValidUntil).toBeUndefined();
-		expect(sent.uefaValidUntil).toBeUndefined();
+		expect(sent).toMatchObject({ tptdNumber: "TPTD-9", tptdGrade: "GRAU_II", uefaGrade: "B" });
 	});
 
 	it("shows why creating failed and does not leave the page", async () => {

@@ -19,9 +19,8 @@ const value: CoachProfileFormValue = {
 	iban: "",
 	sports: ["Futsal"],
 	tptdNumber: "",
-	tptdValidUntil: "",
+	tptdGrade: "",
 	uefaGrade: "",
-	uefaValidUntil: "",
 };
 
 describe("PersonalFields", () => {

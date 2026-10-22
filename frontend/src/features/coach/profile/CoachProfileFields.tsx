@@ -118,9 +118,8 @@ export function QualificationFields({
 			<CoachLicenseFields
 				value={{
 					tptdNumber: value.tptdNumber,
-					tptdValidUntil: value.tptdValidUntil,
+					tptdGrade: value.tptdGrade,
 					uefaGrade: value.uefaGrade,
-					uefaValidUntil: value.uefaValidUntil,
 				}}
 				onChange={(license) => onChange({ ...value, ...license })}
 			/>

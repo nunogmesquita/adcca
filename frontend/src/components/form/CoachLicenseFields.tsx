@@ -1,13 +1,12 @@
-import type { UefaGrade } from "@/api/coaches";
+import type { TptdGrade, UefaGrade } from "@/api/coaches";
 import { t } from "@/i18n";
 import { Field } from "./Field";
 import { SelectField } from "./SelectField";
 
 export interface CoachLicenseValue {
 	tptdNumber: string;
-	tptdValidUntil: string;
+	tptdGrade: TptdGrade | "";
 	uefaGrade: UefaGrade | "";
-	uefaValidUntil: string;
 }
 
 interface CoachLicenseFieldsProps {
@@ -18,6 +17,20 @@ interface CoachLicenseFieldsProps {
 }
 
 const GRADES: UefaGrade[] = ["C", "B", "A", "PRO"];
+const TPTD_GRADES: TptdGrade[] = ["GRAU_I", "GRAU_II", "GRAU_III", "GRAU_IV"];
+
+export function tptdGradeLabel(grade: TptdGrade): string {
+	switch (grade) {
+		case "GRAU_I":
+			return t("coach.license.tptdGrades.GRAU_I");
+		case "GRAU_II":
+			return t("coach.license.tptdGrades.GRAU_II");
+		case "GRAU_III":
+			return t("coach.license.tptdGrades.GRAU_III");
+		default:
+			return t("coach.license.tptdGrades.GRAU_IV");
+	}
+}
 
 export function uefaGradeLabel(grade: UefaGrade): string {
 	switch (grade) {
@@ -33,8 +46,8 @@ export function uefaGradeLabel(grade: UefaGrade): string {
 }
 
 /**
- * A coach's two coaching licences: the TPTD (cédula de treinador), with its number and the day it
- * runs out, and the UEFA licence, with its grade and the day it runs out. Either may be missing.
+ * A coach's two coaching licences: the TPTD (cédula de treinador), with its number and grade, and
+ * the UEFA licence, with its grade. Either may be missing.
  */
 export function CoachLicenseFields({
 	value,
@@ -53,12 +66,15 @@ export function CoachLicenseFields({
 						maxLength={30}
 						onChange={(tptdNumber) => onChange({ ...value, tptdNumber })}
 					/>
-					<Field
-						label={t("coach.license.validUntil")}
-						type="date"
-						value={value.tptdValidUntil}
+					<SelectField
+						label={t("coach.license.tptdGrade")}
+						value={value.tptdGrade}
 						editing={editing}
-						onChange={(tptdValidUntil) => onChange({ ...value, tptdValidUntil })}
+						nullable
+						nullLabel="—"
+						options={TPTD_GRADES.map((grade) => ({ value: grade, label: tptdGradeLabel(grade) }))}
+						displayValue={value.tptdGrade ? tptdGradeLabel(value.tptdGrade) : ""}
+						onChange={(tptdGrade) => onChange({ ...value, tptdGrade: tptdGrade as TptdGrade | "" })}
 					/>
 				</div>
 			</div>
@@ -74,13 +90,6 @@ export function CoachLicenseFields({
 						options={GRADES.map((grade) => ({ value: grade, label: uefaGradeLabel(grade) }))}
 						displayValue={value.uefaGrade ? uefaGradeLabel(value.uefaGrade) : ""}
 						onChange={(uefaGrade) => onChange({ ...value, uefaGrade: uefaGrade as UefaGrade | "" })}
-					/>
-					<Field
-						label={t("coach.license.validUntil")}
-						type="date"
-						value={value.uefaValidUntil}
-						editing={editing}
-						onChange={(uefaValidUntil) => onChange({ ...value, uefaValidUntil })}
 					/>
 				</div>
 			</div>

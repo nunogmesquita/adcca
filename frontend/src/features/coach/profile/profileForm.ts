@@ -1,4 +1,4 @@
-import type { UefaGrade } from "@/api/coaches";
+import type { TptdGrade, UefaGrade } from "@/api/coaches";
 import type { CoachProfile, CoachProfileUpdate } from "@/api/coachProfile";
 import { t } from "@/i18n";
 import {
@@ -20,9 +20,8 @@ export interface CoachProfileFormValue {
 	iban: string;
 	sports: string[];
 	tptdNumber: string;
-	tptdValidUntil: string;
+	tptdGrade: TptdGrade | "";
 	uefaGrade: UefaGrade | "";
-	uefaValidUntil: string;
 }
 
 export type ProfileField = keyof CoachProfileFormValue;
@@ -38,9 +37,8 @@ export function toFormValue(profile: CoachProfile): CoachProfileFormValue {
 		iban: profile.iban ?? "",
 		sports: profile.sports,
 		tptdNumber: profile.tptdNumber ?? "",
-		tptdValidUntil: profile.tptdValidUntil ?? "",
+		tptdGrade: profile.tptdGrade ?? "",
 		uefaGrade: profile.uefaGrade ?? "",
-		uefaValidUntil: profile.uefaValidUntil ?? "",
 	};
 }
 
@@ -58,9 +56,8 @@ export function toUpdateRequest(
 		iban: value.iban.trim() ? normalizeIban(value.iban) : null,
 		sports: value.sports,
 		tptdNumber: value.tptdNumber.trim() || null,
-		tptdValidUntil: value.tptdValidUntil || null,
+		tptdGrade: value.tptdGrade || null,
 		uefaGrade: value.uefaGrade || null,
-		uefaValidUntil: value.uefaValidUntil || null,
 		...(complete ? { complete: true } : {}),
 	};
 }

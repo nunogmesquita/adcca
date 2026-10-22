@@ -39,9 +39,8 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 		ccValidity: c.ccValidity,
 		iban: c.iban,
 		tptdNumber: c.tptdNumber,
-		tptdValidUntil: c.tptdValidUntil,
+		tptdGrade: c.tptdGrade,
 		uefaGrade: c.uefaGrade,
-		uefaValidUntil: c.uefaValidUntil,
 		monthlyPayment: c.monthlyPayment,
 	};
 }
@@ -127,9 +126,8 @@ export function CoachDetailPage() {
 				ccValidity: form.ccValidity || null,
 				iban: form.iban ? normalizeIban(form.iban) : null,
 				tptdNumber: form.tptdNumber || null,
-				tptdValidUntil: form.tptdValidUntil || null,
+				tptdGrade: form.tptdGrade || null,
 				uefaGrade: form.uefaGrade || null,
-				uefaValidUntil: form.uefaValidUntil || null,
 				monthlyPayment: form.monthlyPayment ?? null,
 			};
 			const updated = await updateCoach(id, cleaned);
@@ -324,17 +322,15 @@ export function CoachDetailPage() {
 					editing={editing}
 					value={{
 						tptdNumber: form.tptdNumber ?? "",
-						tptdValidUntil: form.tptdValidUntil ?? "",
+						tptdGrade: form.tptdGrade ?? "",
 						uefaGrade: form.uefaGrade ?? "",
-						uefaValidUntil: form.uefaValidUntil ?? "",
 					}}
 					onChange={(license) =>
 						setForm({
 							...form,
 							tptdNumber: license.tptdNumber,
-							tptdValidUntil: license.tptdValidUntil,
+							tptdGrade: license.tptdGrade || null,
 							uefaGrade: license.uefaGrade || null,
-							uefaValidUntil: license.uefaValidUntil,
 						})
 					}
 				/>

@@ -49,9 +49,8 @@ export function CreateCoachForm({
 	const [kind, setKind] = useState<CoachKind>("COACH");
 	const [license, setLicense] = useState<CoachLicenseValue>({
 		tptdNumber: "",
-		tptdValidUntil: "",
+		tptdGrade: "",
 		uefaGrade: "",
-		uefaValidUntil: "",
 	});
 	const [birthDate, setBirthDate] = useState("");
 	const [phone, setPhone] = useState("");
@@ -103,9 +102,8 @@ export function CreateCoachForm({
 				cc: cc || undefined,
 				iban: iban ? normalizeIban(iban) : undefined,
 				tptdNumber: license.tptdNumber || undefined,
-				tptdValidUntil: license.tptdValidUntil || undefined,
+				tptdGrade: license.tptdGrade || undefined,
 				uefaGrade: license.uefaGrade || undefined,
-				uefaValidUntil: license.uefaValidUntil || undefined,
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
 			const failed =

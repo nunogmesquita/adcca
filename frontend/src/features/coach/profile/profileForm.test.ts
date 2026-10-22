@@ -20,9 +20,8 @@ const profile: CoachProfile = {
 	sports: ["Futsal"],
 	availableSports: ["Futsal", "Xadrez"],
 	tptdNumber: "TPTD-1",
-	tptdValidUntil: "2027-06-30",
+	tptdGrade: "GRAU_III",
 	uefaGrade: "B",
-	uefaValidUntil: "2028-01-31",
 	photoUrl: null,
 	documents: [],
 	profileComplete: false,
@@ -39,9 +38,8 @@ const empty: CoachProfileFormValue = {
 	iban: "",
 	sports: [],
 	tptdNumber: "",
-	tptdValidUntil: "",
+	tptdGrade: "",
 	uefaGrade: "",
-	uefaValidUntil: "",
 };
 
 describe("toFormValue", () => {
@@ -56,9 +54,8 @@ describe("toFormValue", () => {
 			ccValidity: null,
 			iban: null,
 			tptdNumber: null,
-			tptdValidUntil: null,
+			tptdGrade: null,
 			uefaGrade: null,
-			uefaValidUntil: null,
 		});
 
 		expect(value).toEqual({ ...empty, sports: ["Futsal"] });
@@ -69,7 +66,7 @@ describe("toFormValue", () => {
 			fullName: "Rita Costa",
 			phone: "912345678",
 			uefaGrade: "B",
-			tptdValidUntil: "2027-06-30",
+			tptdGrade: "GRAU_III",
 		});
 	});
 });
@@ -88,9 +85,8 @@ describe("toUpdateRequest", () => {
 			iban: null,
 			sports: [],
 			tptdNumber: null,
-			tptdValidUntil: null,
+			tptdGrade: null,
 			uefaGrade: null,
-			uefaValidUntil: null,
 		});
 	});
 

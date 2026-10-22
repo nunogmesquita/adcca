@@ -4,27 +4,14 @@ import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
 import { Alert, EmptyState, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/dateUtils";
 import { CoachTodos } from "../components/CoachTodos";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";
 import { useActiveSeasonTeams } from "../hooks/useActiveSeasonTeams";
-import { useCoachProfile } from "../profile/CoachProfileContext";
-import { licenseStatus } from "../profile/licenseStatus";
 
 export function CoachDashboard() {
 	const { user } = useAuth();
 	const { teams, loading, error, notACoach } = useActiveSeasonTeams();
-	const { profile } = useCoachProfile();
-	const licenseNotices = (
-		[
-			["TPTD", profile?.tptdValidUntil],
-			["UEFA", profile?.uefaValidUntil],
-		] as const
-	).flatMap(([type, validUntil]) => {
-		const status = licenseStatus(validUntil);
-		return status && validUntil ? [{ type, status, validUntil }] : [];
-	});
 	const athletes = teams.reduce((total, team) => total + team.athleteCount, 0);
 	const [todos, setTodos] = useState<CoachTodo[] | null>(null);
 	const [todoError, setTodoError] = useState<string | null>(null);
@@ -48,24 +35,6 @@ export function CoachDashboard() {
 				<p className="mt-1 text-sm text-text-light">{t("coach.dashboard.subtitle")}</p>
 			</header>
 
-			{licenseNotices.map(({ type, status, validUntil }) => (
-				<Alert
-					key={type}
-					tone={status === "expired" ? "danger" : "warning"}
-					action={
-						<Link to="/treinador/perfil" className="font-semibold underline">
-							{t("coach.dashboard.updateLicense")}
-						</Link>
-					}
-				>
-					{t(
-						status === "expired"
-							? "coach.dashboard.licenseExpired"
-							: "coach.dashboard.licenseExpiring",
-						{ type, date: formatDate(validUntil) },
-					)}
-				</Alert>
-			))}
 			{notACoach && <NotACoachNotice />}
 			{error && <Alert>{error}</Alert>}
 			{loading && <p className="text-sm text-text-light">{t("coach.myTeams.loading")}</p>}

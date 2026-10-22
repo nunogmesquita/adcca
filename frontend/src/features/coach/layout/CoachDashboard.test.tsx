@@ -5,7 +5,6 @@ import type { MyTeam } from "@/api/coachTeams";
 import { CoachDashboard } from "./CoachDashboard";
 
 const teams = vi.hoisted(() => ({
-	profile: null as { tptdValidUntil: string | null; uefaValidUntil: string | null } | null,
 	state: { teams: [], loading: false, error: null, notACoach: false } as {
 		teams: unknown[];
 		loading: boolean;
@@ -20,9 +19,6 @@ vi.mock("@/auth/AuthContext", () => ({
 	useAuth: () => ({ user: { name: "Rui", isAdmin: false } }),
 }));
 vi.mock("../hooks/useActiveSeasonTeams", () => ({ useActiveSeasonTeams: () => teams.state }));
-vi.mock("../profile/CoachProfileContext", () => ({
-	useCoachProfile: () => ({ profile: teams.profile }),
-}));
 
 function team(id: string, name: string, athleteCount: number): MyTeam {
 	return {
@@ -140,52 +136,5 @@ describe("CoachDashboard", () => {
 
 		expect(screen.getByRole("status")).toHaveTextContent("não está associada a um treinador");
 		expect(screen.queryByText("Equipas")).toBeNull();
-	});
-
-	it("warns the coach when a licence has expired, naming it, with a way to update it", () => {
-		teams.profile = { tptdValidUntil: "2020-01-01", uefaValidUntil: null };
-
-		show();
-
-		expect(screen.getByRole("alert")).toHaveTextContent("A sua licença TPTD expirou a 01/01/2020.");
-		expect(screen.getByRole("link", { name: "Atualizar no perfil" })).toHaveAttribute(
-			"href",
-			"/treinador/perfil",
-		);
-	});
-
-	it("warns, more gently, when a licence runs out within a month", () => {
-		const soon = new Date();
-		soon.setDate(soon.getDate() + 10);
-		teams.profile = { tptdValidUntil: null, uefaValidUntil: soon.toISOString().slice(0, 10) };
-
-		show();
-
-		expect(screen.getByRole("status")).toHaveTextContent("A sua licença UEFA é válida até");
-	});
-
-	it("has one notice for each licence that needs attention", () => {
-		const soon = new Date();
-		soon.setDate(soon.getDate() + 5);
-		teams.profile = {
-			tptdValidUntil: "2020-01-01",
-			uefaValidUntil: soon.toISOString().slice(0, 10),
-		};
-
-		show();
-
-		expect(screen.getByRole("alert")).toHaveTextContent("TPTD");
-		expect(screen.getByRole("status")).toHaveTextContent("UEFA");
-	});
-
-	it("says nothing about licences that are fine or not recorded", () => {
-		teams.profile = { tptdValidUntil: "2999-01-01", uefaValidUntil: "2999-01-01" };
-		show();
-		expect(screen.queryByText(/licença/)).toBeNull();
-		cleanup();
-
-		teams.profile = { tptdValidUntil: null, uefaValidUntil: null };
-		show();
-		expect(screen.queryByText(/licença/)).toBeNull();
 	});
 });

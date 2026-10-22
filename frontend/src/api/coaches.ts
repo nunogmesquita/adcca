@@ -5,6 +5,9 @@ import { API_BASE_URL } from "./http";
 /** A coach may be invited to sign in; staff (a delegado, a physio...) never can. */
 export type CoachKind = "COACH" | "STAFF";
 
+/** The grade of the TPTD (cédula de treinador). */
+export type TptdGrade = "GRAU_I" | "GRAU_II" | "GRAU_III" | "GRAU_IV";
+
 /** The UEFA coaching licence grade. */
 export type UefaGrade = "C" | "B" | "A" | "PRO";
 
@@ -35,9 +38,8 @@ export interface Coach {
 	iban: string | null;
 	/** The TPTD (cédula de treinador). */
 	tptdNumber: string | null;
-	tptdValidUntil: string | null;
+	tptdGrade: TptdGrade | null;
 	uefaGrade: UefaGrade | null;
-	uefaValidUntil: string | null;
 	monthlyPayment: number | null;
 	hasAccount: boolean;
 	documents: DocumentInfo[];
@@ -57,9 +59,8 @@ export interface UpdateCoachRequest {
 	ccValidity?: string | null;
 	iban?: string | null;
 	tptdNumber?: string | null;
-	tptdValidUntil?: string | null;
+	tptdGrade?: TptdGrade | null;
 	uefaGrade?: UefaGrade | null;
-	uefaValidUntil?: string | null;
 	monthlyPayment?: number | null;
 }
 
@@ -84,9 +85,8 @@ export async function createCoach(request: {
 	cc?: string;
 	iban?: string;
 	tptdNumber?: string;
-	tptdValidUntil?: string;
+	tptdGrade?: TptdGrade;
 	uefaGrade?: UefaGrade;
-	uefaValidUntil?: string;
 	monthlyPayment?: number | null;
 }): Promise<Coach> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches`, {

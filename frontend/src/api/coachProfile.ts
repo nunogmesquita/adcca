@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import type { UefaGrade } from "./coaches";
+import type { TptdGrade, UefaGrade } from "./coaches";
 import type { DocumentInfo, DocumentSource } from "./documents";
 import { API_BASE_URL } from "./http";
 
@@ -19,9 +19,8 @@ export interface CoachProfile {
 	/** Every sport the club has, to pick from. */
 	availableSports: string[];
 	tptdNumber: string | null;
-	tptdValidUntil: string | null;
+	tptdGrade: TptdGrade | null;
 	uefaGrade: UefaGrade | null;
-	uefaValidUntil: string | null;
 	photoUrl: string | null;
 	documents: DocumentInfo[];
 	profileComplete: boolean;
@@ -39,9 +38,8 @@ export interface CoachProfileUpdate {
 	iban: string | null;
 	sports: string[];
 	tptdNumber: string | null;
-	tptdValidUntil: string | null;
+	tptdGrade: TptdGrade | null;
 	uefaGrade: UefaGrade | null;
-	uefaValidUntil: string | null;
 	/** True when finishing the welcome steps. */
 	complete?: boolean;
 }

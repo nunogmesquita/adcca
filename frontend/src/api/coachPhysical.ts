@@ -227,7 +227,6 @@ export type TodoType =
 	| "RESULT_MISSING"
 	| "INJURY_OPEN"
 	| "LOAD_FLAG"
-	| "LICENCE_EXPIRING"
 	| "PROFILE_INCOMPLETE";
 
 export interface CoachTodo {

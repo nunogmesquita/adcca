@@ -13,7 +13,7 @@ interface CoachTodosProps {
 export function CoachTodos({ todos, error }: CoachTodosProps) {
 	if (error) return <Alert>{error}</Alert>;
 	if (todos === null) return null;
-	// The licence and the unfinished profile are shown above, in their own notices.
+	// The unfinished profile is shown above, in its own notice.
 	const items = todos.filter((todo) => todoHref(todo) !== null);
 
 	return (
