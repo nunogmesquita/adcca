@@ -345,7 +345,7 @@ export const pt = {
 			mapTitle: "Mapa: {{place}}",
 			directions: "Ver direções",
 			facilitiesTitle: "As nossas instalações",
-			activityAddress: "Rua do Instituto Nun'Alvres, 54, 4780-035 Areias",
+			activityAddress: "Rua do Instituto Nun'Alvres, 54, Caldas da Saúde, 4780-035 Areias",
 			headquartersAddress: "Rua Adriano Pinto Basto, 161 2.º Trás, 4760-901 V.N. Famalicão",
 			email: "info@adcca.pt",
 			phone1: "+351 915 448 873",
