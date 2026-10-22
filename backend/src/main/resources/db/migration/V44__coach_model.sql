@@ -15,3 +15,19 @@ ALTER TABLE coaches
     ADD COLUMN tptd_grade VARCHAR(10),
     DROP COLUMN tptd_valid_until,
     DROP COLUMN uefa_valid_until;
+
+-- A STAFF person (no login) holds a set of roles; their functions on teams must be among them.
+-- OUTRO carries a free label. Existing STAFF keep the roles they already have on teams.
+CREATE TABLE coach_staff_roles (
+    coach_id UUID        NOT NULL REFERENCES coaches (id) ON DELETE CASCADE,
+    role     VARCHAR(30) NOT NULL,
+    label    VARCHAR(60),
+    PRIMARY KEY (coach_id, role)
+);
+
+INSERT INTO coach_staff_roles (coach_id, role, label)
+SELECT DISTINCT ON (f.coach_id, f.staff_function) f.coach_id, f.staff_function, f.label
+FROM team_staff_functions f
+JOIN coaches c ON c.id = f.coach_id
+WHERE c.kind = 'STAFF'
+  AND f.staff_function IN ('DELEGADO', 'FISIOTERAPEUTA', 'ENFERMEIRO', 'TREINADOR_ADJUNTO', 'TREINADOR_GR', 'OUTRO');

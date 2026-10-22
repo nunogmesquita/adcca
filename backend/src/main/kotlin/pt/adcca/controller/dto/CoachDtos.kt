@@ -46,6 +46,9 @@ data class CreateCoachRequest(
     override val uefaGrade: UefaGrade? = null,
 
     override val monthlyPayment: BigDecimal? = null,
+
+    /** The roles of a STAFF person; ignored for a COACH. */
+    val staffRoles: List<StaffFunctionRequest>? = null,
 ) : CoachFieldsRequest
 
 data class UpdateCoachRequest(
@@ -81,6 +84,9 @@ data class UpdateCoachRequest(
     override val uefaGrade: UefaGrade? = null,
 
     override val monthlyPayment: BigDecimal? = null,
+
+    /** The roles of a STAFF person; ignored for a COACH. */
+    val staffRoles: List<StaffFunctionRequest>? = null,
 ) : CoachFieldsRequest
 
 /** Where a coach is in getting access: from no login to a finished profile. */
@@ -106,6 +112,8 @@ data class CoachResponse(
     val uefaGrade: UefaGrade? = null,
     val monthlyPayment: BigDecimal?,
     val hasAccount: Boolean = false,
+    /** The roles of a STAFF person (empty for a COACH). */
+    val staffRoles: List<StaffFunctionResponse> = emptyList(),
     val documents: List<CoachDocumentResponse> = emptyList(),
     val photoUrl: String? = null,
 )

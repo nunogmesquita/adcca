@@ -28,6 +28,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.CoachStaffRoleRepository
 import pt.adcca.repository.TeamStaffFunctionRepository
 
 @Service
@@ -41,6 +42,7 @@ class TeamService(
     private val seasonRepository: SeasonRepository,
     private val teamCompetitionRepository: TeamCompetitionRepository,
     private val teamStaffFunctionRepository: TeamStaffFunctionRepository,
+    private val coachStaffRoleRepository: CoachStaffRoleRepository,
 ) {
 
     fun getTeamsBySeasonAndSport(season: String?, sport: String, level: String? = null): List<Team> {
@@ -225,13 +227,23 @@ class TeamService(
         return giveNewStaffAFunction(teamRepository.save(team))
     }
 
-    /** Staff added by an admin start as assistant coach, so nobody is listed without a function. */
+    /**
+     * People added by an admin start as assistant coach, so nobody is listed without a function. A
+     * STAFF person starts with their first role instead, as they can only hold their roles.
+     */
     private fun giveNewStaffAFunction(team: Team): Team {
         teamRepository.flush() // the memberships must exist before the functions that reference them
         val withFunctions = teamStaffFunctionRepository.findByIdTeamId(team.id!!).map { it.id.coachId }.toSet()
-        team.coaches.filter { it.id !in withFunctions }.forEach {
+        val without = team.coaches.filter { it.id !in withFunctions }
+        val roles = coachStaffRoleRepository.findByIdCoachIdIn(without.mapNotNull { it.id })
+            .groupBy { it.id.coachId }
+        without.forEach {
+            val role = roles[it.id].orEmpty().minByOrNull { r -> r.id.role.ordinal }
             teamStaffFunctionRepository.save(
-                TeamStaffFunction(TeamStaffFunctionId(team.id!!, it.id!!, StaffFunction.TREINADOR_ADJUNTO)),
+                TeamStaffFunction(
+                    TeamStaffFunctionId(team.id!!, it.id!!, role?.id?.role ?: StaffFunction.TREINADOR_ADJUNTO),
+                    label = role?.label,
+                ),
             )
         }
         return team

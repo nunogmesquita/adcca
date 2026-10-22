@@ -79,6 +79,9 @@ class TeamServiceTest {
     @Mock
     private lateinit var teamStaffFunctionRepository: TeamStaffFunctionRepository
 
+    @Mock
+    private lateinit var coachStaffRoleRepository: pt.adcca.repository.CoachStaffRoleRepository
+
     // --- Helper functions ---
 
     private fun createActivity(

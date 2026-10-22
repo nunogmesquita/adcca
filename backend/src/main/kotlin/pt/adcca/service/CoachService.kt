@@ -7,6 +7,7 @@ import pt.adcca.controller.dto.CoachDocumentResponse
 import pt.adcca.controller.dto.CoachFieldsRequest
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateCoachRequest
+import pt.adcca.controller.dto.StaffFunctionResponse
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
@@ -26,13 +27,14 @@ class CoachService(
     private val coachPaymentService: CoachPaymentService,
     private val sportRepository: SportRepository,
     private val coachAccountService: CoachAccountService,
+    private val staffRoleService: CoachStaffRoleService,
 ) {
 
     @Transactional(readOnly = true)
     fun getCoachById(id: UUID): CoachResponse {
         val coach = coachRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
-        return coach.toResponse(documentService)
+        return coach.toResponse(documentService, staffRoleService.rolesOf(id))
     }
 
     @Transactional
@@ -40,12 +42,15 @@ class CoachService(
         validateName(request)
         validateSports(request.sports)
         validateEmailFree(request.email, null)
-        val coach = Coach(name = "", kind = request.kind ?: CoachKind.COACH)
+        val kind = request.kind ?: CoachKind.COACH
+        if (kind == CoachKind.STAFF) staffRoleService.validated(request.staffRoles)
+        val coach = Coach(name = "", kind = kind)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
+        if (kind == CoachKind.STAFF) staffRoleService.replace(saved, request.staffRoles)
         dropLicencesWithoutFutsal(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
-        return saved.toResponse(documentService)
+        return saved.toResponse(documentService, staffRoleService.rolesOf(saved.id!!))
     }
 
     @Transactional
@@ -58,9 +63,12 @@ class CoachService(
         coachAccountService.onEmailChanged(coach, request.email)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
+        if (coach.kind == CoachKind.STAFF && request.staffRoles != null) {
+            staffRoleService.replace(saved, request.staffRoles)
+        }
         dropLicencesWithoutFutsal(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
-        return saved.toResponse(documentService)
+        return saved.toResponse(documentService, staffRoleService.rolesOf(saved.id!!))
     }
 
     private fun validateName(request: CoachFieldsRequest) {
@@ -116,9 +124,13 @@ class CoachService(
     }
 }
 
-internal fun Coach.toResponse(documentService: DocumentService): CoachResponse {
+internal fun Coach.toResponse(
+    documentService: DocumentService,
+    staffRoles: List<StaffFunctionResponse> = emptyList(),
+): CoachResponse {
     val docs = documentService.getDocuments(EntityType.COACH, id!!)
     return toBaseResponse().copy(
+        staffRoles = staffRoles,
         documents = docs.map { doc ->
             CoachDocumentResponse(
                 id = doc.id,

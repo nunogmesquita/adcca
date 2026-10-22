@@ -11,5 +11,7 @@ interface TeamStaffFunctionRepository : JpaRepository<TeamStaffFunction, TeamSta
 
     fun findByIdTeamIdAndIdCoachId(teamId: UUID, coachId: UUID): List<TeamStaffFunction>
 
+    fun findByIdCoachId(coachId: UUID): List<TeamStaffFunction>
+
     fun deleteByIdTeamIdAndIdCoachId(teamId: UUID, coachId: UUID)
 }

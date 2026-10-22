@@ -14,10 +14,12 @@ import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.DocumentResponse
+import pt.adcca.controller.dto.StaffFunctionRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
@@ -26,6 +28,7 @@ import pt.adcca.model.SportEntity
 import pt.adcca.model.Coach
 import pt.adcca.model.CoachKind
 import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.StaffFunction
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SportRepository
@@ -50,6 +53,9 @@ class CoachServiceTest {
 
     @Mock
     private lateinit var coachAccountService: CoachAccountService
+
+    @Mock
+    private lateinit var staffRoleService: CoachStaffRoleService
 
     private val knownSports = listOf("Futsal", "Voleibol", "Xadrez").map { SportEntity(sport = it) }
 
@@ -244,9 +250,15 @@ class CoachServiceTest {
             (it.arguments[0] as Coach).apply { id = UUID.randomUUID() }
         }
 
-        val result = coachService.createCoach(CreateCoachRequest(fullName = "Bruno Abílio", kind = CoachKind.STAFF))
+        val roles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO))
+        whenever(staffRoleService.validated(roles)).thenReturn(roles)
+
+        val result = coachService.createCoach(
+            CreateCoachRequest(fullName = "Bruno Abílio", kind = CoachKind.STAFF, staffRoles = roles),
+        )
 
         assertEquals(CoachKind.STAFF, result.kind)
+        verify(staffRoleService).replace(any(), eq(roles))
         assertEquals("Abílio", result.fullName.substringAfter(" "))
     }
 

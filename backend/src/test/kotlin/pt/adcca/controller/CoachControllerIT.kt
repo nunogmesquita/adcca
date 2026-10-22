@@ -83,10 +83,23 @@ class CoachControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should refuse a staff member without roles or with a role staff cannot hold`() {
+        for (roles in listOf(emptyList(), listOf(mapOf("function" to "ANALISTA")))) {
+            mockMvc.post("/api/v1/admin/coaches") {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(
+                    mapOf("fullName" to "Sem Funcao", "kind" to "STAFF", "staffRoles" to roles),
+                )
+            }.andExpect { status { isBadRequest() } }
+        }
+    }
+
+    @Test
     fun `Should create a staff member from a full name with licence data`() {
         val body = mapOf(
             "fullName" to "Maria Inês da Silva",
             "kind" to "STAFF",
+            "staffRoles" to listOf(mapOf("function" to "DELEGADO"), mapOf("function" to "OUTRO", "label" to "Scout")),
             "sports" to listOf("Futsal"),
             "tptdNumber" to "TPTD-1234",
             "tptdGrade" to "GRAU_II",
@@ -101,6 +114,8 @@ class CoachControllerIT : IntegrationTestBase() {
             jsonPath("$.fullName") { value("Maria Inês da Silva") }
             jsonPath("$.name") { value("Maria Silva") }
             jsonPath("$.kind") { value("STAFF") }
+            jsonPath("$.staffRoles[0].function") { value("DELEGADO") }
+            jsonPath("$.staffRoles[1].label") { value("Scout") }
             jsonPath("$.accountStatus") { value("NO_ACCOUNT") }
             jsonPath("$.tptdNumber") { value("TPTD-1234") }
             jsonPath("$.tptdGrade") { value("GRAU_II") }
@@ -233,7 +248,12 @@ class CoachControllerIT : IntegrationTestBase() {
         val response = mockMvc.post("/api/v1/admin/coaches") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(
-                mapOf("fullName" to name, "kind" to kind, "email" to "acct-${System.nanoTime()}@adcca.pt"),
+                mapOf(
+                    "fullName" to name,
+                    "kind" to kind,
+                    "email" to "acct-${System.nanoTime()}@adcca.pt",
+                    "staffRoles" to listOf(mapOf("function" to "DELEGADO")),
+                ),
             )
         }.andReturn().response.contentAsString
         return objectMapper.readTree(response).get("id").asText()

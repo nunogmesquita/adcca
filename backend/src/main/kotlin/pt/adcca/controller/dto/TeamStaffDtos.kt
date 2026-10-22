@@ -22,6 +22,8 @@ data class TeamStaffMemberResponse(
     val phone: String?,
     val photoUrl: String?,
     val functions: List<StaffFunctionResponse>,
+    /** For STAFF, the only functions they can be given; empty for a COACH, who is free. */
+    val roles: List<StaffFunctionResponse> = emptyList(),
 )
 
 /** A person who could be added to a team's staff. */
@@ -29,6 +31,8 @@ data class StaffCandidateResponse(
     val coachId: UUID,
     val name: String,
     val kind: CoachKind,
+    /** For STAFF, the functions they can be given here. */
+    val roles: List<StaffFunctionResponse> = emptyList(),
 )
 
 // --- Requests ---
