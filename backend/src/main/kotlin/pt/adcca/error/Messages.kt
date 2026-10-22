@@ -62,6 +62,13 @@ object Messages {
         "Já existe uma atividade %s / %s nesta época com um preço diferente (%s EUR). " +
             "Atividades da mesma modalidade e escalão devem ter o mesmo preço."
 
+    const val ACTIVITY_SCHEDULE_TIME_INVALID = "Hora inválida (use HH:mm)"
+    const val ACTIVITY_SCHEDULE_END_BEFORE_START = "A hora de fim tem de ser depois da hora de início (%s-%s)"
+    const val ACTIVITY_DUPLICATE = "Já existe uma atividade %s / %s nesta época com o mesmo horário e local"
+    const val ACTIVITY_COACH_INELIGIBLE = "%s não pode ser treinador de %s (inativo, staff ou sem a modalidade)"
+    const val ACTIVITY_BIRTH_YEAR_INVALID = "Ano de nascimento inválido: %s (entre %s e %s)"
+    const val ACTIVITY_BIRTH_YEAR_DUPLICATE = "Ano de nascimento repetido: %s"
+
     // Athlete
     const val ATHLETE_NOT_FOUND = "Atleta não encontrado: %s"
     const val ATHLETE_SELF_SIBLING = "Um atleta não pode ser irmão de si próprio"

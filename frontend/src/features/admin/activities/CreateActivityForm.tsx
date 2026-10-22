@@ -3,22 +3,34 @@ import { useEffect, useState } from "react";
 import { createActivity } from "@/api/admin";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { parseBirthYears } from "./birthYears";
 import { ActivityFormFields } from "./components/ActivityFormFields";
-import { newScheduleEntry, toScheduleRequest } from "./scheduleEntries";
-import { useActivityFormState } from "./useActivityFormState";
+import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
+import {
+	findOverlappingSlots,
+	hasValidTimes,
+	newScheduleEntry,
+	type SlotOverlap,
+	toScheduleRequest,
+} from "./scheduleEntries";
+import { type ActivityPrefill, useActivityFormState } from "./useActivityFormState";
 
 interface CreateActivityFormProps {
 	season: string;
+	/** Starting values, e.g. the activity being duplicated. */
+	prefill?: ActivityPrefill;
 	onSave: () => void;
 	onCancel: () => void;
 }
 
 export function CreateActivityForm({
 	season,
+	prefill,
 	onSave,
 	onCancel,
 }: Readonly<CreateActivityFormProps>) {
 	const [loading, setLoading] = useState(false);
+	const [pendingOverlaps, setPendingOverlaps] = useState<SlotOverlap[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
 	const {
@@ -66,20 +78,36 @@ export function CreateActivityForm({
 		initialSchedule: [
 			newScheduleEntry({ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }),
 		],
+		initialValues: prefill,
 	});
 
 	useEffect(() => {
 		loadReferenceData();
 	}, [loadReferenceData]);
 
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
+	function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
+		const parsedBirthYears = parseBirthYears(birthYears);
+		if (parsedBirthYears.error) {
+			setError(parsedBirthYears.error);
+			return;
+		}
+		if (!hasValidTimes(schedule)) {
+			setError(t("admin.activities.form.scheduleInvalid"));
+			return;
+		}
+		const overlaps = findOverlappingSlots(schedule);
+		if (overlaps.length > 0) {
+			setPendingOverlaps(overlaps);
+			return;
+		}
+		void save(parsedBirthYears.years);
+	}
+
+	async function save(years: number[]) {
+		setPendingOverlaps(null);
 		setLoading(true);
 		setError(null);
-		const parsedBirthYears = birthYears
-			.split(",")
-			.map((y) => Number.parseInt(y.trim(), 10))
-			.filter((y) => !Number.isNaN(y));
 		try {
 			await createActivity({
 				season,
@@ -90,7 +118,7 @@ export function CreateActivityForm({
 				price: Number.parseFloat(price),
 				location,
 				program,
-				birthYears: parsedBirthYears,
+				birthYears: years,
 				schoolYears: [...selectedSchoolYears],
 				startDate: startDate || undefined,
 				note: note || undefined,
@@ -115,57 +143,64 @@ export function CreateActivityForm({
 	}
 
 	return (
-		<AdminEntityForm
-			title={t("admin.activities.createTitle")}
-			subtitle={t("admin.activities.season", { season })}
-			backLabel={t("admin.activities.backToActivities")}
-			onBack={onCancel}
-			onSubmit={handleSubmit}
-			submitLabel={t("admin.activities.createLabel")}
-			loading={loading}
-			error={error}
-		>
-			<ActivityFormFields
-				isEdit={false}
-				sport={sport}
-				setSport={setSport}
-				level={level}
-				setLevel={setLevel}
-				schedule={schedule}
-				setSchedule={setSchedule}
-				coachId={coachId}
-				setCoachId={setCoachId}
-				price={price}
-				setPrice={setPrice}
-				location={location}
-				setLocation={setLocation}
-				program={program}
-				setProgram={setProgram}
-				birthYears={birthYears}
-				setBirthYears={setBirthYears}
-				selectedSchoolYears={selectedSchoolYears}
-				setSelectedSchoolYears={setSelectedSchoolYears}
-				startDate={startDate}
-				setStartDate={setStartDate}
-				note={note}
-				setNote={setNote}
-				insuranceFee={insuranceFee}
-				setInsuranceFee={setInsuranceFee}
-				annualEnrollmentFee={annualEnrollmentFee}
-				setAnnualEnrollmentFee={setAnnualEnrollmentFee}
-				whatsappGroupLink={whatsappGroupLink}
-				setWhatsappGroupLink={setWhatsappGroupLink}
-				maxAthletes={maxAthletes}
-				setMaxAthletes={setMaxAthletes}
-				waitlistEnabled={waitlistEnabled}
-				setWaitlistEnabled={setWaitlistEnabled}
-				sports={sports}
-				setSports={setSports}
-				locations={locations}
-				programs={programs}
-				coaches={coaches}
-				setCoaches={setCoaches}
+		<>
+			<AdminEntityForm
+				title={t("admin.activities.createTitle")}
+				subtitle={t("admin.activities.season", { season })}
+				backLabel={t("admin.activities.backToActivities")}
+				onBack={onCancel}
+				onSubmit={handleSubmit}
+				submitLabel={t("admin.activities.createLabel")}
+				loading={loading}
+				error={error}
+			>
+				<ActivityFormFields
+					isEdit={false}
+					sport={sport}
+					setSport={setSport}
+					level={level}
+					setLevel={setLevel}
+					schedule={schedule}
+					setSchedule={setSchedule}
+					coachId={coachId}
+					setCoachId={setCoachId}
+					price={price}
+					setPrice={setPrice}
+					location={location}
+					setLocation={setLocation}
+					program={program}
+					setProgram={setProgram}
+					birthYears={birthYears}
+					setBirthYears={setBirthYears}
+					selectedSchoolYears={selectedSchoolYears}
+					setSelectedSchoolYears={setSelectedSchoolYears}
+					startDate={startDate}
+					setStartDate={setStartDate}
+					note={note}
+					setNote={setNote}
+					insuranceFee={insuranceFee}
+					setInsuranceFee={setInsuranceFee}
+					annualEnrollmentFee={annualEnrollmentFee}
+					setAnnualEnrollmentFee={setAnnualEnrollmentFee}
+					whatsappGroupLink={whatsappGroupLink}
+					setWhatsappGroupLink={setWhatsappGroupLink}
+					maxAthletes={maxAthletes}
+					setMaxAthletes={setMaxAthletes}
+					waitlistEnabled={waitlistEnabled}
+					setWaitlistEnabled={setWaitlistEnabled}
+					sports={sports}
+					setSports={setSports}
+					locations={locations}
+					programs={programs}
+					coaches={coaches}
+					setCoaches={setCoaches}
+				/>
+			</AdminEntityForm>
+			<ScheduleOverlapDialog
+				overlaps={pendingOverlaps}
+				onConfirm={() => void save(parseBirthYears(birthYears).years)}
+				onCancel={() => setPendingOverlaps(null)}
 			/>
-		</AdminEntityForm>
+		</>
 	);
 }

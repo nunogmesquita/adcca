@@ -27,6 +27,7 @@ data class CreateActivityRequest(
     val level: String,
 
     @field:NotNull(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
+    @field:Valid
     var schedule: List<ScheduleSlotRequest>,
 
     val coachId: String? = null,
@@ -68,6 +69,7 @@ data class UpdateActivityRequest(
     val level: String,
 
     @field:NotNull(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
+    @field:Valid
     var schedule: List<ScheduleSlotRequest>,
 
     val coachId: String? = null,
@@ -106,9 +108,15 @@ data class UpdateActivityRequest(
 
 data class ScheduleSlotRequest(
     val weekday: String,
+
+    @field:Pattern(regexp = TIME_PATTERN, message = Messages.ACTIVITY_SCHEDULE_TIME_INVALID)
     val startTime: String,
+
+    @field:Pattern(regexp = TIME_PATTERN, message = Messages.ACTIVITY_SCHEDULE_TIME_INVALID)
     val endTime: String,
 )
+
+private const val TIME_PATTERN = "^([01]\\d|2[0-3]):[0-5]\\d$"
 
 data class WhatsAppLinkResponse(
     val activityId: String,

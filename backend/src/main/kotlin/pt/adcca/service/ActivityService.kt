@@ -6,9 +6,12 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
+import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.repository.ActivityRepository
@@ -17,6 +20,9 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.SeasonRepository
+
+private const val MIN_BIRTH_YEAR = 2000
+private const val CODE_ACTIVITY_DUPLICATE = "ACTIVITY_DUPLICATE"
 
 @Service
 class ActivityService(
@@ -70,8 +76,56 @@ class ActivityService(
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
     }
 
-    private fun resolveCoach(coachId: UUID?) = coachId?.let {
-        coachRepository.findById(it).orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(it)) }
+    /** Times are HH:mm (checked on the request), so comparing the strings compares the times. */
+    private fun requireValidSchedule(schedule: List<ScheduleSlot>) {
+        schedule.firstOrNull { it.startTime >= it.endTime }?.let {
+            throw BadRequestException(Messages.ACTIVITY_SCHEDULE_END_BEFORE_START.format(it.startTime, it.endTime))
+        }
+    }
+
+    /** Same season, sport, level, location and the very same set of slots is the same activity twice. */
+    private fun requireNotDuplicate(
+        season: String,
+        sport: String,
+        level: String,
+        schedule: List<ScheduleSlot>,
+        location: String,
+        selfId: UUID?,
+    ) {
+        // Without a schedule yet (a freshly duplicated activity) nothing tells the two apart.
+        if (schedule.isEmpty()) return
+        val duplicate = activityRepository.findBySeasonAndSportAndLevel(season, sport, level).any {
+            it.id != selfId && it.location == location && it.schedule.toSet() == schedule.toSet()
+        }
+        if (duplicate) throw duplicateActivity(sport, level)
+    }
+
+    private fun duplicateActivity(sport: String, level: String) =
+        ConflictException(Messages.ACTIVITY_DUPLICATE.format(sport, level), CODE_ACTIVITY_DUPLICATE)
+
+    private fun requireValidBirthYears(birthYears: List<Int>) {
+        val max = LocalDate.now().year
+        birthYears.firstOrNull { it < MIN_BIRTH_YEAR || it > max }?.let {
+            throw BadRequestException(Messages.ACTIVITY_BIRTH_YEAR_INVALID.format(it, MIN_BIRTH_YEAR, max))
+        }
+        birthYears.groupingBy { it }.eachCount().entries.firstOrNull { it.value > 1 }?.let {
+            throw BadRequestException(Messages.ACTIVITY_BIRTH_YEAR_DUPLICATE.format(it.key))
+        }
+    }
+
+    /**
+     * Only an active coach of the activity's sport can be assigned. The coach already assigned is
+     * kept even if they no longer qualify, so editing another field never fails on them.
+     */
+    private fun resolveCoach(coachId: UUID?, sport: String, assignedId: UUID?): Coach? {
+        if (coachId == null) return null
+        val coach = coachRepository.findById(coachId)
+            .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(coachId)) }
+        val eligible = coach.active && coach.kind == CoachKind.COACH && sport in coach.sports
+        if (!eligible && coachId != assignedId) {
+            throw BadRequestException(Messages.ACTIVITY_COACH_INELIGIBLE.format(coach.name, sport))
+        }
+        return coach
     }
 
     @Transactional
@@ -92,6 +146,9 @@ class ActivityService(
         annualEnrollmentFee: BigDecimal?,
         extras: ActivityExtras = ActivityExtras(),
     ): Activity {
+        requireValidBirthYears(birthYears)
+        requireValidSchedule(schedule)
+        requireNotDuplicate(season, sport, level, schedule, location, selfId = null)
         requireConsistentGroupPrice(season = season, sport = sport, level = level, price = price, selfId = null)
 
         val activity = Activity(
@@ -99,7 +156,7 @@ class ActivityService(
             level = level,
             season = season,
             schedule = schedule,
-            coach = resolveCoach(coachId),
+            coach = resolveCoach(coachId, sport, assignedId = null),
             price = price,
             location = location,
             program = program,
@@ -141,6 +198,9 @@ class ActivityService(
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
+        requireValidBirthYears(birthYears)
+        requireValidSchedule(schedule)
+        requireNotDuplicate(activity.season, activity.sport, level, schedule, location, selfId = id)
         requireConsistentGroupPrice(
             season = activity.season,
             sport = activity.sport,
@@ -153,7 +213,7 @@ class ActivityService(
 
         activity.level = level
         activity.schedule = schedule
-        activity.coach = resolveCoach(coachId)
+        activity.coach = resolveCoach(coachId, activity.sport, assignedId = activity.coach?.id)
         activity.price = price
         activity.location = location
         activity.program = program

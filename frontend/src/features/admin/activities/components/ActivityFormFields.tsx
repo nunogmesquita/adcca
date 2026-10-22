@@ -5,6 +5,8 @@ import { CheckboxField, Field, SelectField } from "@/components/form";
 import { Button } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import { parseBirthYears } from "../birthYears";
+import { eligibleCoaches } from "../eligibleCoaches";
 import type { ScheduleEntry } from "../scheduleEntries";
 import { ScheduleSlotEditor } from "./ScheduleSlotEditor";
 
@@ -110,7 +112,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 
 	async function handleCreateCoach() {
 		if (!newCoachName) return;
-		const coach = await createCoach({ name: newCoachName });
+		const coach = await createCoach({ name: newCoachName, sports: [sport] });
 		setCoaches([...coaches, coach]);
 		setCoachId(coach.id);
 		setShowCreateCoach(false);
@@ -213,7 +215,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				<SelectField
 					label={t("admin.activities.form.coachLabel")}
 					value={coachId}
-					options={coaches
+					options={eligibleCoaches(coaches, sport, coachId)
 						.toSorted((a, b) => a.name.localeCompare(b.name, "pt"))
 						.map((c) => ({ value: c.id, label: c.name }))}
 					onChange={setCoachId}
@@ -224,6 +226,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 							variant="outline"
 							size="sm"
 							onClick={() => setShowCreateCoach(true)}
+							disabled={!sport}
 							className="shrink-0"
 						>
 							+
@@ -255,13 +258,18 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<ScheduleSlotEditor schedule={schedule} onChange={setSchedule} />
 
 			{/* Birth years */}
-			<Field
-				label={t("admin.activities.form.birthYearsLabel")}
-				value={birthYears}
-				onChange={setBirthYears}
-				placeholder={t("admin.activities.form.birthYearsPlaceholder")}
-				inputFilter={(v) => v.replace(/[^\d, ]/g, "")}
-			/>
+			<div>
+				<Field
+					label={t("admin.activities.form.birthYearsLabel")}
+					value={birthYears}
+					onChange={setBirthYears}
+					placeholder={t("admin.activities.form.birthYearsPlaceholder")}
+					inputFilter={(v) => v.replace(/[^\d, -]/g, "")}
+					validate={(v) => parseBirthYears(v).error === null}
+					errorMessage={parseBirthYears(birthYears).error ?? undefined}
+				/>
+				<p className="mt-1 text-xs text-text-light">{t("admin.activities.form.birthYearsHint")}</p>
+			</div>
 
 			{/* School years */}
 			<div>

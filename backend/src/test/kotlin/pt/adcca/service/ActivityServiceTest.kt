@@ -30,12 +30,15 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -446,7 +449,7 @@ class ActivityServiceTest {
     @Test
     fun `Should keep the coach when the activity is updated with the same coach id`() {
         // Given
-        val coach = Coach(name = "Rui Costa")
+        val coach = Coach(name = "Rui Costa", sports = listOf("Futsal"))
         coach.id = UUID.randomUUID()
         val id = UUID.randomUUID()
         val activity = Activity(
@@ -518,6 +521,202 @@ class ActivityServiceTest {
                 annualEnrollmentFee = null,
             )
         }
+    }
+
+    @Test
+    fun `Should reject birth years before 2000, in the future or repeated`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = id
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+
+        listOf(listOf(1999), listOf(LocalDate.now().year + 1), listOf(2010, 2010)).forEach { years ->
+            assertThrows(BadRequestException::class.java) {
+                activityService.updateActivity(
+                    id = id,
+                    level = "PETIZES",
+                    schedule = emptyList(),
+                    coachId = null,
+                    price = BigDecimal("27.00"),
+                    location = "Pavilhão",
+                    program = "Regular",
+                    birthYears = years,
+                    schoolYears = emptyList(),
+                    startDate = null,
+                    note = null,
+                    insuranceFee = null,
+                    annualEnrollmentFee = null,
+                )
+            }
+        }
+    }
+
+    @Test
+    fun `Should reject a schedule slot that does not end after it starts`() {
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = id
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+
+        assertThrows(BadRequestException::class.java) {
+            activityService.updateActivity(
+                id = id,
+                level = "PETIZES",
+                schedule = listOf(ScheduleSlot(Weekday.MONDAY, "18:00", "18:00")),
+                coachId = null,
+                price = BigDecimal("27.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = listOf(2017),
+                schoolYears = emptyList(),
+                startDate = null,
+                note = null,
+                insuranceFee = null,
+                annualEnrollmentFee = null,
+            )
+        }
+    }
+
+    private fun updateWithCoach(activity: Activity, coachId: UUID) = activityService.updateActivity(
+        id = activity.id!!,
+        level = "PETIZES",
+        schedule = emptyList(),
+        coachId = coachId,
+        price = BigDecimal("27.00"),
+        location = "Pavilhão",
+        program = "Regular",
+        birthYears = listOf(2017),
+        schoolYears = emptyList(),
+        startDate = null,
+        note = null,
+        insuranceFee = null,
+        annualEnrollmentFee = null,
+    )
+
+    private fun futsalActivity(saves: Boolean = false): Activity {
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = UUID.randomUUID()
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        if (saves) whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+        return activity
+    }
+
+    private fun coachWith(sports: List<String>, active: Boolean = true, kind: CoachKind = CoachKind.COACH): Coach {
+        val coach = Coach(name = "Ana Dias", kind = kind, sports = sports, active = active)
+        coach.id = UUID.randomUUID()
+        whenever(coachRepository.findById(coach.id!!)).thenReturn(Optional.of(coach))
+        return coach
+    }
+
+    @Test
+    fun `Should reject a coach that is inactive, staff or lacks the sport`() {
+        val activity = futsalActivity()
+
+        listOf(
+            coachWith(listOf("Voleibol")),
+            coachWith(listOf("Futsal"), active = false),
+            coachWith(listOf("Futsal"), kind = CoachKind.STAFF),
+        ).forEach { coach ->
+            assertThrows(BadRequestException::class.java) { updateWithCoach(activity, coach.id!!) }
+        }
+    }
+
+    @Test
+    fun `Should accept an eligible coach`() {
+        val activity = futsalActivity(saves = true)
+        val coach = coachWith(listOf("Futsal", "Voleibol"))
+
+        assertEquals(coach, updateWithCoach(activity, coach.id!!).coach)
+    }
+
+    @Test
+    fun `Should keep the assigned coach even when they no longer qualify`() {
+        val activity = futsalActivity(saves = true)
+        val coach = coachWith(listOf("Voleibol"))
+        activity.coach = coach
+
+        assertEquals(coach, updateWithCoach(activity, coach.id!!).coach)
+    }
+
+    @Test
+    fun `Should reject an activity identical to another one in sport, level, location and schedule`() {
+        val slots = listOf(ScheduleSlot(Weekday.MONDAY, "17:00", "18:00"), ScheduleSlot(Weekday.WEDNESDAY, "17:00", "18:00"))
+        val existing = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            schedule = slots,
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        existing.id = UUID.randomUUID()
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(existing))
+
+        val ex = assertThrows(pt.adcca.error.ConflictException::class.java) {
+            activityService.createActivity(
+                season = "2026/2027",
+                sport = "Futsal",
+                level = "PETIZES",
+                schedule = slots.reversed(),
+                coachId = null,
+                price = BigDecimal("27.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = listOf(2017),
+                schoolYears = emptyList(),
+                startDate = null,
+                note = null,
+                insuranceFee = null,
+                annualEnrollmentFee = null,
+            )
+        }
+        assertEquals("ACTIVITY_DUPLICATE", ex.code)
+    }
+
+    @Test
+    fun `Should not treat the activity as a duplicate of itself on update`() {
+        val slots = listOf(ScheduleSlot(Weekday.MONDAY, "17:00", "18:00"))
+        val activity = futsalActivity(saves = true)
+        activity.schedule = slots
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(activity))
+
+        val result = activityService.updateActivity(
+            id = activity.id!!,
+            level = "PETIZES",
+            schedule = slots,
+            coachId = null,
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = listOf(2017),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        assertEquals(slots, result.schedule)
     }
 
     // --- Same sport+level+season price consistency guard ---

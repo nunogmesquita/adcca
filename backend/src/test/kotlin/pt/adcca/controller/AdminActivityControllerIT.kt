@@ -94,6 +94,45 @@ class AdminActivityControllerIT : IntegrationTestBase() {
             }
     }
 
+    @Test
+    fun `Should reject a schedule time that is not HH mm`() {
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"season":"2026/2027","sport":"Futsal","level":"IT Horario","price":27,
+                "location":"Pavilhao","program":"Regular","waitlistEnabled":false,"birthYears":[2017],"schoolYears":[],
+                "schedule":[{"weekday":"MONDAY","startTime":"","endTime":"18:00"}]}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `Should reject a schedule that ends before it starts`() {
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"season":"2026/2027","sport":"Futsal","level":"IT Horario","price":27,
+                "location":"Pavilhao","program":"Regular","waitlistEnabled":false,"birthYears":[2017],"schoolYears":[],
+                "schedule":[{"weekday":"MONDAY","startTime":"19:00","endTime":"18:00"}]}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `Should answer 409 ACTIVITY_DUPLICATE for the same sport, level, location and schedule`() {
+        val body = """{"season":"2026/2027","sport":"Futsal","level":"IT Duplicada","price":27,
+            "location":"Pavilhao","program":"Regular","waitlistEnabled":false,"birthYears":[2017],"schoolYears":[],
+            "schedule":[{"weekday":"MONDAY","startTime":"17:00","endTime":"18:00"}]}"""
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }.andExpect { status { isCreated() } }
+
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }.andExpect {
+            status { isConflict() }
+            jsonPath("$.code") { value("ACTIVITY_DUPLICATE") }
+        }
+    }
+
     // --- Sports ---
 
     @Test

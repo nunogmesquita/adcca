@@ -8,6 +8,7 @@ import {
 	fetchAdminActivity,
 	updateActivity,
 } from "@/api/admin.ts";
+import { Button } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { weekdayLabel } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -17,9 +18,18 @@ import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
+import { formatBirthYears, parseBirthYears } from "./birthYears";
+import { CreateActivityForm } from "./CreateActivityForm";
 import { ActivityFormFields } from "./components/ActivityFormFields";
+import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
 import { EmailParentsButton } from "./EmailParentsButton";
-import { newScheduleEntry, toScheduleRequest } from "./scheduleEntries";
+import {
+	findOverlappingSlots,
+	hasValidTimes,
+	newScheduleEntry,
+	type SlotOverlap,
+	toScheduleRequest,
+} from "./scheduleEntries";
 import { type ActivityFormValues, useActivityFormState } from "./useActivityFormState";
 
 function activityToForm(activity: AdminActivity): ActivityFormValues {
@@ -30,7 +40,7 @@ function activityToForm(activity: AdminActivity): ActivityFormValues {
 		price: String(activity.price),
 		location: activity.location,
 		program: activity.program,
-		birthYears: activity.birthYears.join(", "),
+		birthYears: formatBirthYears(activity.birthYears),
 		selectedSchoolYears: new Set(activity.schoolYears),
 		startDate: activity.startDate || "",
 		note: activity.note || "",
@@ -52,6 +62,8 @@ export function ActivityDetailPage() {
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
+	const [duplicating, setDuplicating] = useState(false);
+	const [pendingOverlaps, setPendingOverlaps] = useState<SlotOverlap[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
@@ -131,23 +143,38 @@ export function ActivityDetailPage() {
 		setError(null);
 	}
 
-	async function handleSave() {
+	function handleSave() {
 		if (!activity) return;
+		const parsedBirthYears = parseBirthYears(birthYears);
+		if (parsedBirthYears.error) {
+			setError(parsedBirthYears.error);
+			return;
+		}
+		if (!hasValidTimes(schedule)) {
+			setError(t("admin.activities.form.scheduleInvalid"));
+			return;
+		}
+		const overlaps = findOverlappingSlots(schedule);
+		if (overlaps.length > 0) {
+			setPendingOverlaps(overlaps);
+			return;
+		}
+		void save(activity.id, parsedBirthYears.years);
+	}
+
+	async function save(activityId: string, years: number[]) {
+		setPendingOverlaps(null);
 		setSaving(true);
 		setError(null);
-		const parsedBirthYears = birthYears
-			.split(",")
-			.map((y) => Number.parseInt(y.trim(), 10))
-			.filter((y) => !Number.isNaN(y));
 		try {
-			const updated = await updateActivity(activity.id, {
+			const updated = await updateActivity(activityId, {
 				level,
 				schedule: toScheduleRequest(schedule),
 				coachId: coachId || undefined,
 				price: Number.parseFloat(price),
 				location,
 				program,
-				birthYears: parsedBirthYears,
+				birthYears: years,
 				schoolYears: [...selectedSchoolYears],
 				startDate: startDate || undefined,
 				note: note || undefined,
@@ -184,6 +211,17 @@ export function ActivityDetailPage() {
 					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
 			);
 		}
+	}
+
+	if (duplicating && activity) {
+		return (
+			<CreateActivityForm
+				season={activity.season}
+				prefill={{ ...activityToForm(activity), sport: activity.sport, schedule: [] }}
+				onSave={() => navigate(`${panelBase}/atividades`)}
+				onCancel={() => setDuplicating(false)}
+			/>
+		);
 	}
 
 	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
@@ -225,6 +263,11 @@ export function ActivityDetailPage() {
 				onCancelEdit={handleCancelEdit}
 				onSave={handleSave}
 				onDelete={() => setShowDeleteDialog(true)}
+				extraActions={
+					<Button variant="outline" onClick={() => setDuplicating(true)}>
+						{t("admin.activities.form.duplicate")}
+					</Button>
+				}
 				saving={saving}
 				error={error}
 			>
@@ -480,6 +523,11 @@ export function ActivityDetailPage() {
 					</>
 				)}
 			</AdminDetailPage>
+			<ScheduleOverlapDialog
+				overlaps={pendingOverlaps}
+				onConfirm={() => activity && void save(activity.id, parseBirthYears(birthYears).years)}
+				onCancel={() => setPendingOverlaps(null)}
+			/>
 			{showDeleteDialog && (
 				<ActivityDeleteDialog
 					activity={activity}
