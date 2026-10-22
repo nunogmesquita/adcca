@@ -105,7 +105,6 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
                 whatsAppConsent = false,
             ),
             selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
-            hasSibling = false,
             isCoachChild = false,
             consentCancel = true,
             consentData = true,

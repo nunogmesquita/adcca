@@ -24,9 +24,6 @@ class EnrollmentSubmission(
     @Column(nullable = false, length = 20)
     var season: String,
 
-    @Column(name = "has_sibling", nullable = false)
-    var hasSibling: Boolean = false,
-
     @Column(name = "is_coach_child", nullable = false)
     var isCoachChild: Boolean = false,
 

@@ -165,7 +165,6 @@ data class EnrollmentSubmissionAdminResponse(
     val observations: String?,
     val season: String,
     val selections: List<EnrollmentSelectionAdmin>,
-    val hasSibling: Boolean,
     val isCoachChild: Boolean,
     val createdAt: String,
 )
@@ -209,9 +208,6 @@ data class CreateAdminEnrollmentRequest(
     @field:Valid
     val selections: List<AdminEnrollmentSelectionRequest>,
 
-    @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
-    var hasSibling: Boolean,
-
     @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
     var isCoachChild: Boolean,
 
@@ -230,9 +226,6 @@ data class UpdateAdminEnrollmentRequest(
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
     @field:Valid
     val selections: List<AdminEnrollmentSelectionRequest>,
-
-    @field:NotNull(message = Messages.ENROLLMENT_SIBLING_INFO_REQUIRED)
-    var hasSibling: Boolean,
 
     @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
     var isCoachChild: Boolean,

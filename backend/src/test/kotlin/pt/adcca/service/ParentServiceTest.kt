@@ -207,7 +207,6 @@ class ParentServiceTest {
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            hasSibling = false,
             isCoachChild = false,
             consentCancel = true,
             consentData = true,

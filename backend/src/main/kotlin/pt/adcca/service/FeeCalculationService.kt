@@ -253,9 +253,10 @@ class FeeCalculationService(
     ): DiscountContext {
         return DiscountContext(
             activeEnrollmentCount = enrollments.size,
-            hasSibling = enrollments.any { it.submission.hasSibling } ||
-                athlete.siblings.isNotEmpty() ||
-                athleteRepository.findByParentId(athlete.parent.id!!).size > 1,
+            hasSibling = SiblingRule.applies(
+                athlete,
+                athletesOfParent = athleteRepository.findByParentId(athlete.parent.id!!).size,
+            ),
             isCoachChild = enrollments.any { it.submission.isCoachChild },
         )
     }

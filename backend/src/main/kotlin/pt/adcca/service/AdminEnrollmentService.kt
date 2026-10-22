@@ -139,7 +139,6 @@ class AdminEnrollmentService(
             athlete = athlete,
             parent = parent,
             season = season,
-            hasSibling = request.hasSibling,
             isCoachChild = request.isCoachChild,
             consentCancel = true,
             consentData = true,
@@ -210,7 +209,6 @@ class AdminEnrollmentService(
         parentRepository.save(parent)
 
         // Update submission fields
-        submission.hasSibling = request.hasSibling
         submission.isCoachChild = request.isCoachChild
         submission.observations = request.observations?.trim()?.ifBlank { null }
 
@@ -398,7 +396,6 @@ class AdminEnrollmentService(
                     level = enrollment.activity.level,
                 )
             },
-            hasSibling = submission.hasSibling,
             isCoachChild = submission.isCoachChild,
             createdAt = submission.createdAt.toString(),
         )

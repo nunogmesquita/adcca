@@ -111,11 +111,12 @@ class FeeCalculationServiceTest {
         isCoachChild: Boolean = false,
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
     ): Enrollment {
+        // A sibling is derived from the athlete's links, not stored on the submission.
+        if (hasSibling) athlete.siblings.add(createAthlete(parent))
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            hasSibling = hasSibling,
             isCoachChild = isCoachChild,
             consentCancel = true,
             consentData = true,

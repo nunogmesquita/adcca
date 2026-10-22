@@ -312,7 +312,6 @@ class AdminEnrollmentServiceTest {
 
         assertEquals("Updated Athlete", result.athlete.name)
         assertEquals("updated@example.com", result.parentEmail)
-        assertEquals(true, result.hasSibling)
         verify(athleteRepository).save(any<Athlete>())
         verify(parentRepository).save(any<Parent>())
     }
@@ -427,7 +426,6 @@ class AdminEnrollmentServiceTest {
             athlete = athlete,
             parent = parent,
             season = "2025/2026",
-            hasSibling = false,
             isCoachChild = false,
             consentCancel = true,
             consentData = true,
@@ -462,7 +460,6 @@ class AdminEnrollmentServiceTest {
             selections = listOf(
                 AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
             ),
-            hasSibling = false,
             isCoachChild = false,
         )
     }
@@ -483,7 +480,6 @@ class AdminEnrollmentServiceTest {
             selections = listOf(
                 AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
             ),
-            hasSibling = true,
             isCoachChild = false,
         )
     }

@@ -67,6 +67,7 @@ class AthleteService(
 
         // Pre-compute combined sibling counts (implicit from same parent + explicit from join table)
         val siblingCounts = computeSiblingCounts(allAthletes)
+        val athletesPerParent = allAthletes.groupingBy { it.parent.id }.eachCount()
 
         val settings = settingsService.getSettings()
         val enrollmentsByAthlete = enrollmentRepository.findByAthleteIdIn(allAthletes.map { it.id!! })
@@ -87,9 +88,7 @@ class AthleteService(
             // Compute total monthly fee across active enrollments
             val enrollmentsFromRepo = activeEnrollments
             val activeEnrollmentCount = enrollmentsFromRepo.size
-            val hasSibling = enrollmentsFromRepo.any { it.submission.hasSibling } ||
-                athlete.siblings.isNotEmpty() ||
-                (siblingCounts[athleteId] ?: 0) > 0
+            val hasSibling = SiblingRule.applies(athlete, athletesOfParent = athletesPerParent[athlete.parent.id] ?: 1)
             val isCoachChild = enrollmentsFromRepo.any { it.submission.isCoachChild }
 
             val totalMonthlyFee = if (athlete.feeOverrideAmount != null) {
@@ -284,7 +283,6 @@ class AthleteService(
                         status = enrollment.status.name,
                     )
                 },
-                hasSibling = submission.hasSibling,
                 isCoachChild = submission.isCoachChild,
                 createdAt = submission.createdAt.toString(),
             )

@@ -127,7 +127,6 @@ class EnrollmentServiceTest {
         athlete = validAthleteRequest,
         parent = validParentRequest,
         selections = selections,
-        hasSibling = false,
         isCoachChild = false,
         consentCancel = true,
         consentData = true,
@@ -307,12 +306,10 @@ class EnrollmentServiceTest {
             }
         }
 
-        enrollmentService.createEnrollment(createValidRequest().copy(hasSibling = true, isCoachChild = true))
+        enrollmentService.createEnrollment(createValidRequest().copy(isCoachChild = true))
 
-        assertEquals(false, saved.firstValue.hasSibling)
         assertEquals(false, saved.firstValue.isCoachChild)
         // The declarations are kept for an admin to verify.
-        assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_SIBLING_DISCOUNT))
         assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_COACH_CHILD_DISCOUNT))
     }
 
@@ -555,19 +552,19 @@ class EnrollmentServiceTest {
             }
         }
 
-        val request = createValidRequest().copy(hasSibling = false)
+        val request = createValidRequest()
 
         // When
         enrollmentService.createEnrollment(request)
 
-        // Then - submission saved with hasSibling = true
-        verify(enrollmentSubmissionRepository, times(2)).save(any<EnrollmentSubmission>())
+        // Then - submission saved once; sibling status is derived, not stored
+        verify(enrollmentSubmissionRepository, times(1)).save(any<EnrollmentSubmission>())
         // Sibling link created - athlete saved: 1 initial + 1 save sibling + 1 save new athlete
         verify(athleteRepository, times(3)).save(any<Athlete>())
     }
 
     @Test
-    fun `Should set hasSibling true on submission when existing sibling found`() {
+    fun `Should link both athletes when an existing sibling is found`() {
         // Given
         mockActiveSeason()
         mockActivityLookup()
@@ -603,23 +600,20 @@ class EnrollmentServiceTest {
             }
         }
 
-        var savedSubmission: EnrollmentSubmission? = null
         whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
             (it.arguments[0] as EnrollmentSubmission).also { s ->
                 if (s.id == null) s.id = UUID.randomUUID()
                 s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
-                savedSubmission = s
             }
         }
 
-        val request = createValidRequest().copy(hasSibling = false)
+        val request = createValidRequest()
 
         // When
         enrollmentService.createEnrollment(request)
 
-        // Then - hasSibling was flipped to true
-        assertNotNull(savedSubmission)
-        assertEquals(true, savedSubmission!!.hasSibling)
+        // Then - the new athlete and the existing sibling are linked both ways
+        assertEquals(1, existingSibling.siblings.size)
     }
 
     @Test
@@ -645,7 +639,7 @@ class EnrollmentServiceTest {
         // When
         enrollmentService.createEnrollment(request)
 
-        // Then - submission saved only once (no second save for hasSibling update)
+        // Then - submission saved only once
         verify(enrollmentSubmissionRepository, times(1)).save(any<EnrollmentSubmission>())
         // athlete saved only once (initial creation, no sibling linking)
         verify(athleteRepository, times(1)).save(any<Athlete>())
@@ -658,7 +652,6 @@ class EnrollmentServiceTest {
         athlete = validAthleteRequest.copy(schoolYear = "ANO_7"),
         parent = validParentRequest,
         selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
-        hasSibling = false,
         isCoachChild = false,
         consentCancel = true,
         consentData = true,
