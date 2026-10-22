@@ -133,6 +133,7 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/admin/seasons",
             "GET /api/v1/admin/athletes",
             "GET /api/v1/admin/athletes/{id}",
+            "GET /api/v1/admin/athletes/{id}/teams",
             "GET /api/v1/admin/parents",
             "GET /api/v1/admin/parents/{id}",
             "GET /api/v1/admin/activities",

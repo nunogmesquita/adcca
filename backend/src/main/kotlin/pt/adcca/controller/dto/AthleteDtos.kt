@@ -88,6 +88,18 @@ data class AthleteParentResponse(
     val whatsAppConsent: Boolean,
 )
 
+/** A team the athlete is on, with their shirt number and position in it. */
+data class AthleteTeamResponse(
+    val teamId: String,
+    val teamName: String,
+    val activityId: String,
+    val sport: String,
+    val level: String,
+    val season: String,
+    val jerseyNumber: Int?,
+    val position: String?,
+)
+
 data class AthleteEnrollmentHistoryEntry(
     val submissionId: String,
     val season: String,
