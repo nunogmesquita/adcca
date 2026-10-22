@@ -1,9 +1,15 @@
 import { useState } from "react";
 import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
-import { FormStep, NavButtons } from "@/components/form";
+import { FormStep, NavButtons, QuantityStepper } from "@/components/form";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { t } from "@/i18n";
-import { toQuantity } from "@/utils/quantity";
+import {
+	kitPriceOf,
+	isKitSelected as kitSelected,
+	orderTotal,
+	selectedLines,
+	sizesComplete,
+} from "../orderSelection";
 
 interface StepItemSelectProps {
 	kits: Record<string, EquipmentItem[]>;
@@ -29,17 +35,7 @@ export function StepItemSelect({
 
 	const allItems = [...Object.values(kits).flat(), ...extras];
 
-	// Check if a kit is selected (all items qty=1)
-	function isKitSelected(sport: string): boolean {
-		const kitItems = kits[sport] ?? [];
-		return (
-			kitItems.length > 0 &&
-			kitItems.every((item) => {
-				const sel = selections.find((s) => s.itemId === item.id);
-				return sel && sel.quantity > 0;
-			})
-		);
-	}
+	const isKitSelected = (sport: string) => kitSelected(kits[sport] ?? [], selections);
 
 	// Toggle entire kit on/off
 	function toggleKit(sport: string) {
@@ -54,43 +50,11 @@ export function StepItemSelect({
 		);
 	}
 
-	// Proceed validation: at least 1 item selected, all selected sized items have size,
-	// and items with a size chosen must have quantity > 0
-	const selectedItems = selections.filter((s) => s.quantity > 0);
-	const itemsWithSizeButNoQty = selections.some((sel) => {
-		const item = allItems.find((i) => i.id === sel.itemId);
-		if (item?.availableSizes && item.availableSizes.length > 0) {
-			return sel.size !== null && sel.size !== "" && sel.quantity === 0;
-		}
-		return false;
-	});
-	const canProceed =
-		selectedItems.length > 0 &&
-		!itemsWithSizeButNoQty &&
-		selectedItems.every((sel) => {
-			const item = allItems.find((i) => i.id === sel.itemId);
-			if (item?.availableSizes && item.availableSizes.length > 0) {
-				return sel.size !== null && sel.size !== "";
-			}
-			return true;
-		});
+	// A line at quantity 0 is not ordered, so only selected lines need a size.
+	const canProceed = selectedLines(selections).length > 0 && sizesComplete(allItems, selections);
 
 	// Total: kit price (not sum of items) + extras sum
-	const totalPrice = (() => {
-		let sum = 0;
-		for (const sport of sports) {
-			if (isKitSelected(sport)) {
-				sum += kitPrices[sport] ?? 0;
-			}
-		}
-		for (const sel of selections) {
-			const item = extras.find((i) => i.id === sel.itemId);
-			if (item && sel.quantity > 0) {
-				sum += item.price * sel.quantity;
-			}
-		}
-		return sum;
-	})();
+	const totalPrice = orderTotal(kits, kitPrices, allItems, selections);
 
 	function handleQuantityChange(itemId: string, quantity: number) {
 		setSelections(selections.map((s) => (s.itemId === itemId ? { ...s, quantity } : s)));
@@ -109,7 +73,7 @@ export function StepItemSelect({
 						{t("equipment.stepItems.kitsTitle")}
 					</h3>
 					{sports.map((sport) => {
-						const kitPrice = kitPrices[sport];
+						const kitPrice = kitPriceOf(kits[sport] ?? [], kitPrices, sport);
 						const selected = isKitSelected(sport);
 						return (
 							<div key={sport} className="space-y-3">
@@ -277,13 +241,12 @@ function ExtraItemGrid({
 				const size = sel?.size ?? "";
 				const hasSizes = item.availableSizes && item.availableSizes.length > 0;
 				const needsSize = hasSizes && qty > 0 && !size;
-				const needsQty = hasSizes && qty === 0 && !!size;
 
 				return (
 					<div
 						key={item.id}
 						className={`flex gap-3 border p-3 ${
-							needsSize || needsQty ? "border-status-warning-text/50" : "border-outline"
+							needsSize ? "border-status-warning-text/50" : "border-outline"
 						}`}
 					>
 						{item.imageUrl && (
@@ -326,17 +289,10 @@ function ExtraItemGrid({
 										))}
 									</select>
 								)}
-								<input
-									type="number"
-									min={0}
-									max={10}
-									step={1}
+								<QuantityStepper
+									label={item.name}
 									value={qty}
-									onChange={(e) => onQuantityChange(item.id, toQuantity(e.target.value, 10))}
-									className={`w-14 border bg-surface px-2 py-1 text-center text-sm ${
-										needsQty ? "border-status-warning-text bg-status-warning-bg" : "border-outline"
-									}`}
-									aria-label={t("equipment.stepItems.qtyAriaLabel", { name: item.name })}
+									onChange={(quantity) => onQuantityChange(item.id, quantity)}
 								/>
 							</div>
 						</div>
