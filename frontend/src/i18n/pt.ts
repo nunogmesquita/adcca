@@ -2721,6 +2721,8 @@ export const pt = {
 		bulkDeleteTitle: "Eliminar {{entity}}",
 		bulkDeleteMessage:
 			"Tem a certeza que pretende eliminar {{count}} {{entity}}? Esta ação não pode ser desfeita.",
+		bulkResultTitle: "Eliminação concluída com erros",
+		bulkResultSummary: "{{ok}} eliminado(s), {{failed}} não eliminado(s):",
 		exportTitle: "Exportar dados",
 		exportFieldsLabel: "Campos a exportar:",
 		exportAll: "Todos",
