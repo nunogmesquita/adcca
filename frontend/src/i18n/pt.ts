@@ -1339,7 +1339,6 @@ export const pt = {
 				hasAccount: "Conta",
 			},
 			staged: {
-				hint: "Pode juntar os documentos já agora; são enviados quando o treinador é criado. Também o pode fazer mais tarde, na página do treinador.",
 				choose: "Escolher ficheiro",
 				remove: "Remover",
 				partialFailure:

@@ -40,7 +40,6 @@ export function StagedDocuments({
 }: Readonly<StagedDocumentsProps>) {
 	return (
 		<div className="space-y-3">
-			<p className="text-xs text-text-light">{t("admin.coaches.staged.hint")}</p>
 			<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				{COACH_DOCUMENT_SLOTS.filter(
 					({ docType }) => licences || !LICENCE_DOCUMENTS.has(docType),
