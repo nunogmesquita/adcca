@@ -344,11 +344,11 @@ describe("AthleteDetailPage", () => {
 				expect(screen.getByRole("combobox")).toBeInTheDocument();
 			});
 
-			expect(screen.getByText("Benjamins A")).toBeInTheDocument();
+			expect(screen.getByRole("option", { name: /Benjamins A/ })).toBeInTheDocument();
 			expect(mockFetchTeams).toHaveBeenCalledWith("Futsal");
 		});
 
-		it("should only show teams matching the enrolled level group", async () => {
+		it("should also offer the teams of other levels of the sport", async () => {
 			const wrongLevelTeam = {
 				...futsalTeam,
 				id: "team-2",
@@ -360,10 +360,10 @@ describe("AthleteDetailPage", () => {
 			render(<AthleteDetailPage />);
 
 			await waitFor(() => {
-				expect(screen.getByText("Benjamins A")).toBeInTheDocument();
+				expect(screen.getByRole("option", { name: /Benjamins A/ })).toBeInTheDocument();
 			});
 
-			expect(screen.queryByText("Traquinas A")).not.toBeInTheDocument();
+			expect(screen.getByRole("option", { name: /Traquinas A/ })).toBeInTheDocument();
 		});
 
 		it("should not show dropdown for cancelled enrollments", async () => {
