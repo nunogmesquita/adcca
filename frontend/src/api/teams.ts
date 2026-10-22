@@ -60,9 +60,9 @@ export interface AddAthletesRequest {
 	jerseyNumbers?: Record<string, number | null>;
 }
 
+/** What an admin can change on a roster entry; the position is the coach's. */
 export interface RosterEntryUpdate {
 	jerseyNumber: number | null;
-	position: PlayerPosition | null;
 }
 
 export interface AssignCoachesRequest {

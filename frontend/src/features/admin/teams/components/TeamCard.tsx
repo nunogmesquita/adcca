@@ -109,6 +109,7 @@ export function TeamCard({
 				{team.athletes.map((athlete: TeamAthlete) => (
 					<AthleteChip
 						key={athlete.id}
+						sport={team.sport}
 						athlete={athlete}
 						teamId={team.id}
 						teammates={team.athletes}

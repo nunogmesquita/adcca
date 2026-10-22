@@ -14,6 +14,7 @@ export const pt = {
 			numberTaken: "O número {{number}} já é de {{owner}}.",
 			position: "Posição",
 			noPosition: "Sem posição",
+			positionByCoach: "A posição é definida pelo treinador.",
 		},
 		ccValidityExpired: "Este Cartão de Cidadão já expirou. Será necessário enviar o novo.",
 		ccValidityBeforeSeasonEnd:
