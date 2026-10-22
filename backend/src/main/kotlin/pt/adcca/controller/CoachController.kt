@@ -18,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.UpdateRosterEntryRequest
+import pt.adcca.controller.dto.CoachTeamResponse
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
@@ -31,6 +32,7 @@ import pt.adcca.service.CoachAccountService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachCompetitionService
 import pt.adcca.service.CoachService
+import pt.adcca.service.CoachTeamsService
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.TeamService
 import pt.adcca.service.toBaseResponse
@@ -45,6 +47,7 @@ class CoachController(
     private val teamService: TeamService,
     private val coachSquadService: CoachSquadService,
     private val coachCompetitionService: CoachCompetitionService,
+    private val coachTeamsService: CoachTeamsService,
 ) {
 
     @GetMapping
@@ -54,6 +57,13 @@ class CoachController(
 
     @GetMapping("/{id}")
     fun getCoach(@PathVariable id: UUID): CoachResponse = coachService.getCoachById(id)
+
+    @GetMapping("/{id}/teams")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun getTeams(
+        @PathVariable id: UUID,
+        @RequestParam(required = false) season: String?,
+    ): List<CoachTeamResponse> = coachTeamsService.teamsOf(id, season)
 
     @GetMapping("/my-teams")
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")

@@ -8,22 +8,35 @@ import {
 	type UpdateCoachRequest,
 	updateCoach,
 } from "@/api/admin.ts";
+import { STAFF_ROLES } from "@/api/coachTeams";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { CoachLicenseFields, Field } from "@/components/form";
+import { CoachKindField, CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
+import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
+import { CoachTeamsSection } from "@/features/admin/coaches/components/CoachTeamsSection";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
-import { validateCc, validateNif, yesterdayIso } from "@/utils/validation.ts";
+import { FUTSAL, hasLicences } from "@/utils/sportRules";
+import {
+	IBAN_MAX_LENGTH,
+	isValidPtIban,
+	normalizeIban,
+	validateCc,
+	validateNif,
+	yesterdayIso,
+} from "@/utils/validation.ts";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
-		givenName: c.givenName ?? "",
-		familyName: c.familyName,
+		fullName: c.fullName,
+		kind: c.kind,
+		staffRoles: c.staffRoles ?? [],
 		birthDate: c.birthDate,
 		sports: c.sports,
 		phone: c.phone,
@@ -31,10 +44,10 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 		nif: c.nif,
 		cc: c.cc,
 		ccValidity: c.ccValidity,
+		iban: c.iban,
 		tptdNumber: c.tptdNumber,
-		tptdValidUntil: c.tptdValidUntil,
+		tptdGrade: c.tptdGrade,
 		uefaGrade: c.uefaGrade,
-		uefaValidUntil: c.uefaValidUntil,
 		monthlyPayment: c.monthlyPayment,
 	};
 }
@@ -48,6 +61,8 @@ export function CoachDetailPage() {
 	const [saving, setSaving] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [confirmingDropFutsal, setConfirmingDropFutsal] = useState(false);
+	const [confirmingKindChange, setConfirmingKindChange] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
@@ -95,17 +110,32 @@ export function CoachDetailPage() {
 		if (form.phone && !/^9\d{8}$/.test(form.phone)) return true;
 		if (form.nif && !validateNif(form.nif)) return true;
 		if (form.cc && !validateCc(form.cc)) return true;
+		if (form.iban && !isValidPtIban(form.iban)) return true;
 		if (form.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.email))
 			return true;
 		return false;
 	}
 
-	async function handleSave() {
-		if (!id || !form) return;
+	function handleSave() {
+		if (!form) return;
 		if (hasValidationErrors()) {
 			setError(t("admin.coaches.validationErrors"));
 			return;
 		}
+		const rolesProblem =
+			form.kind === "STAFF" ? staffFunctionsProblem(form.staffRoles ?? []) : null;
+		if (rolesProblem) {
+			setError(rolesProblem);
+			return;
+		}
+		// Moving between coach and staff changes who can sign in, so it is confirmed first.
+		if (form.kind !== coach?.kind) setConfirmingKindChange(true);
+		else save();
+	}
+
+	async function save() {
+		if (!id || !form) return;
+		setConfirmingKindChange(false);
 		setSaving(true);
 		setError(null);
 		try {
@@ -117,12 +147,12 @@ export function CoachDetailPage() {
 				nif: form.nif || null,
 				cc: form.cc || null,
 				ccValidity: form.ccValidity || null,
+				iban: form.iban ? normalizeIban(form.iban) : null,
 				tptdNumber: form.tptdNumber || null,
-				tptdValidUntil: form.tptdValidUntil || null,
+				tptdGrade: form.tptdGrade || null,
 				uefaGrade: form.uefaGrade || null,
-				uefaValidUntil: form.uefaValidUntil || null,
-				familyName: form.familyName || null,
 				monthlyPayment: form.monthlyPayment ?? null,
+				staffRoles: form.kind === "STAFF" ? form.staffRoles : undefined,
 			};
 			const updated = await updateCoach(id, cleaned);
 			setCoach(updated);
@@ -171,7 +201,32 @@ export function CoachDetailPage() {
 
 	function removeSport(s: string) {
 		if (!form) return;
+		if (s === FUTSAL && hasLicenceData()) {
+			setConfirmingDropFutsal(true);
+			return;
+		}
 		setForm({ ...form, sports: (form.sports ?? []).filter((x) => x !== s) });
+	}
+
+	/** Whether taking Futsal off would delete something: licence fields or licence documents. */
+	function hasLicenceData(): boolean {
+		const documents = coach?.documents ?? [];
+		return (
+			Boolean(form?.tptdNumber || form?.tptdGrade || form?.uefaGrade) ||
+			documents.some((d) => d.docType === "TPTD_CERTIFICATE" || d.docType === "UEFA_LICENSE")
+		);
+	}
+
+	function dropFutsal() {
+		if (!form) return;
+		setConfirmingDropFutsal(false);
+		setForm({
+			...form,
+			sports: (form.sports ?? []).filter((x) => x !== FUTSAL),
+			tptdNumber: null,
+			tptdGrade: null,
+			uefaGrade: null,
+		});
 	}
 
 	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
@@ -240,17 +295,16 @@ export function CoachDetailPage() {
 			<DetailSection title={t("admin.coaches.sections.personalData")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
-						label={t("admin.coaches.form.labelGivenName")}
-						value={form.givenName ?? ""}
+						label={t("admin.coaches.form.labelFullName")}
+						value={form.fullName ?? ""}
 						required
 						editing={editing}
-						onChange={(v) => setForm({ ...form, givenName: v })}
+						onChange={(v) => setForm({ ...form, fullName: v })}
 					/>
-					<Field
-						label={t("admin.coaches.form.labelFamilyName")}
-						value={form.familyName ?? ""}
+					<CoachKindField
+						value={form.kind ?? "COACH"}
 						editing={editing}
-						onChange={(v) => setForm({ ...form, familyName: v })}
+						onChange={(kind) => setForm({ ...form, kind })}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelBirthDate")}
@@ -305,29 +359,60 @@ export function CoachDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, ccValidity: v || null })}
 					/>
+					<Field
+						label={t("admin.coaches.form.labelIban")}
+						value={form.iban ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, iban: v || null })}
+						maxLength={IBAN_MAX_LENGTH}
+						validate={isValidPtIban}
+						errorMessage={t("admin.coaches.form.errorInvalidIban")}
+					/>
 				</div>
+				{form.kind === "STAFF" && (
+					<div className="mt-4">
+						{editing ? (
+							<StaffFunctionPicker
+								value={form.staffRoles ?? []}
+								onChange={(staffRoles) => setForm({ ...form, staffRoles })}
+								options={STAFF_ROLES}
+								legend={t("admin.coaches.staffRoles.title")}
+								hint={t("admin.coaches.staffRoles.hint")}
+							/>
+						) : (
+							<div>
+								<p className="text-label mb-1 text-on-surface-variant">
+									{t("admin.coaches.staffRoles.title")}
+								</p>
+								<p className="text-body-md text-on-surface">
+									{(form.staffRoles ?? []).map(staffFunctionLabel).join(", ") || "—"}
+								</p>
+							</div>
+						)}
+					</div>
+				)}
 			</DetailSection>
 
-			<DetailSection title={t("admin.coaches.sections.license")}>
-				<CoachLicenseFields
-					editing={editing}
-					value={{
-						tptdNumber: form.tptdNumber ?? "",
-						tptdValidUntil: form.tptdValidUntil ?? "",
-						uefaGrade: form.uefaGrade ?? "",
-						uefaValidUntil: form.uefaValidUntil ?? "",
-					}}
-					onChange={(license) =>
-						setForm({
-							...form,
-							tptdNumber: license.tptdNumber,
-							tptdValidUntil: license.tptdValidUntil,
-							uefaGrade: license.uefaGrade || null,
-							uefaValidUntil: license.uefaValidUntil,
-						})
-					}
-				/>
-			</DetailSection>
+			{hasLicences(form.sports) && (
+				<DetailSection title={t("admin.coaches.sections.license")}>
+					<CoachLicenseFields
+						editing={editing}
+						value={{
+							tptdNumber: form.tptdNumber ?? "",
+							tptdGrade: form.tptdGrade ?? "",
+							uefaGrade: form.uefaGrade ?? "",
+						}}
+						onChange={(license) =>
+							setForm({
+								...form,
+								tptdNumber: license.tptdNumber,
+								tptdGrade: license.tptdGrade || null,
+								uefaGrade: license.uefaGrade || null,
+							})
+						}
+					/>
+				</DetailSection>
+			)}
 
 			{/* Pagamento */}
 			<DetailSection title={t("admin.coaches.sections.monthlyPayment")}>
@@ -463,30 +548,36 @@ export function CoachDetailPage() {
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}
 					/>
-					<DocumentUpload
-						entityType="COACH"
-						entityId={id as string}
-						docType="TPTD_CERTIFICATE"
-						label={t("admin.coaches.sections.tptdCertificate")}
-						currentDocument={
-							coach.documents?.find((d) => d.docType === "TPTD_CERTIFICATE") as
-								| DocumentInfo
-								| undefined
-						}
-						onUploadComplete={() => refreshCoach()}
-						onDelete={() => refreshCoach()}
-					/>
-					<DocumentUpload
-						entityType="COACH"
-						entityId={id as string}
-						docType="UEFA_LICENSE"
-						label={t("admin.coaches.sections.uefaLicense")}
-						currentDocument={
-							coach.documents?.find((d) => d.docType === "UEFA_LICENSE") as DocumentInfo | undefined
-						}
-						onUploadComplete={() => refreshCoach()}
-						onDelete={() => refreshCoach()}
-					/>
+					{hasLicences(form.sports) && (
+						<DocumentUpload
+							entityType="COACH"
+							entityId={id as string}
+							docType="TPTD_CERTIFICATE"
+							label={t("admin.coaches.sections.tptdCertificate")}
+							currentDocument={
+								coach.documents?.find((d) => d.docType === "TPTD_CERTIFICATE") as
+									| DocumentInfo
+									| undefined
+							}
+							onUploadComplete={() => refreshCoach()}
+							onDelete={() => refreshCoach()}
+						/>
+					)}
+					{hasLicences(form.sports) && (
+						<DocumentUpload
+							entityType="COACH"
+							entityId={id as string}
+							docType="UEFA_LICENSE"
+							label={t("admin.coaches.sections.uefaLicense")}
+							currentDocument={
+								coach.documents?.find((d) => d.docType === "UEFA_LICENSE") as
+									| DocumentInfo
+									| undefined
+							}
+							onUploadComplete={() => refreshCoach()}
+							onDelete={() => refreshCoach()}
+						/>
+					)}
 					<DocumentUpload
 						entityType="COACH"
 						entityId={id as string}
@@ -519,6 +610,10 @@ export function CoachDetailPage() {
 				<CoachAccountSection coach={coach} onChange={applyServerCoach} />
 			</DetailSection>
 
+			<DetailSection title={t("admin.coaches.sections.teams")}>
+				<CoachTeamsSection coachId={id as string} />
+			</DetailSection>
+
 			{/* Payment history */}
 			<DetailSection title={t("admin.coaches.sections.payments")}>
 				<CoachPaymentsSection coachId={id as string} />
@@ -529,6 +624,28 @@ export function CoachDetailPage() {
 				<EquipmentOrdersSection coachId={id as string} />
 			</DetailSection>
 
+			<ConfirmDialog
+				open={confirmingKindChange}
+				variant="primary"
+				title={t(
+					form.kind === "STAFF"
+						? "admin.coaches.kindChange.toStaffTitle"
+						: "admin.coaches.kindChange.toCoachTitle",
+				)}
+				message={t(
+					form.kind === "STAFF"
+						? "admin.coaches.kindChange.toStaffMessage"
+						: "admin.coaches.kindChange.toCoachMessage",
+				)}
+				confirmLabel={t("admin.coaches.kindChange.confirm")}
+				onConfirm={save}
+				onCancel={() => setConfirmingKindChange(false)}
+			/>
+			<DropLicencesDialog
+				open={confirmingDropFutsal}
+				onConfirm={dropFutsal}
+				onCancel={() => setConfirmingDropFutsal(false)}
+			/>
 			<ConfirmDialog
 				open={showDeleteDialog}
 				title={t("admin.coaches.deleteTitle")}

@@ -4,10 +4,12 @@ import { updateMyProfile } from "@/api/coachProfile";
 import { Stepper } from "@/components/form";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { hasLicences } from "@/utils/sportRules";
 import { useCoachProfile } from "./CoachProfileContext";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
 import {
 	type CoachProfileFormValue,
+	hasLicenceDocuments,
 	missingForWelcome,
 	profileErrors,
 	toFormValue,
@@ -110,6 +112,7 @@ export function WelcomePage() {
 						value={value}
 						onChange={setValue}
 						availableSports={profile.availableSports}
+						licenceDocuments={hasLicenceDocuments(profile.documents)}
 					/>
 				)}
 				{step === "documents" && (
@@ -118,6 +121,7 @@ export function WelcomePage() {
 						<CoachDocuments
 							coachId={profile.id}
 							documents={profile.documents}
+							licences={hasLicences(value.sports)}
 							onUploaded={() => reload()}
 						/>
 					</div>

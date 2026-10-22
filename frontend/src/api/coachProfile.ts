@@ -1,13 +1,12 @@
 import { authFetch } from "./authFetch";
-import type { UefaGrade } from "./coaches";
+import type { TptdGrade, UefaGrade } from "./coaches";
 import type { DocumentInfo, DocumentSource } from "./documents";
 import { API_BASE_URL } from "./http";
 
 /** The signed-in coach's own profile. Pay, kind and account state are the admin's, not here. */
 export interface CoachProfile {
 	id: string;
-	givenName: string | null;
-	familyName: string | null;
+	fullName: string;
 	/** The login; only an admin can change it. */
 	email: string | null;
 	birthDate: string | null;
@@ -15,13 +14,13 @@ export interface CoachProfile {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
+	iban: string | null;
 	sports: string[];
 	/** Every sport the club has, to pick from. */
 	availableSports: string[];
 	tptdNumber: string | null;
-	tptdValidUntil: string | null;
+	tptdGrade: TptdGrade | null;
 	uefaGrade: UefaGrade | null;
-	uefaValidUntil: string | null;
 	photoUrl: string | null;
 	documents: DocumentInfo[];
 	profileComplete: boolean;
@@ -30,18 +29,17 @@ export interface CoachProfile {
 }
 
 export interface CoachProfileUpdate {
-	givenName: string;
-	familyName: string;
+	fullName: string;
 	birthDate: string | null;
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
+	iban: string | null;
 	sports: string[];
 	tptdNumber: string | null;
-	tptdValidUntil: string | null;
+	tptdGrade: TptdGrade | null;
 	uefaGrade: UefaGrade | null;
-	uefaValidUntil: string | null;
 	/** True when finishing the welcome steps. */
 	complete?: boolean;
 }

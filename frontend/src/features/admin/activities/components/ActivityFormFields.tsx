@@ -112,7 +112,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 
 	async function handleCreateCoach() {
 		if (!newCoachName) return;
-		const coach = await createCoach({ name: newCoachName, sports: [sport] });
+		const coach = await createCoach({ fullName: newCoachName, sports: [sport] });
 		setCoaches([...coaches, coach]);
 		setCoachId(coach.id);
 		setShowCreateCoach(false);

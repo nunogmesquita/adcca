@@ -62,18 +62,6 @@ function withCc(items: CcExpiryNotification[], total = items.length): AdminNotif
 	};
 }
 
-function withLicenses(
-	items: LicenseExpiryNotification[],
-	total = items.length,
-): AdminNotifications {
-	return {
-		badgeCount: total,
-		duplicates: { total: 0, items: [] },
-		ccExpiry: { total: 0, items: [] },
-		licenseExpiry: { total, items },
-	};
-}
-
 function renderBell() {
 	return render(
 		<MemoryRouter>
@@ -212,72 +200,5 @@ describe("NotificationBell", () => {
 		await userEvent.click(screen.getByText("Pedir novo CC ao Enc. de educação"));
 
 		expect(await screen.findByText(/envio de emails está desativado/)).toBeInTheDocument();
-	});
-
-	it("lists coaches whose licence expired or is about to, linking to the coach", async () => {
-		vi.mocked(fetchAdminNotifications).mockResolvedValue(
-			withLicenses([
-				{
-					coachId: "c1",
-					coachName: "Rita Costa",
-					licenseType: "TPTD",
-					licenseValidUntil: "2026-09-01",
-					status: "EXPIRED",
-				},
-				{
-					coachId: "c2",
-					coachName: "Bruno Lima",
-					licenseType: "UEFA",
-					licenseValidUntil: "2026-11-05",
-					status: "EXPIRING",
-				},
-			]),
-		);
-		renderBell();
-
-		await userEvent.click(await screen.findByRole("button", { name: /Notificações/ }));
-
-		expect(screen.getByText("Licenças de treinador")).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "Rita Costa" })).toHaveAttribute(
-			"href",
-			"/admin/equipa-tecnica/c1",
-		);
-		expect(screen.getByText("Licença TPTD expirada a 01/09/2026")).toBeInTheDocument();
-		expect(screen.getByText("Licença UEFA válida até 05/11/2026")).toBeInTheDocument();
-	});
-
-	it("links to the whole team when there are more licences than shown", async () => {
-		vi.mocked(fetchAdminNotifications).mockResolvedValue(
-			withLicenses(
-				[
-					{
-						coachId: "c1",
-						coachName: "Rita Costa",
-						licenseType: "TPTD",
-						licenseValidUntil: "2026-09-01",
-						status: "EXPIRED",
-					},
-				],
-				14,
-			),
-		);
-		renderBell();
-
-		await userEvent.click(await screen.findByRole("button", { name: /Notificações/ }));
-
-		expect(screen.getByRole("link", { name: "Ver todos (14)" })).toHaveAttribute(
-			"href",
-			"/admin/equipa-tecnica",
-		);
-	});
-
-	it("still works against a server that does not send licence alerts yet", async () => {
-		vi.mocked(fetchAdminNotifications).mockResolvedValue(withDuplicates([review]));
-		renderBell();
-
-		await userEvent.click(await screen.findByRole("button", { name: /Notificações/ }));
-
-		expect(screen.queryByText("Licenças de treinador")).toBeNull();
-		expect(screen.getByText("João Silva")).toBeInTheDocument();
 	});
 });

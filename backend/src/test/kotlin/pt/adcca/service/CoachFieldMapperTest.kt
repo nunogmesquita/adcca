@@ -13,17 +13,18 @@ class CoachFieldMapperTest {
     private fun apply(request: UpdateCoachRequest) = Coach(name = "Antigo").apply { applyFieldsFrom(request) }
 
     @Test
-    fun `a whole name is split at the first space`() {
-        val coach = apply(UpdateCoachRequest(name = "  Maria da Silva Santos "))
+    fun `the given name is the first word and the family name the last`() {
+        val coach = apply(UpdateCoachRequest(fullName = "  Maria  da Silva Santos "))
 
         assertEquals("Maria", coach.givenName)
-        assertEquals("da Silva Santos", coach.familyName)
-        assertEquals("Maria da Silva Santos", coach.name)
+        assertEquals("Santos", coach.familyName)
+        assertEquals("Maria da Silva Santos", coach.fullName)
+        assertEquals("Maria Santos", coach.name)
     }
 
     @Test
     fun `a single word has no family name`() {
-        val coach = apply(UpdateCoachRequest(name = "Bruno"))
+        val coach = apply(UpdateCoachRequest(fullName = "Bruno"))
 
         assertEquals("Bruno", coach.givenName)
         assertNull(coach.familyName)
@@ -31,18 +32,9 @@ class CoachFieldMapperTest {
     }
 
     @Test
-    fun `the name parts win over a whole name and the name follows them`() {
-        val coach = apply(UpdateCoachRequest(name = "Ignorado Totalmente", givenName = " Ana Rita ", familyName = "Costa"))
-
-        assertEquals("Ana Rita", coach.givenName)
-        assertEquals("Costa", coach.familyName)
-        assertEquals("Ana Rita Costa", coach.name)
-    }
-
-    @Test
     fun `blank optional fields become null and the email is trimmed`() {
         val coach = apply(
-            UpdateCoachRequest(name = "Rui", phone = "", email = " rui@adcca.pt ", tptdNumber = " ", nif = ""),
+            UpdateCoachRequest(fullName = "Rui", phone = "", email = " rui@adcca.pt ", tptdNumber = " ", nif = ""),
         )
 
         assertNull(coach.phone)
@@ -52,18 +44,12 @@ class CoachFieldMapperTest {
     }
 
     @Test
-    fun `entity names are filled from the whole name when only that was set`() {
+    fun `the full name is filled from the name when only that was set`() {
         val coach = Coach(name = "Carla Mendes").apply { syncNames() }
 
+        assertEquals("Carla Mendes", coach.fullName)
         assertEquals("Carla", coach.givenName)
         assertEquals("Mendes", coach.familyName)
-    }
-
-    @Test
-    fun `entity name follows the parts when they are set`() {
-        val coach = Coach(name = "Velho", givenName = "Novo", familyName = "Nome").apply { syncNames() }
-
-        assertEquals("Novo Nome", coach.name)
     }
 
     @Test

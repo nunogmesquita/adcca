@@ -10,26 +10,24 @@ afterEach(() => {
 });
 
 const value: CoachProfileFormValue = {
-	givenName: "Rita",
-	familyName: "Costa",
+	fullName: "Rita Costa",
 	birthDate: "1990-05-01",
 	phone: "912345678",
 	nif: "123456789",
 	cc: "",
 	ccValidity: "",
+	iban: "",
 	sports: ["Futsal"],
 	tptdNumber: "",
-	tptdValidUntil: "",
+	tptdGrade: "",
 	uefaGrade: "",
-	uefaValidUntil: "",
 };
 
 describe("PersonalFields", () => {
 	it("shows the values, with the email as a fixed line the coach cannot edit", () => {
 		render(<PersonalFields value={value} onChange={() => {}} email="rita@adcca.pt" />);
 
-		expect(screen.getByLabelText(/Nome próprio/)).toHaveValue("Rita");
-		expect(screen.getByLabelText(/Apelido/)).toHaveValue("Costa");
+		expect(screen.getByLabelText(/Nome completo/)).toHaveValue("Rita Costa");
 		expect(screen.getByLabelText(/Telemóvel/)).toHaveValue("912345678");
 		expect(screen.getByText("rita@adcca.pt")).toBeInTheDocument();
 		expect(screen.queryByDisplayValue("rita@adcca.pt")).toBeNull();
@@ -39,9 +37,11 @@ describe("PersonalFields", () => {
 		const onChange = vi.fn();
 		render(<PersonalFields value={value} onChange={onChange} email={null} />);
 
-		fireEvent.change(screen.getByLabelText(/Apelido/), { target: { value: "da Costa" } });
+		fireEvent.change(screen.getByLabelText(/Nome completo/), {
+			target: { value: "Rita da Costa" },
+		});
 
-		expect(onChange).toHaveBeenCalledWith({ ...value, familyName: "da Costa" });
+		expect(onChange).toHaveBeenCalledWith({ ...value, fullName: "Rita da Costa" });
 	});
 
 	it("keeps only digits in the phone and says when it is malformed", () => {
@@ -85,6 +85,74 @@ describe("QualificationFields", () => {
 		expect(screen.getByText("A ADCCA ainda não tem modalidades registadas.")).toBeInTheDocument();
 	});
 
+	it("shows the licence only to coaches who train Futsal", () => {
+		const { rerender } = render(
+			<QualificationFields value={value} onChange={() => {}} availableSports={[]} />,
+		);
+		expect(screen.getByLabelText("N.º da cédula")).toBeInTheDocument();
+
+		rerender(
+			<QualificationFields
+				value={{ ...value, sports: ["Xadrez"] }}
+				onChange={() => {}}
+				availableSports={[]}
+			/>,
+		);
+		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
+	});
+
+	it("asks before taking Futsal off a coach who has licence data, then clears it", async () => {
+		const onChange = vi.fn();
+		render(
+			<QualificationFields
+				value={{ ...value, tptdNumber: "TPTD-1", tptdGrade: "GRAU_II", uefaGrade: "B" }}
+				onChange={onChange}
+				availableSports={["Futsal", "Xadrez"]}
+			/>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+		expect(onChange).not.toHaveBeenCalled();
+		expect(screen.getByText(/documentos TPTD e UEFA/)).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole("button", { name: "Retirar Futsal" }));
+		expect(onChange).toHaveBeenCalledWith(
+			expect.objectContaining({ sports: [], tptdNumber: "", tptdGrade: "", uefaGrade: "" }),
+		);
+	});
+
+	it("also asks when only a licence document is on file, and keeps Futsal on cancel", async () => {
+		const onChange = vi.fn();
+		render(
+			<QualificationFields
+				value={value}
+				onChange={onChange}
+				availableSports={["Futsal"]}
+				licenceDocuments
+			/>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+		await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
+
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
+	it("takes Futsal off without asking when there is nothing to lose", async () => {
+		const onChange = vi.fn();
+		render(
+			<QualificationFields
+				value={{ ...value, tptdNumber: "", tptdGrade: "", uefaGrade: "" }}
+				onChange={onChange}
+				availableSports={["Futsal"]}
+			/>,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+
+		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ sports: [] }));
+	});
+
 	it("edits the licence", () => {
 		const onChange = vi.fn();
 		render(<QualificationFields value={value} onChange={onChange} availableSports={[]} />);
@@ -111,7 +179,7 @@ describe("CoachDocuments", () => {
 	};
 
 	it("has a slot for the photo and each document, filled where a file exists", () => {
-		render(<CoachDocuments coachId="c1" documents={[doc]} onUploaded={() => {}} />);
+		render(<CoachDocuments coachId="c1" documents={[doc]} licences onUploaded={() => {}} />);
 
 		for (const label of [
 			"Fotografia",
@@ -125,8 +193,18 @@ describe("CoachDocuments", () => {
 		expect(screen.getByText("registo.pdf")).toBeInTheDocument();
 	});
 
+	it("leaves out the TPTD and UEFA slots for a coach without licences", () => {
+		render(
+			<CoachDocuments coachId="c1" documents={[doc]} licences={false} onUploaded={() => {}} />,
+		);
+
+		expect(screen.getByText("Fotografia")).toBeInTheDocument();
+		expect(screen.queryByText("Cédula de treinador (TPTD)")).toBeNull();
+		expect(screen.queryByText("Licença UEFA")).toBeNull();
+	});
+
 	it("lets a file be replaced but never deleted", () => {
-		render(<CoachDocuments coachId="c1" documents={[doc]} onUploaded={() => {}} />);
+		render(<CoachDocuments coachId="c1" documents={[doc]} licences onUploaded={() => {}} />);
 
 		expect(screen.getByText("Substituir")).toBeInTheDocument();
 		expect(screen.queryByText("Eliminar")).toBeNull();

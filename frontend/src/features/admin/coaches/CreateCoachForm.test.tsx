@@ -26,11 +26,10 @@ afterEach(() => {
 });
 
 describe("CreateCoachForm", () => {
-	it("creates a coach from the name parts, with NIF and CC, which the form used to drop", async () => {
+	it("creates a coach from the full name, with NIF and CC, which the form used to drop", async () => {
 		const { onCreated } = show();
 
-		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
-		await userEvent.type(screen.getByLabelText("Apelido"), "Costa");
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
 		await userEvent.type(screen.getByLabelText("Email"), "rita@adcca.pt");
 		await userEvent.type(screen.getByLabelText("NIF"), "123456789");
 		await userEvent.type(screen.getByLabelText("CC"), "123456789ZZ4");
@@ -38,8 +37,7 @@ describe("CreateCoachForm", () => {
 
 		expect(api.createCoach).toHaveBeenCalledWith(
 			expect.objectContaining({
-				givenName: "Rita",
-				familyName: "Costa",
+				fullName: "Rita Costa",
 				kind: "COACH",
 				email: "rita@adcca.pt",
 				nif: "123456789",
@@ -49,37 +47,91 @@ describe("CreateCoachForm", () => {
 		expect(onCreated).toHaveBeenCalled();
 	});
 
-	it("can create staff, who never get a login", async () => {
+	it("creates staff with their roles, and needs at least one", async () => {
 		show();
 
-		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Bruno");
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Bruno");
 		await userEvent.click(screen.getByLabelText("Staff (sem acesso à plataforma)"));
+		expect(screen.queryByLabelText("Treinador principal")).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+		expect(api.createCoach).not.toHaveBeenCalled();
+
+		await userEvent.click(screen.getByLabelText("Delegado"));
+		await userEvent.click(screen.getByLabelText("Enfermeiro"));
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		expect(api.createCoach).toHaveBeenCalledWith(
-			expect.objectContaining({ givenName: "Bruno", kind: "STAFF" }),
+			expect.objectContaining({
+				fullName: "Bruno",
+				kind: "STAFF",
+				staffRoles: [
+					{ function: "DELEGADO", label: null },
+					{ function: "ENFERMEIRO", label: null },
+				],
+			}),
 		);
+	});
+
+	it("does not send roles for a coach", async () => {
+		show();
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		expect(api.createCoach.mock.calls[0][0].staffRoles).toBeUndefined();
+	});
+
+	it("sends the IBAN without spaces, and does not send a malformed one", async () => {
+		show();
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.type(screen.getByLabelText("IBAN"), "PT50 0002 0123 1234 5678 9015 5");
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		expect(api.createCoach).not.toHaveBeenCalled();
+
+		await userEvent.clear(screen.getByLabelText("IBAN"));
+		await userEvent.type(screen.getByLabelText("IBAN"), "pt50 0002 0123 1234 5678 9015 4");
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		expect(api.createCoach).toHaveBeenCalledWith(
+			expect.objectContaining({ iban: "PT50000201231234567890154" }),
+		);
+	});
+
+	it("offers the licence only once Futsal is chosen, and forgets it when Futsal is dropped", async () => {
+		show();
+		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
+		expect(screen.queryByLabelText("Licença UEFA")).toBeNull();
+
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+
+		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
 	});
 
 	it("sends the licence when it is filled in, and nothing when it is not", async () => {
 		show();
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
 
-		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
 		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
-		await userEvent.selectOptions(screen.getByRole("combobox"), "B");
+		const [tptdGrade, uefaGrade] = screen.getAllByRole("combobox");
+		await userEvent.selectOptions(tptdGrade as HTMLElement, "GRAU_II");
+		await userEvent.selectOptions(uefaGrade as HTMLElement, "B");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		const sent = api.createCoach.mock.calls[0][0];
-		expect(sent).toMatchObject({ tptdNumber: "TPTD-9", uefaGrade: "B" });
-		expect(sent.tptdValidUntil).toBeUndefined();
-		expect(sent.uefaValidUntil).toBeUndefined();
+		expect(sent).toMatchObject({ tptdNumber: "TPTD-9", tptdGrade: "GRAU_II", uefaGrade: "B" });
 	});
 
 	it("shows why creating failed and does not leave the page", async () => {
 		api.createCoach.mockRejectedValue(new Error("Já existe um treinador com este email"));
 		const { onCreated } = show();
 
-		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		expect(await screen.findByText("Já existe um treinador com este email")).toBeInTheDocument();
@@ -90,7 +142,7 @@ describe("CreateCoachForm", () => {
 		const { onCreated } = show();
 		const photo = new File(["x"], "foto.png", { type: "image/png" });
 
-		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
 		await userEvent.upload(screen.getByLabelText("Fotografia"), photo);
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
@@ -101,7 +153,7 @@ describe("CreateCoachForm", () => {
 	it("does not call the upload when no document was chosen", async () => {
 		const { onCreated } = show();
 
-		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		await waitFor(() => expect(onCreated).toHaveBeenCalled());
@@ -112,7 +164,7 @@ describe("CreateCoachForm", () => {
 		upload.uploadStagedDocuments.mockResolvedValue(["PHOTO"]);
 		const { onCreated, onOpenCoach } = show();
 
-		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
 		await userEvent.upload(
 			screen.getByLabelText("Fotografia"),
 			new File(["x"], "foto.png", { type: "image/png" }),

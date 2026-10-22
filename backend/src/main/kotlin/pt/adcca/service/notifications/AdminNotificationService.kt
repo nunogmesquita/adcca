@@ -6,10 +6,8 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AdminNotificationsResponse
 import pt.adcca.controller.dto.CcExpiryNotification
-import pt.adcca.controller.dto.LicenseExpiryNotification
 import pt.adcca.controller.dto.NotificationSection
 import pt.adcca.model.DuplicateMatchType
-import pt.adcca.service.LicenseExpiryService
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.identity.DuplicateReviewService
 
@@ -21,7 +19,6 @@ import pt.adcca.service.identity.DuplicateReviewService
 class AdminNotificationService(
     private val duplicateReviewService: DuplicateReviewService,
     private val ccExpiryService: CcExpiryService,
-    private val licenseExpiryService: LicenseExpiryService,
 ) {
 
     @Transactional(readOnly = true)
@@ -35,10 +32,8 @@ class AdminNotificationService(
         val awaitingParent = Instant.now().minus(REQUEST_GRACE)
         val ccNeedingAction = ccExpiry.count { it.athlete.ccRenewalRequestedAt?.isAfter(awaitingParent) != true }
 
-        val licenses = licenseExpiryService.findExpiring()
-
         return AdminNotificationsResponse(
-            badgeCount = duplicates.size + ccNeedingAction + licenses.size,
+            badgeCount = duplicates.size + ccNeedingAction,
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
             ccExpiry = NotificationSection(
                 total = ccExpiry.size,
@@ -52,25 +47,12 @@ class AdminNotificationService(
                     )
                 },
             ),
-            licenseExpiry = NotificationSection(
-                total = licenses.size,
-                items = licenses.take(MAX_LICENSE_ITEMS).map {
-                    LicenseExpiryNotification(
-                        coachId = it.coach.id.toString(),
-                        coachName = it.coach.name,
-                        licenseType = it.type.name,
-                        licenseValidUntil = it.validUntil.toString(),
-                        status = it.status.name,
-                    )
-                },
-            ),
         )
     }
 
     private companion object {
         /** The rest are reachable through the athletes list's CC filter. */
         const val MAX_CC_ITEMS = 10
-        const val MAX_LICENSE_ITEMS = 10
 
         /** How long after a CC request the item stops counting in the badge. */
         val REQUEST_GRACE: Duration = Duration.ofDays(14)

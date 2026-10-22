@@ -1,6 +1,11 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { CoachLicenseFields, type CoachLicenseValue, uefaGradeLabel } from "./CoachLicenseFields";
+import {
+	CoachLicenseFields,
+	type CoachLicenseValue,
+	tptdGradeLabel,
+	uefaGradeLabel,
+} from "./CoachLicenseFields";
 
 afterEach(() => {
 	cleanup();
@@ -8,9 +13,8 @@ afterEach(() => {
 
 const empty: CoachLicenseValue = {
 	tptdNumber: "",
-	tptdValidUntil: "",
+	tptdGrade: "",
 	uefaGrade: "",
-	uefaValidUntil: "",
 };
 
 describe("CoachLicenseFields", () => {
@@ -19,7 +23,7 @@ describe("CoachLicenseFields", () => {
 
 		expect(screen.getByText("TPTD (cédula de treinador)")).toBeInTheDocument();
 		expect(screen.getByText("Licença UEFA")).toBeInTheDocument();
-		expect(screen.getAllByLabelText("Válida até")).toHaveLength(2);
+		expect(screen.queryByLabelText("Válida até")).toBeNull();
 	});
 
 	it("edits each field on its own, keeping the rest", () => {
@@ -29,21 +33,23 @@ describe("CoachLicenseFields", () => {
 		fireEvent.change(screen.getByLabelText("N.º da cédula"), { target: { value: "TPTD-9" } });
 		expect(onChange).toHaveBeenLastCalledWith({ ...empty, tptdNumber: "TPTD-9" });
 
-		const [tptdDate, uefaDate] = screen.getAllByLabelText("Válida até");
-		fireEvent.change(tptdDate as HTMLElement, { target: { value: "2027-06-30" } });
-		expect(onChange).toHaveBeenLastCalledWith({ ...empty, tptdValidUntil: "2027-06-30" });
+		const [tptdGrade, uefaGrade] = screen.getAllByRole("combobox");
+		fireEvent.change(tptdGrade as HTMLElement, { target: { value: "GRAU_III" } });
+		expect(onChange).toHaveBeenLastCalledWith({ ...empty, tptdGrade: "GRAU_III" });
 
-		fireEvent.change(screen.getByRole("combobox"), { target: { value: "PRO" } });
+		fireEvent.change(uefaGrade as HTMLElement, { target: { value: "PRO" } });
 		expect(onChange).toHaveBeenLastCalledWith({ ...empty, uefaGrade: "PRO" });
-
-		fireEvent.change(uefaDate as HTMLElement, { target: { value: "2028-01-31" } });
-		expect(onChange).toHaveBeenLastCalledWith({ ...empty, uefaValidUntil: "2028-01-31" });
 	});
 
-	it("offers the four UEFA grades and an empty choice", () => {
+	it("offers the four TPTD grades and the four UEFA grades, each with an empty choice", () => {
 		render(<CoachLicenseFields value={empty} onChange={() => {}} />);
 
 		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
+			"—",
+			"Grau I",
+			"Grau II",
+			"Grau III",
+			"Grau IV",
 			"—",
 			"UEFA C",
 			"UEFA B",
@@ -56,25 +62,21 @@ describe("CoachLicenseFields", () => {
 		render(
 			<CoachLicenseFields
 				editing={false}
-				value={{
-					tptdNumber: "TPTD-9",
-					tptdValidUntil: "2027-06-30",
-					uefaGrade: "A",
-					uefaValidUntil: "2028-01-31",
-				}}
+				value={{ tptdNumber: "TPTD-9", tptdGrade: "GRAU_II", uefaGrade: "A" }}
 				onChange={() => {}}
 			/>,
 		);
 
 		expect(screen.getByText("TPTD-9")).toBeInTheDocument();
+		expect(screen.getByText("Grau II")).toBeInTheDocument();
 		expect(screen.getByText("UEFA A")).toBeInTheDocument();
-		expect(screen.getByText("30/06/2027")).toBeInTheDocument();
-		expect(screen.getByText("31/01/2028")).toBeInTheDocument();
 		expect(screen.queryByRole("combobox")).toBeNull();
 	});
 
 	it("labels every grade", () => {
 		expect(uefaGradeLabel("PRO")).toBe("UEFA Pro");
 		expect(uefaGradeLabel("C")).toBe("UEFA C");
+		expect(tptdGradeLabel("GRAU_IV")).toBe("Grau IV");
+		expect(tptdGradeLabel("GRAU_I")).toBe("Grau I");
 	});
 });

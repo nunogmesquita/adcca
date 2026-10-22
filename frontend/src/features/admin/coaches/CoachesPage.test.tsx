@@ -229,7 +229,7 @@ describe("AdminCoaches", () => {
 
 		await user.click(screen.getByText("+ Novo treinador"));
 
-		await user.type(screen.getByLabelText(/Nome próprio/), "Novo");
+		await user.type(screen.getByLabelText(/Nome completo/), "Novo Nome");
 		await user.click(screen.getByText("Criar treinador"));
 
 		await waitFor(() => {

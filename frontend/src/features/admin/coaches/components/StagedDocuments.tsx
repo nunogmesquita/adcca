@@ -12,12 +12,20 @@ export const COACH_DOCUMENT_SLOTS: { docType: DocumentType; label: () => string 
 	{ docType: "UEFA_LICENSE", label: () => t("admin.coaches.sections.uefaLicense") },
 ];
 
+/** The documents that only coaches with licences have. */
+export const LICENCE_DOCUMENTS: ReadonlySet<DocumentType> = new Set([
+	"TPTD_CERTIFICATE",
+	"UEFA_LICENSE",
+]);
+
 export type StagedFiles = Partial<Record<DocumentType, File>>;
 
 interface StagedDocumentsProps {
 	files: StagedFiles;
 	onChange: (files: StagedFiles) => void;
 	disabled?: boolean;
+	/** The TPTD and UEFA documents are offered only to coaches with licences (see sportRules). */
+	licences?: boolean;
 }
 
 /**
@@ -28,12 +36,15 @@ export function StagedDocuments({
 	files,
 	onChange,
 	disabled = false,
+	licences = true,
 }: Readonly<StagedDocumentsProps>) {
 	return (
 		<div className="space-y-3">
 			<p className="text-xs text-text-light">{t("admin.coaches.staged.hint")}</p>
 			<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-				{COACH_DOCUMENT_SLOTS.map(({ docType, label }) => (
+				{COACH_DOCUMENT_SLOTS.filter(
+					({ docType }) => licences || !LICENCE_DOCUMENTS.has(docType),
+				).map(({ docType, label }) => (
 					<li key={docType}>
 						<Slot
 							label={label()}

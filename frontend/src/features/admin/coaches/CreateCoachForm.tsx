@@ -2,12 +2,25 @@ import type React from "react";
 import { useState } from "react";
 import { createCoach } from "@/api/admin.ts";
 import type { CoachKind } from "@/api/coaches";
-import { CoachLicenseFields, type CoachLicenseValue, Field, FormSection } from "@/components/form";
+import { STAFF_ROLES, type StaffFunctionEntry } from "@/api/coachTeams";
+import type { DocumentType } from "@/api/documents";
+import {
+	CoachKindField,
+	CoachLicenseFields,
+	type CoachLicenseValue,
+	Field,
+	FormSection,
+} from "@/components/form";
+import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { hasLicences } from "@/utils/sportRules";
 import {
+	IBAN_MAX_LENGTH,
+	isValidPtIban,
 	validationMessages as msg,
+	normalizeIban,
 	validateEmail,
 	validateNif,
 	validatePhone,
@@ -24,6 +37,7 @@ const SPORTS = [
 
 import {
 	COACH_DOCUMENT_SLOTS,
+	LICENCE_DOCUMENTS,
 	StagedDocuments,
 	type StagedFiles,
 } from "./components/StagedDocuments";
@@ -37,40 +51,55 @@ interface CreateCoachFormProps {
 	onCancel: () => void;
 }
 
+const NO_LICENCE: CoachLicenseValue = { tptdNumber: "", tptdGrade: "", uefaGrade: "" };
+
+function withoutLicenceDocuments(files: StagedFiles): StagedFiles {
+	return Object.fromEntries(
+		Object.entries(files).filter(([docType]) => !LICENCE_DOCUMENTS.has(docType as DocumentType)),
+	);
+}
+
 export function CreateCoachForm({
 	onCreated,
 	onOpenCoach,
 	onCancel,
 }: Readonly<CreateCoachFormProps>) {
-	const [givenName, setGivenName] = useState("");
-	const [familyName, setFamilyName] = useState("");
+	const [fullName, setFullName] = useState("");
 	const [kind, setKind] = useState<CoachKind>("COACH");
-	const [license, setLicense] = useState<CoachLicenseValue>({
-		tptdNumber: "",
-		tptdValidUntil: "",
-		uefaGrade: "",
-		uefaValidUntil: "",
-	});
+	const [staffRoles, setStaffRoles] = useState<StaffFunctionEntry[]>([]);
+	const [license, setLicense] = useState<CoachLicenseValue>(NO_LICENCE);
 	const [birthDate, setBirthDate] = useState("");
 	const [phone, setPhone] = useState("");
 	const [email, setEmail] = useState("");
 	const [nif, setNif] = useState("");
 	const [cc, setCc] = useState("");
+	const [iban, setIban] = useState("");
 	const [selectedSports, setSelectedSports] = useState<string[]>([]);
 	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [files, setFiles] = useState<StagedFiles>({});
 	const [created, setCreated] = useState<{ id: string; failed: string[] } | null>(null);
+	const licences = hasLicences(selectedSports);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	function toggleSport(s: string) {
-		setSelectedSports((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
+		const next = selectedSports.includes(s)
+			? selectedSports.filter((x) => x !== s)
+			: [...selectedSports, s];
+		setSelectedSports(next);
+		// Nothing is saved yet, so taking Futsal off simply forgets the licence data.
+		if (!hasLicences(next)) {
+			setLicense(NO_LICENCE);
+			setFiles(withoutLicenceDocuments(files));
+		}
 	}
 
 	function hasValidationErrors(): boolean {
 		if (phone && !validatePhone(phone)) return true;
 		if (email && !validateEmail(email)) return true;
 		if (nif && !validateNif(nif)) return true;
+		if (iban && !isValidPtIban(iban)) return true;
+		if (kind === "STAFF" && staffFunctionsProblem(staffRoles)) return true;
 		return false;
 	}
 
@@ -89,19 +118,19 @@ export function CreateCoachForm({
 		setError(null);
 		try {
 			const coach = await createCoach({
-				givenName,
-				familyName: familyName || undefined,
+				fullName,
 				kind,
+				staffRoles: kind === "STAFF" ? staffRoles : undefined,
 				birthDate: birthDate || undefined,
 				sports: selectedSports,
 				phone: phone || undefined,
 				email: email || undefined,
 				nif: nif || undefined,
 				cc: cc || undefined,
+				iban: iban ? normalizeIban(iban) : undefined,
 				tptdNumber: license.tptdNumber || undefined,
-				tptdValidUntil: license.tptdValidUntil || undefined,
+				tptdGrade: license.tptdGrade || undefined,
 				uefaGrade: license.uefaGrade || undefined,
-				uefaValidUntil: license.uefaValidUntil || undefined,
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
 			const failed =
@@ -143,17 +172,11 @@ export function CreateCoachForm({
 				<FormSection title={t("admin.coaches.form.sectionPersonal")}>
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 						<Field
-							label={t("admin.coaches.form.labelGivenName")}
-							value={givenName}
-							onChange={setGivenName}
+							label={t("admin.coaches.form.labelFullName")}
+							value={fullName}
+							onChange={setFullName}
 							required
-							maxLength={100}
-						/>
-						<Field
-							label={t("admin.coaches.form.labelFamilyName")}
-							value={familyName}
-							onChange={setFamilyName}
-							maxLength={100}
+							maxLength={255}
 						/>
 						<Field
 							label={t("admin.coaches.form.labelBirthDate")}
@@ -194,6 +217,14 @@ export function CreateCoachForm({
 							maxLength={14}
 						/>
 						<Field
+							label={t("admin.coaches.form.labelIban")}
+							value={iban}
+							onChange={setIban}
+							maxLength={IBAN_MAX_LENGTH}
+							validate={isValidPtIban}
+							errorMessage={t("admin.coaches.form.errorInvalidIban")}
+						/>
+						<Field
 							label={t("admin.coaches.form.labelMonthlyPayment")}
 							value={monthlyPayment}
 							type="number"
@@ -203,36 +234,33 @@ export function CreateCoachForm({
 				</FormSection>
 
 				<FormSection title={t("admin.coaches.form.labelKind")}>
-					<div className="flex flex-wrap gap-4">
-						{(
-							[
-								["COACH", t("admin.coaches.form.kindCoach")],
-								["STAFF", t("admin.coaches.form.kindStaff")],
-							] as const
-						).map(([value, label]) => (
-							<label
-								key={value}
-								className="flex cursor-pointer items-center gap-2 text-sm text-on-surface"
-							>
-								<input
-									type="radio"
-									name="coach-kind"
-									value={value}
-									checked={kind === value}
-									onChange={() => setKind(value)}
-								/>
-								{label}
-							</label>
-						))}
-					</div>
+					<CoachKindField value={kind} onChange={setKind} />
+					{kind === "STAFF" && (
+						<div className="mt-4">
+							<StaffFunctionPicker
+								value={staffRoles}
+								onChange={setStaffRoles}
+								options={STAFF_ROLES}
+								legend={t("admin.coaches.staffRoles.title")}
+								hint={t("admin.coaches.staffRoles.hint")}
+							/>
+						</div>
+					)}
 				</FormSection>
 
-				<FormSection title={t("admin.coaches.sections.license")}>
-					<CoachLicenseFields value={license} onChange={setLicense} />
-				</FormSection>
+				{licences && (
+					<FormSection title={t("admin.coaches.sections.license")}>
+						<CoachLicenseFields value={license} onChange={setLicense} />
+					</FormSection>
+				)}
 
 				<FormSection title={t("admin.coaches.sections.documents")}>
-					<StagedDocuments files={files} onChange={setFiles} disabled={created !== null} />
+					<StagedDocuments
+						files={files}
+						onChange={setFiles}
+						disabled={created !== null}
+						licences={licences}
+					/>
 				</FormSection>
 
 				<FormSection title={t("admin.coaches.form.sportsLabel")}>

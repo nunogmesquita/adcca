@@ -10,8 +10,7 @@ import {
 
 const profile: CoachProfile = {
 	id: "c1",
-	givenName: "Rita",
-	familyName: "Costa",
+	fullName: "Rita Costa",
 	email: "rita@adcca.pt",
 	birthDate: "1990-05-01",
 	phone: "912345678",
@@ -21,9 +20,8 @@ const profile: CoachProfile = {
 	sports: ["Futsal"],
 	availableSports: ["Futsal", "Xadrez"],
 	tptdNumber: "TPTD-1",
-	tptdValidUntil: "2027-06-30",
+	tptdGrade: "GRAU_III",
 	uefaGrade: "B",
-	uefaValidUntil: "2028-01-31",
 	photoUrl: null,
 	documents: [],
 	profileComplete: false,
@@ -31,35 +29,33 @@ const profile: CoachProfile = {
 };
 
 const empty: CoachProfileFormValue = {
-	givenName: "",
-	familyName: "",
+	fullName: "",
 	birthDate: "",
 	phone: "",
 	nif: "",
 	cc: "",
 	ccValidity: "",
+	iban: "",
 	sports: [],
 	tptdNumber: "",
-	tptdValidUntil: "",
+	tptdGrade: "",
 	uefaGrade: "",
-	uefaValidUntil: "",
 };
 
 describe("toFormValue", () => {
 	it("turns every missing value into an empty field", () => {
 		const value = toFormValue({
 			...profile,
-			givenName: null,
-			familyName: null,
+			fullName: "",
 			birthDate: null,
 			phone: null,
 			nif: null,
 			cc: null,
 			ccValidity: null,
+			iban: null,
 			tptdNumber: null,
-			tptdValidUntil: null,
+			tptdGrade: null,
 			uefaGrade: null,
-			uefaValidUntil: null,
 		});
 
 		expect(value).toEqual({ ...empty, sports: ["Futsal"] });
@@ -67,31 +63,30 @@ describe("toFormValue", () => {
 
 	it("copies what the admin already filled in", () => {
 		expect(toFormValue(profile)).toMatchObject({
-			givenName: "Rita",
+			fullName: "Rita Costa",
 			phone: "912345678",
 			uefaGrade: "B",
-			tptdValidUntil: "2027-06-30",
+			tptdGrade: "GRAU_III",
 		});
 	});
 });
 
 describe("toUpdateRequest", () => {
 	it("sends empty fields as null and trims the names", () => {
-		const request = toUpdateRequest({ ...empty, givenName: " Rita ", familyName: " Costa " });
+		const request = toUpdateRequest({ ...empty, fullName: " Rita Costa " });
 
 		expect(request).toEqual({
-			givenName: "Rita",
-			familyName: "Costa",
+			fullName: "Rita Costa",
 			birthDate: null,
 			phone: null,
 			nif: null,
 			cc: null,
 			ccValidity: null,
+			iban: null,
 			sports: [],
 			tptdNumber: null,
-			tptdValidUntil: null,
+			tptdGrade: null,
 			uefaGrade: null,
-			uefaValidUntil: null,
 		});
 	});
 
@@ -108,11 +103,9 @@ describe("profileErrors", () => {
 		expect(profileErrors(toFormValue(profile))).toEqual({});
 	});
 
-	it("needs both names", () => {
-		expect(Object.keys(profileErrors(empty))).toEqual(["givenName", "familyName"]);
-		expect(Object.keys(profileErrors({ ...empty, givenName: "  ", familyName: "x" }))).toEqual([
-			"givenName",
-		]);
+	it("needs a name", () => {
+		expect(Object.keys(profileErrors(empty))).toEqual(["fullName"]);
+		expect(Object.keys(profileErrors({ ...empty, fullName: "  " }))).toEqual(["fullName"]);
 	});
 
 	it("rejects a malformed phone, NIF or CC but accepts them empty", () => {
@@ -120,6 +113,14 @@ describe("profileErrors", () => {
 
 		expect(Object.keys(profileErrors(bad)).sort()).toEqual(["cc", "nif", "phone"]);
 		expect(profileErrors({ ...toFormValue(profile), phone: "", nif: "", cc: "" })).toEqual({});
+	});
+
+	it("accepts an IBAN with spaces and rejects a wrong one", () => {
+		const ok = { ...toFormValue(profile), iban: "pt50 0002 0123 1234 5678 9015 4" };
+
+		expect(profileErrors(ok)).toEqual({});
+		expect(toUpdateRequest(ok).iban).toBe("PT50000201231234567890154");
+		expect(Object.keys(profileErrors({ ...ok, iban: "PT50 0000" }))).toEqual(["iban"]);
 	});
 
 	it("rejects a NIF with a wrong check digit", () => {

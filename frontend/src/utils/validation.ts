@@ -2,6 +2,10 @@
 
 const PT_NIF_REGEX = /^[1-9]\d{8}$/;
 const PT_CC_REGEX = /^\d{8}\s?[A-Z0-9]\s?[A-Z0-9]{2}\s?[A-Z0-9]$/;
+/** PT50 and 21 digits, with room for the spaces people type. */
+export const IBAN_MAX_LENGTH = 34;
+
+const PT_IBAN_REGEX = /^PT50\d{21}$/;
 const PT_PHONE_REGEX = /^9\d{8}$/;
 const EMAIL_REGEX = /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/;
 const PT_ZIP_CODE_REGEX = /^\d{4}-\d{3}$/;
@@ -21,6 +25,22 @@ export function validateNif(nif: string): boolean {
 	const remainder = checksum % 11;
 	const checkDigit = remainder < 2 ? 0 : 11 - remainder;
 	return digits[8] === checkDigit;
+}
+
+/** Spaces removed and letters upper-cased, which is how an IBAN is stored. */
+export function normalizeIban(iban: string): string {
+	return iban.replace(/\s/g, "").toUpperCase();
+}
+
+/** A Portuguese IBAN: PT50 and 21 digits, with the mod-97 check of ISO 13616. */
+export function isValidPtIban(iban: string): boolean {
+	const normalized = normalizeIban(iban);
+	if (!PT_IBAN_REGEX.test(normalized)) return false;
+	const rearranged = normalized.slice(4) + normalized.slice(0, 4);
+	const digits = rearranged.replace(/[A-Z]/g, (c) => String(c.charCodeAt(0) - 55));
+	let remainder = 0;
+	for (const digit of digits) remainder = (remainder * 10 + Number(digit)) % 97;
+	return remainder === 1;
 }
 
 export function validatePhone(phone: string): boolean {

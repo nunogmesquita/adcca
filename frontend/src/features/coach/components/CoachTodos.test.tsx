@@ -45,11 +45,8 @@ describe("CoachTodos", () => {
 		).toHaveAttribute("href", "/treinador/atletas/a1/fisico");
 	});
 
-	it("leaves the licence and profile to their own notices", () => {
-		show([
-			todo({ type: "LICENCE_EXPIRING", teamId: null, eventId: null, detail: "TPTD" }),
-			todo({ type: "PROFILE_INCOMPLETE" }),
-		]);
+	it("leaves the profile to its own notice", () => {
+		show([todo({ type: "PROFILE_INCOMPLETE" })]);
 		expect(screen.getByText("Está tudo em dia.")).toBeInTheDocument();
 	});
 

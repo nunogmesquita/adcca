@@ -109,6 +109,6 @@ describe("physical helpers", () => {
 		const load = todo({ type: "LOAD_FLAG", athleteId: "a1", athleteName: "Ana", detail: "LOW" });
 		expect(todoText(load)).toContain("descida grande de carga");
 		expect(todoText({ ...load, detail: "HIGH" })).toContain("subida grande de carga");
-		expect(todoHref(todo({ type: "LICENCE_EXPIRING" }))).toBeNull();
+		expect(todoHref(todo({ type: "PROFILE_INCOMPLETE" }))).toBeNull();
 	});
 });

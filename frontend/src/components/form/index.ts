@@ -1,8 +1,10 @@
 export { CcValidityWarning } from "./CcValidityWarning";
 export { CheckboxField } from "./CheckboxField";
+export { CoachKindField, coachKindLabel } from "./CoachKindField";
 export type { CoachLicenseValue } from "./CoachLicenseFields";
 export { CoachLicenseFields, uefaGradeLabel } from "./CoachLicenseFields";
 export { ConsentCheckbox } from "./ConsentCheckbox";
+export { DropLicencesDialog } from "./DropLicencesDialog";
 export { EnrollmentSuccess } from "./EnrollmentSuccess";
 export { Field } from "./Field";
 export { FieldGroup } from "./FieldGroup";

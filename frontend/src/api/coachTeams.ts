@@ -168,12 +168,23 @@ export const STAFF_FUNCTIONS = [
 	"PREPARADOR_FISICO",
 	"DELEGADO",
 	"FISIOTERAPEUTA",
+	"ENFERMEIRO",
 	"TEAM_MANAGER",
 	"ANALISTA",
 	"OUTRO",
 ] as const;
 
 export type StaffFunction = (typeof STAFF_FUNCTIONS)[number];
+
+/** What a STAFF person (no login) can be; they can only be given one of their roles on a team. */
+export const STAFF_ROLES: readonly StaffFunction[] = [
+	"DELEGADO",
+	"FISIOTERAPEUTA",
+	"ENFERMEIRO",
+	"TREINADOR_ADJUNTO",
+	"TREINADOR_GR",
+	"OUTRO",
+];
 
 /** What a person does on the team; `label` names an OUTRO function. */
 export interface StaffFunctionEntry {
@@ -189,17 +200,20 @@ export interface TeamStaffMember {
 	phone: string | null;
 	photoUrl: string | null;
 	functions: StaffFunctionEntry[];
+	/** For STAFF, the only functions they can be given; empty for a COACH, who is free. */
+	roles: StaffFunctionEntry[];
 }
 
 export interface StaffCandidate {
 	coachId: string;
 	name: string;
 	kind: "COACH" | "STAFF";
+	/** For STAFF, the functions they can be given here. */
+	roles: StaffFunctionEntry[];
 }
 
 export interface NewStaffPerson {
-	givenName: string;
-	familyName?: string;
+	fullName: string;
 	phone?: string;
 	functions: StaffFunctionEntry[];
 }

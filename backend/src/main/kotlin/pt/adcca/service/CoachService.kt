@@ -7,6 +7,7 @@ import pt.adcca.controller.dto.CoachDocumentResponse
 import pt.adcca.controller.dto.CoachFieldsRequest
 import pt.adcca.controller.dto.CoachResponse
 import pt.adcca.controller.dto.CreateCoachRequest
+import pt.adcca.controller.dto.StaffFunctionResponse
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
@@ -16,6 +17,7 @@ import pt.adcca.model.Coach
 import pt.adcca.model.CoachKind
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SportRepository
 
@@ -26,13 +28,15 @@ class CoachService(
     private val coachPaymentService: CoachPaymentService,
     private val sportRepository: SportRepository,
     private val coachAccountService: CoachAccountService,
+    private val staffRoleService: CoachStaffRoleService,
+    private val activityRepository: ActivityRepository,
 ) {
 
     @Transactional(readOnly = true)
     fun getCoachById(id: UUID): CoachResponse {
         val coach = coachRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
-        return coach.toResponse(documentService)
+        return coach.toResponse(documentService, staffRoleService.rolesOf(id))
     }
 
     @Transactional
@@ -40,11 +44,15 @@ class CoachService(
         validateName(request)
         validateSports(request.sports)
         validateEmailFree(request.email, null)
-        val coach = Coach(name = "", kind = request.kind ?: CoachKind.COACH)
+        val kind = request.kind ?: CoachKind.COACH
+        if (kind == CoachKind.STAFF) staffRoleService.validated(request.staffRoles)
+        val coach = Coach(name = "", kind = kind)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
+        if (kind == CoachKind.STAFF) staffRoleService.replace(saved, request.staffRoles)
+        dropLicencesWithoutFutsal(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
-        return saved.toResponse(documentService)
+        return saved.toResponse(documentService, staffRoleService.rolesOf(saved.id!!))
     }
 
     @Transactional
@@ -54,15 +62,38 @@ class CoachService(
         validateName(request)
         validateSports(request.sports)
         validateEmailFree(request.email, id)
+        val kindChanged = request.kind != null && request.kind != coach.kind
+        if (kindChanged) changeKind(coach, request.kind, request)
         coachAccountService.onEmailChanged(coach, request.email)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
+        if (coach.kind == CoachKind.STAFF && !kindChanged && request.staffRoles != null) {
+            staffRoleService.replace(saved, request.staffRoles)
+        }
+        dropLicencesWithoutFutsal(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
-        return saved.toResponse(documentService)
+        return saved.toResponse(documentService, staffRoleService.rolesOf(saved.id!!))
+    }
+
+    /**
+     * COACH to STAFF takes the login away, so it needs roles, and is refused while the person is the
+     * head coach of an activity. STAFF to COACH makes them invitable, with no automatic invite.
+     */
+    private fun changeKind(coach: Coach, newKind: CoachKind, request: UpdateCoachRequest) {
+        if (newKind == CoachKind.STAFF) {
+            if (activityRepository.existsByCoachId(coach.id!!)) {
+                throw ConflictException(Messages.COACH_IS_HEAD_COACH.format(coach.name))
+            }
+            staffRoleService.replace(coach, request.staffRoles)
+            coachAccountService.releaseForStaff(coach)
+        } else {
+            staffRoleService.clear(coach)
+        }
+        coach.kind = newKind
     }
 
     private fun validateName(request: CoachFieldsRequest) {
-        if (request.givenName.isNullOrBlank() && request.name.isNullOrBlank()) {
+        if (request.fullName.isNullOrBlank()) {
             throw BadRequestException(Messages.NAME_REQUIRED)
         }
     }
@@ -76,6 +107,21 @@ class CoachService(
             coachRepository.existsByEmailIgnoreCaseAndIdNot(normalized, ownId)
         }
         if (taken) throw ConflictException(Messages.COACH_EMAIL_TAKEN)
+    }
+
+    /**
+     * Licences are for futsal coaches only. A coach without Futsal keeps no licence data, and the
+     * TPTD and UEFA documents are deleted (database and storage).
+     */
+    fun dropLicencesWithoutFutsal(coach: Coach) {
+        if (SportRules.hasLicences(coach.sports)) return
+        coach.tptdNumber = null
+        coach.tptdGrade = null
+        coach.uefaGrade = null
+        val licenceDocuments = setOf(DocumentType.TPTD_CERTIFICATE.name, DocumentType.UEFA_LICENSE.name)
+        documentService.getDocuments(EntityType.COACH, coach.id!!)
+            .filter { it.docType in licenceDocuments }
+            .forEach { documentService.deleteDocument(UUID.fromString(it.id)) }
     }
 
     /** Every declared sport must exist in the sports table. */
@@ -99,9 +145,13 @@ class CoachService(
     }
 }
 
-internal fun Coach.toResponse(documentService: DocumentService): CoachResponse {
+internal fun Coach.toResponse(
+    documentService: DocumentService,
+    staffRoles: List<StaffFunctionResponse> = emptyList(),
+): CoachResponse {
     val docs = documentService.getDocuments(EntityType.COACH, id!!)
     return toBaseResponse().copy(
+        staffRoles = staffRoles,
         documents = docs.map { doc ->
             CoachDocumentResponse(
                 id = doc.id,
@@ -128,8 +178,7 @@ internal fun Coach.toResponse(documentService: DocumentService): CoachResponse {
 internal fun Coach.toBaseResponse() = CoachResponse(
     id = id.toString(),
     name = name,
-    givenName = givenName,
-    familyName = familyName,
+    fullName = fullName,
     kind = kind,
     active = active,
     accountStatus = accountStatus(),
@@ -140,10 +189,10 @@ internal fun Coach.toBaseResponse() = CoachResponse(
     nif = nif,
     cc = cc,
     ccValidity = ccValidity?.toString(),
+    iban = iban,
     tptdNumber = tptdNumber,
-    tptdValidUntil = tptdValidUntil?.toString(),
+    tptdGrade = tptdGrade,
     uefaGrade = uefaGrade,
-    uefaValidUntil = uefaValidUntil?.toString(),
     monthlyPayment = monthlyPayment,
     hasAccount = cognitoSub != null,
 )

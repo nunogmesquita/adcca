@@ -24,6 +24,7 @@ import pt.adcca.controller.dto.UpdateCoachProfileRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ForbiddenException
 import pt.adcca.model.Coach
+import pt.adcca.model.TptdGrade
 import pt.adcca.model.UefaGrade
 import pt.adcca.model.SportEntity
 import pt.adcca.model.enums.DocumentType
@@ -52,7 +53,7 @@ class CoachProfileServiceTest {
     private val id = UUID.randomUUID()
 
     private fun coach(phone: String? = null, birthDate: LocalDate? = null) =
-        Coach(name = "Rita Costa", givenName = "Rita", familyName = "Costa", email = "rita@adcca.pt").apply {
+        Coach(name = "Rita Costa", fullName = "Rita Costa", email = "rita@adcca.pt").apply {
             this.id = this@CoachProfileServiceTest.id
             this.phone = phone
             this.birthDate = birthDate
@@ -69,16 +70,14 @@ class CoachProfileServiceTest {
 
     private fun request(complete: Boolean? = null, phone: String? = "912345678", birthDate: LocalDate? = LocalDate.of(1990, 5, 1)) =
         UpdateCoachProfileRequest(
-            givenName = " Rita ",
-            familyName = " da Costa ",
+            fullName = " Rita  da Costa ",
             birthDate = birthDate,
             phone = phone,
             nif = "123456789",
             sports = listOf("Futsal"),
             tptdNumber = " TPTD-1 ",
-            tptdValidUntil = LocalDate.of(2027, 6, 30),
+            tptdGrade = TptdGrade.GRAU_III,
             uefaGrade = UefaGrade.B,
-            uefaValidUntil = LocalDate.of(2028, 1, 31),
             complete = complete,
         )
 
@@ -116,11 +115,12 @@ class CoachProfileServiceTest {
         val profile = service.update(id, request())
 
         assertEquals("Rita", coach.givenName)
-        assertEquals("da Costa", coach.familyName)
+        assertEquals("Costa", coach.familyName)
+        assertEquals("Rita da Costa", coach.fullName)
+        assertEquals("Rita Costa", coach.name)
         assertEquals("TPTD-1", coach.tptdNumber)
-        assertEquals(LocalDate.of(2027, 6, 30), coach.tptdValidUntil)
+        assertEquals(TptdGrade.GRAU_III, coach.tptdGrade)
         assertEquals(UefaGrade.B, coach.uefaGrade)
-        assertEquals(LocalDate.of(2028, 1, 31), coach.uefaValidUntil)
         assertEquals("rita@adcca.pt", coach.email)
         assertEquals(java.math.BigDecimal("500.00"), coach.monthlyPayment)
         assertEquals(emptyList<String>(), profile.missingFields)

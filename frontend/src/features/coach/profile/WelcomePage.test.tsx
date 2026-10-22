@@ -29,8 +29,7 @@ vi.mock("./CoachProfileContext", () => ({
 function profile(overrides: Partial<CoachProfile> = {}): CoachProfile {
 	return {
 		id: "c1",
-		givenName: "Rita",
-		familyName: "Costa",
+		fullName: "Rita Costa",
 		email: "rita@adcca.pt",
 		birthDate: null,
 		phone: null,
@@ -40,9 +39,8 @@ function profile(overrides: Partial<CoachProfile> = {}): CoachProfile {
 		sports: [],
 		availableSports: ["Futsal", "Xadrez"],
 		tptdNumber: null,
-		tptdValidUntil: null,
+		tptdGrade: null,
 		uefaGrade: null,
-		uefaValidUntil: null,
 		photoUrl: null,
 		documents: [],
 		profileComplete: false,
@@ -85,8 +83,7 @@ describe("WelcomePage", () => {
 		show();
 
 		expect(screen.getByRole("heading", { name: "Bem-vindo à ADCCA" })).toBeInTheDocument();
-		expect(screen.getByLabelText(/Nome próprio/)).toHaveValue("Rita");
-		expect(screen.getByLabelText(/Apelido/)).toHaveValue("Costa");
+		expect(screen.getByLabelText(/Nome completo/)).toHaveValue("Rita Costa");
 		expect(screen.getByText("rita@adcca.pt")).toBeInTheDocument();
 	});
 
@@ -121,7 +118,7 @@ describe("WelcomePage", () => {
 
 		await waitFor(() => expect(mocks.updateMyProfile).toHaveBeenCalledTimes(1));
 		const sent = mocks.updateMyProfile.mock.calls[0][0];
-		expect(sent).toMatchObject({ givenName: "Rita", familyName: "Costa", phone: "912345678" });
+		expect(sent).toMatchObject({ fullName: "Rita Costa", phone: "912345678" });
 		expect(sent).not.toHaveProperty("complete");
 		expect(mocks.setProfile).toHaveBeenCalled();
 		expect(await screen.findByText("Modalidades que treino")).toBeInTheDocument();

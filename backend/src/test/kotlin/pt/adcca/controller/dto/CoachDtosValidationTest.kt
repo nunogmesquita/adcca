@@ -14,7 +14,7 @@ class CoachDtosValidationTest {
         email: String? = null,
         nif: String? = null,
         cc: String? = null,
-    ) = CreateCoachRequest(name = "João Silva", phone = phone, email = email, nif = nif, cc = cc)
+    ) = CreateCoachRequest(fullName = "João Silva", phone = phone, email = email, nif = nif, cc = cc)
 
     private fun invalidFields(request: Any) = validator.validate(request).map { it.propertyPath.toString() }.toSet()
 

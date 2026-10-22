@@ -36,6 +36,7 @@ const me: TeamStaffMember = {
 	phone: null,
 	photoUrl: null,
 	functions: [{ function: "TREINADOR_PRINCIPAL", label: null }],
+	roles: [],
 };
 const rita: TeamStaffMember = {
 	coachId: "c2",
@@ -44,6 +45,10 @@ const rita: TeamStaffMember = {
 	phone: "912345678",
 	photoUrl: null,
 	functions: [{ function: "FISIOTERAPEUTA", label: null }],
+	roles: [
+		{ function: "FISIOTERAPEUTA", label: null },
+		{ function: "DELEGADO", label: null },
+	],
 };
 
 const onStaffChange = vi.fn();
@@ -96,22 +101,23 @@ describe("StaffPage", () => {
 	it("changes a person's functions", async () => {
 		api.setStaffFunctions.mockResolvedValue([
 			me,
-			{ ...rita, functions: [{ function: "ANALISTA", label: null }] },
+			{ ...rita, functions: [{ function: "DELEGADO", label: null }] },
 		]);
 		show();
 		await screen.findByText("Rita Gomes");
 		const card = screen.getByText("Rita Gomes").closest("li") as HTMLElement;
 		await userEvent.click(within(card).getByRole("button", { name: "Alterar funções" }));
+		expect(screen.queryByLabelText("Analista")).toBeNull();
 		await userEvent.click(screen.getByLabelText("Fisioterapeuta"));
-		await userEvent.click(screen.getByLabelText("Analista"));
+		await userEvent.click(screen.getByLabelText("Delegado"));
 		await userEvent.click(screen.getByRole("button", { name: "Guardar funções" }));
 
 		await waitFor(() =>
 			expect(api.setStaffFunctions).toHaveBeenCalledWith("t1", "c2", [
-				{ function: "ANALISTA", label: null },
+				{ function: "DELEGADO", label: null },
 			]),
 		);
-		expect(await screen.findByText("Analista")).toBeInTheDocument();
+		expect(await screen.findByText("Delegado")).toBeInTheDocument();
 	});
 
 	it("asks before removing someone, then removes them", async () => {

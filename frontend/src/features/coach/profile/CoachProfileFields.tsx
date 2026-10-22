@@ -1,10 +1,18 @@
+import { useState } from "react";
 import { coachDocumentSource } from "@/api/coachProfile";
 import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { CoachLicenseFields, Field } from "@/components/form";
+import { CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
 import { MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
-import { validateCc, validateNif, validatePhone } from "@/utils/validation";
+import { hasLicences } from "@/utils/sportRules";
+import {
+	IBAN_MAX_LENGTH,
+	isValidPtIban,
+	validateCc,
+	validateNif,
+	validatePhone,
+} from "@/utils/validation";
 import type { CoachProfileFormValue } from "./profileForm";
 
 interface FieldsProps {
@@ -23,20 +31,12 @@ export function PersonalFields({
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<Field
-				label={t("coach.profile.givenName")}
-				value={value.givenName}
+				label={t("coach.profile.fullName")}
+				value={value.fullName}
 				required
-				maxLength={100}
-				autoComplete="given-name"
-				onChange={(givenName) => set({ givenName })}
-			/>
-			<Field
-				label={t("coach.profile.familyName")}
-				value={value.familyName}
-				required
-				maxLength={100}
-				autoComplete="family-name"
-				onChange={(familyName) => set({ familyName })}
+				maxLength={255}
+				autoComplete="name"
+				onChange={(fullName) => set({ fullName })}
 			/>
 			<Field
 				label={t("coach.profile.birthDate")}
@@ -79,6 +79,14 @@ export function PersonalFields({
 				value={value.ccValidity}
 				onChange={(ccValidity) => set({ ccValidity })}
 			/>
+			<Field
+				label={t("coach.profile.iban")}
+				value={value.iban}
+				maxLength={IBAN_MAX_LENGTH}
+				validate={isValidPtIban}
+				errorMessage={t("coach.profile.errors.iban")}
+				onChange={(iban) => set({ iban })}
+			/>
 			<div>
 				<p className="text-label mb-1 text-on-surface-variant">{t("coach.profile.email")}</p>
 				<p className="text-body-md py-2.5 text-on-surface">{email || "—"}</p>
@@ -92,7 +100,24 @@ export function QualificationFields({
 	value,
 	onChange,
 	availableSports,
-}: Readonly<FieldsProps & { availableSports: string[] }>) {
+	licenceDocuments = false,
+}: Readonly<
+	FieldsProps & {
+		availableSports: string[];
+		/** Whether the coach has uploaded a TPTD or UEFA document, which Futsal removal deletes. */
+		licenceDocuments?: boolean;
+	}
+>) {
+	const [dropping, setDropping] = useState<string[] | null>(null);
+
+	function changeSports(sports: string[]) {
+		const losesLicences = hasLicences(value.sports) && !hasLicences(sports);
+		const hasData =
+			licenceDocuments || Boolean(value.tptdNumber || value.tptdGrade || value.uefaGrade);
+		if (losesLicences && hasData) setDropping(sports);
+		else onChange({ ...value, sports });
+	}
+
 	return (
 		<div className="space-y-6">
 			<div>
@@ -105,22 +130,39 @@ export function QualificationFields({
 					<MultiSelectChips
 						options={availableSports}
 						selected={value.sports}
-						onChange={(sports) => onChange({ ...value, sports })}
+						onChange={changeSports}
 					/>
 				)}
 			</div>
-			<CoachLicenseFields
-				value={{
-					tptdNumber: value.tptdNumber,
-					tptdValidUntil: value.tptdValidUntil,
-					uefaGrade: value.uefaGrade,
-					uefaValidUntil: value.uefaValidUntil,
+			{hasLicences(value.sports) && (
+				<CoachLicenseFields
+					value={{
+						tptdNumber: value.tptdNumber,
+						tptdGrade: value.tptdGrade,
+						uefaGrade: value.uefaGrade,
+					}}
+					onChange={(license) => onChange({ ...value, ...license })}
+				/>
+			)}
+			<DropLicencesDialog
+				open={dropping !== null}
+				onConfirm={() => {
+					onChange({
+						...value,
+						sports: dropping ?? value.sports,
+						tptdNumber: "",
+						tptdGrade: "",
+						uefaGrade: "",
+					});
+					setDropping(null);
 				}}
-				onChange={(license) => onChange({ ...value, ...license })}
+				onCancel={() => setDropping(null)}
 			/>
 		</div>
 	);
 }
+
+const LICENCE_DOC_TYPES: ReadonlySet<DocumentType> = new Set(["TPTD_CERTIFICATE", "UEFA_LICENSE"]);
 
 const SLOTS: { docType: DocumentType; label: () => string }[] = [
 	{ docType: "PHOTO", label: () => t("coach.profile.documents.photo") },
@@ -134,27 +176,32 @@ const SLOTS: { docType: DocumentType; label: () => string }[] = [
 export function CoachDocuments({
 	coachId,
 	documents,
+	licences,
 	onUploaded,
 }: Readonly<{
 	coachId: string;
 	documents: DocumentInfo[];
+	/** Whether the coach has licences (see sportRules); the TPTD and UEFA slots show only then. */
+	licences: boolean;
 	/** Called after a file is saved, so the page can reload what it shows. */
 	onUploaded: () => void;
 }>) {
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			{SLOTS.map(({ docType, label }) => (
-				<DocumentUpload
-					key={docType}
-					entityType="COACH"
-					entityId={coachId}
-					docType={docType}
-					label={label()}
-					source={coachDocumentSource}
-					currentDocument={documents.find((d) => d.docType === docType)}
-					onUploadComplete={() => onUploaded()}
-				/>
-			))}
+			{SLOTS.filter(({ docType }) => licences || !LICENCE_DOC_TYPES.has(docType)).map(
+				({ docType, label }) => (
+					<DocumentUpload
+						key={docType}
+						entityType="COACH"
+						entityId={coachId}
+						docType={docType}
+						label={label()}
+						source={coachDocumentSource}
+						currentDocument={documents.find((d) => d.docType === docType)}
+						onUploadComplete={() => onUploaded()}
+					/>
+				),
+			)}
 		</div>
 	);
 }

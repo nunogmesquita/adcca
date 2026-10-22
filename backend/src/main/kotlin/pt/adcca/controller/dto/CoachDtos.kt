@@ -7,17 +7,12 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.error.Messages
 import pt.adcca.model.CoachKind
+import pt.adcca.model.TptdGrade
 import pt.adcca.model.UefaGrade
 
 data class CreateCoachRequest(
     @field:Size(max = 255)
-    override val name: String? = null,
-
-    @field:Size(max = 100)
-    override val givenName: String? = null,
-
-    @field:Size(max = 100)
-    override val familyName: String? = null,
+    override val fullName: String? = null,
 
     /** COACH (the default) may be invited to sign in; STAFF never can. Fixed at creation. */
     val kind: CoachKind? = null,
@@ -40,27 +35,28 @@ data class CreateCoachRequest(
 
     override val ccValidity: LocalDate? = null,
 
+    @field:Size(max = 40)
+    override val iban: String? = null,
+
     @field:Size(max = 30)
     override val tptdNumber: String? = null,
 
-    override val tptdValidUntil: LocalDate? = null,
+    override val tptdGrade: TptdGrade? = null,
 
     override val uefaGrade: UefaGrade? = null,
 
-    override val uefaValidUntil: LocalDate? = null,
-
     override val monthlyPayment: BigDecimal? = null,
+
+    /** The roles of a STAFF person; ignored for a COACH. */
+    val staffRoles: List<StaffFunctionRequest>? = null,
 ) : CoachFieldsRequest
 
 data class UpdateCoachRequest(
     @field:Size(max = 255)
-    override val name: String? = null,
+    override val fullName: String? = null,
 
-    @field:Size(max = 100)
-    override val givenName: String? = null,
-
-    @field:Size(max = 100)
-    override val familyName: String? = null,
+    /** Changing it moves the person between COACH (may have a login) and STAFF (never does). */
+    val kind: CoachKind? = null,
 
     override val birthDate: LocalDate? = null,
     override val sports: List<String>? = null,
@@ -80,16 +76,20 @@ data class UpdateCoachRequest(
 
     override val ccValidity: LocalDate? = null,
 
+    @field:Size(max = 40)
+    override val iban: String? = null,
+
     @field:Size(max = 30)
     override val tptdNumber: String? = null,
 
-    override val tptdValidUntil: LocalDate? = null,
+    override val tptdGrade: TptdGrade? = null,
 
     override val uefaGrade: UefaGrade? = null,
 
-    override val uefaValidUntil: LocalDate? = null,
-
     override val monthlyPayment: BigDecimal? = null,
+
+    /** The roles of a STAFF person; ignored for a COACH. */
+    val staffRoles: List<StaffFunctionRequest>? = null,
 ) : CoachFieldsRequest
 
 /** Where a coach is in getting access: from no login to a finished profile. */
@@ -98,8 +98,7 @@ enum class CoachAccountStatus { NO_ACCOUNT, INVITED, PROFILE_PENDING, ACTIVE, IN
 data class CoachResponse(
     val id: String,
     val name: String,
-    val givenName: String? = null,
-    val familyName: String? = null,
+    val fullName: String = name,
     val kind: CoachKind = CoachKind.COACH,
     val active: Boolean = true,
     val accountStatus: CoachAccountStatus = CoachAccountStatus.NO_ACCOUNT,
@@ -110,12 +109,14 @@ data class CoachResponse(
     val nif: String?,
     val cc: String?,
     val ccValidity: String? = null,
+    val iban: String? = null,
     val tptdNumber: String? = null,
-    val tptdValidUntil: String? = null,
+    val tptdGrade: TptdGrade? = null,
     val uefaGrade: UefaGrade? = null,
-    val uefaValidUntil: String? = null,
     val monthlyPayment: BigDecimal?,
     val hasAccount: Boolean = false,
+    /** The roles of a STAFF person (empty for a COACH). */
+    val staffRoles: List<StaffFunctionResponse> = emptyList(),
     val documents: List<CoachDocumentResponse> = emptyList(),
     val photoUrl: String? = null,
 )

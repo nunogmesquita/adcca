@@ -45,18 +45,19 @@ class CoachProfileService(
         val coach = find(coachId)
         coachService.validateSports(request.sports)
 
-        coach.givenName = request.givenName.trim()
-        coach.familyName = request.familyName.trim()
+        coach.fullName = request.fullName
+        coach.syncNames()
         coach.birthDate = request.birthDate
         coach.phone = request.phone?.ifBlank { null }
         coach.nif = request.nif?.ifBlank { null }
         coach.cc = request.cc?.ifBlank { null }
         coach.ccValidity = request.ccValidity
+        coach.iban = parseIban(request.iban)
         coach.sports = request.sports ?: emptyList()
         coach.tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
-        coach.tptdValidUntil = request.tptdValidUntil
+        coach.tptdGrade = request.tptdGrade
         coach.uefaGrade = request.uefaGrade
-        coach.uefaValidUntil = request.uefaValidUntil
+        coachService.dropLicencesWithoutFutsal(coach)
         if (coach.activatedAt == null) coach.activatedAt = now()
 
         if (request.complete == true) {
@@ -92,20 +93,19 @@ class CoachProfileService(
         val missing = missingFields(coach)
         return CoachProfileResponse(
             id = full.id,
-            givenName = coach.givenName,
-            familyName = coach.familyName,
+            fullName = coach.fullName,
             email = coach.email,
             birthDate = full.birthDate,
             phone = coach.phone,
             nif = coach.nif,
             cc = coach.cc,
             ccValidity = full.ccValidity,
+            iban = coach.iban,
             sports = coach.sports,
             availableSports = sportRepository.findAll().map { it.sport }.sorted(),
             tptdNumber = coach.tptdNumber,
-            tptdValidUntil = full.tptdValidUntil,
+            tptdGrade = coach.tptdGrade,
             uefaGrade = coach.uefaGrade,
-            uefaValidUntil = full.uefaValidUntil,
             photoUrl = full.photoUrl,
             documents = full.documents,
             profileComplete = coach.profileCompletedAt != null,

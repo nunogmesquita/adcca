@@ -32,6 +32,7 @@ class TeamStaffService(
     private val coachRepository: CoachRepository,
     private val functionRepository: TeamStaffFunctionRepository,
     private val documentService: DocumentService,
+    private val staffRoleService: CoachStaffRoleService,
 ) {
 
     @Transactional(readOnly = true)
@@ -43,11 +44,12 @@ class TeamStaffService(
         val team = accessibleTeam(teamId, coachId)
         val onTeam = team.coaches.mapNotNull { it.id }.toSet()
         val q = query?.trim().orEmpty().lowercase()
-        return coachRepository.findAll(PageRequest.of(0, MAX_CANDIDATES_SCAN)).content
+        val matches = coachRepository.findAll(PageRequest.of(0, MAX_CANDIDATES_SCAN)).content
             .filter { it.active && it.id !in onTeam && (q.isEmpty() || it.name.lowercase().contains(q)) }
             .sortedBy { it.name.lowercase() }
             .take(MAX_CANDIDATES)
-            .map { StaffCandidateResponse(it.id!!, it.name, it.kind) }
+        val roles = staffRoleService.rolesOf(matches.mapNotNull { it.id })
+        return matches.map { StaffCandidateResponse(it.id!!, it.name, it.kind, roles[it.id].orEmpty()) }
     }
 
     @Transactional
@@ -58,22 +60,24 @@ class TeamStaffService(
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(personId)) }
         if (team.coaches.any { it.id == personId }) throw ConflictException(Messages.STAFF_ALREADY_ON_TEAM)
         val functions = validated(request.functions)
+        staffRoleService.requireRoles(person, functions)
         return join(team, person, functions)
     }
 
     @Transactional
     fun createPerson(teamId: UUID, coachId: UUID, request: CreateStaffPersonRequest): List<TeamStaffMemberResponse> {
         val team = accessibleTeam(teamId, coachId)
-        val functions = validated(request.functions)
+        // What the new person is asked to do here is also what they are: their roles.
+        val functions = staffRoleService.validated(request.functions)
         val person = coachRepository.save(
             Coach(
                 name = "",
-                givenName = request.givenName?.trim(),
-                familyName = request.familyName?.trim()?.ifEmpty { null },
+                fullName = request.fullName.orEmpty(),
                 phone = request.phone?.ifBlank { null },
                 kind = CoachKind.STAFF,
             ),
         )
+        staffRoleService.replace(person, functions)
         return join(team, person, functions)
     }
 
@@ -86,7 +90,10 @@ class TeamStaffService(
     ): List<TeamStaffMemberResponse> {
         val team = accessibleTeam(teamId, coachId)
         if (team.coaches.none { it.id == personId }) throw NotFoundException(Messages.STAFF_MEMBER_NOT_ON_TEAM)
-        writeFunctions(teamId, personId, validated(requested))
+        val functions = validated(requested)
+        val person = team.coaches.first { it.id == personId }
+        staffRoleService.requireRoles(person, functions)
+        writeFunctions(teamId, personId, functions)
         return toResponses(team)
     }
 
@@ -145,6 +152,7 @@ class TeamStaffService(
     private fun toResponses(team: Team): List<TeamStaffMemberResponse> {
         val byPerson = functionRepository.findByIdTeamId(team.id!!).groupBy { it.id.coachId }
         val photos = documentService.getPhotoUrls(EntityType.COACH, team.coaches.map { it.id!! })
+        val roles = staffRoleService.rolesOf(team.coaches.map { it.id!! })
         return team.coaches
             .sortedBy { it.name.lowercase() }
             .map { person ->
@@ -157,6 +165,7 @@ class TeamStaffService(
                     functions = byPerson[person.id].orEmpty()
                         .sortedBy { it.id.function.ordinal }
                         .map { StaffFunctionResponse(it.id.function, it.label) },
+                    roles = roles[person.id].orEmpty(),
                 )
             }
     }
@@ -179,6 +188,7 @@ fun staffFunctionName(function: StaffFunction, label: String?): String =
             StaffFunction.PREPARADOR_FISICO -> "Preparador físico"
             StaffFunction.DELEGADO -> "Delegado"
             StaffFunction.FISIOTERAPEUTA -> "Fisioterapeuta"
+            StaffFunction.ENFERMEIRO -> "Enfermeiro"
             StaffFunction.TEAM_MANAGER -> "Team manager"
             StaffFunction.ANALISTA -> "Analista"
             StaffFunction.OUTRO -> "Outro"

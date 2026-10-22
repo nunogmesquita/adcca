@@ -50,8 +50,7 @@ vi.mock("@/api/admin", () => ({
 	fetchCoachById: vi.fn().mockResolvedValue({
 		id: "cc000001-0000-0000-0000-000000000005",
 		name: "Tiago Ferreira",
-		givenName: "Tiago",
-		familyName: "Ferreira",
+		fullName: "Tiago Ferreira",
 		birthDate: "1985-07-19",
 		sports: ["Futsal", "Voleibol"],
 		phone: "912100005",
@@ -108,6 +107,7 @@ describe("CoachDetailPage", () => {
 		mockUpdateCoach.mockResolvedValue({
 			id: "cc000001-0000-0000-0000-000000000005",
 			name: "Tiago Ferreira",
+			fullName: "Tiago Ferreira",
 			birthDate: "1985-07-19",
 			sports: ["Futsal", "Voleibol"],
 			phone: "912100005",
@@ -198,7 +198,7 @@ describe("CoachDetailPage", () => {
 		await waitFor(() => {
 			expect(mockUpdateCoach).toHaveBeenCalledWith(
 				"cc000001-0000-0000-0000-000000000005",
-				expect.objectContaining({ givenName: "Tiago", familyName: "Ferreira" }),
+				expect.objectContaining({ fullName: "Tiago Ferreira" }),
 			);
 		});
 	});
@@ -271,5 +271,133 @@ describe("CoachDetailPage", () => {
 		await user.click(screen.getByText("Cancelar"));
 
 		expect(mockDeleteCoach).not.toHaveBeenCalled();
+	});
+
+	describe("kind", () => {
+		const person = (overrides: object) => ({
+			id: "cc000001-0000-0000-0000-000000000005",
+			name: "Tiago Ferreira",
+			fullName: "Tiago Ferreira",
+			kind: "COACH",
+			sports: ["Voleibol"],
+			documents: [],
+			staffRoles: [],
+			...overrides,
+		});
+
+		it("asks before turning a coach into staff, then sends the kind and the roles", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(person({}) as never);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+
+			await user.click(screen.getByLabelText("Staff (sem acesso à plataforma)"));
+			await user.click(screen.getByLabelText("Fisioterapeuta"));
+			await user.click(screen.getAllByText("Guardar")[0] as HTMLElement);
+
+			expect(mockUpdateCoach).not.toHaveBeenCalled();
+			expect(screen.getByText("Passar a staff?")).toBeInTheDocument();
+			await user.click(screen.getByRole("button", { name: "Confirmar" }));
+
+			await waitFor(() =>
+				expect(mockUpdateCoach).toHaveBeenCalledWith(
+					"cc000001-0000-0000-0000-000000000005",
+					expect.objectContaining({
+						kind: "STAFF",
+						staffRoles: [{ function: "FISIOTERAPEUTA", label: null }],
+					}),
+				),
+			);
+		});
+
+		it("does not save a staff person without a role", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(person({}) as never);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+
+			await user.click(screen.getByLabelText("Staff (sem acesso à plataforma)"));
+			await user.click(screen.getAllByText("Guardar")[0] as HTMLElement);
+
+			expect(screen.queryByText("Passar a staff?")).toBeNull();
+			expect(mockUpdateCoach).not.toHaveBeenCalled();
+		});
+
+		it("saves other edits without a question when the kind stays", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(person({}) as never);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+			await user.click(screen.getAllByText("Guardar")[0] as HTMLElement);
+
+			await waitFor(() => expect(mockUpdateCoach).toHaveBeenCalled());
+			expect(mockUpdateCoach.mock.calls[0][1].staffRoles).toBeUndefined();
+		});
+
+		it("lists a staff person's roles", async () => {
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(
+				person({ kind: "STAFF", staffRoles: [{ function: "ENFERMEIRO", label: null }] }) as never,
+			);
+			render(<CoachDetailPage />);
+
+			expect(await screen.findByText("Funções do staff")).toBeInTheDocument();
+			expect(screen.getByText("Enfermeiro")).toBeInTheDocument();
+		});
+	});
+
+	describe("licences", () => {
+		const coachWith = (overrides: object) => ({
+			id: "cc000001-0000-0000-0000-000000000005",
+			name: "Tiago Ferreira",
+			fullName: "Tiago Ferreira",
+			sports: ["Futsal", "Voleibol"],
+			documents: [],
+			...overrides,
+		});
+
+		it("shows the licence section and documents only for a coach who trains Futsal", async () => {
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({}) as never);
+			render(<CoachDetailPage />);
+			expect(await screen.findByText("Licenças de treinador")).toBeInTheDocument();
+			expect(screen.getByText("Cédula de Treinador (TPTD)")).toBeInTheDocument();
+			cleanup();
+
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({ sports: ["Voleibol"] }) as never);
+			render(<CoachDetailPage />);
+			await screen.findAllByText("Tiago Ferreira");
+			expect(screen.queryByText("Licenças de treinador")).toBeNull();
+			expect(screen.queryByText("Cédula de Treinador (TPTD)")).toBeNull();
+			expect(screen.queryByText("Licença UEFA")).toBeNull();
+		});
+
+		it("asks before removing Futsal from a coach with licence data, then hides the licence", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(
+				coachWith({ tptdNumber: "TPTD-1", tptdGrade: "GRAU_II" }) as never,
+			);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+
+			const futsal = screen.getAllByText("Futsal")[0] as HTMLElement;
+			await user.click(futsal.querySelector("button") as HTMLElement);
+			expect(screen.getByText(/documentos TPTD e UEFA/)).toBeInTheDocument();
+			expect(screen.getByText("Licenças de treinador")).toBeInTheDocument();
+
+			await user.click(screen.getByRole("button", { name: "Retirar Futsal" }));
+			expect(screen.queryByText("Licenças de treinador")).toBeNull();
+		});
+
+		it("removes Futsal without asking when there is no licence data", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({}) as never);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+
+			const futsal = screen.getAllByText("Futsal")[0] as HTMLElement;
+			await user.click(futsal.querySelector("button") as HTMLElement);
+
+			expect(screen.queryByText(/documentos TPTD e UEFA/)).toBeNull();
+			expect(screen.queryByText("Licenças de treinador")).toBeNull();
+		});
 	});
 });

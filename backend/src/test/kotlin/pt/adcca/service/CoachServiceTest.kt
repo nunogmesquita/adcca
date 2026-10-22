@@ -14,10 +14,12 @@ import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.DocumentResponse
+import pt.adcca.controller.dto.StaffFunctionRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
@@ -26,6 +28,7 @@ import pt.adcca.model.SportEntity
 import pt.adcca.model.Coach
 import pt.adcca.model.CoachKind
 import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.StaffFunction
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SportRepository
@@ -50,6 +53,12 @@ class CoachServiceTest {
 
     @Mock
     private lateinit var coachAccountService: CoachAccountService
+
+    @Mock
+    private lateinit var staffRoleService: CoachStaffRoleService
+
+    @Mock
+    private lateinit var activityRepository: pt.adcca.repository.ActivityRepository
 
     private val knownSports = listOf("Futsal", "Voleibol", "Xadrez").map { SportEntity(sport = it) }
 
@@ -182,7 +191,7 @@ class CoachServiceTest {
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
         val request = UpdateCoachRequest(
-            name = "New Name",
+            fullName = "New Name",
             birthDate = LocalDate.of(1990, 6, 15),
             sports = listOf("Voleibol", "Futsal"),
             phone = "919876543",
@@ -208,7 +217,7 @@ class CoachServiceTest {
     @Test
     fun `Should require a name on create`() {
         val ex = assertThrows(BadRequestException::class.java) {
-            coachService.createCoach(CreateCoachRequest(name = "  "))
+            coachService.createCoach(CreateCoachRequest(fullName = "  "))
         }
 
         assertEquals("Nome é obrigatório", ex.message)
@@ -220,7 +229,7 @@ class CoachServiceTest {
         whenever(coachRepository.existsByEmailIgnoreCase("Joao@Adcca.pt")).thenReturn(true)
 
         val ex = assertThrows(ConflictException::class.java) {
-            coachService.createCoach(CreateCoachRequest(name = "João", email = "Joao@Adcca.pt"))
+            coachService.createCoach(CreateCoachRequest(fullName = "João", email = "Joao@Adcca.pt"))
         }
 
         assertEquals("Já existe um treinador com este email", ex.message)
@@ -233,7 +242,7 @@ class CoachServiceTest {
         whenever(coachRepository.existsByEmailIgnoreCaseAndIdNot("joao@adcca.pt", id)).thenReturn(false)
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
-        val result = coachService.updateCoach(id, UpdateCoachRequest(name = "João Silva", email = "joao@adcca.pt"))
+        val result = coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", email = "joao@adcca.pt"))
 
         assertEquals("joao@adcca.pt", result.email)
     }
@@ -244,11 +253,16 @@ class CoachServiceTest {
             (it.arguments[0] as Coach).apply { id = UUID.randomUUID() }
         }
 
-        val result = coachService.createCoach(CreateCoachRequest(name = "Bruno Abílio", kind = CoachKind.STAFF))
+        val roles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO))
+        whenever(staffRoleService.validated(roles)).thenReturn(roles)
+
+        val result = coachService.createCoach(
+            CreateCoachRequest(fullName = "Bruno Abílio", kind = CoachKind.STAFF, staffRoles = roles),
+        )
 
         assertEquals(CoachKind.STAFF, result.kind)
-        assertEquals("Bruno", result.givenName)
-        assertEquals("Abílio", result.familyName)
+        verify(staffRoleService).replace(any(), eq(roles))
+        assertEquals("Abílio", result.fullName.substringAfter(" "))
     }
 
     @Test
@@ -257,7 +271,7 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(createCoach(id = id)))
 
         val ex = assertThrows(BadRequestException::class.java) {
-            coachService.updateCoach(id, UpdateCoachRequest(name = "Coach", sports = listOf("Futsal", "Quidditch")))
+            coachService.updateCoach(id, UpdateCoachRequest(fullName = "Coach", sports = listOf("Futsal", "Quidditch")))
         }
 
         assertEquals("Modalidade desconhecida: Quidditch", ex.message)
@@ -273,7 +287,7 @@ class CoachServiceTest {
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
         val request = UpdateCoachRequest(
-            name = "  Trimmed Name  ",
+            fullName = "  Trimmed Name  ",
             phone = "",
             email = "  ",
             nif = null,
@@ -297,7 +311,7 @@ class CoachServiceTest {
 
         // When / Then
         assertThrows(NotFoundException::class.java) {
-            coachService.updateCoach(unknownId, UpdateCoachRequest(name = "Name"))
+            coachService.updateCoach(unknownId, UpdateCoachRequest(fullName = "Name"))
         }
     }
 
@@ -347,9 +361,114 @@ class CoachServiceTest {
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
 
-        coachService.updateCoach(id, UpdateCoachRequest(name = "João Silva", email = "new@adcca.pt"))
+        coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", email = "new@adcca.pt"))
 
         verify(coachAccountService).onEmailChanged(coach, "new@adcca.pt")
         assertEquals("new@adcca.pt", coach.email)
+    }
+
+    @Test
+    fun `Should clear the licences and delete their documents when Futsal is dropped`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id, sports = listOf("Futsal", "Xadrez")).apply {
+            tptdNumber = "TPTD-1"
+            tptdGrade = pt.adcca.model.TptdGrade.GRAU_II
+            uefaGrade = pt.adcca.model.UefaGrade.B
+        }
+        val tptd = documentResponse(DocumentType.TPTD_CERTIFICATE)
+        val uefa = documentResponse(DocumentType.UEFA_LICENSE)
+        val cc = documentResponse(DocumentType.CITIZEN_CARD)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(tptd, uefa, cc))
+
+        coachService.updateCoach(
+            id,
+            UpdateCoachRequest(
+                fullName = "João Silva",
+                sports = listOf("Xadrez"),
+                tptdNumber = "TPTD-1",
+                tptdGrade = pt.adcca.model.TptdGrade.GRAU_II,
+            ),
+        )
+
+        assertEquals(null, coach.tptdNumber)
+        assertEquals(null, coach.tptdGrade)
+        assertEquals(null, coach.uefaGrade)
+        verify(documentService).deleteDocument(UUID.fromString(tptd.id))
+        verify(documentService).deleteDocument(UUID.fromString(uefa.id))
+        Mockito.verify(documentService, Mockito.never()).deleteDocument(UUID.fromString(cc.id))
+    }
+
+    @Test
+    fun `Should keep the licences of a coach who still has Futsal`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        coachService.updateCoach(
+            id,
+            UpdateCoachRequest(fullName = "João Silva", sports = listOf("Futsal"), tptdNumber = "TPTD-1"),
+        )
+
+        assertEquals("TPTD-1", coach.tptdNumber)
+        Mockito.verify(documentService, Mockito.never()).deleteDocument(any())
+    }
+
+    @Test
+    fun `Should release the login and set the roles when a coach becomes staff`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id).apply { cognitoSub = "sub-1" }
+        val roles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO))
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        val result = coachService.updateCoach(
+            id,
+            UpdateCoachRequest(fullName = "João Silva", kind = CoachKind.STAFF, staffRoles = roles),
+        )
+
+        assertEquals(CoachKind.STAFF, result.kind)
+        val order = Mockito.inOrder(staffRoleService, coachAccountService)
+        order.verify(staffRoleService).replace(coach, roles)
+        order.verify(coachAccountService).releaseForStaff(coach)
+        Mockito.verify(staffRoleService, Mockito.times(1)).replace(any(), any())
+    }
+
+    @Test
+    fun `Should refuse to make the head coach of an activity staff`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(activityRepository.existsByCoachId(id)).thenReturn(true)
+
+        assertThrows(ConflictException::class.java) {
+            coachService.updateCoach(
+                id,
+                UpdateCoachRequest(
+                    fullName = "João Silva",
+                    kind = CoachKind.STAFF,
+                    staffRoles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO)),
+                ),
+            )
+        }
+        Mockito.verify(coachAccountService, Mockito.never()).releaseForStaff(any())
+        assertEquals(CoachKind.COACH, coach.kind)
+    }
+
+    @Test
+    fun `Should drop the roles and leave the invite to the admin when staff becomes a coach`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id).apply { kind = CoachKind.STAFF }
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        val result = coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", kind = CoachKind.COACH))
+
+        assertEquals(CoachKind.COACH, result.kind)
+        verify(staffRoleService).clear(coach)
+        Mockito.verify(coachAccountService, Mockito.never()).releaseForStaff(any())
+        assertEquals(null, coach.cognitoSub)
     }
 }

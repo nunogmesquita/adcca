@@ -3,11 +3,13 @@ import { updateMyProfile } from "@/api/coachProfile";
 import { Alert, Button } from "@/components/ui";
 import { ChangePasswordSection } from "@/features/admin/settings/components/ChangePasswordSection";
 import { t } from "@/i18n";
+import { hasLicences } from "@/utils/sportRules";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { useCoachProfile } from "./CoachProfileContext";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
 import {
 	type CoachProfileFormValue,
+	hasLicenceDocuments,
 	profileErrors,
 	toFormValue,
 	toUpdateRequest,
@@ -73,6 +75,7 @@ export function CoachProfilePage() {
 					value={value}
 					onChange={setValue}
 					availableSports={profile.availableSports}
+					licenceDocuments={hasLicenceDocuments(profile.documents)}
 				/>
 
 				{problems.length > 0 && (
@@ -103,6 +106,7 @@ export function CoachProfilePage() {
 				<CoachDocuments
 					coachId={profile.id}
 					documents={profile.documents}
+					licences={hasLicences(value.sports)}
 					onUploaded={() => reload()}
 				/>
 			</section>

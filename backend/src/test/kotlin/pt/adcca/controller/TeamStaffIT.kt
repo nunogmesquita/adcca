@@ -22,6 +22,10 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
+import pt.adcca.model.CoachStaffRole
+import pt.adcca.model.CoachStaffRoleId
+import pt.adcca.model.enums.StaffFunction
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
@@ -35,6 +39,7 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.CoachStaffRoleRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
@@ -54,6 +59,7 @@ class TeamStaffIT : IntegrationTestBase() {
     @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var functionRepository: TeamStaffFunctionRepository
+    @Autowired private lateinit var roleRepository: CoachStaffRoleRepository
     @Autowired private lateinit var teamService: TeamService
 
     private lateinit var mvc: MockMvc
@@ -110,11 +116,108 @@ class TeamStaffIT : IntegrationTestBase() {
     fun `a coach creates a staff person without a login`() {
         post(
             "${staff()}/new-person",
-            """{"givenName":"Rita","familyName":"Gomes","phone":"912345678","functions":[{"function":"FISIOTERAPEUTA"}]}""",
+            """{"fullName":"Rita Gomes","phone":"912345678","functions":[{"function":"FISIOTERAPEUTA"}]}""",
         ).andExpect {
             status { isOk() }
             jsonPath("$[?(@.name=='Rita Gomes')].kind") { value("STAFF") }
         }
+    }
+
+    @Test
+    fun `a staff person can only be given a function that is one of their roles`() {
+        val physio = coachRepository.save(Coach(name = "Rita Fisio", kind = CoachKind.STAFF))
+        roleRepository.save(CoachStaffRole(CoachStaffRoleId(physio.id!!, StaffFunction.FISIOTERAPEUTA)))
+
+        post(staff(), """{"coachId":"${physio.id}","functions":[{"function":"TREINADOR_ADJUNTO"}]}""")
+            .andExpect { status { isBadRequest() } }
+        post(staff(), """{"coachId":"${physio.id}","functions":[{"function":"FISIOTERAPEUTA"}]}""")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.name=='Rita Fisio')].roles[0].function") { value("FISIOTERAPEUTA") }
+            }
+        mvc.put("${staff()}/${physio.id}/functions") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"functions":[{"function":"DELEGADO"}]}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `candidates carry the roles of staff people`() {
+        val nurse = coachRepository.save(Coach(name = "Staff Enfermeira", kind = CoachKind.STAFF))
+        roleRepository.save(CoachStaffRole(CoachStaffRoleId(nurse.id!!, StaffFunction.ENFERMEIRO)))
+
+        mvc.get("${staff()}/candidates?q=enfermeira") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].roles[0].function") { value("ENFERMEIRO") }
+        }
+    }
+
+    @Test
+    fun `a new staff person created by a coach takes the given functions as their roles`() {
+        post(
+            "${staff()}/new-person",
+            """{"fullName":"Rita Gomes","functions":[{"function":"FISIOTERAPEUTA"}]}""",
+        ).andExpect { status { isOk() } }
+        post(
+            "${staff()}/new-person",
+            """{"fullName":"Rui Mau","functions":[{"function":"ANALISTA"}]}""",
+        ).andExpect { status { isBadRequest() } }
+
+        val rita = coachRepository.findAll().first { it.name == "Rita Gomes" }
+        assertEquals(listOf(StaffFunction.FISIOTERAPEUTA), roleRepository.findByIdCoachId(rita.id!!).map { it.id.role })
+    }
+
+    @Test
+    fun `an admin cannot take away a role a team still uses, and is told which teams`() {
+        post(
+            "${staff()}/new-person",
+            """{"fullName":"Rita Gomes","functions":[{"function":"FISIOTERAPEUTA"},{"function":"DELEGADO"}]}""",
+        )
+        val rita = coachRepository.findAll().first { it.name == "Rita Gomes" }
+
+        mvc.put("/api/v1/admin/coaches/${rita.id}") {
+            with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN")))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"fullName":"Rita Gomes","staffRoles":[{"function":"DELEGADO"}]}"""
+        }.andExpect {
+            status { isConflict() }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Iniciados A")) }
+        }
+
+        mvc.put("/api/v1/admin/coaches/${rita.id}") {
+            with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN")))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"fullName":"Rita Gomes","staffRoles":[{"function":"FISIOTERAPEUTA"},{"function":"DELEGADO"},{"function":"ENFERMEIRO"}]}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.staffRoles.length()") { value(3) }
+        }
+    }
+
+    @Test
+    fun `an admin sees the teams of a person in a season with what they do there`() {
+        functionRepository.save(
+            pt.adcca.model.TeamStaffFunction(
+                pt.adcca.model.TeamStaffFunctionId(otherTeam.id!!, colleague.id!!, StaffFunction.TREINADOR_GR),
+            ),
+        )
+        val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
+
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams?season=$SEASON") { with(admin) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].name") { value("Iniciados B") }
+            jsonPath("$[0].level") { value("JUVENIS") }
+            jsonPath("$[0].functions[0].function") { value("TREINADOR_GR") }
+        }
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams?season=2001/2002") { with(admin) }.andExpect {
+            jsonPath("$.length()") { value(0) }
+        }
+        mvc.get("/api/v1/admin/coaches/${java.util.UUID.randomUUID()}/teams") { with(admin) }
+            .andExpect { status { isNotFound() } }
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams").andExpect { status { isUnauthorized() } }
     }
 
     @Test

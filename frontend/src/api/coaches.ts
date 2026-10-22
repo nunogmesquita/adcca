@@ -1,9 +1,13 @@
 import { authFetch } from "./authFetch";
+import type { StaffFunctionEntry } from "./coachTeams";
 import type { DocumentInfo } from "./documents";
 import { API_BASE_URL } from "./http";
 
 /** A coach may be invited to sign in; staff (a delegado, a physio...) never can. */
 export type CoachKind = "COACH" | "STAFF";
+
+/** The grade of the TPTD (cédula de treinador). */
+export type TptdGrade = "GRAU_I" | "GRAU_II" | "GRAU_III" | "GRAU_IV";
 
 /** The UEFA coaching licence grade. */
 export type UefaGrade = "C" | "B" | "A" | "PRO";
@@ -18,10 +22,9 @@ export type CoachAccountStatus =
 
 export interface Coach {
 	id: string;
-	/** Always "given family". */
+	/** Short form, "first last". */
 	name: string;
-	givenName: string | null;
-	familyName: string | null;
+	fullName: string;
 	kind: CoachKind;
 	active: boolean;
 	accountStatus: CoachAccountStatus;
@@ -32,11 +35,14 @@ export interface Coach {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
+	/** Without spaces, upper case. */
+	iban: string | null;
+	/** The roles of a STAFF person; empty for a COACH. */
+	staffRoles: StaffFunctionEntry[];
 	/** The TPTD (cédula de treinador). */
 	tptdNumber: string | null;
-	tptdValidUntil: string | null;
+	tptdGrade: TptdGrade | null;
 	uefaGrade: UefaGrade | null;
-	uefaValidUntil: string | null;
 	monthlyPayment: number | null;
 	hasAccount: boolean;
 	documents: DocumentInfo[];
@@ -45,11 +51,12 @@ export interface Coach {
 
 export type CoachDetail = Coach;
 
-/** The name is either whole in [name] (split at the first space) or given as the two parts. */
 export interface UpdateCoachRequest {
-	name?: string;
-	givenName?: string;
-	familyName?: string | null;
+	fullName?: string;
+	/** Moving between COACH and STAFF; COACH to STAFF removes the login. */
+	kind?: CoachKind;
+	/** Required for STAFF. */
+	staffRoles?: StaffFunctionEntry[];
 	birthDate?: string | null;
 	sports?: string[];
 	phone?: string | null;
@@ -57,10 +64,10 @@ export interface UpdateCoachRequest {
 	nif?: string | null;
 	cc?: string | null;
 	ccValidity?: string | null;
+	iban?: string | null;
 	tptdNumber?: string | null;
-	tptdValidUntil?: string | null;
+	tptdGrade?: TptdGrade | null;
 	uefaGrade?: UefaGrade | null;
-	uefaValidUntil?: string | null;
 	monthlyPayment?: number | null;
 }
 
@@ -75,20 +82,19 @@ export async function fetchCoachById(id: string): Promise<CoachDetail> {
 }
 
 export async function createCoach(request: {
-	name?: string;
-	givenName?: string;
-	familyName?: string;
+	fullName?: string;
 	kind?: CoachKind;
+	staffRoles?: StaffFunctionEntry[];
 	birthDate?: string;
 	sports?: string[];
 	phone?: string;
 	email?: string;
 	nif?: string;
 	cc?: string;
+	iban?: string;
 	tptdNumber?: string;
-	tptdValidUntil?: string;
+	tptdGrade?: TptdGrade;
 	uefaGrade?: UefaGrade;
-	uefaValidUntil?: string;
 	monthlyPayment?: number | null;
 }): Promise<Coach> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches`, {
@@ -128,3 +134,19 @@ export const deactivateCoach = (id: string) => coachAccountAction(id, "deactivat
 
 /** Lets a deactivated coach sign in again. */
 export const reactivateCoach = (id: string) => coachAccountAction(id, "reactivate");
+
+/** A team a person belongs to in a season, with what they do there. */
+export interface CoachTeam {
+	id: string;
+	name: string;
+	sport: string;
+	level: string;
+	functions: StaffFunctionEntry[];
+}
+
+/** The person's teams in [season]; the active season when it is left out. */
+export async function fetchCoachTeams(id: string, season?: string): Promise<CoachTeam[]> {
+	const query = season ? `?season=${encodeURIComponent(season)}` : "";
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}/teams${query}`);
+	return response.json();
+}

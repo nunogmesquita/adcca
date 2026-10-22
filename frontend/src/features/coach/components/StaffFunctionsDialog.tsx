@@ -1,14 +1,16 @@
 import { useState } from "react";
-import type { StaffFunctionEntry } from "@/api/coachTeams";
+import type { StaffFunction, StaffFunctionEntry } from "@/api/coachTeams";
+import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
-import { StaffFunctionPicker, staffFunctionsProblem } from "./StaffFunctionPicker";
 
 interface StaffFunctionsDialogProps {
 	readonly name: string;
 	readonly initial: readonly StaffFunctionEntry[];
+	/** For a STAFF person, their roles: the only functions they can be given. */
+	readonly options?: readonly StaffFunction[];
 	/** Saves the functions; a rejection is shown in the dialog, which stays open. */
 	readonly onSave: (functions: StaffFunctionEntry[]) => Promise<void>;
 	readonly onClose: () => void;
@@ -18,6 +20,7 @@ interface StaffFunctionsDialogProps {
 export function StaffFunctionsDialog({
 	name,
 	initial,
+	options,
 	onSave,
 	onClose,
 }: StaffFunctionsDialogProps) {
@@ -49,7 +52,7 @@ export function StaffFunctionsDialog({
 		>
 			<form onSubmit={submit}>
 				{error && <Alert className="mb-3">{error}</Alert>}
-				<StaffFunctionPicker value={functions} onChange={setFunctions} />
+				<StaffFunctionPicker value={functions} onChange={setFunctions} options={options} />
 				<DialogFooter>
 					<Button type="button" variant="outline" onClick={onClose}>
 						{t("common.cancel")}

@@ -160,18 +160,10 @@ class CoachTodoIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a licence expiring within 30 days, or lapsed, and an unfinished profile are to-dos`() {
-        me.tptdValidUntil = today.plusDays(10)
-        me.uefaValidUntil = today.minusDays(1)
+    fun `an unfinished profile is a to-do`() {
         me.profileCompletedAt = null
         coachRepository.saveAndFlush(me)
-        todos().andExpect {
-            jsonPath("$[?(@.type=='LICENCE_EXPIRING' && @.detail=='TPTD')]") { isNotEmpty() }
-            jsonPath("$[?(@.type=='LICENCE_EXPIRING' && @.detail=='UEFA')]") { isNotEmpty() }
-            jsonPath("$[?(@.type=='PROFILE_INCOMPLETE')]") { isNotEmpty() }
-        }
-        me.tptdValidUntil = today.plusDays(60)
-        me.uefaValidUntil = null
+        todos().andExpect { jsonPath("$[?(@.type=='PROFILE_INCOMPLETE')]") { isNotEmpty() } }
         me.profileCompletedAt = java.time.Instant.now()
         coachRepository.saveAndFlush(me)
         todos().andExpect { jsonPath("$.length()") { value(0) } }

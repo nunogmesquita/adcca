@@ -22,6 +22,8 @@ data class TeamStaffMemberResponse(
     val phone: String?,
     val photoUrl: String?,
     val functions: List<StaffFunctionResponse>,
+    /** For STAFF, the only functions they can be given; empty for a COACH, who is free. */
+    val roles: List<StaffFunctionResponse> = emptyList(),
 )
 
 /** A person who could be added to a team's staff. */
@@ -29,6 +31,8 @@ data class StaffCandidateResponse(
     val coachId: UUID,
     val name: String,
     val kind: CoachKind,
+    /** For STAFF, the functions they can be given here. */
+    val roles: List<StaffFunctionResponse> = emptyList(),
 )
 
 // --- Requests ---
@@ -50,11 +54,8 @@ data class AddStaffMemberRequest(
 
 data class CreateStaffPersonRequest(
     @field:NotBlank
-    @field:Size(max = 100)
-    val givenName: String? = null,
-
-    @field:Size(max = 100)
-    val familyName: String? = null,
+    @field:Size(max = 255)
+    val fullName: String? = null,
 
     @field:Pattern(regexp = "^$|^9\\d{8}$", message = pt.adcca.error.Messages.PHONE_INVALID)
     val phone: String? = null,

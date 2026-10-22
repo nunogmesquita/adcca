@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
 import pt.adcca.error.Messages
+import pt.adcca.model.TptdGrade
 import pt.adcca.model.UefaGrade
 
 /**
@@ -15,8 +16,7 @@ import pt.adcca.model.UefaGrade
  */
 data class CoachProfileResponse(
     val id: String,
-    val givenName: String?,
-    val familyName: String?,
+    val fullName: String,
     /** The login. The coach cannot change it; an admin can. */
     val email: String?,
     val birthDate: String?,
@@ -24,13 +24,13 @@ data class CoachProfileResponse(
     val nif: String?,
     val cc: String?,
     val ccValidity: String?,
+    val iban: String?,
     val sports: List<String>,
     /** Every sport the club has, for the coach to pick from. */
     val availableSports: List<String>,
     val tptdNumber: String?,
-    val tptdValidUntil: String?,
+    val tptdGrade: TptdGrade?,
     val uefaGrade: UefaGrade?,
-    val uefaValidUntil: String?,
     val photoUrl: String?,
     val documents: List<CoachDocumentResponse>,
     val profileComplete: Boolean,
@@ -40,12 +40,8 @@ data class CoachProfileResponse(
 
 data class UpdateCoachProfileRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
-    @field:Size(max = 100)
-    val givenName: String,
-
-    @field:NotBlank(message = Messages.FAMILY_NAME_REQUIRED)
-    @field:Size(max = 100)
-    val familyName: String,
+    @field:Size(max = 255)
+    val fullName: String,
 
     val birthDate: LocalDate? = null,
 
@@ -60,16 +56,17 @@ data class UpdateCoachProfileRequest(
 
     val ccValidity: LocalDate? = null,
 
+    @field:Size(max = 40)
+    val iban: String? = null,
+
     val sports: List<String>? = null,
 
     @field:Size(max = 30)
     val tptdNumber: String? = null,
 
-    val tptdValidUntil: LocalDate? = null,
+    val tptdGrade: TptdGrade? = null,
 
     val uefaGrade: UefaGrade? = null,
-
-    val uefaValidUntil: LocalDate? = null,
 
     /** True when the coach finishes the welcome steps; rejected while required data is missing. */
     val complete: Boolean? = null,
