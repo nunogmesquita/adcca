@@ -47,16 +47,37 @@ describe("CreateCoachForm", () => {
 		expect(onCreated).toHaveBeenCalled();
 	});
 
-	it("can create staff, who never get a login", async () => {
+	it("creates staff with their roles, and needs at least one", async () => {
 		show();
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Bruno");
 		await userEvent.click(screen.getByLabelText("Staff (sem acesso à plataforma)"));
+		expect(screen.queryByLabelText("Treinador principal")).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+		expect(api.createCoach).not.toHaveBeenCalled();
+
+		await userEvent.click(screen.getByLabelText("Delegado"));
+		await userEvent.click(screen.getByLabelText("Enfermeiro"));
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		expect(api.createCoach).toHaveBeenCalledWith(
-			expect.objectContaining({ fullName: "Bruno", kind: "STAFF" }),
+			expect.objectContaining({
+				fullName: "Bruno",
+				kind: "STAFF",
+				staffRoles: [
+					{ function: "DELEGADO", label: null },
+					{ function: "ENFERMEIRO", label: null },
+				],
+			}),
 		);
+	});
+
+	it("does not send roles for a coach", async () => {
+		show();
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		expect(api.createCoach.mock.calls[0][0].staffRoles).toBeUndefined();
 	});
 
 	it("sends the IBAN without spaces, and does not send a malformed one", async () => {

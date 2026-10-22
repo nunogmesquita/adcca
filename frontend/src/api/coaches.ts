@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch";
+import type { StaffFunctionEntry } from "./coachTeams";
 import type { DocumentInfo } from "./documents";
 import { API_BASE_URL } from "./http";
 
@@ -36,6 +37,8 @@ export interface Coach {
 	ccValidity: string | null;
 	/** Without spaces, upper case. */
 	iban: string | null;
+	/** The roles of a STAFF person; empty for a COACH. */
+	staffRoles: StaffFunctionEntry[];
 	/** The TPTD (cédula de treinador). */
 	tptdNumber: string | null;
 	tptdGrade: TptdGrade | null;
@@ -50,6 +53,10 @@ export type CoachDetail = Coach;
 
 export interface UpdateCoachRequest {
 	fullName?: string;
+	/** Moving between COACH and STAFF; COACH to STAFF removes the login. */
+	kind?: CoachKind;
+	/** Required for STAFF. */
+	staffRoles?: StaffFunctionEntry[];
 	birthDate?: string | null;
 	sports?: string[];
 	phone?: string | null;
@@ -77,6 +84,7 @@ export async function fetchCoachById(id: string): Promise<CoachDetail> {
 export async function createCoach(request: {
 	fullName?: string;
 	kind?: CoachKind;
+	staffRoles?: StaffFunctionEntry[];
 	birthDate?: string;
 	sports?: string[];
 	phone?: string;

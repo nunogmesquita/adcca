@@ -2,8 +2,16 @@ import type React from "react";
 import { useState } from "react";
 import { createCoach } from "@/api/admin.ts";
 import type { CoachKind } from "@/api/coaches";
+import { STAFF_ROLES, type StaffFunctionEntry } from "@/api/coachTeams";
 import type { DocumentType } from "@/api/documents";
-import { CoachLicenseFields, type CoachLicenseValue, Field, FormSection } from "@/components/form";
+import {
+	CoachKindField,
+	CoachLicenseFields,
+	type CoachLicenseValue,
+	Field,
+	FormSection,
+} from "@/components/form";
+import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
@@ -58,6 +66,7 @@ export function CreateCoachForm({
 }: Readonly<CreateCoachFormProps>) {
 	const [fullName, setFullName] = useState("");
 	const [kind, setKind] = useState<CoachKind>("COACH");
+	const [staffRoles, setStaffRoles] = useState<StaffFunctionEntry[]>([]);
 	const [license, setLicense] = useState<CoachLicenseValue>(NO_LICENCE);
 	const [birthDate, setBirthDate] = useState("");
 	const [phone, setPhone] = useState("");
@@ -90,6 +99,7 @@ export function CreateCoachForm({
 		if (email && !validateEmail(email)) return true;
 		if (nif && !validateNif(nif)) return true;
 		if (iban && !isValidPtIban(iban)) return true;
+		if (kind === "STAFF" && staffFunctionsProblem(staffRoles)) return true;
 		return false;
 	}
 
@@ -110,6 +120,7 @@ export function CreateCoachForm({
 			const coach = await createCoach({
 				fullName,
 				kind,
+				staffRoles: kind === "STAFF" ? staffRoles : undefined,
 				birthDate: birthDate || undefined,
 				sports: selectedSports,
 				phone: phone || undefined,
@@ -223,28 +234,18 @@ export function CreateCoachForm({
 				</FormSection>
 
 				<FormSection title={t("admin.coaches.form.labelKind")}>
-					<div className="flex flex-wrap gap-4">
-						{(
-							[
-								["COACH", t("admin.coaches.form.kindCoach")],
-								["STAFF", t("admin.coaches.form.kindStaff")],
-							] as const
-						).map(([value, label]) => (
-							<label
-								key={value}
-								className="flex cursor-pointer items-center gap-2 text-sm text-on-surface"
-							>
-								<input
-									type="radio"
-									name="coach-kind"
-									value={value}
-									checked={kind === value}
-									onChange={() => setKind(value)}
-								/>
-								{label}
-							</label>
-						))}
-					</div>
+					<CoachKindField value={kind} onChange={setKind} />
+					{kind === "STAFF" && (
+						<div className="mt-4">
+							<StaffFunctionPicker
+								value={staffRoles}
+								onChange={setStaffRoles}
+								options={STAFF_ROLES}
+								legend={t("admin.coaches.staffRoles.title")}
+								hint={t("admin.coaches.staffRoles.hint")}
+							/>
+						</div>
+					)}
 				</FormSection>
 
 				{licences && (

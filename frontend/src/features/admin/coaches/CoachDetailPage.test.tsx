@@ -273,6 +273,78 @@ describe("CoachDetailPage", () => {
 		expect(mockDeleteCoach).not.toHaveBeenCalled();
 	});
 
+	describe("kind", () => {
+		const person = (overrides: object) => ({
+			id: "cc000001-0000-0000-0000-000000000005",
+			name: "Tiago Ferreira",
+			fullName: "Tiago Ferreira",
+			kind: "COACH",
+			sports: ["Voleibol"],
+			documents: [],
+			staffRoles: [],
+			...overrides,
+		});
+
+		it("asks before turning a coach into staff, then sends the kind and the roles", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(person({}) as never);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+
+			await user.click(screen.getByLabelText("Staff (sem acesso à plataforma)"));
+			await user.click(screen.getByLabelText("Fisioterapeuta"));
+			await user.click(screen.getAllByText("Guardar")[0] as HTMLElement);
+
+			expect(mockUpdateCoach).not.toHaveBeenCalled();
+			expect(screen.getByText("Passar a staff?")).toBeInTheDocument();
+			await user.click(screen.getByRole("button", { name: "Confirmar" }));
+
+			await waitFor(() =>
+				expect(mockUpdateCoach).toHaveBeenCalledWith(
+					"cc000001-0000-0000-0000-000000000005",
+					expect.objectContaining({
+						kind: "STAFF",
+						staffRoles: [{ function: "FISIOTERAPEUTA", label: null }],
+					}),
+				),
+			);
+		});
+
+		it("does not save a staff person without a role", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(person({}) as never);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+
+			await user.click(screen.getByLabelText("Staff (sem acesso à plataforma)"));
+			await user.click(screen.getAllByText("Guardar")[0] as HTMLElement);
+
+			expect(screen.queryByText("Passar a staff?")).toBeNull();
+			expect(mockUpdateCoach).not.toHaveBeenCalled();
+		});
+
+		it("saves other edits without a question when the kind stays", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(person({}) as never);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+			await user.click(screen.getAllByText("Guardar")[0] as HTMLElement);
+
+			await waitFor(() => expect(mockUpdateCoach).toHaveBeenCalled());
+			expect(mockUpdateCoach.mock.calls[0][1].staffRoles).toBeUndefined();
+		});
+
+		it("lists a staff person's roles", async () => {
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(
+				person({ kind: "STAFF", staffRoles: [{ function: "ENFERMEIRO", label: null }] }) as never,
+			);
+			render(<CoachDetailPage />);
+
+			expect(await screen.findByText("Funções do staff")).toBeInTheDocument();
+			expect(screen.getByText("Enfermeiro")).toBeInTheDocument();
+		});
+	});
+
 	describe("licences", () => {
 		const coachWith = (overrides: object) => ({
 			id: "cc000001-0000-0000-0000-000000000005",

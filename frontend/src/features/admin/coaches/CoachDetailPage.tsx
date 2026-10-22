@@ -8,15 +8,18 @@ import {
 	type UpdateCoachRequest,
 	updateCoach,
 } from "@/api/admin.ts";
+import { STAFF_ROLES } from "@/api/coachTeams";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
+import { CoachKindField, CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
+import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
 import { FUTSAL, hasLicences } from "@/utils/sportRules";
 import {
@@ -31,6 +34,8 @@ import {
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
 		fullName: c.fullName,
+		kind: c.kind,
+		staffRoles: c.staffRoles ?? [],
 		birthDate: c.birthDate,
 		sports: c.sports,
 		phone: c.phone,
@@ -56,6 +61,7 @@ export function CoachDetailPage() {
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [confirmingDropFutsal, setConfirmingDropFutsal] = useState(false);
+	const [confirmingKindChange, setConfirmingKindChange] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
@@ -109,12 +115,26 @@ export function CoachDetailPage() {
 		return false;
 	}
 
-	async function handleSave() {
-		if (!id || !form) return;
+	function handleSave() {
+		if (!form) return;
 		if (hasValidationErrors()) {
 			setError(t("admin.coaches.validationErrors"));
 			return;
 		}
+		const rolesProblem =
+			form.kind === "STAFF" ? staffFunctionsProblem(form.staffRoles ?? []) : null;
+		if (rolesProblem) {
+			setError(rolesProblem);
+			return;
+		}
+		// Moving between coach and staff changes who can sign in, so it is confirmed first.
+		if (form.kind !== coach?.kind) setConfirmingKindChange(true);
+		else save();
+	}
+
+	async function save() {
+		if (!id || !form) return;
+		setConfirmingKindChange(false);
 		setSaving(true);
 		setError(null);
 		try {
@@ -131,6 +151,7 @@ export function CoachDetailPage() {
 				tptdGrade: form.tptdGrade || null,
 				uefaGrade: form.uefaGrade || null,
 				monthlyPayment: form.monthlyPayment ?? null,
+				staffRoles: form.kind === "STAFF" ? form.staffRoles : undefined,
 			};
 			const updated = await updateCoach(id, cleaned);
 			setCoach(updated);
@@ -279,6 +300,11 @@ export function CoachDetailPage() {
 						editing={editing}
 						onChange={(v) => setForm({ ...form, fullName: v })}
 					/>
+					<CoachKindField
+						value={form.kind ?? "COACH"}
+						editing={editing}
+						onChange={(kind) => setForm({ ...form, kind })}
+					/>
 					<Field
 						label={t("admin.coaches.form.labelBirthDate")}
 						value={form.birthDate ?? ""}
@@ -342,6 +368,28 @@ export function CoachDetailPage() {
 						errorMessage={t("admin.coaches.form.errorInvalidIban")}
 					/>
 				</div>
+				{form.kind === "STAFF" && (
+					<div className="mt-4">
+						{editing ? (
+							<StaffFunctionPicker
+								value={form.staffRoles ?? []}
+								onChange={(staffRoles) => setForm({ ...form, staffRoles })}
+								options={STAFF_ROLES}
+								legend={t("admin.coaches.staffRoles.title")}
+								hint={t("admin.coaches.staffRoles.hint")}
+							/>
+						) : (
+							<div>
+								<p className="text-label mb-1 text-on-surface-variant">
+									{t("admin.coaches.staffRoles.title")}
+								</p>
+								<p className="text-body-md text-on-surface">
+									{(form.staffRoles ?? []).map(staffFunctionLabel).join(", ") || "—"}
+								</p>
+							</div>
+						)}
+					</div>
+				)}
 			</DetailSection>
 
 			{hasLicences(form.sports) && (
@@ -571,6 +619,23 @@ export function CoachDetailPage() {
 				<EquipmentOrdersSection coachId={id as string} />
 			</DetailSection>
 
+			<ConfirmDialog
+				open={confirmingKindChange}
+				variant="primary"
+				title={t(
+					form.kind === "STAFF"
+						? "admin.coaches.kindChange.toStaffTitle"
+						: "admin.coaches.kindChange.toCoachTitle",
+				)}
+				message={t(
+					form.kind === "STAFF"
+						? "admin.coaches.kindChange.toStaffMessage"
+						: "admin.coaches.kindChange.toCoachMessage",
+				)}
+				confirmLabel={t("admin.coaches.kindChange.confirm")}
+				onConfirm={save}
+				onCancel={() => setConfirmingKindChange(false)}
+			/>
 			<DropLicencesDialog
 				open={confirmingDropFutsal}
 				onConfirm={dropFutsal}

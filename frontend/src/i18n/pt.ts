@@ -1380,6 +1380,19 @@ export const pt = {
 				profilePendingHint: "O treinador já entrou e ainda não completou o perfil.",
 				errorAction: "Não foi possível concluir a ação.",
 			},
+			staffRoles: {
+				title: "Funções do staff",
+				hint: "Escolha pelo menos uma. A pessoa só poderá ter estas funções nas equipas.",
+			},
+			kindChange: {
+				toStaffTitle: "Passar a staff?",
+				toStaffMessage:
+					"O staff não tem acesso à plataforma: o acesso deste treinador será retirado. Não pode ser treinador principal de nenhuma atividade, e as funções que tem nas equipas têm de estar entre as funções do staff.",
+				toCoachTitle: "Passar a treinador?",
+				toCoachMessage:
+					"A pessoa passa a poder ter acesso à plataforma. Não é enviado nenhum convite; pode convidá-la na secção de acesso. As funções de staff deixam de limitar as suas funções nas equipas.",
+				confirm: "Confirmar",
+			},
 			sections: {
 				personalData: "Dados pessoais",
 				license: "Licenças de treinador",
@@ -1442,6 +1455,7 @@ export const pt = {
 				labelName: "Nome",
 				labelFullName: "Nome completo",
 				labelKind: "Tipo",
+
 				kindCoach: "Treinador",
 				kindStaff: "Staff (sem acesso à plataforma)",
 				labelBirthDate: "Data de nascimento",
