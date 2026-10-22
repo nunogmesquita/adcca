@@ -68,7 +68,6 @@ export function CreateEnrollmentForm({
 	}
 
 	// Submission flags
-	const [hasSibling, setHasSibling] = useState(false);
 	const [isCoachChild, setIsCoachChild] = useState(false);
 	const [observations, setObservations] = useState("");
 
@@ -111,8 +110,6 @@ export function CreateEnrollmentForm({
 				setParentCcValidity(athlete.parent.ccValidity ?? "");
 				setRelation(athlete.parent.relation);
 				setWhatsAppConsent(athlete.parent.whatsAppConsent);
-				// Sibling discount
-				if (athlete.siblings.length > 0) setHasSibling(true);
 				setAthletePreselected(true);
 			})
 			.catch(() => {
@@ -164,7 +161,6 @@ export function CreateEnrollmentForm({
 			relation,
 			whatsAppConsent,
 			selections,
-			hasSibling,
 			isCoachChild,
 			observations,
 		});
@@ -325,11 +321,6 @@ export function CreateEnrollmentForm({
 			{/* Flags */}
 			<FormSection title={t("admin.enrollments.form.sectionExtra")}>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<CheckboxField
-						label={t("admin.enrollments.form.hasSibling")}
-						checked={hasSibling}
-						onChange={setHasSibling}
-					/>
 					<CheckboxField
 						label={t("admin.enrollments.form.isCoachChild")}
 						checked={isCoachChild}

@@ -52,7 +52,6 @@ export interface AthleteEnrollmentHistoryEntry {
 	submissionId: string;
 	season: string;
 	selections: AthleteEnrollmentSelection[];
-	hasSibling: boolean;
 	isCoachChild: boolean;
 	createdAt: string;
 }

@@ -23,7 +23,6 @@ export type EnrollmentSortField =
 	| "parentName"
 	| "parentEmail"
 	| "selections"
-	| "hasSibling"
 	| "isCoachChild"
 	| "createdAt";
 
@@ -51,7 +50,6 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 	{ key: "parentName", label: t("admin.enrollments.config.colParent") },
 	{ key: "parentEmail", label: t("admin.enrollments.config.colEmail") },
 	{ key: "selections", label: t("admin.enrollments.config.colSelections") },
-	{ key: "hasSibling", label: t("admin.enrollments.config.colSibling"), defaultVisible: false },
 	{
 		key: "isCoachChild",
 		label: t("admin.enrollments.config.colCoachChild"),
@@ -97,15 +95,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 			options: SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label })),
 		},
 		{
-			key: "sibling",
-			label: t("admin.enrollments.config.filterSibling"),
-			placeholder: t("admin.enrollments.config.filterSiblingAll"),
-			options: [
-				{ value: "yes", label: t("common.yes") },
-				{ value: "no", label: t("common.no") },
-			],
-		},
-		{
 			key: "coachChild",
 			label: t("admin.enrollments.config.filterCoachChild"),
 			placeholder: t("admin.enrollments.config.filterCoachChildAll"),
@@ -125,8 +114,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 				return e.athlete.gender === value;
 			case "schoolYear":
 				return e.athlete.schoolYear === value;
-			case "sibling":
-				return value === "yes" ? e.hasSibling : !e.hasSibling;
 			case "coachChild":
 				return value === "yes" ? e.isCoachChild : !e.isCoachChild;
 			default:
@@ -167,8 +154,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 				return e.parentEmail;
 			case "selections":
 				return e.selections.map((s) => s.sport).join(", ");
-			case "hasSibling":
-				return e.hasSibling ? "1" : "0";
 			case "isCoachChild":
 				return e.isCoachChild ? "1" : "0";
 			case "createdAt":
@@ -192,7 +177,6 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 		parentName: e.parentName,
 		parentEmail: e.parentEmail,
 		selections: e.selections.map((s) => s.sport).join(", "),
-		hasSibling: e.hasSibling ? t("common.yes") : t("common.no"),
 		isCoachChild: e.isCoachChild ? t("common.yes") : t("common.no"),
 		createdAt: formatDateTime(e.createdAt),
 	}),
@@ -259,8 +243,6 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 					))}
 				</div>
 			);
-		case "hasSibling":
-			return e.hasSibling ? t("common.yes") : t("common.no");
 		case "isCoachChild":
 			return e.isCoachChild ? t("common.yes") : t("common.no");
 		case "createdAt":

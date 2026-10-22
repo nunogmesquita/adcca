@@ -1224,7 +1224,6 @@ export const pt = {
 			history: {
 				noHistory: "Sem inscrições registadas.",
 				season: "Época {{season}}",
-				hasSibling: "Irmão inscrito",
 				isCoachChild: "Filho de treinador",
 			},
 			payments: {
@@ -1814,7 +1813,6 @@ export const pt = {
 				levelLabel: "Escalão",
 				levelPlaceholder: "Ex: Benjamins",
 				addActivity: "+ Adicionar atividade",
-				hasSibling: "Irmão inscrito",
 				isCoachChild: "Filho de treinador",
 				observationsLabel: "Observações",
 				athletePreselected: "Atleta pré-selecionado. Dados preenchidos automaticamente.",
@@ -1838,7 +1836,6 @@ export const pt = {
 				colParent: "EE",
 				colEmail: "Email",
 				colSelections: "Atividades",
-				colSibling: "Irmão Inscrito",
 				colCoachChild: "Filho treinador",
 				colCreatedAt: "Data inscrição",
 				searchPlaceholder: "Nome do atleta ou EE...",
@@ -1848,8 +1845,6 @@ export const pt = {
 				filterGenderAll: "Todos",
 				filterSchoolYear: "Ano escolar",
 				filterSchoolYearAll: "Todos",
-				filterSibling: "Irmão/ã",
-				filterSiblingAll: "Todos",
 				filterCoachChild: "Filho/a treinador/a",
 				filterCoachChildAll: "Todos",
 			},
