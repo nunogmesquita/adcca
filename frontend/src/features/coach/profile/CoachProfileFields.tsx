@@ -1,9 +1,11 @@
+import { useState } from "react";
 import { coachDocumentSource } from "@/api/coachProfile";
 import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { CoachLicenseFields, Field } from "@/components/form";
+import { CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
 import { MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
+import { hasLicences } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -98,7 +100,24 @@ export function QualificationFields({
 	value,
 	onChange,
 	availableSports,
-}: Readonly<FieldsProps & { availableSports: string[] }>) {
+	licenceDocuments = false,
+}: Readonly<
+	FieldsProps & {
+		availableSports: string[];
+		/** Whether the coach has uploaded a TPTD or UEFA document, which Futsal removal deletes. */
+		licenceDocuments?: boolean;
+	}
+>) {
+	const [dropping, setDropping] = useState<string[] | null>(null);
+
+	function changeSports(sports: string[]) {
+		const losesLicences = hasLicences(value.sports) && !hasLicences(sports);
+		const hasData =
+			licenceDocuments || Boolean(value.tptdNumber || value.tptdGrade || value.uefaGrade);
+		if (losesLicences && hasData) setDropping(sports);
+		else onChange({ ...value, sports });
+	}
+
 	return (
 		<div className="space-y-6">
 			<div>
@@ -111,21 +130,39 @@ export function QualificationFields({
 					<MultiSelectChips
 						options={availableSports}
 						selected={value.sports}
-						onChange={(sports) => onChange({ ...value, sports })}
+						onChange={changeSports}
 					/>
 				)}
 			</div>
-			<CoachLicenseFields
-				value={{
-					tptdNumber: value.tptdNumber,
-					tptdGrade: value.tptdGrade,
-					uefaGrade: value.uefaGrade,
+			{hasLicences(value.sports) && (
+				<CoachLicenseFields
+					value={{
+						tptdNumber: value.tptdNumber,
+						tptdGrade: value.tptdGrade,
+						uefaGrade: value.uefaGrade,
+					}}
+					onChange={(license) => onChange({ ...value, ...license })}
+				/>
+			)}
+			<DropLicencesDialog
+				open={dropping !== null}
+				onConfirm={() => {
+					onChange({
+						...value,
+						sports: dropping ?? value.sports,
+						tptdNumber: "",
+						tptdGrade: "",
+						uefaGrade: "",
+					});
+					setDropping(null);
 				}}
-				onChange={(license) => onChange({ ...value, ...license })}
+				onCancel={() => setDropping(null)}
 			/>
 		</div>
 	);
 }
+
+const LICENCE_DOC_TYPES: ReadonlySet<DocumentType> = new Set(["TPTD_CERTIFICATE", "UEFA_LICENSE"]);
 
 const SLOTS: { docType: DocumentType; label: () => string }[] = [
 	{ docType: "PHOTO", label: () => t("coach.profile.documents.photo") },
@@ -139,27 +176,32 @@ const SLOTS: { docType: DocumentType; label: () => string }[] = [
 export function CoachDocuments({
 	coachId,
 	documents,
+	licences,
 	onUploaded,
 }: Readonly<{
 	coachId: string;
 	documents: DocumentInfo[];
+	/** Whether the coach has licences (see sportRules); the TPTD and UEFA slots show only then. */
+	licences: boolean;
 	/** Called after a file is saved, so the page can reload what it shows. */
 	onUploaded: () => void;
 }>) {
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			{SLOTS.map(({ docType, label }) => (
-				<DocumentUpload
-					key={docType}
-					entityType="COACH"
-					entityId={coachId}
-					docType={docType}
-					label={label()}
-					source={coachDocumentSource}
-					currentDocument={documents.find((d) => d.docType === docType)}
-					onUploadComplete={() => onUploaded()}
-				/>
-			))}
+			{SLOTS.filter(({ docType }) => licences || !LICENCE_DOC_TYPES.has(docType)).map(
+				({ docType, label }) => (
+					<DocumentUpload
+						key={docType}
+						entityType="COACH"
+						entityId={coachId}
+						docType={docType}
+						label={label()}
+						source={coachDocumentSource}
+						currentDocument={documents.find((d) => d.docType === docType)}
+						onUploadComplete={() => onUploaded()}
+					/>
+				),
+			)}
 		</div>
 	);
 }

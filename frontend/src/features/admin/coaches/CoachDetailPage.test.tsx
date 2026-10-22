@@ -272,4 +272,60 @@ describe("CoachDetailPage", () => {
 
 		expect(mockDeleteCoach).not.toHaveBeenCalled();
 	});
+
+	describe("licences", () => {
+		const coachWith = (overrides: object) => ({
+			id: "cc000001-0000-0000-0000-000000000005",
+			name: "Tiago Ferreira",
+			fullName: "Tiago Ferreira",
+			sports: ["Futsal", "Voleibol"],
+			documents: [],
+			...overrides,
+		});
+
+		it("shows the licence section and documents only for a coach who trains Futsal", async () => {
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({}) as never);
+			render(<CoachDetailPage />);
+			expect(await screen.findByText("Licenças de treinador")).toBeInTheDocument();
+			expect(screen.getByText("Cédula de Treinador (TPTD)")).toBeInTheDocument();
+			cleanup();
+
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({ sports: ["Voleibol"] }) as never);
+			render(<CoachDetailPage />);
+			await screen.findAllByText("Tiago Ferreira");
+			expect(screen.queryByText("Licenças de treinador")).toBeNull();
+			expect(screen.queryByText("Cédula de Treinador (TPTD)")).toBeNull();
+			expect(screen.queryByText("Licença UEFA")).toBeNull();
+		});
+
+		it("asks before removing Futsal from a coach with licence data, then hides the licence", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(
+				coachWith({ tptdNumber: "TPTD-1", tptdGrade: "GRAU_II" }) as never,
+			);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+
+			const futsal = screen.getAllByText("Futsal")[0] as HTMLElement;
+			await user.click(futsal.querySelector("button") as HTMLElement);
+			expect(screen.getByText(/documentos TPTD e UEFA/)).toBeInTheDocument();
+			expect(screen.getByText("Licenças de treinador")).toBeInTheDocument();
+
+			await user.click(screen.getByRole("button", { name: "Retirar Futsal" }));
+			expect(screen.queryByText("Licenças de treinador")).toBeNull();
+		});
+
+		it("removes Futsal without asking when there is no licence data", async () => {
+			const user = userEvent.setup();
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({}) as never);
+			render(<CoachDetailPage />);
+			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+
+			const futsal = screen.getAllByText("Futsal")[0] as HTMLElement;
+			await user.click(futsal.querySelector("button") as HTMLElement);
+
+			expect(screen.queryByText(/documentos TPTD e UEFA/)).toBeNull();
+			expect(screen.queryByText("Licenças de treinador")).toBeNull();
+		});
+	});
 });

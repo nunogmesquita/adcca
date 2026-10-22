@@ -3648,6 +3648,12 @@ export const pt = {
 			tptd: "TPTD (cédula de treinador)",
 			tptdNumber: "N.º da cédula",
 			uefa: "Licença UEFA",
+			drop: {
+				title: "Retirar Futsal?",
+				message:
+					"Os dados de licença (TPTD e UEFA) só existem para treinadores de Futsal. Ao guardar, serão apagados, assim como os documentos TPTD e UEFA.",
+				confirm: "Retirar Futsal",
+			},
 			tptdGrade: "Grau TPTD",
 			uefaGrade: "Grau UEFA",
 			tptdGrades: {

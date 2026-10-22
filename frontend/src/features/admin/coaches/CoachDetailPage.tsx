@@ -10,7 +10,7 @@ import {
 } from "@/api/admin.ts";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { CoachLicenseFields, Field } from "@/components/form";
+import { CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
@@ -18,6 +18,7 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n/t";
+import { FUTSAL, hasLicences } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -54,6 +55,7 @@ export function CoachDetailPage() {
 	const [saving, setSaving] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [confirmingDropFutsal, setConfirmingDropFutsal] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
@@ -177,7 +179,32 @@ export function CoachDetailPage() {
 
 	function removeSport(s: string) {
 		if (!form) return;
+		if (s === FUTSAL && hasLicenceData()) {
+			setConfirmingDropFutsal(true);
+			return;
+		}
 		setForm({ ...form, sports: (form.sports ?? []).filter((x) => x !== s) });
+	}
+
+	/** Whether taking Futsal off would delete something: licence fields or licence documents. */
+	function hasLicenceData(): boolean {
+		const documents = coach?.documents ?? [];
+		return (
+			Boolean(form?.tptdNumber || form?.tptdGrade || form?.uefaGrade) ||
+			documents.some((d) => d.docType === "TPTD_CERTIFICATE" || d.docType === "UEFA_LICENSE")
+		);
+	}
+
+	function dropFutsal() {
+		if (!form) return;
+		setConfirmingDropFutsal(false);
+		setForm({
+			...form,
+			sports: (form.sports ?? []).filter((x) => x !== FUTSAL),
+			tptdNumber: null,
+			tptdGrade: null,
+			uefaGrade: null,
+		});
 	}
 
 	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
@@ -317,24 +344,26 @@ export function CoachDetailPage() {
 				</div>
 			</DetailSection>
 
-			<DetailSection title={t("admin.coaches.sections.license")}>
-				<CoachLicenseFields
-					editing={editing}
-					value={{
-						tptdNumber: form.tptdNumber ?? "",
-						tptdGrade: form.tptdGrade ?? "",
-						uefaGrade: form.uefaGrade ?? "",
-					}}
-					onChange={(license) =>
-						setForm({
-							...form,
-							tptdNumber: license.tptdNumber,
-							tptdGrade: license.tptdGrade || null,
-							uefaGrade: license.uefaGrade || null,
-						})
-					}
-				/>
-			</DetailSection>
+			{hasLicences(form.sports) && (
+				<DetailSection title={t("admin.coaches.sections.license")}>
+					<CoachLicenseFields
+						editing={editing}
+						value={{
+							tptdNumber: form.tptdNumber ?? "",
+							tptdGrade: form.tptdGrade ?? "",
+							uefaGrade: form.uefaGrade ?? "",
+						}}
+						onChange={(license) =>
+							setForm({
+								...form,
+								tptdNumber: license.tptdNumber,
+								tptdGrade: license.tptdGrade || null,
+								uefaGrade: license.uefaGrade || null,
+							})
+						}
+					/>
+				</DetailSection>
+			)}
 
 			{/* Pagamento */}
 			<DetailSection title={t("admin.coaches.sections.monthlyPayment")}>
@@ -470,30 +499,36 @@ export function CoachDetailPage() {
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}
 					/>
-					<DocumentUpload
-						entityType="COACH"
-						entityId={id as string}
-						docType="TPTD_CERTIFICATE"
-						label={t("admin.coaches.sections.tptdCertificate")}
-						currentDocument={
-							coach.documents?.find((d) => d.docType === "TPTD_CERTIFICATE") as
-								| DocumentInfo
-								| undefined
-						}
-						onUploadComplete={() => refreshCoach()}
-						onDelete={() => refreshCoach()}
-					/>
-					<DocumentUpload
-						entityType="COACH"
-						entityId={id as string}
-						docType="UEFA_LICENSE"
-						label={t("admin.coaches.sections.uefaLicense")}
-						currentDocument={
-							coach.documents?.find((d) => d.docType === "UEFA_LICENSE") as DocumentInfo | undefined
-						}
-						onUploadComplete={() => refreshCoach()}
-						onDelete={() => refreshCoach()}
-					/>
+					{hasLicences(form.sports) && (
+						<DocumentUpload
+							entityType="COACH"
+							entityId={id as string}
+							docType="TPTD_CERTIFICATE"
+							label={t("admin.coaches.sections.tptdCertificate")}
+							currentDocument={
+								coach.documents?.find((d) => d.docType === "TPTD_CERTIFICATE") as
+									| DocumentInfo
+									| undefined
+							}
+							onUploadComplete={() => refreshCoach()}
+							onDelete={() => refreshCoach()}
+						/>
+					)}
+					{hasLicences(form.sports) && (
+						<DocumentUpload
+							entityType="COACH"
+							entityId={id as string}
+							docType="UEFA_LICENSE"
+							label={t("admin.coaches.sections.uefaLicense")}
+							currentDocument={
+								coach.documents?.find((d) => d.docType === "UEFA_LICENSE") as
+									| DocumentInfo
+									| undefined
+							}
+							onUploadComplete={() => refreshCoach()}
+							onDelete={() => refreshCoach()}
+						/>
+					)}
 					<DocumentUpload
 						entityType="COACH"
 						entityId={id as string}
@@ -536,6 +571,11 @@ export function CoachDetailPage() {
 				<EquipmentOrdersSection coachId={id as string} />
 			</DetailSection>
 
+			<DropLicencesDialog
+				open={confirmingDropFutsal}
+				onConfirm={dropFutsal}
+				onCancel={() => setConfirmingDropFutsal(false)}
+			/>
 			<ConfirmDialog
 				open={showDeleteDialog}
 				title={t("admin.coaches.deleteTitle")}

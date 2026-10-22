@@ -2,10 +2,12 @@ import type React from "react";
 import { useState } from "react";
 import { createCoach } from "@/api/admin.ts";
 import type { CoachKind } from "@/api/coaches";
+import type { DocumentType } from "@/api/documents";
 import { CoachLicenseFields, type CoachLicenseValue, Field, FormSection } from "@/components/form";
 import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { hasLicences } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -27,6 +29,7 @@ const SPORTS = [
 
 import {
 	COACH_DOCUMENT_SLOTS,
+	LICENCE_DOCUMENTS,
 	StagedDocuments,
 	type StagedFiles,
 } from "./components/StagedDocuments";
@@ -40,6 +43,14 @@ interface CreateCoachFormProps {
 	onCancel: () => void;
 }
 
+const NO_LICENCE: CoachLicenseValue = { tptdNumber: "", tptdGrade: "", uefaGrade: "" };
+
+function withoutLicenceDocuments(files: StagedFiles): StagedFiles {
+	return Object.fromEntries(
+		Object.entries(files).filter(([docType]) => !LICENCE_DOCUMENTS.has(docType as DocumentType)),
+	);
+}
+
 export function CreateCoachForm({
 	onCreated,
 	onOpenCoach,
@@ -47,11 +58,7 @@ export function CreateCoachForm({
 }: Readonly<CreateCoachFormProps>) {
 	const [fullName, setFullName] = useState("");
 	const [kind, setKind] = useState<CoachKind>("COACH");
-	const [license, setLicense] = useState<CoachLicenseValue>({
-		tptdNumber: "",
-		tptdGrade: "",
-		uefaGrade: "",
-	});
+	const [license, setLicense] = useState<CoachLicenseValue>(NO_LICENCE);
 	const [birthDate, setBirthDate] = useState("");
 	const [phone, setPhone] = useState("");
 	const [email, setEmail] = useState("");
@@ -62,11 +69,20 @@ export function CreateCoachForm({
 	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [files, setFiles] = useState<StagedFiles>({});
 	const [created, setCreated] = useState<{ id: string; failed: string[] } | null>(null);
+	const licences = hasLicences(selectedSports);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	function toggleSport(s: string) {
-		setSelectedSports((prev) => (prev.includes(s) ? prev.filter((x) => x !== s) : [...prev, s]));
+		const next = selectedSports.includes(s)
+			? selectedSports.filter((x) => x !== s)
+			: [...selectedSports, s];
+		setSelectedSports(next);
+		// Nothing is saved yet, so taking Futsal off simply forgets the licence data.
+		if (!hasLicences(next)) {
+			setLicense(NO_LICENCE);
+			setFiles(withoutLicenceDocuments(files));
+		}
 	}
 
 	function hasValidationErrors(): boolean {
@@ -231,12 +247,19 @@ export function CreateCoachForm({
 					</div>
 				</FormSection>
 
-				<FormSection title={t("admin.coaches.sections.license")}>
-					<CoachLicenseFields value={license} onChange={setLicense} />
-				</FormSection>
+				{licences && (
+					<FormSection title={t("admin.coaches.sections.license")}>
+						<CoachLicenseFields value={license} onChange={setLicense} />
+					</FormSection>
+				)}
 
 				<FormSection title={t("admin.coaches.sections.documents")}>
-					<StagedDocuments files={files} onChange={setFiles} disabled={created !== null} />
+					<StagedDocuments
+						files={files}
+						onChange={setFiles}
+						disabled={created !== null}
+						licences={licences}
+					/>
 				</FormSection>
 
 				<FormSection title={t("admin.coaches.form.sportsLabel")}>

@@ -76,8 +76,24 @@ describe("CreateCoachForm", () => {
 		);
 	});
 
+	it("offers the licence only once Futsal is chosen, and forgets it when Futsal is dropped", async () => {
+		show();
+		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
+		expect(screen.queryByLabelText("Licença UEFA")).toBeNull();
+
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+
+		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
+	});
+
 	it("sends the licence when it is filled in, and nothing when it is not", async () => {
 		show();
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
 		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
