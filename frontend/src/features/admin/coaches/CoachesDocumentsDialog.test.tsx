@@ -71,6 +71,14 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 							downloadUrl: "https://s3/c1-cc.jpg",
 							uploadedAt: null,
 						},
+						{
+							id: "c1-tptd",
+							docType: "TPTD_CERTIFICATE",
+							fileName: "tptd.pdf",
+							contentType: "application/pdf",
+							downloadUrl: "https://s3/c1-tptd.pdf",
+							uploadedAt: null,
+						},
 					],
 				},
 				c2: { ...COACH_B, photoUrl: null, documents: [] },
@@ -111,5 +119,44 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
 		await expectZipDownload("cc_equipa_tecnica.zip", ["cc_Bruno.jpg"]);
+	});
+
+	it("offers the criminal record, TPTD and UEFA documents too", async () => {
+		render(<CoachesPage />);
+		await userEvent.click(await screen.findByText("Documentos"));
+		expect(screen.getByText("Registo criminal")).toBeInTheDocument();
+		expect(screen.getByText("Cédula de treinador (TPTD)")).toBeInTheDocument();
+		expect(screen.getByText("Licença UEFA")).toBeInTheDocument();
+	});
+
+	it("lists only coaches with licences for the licence documents", async () => {
+		render(<CoachesPage />);
+		await userEvent.click(await screen.findByText("Documentos"));
+		// TPTD counts the futsal coach only; the criminal record counts both.
+		expect(screen.getByText("Cédula de treinador (TPTD)").parentElement).toHaveTextContent("(1)");
+		expect(screen.getByText("Registo criminal").parentElement).toHaveTextContent("(2)");
+	});
+
+	it("downloads the TPTD documents as a ZIP", async () => {
+		render(<CoachesPage />);
+		await userEvent.click(await screen.findByText("Documentos"));
+		await userEvent.click(screen.getByText("Cédula de treinador (TPTD)"));
+		// Only one coach has licences, so the dialog offers a single download.
+		await waitFor(() => expect(screen.getByRole("button", { name: "Descarregar" })).toBeEnabled());
+		await userEvent.click(screen.getByRole("button", { name: "Descarregar" }));
+		await waitFor(() => expect(mockDownloadDocumentsZip).toHaveBeenCalledTimes(1));
+		const [entries, zipName] = mockDownloadDocumentsZip.mock.calls[0] as [
+			{ filename: string }[],
+			string,
+		];
+		expect(zipName).toBe("tptd_equipa_tecnica.zip");
+		expect(entries.map((e) => e.filename)).toEqual(["tptd_Bruno.pdf"]);
+	});
+
+	it("marks coaches without the criminal record as 'sem documento'", async () => {
+		render(<CoachesPage />);
+		await userEvent.click(await screen.findByText("Documentos"));
+		await userEvent.click(screen.getByText("Registo criminal"));
+		await waitFor(() => expect(screen.getAllByText("sem documento")).toHaveLength(2));
 	});
 });

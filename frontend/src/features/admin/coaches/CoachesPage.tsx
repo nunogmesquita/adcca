@@ -2,6 +2,7 @@ import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Coach } from "@/api/coaches";
 import { deleteCoach, fetchCoachById } from "@/api/coaches";
+import type { DocumentType } from "@/api/documents";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -15,17 +16,81 @@ import {
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
+import { hasLicences } from "@/utils/sportRules";
 import { CreateCoachForm } from "./CreateCoachForm";
 import { type CoachSortField, coachesConfig, renderCoachCell } from "./coaches.config";
 
-const fetchCoachDocumentUrl = (docType: "PHOTO" | "CITIZEN_CARD", id: string) =>
+const fetchCoachDocumentUrl = (docType: DocumentType, id: string) =>
 	fetchEntityDocumentUrl(fetchCoachById, docType, id);
+
+interface CoachDownload {
+	key: string;
+	docType: DocumentType;
+	label: () => string;
+	title: () => string;
+	filenamePrefix: () => string;
+	zipName: () => string;
+	/** TPTD and UEFA documents exist only for coaches with licences (see sportRules). */
+	licenceOnly?: boolean;
+}
+
+const titleOf = (document: () => string) => () =>
+	t("admin.documentsDropdown.documentTitle", {
+		document: document(),
+		entity: t("admin.coaches.title"),
+	});
+
+/** The documents the admin can bulk-download, one dropdown entry and one ZIP each. */
+const COACH_DOWNLOADS: CoachDownload[] = [
+	{
+		key: "fotos",
+		docType: "PHOTO",
+		label: () => t("admin.documentsDropdown.fotos"),
+		title: () => t("admin.documentsDropdown.fotosTitle", { entity: t("admin.coaches.title") }),
+		filenamePrefix: () => t("common.downloads.docPrefixFoto"),
+		zipName: () => t("common.downloads.fotosEquipaTecnica"),
+	},
+	{
+		key: "cc",
+		docType: "CITIZEN_CARD",
+		label: () => t("admin.documentsDropdown.citizenCard"),
+		title: () =>
+			t("admin.documentsDropdown.citizenCardTitle", { entity: t("admin.coaches.title") }),
+		filenamePrefix: () => t("common.downloads.docPrefixCc"),
+		zipName: () => t("common.downloads.ccEquipaTecnica"),
+	},
+	{
+		key: "criminalRecord",
+		docType: "CRIMINAL_RECORD",
+		label: () => t("admin.documentsDropdown.criminalRecord"),
+		title: titleOf(() => t("admin.documentsDropdown.criminalRecord")),
+		filenamePrefix: () => t("common.downloads.docPrefixCriminalRecord"),
+		zipName: () => t("common.downloads.criminalRecordEquipaTecnica"),
+	},
+	{
+		key: "tptd",
+		docType: "TPTD_CERTIFICATE",
+		label: () => t("admin.documentsDropdown.tptd"),
+		title: titleOf(() => t("admin.documentsDropdown.tptd")),
+		filenamePrefix: () => t("common.downloads.docPrefixTptd"),
+		zipName: () => t("common.downloads.tptdEquipaTecnica"),
+		licenceOnly: true,
+	},
+	{
+		key: "uefa",
+		docType: "UEFA_LICENSE",
+		label: () => t("admin.documentsDropdown.uefa"),
+		title: titleOf(() => t("admin.documentsDropdown.uefa")),
+		filenamePrefix: () => t("common.downloads.docPrefixUefa"),
+		zipName: () => t("common.downloads.uefaEquipaTecnica"),
+		licenceOnly: true,
+	},
+];
 
 export function CoachesPage() {
 	const navigate = useNavigate();
 	const [showCreateForm, setShowCreateForm] = useState(false);
-	const [showFotosDialog, setShowFotosDialog] = useState(false);
-	const [showCcDialog, setShowCcDialog] = useState(false);
+	const [downloadKey, setDownloadKey] = useState<string | null>(null);
 
 	const list = useAdminList<Coach, CoachSortField>(coachesConfig);
 
@@ -42,6 +107,12 @@ export function CoachesPage() {
 		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
 		[list.filtered],
 	);
+
+	const coachesFor = (download: CoachDownload) =>
+		download.licenceOnly
+			? alphabeticalCoaches.filter((c) => hasLicences(c.sports))
+			: alphabeticalCoaches;
+	const activeDownload = COACH_DOWNLOADS.find((d) => d.key === downloadKey);
 
 	if (showCreateForm) {
 		return (
@@ -109,20 +180,12 @@ export function CoachesPage() {
 
 	const actions = (
 		<DocumentsDropdown
-			items={[
-				{
-					key: "fotos",
-					label: t("admin.documentsDropdown.fotos"),
-					count: alphabeticalCoaches.length,
-					onClick: () => setShowFotosDialog(true),
-				},
-				{
-					key: "cc",
-					label: t("admin.documentsDropdown.citizenCard"),
-					count: alphabeticalCoaches.length,
-					onClick: () => setShowCcDialog(true),
-				},
-			]}
+			items={COACH_DOWNLOADS.map((download) => ({
+				key: download.key,
+				label: download.label(),
+				count: coachesFor(download).length,
+				onClick: () => setDownloadKey(download.key),
+			}))}
 		/>
 	);
 
@@ -136,32 +199,17 @@ export function CoachesPage() {
 		>
 			{content}
 
-			{showFotosDialog && (
+			{activeDownload && (
 				<BulkDocumentDownloadDialog
-					title={t("admin.documentsDropdown.fotosTitle", { entity: t("admin.coaches.title") })}
+					title={activeDownload.title()}
 					subtitle={t("admin.documentsDropdown.selectSubtitle")}
-					entities={alphabeticalCoaches}
-					fetchDocumentUrl={(id) => fetchCoachDocumentUrl("PHOTO", id)}
+					entities={coachesFor(activeDownload)}
+					fetchDocumentUrl={(id) => fetchCoachDocumentUrl(activeDownload.docType, id)}
 					buildFilename={(entity, doc) =>
-						buildDocumentFilename(t("common.downloads.docPrefixFoto"), entity, doc)
+						buildDocumentFilename(activeDownload.filenamePrefix(), entity, doc)
 					}
-					defaultZipName={t("common.downloads.fotosEquipaTecnica")}
-					onClose={() => setShowFotosDialog(false)}
-				/>
-			)}
-			{showCcDialog && (
-				<BulkDocumentDownloadDialog
-					title={t("admin.documentsDropdown.citizenCardTitle", {
-						entity: t("admin.coaches.title"),
-					})}
-					subtitle={t("admin.documentsDropdown.selectSubtitle")}
-					entities={alphabeticalCoaches}
-					fetchDocumentUrl={(id) => fetchCoachDocumentUrl("CITIZEN_CARD", id)}
-					buildFilename={(entity, doc) =>
-						buildDocumentFilename(t("common.downloads.docPrefixCc"), entity, doc)
-					}
-					defaultZipName={t("common.downloads.ccEquipaTecnica")}
-					onClose={() => setShowCcDialog(false)}
+					defaultZipName={activeDownload.zipName()}
+					onClose={() => setDownloadKey(null)}
 				/>
 			)}
 		</AdminListPage>

@@ -26,7 +26,7 @@ class PaymentNotePdfServiceTest {
     private val service = PaymentNotePdfService(
         QrCodeService(),
         AssociationProperties(
-            address = "Rua do Instituto Nun'Alvres, Caldas da Saúde, 4780-035, Areias",
+            address = "Rua do Instituto Nun'Alvres, 54, Caldas da Saúde, 4780-035 Areias",
             nif = "509848206",
             email = "info@adcca.pt",
             phone = "",
