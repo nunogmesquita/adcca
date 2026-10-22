@@ -169,6 +169,9 @@ object Messages {
     const val STAFF_MEMBER_NOT_ON_TEAM = "Esta pessoa não pertence à equipa técnica"
     const val STAFF_ALREADY_ON_TEAM = "Esta pessoa já pertence à equipa técnica"
     const val STAFF_CANNOT_REMOVE_SELF = "Não pode remover-se a si próprio da equipa técnica"
+    const val TEAM_ATHLETE_NOT_ENROLLED = "%s: sem inscrição ativa em %s nesta época"
+    const val TEAM_ATHLETE_BEFORE_MIN_YEAR = "%s: nasceu em %s, antes do ano mínimo da equipa (%s)"
+    const val TEAM_ATHLETES_REJECTED = "Não foi possível adicionar à equipa: %s"
     const val TEAM_ATHLETE_NOT_MEMBER = "Atleta %s não pertence à equipa %s"
 
     // Enrollment / Submission

@@ -128,6 +128,19 @@ class TeamControllerIT : IntegrationTestBase() {
         )
     }
 
+    private fun enroll(athlete: Athlete) {
+        val submission = enrollmentSubmissionRepository.save(
+            EnrollmentSubmission(
+                athlete = athlete,
+                parent = athlete.parent,
+                season = "2026/2027",
+                consentCancel = true,
+                consentData = true,
+            ),
+        )
+        enrollmentRepository.save(Enrollment(submission = submission, athlete = athlete, activity = activity))
+    }
+
     @Test
     fun `Should create a team`() {
         // Given
@@ -282,6 +295,8 @@ class TeamControllerIT : IntegrationTestBase() {
         val team = teamRepository.save(Team(name = "Team Athletes", activity = activity))
         val athlete1 = createTestAthlete("Athlete One")
         val athlete2 = createTestAthlete("Athlete Two")
+        enroll(athlete1)
+        enroll(athlete2)
 
         val request = mapOf(
             "athleteIds" to listOf(athlete1.id.toString(), athlete2.id.toString()),
@@ -300,6 +315,22 @@ class TeamControllerIT : IntegrationTestBase() {
             jsonPath("$.athletes.length()") { value(2) }
             jsonPath("$.athletes[?(@.jerseyNumber == 7)]") { exists() }
             jsonPath("$.athletes[?(@.jerseyNumber == 10)]") { exists() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 listing the athletes who are not enrolled`() {
+        // Given
+        val team = teamRepository.save(Team(name = "Team Not Enrolled", activity = activity))
+        val athlete = createTestAthlete("Not Enrolled")
+
+        // When / Then
+        mockMvc.post("/api/v1/admin/teams/${team.id}/athletes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("athleteIds" to listOf(athlete.id.toString())))
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Not Enrolled")) }
         }
     }
 

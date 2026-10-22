@@ -11,6 +11,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Athlete
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
@@ -165,14 +166,16 @@ class TeamService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-        for (athleteId in athleteIds) {
-            if (teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = teamId, athleteId = athleteId)) {
-                continue // Skip already assigned athletes
-            }
+        val newIds = athleteIds.filterNot {
+            teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = teamId, athleteId = it)
+        } // already assigned athletes are skipped
+        val athletes = newIds.map { id ->
+            athleteRepository.findById(id).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
+        }
+        requireEligible(enrollmentRepository, team, athletes)
 
-            val athlete = athleteRepository.findById(athleteId)
-                .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
-
+        for (athlete in athletes) {
+            val athleteId = athlete.id!!
             val jerseyNumber = jerseyNumbers?.get(athleteId)
 
             val teamAthlete = TeamAthlete(
@@ -327,14 +330,19 @@ class TeamService(
             .findByTeamIdInAndSeason(teams.mapNotNull { it.id }, resolvedSeason)
             .associateBy { it.team.id }
 
-        // The squad count excludes athletes whose enrollment was cancelled.
-        val activeAthletes = enrollmentRepository
-            .findActiveAthleteRefsByActivityIdIn(teams.map { it.activity.id!! }.distinct())
-            .groupBy({ it.activityId }, { it.athleteId })
-            .mapValues { it.value.toSet() }
+        // The squad count excludes athletes with no active enrollment in the team's sport and season.
+        val activeAthletes = teams.map { it.activity.sport }.distinct().associateWith { sport ->
+            val athleteIds = teams.filter { it.activity.sport == sport }
+                .flatMap { t -> t.teamAthletes.map { it.athlete.id!! } }
+            if (athleteIds.isEmpty()) {
+                emptySet()
+            } else {
+                enrollmentRepository.findActiveAthleteIdsBySeasonAndSport(athleteIds, resolvedSeason, sport).toSet()
+            }
+        }
 
         return teams.map { team ->
-            val active = activeAthletes[team.activity.id].orEmpty()
+            val active = activeAthletes[team.activity.sport].orEmpty()
             team.toMyTeamResponse(
                 competition = competitions[team.id],
                 athleteCount = team.teamAthletes.count { it.athlete.id in active },
@@ -362,5 +370,31 @@ class TeamService(
             startTime = this.startTime,
             endTime = this.endTime,
         )
+    }
+}
+
+/**
+ * Athletes join a team of an activity only with an ACTIVE enrollment in the same sport and season,
+ * and not below the youngest birth year the team's activity admits (playing up is fine, playing
+ * down is not). Every rejected athlete is listed in the error.
+ */
+private fun requireEligible(enrollmentRepository: EnrollmentRepository, team: Team, athletes: List<Athlete>) {
+    if (athletes.isEmpty()) return
+    val activity = team.activity
+    val enrolled = enrollmentRepository
+        .findActiveAthleteIdsBySeasonAndSport(athletes.map { it.id!! }, activity.season, activity.sport)
+        .toSet()
+    val minYear = activity.birthYears.minOrNull()
+    val problems = athletes.mapNotNull { athlete ->
+        when {
+            athlete.id !in enrolled ->
+                Messages.TEAM_ATHLETE_NOT_ENROLLED.format(athlete.name, activity.sport)
+            minYear != null && athlete.birthDate.year < minYear ->
+                Messages.TEAM_ATHLETE_BEFORE_MIN_YEAR.format(athlete.name, athlete.birthDate.year, minYear)
+            else -> null
+        }
+    }
+    if (problems.isNotEmpty()) {
+        throw BadRequestException(Messages.TEAM_ATHLETES_REJECTED.format(problems.joinToString("; ")))
     }
 }

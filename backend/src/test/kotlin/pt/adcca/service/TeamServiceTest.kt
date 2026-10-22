@@ -5,15 +5,18 @@ import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -35,7 +38,6 @@ import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.TeamCompetition
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.repository.ActivityAthleteRef
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -139,6 +141,12 @@ class TeamServiceTest {
         return team
     }
 
+    /** These athletes have an active enrollment in the test activity's sport and season. */
+    private fun stubEnrolled(vararg athletes: Athlete) {
+        whenever(enrollmentRepository.findActiveAthleteIdsBySeasonAndSport(any(), eq("2026/2027"), eq("Futsal")))
+            .thenReturn(athletes.map { it.id!! })
+    }
+
     private fun createSeason(): Season {
         val season = Season(name = "2026/2027", isActive = true)
         season.id = UUID.randomUUID()
@@ -158,7 +166,6 @@ class TeamServiceTest {
         whenever(teamRepository.findByCoachIdAndSeason(coachId, "2026/2027")).thenReturn(listOf(team1, team2))
         whenever(teamCompetitionRepository.findByTeamIdInAndSeason(listOf(team1.id!!, team2.id!!), "2026/2027"))
             .thenReturn(listOf(standings))
-        whenever(enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(activity.id!!))).thenReturn(emptyList())
 
         // When
         val result = teamService.getTeamsByCoach(coachId, "2026/2027")
@@ -183,8 +190,8 @@ class TeamServiceTest {
         whenever(teamRepository.findByCoachIdAndSeason(coachId, "2026/2027")).thenReturn(listOf(team))
         whenever(teamCompetitionRepository.findByTeamIdInAndSeason(listOf(team.id!!), "2026/2027"))
             .thenReturn(emptyList())
-        whenever(enrollmentRepository.findActiveAthleteRefsByActivityIdIn(listOf(activity.id!!)))
-            .thenReturn(listOf(ActivityAthleteRef(activity.id!!, stays.id!!)))
+        whenever(enrollmentRepository.findActiveAthleteIdsBySeasonAndSport(any(), eq("2026/2027"), eq("Futsal")))
+            .thenReturn(listOf(stays.id!!))
 
         // When
         val result = teamService.getTeamsByCoach(coachId, "2026/2027")
@@ -480,6 +487,7 @@ class TeamServiceTest {
         whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(team.id!!, athlete2.id!!)).thenReturn(false)
         whenever(athleteRepository.findById(athlete1.id!!)).thenReturn(Optional.of(athlete1))
         whenever(athleteRepository.findById(athlete2.id!!)).thenReturn(Optional.of(athlete2))
+        stubEnrolled(athlete1, athlete2)
         whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
 
         // When
@@ -493,6 +501,66 @@ class TeamServiceTest {
         assertEquals(2, result.teamAthletes.size)
         assertEquals(7, result.teamAthletes[0].jerseyNumber)
         assertEquals(10, result.teamAthletes[1].jerseyNumber)
+    }
+
+    @Test
+    fun `Should reject athletes without an active enrollment in the sport and season, listing them`() {
+        // Given
+        val team = createTeam()
+        val enrolled = createAthlete("Com Inscrição")
+        val stranger = createAthlete("Sem Inscrição")
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(any(), any())).thenReturn(false)
+        whenever(athleteRepository.findById(enrolled.id!!)).thenReturn(Optional.of(enrolled))
+        whenever(athleteRepository.findById(stranger.id!!)).thenReturn(Optional.of(stranger))
+        stubEnrolled(enrolled)
+
+        // When
+        val error = assertThrows(BadRequestException::class.java) {
+            teamService.addAthletes(team.id!!, listOf(enrolled.id!!, stranger.id!!))
+        }
+
+        // Then
+        assertTrue(error.message!!.contains("Sem Inscrição"))
+        assertFalse(error.message!!.contains("Com Inscrição"))
+        verify(teamRepository, never()).save(any<Team>())
+    }
+
+    @Test
+    fun `Should reject an athlete born before the youngest birth year of the team's activity`() {
+        // Given
+        val activity = createActivity().apply { birthYears = listOf(2018, 2019) }
+        val team = createTeam(activity = activity)
+        val tooOld = createAthlete("Demasiado Velho") // born 2017
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(any(), any())).thenReturn(false)
+        whenever(athleteRepository.findById(tooOld.id!!)).thenReturn(Optional.of(tooOld))
+        stubEnrolled(tooOld)
+
+        // When / Then
+        val error = assertThrows(BadRequestException::class.java) {
+            teamService.addAthletes(team.id!!, listOf(tooOld.id!!))
+        }
+        assertTrue(error.message!!.contains("Demasiado Velho"))
+    }
+
+    @Test
+    fun `Should let an athlete play up into a team of older birth years`() {
+        // Given
+        val activity = createActivity().apply { birthYears = listOf(2015, 2016) }
+        val team = createTeam(activity = activity)
+        val playingUp = createAthlete("A Subir") // born 2017
+        whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(any(), any())).thenReturn(false)
+        whenever(athleteRepository.findById(playingUp.id!!)).thenReturn(Optional.of(playingUp))
+        stubEnrolled(playingUp)
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When
+        val result = teamService.addAthletes(team.id!!, listOf(playingUp.id!!))
+
+        // Then
+        assertEquals(1, result.teamAthletes.size)
     }
 
     @Test
