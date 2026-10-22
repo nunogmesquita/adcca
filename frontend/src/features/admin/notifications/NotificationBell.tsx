@@ -1,25 +1,37 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import { type CcExpiryNotification, requestCcRenewal } from "@/api/adminNotifications";
+import {
+	approveCoachChildClaim,
+	type CcExpiryNotification,
+	dismissCoachChildClaim,
+	requestCcRenewal,
+} from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { CoachChildClaimItem } from "./CoachChildClaimItem";
 
 /**
  * Admin notification bell. Shows a badge with the number of items needing action and a panel with
- * one section per alert type: suspected duplicate athletes and expiring CCs.
+ * one section per alert type: suspected duplicate athletes, coach-child discount claims and
+ * expiring CCs.
  */
 export function NotificationBell() {
 	const { notifications, refresh } = useAdminNotifications();
 	const [open, setOpen] = useState(false);
-	const { badgeCount, duplicates, ccExpiry } = notifications;
-	const isEmpty = duplicates.total === 0 && ccExpiry.total === 0;
+	const { badgeCount, duplicates, ccExpiry, coachChildClaims } = notifications;
+	const isEmpty = duplicates.total === 0 && ccExpiry.total === 0 && coachChildClaims.total === 0;
 	const close = () => setOpen(false);
 
 	async function handleDismiss(id: string) {
 		await dismissDuplicateReview(id);
+		await refresh();
+	}
+
+	async function handleClaim(id: string, action: (id: string) => Promise<void>) {
+		await action(id);
 		await refresh();
 	}
 
@@ -68,6 +80,25 @@ export function NotificationBell() {
 													review={r}
 													onNavigate={close}
 													onDismiss={() => handleDismiss(r.id)}
+												/>
+											))}
+										</ul>
+									</section>
+								)}
+								{coachChildClaims.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.coachChildTitle")}
+											total={coachChildClaims.total}
+										/>
+										<ul className="divide-y divide-border">
+											{coachChildClaims.items.map((claim) => (
+												<CoachChildClaimItem
+													key={claim.id}
+													claim={claim}
+													onNavigate={close}
+													onApprove={() => handleClaim(claim.id, approveCoachChildClaim)}
+													onDismiss={() => handleClaim(claim.id, dismissCoachChildClaim)}
 												/>
 											))}
 										</ul>

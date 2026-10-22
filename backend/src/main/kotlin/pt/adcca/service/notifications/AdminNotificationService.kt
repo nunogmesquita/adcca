@@ -8,6 +8,7 @@ import pt.adcca.controller.dto.AdminNotificationsResponse
 import pt.adcca.controller.dto.CcExpiryNotification
 import pt.adcca.controller.dto.NotificationSection
 import pt.adcca.model.DuplicateMatchType
+import pt.adcca.service.CoachChildClaimService
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.identity.DuplicateReviewService
 
@@ -19,6 +20,7 @@ import pt.adcca.service.identity.DuplicateReviewService
 class AdminNotificationService(
     private val duplicateReviewService: DuplicateReviewService,
     private val ccExpiryService: CcExpiryService,
+    private val coachChildClaimService: CoachChildClaimService,
 ) {
 
     @Transactional(readOnly = true)
@@ -27,14 +29,17 @@ class AdminNotificationService(
         val duplicates = duplicateReviewService.listPending()
             .sortedBy { if (it.matchType == DuplicateMatchType.CONFIDENT.name) 0 else 1 }
 
+        val coachChildClaims = coachChildClaimService.listPending()
+
         val ccExpiry = ccExpiryService.findExpiring()
         // A CC the parent was asked for recently is waiting on them, not on the admin.
         val awaitingParent = Instant.now().minus(REQUEST_GRACE)
         val ccNeedingAction = ccExpiry.count { it.athlete.ccRenewalRequestedAt?.isAfter(awaitingParent) != true }
 
         return AdminNotificationsResponse(
-            badgeCount = duplicates.size + ccNeedingAction,
+            badgeCount = duplicates.size + ccNeedingAction + coachChildClaims.size,
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
+            coachChildClaims = NotificationSection(total = coachChildClaims.size, items = coachChildClaims),
             ccExpiry = NotificationSection(
                 total = ccExpiry.size,
                 items = ccExpiry.take(MAX_CC_ITEMS).map {

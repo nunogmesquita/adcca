@@ -36,6 +36,15 @@ class FeeCalculationServiceTest {
     private lateinit var feeCalculationService: FeeCalculationService
 
     @Mock
+    private lateinit var coachChildRule: CoachChildRule
+
+    @org.junit.jupiter.api.BeforeEach
+    fun coachChildFollowsTheParentFlag() {
+        org.mockito.Mockito.lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
+            .thenAnswer { (it.arguments[0] as pt.adcca.model.Parent).coachChildDiscount }
+    }
+
+    @Mock
     private lateinit var athleteRepository: AthleteRepository
 
     @Mock
@@ -111,12 +120,13 @@ class FeeCalculationServiceTest {
         isCoachChild: Boolean = false,
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
     ): Enrollment {
+        parent.coachChildDiscount = isCoachChild
+        // A sibling is derived from the athlete's links, not stored on the submission.
+        if (hasSibling) athlete.siblings.add(createAthlete(parent))
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            hasSibling = hasSibling,
-            isCoachChild = isCoachChild,
             consentCancel = true,
             consentData = true,
         )

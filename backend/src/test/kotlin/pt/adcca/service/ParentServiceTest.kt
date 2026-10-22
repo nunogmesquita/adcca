@@ -39,6 +39,15 @@ class ParentServiceTest {
     private lateinit var parentService: ParentService
 
     @Mock
+    private lateinit var coachChildRule: CoachChildRule
+
+    @org.junit.jupiter.api.BeforeEach
+    fun coachChildFollowsTheParentFlag() {
+        org.mockito.Mockito.lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
+            .thenAnswer { (it.arguments[0] as pt.adcca.model.Parent).coachChildDiscount }
+    }
+
+    @Mock
     private lateinit var parentRepository: ParentRepository
 
     @Mock
@@ -207,8 +216,6 @@ class ParentServiceTest {
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            hasSibling = false,
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         )

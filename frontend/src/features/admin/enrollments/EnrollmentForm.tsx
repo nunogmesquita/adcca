@@ -80,7 +80,6 @@ export function EnrollmentForm({
 		);
 
 	// Submission flags
-	const [hasSibling, setHasSibling] = useState(enrollment.hasSibling);
 	const [isCoachChild, setIsCoachChild] = useState(enrollment.isCoachChild);
 	const [observations, setObservations] = useState(enrollment.observations ?? "");
 
@@ -150,7 +149,6 @@ export function EnrollmentForm({
 		setParentCcValidity(enrollment.parentCcValidity ?? "");
 		setRelation(enrollment.parentRelation);
 		setWhatsAppConsent(enrollment.whatsAppConsent);
-		setHasSibling(enrollment.hasSibling);
 		setIsCoachChild(enrollment.isCoachChild);
 		setObservations(enrollment.observations ?? "");
 		setSelections(
@@ -196,7 +194,6 @@ export function EnrollmentForm({
 			relation,
 			whatsAppConsent,
 			selections,
-			hasSibling,
 			isCoachChild,
 			observations,
 		});
@@ -383,12 +380,6 @@ export function EnrollmentForm({
 				{/* Flags */}
 				<FormSection title={t("admin.enrollments.form.sectionExtra")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						<CheckboxField
-							label={t("admin.enrollments.form.hasSibling")}
-							checked={hasSibling}
-							editing={editing}
-							onChange={setHasSibling}
-						/>
 						<CheckboxField
 							label={t("admin.enrollments.form.isCoachChild")}
 							checked={isCoachChild}

@@ -34,6 +34,7 @@ class ParentService(
     private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val feeCalculationService: FeeCalculationService,
+    private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
 ) {
@@ -232,6 +233,7 @@ class ParentService(
             city = request.city?.ifBlank { null },
             relation = ParentRelation.valueOf(request.relation),
             whatsAppConsent = request.whatsAppConsent,
+            coachChildDiscount = request.coachChildDiscount == true,
         )
 
         val saved = parentRepository.save(parent)
@@ -251,6 +253,7 @@ class ParentService(
         }
 
         ParentFieldUpdater.apply(parent, request)
+        request.coachChildDiscount?.let { parent.coachChildDiscount = it }
 
         val saved = parentRepository.save(parent)
         return mapToDetailResponse(saved)
@@ -318,6 +321,8 @@ class ParentService(
             city = parent.city,
             relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent,
+            coachChildDiscount = parent.coachChildDiscount,
+            isCoachChild = coachChildRule.applies(parent),
             athletes = athleteResponses,
             documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),

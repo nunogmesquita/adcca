@@ -5,7 +5,10 @@ package pt.adcca.controller.dto
  */
 interface EnrollmentSubmissionFieldsRequest {
     val selections: List<ActivitySelectionRequest>
-    val hasSibling: Boolean
+
+    /** Claimed on the public form; only noted for admins (sibling status is derived). */
+    val hasSibling: Boolean?
+
     val isCoachChild: Boolean
     val consentCancel: Boolean
     val consentData: Boolean

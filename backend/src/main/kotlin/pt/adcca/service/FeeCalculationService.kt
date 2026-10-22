@@ -20,12 +20,16 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.service.DiscountResolver.BROTHER_DISCOUNT_KEY
+import pt.adcca.service.DiscountResolver.COACH_SON_DISCOUNT_KEY
+import pt.adcca.service.DiscountResolver.MULTI_ACTIVITY_DISCOUNT_KEY
 
 @Service
 class FeeCalculationService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val settingsService: SettingsService,
+    private val coachChildRule: CoachChildRule,
 ) {
 
     @Transactional(readOnly = true)
@@ -125,10 +129,7 @@ class FeeCalculationService(
             applicableDiscounts.add(COACH_SON_DISCOUNT_KEY to settings.coachChildDiscount)
         }
 
-        applicableDiscounts = filterByCumulativeness(
-            discounts = applicableDiscounts,
-            settings = settings,
-        )
+        applicableDiscounts = DiscountResolver.resolve(applicableDiscounts, settings).toMutableList()
 
         val discounts = mutableListOf<DiscountLineResponse>()
         var totalDiscount = BigDecimal.ZERO
@@ -156,6 +157,27 @@ class FeeCalculationService(
         )
     }
 
+    /** An athlete's monthly fee across [activeEnrollments]; null when there is nothing to bill. */
+    fun monthlyFeeOrNull(
+        athlete: Athlete,
+        activeEnrollments: List<Enrollment>,
+        settings: AssociationSettings,
+        hasSibling: Boolean,
+        isCoachChild: Boolean,
+    ): Double? = when {
+        athlete.feeOverrideAmount != null -> athlete.feeOverrideAmount!!.toDouble()
+        activeEnrollments.isEmpty() -> null
+        else -> activeEnrollments.sumOf { enrollment ->
+            computeFeeBreakdown(
+                enrollment = enrollment,
+                settings = settings,
+                hasSibling = hasSibling,
+                isCoachChild = isCoachChild,
+                activeEnrollmentCount = activeEnrollments.size,
+            ).totalMonthlyFee
+        }.toDouble()
+    }
+
     /**
      * The proration percentage to apply to [enrollment]'s fee for [billingMonth]:
      * - null [billingMonth] -> 100% (no proration; used by the standard payment overview),
@@ -177,37 +199,6 @@ class FeeCalculationService(
     private fun applyPercentage(amount: BigDecimal, percentage: BigDecimal): BigDecimal =
         amount.multiply(percentage)
             .divide(HUNDRED_PERCENT, 2, RoundingMode.HALF_UP)
-
-    private fun filterByCumulativeness(
-        discounts: MutableList<Pair<String, BigDecimal>>,
-        settings: AssociationSettings,
-    ): MutableList<Pair<String, BigDecimal>> {
-        if (discounts.size <= 1) return discounts
-
-        val sibling = discounts.find { it.first == BROTHER_DISCOUNT_KEY }
-        val multiActivity = discounts.find { it.first == MULTI_ACTIVITY_DISCOUNT_KEY }
-        val coachChild = discounts.find { it.first == COACH_SON_DISCOUNT_KEY }
-
-        val excluded = mutableSetOf<String>()
-
-        excludeNonCumulative(sibling, multiActivity, settings.siblingMultiActivityCumulative, excluded)
-        excludeNonCumulative(sibling, coachChild, settings.siblingCoachChildCumulative, excluded)
-        excludeNonCumulative(multiActivity, coachChild, settings.multiActivityCoachChildCumulative, excluded)
-
-        return discounts.filter { it.first !in excluded }.toMutableList()
-    }
-
-    private fun excludeNonCumulative(
-        a: Pair<String, BigDecimal>?,
-        b: Pair<String, BigDecimal>?,
-        isCumulative: Boolean,
-        excluded: MutableSet<String>,
-    ) {
-        if (a != null && b != null && !isCumulative) {
-            val loser = if (a.second >= b.second) b.first else a.first
-            excluded.add(loser)
-        }
-    }
 
     // --- Fee Override Operations ---
 
@@ -284,17 +275,15 @@ class FeeCalculationService(
     ): DiscountContext {
         return DiscountContext(
             activeEnrollmentCount = enrollments.size,
-            hasSibling = enrollments.any { it.submission.hasSibling } ||
-                athlete.siblings.isNotEmpty() ||
-                athleteRepository.findByParentId(athlete.parent.id!!).size > 1,
-            isCoachChild = enrollments.any { it.submission.isCoachChild },
+            hasSibling = SiblingRule.applies(
+                athlete,
+                athletesOfParent = athleteRepository.findByParentId(athlete.parent.id!!).size,
+            ),
+            isCoachChild = coachChildRule.applies(athlete.parent),
         )
     }
 
     private companion object {
-        const val BROTHER_DISCOUNT_KEY = "Desconto Irmão"
-        const val MULTI_ACTIVITY_DISCOUNT_KEY = "Desconto Multiatividade"
-        const val COACH_SON_DISCOUNT_KEY = "Desconto Filho de Treinador"
         const val JOIN_MONTH_PERCENTAGE_MIN = 0
         const val JOIN_MONTH_PERCENTAGE_MAX = 100
         val HUNDRED_PERCENT: BigDecimal = BigDecimal("100")

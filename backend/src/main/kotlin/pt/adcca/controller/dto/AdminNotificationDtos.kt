@@ -8,6 +8,17 @@ data class AdminNotificationsResponse(
     val badgeCount: Int,
     val duplicates: NotificationSection<DuplicateReviewResponse>,
     val ccExpiry: NotificationSection<CcExpiryNotification>,
+    val coachChildClaims: NotificationSection<CoachChildClaimResponse>,
+)
+
+/** A parent who says their child is a coach's child, waiting for an admin to approve or dismiss. */
+data class CoachChildClaimResponse(
+    val id: String,
+    val parentId: String,
+    val parentName: String,
+    val parentEmail: String,
+    val parentNif: String?,
+    val createdAt: String?,
 )
 
 /** An athlete whose CC has expired (EXPIRED) or expires soon (EXPIRING). */

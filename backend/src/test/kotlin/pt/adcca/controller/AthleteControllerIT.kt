@@ -209,8 +209,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            hasSibling = true,
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         ))
@@ -237,7 +235,6 @@ class AthleteControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$.enrollmentHistory.length()") { value(1) }
                 jsonPath("$.enrollmentHistory[0].season") { value("2026/2027") }
-                jsonPath("$.enrollmentHistory[0].hasSibling") { value(true) }
                 jsonPath("$.enrollmentHistory[0].selections.length()") { value(1) }
                 jsonPath("$.enrollmentHistory[0].selections[0].sport") { value("Futsal") }
                 jsonPath("$.enrollmentHistory[0].selections[0].level") { value("INFANTIS") }
@@ -672,7 +669,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             "selections" to listOf(
                 mapOf("sport" to "Futsal", "level" to "PETIZES"),
             ),
-            "hasSibling" to false,
             "isCoachChild" to false,
             "observations" to "Criado via IT",
         )
@@ -713,7 +709,6 @@ class AthleteControllerIT : IntegrationTestBase() {
                 mapOf("sport" to "Futsal", "level" to "PETIZES"),
                 mapOf("sport" to "Xadrez", "level" to "INICIACAO"),
             ),
-            "hasSibling" to true,
             "isCoachChild" to false,
         )
 
@@ -723,7 +718,6 @@ class AthleteControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.selections.length()") { value(2) }
-            jsonPath("$.hasSibling") { value(true) }
         }
     }
 
@@ -747,7 +741,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             "selections" to listOf(
                 mapOf("sport" to "INVALID_SPORT", "level" to "TEST"),
             ),
-            "hasSibling" to false,
             "isCoachChild" to false,
         )
 
@@ -777,7 +770,6 @@ class AthleteControllerIT : IntegrationTestBase() {
                 "whatsAppConsent" to false,
             ),
             "selections" to emptyList<Any>(),
-            "hasSibling" to false,
             "isCoachChild" to false,
         )
 
@@ -810,8 +802,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            hasSibling = false,
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         ))
@@ -834,7 +824,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             "selections" to listOf(
                 mapOf("sport" to "Voleibol", "level" to "MINIS"),
             ),
-            "hasSibling" to true,
             "isCoachChild" to true,
         )
 
@@ -845,7 +834,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$.athlete.name") { value("IT Updated Atleta Name") }
             jsonPath("$.parentName") { value("IT Updated Parent Name") }
-            jsonPath("$.hasSibling") { value(true) }
             jsonPath("$.selections.length()") { value(1) }
             jsonPath("$.selections[0].sport") { value("Voleibol") }
         }
@@ -870,7 +858,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             "selections" to listOf(
                 mapOf("sport" to "Futsal", "level" to "PETIZES"),
             ),
-            "hasSibling" to false,
             "isCoachChild" to false,
         )
 
@@ -903,8 +890,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            hasSibling = false,
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         ))
@@ -952,7 +937,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             "selections" to listOf(
                 mapOf("sport" to "Futsal", "level" to "PETIZES"),
             ),
-            "hasSibling" to false,
             "isCoachChild" to false,
         )
 

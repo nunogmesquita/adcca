@@ -54,6 +54,15 @@ class AdminEnrollmentServiceTest {
     private lateinit var service: AdminEnrollmentService
 
     @Mock
+    private lateinit var coachChildRule: CoachChildRule
+
+    @org.junit.jupiter.api.BeforeEach
+    fun coachChildFollowsTheParentFlag() {
+        org.mockito.Mockito.lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
+            .thenAnswer { (it.arguments[0] as pt.adcca.model.Parent).coachChildDiscount }
+    }
+
+    @Mock
     private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
 
     @Mock
@@ -312,7 +321,6 @@ class AdminEnrollmentServiceTest {
 
         assertEquals("Updated Athlete", result.athlete.name)
         assertEquals("updated@example.com", result.parentEmail)
-        assertEquals(true, result.hasSibling)
         verify(athleteRepository).save(any<Athlete>())
         verify(parentRepository).save(any<Parent>())
     }
@@ -427,8 +435,6 @@ class AdminEnrollmentServiceTest {
             athlete = athlete,
             parent = parent,
             season = "2025/2026",
-            hasSibling = false,
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         ).apply {
@@ -462,7 +468,6 @@ class AdminEnrollmentServiceTest {
             selections = listOf(
                 AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
             ),
-            hasSibling = false,
             isCoachChild = false,
         )
     }
@@ -483,7 +488,6 @@ class AdminEnrollmentServiceTest {
             selections = listOf(
                 AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
             ),
-            hasSibling = true,
             isCoachChild = false,
         )
     }

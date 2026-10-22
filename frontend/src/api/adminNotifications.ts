@@ -23,16 +23,40 @@ export interface CcRenewalRequestResult {
 	emailSent: boolean;
 }
 
+/** A parent who says their child is a coach's child, waiting for an admin to approve or dismiss. */
+export interface CoachChildClaim {
+	id: string;
+	parentId: string;
+	parentName: string;
+	parentEmail: string;
+	parentNif: string | null;
+	createdAt: string | null;
+}
+
 /** Everything the admin notification bell shows; badgeCount counts only items needing action now. */
 export interface AdminNotifications {
 	badgeCount: number;
 	duplicates: NotificationSection<DuplicateReview>;
 	ccExpiry: NotificationSection<CcExpiryNotification>;
+	coachChildClaims: NotificationSection<CoachChildClaim>;
 }
 
 export async function fetchAdminNotifications(): Promise<AdminNotifications> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/notifications`);
 	return response.json();
+}
+
+/** Approving flags the parent, so the coach-child discount applies to future bills. */
+export async function approveCoachChildClaim(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/coach-child-claims/${id}/approve`, {
+		method: "POST",
+	});
+}
+
+export async function dismissCoachChildClaim(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/coach-child-claims/${id}/dismiss`, {
+		method: "POST",
+	});
 }
 
 /** Emails the athlete's parent asking for a photo of the new CC. */

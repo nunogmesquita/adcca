@@ -56,6 +56,15 @@ class AthleteServiceTest {
     private lateinit var athleteService: AthleteService
 
     @Mock
+    private lateinit var coachChildRule: CoachChildRule
+
+    @org.junit.jupiter.api.BeforeEach
+    fun coachChildFollowsTheParentFlag() {
+        org.mockito.Mockito.lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
+            .thenAnswer { (it.arguments[0] as pt.adcca.model.Parent).coachChildDiscount }
+    }
+
+    @Mock
     private lateinit var athleteRepository: AthleteRepository
 
     @Mock
@@ -144,16 +153,14 @@ class AthleteServiceTest {
     private fun createSubmission(
         athlete: Athlete,
         season: String = "2026/2027",
-        hasSibling: Boolean = false,
         isCoachChild: Boolean = false,
         enrollments: List<Enrollment> = emptyList(),
     ): EnrollmentSubmission {
+        athlete.parent.coachChildDiscount = isCoachChild
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = athlete.parent,
             season = season,
-            hasSibling = hasSibling,
-            isCoachChild = isCoachChild,
             consentCancel = true,
             consentData = true,
         )
@@ -441,7 +448,6 @@ class AthleteServiceTest {
         val submission = createSubmission(
             athlete = athlete,
             season = "2026/2027",
-            hasSibling = false,
             isCoachChild = false,
         )
         val enrollment = createEnrollment(

@@ -24,7 +24,6 @@ export interface EnrollmentFormFields {
 	relation: string;
 	whatsAppConsent: boolean;
 	selections: SelectionEntry[];
-	hasSibling: boolean;
 	isCoachChild: boolean;
 	observations: string;
 }
@@ -57,7 +56,6 @@ export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdmi
 			whatsAppConsent: fields.whatsAppConsent,
 		},
 		selections: fields.selections.filter((s) => s.sport && s.level),
-		hasSibling: fields.hasSibling,
 		isCoachChild: fields.isCoachChild,
 		observations: fields.observations || undefined,
 	};

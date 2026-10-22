@@ -280,7 +280,6 @@ object Messages {
     // DTO validation — enrollment
     const val ENROLLMENT_ATHLETE_DATA_REQUIRED = "Dados do atleta são obrigatórios"
     const val ENROLLMENT_SELECTIONS_REQUIRED = "Deve selecionar pelo menos uma atividade"
-    const val ENROLLMENT_SIBLING_INFO_REQUIRED = "Informação sobre irmãos é obrigatória"
     const val ENROLLMENT_COACH_CHILD_INFO_REQUIRED = "Informação sobre filho de treinador é obrigatória"
     const val ENROLLMENT_CALDINHAS_INFO_REQUIRED = "Informação sobre aluno das Caldinhas é obrigatória"
     const val ENROLLMENT_CONSENT_CANCEL_REQUIRED = "Consentimento de cancelamento é obrigatório"
@@ -340,6 +339,7 @@ object Messages {
     const val ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED =
         "O atleta de destino já está inscrito em %s - %s"
     const val DUPLICATE_REVIEW_NOT_FOUND = "Revisão de duplicado não encontrada: %s"
+    const val COACH_CHILD_CLAIM_NOT_FOUND = "Pedido de desconto filho de treinador não encontrado: %s"
 
     // Discount declarations recorded on parent-submitted enrollments for admin review
     const val CLAIMED_SIBLING_DISCOUNT =

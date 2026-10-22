@@ -41,7 +41,6 @@ export interface EnrollmentSubmissionAdmin {
 	observations: string | null;
 	season: string;
 	selections: EnrollmentSelectionAdmin[];
-	hasSibling: boolean;
 	isCoachChild: boolean;
 	createdAt: string;
 }
@@ -73,7 +72,6 @@ export interface CreateAdminEnrollmentRequest {
 		whatsAppConsent: boolean;
 	};
 	selections: { sport: string; level: string }[];
-	hasSibling: boolean;
 	isCoachChild: boolean;
 	observations?: string;
 }

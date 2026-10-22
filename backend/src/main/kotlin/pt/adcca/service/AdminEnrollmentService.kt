@@ -43,6 +43,7 @@ class AdminEnrollmentService(
     private val teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository,
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val measurementService: AthleteMeasurementService,
+    private val coachChildRule: CoachChildRule,
 ) {
 
     /**
@@ -135,12 +136,11 @@ class AdminEnrollmentService(
         measurementService.reconcile(athlete)
         duplicateCheck.afterCommit(athlete.id!!)
 
+        if (request.isCoachChild) parent.coachChildDiscount = true
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,
             season = season,
-            hasSibling = request.hasSibling,
-            isCoachChild = request.isCoachChild,
             consentCancel = true,
             consentData = true,
             consentImage = null,
@@ -207,11 +207,11 @@ class AdminEnrollmentService(
         parent.ccValidity = request.parent.ccValidity
         parent.relation = ParentRelation.valueOf(request.parent.relation)
         parent.whatsAppConsent = request.parent.whatsAppConsent
+        // The form shows the effective status; only a change of it is an admin decision.
+        if (request.isCoachChild != coachChildRule.applies(parent)) parent.coachChildDiscount = request.isCoachChild
         parentRepository.save(parent)
 
         // Update submission fields
-        submission.hasSibling = request.hasSibling
-        submission.isCoachChild = request.isCoachChild
         submission.observations = request.observations?.trim()?.ifBlank { null }
 
         val diff = replaceEnrollments(submission, athlete, request.selections)
@@ -398,8 +398,7 @@ class AdminEnrollmentService(
                     level = enrollment.activity.level,
                 )
             },
-            hasSibling = submission.hasSibling,
-            isCoachChild = submission.isCoachChild,
+            isCoachChild = coachChildRule.applies(submission.parent),
             createdAt = submission.createdAt.toString(),
         )
     }

@@ -92,7 +92,6 @@ data class AthleteEnrollmentHistoryEntry(
     val submissionId: String,
     val season: String,
     val selections: List<AthleteEnrollmentSelection>,
-    val hasSibling: Boolean,
     val isCoachChild: Boolean,
     val createdAt: String,
 )

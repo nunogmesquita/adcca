@@ -32,9 +32,8 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 							</span>
 						))}
 					</div>
-					{(entry.hasSibling || entry.isCoachChild) && (
+					{entry.isCoachChild && (
 						<div className="mt-2 flex gap-3 text-xs text-text-light">
-							{entry.hasSibling && <span>{t("admin.athletes.history.hasSibling")}</span>}
 							{entry.isCoachChild && <span>{t("admin.athletes.history.isCoachChild")}</span>}
 						</div>
 					)}

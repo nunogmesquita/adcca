@@ -54,6 +54,7 @@ class EnrollmentService(
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val uploadGrantService: UploadGrantService,
     private val measurementService: AthleteMeasurementService,
+    private val coachChildClaimService: CoachChildClaimService,
 ) {
 
     @Transactional
@@ -85,12 +86,13 @@ class EnrollmentService(
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
-        val submission = buildSubmission(request, athlete, parent, activeSeason.name, isCoachChild = false)
+        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
-        autoLinkSiblings(athlete, parent, submission)
+        autoLinkSiblings(athlete, parent)
+        if (request.isCoachChild) coachChildClaimService.record(parent)
 
         // Uploads after an anonymous submission may only target what it created: the new athlete,
         // and the parent only when this submission created it.
@@ -137,14 +139,13 @@ class EnrollmentService(
         updateAthleteFromRequest(athlete, request.athlete, parent)
 
         // Build submission and enrollments
-        // Coach-child status is an admin decision: a renewal keeps whatever an admin last set.
-        val wasCoachChild = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!).any { it.isCoachChild }
-        val submission = buildSubmission(request, athlete, parent, activeSeason.name, isCoachChild = wasCoachChild)
+        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
-        autoLinkSiblings(athlete, parent, submission)
+        autoLinkSiblings(athlete, parent)
+        if (request.isCoachChild) coachChildClaimService.record(parent)
 
         // Renewing an archived athlete brings them back.
         athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
@@ -161,23 +162,19 @@ class EnrollmentService(
     }
 
     /**
-     * Builds a parent-submitted enrollment. The form's discount claims are ignored: the sibling
-     * flag is set by [autoLinkSiblings] when the parent really has another athlete, and coach-child
-     * status ([isCoachChild]) is decided by admins.
+     * Builds a parent-submitted enrollment. The form's sibling and coach-child claims are ignored for
+     * billing: they are only noted for admins. Sibling status is derived, never stored.
      */
     private fun buildSubmission(
         request: EnrollmentSubmissionFieldsRequest,
         athlete: Athlete,
         parent: Parent,
         season: String,
-        isCoachChild: Boolean,
     ): EnrollmentSubmission {
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,
             season = season,
-            hasSibling = false,
-            isCoachChild = isCoachChild,
             consentCancel = request.consentCancel,
             consentData = request.consentData,
             consentImage = request.consentImage,
@@ -322,7 +319,7 @@ class EnrollmentService(
     /** Keeps the parent's discount declarations visible to admins, who decide whether they apply. */
     private fun withDiscountClaims(request: EnrollmentSubmissionFieldsRequest): String? {
         val claims = listOfNotNull(
-            Messages.CLAIMED_SIBLING_DISCOUNT.takeIf { request.hasSibling },
+            Messages.CLAIMED_SIBLING_DISCOUNT.takeIf { request.hasSibling == true },
             Messages.CLAIMED_COACH_CHILD_DISCOUNT.takeIf { request.isCoachChild },
         )
         val notes = listOfNotNull(request.observations?.trim()?.ifBlank { null }) + claims
@@ -340,8 +337,6 @@ class EnrollmentService(
             athlete = athlete,
             parent = parent,
             season = season,
-            hasSibling = latestSubmission?.hasSibling ?: false,
-            isCoachChild = latestSubmission?.isCoachChild ?: false,
             consentCancel = latestSubmission?.consentCancel ?: true,
             consentData = latestSubmission?.consentData ?: true,
             consentImage = latestSubmission?.consentImage,
@@ -408,18 +403,12 @@ class EnrollmentService(
         )
     }
 
-    /**
-     * Auto-links siblings and sets hasSibling flag when same parent has other athletes.
-     */
-    private fun autoLinkSiblings(athlete: Athlete, parent: Parent, submission: EnrollmentSubmission) {
+    /** Links the athlete as a sibling of the parent's other athletes. */
+    private fun autoLinkSiblings(athlete: Athlete, parent: Parent) {
         val existingSiblings = athleteRepository.findByParentId(parent.id!!)
             .filter { it.id != athlete.id }
 
         if (existingSiblings.isEmpty()) return
-
-        // Set hasSibling on submission
-        submission.hasSibling = true
-        enrollmentSubmissionRepository.save(submission)
 
         // Create explicit sibling links
         for (sibling in existingSiblings) {
