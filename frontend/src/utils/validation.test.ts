@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+	isValidPtIban,
+	normalizeIban,
 	timesOverlap,
 	validateCc,
 	validateEmail,
@@ -342,5 +344,20 @@ describe("timesOverlap", () => {
 
 	it("should handle zero-length ranges (start equals end)", () => {
 		expect(timesOverlap("10:00", "10:00", "10:00", "10:00")).toBe(false);
+	});
+});
+
+describe("isValidPtIban", () => {
+	it("accepts a valid IBAN with spaces and lower case", () => {
+		expect(isValidPtIban("PT50000201231234567890154")).toBe(true);
+		expect(isValidPtIban("pt50 0002 0123 1234 5678 9015 4")).toBe(true);
+		expect(normalizeIban("pt50 0002 0123 1234 5678 9015 4")).toBe("PT50000201231234567890154");
+	});
+
+	it("rejects a wrong check digit, country or length", () => {
+		expect(isValidPtIban("PT50000201231234567890155")).toBe(false);
+		expect(isValidPtIban("ES9121000418450200051332")).toBe(false);
+		expect(isValidPtIban("PT5000020123123456789015")).toBe(false);
+		expect(isValidPtIban("PT51000201231234567890154")).toBe(false);
 	});
 });

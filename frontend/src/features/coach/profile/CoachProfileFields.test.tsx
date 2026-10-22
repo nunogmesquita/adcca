@@ -16,6 +16,7 @@ const value: CoachProfileFormValue = {
 	nif: "123456789",
 	cc: "",
 	ccValidity: "",
+	iban: "",
 	sports: ["Futsal"],
 	tptdNumber: "",
 	tptdValidUntil: "",

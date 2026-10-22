@@ -1,7 +1,13 @@
 import type { UefaGrade } from "@/api/coaches";
 import type { CoachProfile, CoachProfileUpdate } from "@/api/coachProfile";
 import { t } from "@/i18n";
-import { validateCc, validateNif, validatePhone } from "@/utils/validation";
+import {
+	isValidPtIban,
+	normalizeIban,
+	validateCc,
+	validateNif,
+	validatePhone,
+} from "@/utils/validation";
 
 /** The profile as the form edits it: every field is text, empty meaning "not given". */
 export interface CoachProfileFormValue {
@@ -11,6 +17,7 @@ export interface CoachProfileFormValue {
 	nif: string;
 	cc: string;
 	ccValidity: string;
+	iban: string;
 	sports: string[];
 	tptdNumber: string;
 	tptdValidUntil: string;
@@ -28,6 +35,7 @@ export function toFormValue(profile: CoachProfile): CoachProfileFormValue {
 		nif: profile.nif ?? "",
 		cc: profile.cc ?? "",
 		ccValidity: profile.ccValidity ?? "",
+		iban: profile.iban ?? "",
 		sports: profile.sports,
 		tptdNumber: profile.tptdNumber ?? "",
 		tptdValidUntil: profile.tptdValidUntil ?? "",
@@ -47,6 +55,7 @@ export function toUpdateRequest(
 		nif: value.nif || null,
 		cc: value.cc.trim() || null,
 		ccValidity: value.ccValidity || null,
+		iban: value.iban.trim() ? normalizeIban(value.iban) : null,
 		sports: value.sports,
 		tptdNumber: value.tptdNumber.trim() || null,
 		tptdValidUntil: value.tptdValidUntil || null,
@@ -63,6 +72,7 @@ export function profileErrors(value: CoachProfileFormValue): Partial<Record<Prof
 	if (value.phone && !validatePhone(value.phone)) errors.phone = t("coach.profile.errors.phone");
 	if (value.nif && !validateNif(value.nif)) errors.nif = t("coach.profile.errors.nif");
 	if (value.cc.trim() && !validateCc(value.cc.trim())) errors.cc = t("coach.profile.errors.cc");
+	if (value.iban.trim() && !isValidPtIban(value.iban)) errors.iban = t("coach.profile.errors.iban");
 	return errors;
 }
 

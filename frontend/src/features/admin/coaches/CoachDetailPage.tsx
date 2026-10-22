@@ -18,7 +18,14 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n/t";
-import { validateCc, validateNif, yesterdayIso } from "@/utils/validation.ts";
+import {
+	IBAN_MAX_LENGTH,
+	isValidPtIban,
+	normalizeIban,
+	validateCc,
+	validateNif,
+	yesterdayIso,
+} from "@/utils/validation.ts";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
@@ -30,6 +37,7 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 		nif: c.nif,
 		cc: c.cc,
 		ccValidity: c.ccValidity,
+		iban: c.iban,
 		tptdNumber: c.tptdNumber,
 		tptdValidUntil: c.tptdValidUntil,
 		uefaGrade: c.uefaGrade,
@@ -94,6 +102,7 @@ export function CoachDetailPage() {
 		if (form.phone && !/^9\d{8}$/.test(form.phone)) return true;
 		if (form.nif && !validateNif(form.nif)) return true;
 		if (form.cc && !validateCc(form.cc)) return true;
+		if (form.iban && !isValidPtIban(form.iban)) return true;
 		if (form.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.email))
 			return true;
 		return false;
@@ -116,6 +125,7 @@ export function CoachDetailPage() {
 				nif: form.nif || null,
 				cc: form.cc || null,
 				ccValidity: form.ccValidity || null,
+				iban: form.iban ? normalizeIban(form.iban) : null,
 				tptdNumber: form.tptdNumber || null,
 				tptdValidUntil: form.tptdValidUntil || null,
 				uefaGrade: form.uefaGrade || null,
@@ -296,6 +306,15 @@ export function CoachDetailPage() {
 						type="date"
 						editing={editing}
 						onChange={(v) => setForm({ ...form, ccValidity: v || null })}
+					/>
+					<Field
+						label={t("admin.coaches.form.labelIban")}
+						value={form.iban ?? ""}
+						editing={editing}
+						onChange={(v) => setForm({ ...form, iban: v || null })}
+						maxLength={IBAN_MAX_LENGTH}
+						validate={isValidPtIban}
+						errorMessage={t("admin.coaches.form.errorInvalidIban")}
 					/>
 				</div>
 			</DetailSection>

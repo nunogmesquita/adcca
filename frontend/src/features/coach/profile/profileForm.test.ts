@@ -36,6 +36,7 @@ const empty: CoachProfileFormValue = {
 	nif: "",
 	cc: "",
 	ccValidity: "",
+	iban: "",
 	sports: [],
 	tptdNumber: "",
 	tptdValidUntil: "",
@@ -53,6 +54,7 @@ describe("toFormValue", () => {
 			nif: null,
 			cc: null,
 			ccValidity: null,
+			iban: null,
 			tptdNumber: null,
 			tptdValidUntil: null,
 			uefaGrade: null,
@@ -83,6 +85,7 @@ describe("toUpdateRequest", () => {
 			nif: null,
 			cc: null,
 			ccValidity: null,
+			iban: null,
 			sports: [],
 			tptdNumber: null,
 			tptdValidUntil: null,
@@ -114,6 +117,14 @@ describe("profileErrors", () => {
 
 		expect(Object.keys(profileErrors(bad)).sort()).toEqual(["cc", "nif", "phone"]);
 		expect(profileErrors({ ...toFormValue(profile), phone: "", nif: "", cc: "" })).toEqual({});
+	});
+
+	it("accepts an IBAN with spaces and rejects a wrong one", () => {
+		const ok = { ...toFormValue(profile), iban: "pt50 0002 0123 1234 5678 9015 4" };
+
+		expect(profileErrors(ok)).toEqual({});
+		expect(toUpdateRequest(ok).iban).toBe("PT50000201231234567890154");
+		expect(Object.keys(profileErrors({ ...ok, iban: "PT50 0000" }))).toEqual(["iban"]);
 	});
 
 	it("rejects a NIF with a wrong check digit", () => {

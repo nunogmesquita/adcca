@@ -7,7 +7,10 @@ import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import {
+	IBAN_MAX_LENGTH,
+	isValidPtIban,
 	validationMessages as msg,
+	normalizeIban,
 	validateEmail,
 	validateNif,
 	validatePhone,
@@ -55,6 +58,7 @@ export function CreateCoachForm({
 	const [email, setEmail] = useState("");
 	const [nif, setNif] = useState("");
 	const [cc, setCc] = useState("");
+	const [iban, setIban] = useState("");
 	const [selectedSports, setSelectedSports] = useState<string[]>([]);
 	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [files, setFiles] = useState<StagedFiles>({});
@@ -70,6 +74,7 @@ export function CreateCoachForm({
 		if (phone && !validatePhone(phone)) return true;
 		if (email && !validateEmail(email)) return true;
 		if (nif && !validateNif(nif)) return true;
+		if (iban && !isValidPtIban(iban)) return true;
 		return false;
 	}
 
@@ -96,6 +101,7 @@ export function CreateCoachForm({
 				email: email || undefined,
 				nif: nif || undefined,
 				cc: cc || undefined,
+				iban: iban ? normalizeIban(iban) : undefined,
 				tptdNumber: license.tptdNumber || undefined,
 				tptdValidUntil: license.tptdValidUntil || undefined,
 				uefaGrade: license.uefaGrade || undefined,
@@ -184,6 +190,14 @@ export function CreateCoachForm({
 							value={cc}
 							onChange={setCc}
 							maxLength={14}
+						/>
+						<Field
+							label={t("admin.coaches.form.labelIban")}
+							value={iban}
+							onChange={setIban}
+							maxLength={IBAN_MAX_LENGTH}
+							validate={isValidPtIban}
+							errorMessage={t("admin.coaches.form.errorInvalidIban")}
 						/>
 						<Field
 							label={t("admin.coaches.form.labelMonthlyPayment")}

@@ -14,6 +14,7 @@ export interface CoachProfile {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
+	iban: string | null;
 	sports: string[];
 	/** Every sport the club has, to pick from. */
 	availableSports: string[];
@@ -35,6 +36,7 @@ export interface CoachProfileUpdate {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
+	iban: string | null;
 	sports: string[];
 	tptdNumber: string | null;
 	tptdValidUntil: string | null;

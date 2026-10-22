@@ -31,6 +31,8 @@ export interface Coach {
 	nif: string | null;
 	cc: string | null;
 	ccValidity: string | null;
+	/** Without spaces, upper case. */
+	iban: string | null;
 	/** The TPTD (cédula de treinador). */
 	tptdNumber: string | null;
 	tptdValidUntil: string | null;
@@ -53,6 +55,7 @@ export interface UpdateCoachRequest {
 	nif?: string | null;
 	cc?: string | null;
 	ccValidity?: string | null;
+	iban?: string | null;
 	tptdNumber?: string | null;
 	tptdValidUntil?: string | null;
 	uefaGrade?: UefaGrade | null;
@@ -79,6 +82,7 @@ export async function createCoach(request: {
 	email?: string;
 	nif?: string;
 	cc?: string;
+	iban?: string;
 	tptdNumber?: string;
 	tptdValidUntil?: string;
 	uefaGrade?: UefaGrade;

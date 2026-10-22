@@ -59,6 +59,23 @@ describe("CreateCoachForm", () => {
 		);
 	});
 
+	it("sends the IBAN without spaces, and does not send a malformed one", async () => {
+		show();
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.type(screen.getByLabelText("IBAN"), "PT50 0002 0123 1234 5678 9015 5");
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		expect(api.createCoach).not.toHaveBeenCalled();
+
+		await userEvent.clear(screen.getByLabelText("IBAN"));
+		await userEvent.type(screen.getByLabelText("IBAN"), "pt50 0002 0123 1234 5678 9015 4");
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		expect(api.createCoach).toHaveBeenCalledWith(
+			expect.objectContaining({ iban: "PT50000201231234567890154" }),
+		);
+	});
+
 	it("sends the licence when it is filled in, and nothing when it is not", async () => {
 		show();
 

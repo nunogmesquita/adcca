@@ -4,7 +4,13 @@ import { DocumentUpload } from "@/components/DocumentUpload";
 import { CoachLicenseFields, Field } from "@/components/form";
 import { MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
-import { validateCc, validateNif, validatePhone } from "@/utils/validation";
+import {
+	IBAN_MAX_LENGTH,
+	isValidPtIban,
+	validateCc,
+	validateNif,
+	validatePhone,
+} from "@/utils/validation";
 import type { CoachProfileFormValue } from "./profileForm";
 
 interface FieldsProps {
@@ -70,6 +76,14 @@ export function PersonalFields({
 				type="date"
 				value={value.ccValidity}
 				onChange={(ccValidity) => set({ ccValidity })}
+			/>
+			<Field
+				label={t("coach.profile.iban")}
+				value={value.iban}
+				maxLength={IBAN_MAX_LENGTH}
+				validate={isValidPtIban}
+				errorMessage={t("coach.profile.errors.iban")}
+				onChange={(iban) => set({ iban })}
 			/>
 			<div>
 				<p className="text-label mb-1 text-on-surface-variant">{t("coach.profile.email")}</p>
