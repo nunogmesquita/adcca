@@ -209,7 +209,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         ))
@@ -803,7 +802,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         ))
@@ -892,7 +890,6 @@ class AthleteControllerIT : IntegrationTestBase() {
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         ))

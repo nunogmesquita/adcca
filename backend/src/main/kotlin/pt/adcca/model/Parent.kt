@@ -49,6 +49,10 @@ class Parent(
     @Column(name = "whatsapp_consent", nullable = false)
     var whatsAppConsent: Boolean = false,
 
+    /** Set by an admin: the coach-child discount applies. An active coach match applies it too. */
+    @Column(name = "coach_child_discount", nullable = false)
+    var coachChildDiscount: Boolean = false,
+
     @Column(name = "deleted_at")
     var deletedAt: Instant? = null,
 

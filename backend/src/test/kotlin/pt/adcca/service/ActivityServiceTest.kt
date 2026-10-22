@@ -131,6 +131,9 @@ class ActivityServiceTest {
     @Mock
     private lateinit var teamAthleteRepository: TeamAthleteRepository
 
+    @Mock
+    private lateinit var coachChildRule: CoachChildRule
+
     @org.junit.jupiter.api.BeforeEach
     fun defaultStatusResolution() {
         // New admin enrollments default to ACTIVE; capacity edge cases are covered elsewhere.
@@ -896,7 +899,6 @@ class ActivityServiceTest {
             athlete = athlete,
             parent = parent,
             season = "2026/2027",
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         )

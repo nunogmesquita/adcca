@@ -50,6 +50,10 @@ data class ParentDetailResponse(
     val city: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
+    /** The admin flag for the coach-child discount. */
+    val coachChildDiscount: Boolean,
+    /** Whether the discount applies: the admin flag, or the parent is an active coach. */
+    val isCoachChild: Boolean,
     val athletes: List<ParentAthleteResponse>,
     val documents: List<ParentDocumentResponse>,
     val createdAt: String,
@@ -146,6 +150,8 @@ data class CreateParentRequest(
     val relation: String,
 
     val whatsAppConsent: Boolean = false,
+
+    val coachChildDiscount: Boolean? = null,
 )
 
 data class UpdateParentRequest(
@@ -189,4 +195,7 @@ data class UpdateParentRequest(
     override val relation: String,
 
     override val whatsAppConsent: Boolean = false,
+
+    /** Null leaves the admin flag as it is. */
+    val coachChildDiscount: Boolean? = null,
 ) : ParentFields

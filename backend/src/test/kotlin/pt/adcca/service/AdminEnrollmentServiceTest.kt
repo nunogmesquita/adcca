@@ -54,6 +54,15 @@ class AdminEnrollmentServiceTest {
     private lateinit var service: AdminEnrollmentService
 
     @Mock
+    private lateinit var coachChildRule: CoachChildRule
+
+    @org.junit.jupiter.api.BeforeEach
+    fun coachChildFollowsTheParentFlag() {
+        org.mockito.Mockito.lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
+            .thenAnswer { (it.arguments[0] as pt.adcca.model.Parent).coachChildDiscount }
+    }
+
+    @Mock
     private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
 
     @Mock
@@ -426,7 +435,6 @@ class AdminEnrollmentServiceTest {
             athlete = athlete,
             parent = parent,
             season = "2025/2026",
-            isCoachChild = false,
             consentCancel = true,
             consentData = true,
         ).apply {

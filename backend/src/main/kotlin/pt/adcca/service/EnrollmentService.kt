@@ -85,7 +85,7 @@ class EnrollmentService(
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
-        val submission = buildSubmission(request, athlete, parent, activeSeason.name, isCoachChild = false)
+        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
@@ -137,9 +137,7 @@ class EnrollmentService(
         updateAthleteFromRequest(athlete, request.athlete, parent)
 
         // Build submission and enrollments
-        // Coach-child status is an admin decision: a renewal keeps whatever an admin last set.
-        val wasCoachChild = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!).any { it.isCoachChild }
-        val submission = buildSubmission(request, athlete, parent, activeSeason.name, isCoachChild = wasCoachChild)
+        val submission = buildSubmission(request, athlete, parent, activeSeason.name)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
@@ -169,13 +167,11 @@ class EnrollmentService(
         athlete: Athlete,
         parent: Parent,
         season: String,
-        isCoachChild: Boolean,
     ): EnrollmentSubmission {
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = parent,
             season = season,
-            isCoachChild = isCoachChild,
             consentCancel = request.consentCancel,
             consentData = request.consentData,
             consentImage = request.consentImage,
@@ -337,7 +333,6 @@ class EnrollmentService(
             athlete = athlete,
             parent = parent,
             season = season,
-            isCoachChild = latestSubmission?.isCoachChild ?: false,
             consentCancel = latestSubmission?.consentCancel ?: true,
             consentData = latestSubmission?.consentData ?: true,
             consentImage = latestSubmission?.consentImage,

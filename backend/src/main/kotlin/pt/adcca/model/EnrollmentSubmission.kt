@@ -24,9 +24,6 @@ class EnrollmentSubmission(
     @Column(nullable = false, length = 20)
     var season: String,
 
-    @Column(name = "is_coach_child", nullable = false)
-    var isCoachChild: Boolean = false,
-
     @Column(name = "consent_cancel", nullable = false)
     var consentCancel: Boolean,
 

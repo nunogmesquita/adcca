@@ -4,6 +4,7 @@ import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 
 interface CoachRepository : JpaRepository<Coach, UUID> {
     fun findByCognitoSub(cognitoSub: String): Coach?
@@ -23,6 +24,10 @@ interface CoachRepository : JpaRepository<Coach, UUID> {
     fun hasHistory(id: UUID): Boolean
 
     fun existsByEmailIgnoreCase(email: String): Boolean
+
+    fun existsByActiveTrueAndKindAndEmailIgnoreCase(kind: CoachKind, email: String): Boolean
+
+    fun existsByActiveTrueAndKindAndNif(kind: CoachKind, nif: String): Boolean
 
     fun existsByEmailIgnoreCaseAndIdNot(email: String, id: UUID): Boolean
 }

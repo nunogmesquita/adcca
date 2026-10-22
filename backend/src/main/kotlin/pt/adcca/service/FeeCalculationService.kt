@@ -29,6 +29,7 @@ class FeeCalculationService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val settingsService: SettingsService,
+    private val coachChildRule: CoachChildRule,
 ) {
 
     @Transactional(readOnly = true)
@@ -156,6 +157,27 @@ class FeeCalculationService(
         )
     }
 
+    /** An athlete's monthly fee across [activeEnrollments]; null when there is nothing to bill. */
+    fun monthlyFeeOrNull(
+        athlete: Athlete,
+        activeEnrollments: List<Enrollment>,
+        settings: AssociationSettings,
+        hasSibling: Boolean,
+        isCoachChild: Boolean,
+    ): Double? = when {
+        athlete.feeOverrideAmount != null -> athlete.feeOverrideAmount!!.toDouble()
+        activeEnrollments.isEmpty() -> null
+        else -> activeEnrollments.sumOf { enrollment ->
+            computeFeeBreakdown(
+                enrollment = enrollment,
+                settings = settings,
+                hasSibling = hasSibling,
+                isCoachChild = isCoachChild,
+                activeEnrollmentCount = activeEnrollments.size,
+            ).totalMonthlyFee
+        }.toDouble()
+    }
+
     /**
      * The proration percentage to apply to [enrollment]'s fee for [billingMonth]:
      * - null [billingMonth] -> 100% (no proration; used by the standard payment overview),
@@ -257,7 +279,7 @@ class FeeCalculationService(
                 athlete,
                 athletesOfParent = athleteRepository.findByParentId(athlete.parent.id!!).size,
             ),
-            isCoachChild = enrollments.any { it.submission.isCoachChild },
+            isCoachChild = coachChildRule.applies(athlete.parent),
         )
     }
 
