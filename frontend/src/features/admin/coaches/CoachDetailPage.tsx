@@ -16,6 +16,7 @@ import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/St
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
+import { CoachTeamsSection } from "@/features/admin/coaches/components/CoachTeamsSection";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -607,6 +608,10 @@ export function CoachDetailPage() {
 			{/* Conta de acesso */}
 			<DetailSection title={t("admin.coaches.sections.account")}>
 				<CoachAccountSection coach={coach} onChange={applyServerCoach} />
+			</DetailSection>
+
+			<DetailSection title={t("admin.coaches.sections.teams")}>
+				<CoachTeamsSection coachId={id as string} />
 			</DetailSection>
 
 			{/* Payment history */}

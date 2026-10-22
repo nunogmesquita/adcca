@@ -1380,6 +1380,14 @@ export const pt = {
 				profilePendingHint: "O treinador já entrou e ainda não completou o perfil.",
 				errorAction: "Não foi possível concluir a ação.",
 			},
+			teams: {
+				loading: "A carregar as equipas...",
+				empty: "Sem equipas nesta época.",
+				errorLoading: "Não foi possível carregar as equipas.",
+				team: "Equipa",
+				level: "Escalão",
+				role: "Função",
+			},
 			staffRoles: {
 				title: "Funções do staff",
 				hint: "Escolha pelo menos uma. A pessoa só poderá ter estas funções nas equipas.",
@@ -1398,6 +1406,7 @@ export const pt = {
 				license: "Licenças de treinador",
 				monthlyPayment: "Pagamento mensal",
 				payments: "Histórico de pagamentos",
+				teams: "Equipas",
 				sports: "Modalidades",
 				documents: "Documentos",
 				citizenCard: "Cartão de Cidadão",

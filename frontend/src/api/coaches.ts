@@ -134,3 +134,19 @@ export const deactivateCoach = (id: string) => coachAccountAction(id, "deactivat
 
 /** Lets a deactivated coach sign in again. */
 export const reactivateCoach = (id: string) => coachAccountAction(id, "reactivate");
+
+/** A team a person belongs to in a season, with what they do there. */
+export interface CoachTeam {
+	id: string;
+	name: string;
+	sport: string;
+	level: string;
+	functions: StaffFunctionEntry[];
+}
+
+/** The person's teams in [season]; the active season when it is left out. */
+export async function fetchCoachTeams(id: string, season?: string): Promise<CoachTeam[]> {
+	const query = season ? `?season=${encodeURIComponent(season)}` : "";
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/${id}/teams${query}`);
+	return response.json();
+}
