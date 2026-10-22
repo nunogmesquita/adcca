@@ -1,11 +1,6 @@
 import { useCallback, useState } from "react";
 import { type Coach, fetchCoaches, fetchLocations, fetchPrograms, fetchSports } from "@/api/admin";
-
-export interface ScheduleEntry {
-	weekday: string;
-	startTime: string;
-	endTime: string;
-}
+import type { ScheduleEntry } from "./scheduleEntries";
 
 /** The editable form field values, without the reference-data lists. */
 export interface ActivityFormValues {

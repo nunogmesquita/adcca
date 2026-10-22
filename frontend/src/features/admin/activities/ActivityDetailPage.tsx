@@ -20,16 +20,13 @@ import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 import { ActivityFormFields } from "./components/ActivityFormFields";
 import { EmailParentsButton } from "./EmailParentsButton";
+import { newScheduleEntry, toScheduleRequest } from "./scheduleEntries";
 import { type ActivityFormValues, useActivityFormState } from "./useActivityFormState";
 
 function activityToForm(activity: AdminActivity): ActivityFormValues {
 	return {
 		level: activity.level,
-		schedule: activity.schedule.map((s) => ({
-			weekday: s.weekday,
-			startTime: s.startTime,
-			endTime: s.endTime,
-		})),
+		schedule: activity.schedule.map(newScheduleEntry),
 		coachId: "",
 		price: String(activity.price),
 		location: activity.location,
@@ -155,7 +152,7 @@ export function ActivityDetailPage() {
 		try {
 			const updated = await updateActivity(activity.id, {
 				level,
-				schedule,
+				schedule: toScheduleRequest(schedule),
 				coachId: coachId || undefined,
 				price: Number.parseFloat(price),
 				location,
