@@ -46,6 +46,8 @@ export function DataTable<K extends string, R extends { id: string }>({
 	renderBulkActions,
 	readOnly = false,
 }: Readonly<DataTableProps<K, R>>) {
+	const selectable = !readOnly && (onBulkDelete !== undefined || renderBulkActions !== undefined);
+	const deletable = !readOnly && onBulkDelete !== undefined;
 	const toggleableColumns = columns.filter((c) => c.toggleable !== false);
 	const pinnedColumns = columns.filter((c) => c.toggleable === false);
 
@@ -252,7 +254,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 				<p className="mt-4 text-sm text-text-light">{t("table.noResults")}</p>
 			) : (
 				<>
-					{!readOnly && selectedIds.size > 0 && (
+					{selectable && selectedIds.size > 0 && (
 						<div className="mb-2 flex items-center gap-2">
 							<span className="text-xs text-text-light">
 								{t("table.selectedCount", { count: String(selectedIds.size) })}
@@ -269,7 +271,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 						<table className="w-full table-fixed text-left text-sm">
 							<thead className="border-b border-border bg-bg-light">
 								<tr>
-									{!readOnly && (
+									{selectable && (
 										<th className="w-10 px-3 py-3">
 											<input
 												type="checkbox"
@@ -311,7 +313,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 											/>
 										</th>
 									))}
-									{!readOnly && <th className="w-10" />}
+									{deletable && <th className="w-10" />}
 								</tr>
 							</thead>
 							<tbody className="divide-y divide-border">
@@ -325,7 +327,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 										onMouseLeave={() => setHoveredId(null)}
 										tabIndex={0}
 									>
-										{!readOnly && (
+										{selectable && (
 											<td
 												className="px-3 py-3"
 												onClick={(e) => e.stopPropagation()}
@@ -346,7 +348,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 												{renderCell(row, col.key)}
 											</td>
 										))}
-										{!readOnly && (
+										{deletable && (
 											<td className="w-10 px-2 py-3 text-center">
 												{hoveredId === row.id && (
 													<button
