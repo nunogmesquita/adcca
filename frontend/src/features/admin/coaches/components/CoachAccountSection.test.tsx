@@ -17,8 +17,7 @@ function coach(overrides: Partial<Coach> = {}): Coach {
 	return {
 		id: "c1",
 		name: "Rita Costa",
-		givenName: "Rita",
-		familyName: "Costa",
+		fullName: "Rita Costa",
 		kind: "COACH",
 		active: true,
 		accountStatus: "NO_ACCOUNT",
@@ -67,10 +66,10 @@ describe("CoachAccountSection", () => {
 	});
 
 	it("cannot invite without a family name, and says what is missing", () => {
-		show(coach({ familyName: null }));
+		show(coach({ fullName: "Rita" }));
 
 		expect(screen.getByRole("button", { name: "Enviar convite" })).toBeDisabled();
-		expect(screen.getByText(/nome próprio e o apelido/)).toBeInTheDocument();
+		expect(screen.getByText(/nome completo/)).toBeInTheDocument();
 	});
 
 	it("tells staff they have no access and offers no action", () => {

@@ -137,7 +137,7 @@ export function CoachAccountSection({ coach, onChange }: Readonly<CoachAccountSe
 /** What an invitation still needs, as the copy key to show; null when it can be sent. */
 function missingForInvitation(coach: Coach) {
 	if (!coach.email) return "admin.coaches.account.needsEmail" as const;
-	if (!coach.givenName?.trim() || !coach.familyName?.trim()) {
+	if (coach.fullName.trim().split(/\s+/).length < 2) {
 		return "admin.coaches.account.needsNames" as const;
 	}
 	return null;

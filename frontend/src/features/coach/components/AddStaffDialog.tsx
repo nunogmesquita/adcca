@@ -9,7 +9,7 @@ import { t } from "@/i18n";
 import { StaffFunctionPicker, staffFunctionsProblem } from "./StaffFunctionPicker";
 
 const SEARCH_DELAY_MS = 250;
-const NAME_MAX = 100;
+const NAME_MAX = 255;
 const PHONE_LENGTH = 9;
 
 type Mode = "existing" | "new";
@@ -28,8 +28,7 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 	const [query, setQuery] = useState("");
 	const [candidates, setCandidates] = useState<StaffCandidate[]>([]);
 	const [picked, setPicked] = useState<StaffCandidate | null>(null);
-	const [givenName, setGivenName] = useState("");
-	const [familyName, setFamilyName] = useState("");
+	const [fullName, setFullName] = useState("");
 	const [phone, setPhone] = useState("");
 	const [functions, setFunctions] = useState<StaffFunctionEntry[]>([]);
 	const [saving, setSaving] = useState(false);
@@ -54,7 +53,7 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 	}, [mode, query, search]);
 
 	const problem = staffFunctionsProblem(functions);
-	const missingPerson = mode === "existing" ? picked === null : givenName.trim() === "";
+	const missingPerson = mode === "existing" ? picked === null : fullName.trim() === "";
 	const phoneInvalid = mode === "new" && phone !== "" && !/^9\d{8}$/.test(phone);
 
 	const submit = async (e: React.SyntheticEvent) => {
@@ -66,8 +65,7 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 			if (mode === "existing" && picked) await onAddExisting(picked.coachId, functions);
 			else {
 				await onCreate({
-					givenName: givenName.trim(),
-					familyName: familyName.trim() || undefined,
+					fullName: fullName.trim(),
 					phone: phone || undefined,
 					functions,
 				});
@@ -143,21 +141,13 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 				) : (
 					<div className="space-y-3">
 						<p className="text-xs text-text-light">{t("coach.staff.newPersonHint")}</p>
-						<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-							<Field
-								label={t("coach.staff.givenName")}
-								value={givenName}
-								onChange={setGivenName}
-								maxLength={NAME_MAX}
-								required
-							/>
-							<Field
-								label={t("coach.staff.familyName")}
-								value={familyName}
-								onChange={setFamilyName}
-								maxLength={NAME_MAX}
-							/>
-						</div>
+						<Field
+							label={t("coach.staff.fullName")}
+							value={fullName}
+							onChange={setFullName}
+							maxLength={NAME_MAX}
+							required
+						/>
 						<Field
 							label={t("coach.staff.phone")}
 							value={phone}

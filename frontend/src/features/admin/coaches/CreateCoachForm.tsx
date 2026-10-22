@@ -42,8 +42,7 @@ export function CreateCoachForm({
 	onOpenCoach,
 	onCancel,
 }: Readonly<CreateCoachFormProps>) {
-	const [givenName, setGivenName] = useState("");
-	const [familyName, setFamilyName] = useState("");
+	const [fullName, setFullName] = useState("");
 	const [kind, setKind] = useState<CoachKind>("COACH");
 	const [license, setLicense] = useState<CoachLicenseValue>({
 		tptdNumber: "",
@@ -89,8 +88,7 @@ export function CreateCoachForm({
 		setError(null);
 		try {
 			const coach = await createCoach({
-				givenName,
-				familyName: familyName || undefined,
+				fullName,
 				kind,
 				birthDate: birthDate || undefined,
 				sports: selectedSports,
@@ -143,17 +141,11 @@ export function CreateCoachForm({
 				<FormSection title={t("admin.coaches.form.sectionPersonal")}>
 					<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
 						<Field
-							label={t("admin.coaches.form.labelGivenName")}
-							value={givenName}
-							onChange={setGivenName}
+							label={t("admin.coaches.form.labelFullName")}
+							value={fullName}
+							onChange={setFullName}
 							required
-							maxLength={100}
-						/>
-						<Field
-							label={t("admin.coaches.form.labelFamilyName")}
-							value={familyName}
-							onChange={setFamilyName}
-							maxLength={100}
+							maxLength={255}
 						/>
 						<Field
 							label={t("admin.coaches.form.labelBirthDate")}

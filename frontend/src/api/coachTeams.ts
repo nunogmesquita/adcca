@@ -198,8 +198,7 @@ export interface StaffCandidate {
 }
 
 export interface NewStaffPerson {
-	givenName: string;
-	familyName?: string;
+	fullName: string;
 	phone?: string;
 	functions: StaffFunctionEntry[];
 }

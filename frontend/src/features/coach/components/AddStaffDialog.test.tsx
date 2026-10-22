@@ -50,15 +50,13 @@ describe("AddStaffDialog", () => {
 	it("creates a new person without a login", async () => {
 		const { onCreate } = show();
 		await userEvent.click(screen.getByRole("tab", { name: "Nova pessoa" }));
-		await userEvent.type(screen.getByLabelText(/Nome próprio/), "Rita");
-		await userEvent.type(screen.getByLabelText("Apelido"), "Gomes");
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Gomes");
 		await userEvent.type(screen.getByLabelText("Telemóvel"), "912345678");
 		await userEvent.click(screen.getByLabelText("Fisioterapeuta"));
 		await userEvent.click(screen.getByRole("button", { name: "Adicionar à equipa" }));
 
 		expect(onCreate).toHaveBeenCalledWith({
-			givenName: "Rita",
-			familyName: "Gomes",
+			fullName: "Rita Gomes",
 			phone: "912345678",
 			functions: [{ function: "FISIOTERAPEUTA", label: null }],
 		});

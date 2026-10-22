@@ -85,7 +85,7 @@ describe("ActivityFormFields coach", () => {
 		await userEvent.type(screen.getByPlaceholderText(/nome/i), "Nova Pessoa");
 		await userEvent.click(screen.getByRole("button", { name: "Criar" }));
 
-		expect(api.createCoach).toHaveBeenCalledWith({ name: "Nova Pessoa", sports: ["Futsal"] });
+		expect(api.createCoach).toHaveBeenCalledWith({ fullName: "Nova Pessoa", sports: ["Futsal"] });
 		expect(setCoachId).toHaveBeenCalledWith("9");
 	});
 });

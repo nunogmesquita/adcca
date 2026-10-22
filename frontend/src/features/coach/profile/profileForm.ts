@@ -5,8 +5,7 @@ import { validateCc, validateNif, validatePhone } from "@/utils/validation";
 
 /** The profile as the form edits it: every field is text, empty meaning "not given". */
 export interface CoachProfileFormValue {
-	givenName: string;
-	familyName: string;
+	fullName: string;
 	birthDate: string;
 	phone: string;
 	nif: string;
@@ -23,8 +22,7 @@ export type ProfileField = keyof CoachProfileFormValue;
 
 export function toFormValue(profile: CoachProfile): CoachProfileFormValue {
 	return {
-		givenName: profile.givenName ?? "",
-		familyName: profile.familyName ?? "",
+		fullName: profile.fullName,
 		birthDate: profile.birthDate ?? "",
 		phone: profile.phone ?? "",
 		nif: profile.nif ?? "",
@@ -43,8 +41,7 @@ export function toUpdateRequest(
 	complete?: boolean,
 ): CoachProfileUpdate {
 	return {
-		givenName: value.givenName.trim(),
-		familyName: value.familyName.trim(),
+		fullName: value.fullName.trim(),
 		birthDate: value.birthDate || null,
 		phone: value.phone || null,
 		nif: value.nif || null,
@@ -62,8 +59,7 @@ export function toUpdateRequest(
 /** What is wrong with the value, by field, in words for the coach. Empty when it can be saved. */
 export function profileErrors(value: CoachProfileFormValue): Partial<Record<ProfileField, string>> {
 	const errors: Partial<Record<ProfileField, string>> = {};
-	if (!value.givenName.trim()) errors.givenName = t("coach.profile.errors.givenName");
-	if (!value.familyName.trim()) errors.familyName = t("coach.profile.errors.familyName");
+	if (!value.fullName.trim()) errors.fullName = t("coach.profile.errors.fullName");
 	if (value.phone && !validatePhone(value.phone)) errors.phone = t("coach.profile.errors.phone");
 	if (value.nif && !validateNif(value.nif)) errors.nif = t("coach.profile.errors.nif");
 	if (value.cc.trim() && !validateCc(value.cc.trim())) errors.cc = t("coach.profile.errors.cc");

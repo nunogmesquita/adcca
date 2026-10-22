@@ -6,8 +6,7 @@ import { API_BASE_URL } from "./http";
 /** The signed-in coach's own profile. Pay, kind and account state are the admin's, not here. */
 export interface CoachProfile {
 	id: string;
-	givenName: string | null;
-	familyName: string | null;
+	fullName: string;
 	/** The login; only an admin can change it. */
 	email: string | null;
 	birthDate: string | null;
@@ -30,8 +29,7 @@ export interface CoachProfile {
 }
 
 export interface CoachProfileUpdate {
-	givenName: string;
-	familyName: string;
+	fullName: string;
 	birthDate: string | null;
 	phone: string | null;
 	nif: string | null;

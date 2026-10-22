@@ -18,10 +18,9 @@ export type CoachAccountStatus =
 
 export interface Coach {
 	id: string;
-	/** Always "given family". */
+	/** Short form, "first last". */
 	name: string;
-	givenName: string | null;
-	familyName: string | null;
+	fullName: string;
 	kind: CoachKind;
 	active: boolean;
 	accountStatus: CoachAccountStatus;
@@ -45,11 +44,8 @@ export interface Coach {
 
 export type CoachDetail = Coach;
 
-/** The name is either whole in [name] (split at the first space) or given as the two parts. */
 export interface UpdateCoachRequest {
-	name?: string;
-	givenName?: string;
-	familyName?: string | null;
+	fullName?: string;
 	birthDate?: string | null;
 	sports?: string[];
 	phone?: string | null;
@@ -75,9 +71,7 @@ export async function fetchCoachById(id: string): Promise<CoachDetail> {
 }
 
 export async function createCoach(request: {
-	name?: string;
-	givenName?: string;
-	familyName?: string;
+	fullName?: string;
 	kind?: CoachKind;
 	birthDate?: string;
 	sports?: string[];

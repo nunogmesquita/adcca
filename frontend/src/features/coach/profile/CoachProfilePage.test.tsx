@@ -29,8 +29,7 @@ vi.mock("./CoachProfileContext", () => ({
 
 const profile: CoachProfile = {
 	id: "c1",
-	givenName: "Rita",
-	familyName: "Costa",
+	fullName: "Rita Costa",
 	email: "rita@adcca.pt",
 	birthDate: "1990-05-01",
 	phone: "912345678",
@@ -73,7 +72,7 @@ describe("CoachProfilePage", () => {
 		show();
 
 		expect(screen.getByRole("heading", { name: "O meu perfil" })).toBeInTheDocument();
-		expect(screen.getByLabelText(/Nome próprio/)).toHaveValue("Rita");
+		expect(screen.getByLabelText(/Nome completo/)).toHaveValue("Rita Costa");
 		expect(screen.getByLabelText("N.º da cédula")).toHaveValue("TPTD-1");
 		expect(screen.getByRole("button", { name: "Futsal" })).toHaveAttribute("aria-pressed", "true");
 		expect(screen.getByText("Fotografia")).toBeInTheDocument();
@@ -83,15 +82,14 @@ describe("CoachProfilePage", () => {
 	it("saves the edits, hands the result to the panel and confirms", async () => {
 		show();
 
-		await userEvent.clear(screen.getByLabelText(/Apelido/));
-		await userEvent.type(screen.getByLabelText(/Apelido/), "da Costa");
+		await userEvent.clear(screen.getByLabelText(/Nome completo/));
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita da Costa");
 		await userEvent.click(screen.getByRole("button", { name: "Xadrez" }));
 		await userEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
 
 		await waitFor(() => expect(mocks.updateMyProfile).toHaveBeenCalledTimes(1));
 		expect(mocks.updateMyProfile.mock.calls[0][0]).toMatchObject({
-			givenName: "Rita",
-			familyName: "da Costa",
+			fullName: "Rita da Costa",
 			sports: ["Futsal", "Xadrez"],
 		});
 		expect(mocks.updateMyProfile.mock.calls[0][0]).not.toHaveProperty("complete");
@@ -102,13 +100,13 @@ describe("CoachProfilePage", () => {
 	it("does not save a profile with a missing name or a malformed field, and says why", async () => {
 		show();
 
-		await userEvent.clear(screen.getByLabelText(/Apelido/));
+		await userEvent.clear(screen.getByLabelText(/Nome completo/));
 		await userEvent.clear(screen.getByLabelText(/Telemóvel/));
 		await userEvent.type(screen.getByLabelText(/Telemóvel/), "123");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
 
 		const alert = screen.getByRole("alert");
-		expect(alert).toHaveTextContent("Indique o apelido");
+		expect(alert).toHaveTextContent("Indique o seu nome completo");
 		expect(alert).toHaveTextContent("Telemóvel inválido");
 		expect(mocks.updateMyProfile).not.toHaveBeenCalled();
 	});
@@ -129,7 +127,7 @@ describe("CoachProfilePage", () => {
 		show();
 
 		expect(screen.getByRole("status")).toHaveTextContent("não está associada a um treinador");
-		expect(screen.queryByLabelText(/Nome próprio/)).toBeNull();
+		expect(screen.queryByLabelText(/Nome completo/)).toBeNull();
 	});
 
 	it("shows the load error when there is no profile", () => {

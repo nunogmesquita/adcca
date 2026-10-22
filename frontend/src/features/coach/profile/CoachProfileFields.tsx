@@ -23,20 +23,12 @@ export function PersonalFields({
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<Field
-				label={t("coach.profile.givenName")}
-				value={value.givenName}
+				label={t("coach.profile.fullName")}
+				value={value.fullName}
 				required
-				maxLength={100}
-				autoComplete="given-name"
-				onChange={(givenName) => set({ givenName })}
-			/>
-			<Field
-				label={t("coach.profile.familyName")}
-				value={value.familyName}
-				required
-				maxLength={100}
-				autoComplete="family-name"
-				onChange={(familyName) => set({ familyName })}
+				maxLength={255}
+				autoComplete="name"
+				onChange={(fullName) => set({ fullName })}
 			/>
 			<Field
 				label={t("coach.profile.birthDate")}

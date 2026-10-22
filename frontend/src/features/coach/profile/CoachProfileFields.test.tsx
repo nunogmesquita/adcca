@@ -10,8 +10,7 @@ afterEach(() => {
 });
 
 const value: CoachProfileFormValue = {
-	givenName: "Rita",
-	familyName: "Costa",
+	fullName: "Rita Costa",
 	birthDate: "1990-05-01",
 	phone: "912345678",
 	nif: "123456789",
@@ -28,8 +27,7 @@ describe("PersonalFields", () => {
 	it("shows the values, with the email as a fixed line the coach cannot edit", () => {
 		render(<PersonalFields value={value} onChange={() => {}} email="rita@adcca.pt" />);
 
-		expect(screen.getByLabelText(/Nome próprio/)).toHaveValue("Rita");
-		expect(screen.getByLabelText(/Apelido/)).toHaveValue("Costa");
+		expect(screen.getByLabelText(/Nome completo/)).toHaveValue("Rita Costa");
 		expect(screen.getByLabelText(/Telemóvel/)).toHaveValue("912345678");
 		expect(screen.getByText("rita@adcca.pt")).toBeInTheDocument();
 		expect(screen.queryByDisplayValue("rita@adcca.pt")).toBeNull();
@@ -39,9 +37,11 @@ describe("PersonalFields", () => {
 		const onChange = vi.fn();
 		render(<PersonalFields value={value} onChange={onChange} email={null} />);
 
-		fireEvent.change(screen.getByLabelText(/Apelido/), { target: { value: "da Costa" } });
+		fireEvent.change(screen.getByLabelText(/Nome completo/), {
+			target: { value: "Rita da Costa" },
+		});
 
-		expect(onChange).toHaveBeenCalledWith({ ...value, familyName: "da Costa" });
+		expect(onChange).toHaveBeenCalledWith({ ...value, fullName: "Rita da Costa" });
 	});
 
 	it("keeps only digits in the phone and says when it is malformed", () => {

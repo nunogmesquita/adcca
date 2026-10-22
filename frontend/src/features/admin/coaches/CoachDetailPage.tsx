@@ -22,8 +22,7 @@ import { validateCc, validateNif, yesterdayIso } from "@/utils/validation.ts";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
-		givenName: c.givenName ?? "",
-		familyName: c.familyName,
+		fullName: c.fullName,
 		birthDate: c.birthDate,
 		sports: c.sports,
 		phone: c.phone,
@@ -121,7 +120,6 @@ export function CoachDetailPage() {
 				tptdValidUntil: form.tptdValidUntil || null,
 				uefaGrade: form.uefaGrade || null,
 				uefaValidUntil: form.uefaValidUntil || null,
-				familyName: form.familyName || null,
 				monthlyPayment: form.monthlyPayment ?? null,
 			};
 			const updated = await updateCoach(id, cleaned);
@@ -240,17 +238,11 @@ export function CoachDetailPage() {
 			<DetailSection title={t("admin.coaches.sections.personalData")}>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
-						label={t("admin.coaches.form.labelGivenName")}
-						value={form.givenName ?? ""}
+						label={t("admin.coaches.form.labelFullName")}
+						value={form.fullName ?? ""}
 						required
 						editing={editing}
-						onChange={(v) => setForm({ ...form, givenName: v })}
-					/>
-					<Field
-						label={t("admin.coaches.form.labelFamilyName")}
-						value={form.familyName ?? ""}
-						editing={editing}
-						onChange={(v) => setForm({ ...form, familyName: v })}
+						onChange={(v) => setForm({ ...form, fullName: v })}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelBirthDate")}

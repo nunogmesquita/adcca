@@ -10,8 +10,7 @@ import {
 
 const profile: CoachProfile = {
 	id: "c1",
-	givenName: "Rita",
-	familyName: "Costa",
+	fullName: "Rita Costa",
 	email: "rita@adcca.pt",
 	birthDate: "1990-05-01",
 	phone: "912345678",
@@ -31,8 +30,7 @@ const profile: CoachProfile = {
 };
 
 const empty: CoachProfileFormValue = {
-	givenName: "",
-	familyName: "",
+	fullName: "",
 	birthDate: "",
 	phone: "",
 	nif: "",
@@ -49,8 +47,7 @@ describe("toFormValue", () => {
 	it("turns every missing value into an empty field", () => {
 		const value = toFormValue({
 			...profile,
-			givenName: null,
-			familyName: null,
+			fullName: "",
 			birthDate: null,
 			phone: null,
 			nif: null,
@@ -67,7 +64,7 @@ describe("toFormValue", () => {
 
 	it("copies what the admin already filled in", () => {
 		expect(toFormValue(profile)).toMatchObject({
-			givenName: "Rita",
+			fullName: "Rita Costa",
 			phone: "912345678",
 			uefaGrade: "B",
 			tptdValidUntil: "2027-06-30",
@@ -77,11 +74,10 @@ describe("toFormValue", () => {
 
 describe("toUpdateRequest", () => {
 	it("sends empty fields as null and trims the names", () => {
-		const request = toUpdateRequest({ ...empty, givenName: " Rita ", familyName: " Costa " });
+		const request = toUpdateRequest({ ...empty, fullName: " Rita Costa " });
 
 		expect(request).toEqual({
-			givenName: "Rita",
-			familyName: "Costa",
+			fullName: "Rita Costa",
 			birthDate: null,
 			phone: null,
 			nif: null,
@@ -108,11 +104,9 @@ describe("profileErrors", () => {
 		expect(profileErrors(toFormValue(profile))).toEqual({});
 	});
 
-	it("needs both names", () => {
-		expect(Object.keys(profileErrors(empty))).toEqual(["givenName", "familyName"]);
-		expect(Object.keys(profileErrors({ ...empty, givenName: "  ", familyName: "x" }))).toEqual([
-			"givenName",
-		]);
+	it("needs a name", () => {
+		expect(Object.keys(profileErrors(empty))).toEqual(["fullName"]);
+		expect(Object.keys(profileErrors({ ...empty, fullName: "  " }))).toEqual(["fullName"]);
 	});
 
 	it("rejects a malformed phone, NIF or CC but accepts them empty", () => {
