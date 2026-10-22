@@ -70,7 +70,8 @@ class FinancialCategoryControllerIT : IntegrationTestBase() {
             status { isCreated() }
             jsonPath("$.name") { value(name) }
             jsonPath("$.type") { value("REVENUE") }
-            jsonPath("$.isDefault") { value(false) }
+            jsonPath("$.systemKey") { value(null) }
+            jsonPath("$.allowsManualEntries") { value(true) }
             jsonPath("$.id") { exists() }
         }
     }
@@ -190,7 +191,6 @@ class FinancialCategoryControllerIT : IntegrationTestBase() {
             FinancialCategory(
                 name = "With Entries ${System.nanoTime()}",
                 type = FinancialCategoryType.COST,
-                isDefault = false,
             ),
         )
         entryRepository.save(

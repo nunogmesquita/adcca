@@ -16,10 +16,12 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.error.ConflictException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
+import pt.adcca.model.enums.FinancialSystemKey
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
 
@@ -38,8 +40,9 @@ class FinancialEntryServiceTest {
     private fun createCategory(
         name: String = "Manutenção",
         type: FinancialCategoryType = FinancialCategoryType.COST,
+        systemKey: FinancialSystemKey? = null,
     ): FinancialCategory {
-        val category = FinancialCategory(name = name, type = type)
+        val category = FinancialCategory(name = name, type = type, systemKey = systemKey)
         category.id = UUID.randomUUID()
         category.createdAt = Instant.now()
         category.updatedAt = Instant.now()
@@ -105,6 +108,28 @@ class FinancialEntryServiceTest {
 
         assertEquals("New entry", result.description)
         assertEquals(BigDecimal("200.00"), result.amount)
+        assertEquals(category, result.category)
+    }
+
+    @Test
+    fun `create rejects a category fed by invoices`() {
+        val category = createCategory("Mensalidades", FinancialCategoryType.REVENUE, FinancialSystemKey.MONTHLY_FEE)
+        whenever(categoryRepository.findById(category.id!!)).thenReturn(Optional.of(category))
+
+        assertThrows(ConflictException::class.java) {
+            service.create(category.id!!, "Manual", BigDecimal("10.00"), LocalDate.of(2024, 5, 1), false, null)
+        }
+        verify(entryRepository, never()).save(any<FinancialEntry>())
+    }
+
+    @Test
+    fun `create accepts the Honorarios system category`() {
+        val category = createCategory("Honorários", FinancialCategoryType.COST, FinancialSystemKey.HONORARIOS)
+        whenever(categoryRepository.findById(category.id!!)).thenReturn(Optional.of(category))
+        whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
+
+        val result = service.create(category.id!!, "Pagamento", BigDecimal("10.00"), LocalDate.of(2024, 5, 1), false, null)
+
         assertEquals(category, result.category)
     }
 

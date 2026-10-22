@@ -24,6 +24,7 @@ import pt.adcca.model.Coach
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
+import pt.adcca.model.enums.FinancialSystemKey
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
@@ -47,8 +48,8 @@ class CoachPaymentServiceTest {
     private lateinit var financialEntryService: FinancialEntryService
 
     private fun honorarios(): FinancialCategory {
-        val c = FinancialCategory(name = "Honorários", type = FinancialCategoryType.COST, isDefault = true)
-        c.id = FinancialCategory.HONORARIOS_CATEGORY_ID
+        val c = FinancialCategory(name = "Honorários", type = FinancialCategoryType.COST, systemKey = FinancialSystemKey.HONORARIOS)
+        c.id = UUID.randomUUID()
         c.createdAt = Instant.now()
         return c
     }
@@ -83,8 +84,7 @@ class CoachPaymentServiceTest {
     fun `create one-off extra payment`() {
         val c = coach()
         whenever(coachRepository.findById(c.id!!)).thenReturn(Optional.of(c))
-        whenever(categoryRepository.findById(FinancialCategory.HONORARIOS_CATEGORY_ID))
-            .thenReturn(Optional.of(honorarios()))
+        whenever(categoryRepository.findBySystemKey(FinancialSystemKey.HONORARIOS)).thenReturn(honorarios())
         whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
 
         val result = service.create(
@@ -98,7 +98,7 @@ class CoachPaymentServiceTest {
 
         assertEquals("Horas extra", result.description)
         assertEquals(c.id, result.coach?.id)
-        assertEquals(FinancialCategory.HONORARIOS_CATEGORY_ID, result.category.id)
+        assertEquals(FinancialSystemKey.HONORARIOS, result.category.systemKey)
         assertTrue(!result.isRecurring)
     }
 
@@ -153,8 +153,7 @@ class CoachPaymentServiceTest {
     fun `syncMonthlyTemplate creates template when monthly set and none exists`() {
         val c = coach(BigDecimal("300.00"))
         whenever(entryRepository.findByCoachIdAndIsRecurringTrueAndParentEntryIsNull(c.id!!)).thenReturn(null)
-        whenever(categoryRepository.findById(FinancialCategory.HONORARIOS_CATEGORY_ID))
-            .thenReturn(Optional.of(honorarios()))
+        whenever(categoryRepository.findBySystemKey(FinancialSystemKey.HONORARIOS)).thenReturn(honorarios())
         whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
 
         service.syncMonthlyTemplate(c)

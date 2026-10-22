@@ -24,8 +24,9 @@ data class FinancialCategoryResponse(
     val id: String,
     val name: String,
     val type: String,
-    @get:JsonProperty("isDefault")
-    val isDefault: Boolean,
+    val systemKey: String?,
+    @get:JsonProperty("allowsManualEntries")
+    val allowsManualEntries: Boolean,
     val createdAt: String?,
 )
 
@@ -33,6 +34,7 @@ fun FinancialCategory.toResponse() = FinancialCategoryResponse(
     id = id.toString(),
     name = name,
     type = type.name,
-    isDefault = isDefault,
+    systemKey = systemKey?.name,
+    allowsManualEntries = allowsManualEntries,
     createdAt = createdAt?.toString(),
 )

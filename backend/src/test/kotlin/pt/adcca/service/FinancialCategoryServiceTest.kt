@@ -12,12 +12,14 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.error.ConflictException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.enums.FinancialCategoryType
+import pt.adcca.model.enums.FinancialSystemKey
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
 
@@ -36,9 +38,9 @@ class FinancialCategoryServiceTest {
     private fun createCategory(
         name: String = "Manutenção",
         type: FinancialCategoryType = FinancialCategoryType.COST,
-        isDefault: Boolean = false,
+        systemKey: FinancialSystemKey? = null,
     ): FinancialCategory {
-        val category = FinancialCategory(name = name, type = type, isDefault = isDefault)
+        val category = FinancialCategory(name = name, type = type, systemKey = systemKey)
         category.id = UUID.randomUUID()
         category.createdAt = Instant.now()
         category.updatedAt = Instant.now()
@@ -89,7 +91,7 @@ class FinancialCategoryServiceTest {
 
         assertEquals("Patrocínios", result.name)
         assertEquals(FinancialCategoryType.REVENUE, result.type)
-        assertFalse(result.isDefault)
+        assertFalse(result.isSystem)
     }
 
     @Test
@@ -170,6 +172,32 @@ class FinancialCategoryServiceTest {
         assertThrows(ConflictException::class.java) {
             service.delete(category.id!!)
         }
+    }
+
+    @Test
+    fun `delete throws ConflictException for a system category`() {
+        val category = createCategory(systemKey = FinancialSystemKey.HONORARIOS)
+        whenever(categoryRepository.findById(category.id!!)).thenReturn(Optional.of(category))
+
+        assertThrows(ConflictException::class.java) {
+            service.delete(category.id!!)
+        }
+        verify(categoryRepository, never()).delete(category)
+    }
+
+    @Test
+    fun `update renames a system category`() {
+        val category = createCategory("Mensalidades", FinancialCategoryType.REVENUE, FinancialSystemKey.MONTHLY_FEE)
+        whenever(categoryRepository.findById(category.id!!)).thenReturn(Optional.of(category))
+        whenever(
+            categoryRepository.existsByNameAndTypeAndIdNot("Quotas", category.type, category.id!!),
+        ).thenReturn(false)
+        whenever(categoryRepository.save(any<FinancialCategory>())).thenAnswer { it.arguments[0] }
+
+        val result = service.update(category.id!!, "Quotas")
+
+        assertEquals("Quotas", result.name)
+        assertEquals(FinancialSystemKey.MONTHLY_FEE, result.systemKey)
     }
 
     @Test
