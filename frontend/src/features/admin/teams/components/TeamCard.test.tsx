@@ -1,0 +1,60 @@
+import { DndContext } from "@dnd-kit/core";
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import type { Team } from "@/api/teams.ts";
+import { TeamCard } from "./TeamCard";
+
+afterEach(cleanup);
+
+const team: Team = {
+	id: "t1",
+	name: "Futsal Petizes",
+	activityId: "a1",
+	sport: "Futsal",
+	level: "Petizes",
+	coaches: [
+		{ id: "c1", name: "Rui Costa" },
+		{ id: "c2", name: "Ana Dias" },
+	],
+	athletes: [],
+	schedule: [],
+};
+
+function show(value: Team) {
+	render(
+		<MemoryRouter>
+			<DndContext>
+				<TeamCard
+					team={value}
+					onRemoveAthlete={vi.fn()}
+					onUpdateRosterEntry={vi.fn()}
+					onAddAthleteClick={vi.fn()}
+					onEditTeam={vi.fn()}
+					onDeleteTeam={vi.fn()}
+				/>
+			</DndContext>
+		</MemoryRouter>,
+	);
+}
+
+describe("TeamCard", () => {
+	it("links each coach to the coach page", () => {
+		show(team);
+
+		expect(screen.getByRole("link", { name: "Rui Costa" })).toHaveAttribute(
+			"href",
+			"/admin/equipa-tecnica/c1",
+		);
+		expect(screen.getByRole("link", { name: "Ana Dias" })).toHaveAttribute(
+			"href",
+			"/admin/equipa-tecnica/c2",
+		);
+	});
+
+	it("shows no links for a team without coaches", () => {
+		show({ ...team, coaches: [] });
+
+		expect(screen.queryByRole("link")).not.toBeInTheDocument();
+	});
+});

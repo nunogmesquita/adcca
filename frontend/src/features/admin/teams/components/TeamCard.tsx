@@ -1,5 +1,6 @@
 import { useDroppable } from "@dnd-kit/core";
-import { useState } from "react";
+import { Fragment, useState } from "react";
+import { Link } from "react-router";
 import type { RosterEntryUpdate, Team, TeamAthlete } from "@/api/teams.ts";
 import { pt, t } from "@/i18n";
 import { isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
@@ -49,7 +50,18 @@ export function TeamCard({
 					<h3 className="text-sm font-semibold text-on-surface">{team.name}</h3>
 					<p className="text-xs text-text-light">
 						{team.coaches.length > 0
-							? team.coaches.map((c) => c.name).join(", ")
+							? team.coaches.map((c, i) => (
+									<Fragment key={c.id}>
+										{i > 0 && ", "}
+										<Link
+											to={`/admin/equipa-tecnica/${c.id}`}
+											onPointerDown={(e) => e.stopPropagation()}
+											className="hover:text-primary hover:underline"
+										>
+											{c.name}
+										</Link>
+									</Fragment>
+								))
 							: t("common.noCoach")}
 					</p>
 				</div>
