@@ -7,7 +7,10 @@ export interface FinancialCategory {
 	id: string;
 	name: string;
 	type: "REVENUE" | "COST";
-	isDefault: boolean;
+	/** Set for the categories the app depends on: they can be renamed but not deleted. */
+	systemKey: string | null;
+	/** False for the revenue categories filled from paid invoices. */
+	allowsManualEntries: boolean;
 	createdAt: string | null;
 }
 
