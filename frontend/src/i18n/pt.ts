@@ -1598,6 +1598,8 @@ export const pt = {
 				relationLabel: "Parentesco",
 				relationPlaceholder: "Selecionar...",
 				whatsAppConsent: "Consentimento WhatsApp",
+				coachChildDiscount: "Desconto filho de treinador",
+				coachChildAutomatic: "Aplicado automaticamente: o encarregado é treinador ativo.",
 				saveEdit: "Guardar alterações",
 				saveCreate: "Criar EE",
 				errorSave: "Erro ao guardar",

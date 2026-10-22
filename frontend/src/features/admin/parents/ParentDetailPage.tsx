@@ -38,6 +38,7 @@ function buildFormFromParent(p: ParentDetail): UpdateParentRequest {
 		ccValidity: p.ccValidity ?? undefined,
 		relation: p.relation,
 		whatsAppConsent: p.whatsAppConsent,
+		coachChildDiscount: p.coachChildDiscount,
 	};
 }
 
@@ -203,7 +204,14 @@ export function ParentDetailPage() {
 			)}
 
 			{/* Personal Info - inline editable */}
-			{form && <ParentForm form={form} editing={editing} onChange={setForm} />}
+			{form && (
+				<ParentForm
+					form={form}
+					editing={editing}
+					onChange={setForm}
+					coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
+				/>
+			)}
 
 			{/* Athletes */}
 			<DetailSection title={t("admin.parents.sections.athletes")} count={detail.athletes.length}>

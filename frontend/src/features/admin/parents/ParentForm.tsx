@@ -14,9 +14,16 @@ interface ParentFormProps {
 	form: UpdateParentRequest;
 	editing: boolean;
 	onChange: (form: UpdateParentRequest) => void;
+	/** The discount applies because the parent is an active coach, not because of the flag. */
+	coachChildAutomatic?: boolean;
 }
 
-export function ParentForm({ form, editing, onChange }: Readonly<ParentFormProps>) {
+export function ParentForm({
+	form,
+	editing,
+	onChange,
+	coachChildAutomatic = false,
+}: Readonly<ParentFormProps>) {
 	function set(patch: Partial<UpdateParentRequest>) {
 		onChange({ ...form, ...patch });
 	}
@@ -90,6 +97,19 @@ export function ParentForm({ form, editing, onChange }: Readonly<ParentFormProps
 					editing={editing}
 					onChange={(v) => set({ whatsAppConsent: v })}
 				/>
+				<div>
+					<CheckboxField
+						label={t("admin.parents.form.coachChildDiscount")}
+						checked={form.coachChildDiscount ?? false}
+						editing={editing}
+						onChange={(v) => set({ coachChildDiscount: v })}
+					/>
+					{coachChildAutomatic && (
+						<p className="mt-1 text-xs text-on-surface-variant">
+							{t("admin.parents.form.coachChildAutomatic")}
+						</p>
+					)}
+				</div>
 			</div>
 		</DetailSection>
 	);

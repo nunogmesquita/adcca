@@ -27,6 +27,10 @@ export interface ParentDetail {
 	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
+	/** The admin flag for the coach-child discount. */
+	coachChildDiscount: boolean;
+	/** Whether the discount applies: the admin flag, or the parent is an active coach. */
+	isCoachChild: boolean;
 	athletes: ParentAthlete[];
 	documents: DocumentInfo[];
 	createdAt: string;
@@ -65,6 +69,7 @@ export interface CreateParentRequest {
 	ccValidity?: string;
 	relation: string;
 	whatsAppConsent: boolean;
+	coachChildDiscount?: boolean;
 }
 
 export type UpdateParentRequest = CreateParentRequest;
