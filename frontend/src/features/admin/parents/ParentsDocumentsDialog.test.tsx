@@ -18,6 +18,7 @@ vi.mock("@/utils/documentDownload", () => ({
 }));
 
 vi.mock("@/api/admin", () => ({
+	deleteParent: vi.fn(),
 	fetchParents: (...args: unknown[]) => mockFetchParents(...args),
 	fetchParentById: (...args: unknown[]) => mockFetchParentById(...args),
 	createParent: vi.fn(),

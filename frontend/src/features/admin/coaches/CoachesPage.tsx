@@ -1,7 +1,7 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { Coach } from "@/api/coaches";
-import { fetchCoachById } from "@/api/coaches";
+import { deleteCoach, fetchCoachById } from "@/api/coaches";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -13,6 +13,7 @@ import {
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
 import { CreateCoachForm } from "./CreateCoachForm";
 import { type CoachSortField, coachesConfig, renderCoachCell } from "./coaches.config";
@@ -27,6 +28,15 @@ export function CoachesPage() {
 	const [showCcDialog, setShowCcDialog] = useState(false);
 
 	const list = useAdminList<Coach, CoachSortField>(coachesConfig);
+
+	const bulk = useBulkDelete({
+		remove: deleteCoach,
+		labelOf: (id) => {
+			const item = list.items.find((i) => i.id === id);
+			return item ? item.name : id;
+		},
+		refresh: list.refresh,
+	});
 
 	const alphabeticalCoaches = useMemo(
 		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
@@ -90,7 +100,9 @@ export function CoachesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.coaches.countLabel")}
+					onBulkDelete={bulk.onBulkDelete}
 				/>
+				{bulk.resultDialog}
 			</>
 		);
 	}

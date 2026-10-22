@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
-import type { AdminActivity } from "@/api/activities";
+import { type AdminActivity, deleteActivity } from "@/api/activities";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
@@ -10,6 +10,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
 import { type ActivitySortField, activitiesConfig, renderActivityCell } from "./activities.config";
 import { CreateActivityForm } from "./CreateActivityForm";
@@ -23,6 +24,18 @@ export function ActivitiesPage() {
 	const [showCreateForm, setShowCreateForm] = useState(false);
 
 	const list = useAdminList<AdminActivity, ActivitySortField>(activitiesConfig);
+
+	const bulk = useBulkDelete({
+		remove: async (id) => {
+			const result = await deleteActivity(id);
+			if (!result.deleted) throw new Error(result.message);
+		},
+		labelOf: (id) => {
+			const item = list.items.find((i) => i.id === id);
+			return item ? `${item.sport} — ${item.level}` : id;
+		},
+		refresh: list.refresh,
+	});
 
 	// Load seasons
 	useEffect(() => {
@@ -102,7 +115,9 @@ export function ActivitiesPage() {
 					exportData={list.exportData}
 					entityLabel={t("admin.activities.entityLabel")}
 					readOnly={readOnly}
+					onBulkDelete={bulk.onBulkDelete}
 				/>
+				{bulk.resultDialog}
 			</div>
 		);
 	}

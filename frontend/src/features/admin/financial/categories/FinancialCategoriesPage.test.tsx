@@ -1,8 +1,8 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createCategory, fetchCategories } from "@/api/financial";
+import { createCategory, deleteCategory, fetchCategories } from "@/api/financial";
 import { FinancialCategoriesPage } from "./FinancialCategoriesPage";
 
 // Mock the API module
@@ -143,5 +143,21 @@ describe("FinancialCategoriesPage", () => {
 		mockFetchCategories.mockReturnValue(new Promise(() => {})); // Never resolves
 		renderPage();
 		expect(screen.getByText("A carregar...")).toBeInTheDocument();
+	});
+
+	it("deletes every selected category, not only the first", async () => {
+		vi.mocked(deleteCategory).mockResolvedValue(undefined);
+		renderPage();
+		await screen.findByText("Patrocínios");
+
+		await userEvent.click(screen.getAllByRole("checkbox")[0] as HTMLElement);
+		await userEvent.click(screen.getByRole("button", { name: /Eliminar selecionados/ }));
+		const dialog = await screen.findByRole("dialog");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+
+		await waitFor(() => expect(deleteCategory).toHaveBeenCalledTimes(3));
+		expect(deleteCategory).toHaveBeenCalledWith("1");
+		expect(deleteCategory).toHaveBeenCalledWith("2");
+		expect(deleteCategory).toHaveBeenCalledWith("3");
 	});
 });

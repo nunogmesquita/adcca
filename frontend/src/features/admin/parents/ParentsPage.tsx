@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { ParentListItem } from "@/api/parents";
-import { fetchParentById, fetchParents } from "@/api/parents";
+import { deleteParent, fetchParentById, fetchParents } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
@@ -15,6 +15,7 @@ import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
 import { safeName } from "@/utils/pdfUtils";
@@ -52,6 +53,15 @@ export function ParentsPage() {
 	const list = useAdminList<ParentListItem, ParentSortField>(
 		showArchived ? archivedConfig : parentsConfig,
 	);
+
+	const bulk = useBulkDelete({
+		remove: deleteParent,
+		labelOf: (id) => {
+			const item = list.items.find((i) => i.id === id);
+			return item ? item.name : id;
+		},
+		refresh: list.refresh,
+	});
 	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
 
 	// Drive the list's season (and its re-fetch) from the shared selector.
@@ -113,7 +123,9 @@ export function ParentsPage() {
 					exportData={list.exportData}
 					entityLabel={t("admin.parents.countLabel")}
 					readOnly={readOnly}
+					onBulkDelete={bulk.onBulkDelete}
 				/>
+				{bulk.resultDialog}
 			</>
 		);
 	}

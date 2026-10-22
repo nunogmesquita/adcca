@@ -1,7 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
-import { fetchAthleteById } from "@/api/athletes";
+import { deleteAthlete, fetchAthleteById } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
@@ -21,6 +21,7 @@ import {
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
@@ -76,6 +77,15 @@ export function AthletesPage() {
 	const [showCcDialog, setShowCcDialog] = useState(false);
 
 	const list = useAdminList<AthleteListItem, AthleteSortField>(athletesConfig);
+
+	const bulk = useBulkDelete({
+		remove: deleteAthlete,
+		labelOf: (id) => {
+			const item = list.items.find((i) => i.id === id);
+			return item ? item.name : id;
+		},
+		refresh: list.refresh,
+	});
 	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
 
 	// The bell's "Ver todos" link opens the list with ?cc=alert: pre-select the CC filter.
@@ -270,7 +280,9 @@ export function AthletesPage() {
 					exportData={list.exportData}
 					entityLabel={t("admin.athletes.countLabel")}
 					readOnly={readOnly}
+					onBulkDelete={bulk.onBulkDelete}
 				/>
+				{bulk.resultDialog}
 			</>
 		);
 	}

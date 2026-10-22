@@ -1,6 +1,7 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchParents } from "@/api/parents";
+import { deleteParent, fetchParents } from "@/api/parents";
 import { ParentsPage } from "./ParentsPage";
 
 const mockNavigate = vi.fn();
@@ -10,6 +11,7 @@ vi.mock("react-router", () => ({
 }));
 
 vi.mock("@/api/parents", () => ({
+	deleteParent: vi.fn(),
 	fetchParents: vi.fn().mockResolvedValue([
 		{
 			id: "par-1",
@@ -54,5 +56,19 @@ describe("ParentsPage", () => {
 		expect(seasonSelect.value).toBe("2026/2027");
 		// Active season forwarded to the API (not deleted, with season name).
 		expect(mockedFetchParents).toHaveBeenCalledWith(false, "2026/2027");
+	});
+
+	it("deletes the selected parents and reports the ones that could not be deleted", async () => {
+		vi.mocked(deleteParent).mockRejectedValue(new Error("Tem atletas associados"));
+		render(<ParentsPage />);
+		await screen.findByText("Ana Ferreira");
+
+		await userEvent.click(screen.getAllByRole("checkbox")[1] as HTMLElement);
+		await userEvent.click(screen.getByRole("button", { name: /Eliminar selecionados/ }));
+		const confirm = await screen.findByRole("dialog");
+		await userEvent.click(within(confirm).getByRole("button", { name: "Eliminar" }));
+
+		expect(deleteParent).toHaveBeenCalledWith("par-1");
+		expect(await screen.findByText(/Tem atletas associados/)).toBeInTheDocument();
 	});
 });

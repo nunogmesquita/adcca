@@ -2394,8 +2394,6 @@ export const pt = {
 				revenue: "Receita",
 				cost: "Custo",
 				default: "Predefinida",
-				confirmDelete: "Tem a certeza que pretende eliminar esta categoria?",
-				errorHasEntries: "Não é possível eliminar — tem entradas associadas.",
 				duplicateError: "Já existe uma categoria com este nome e tipo.",
 			},
 			// Entries management
@@ -2409,9 +2407,6 @@ export const pt = {
 				category: "Categoria",
 				recurring: "Recorrente",
 				recurrenceEnd: "Fim recorrência",
-				confirmDelete: "Tem a certeza que pretende eliminar este registo?",
-				confirmDeleteRecurring:
-					"Este é um registo recorrente. Eliminar também removerá registos futuros gerados automaticamente.",
 				generateRecurring: "Gerar recorrentes",
 				generated: "{{count}} registo(s) gerado(s)",
 			},
@@ -2721,6 +2716,8 @@ export const pt = {
 		bulkDeleteTitle: "Eliminar {{entity}}",
 		bulkDeleteMessage:
 			"Tem a certeza que pretende eliminar {{count}} {{entity}}? Esta ação não pode ser desfeita.",
+		bulkResultTitle: "Eliminação concluída com erros",
+		bulkResultSummary: "{{ok}} eliminado(s), {{failed}} não eliminado(s):",
 		exportTitle: "Exportar dados",
 		exportFieldsLabel: "Campos a exportar:",
 		exportAll: "Todos",
