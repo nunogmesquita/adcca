@@ -30,11 +30,18 @@ import {
 import { uploadStagedDocuments } from "./uploadStagedDocuments";
 
 interface CreateCoachFormProps {
-	onSave: (id: string) => void;
+	/** The coach and all the chosen documents were saved. */
+	onCreated: () => void;
+	/** The coach exists but some documents failed: the admin continues on its page. */
+	onOpenCoach: (id: string) => void;
 	onCancel: () => void;
 }
 
-export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormProps>) {
+export function CreateCoachForm({
+	onCreated,
+	onOpenCoach,
+	onCancel,
+}: Readonly<CreateCoachFormProps>) {
 	const [givenName, setGivenName] = useState("");
 	const [familyName, setFamilyName] = useState("");
 	const [kind, setKind] = useState<CoachKind>("COACH");
@@ -71,7 +78,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 		e.preventDefault();
 		// The coach exists but some files did not go up: the button now opens them instead.
 		if (created) {
-			onSave(created.id);
+			onOpenCoach(created.id);
 			return;
 		}
 		if (hasValidationErrors()) {
@@ -100,7 +107,7 @@ export function CreateCoachForm({ onSave, onCancel }: Readonly<CreateCoachFormPr
 			const failed =
 				Object.keys(files).length > 0 ? await uploadStagedDocuments(coach.id, files) : [];
 			if (failed.length === 0) {
-				onSave(coach.id);
+				onCreated();
 			} else {
 				const labels = COACH_DOCUMENT_SLOTS.filter((slot) => failed.includes(slot.docType)).map(
 					(slot) => slot.label(),

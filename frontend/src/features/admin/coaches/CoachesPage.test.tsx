@@ -221,7 +221,7 @@ describe("AdminCoaches", () => {
 		expect(screen.getByText("Equipa Técnica")).toBeInTheDocument();
 	});
 
-	it("should navigate to new coach on successful create", async () => {
+	it("should go back to the list on successful create", async () => {
 		const { createCoach } = await import("@/api/admin");
 		const user = userEvent.setup();
 		await renderAndWait();
@@ -233,7 +233,8 @@ describe("AdminCoaches", () => {
 
 		await waitFor(() => {
 			expect(createCoach).toHaveBeenCalled();
-			expect(mockNavigate).toHaveBeenCalledWith("/admin/equipa-tecnica/new-coach-id");
+			expect(mockNavigate).toHaveBeenCalledWith("/admin/equipa-tecnica");
+			expect(mockNavigate).not.toHaveBeenCalledWith("/admin/equipa-tecnica/new-coach-id");
 		});
 	});
 });
