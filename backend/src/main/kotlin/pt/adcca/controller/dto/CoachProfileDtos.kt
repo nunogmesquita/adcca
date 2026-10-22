@@ -23,6 +23,7 @@ data class CoachProfileResponse(
     val nif: String?,
     val cc: String?,
     val ccValidity: String?,
+    val iban: String?,
     val sports: List<String>,
     /** Every sport the club has, for the coach to pick from. */
     val availableSports: List<String>,
@@ -54,6 +55,9 @@ data class UpdateCoachProfileRequest(
     val cc: String? = null,
 
     val ccValidity: LocalDate? = null,
+
+    @field:Size(max = 40)
+    val iban: String? = null,
 
     val sports: List<String>? = null,
 

@@ -52,6 +52,7 @@ class CoachProfileService(
         coach.nif = request.nif?.ifBlank { null }
         coach.cc = request.cc?.ifBlank { null }
         coach.ccValidity = request.ccValidity
+        coach.iban = parseIban(request.iban)
         coach.sports = request.sports ?: emptyList()
         coach.tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
         coach.tptdValidUntil = request.tptdValidUntil
@@ -99,6 +100,7 @@ class CoachProfileService(
             nif = coach.nif,
             cc = coach.cc,
             ccValidity = full.ccValidity,
+            iban = coach.iban,
             sports = coach.sports,
             availableSports = sportRepository.findAll().map { it.sport }.sorted(),
             tptdNumber = coach.tptdNumber,

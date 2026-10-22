@@ -139,6 +139,7 @@ internal fun Coach.toBaseResponse() = CoachResponse(
     nif = nif,
     cc = cc,
     ccValidity = ccValidity?.toString(),
+    iban = iban,
     tptdNumber = tptdNumber,
     tptdValidUntil = tptdValidUntil?.toString(),
     uefaGrade = uefaGrade,

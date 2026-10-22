@@ -2,6 +2,8 @@ package pt.adcca.service
 
 import pt.adcca.controller.dto.CoachAccountStatus
 import pt.adcca.controller.dto.CoachFieldsRequest
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.Coach
 
 /**
@@ -18,11 +20,19 @@ fun Coach.applyFieldsFrom(request: CoachFieldsRequest) {
     nif = request.nif?.ifBlank { null }
     cc = request.cc?.ifBlank { null }
     ccValidity = request.ccValidity
+    iban = parseIban(request.iban)
     tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
     tptdValidUntil = request.tptdValidUntil
     uefaGrade = request.uefaGrade
     uefaValidUntil = request.uefaValidUntil
     monthlyPayment = request.monthlyPayment
+}
+
+/** The stored form of an IBAN typed by a person; a bad one is a 400. */
+fun parseIban(raw: String?): String? {
+    if (raw.isNullOrBlank()) return null
+    if (!PtIban.isValid(raw)) throw BadRequestException(Messages.IBAN_INVALID)
+    return PtIban.normalize(raw)
 }
 
 /** Derived from what is stored, never set by hand. */

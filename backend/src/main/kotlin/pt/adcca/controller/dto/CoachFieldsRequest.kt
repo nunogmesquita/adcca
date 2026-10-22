@@ -14,6 +14,7 @@ interface CoachFieldsRequest {
     val nif: String?
     val cc: String?
     val ccValidity: LocalDate?
+    val iban: String?
     val tptdNumber: String?
     val tptdValidUntil: LocalDate?
     val uefaGrade: UefaGrade?

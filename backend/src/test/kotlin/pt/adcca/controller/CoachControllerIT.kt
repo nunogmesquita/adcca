@@ -65,6 +65,24 @@ class CoachControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should store the IBAN without spaces and refuse an invalid one`() {
+        val body = mapOf("fullName" to "IT Iban", "iban" to "pt50 0002 0123 1234 5678 9015 4")
+
+        mockMvc.post("/api/v1/admin/coaches") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.iban") { value("PT50000201231234567890154") }
+        }
+
+        mockMvc.post("/api/v1/admin/coaches") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(body + ("iban" to "PT50000201231234567890155"))
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `Should create a staff member from a full name with licence data`() {
         val body = mapOf(
             "fullName" to "Maria Inês da Silva",

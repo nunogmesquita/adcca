@@ -7,6 +7,7 @@ object Messages {
     const val BIRTH_DATE_REQUIRED = "Data de nascimento é obrigatória"
     const val NIF_INVALID = "NIF inválido"
     const val CC_INVALID = "N.º CC inválido"
+    const val IBAN_INVALID = "IBAN inválido (use um IBAN português, PT50...)"
     const val PRICE_POSITIVE = "Preço deve ser positivo"
     const val PRICE_REQUIRED = "Preço é obrigatório"
     const val START_DATE_REQUIRED = "Data de início é obrigatória"

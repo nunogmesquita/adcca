@@ -34,6 +34,9 @@ data class CreateCoachRequest(
 
     override val ccValidity: LocalDate? = null,
 
+    @field:Size(max = 40)
+    override val iban: String? = null,
+
     @field:Size(max = 30)
     override val tptdNumber: String? = null,
 
@@ -68,6 +71,9 @@ data class UpdateCoachRequest(
 
     override val ccValidity: LocalDate? = null,
 
+    @field:Size(max = 40)
+    override val iban: String? = null,
+
     @field:Size(max = 30)
     override val tptdNumber: String? = null,
 
@@ -97,6 +103,7 @@ data class CoachResponse(
     val nif: String?,
     val cc: String?,
     val ccValidity: String? = null,
+    val iban: String? = null,
     val tptdNumber: String? = null,
     val tptdValidUntil: String? = null,
     val uefaGrade: UefaGrade? = null,

@@ -52,6 +52,10 @@ class Coach(
     @Column(name = "cc_validity")
     var ccValidity: LocalDate? = null,
 
+    /** Normalised: no spaces, upper case. */
+    @Column(length = 25)
+    var iban: String? = null,
+
     @Column(name = "monthly_payment")
     var monthlyPayment: java.math.BigDecimal? = null,
 

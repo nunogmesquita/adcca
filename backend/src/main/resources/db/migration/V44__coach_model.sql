@@ -5,3 +5,6 @@ ALTER TABLE coaches
     ALTER COLUMN full_name SET NOT NULL,
     DROP COLUMN given_name,
     DROP COLUMN family_name;
+
+-- Where the club pays the coach; optional, stored without spaces.
+ALTER TABLE coaches ADD COLUMN iban VARCHAR(25);
