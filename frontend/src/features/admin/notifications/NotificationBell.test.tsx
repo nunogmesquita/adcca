@@ -179,7 +179,7 @@ describe("NotificationBell", () => {
 		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
-		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado"));
+		await userEvent.click(screen.getByText("Pedir novo CC ao Enc. de educação"));
 
 		await waitFor(() => expect(requestCcRenewal).toHaveBeenCalledWith("ath-1"));
 		expect(fetchAdminNotifications).toHaveBeenCalledTimes(2);
@@ -209,7 +209,7 @@ describe("NotificationBell", () => {
 		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
-		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado"));
+		await userEvent.click(screen.getByText("Pedir novo CC ao Enc. de educação"));
 
 		expect(await screen.findByText(/envio de emails está desativado/)).toBeInTheDocument();
 	});
