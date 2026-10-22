@@ -54,6 +54,7 @@ class InvoiceDeliveryService(
         invoice.status = InvoiceStatus.PAID
         invoice.paidAt = Instant.now()
         receiptNumberService.assign(invoice)
+        EquipmentOrderBilling.markPaid(invoice)
         val saved = invoiceRepository.save(invoice)
         sendReceipt(saved)
         return saved

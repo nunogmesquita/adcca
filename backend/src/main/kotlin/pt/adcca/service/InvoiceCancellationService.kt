@@ -41,6 +41,7 @@ class InvoiceCancellationService(
 
         val restored = parentCreditService.restoreForInvoice(invoice)
         invoice.status = InvoiceStatus.CANCELLED
+        EquipmentOrderBilling.release(invoice)
         invoiceRepository.save(invoice)
         // ifthenpay cannot cancel a reference; a late payment on it becomes parent credit.
         paymentInstrumentService.supersedePending(invoice)

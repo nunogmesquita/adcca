@@ -107,8 +107,8 @@ class EquipmentOrderService(
         equipmentOrderRepository.findByCoachId(coachId)
 
     @Transactional(readOnly = true)
-    fun listByParentAndMonth(parentId: UUID, billingMonth: String): List<EquipmentOrder> =
-        equipmentOrderRepository.findByParentIdAndBillingMonth(parentId, billingMonth)
+    fun listBillable(parentId: UUID, billingMonth: String): List<EquipmentOrder> =
+        equipmentOrderRepository.findBillable(parentId, billingMonth)
 
     @Transactional(readOnly = true)
     fun listAll(): List<EquipmentOrder> =
