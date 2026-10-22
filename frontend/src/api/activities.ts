@@ -8,6 +8,7 @@ export interface AdminActivity {
 	season: string;
 	schedule: { weekday: string; startTime: string; endTime: string }[];
 	coach: string | null;
+	coachId: string | null;
 	price: number;
 	location: string;
 	program: string;

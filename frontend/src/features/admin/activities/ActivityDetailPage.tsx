@@ -27,7 +27,7 @@ function activityToForm(activity: AdminActivity): ActivityFormValues {
 	return {
 		level: activity.level,
 		schedule: activity.schedule.map(newScheduleEntry),
-		coachId: "",
+		coachId: activity.coachId ?? "",
 		price: String(activity.price),
 		location: activity.location,
 		program: activity.program,
