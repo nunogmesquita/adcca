@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { Fragment, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
 	type EquipmentItem,
@@ -472,9 +472,11 @@ function EditableItemsSection({
 	}
 
 	// Group items by kit/extra
-	const kitItems = order.items.filter((i) => i.kitItem);
-	const extraItems = order.items.filter((i) => !i.kitItem);
-	const displayKitGroups = [...new Set(kitItems.map((i) => i.kitGroup ?? "Kit"))];
+	// Only complete kits are charged as a kit; any other article is priced on its own.
+	const kitGroupNames = new Set(order.kits.map((k) => k.group));
+	const kitItems = order.items.filter((i) => i.kitGroup && kitGroupNames.has(i.kitGroup));
+	const extraItems = order.items.filter((i) => !(i.kitGroup && kitGroupNames.has(i.kitGroup)));
+	const displayKits = order.kits;
 
 	return (
 		<div className="space-y-3">
@@ -489,16 +491,20 @@ function EditableItemsSection({
 						</tr>
 					</thead>
 					<tbody>
-						{displayKitGroups.map((group) => {
-							const groupItems = kitItems.filter((i) => (i.kitGroup ?? "Kit") === group);
+						{displayKits.map((kit) => {
+							const groupItems = kitItems.filter((i) => i.kitGroup === kit.group);
 							return (
-								<>
-									<tr key={`header-${group}`}>
+								<Fragment key={kit.group}>
+									<tr>
 										<td
-											colSpan={4}
+											colSpan={3}
 											className="pt-3 pb-1 text-xs font-semibold text-primary uppercase"
 										>
-											{t("admin.equipment.kitPrefix", { name: group })}
+											{t("admin.equipment.kitPrefix", { name: kit.group })}
+											{kit.quantity > 1 && ` × ${kit.quantity}`}
+										</td>
+										<td className="pt-3 pb-1 text-right text-xs font-semibold whitespace-nowrap">
+											{t("common.currency.eur", { amount: (kit.price * kit.quantity).toFixed(2) })}
 										</td>
 									</tr>
 									{groupItems.map((item) => (
@@ -509,10 +515,10 @@ function EditableItemsSection({
 											<td className="py-2 text-right">—</td>
 										</tr>
 									))}
-								</>
+								</Fragment>
 							);
 						})}
-						{extraItems.length > 0 && displayKitGroups.length > 0 && (
+						{extraItems.length > 0 && displayKits.length > 0 && (
 							<tr>
 								<td
 									colSpan={4}

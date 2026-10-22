@@ -44,6 +44,8 @@ export interface EquipmentOrderResponse {
 	coachName: string | null;
 	recipientName: string | null;
 	items: OrderItemResponseDto[];
+	/** Complete kits in the order, each charged at its kit-group price instead of its items'. */
+	kits: OrderKitResponseDto[];
 	totalAmount: number;
 	billingMonth: string;
 	status: string;
@@ -58,6 +60,12 @@ export interface PickupEmailResult {
 	sent: number;
 	skipped: number;
 	failed: number;
+}
+
+export interface OrderKitResponseDto {
+	group: string;
+	quantity: number;
+	price: number;
 }
 
 export interface OrderItemResponseDto {
