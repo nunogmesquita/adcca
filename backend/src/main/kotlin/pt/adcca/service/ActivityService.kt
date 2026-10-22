@@ -70,6 +70,10 @@ class ActivityService(
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
     }
 
+    private fun resolveCoach(coachId: UUID?) = coachId?.let {
+        coachRepository.findById(it).orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(it)) }
+    }
+
     @Transactional
     fun createActivity(
         season: String,
@@ -95,7 +99,7 @@ class ActivityService(
             level = level,
             season = season,
             schedule = schedule,
-            coach = coachId?.let { coachRepository.findById(it).orElse(null) },
+            coach = resolveCoach(coachId),
             price = price,
             location = location,
             program = program,
@@ -149,7 +153,7 @@ class ActivityService(
 
         activity.level = level
         activity.schedule = schedule
-        activity.coach = coachId?.let { coachRepository.findById(it).orElse(null) }
+        activity.coach = resolveCoach(coachId)
         activity.price = price
         activity.location = location
         activity.program = program

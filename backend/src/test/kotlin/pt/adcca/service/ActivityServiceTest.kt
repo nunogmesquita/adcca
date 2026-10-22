@@ -23,11 +23,13 @@ import pt.adcca.controller.dto.AdminAthleteRequest
 import pt.adcca.controller.dto.AdminEnrollmentSelectionRequest
 import pt.adcca.controller.dto.AdminParentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
+import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
+import pt.adcca.model.Coach
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
@@ -438,6 +440,83 @@ class ActivityServiceTest {
         // When / Then
         assertThrows(NotFoundException::class.java) {
             activityService.getActivityById(id)
+        }
+    }
+
+    @Test
+    fun `Should keep the coach when the activity is updated with the same coach id`() {
+        // Given
+        val coach = Coach(name = "Rui Costa")
+        coach.id = UUID.randomUUID()
+        val id = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = id
+        activity.coach = coach
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+        whenever(coachRepository.findById(coach.id!!)).thenReturn(Optional.of(coach))
+
+        // When
+        val result = activityService.updateActivity(
+            id = id,
+            level = "PETIZES",
+            schedule = emptyList(),
+            coachId = coach.id,
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = listOf(2017),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        // Then
+        assertEquals(coach, result.coach)
+        assertEquals(coach.id.toString(), result.toAdminResponse().coachId)
+    }
+
+    @Test
+    fun `Should throw NotFoundException when the coach id is unknown on update`() {
+        // Given
+        val id = UUID.randomUUID()
+        val unknownCoach = UUID.randomUUID()
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = id
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(coachRepository.findById(unknownCoach)).thenReturn(Optional.empty())
+
+        // When / Then
+        assertThrows(NotFoundException::class.java) {
+            activityService.updateActivity(
+                id = id,
+                level = "PETIZES",
+                schedule = emptyList(),
+                coachId = unknownCoach,
+                price = BigDecimal("27.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = listOf(2017),
+                schoolYears = emptyList(),
+                startDate = null,
+                note = null,
+                insuranceFee = null,
+                annualEnrollmentFee = null,
+            )
         }
     }
 

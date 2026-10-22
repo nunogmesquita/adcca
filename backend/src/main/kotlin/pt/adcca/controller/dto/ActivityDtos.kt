@@ -354,6 +354,7 @@ data class ActivityResponse(
     val season: String,
     val schedule: List<ScheduleSlotResponse>,
     val coach: String?,
+    val coachId: String? = null,
     val price: Double,
     val location: String,
     val program: String,
@@ -395,6 +396,7 @@ fun Activity.toAdminResponse(
         )
     },
     coach = coach?.name,
+    coachId = coach?.id?.toString(),
     price = price.toDouble(),
     location = location,
     program = program,
