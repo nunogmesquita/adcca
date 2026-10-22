@@ -342,6 +342,8 @@ object Messages {
     const val COACH_CHILD_CLAIM_NOT_FOUND = "Pedido de desconto filho de treinador não encontrado: %s"
 
     // Discount declarations recorded on parent-submitted enrollments for admin review
+    const val CLAIMED_SIBLING_DISCOUNT =
+        "[Declarado pelo encarregado] Tem irmão(s) inscrito(s) — verificar desconto de irmão."
     const val CLAIMED_COACH_CHILD_DISCOUNT =
         "[Declarado pelo encarregado] É filho(a) de treinador — verificar desconto."
     const val UPLOAD_NOT_ALLOWED = "Não tem permissão para enviar documentos para este registo"

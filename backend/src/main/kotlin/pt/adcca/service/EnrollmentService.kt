@@ -162,8 +162,8 @@ class EnrollmentService(
     }
 
     /**
-     * Builds a parent-submitted enrollment. The form's coach-child claim is ignored for billing: it
-     * is only noted for admins, who decide it. Sibling status is derived, never stored.
+     * Builds a parent-submitted enrollment. The form's sibling and coach-child claims are ignored for
+     * billing: they are only noted for admins. Sibling status is derived, never stored.
      */
     private fun buildSubmission(
         request: EnrollmentSubmissionFieldsRequest,
@@ -319,6 +319,7 @@ class EnrollmentService(
     /** Keeps the parent's discount declarations visible to admins, who decide whether they apply. */
     private fun withDiscountClaims(request: EnrollmentSubmissionFieldsRequest): String? {
         val claims = listOfNotNull(
+            Messages.CLAIMED_SIBLING_DISCOUNT.takeIf { request.hasSibling == true },
             Messages.CLAIMED_COACH_CHILD_DISCOUNT.takeIf { request.isCoachChild },
         )
         val notes = listOfNotNull(request.observations?.trim()?.ifBlank { null }) + claims

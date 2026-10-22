@@ -27,6 +27,8 @@ data class CreateEnrollmentRequest(
     @field:Valid
     override val selections: List<ActivitySelectionRequest>,
 
+    override var hasSibling: Boolean? = null,
+
     @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
     override var isCoachChild: Boolean,
 
@@ -195,6 +197,8 @@ data class RenewEnrollmentRequest(
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
     @field:Valid
     override val selections: List<ActivitySelectionRequest>,
+
+    override var hasSibling: Boolean? = null,
 
     @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
     override var isCoachChild: Boolean,
