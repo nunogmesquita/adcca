@@ -121,8 +121,8 @@ class EmailTemplatesPreviewTest {
         }
     }
 
-    /** Stands in for InvoiceLineItem: the template only reads description and amount. */
-    data class LineItemRow(val description: String, val amount: BigDecimal)
+    /** Stands in for InvoiceLineItem: the template only reads description and netAmount. */
+    data class LineItemRow(val description: String, val netAmount: BigDecimal)
 
     private fun lineItem(description: String, amount: String) = LineItemRow(description, BigDecimal(amount))
 

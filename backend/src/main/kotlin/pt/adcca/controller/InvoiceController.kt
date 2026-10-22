@@ -142,7 +142,7 @@ class InvoiceController(
             InvoiceLineItemResponse(
                 id = it.id?.toString(),
                 description = it.description,
-                amount = it.amount,
+                amount = it.netAmount,
                 type = it.type.name,
             )
         },

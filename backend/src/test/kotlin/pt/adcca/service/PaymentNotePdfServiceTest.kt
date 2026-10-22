@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
+import org.apache.pdfbox.text.TextPosition
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -103,8 +104,8 @@ class PaymentNotePdfServiceTest {
 
         val text = textOf(service.generate(invoice, instruments(invoice)))
 
-        assertTrue(text.contains("Crédito aplicado") && text.contains("-5.00"), text)
-        assertTrue(text.contains("Total a pagar 45.00"), text)
+        assertTrue(text.contains("Crédito aplicado") && text.contains("-5,00"), text)
+        assertTrue(text.contains("Total a pagar 45,00"), text)
     }
 
     @Test
@@ -114,5 +115,80 @@ class PaymentNotePdfServiceTest {
         val text = textOf(service.generate(invoice, PaymentInstruments(null, null)))
 
         assertTrue(text.contains("não estão disponíveis"), text)
+    }
+
+    private fun discounted(): Invoice = invoice().apply {
+        lineItems.clear()
+        lineItems.add(
+            InvoiceLineItem(
+                invoice = this, description = "Futsal - PETIZES (Tomás)",
+                amount = BigDecimal("12.50"), discount = BigDecimal("1.25"), type = LineItemType.MONTHLY_FEE,
+            ),
+        )
+        grossAmount = BigDecimal("11.25")
+        netAmount = BigDecimal("11.25")
+    }
+
+    @Test
+    fun `a discount is shown as a negative amount, on the line and in the totals`() {
+        val invoice = discounted()
+
+        val text = textOf(service.generate(invoice, instruments(invoice)))
+
+        assertTrue(text.contains("12,50 € 0% -1,25 €"), text)
+        assertTrue(text.contains("Desconto -1,25 €"), text)
+        assertTrue(text.contains("Total a pagar 11,25 €"), text)
+    }
+
+    @Test
+    fun `every amount on the note uses the decimal comma`() {
+        val invoice = discounted()
+
+        val text = textOf(service.generate(invoice, instruments(invoice)))
+
+        assertFalse(Regex("\\d\\.\\d{2} €").containsMatchIn(text), text)
+    }
+
+    @Test
+    fun `the payment options title carries no amount but the Multibanco box keeps its value`() {
+        val invoice = invoice()
+
+        val text = textOf(service.generate(invoice, instruments(invoice)))
+
+        assertTrue(text.contains("Opções de pagamento Multibanco"), text)
+        assertFalse(text.contains("Opções de pagamento —"), text)
+        assertTrue(text.contains("Valor 50,00 €"), text)
+    }
+
+    @Test
+    fun `the totals block sits on the right half of the page and no amount breaks over two lines`() {
+        val invoice = discounted()
+        val pdf = service.generate(invoice, instruments(invoice))
+
+        Loader.loadPDF(pdf).use { doc ->
+            val width = doc.getPage(0).mediaBox.width
+            var totalLabelX = Float.NaN
+            var totalRow = Float.NaN
+            var totalRightEdge = 0f
+            val stripper = object : PDFTextStripper() {
+                override fun writeString(text: String, positions: MutableList<TextPosition>) {
+                    if (text.startsWith("Total a pagar")) {
+                        totalLabelX = positions.first().x
+                        totalRow = positions.first().y
+                    }
+                    // everything on the "Total a pagar" row: its right end is the block's right edge
+                    if (kotlin.math.abs(positions.first().y - totalRow) < 1f) {
+                        totalRightEdge = maxOf(totalRightEdge, positions.last().x + positions.last().width)
+                    }
+                    super.writeString(text, positions)
+                }
+            }
+            val lines = stripper.getText(doc).lines()
+
+            assertTrue(totalLabelX > width / 2, "totals label starts at $totalLabelX of $width")
+            assertTrue(totalRightEdge > width * 0.85f, "totals end at $totalRightEdge of $width")
+            // an amount split from its euro sign would leave a line ending in the number
+            assertFalse(lines.any { Regex("\\d,\\d{2}$").containsMatchIn(it.trim()) && !it.contains("€") && !it.contains("Valor") })
+        }
     }
 }

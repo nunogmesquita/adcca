@@ -93,6 +93,23 @@
 
         table.items th.num, table.items td.num {
             text-align: right;
+            white-space: nowrap;
+        }
+
+        table.items th.code, table.items td.code {
+            width: 9%;
+        }
+
+        table.items th.qty, table.items td.qty {
+            width: 8%;
+        }
+
+        table.items th.money, table.items td.money {
+            width: 17%;
+        }
+
+        table.items th.vat, table.items td.vat {
+            width: 9%;
         }
 
         table.items td {
@@ -111,7 +128,7 @@
         }
 
         .obs {
-            width: 45%;
+            width: 58%;
             font-size: 9pt;
             color: #444444;
             padding-right: 20px;
@@ -123,8 +140,12 @@
             margin-bottom: 4px;
         }
 
+        .lower td.totals {
+            width: 42%;
+        }
+
         table.summary {
-            width: 55%;
+            width: 100%;
             border-collapse: collapse;
         }
 
@@ -253,12 +274,12 @@
 <table class="items">
     <thead>
         <tr>
-            <th>C&#243;digo</th>
+            <th class="code">C&#243;digo</th>
             <th>Descri&#231;&#227;o</th>
-            <th class="num">Qtd.</th>
-            <th class="num">Pre&#231;o</th>
-            <th class="num">IVA</th>
-            <th class="num">Desc.</th>
+            <th class="num qty">Qtd.</th>
+            <th class="num money">Pre&#231;o</th>
+            <th class="num vat">IVA</th>
+            <th class="num money">Desc.</th>
         </tr>
     </thead>
     <tbody>
@@ -272,7 +293,7 @@
             <div class="obs-title">Observa&#231;&#245;es</div>
             <div>{{observations}}</div>
         </td>
-        <td>
+        <td class="totals">
             <table class="summary">
                 <tr>
                     <td>Soma</td>
