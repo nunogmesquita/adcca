@@ -656,6 +656,69 @@ class ActivityServiceTest {
         assertEquals(coach, updateWithCoach(activity, coach.id!!).coach)
     }
 
+    @Test
+    fun `Should reject an activity identical to another one in sport, level, location and schedule`() {
+        val slots = listOf(ScheduleSlot(Weekday.MONDAY, "17:00", "18:00"), ScheduleSlot(Weekday.WEDNESDAY, "17:00", "18:00"))
+        val existing = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            schedule = slots,
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        existing.id = UUID.randomUUID()
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(existing))
+
+        val ex = assertThrows(pt.adcca.error.ConflictException::class.java) {
+            activityService.createActivity(
+                season = "2026/2027",
+                sport = "Futsal",
+                level = "PETIZES",
+                schedule = slots.reversed(),
+                coachId = null,
+                price = BigDecimal("27.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = listOf(2017),
+                schoolYears = emptyList(),
+                startDate = null,
+                note = null,
+                insuranceFee = null,
+                annualEnrollmentFee = null,
+            )
+        }
+        assertEquals("ACTIVITY_DUPLICATE", ex.code)
+    }
+
+    @Test
+    fun `Should not treat the activity as a duplicate of itself on update`() {
+        val slots = listOf(ScheduleSlot(Weekday.MONDAY, "17:00", "18:00"))
+        val activity = futsalActivity(saves = true)
+        activity.schedule = slots
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))
+            .thenReturn(listOf(activity))
+
+        val result = activityService.updateActivity(
+            id = activity.id!!,
+            level = "PETIZES",
+            schedule = slots,
+            coachId = null,
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+            program = "Regular",
+            birthYears = listOf(2017),
+            schoolYears = emptyList(),
+            startDate = null,
+            note = null,
+            insuranceFee = null,
+            annualEnrollmentFee = null,
+        )
+
+        assertEquals(slots, result.schedule)
+    }
+
     // --- Same sport+level+season price consistency guard ---
 
     @Test

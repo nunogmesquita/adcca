@@ -6,6 +6,7 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -21,6 +22,7 @@ import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.SeasonRepository
 
 private const val MIN_BIRTH_YEAR = 2000
+private const val CODE_ACTIVITY_DUPLICATE = "ACTIVITY_DUPLICATE"
 
 @Service
 class ActivityService(
@@ -81,6 +83,26 @@ class ActivityService(
         }
     }
 
+    /** Same season, sport, level, location and the very same set of slots is the same activity twice. */
+    private fun requireNotDuplicate(
+        season: String,
+        sport: String,
+        level: String,
+        schedule: List<ScheduleSlot>,
+        location: String,
+        selfId: UUID?,
+    ) {
+        // Without a schedule yet (a freshly duplicated activity) nothing tells the two apart.
+        if (schedule.isEmpty()) return
+        val duplicate = activityRepository.findBySeasonAndSportAndLevel(season, sport, level).any {
+            it.id != selfId && it.location == location && it.schedule.toSet() == schedule.toSet()
+        }
+        if (duplicate) throw duplicateActivity(sport, level)
+    }
+
+    private fun duplicateActivity(sport: String, level: String) =
+        ConflictException(Messages.ACTIVITY_DUPLICATE.format(sport, level), CODE_ACTIVITY_DUPLICATE)
+
     private fun requireValidBirthYears(birthYears: List<Int>) {
         val max = LocalDate.now().year
         birthYears.firstOrNull { it < MIN_BIRTH_YEAR || it > max }?.let {
@@ -126,6 +148,7 @@ class ActivityService(
     ): Activity {
         requireValidBirthYears(birthYears)
         requireValidSchedule(schedule)
+        requireNotDuplicate(season, sport, level, schedule, location, selfId = null)
         requireConsistentGroupPrice(season = season, sport = sport, level = level, price = price, selfId = null)
 
         val activity = Activity(
@@ -177,6 +200,7 @@ class ActivityService(
 
         requireValidBirthYears(birthYears)
         requireValidSchedule(schedule)
+        requireNotDuplicate(activity.season, activity.sport, level, schedule, location, selfId = id)
         requireConsistentGroupPrice(
             season = activity.season,
             sport = activity.sport,

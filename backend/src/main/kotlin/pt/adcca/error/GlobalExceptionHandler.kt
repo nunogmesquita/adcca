@@ -32,7 +32,9 @@ class GlobalExceptionHandler {
 
     @ExceptionHandler(ConflictException::class)
     fun handleConflict(ex: ConflictException): ProblemDetail {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.message ?: "Conflict")
+        val detail = ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, ex.message ?: "Conflict")
+        ex.code?.let { detail.setProperty("code", it) }
+        return detail
     }
 
     @ExceptionHandler(ForbiddenException::class)
@@ -96,7 +98,9 @@ class GlobalExceptionHandler {
 
 class NotFoundException(message: String) : RuntimeException(message)
 class BadRequestException(message: String) : RuntimeException(message)
-class ConflictException(message: String) : RuntimeException(message)
+
+/** [code] is a stable, machine-readable reason the SPA can act on, returned as the problem's `code`. */
+class ConflictException(message: String, val code: String? = null) : RuntimeException(message)
 
 /** [code] is a stable, machine-readable reason the SPA can act on, returned as the problem's `code`. */
 class ForbiddenException(message: String, val code: String? = null) : RuntimeException(message)
