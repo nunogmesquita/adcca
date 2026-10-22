@@ -17,6 +17,7 @@ import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
+import { formatBirthYears, parseBirthYears } from "./birthYears";
 import { ActivityFormFields } from "./components/ActivityFormFields";
 import { EmailParentsButton } from "./EmailParentsButton";
 import { newScheduleEntry, toScheduleRequest } from "./scheduleEntries";
@@ -30,7 +31,7 @@ function activityToForm(activity: AdminActivity): ActivityFormValues {
 		price: String(activity.price),
 		location: activity.location,
 		program: activity.program,
-		birthYears: activity.birthYears.join(", "),
+		birthYears: formatBirthYears(activity.birthYears),
 		selectedSchoolYears: new Set(activity.schoolYears),
 		startDate: activity.startDate || "",
 		note: activity.note || "",
@@ -133,12 +134,13 @@ export function ActivityDetailPage() {
 
 	async function handleSave() {
 		if (!activity) return;
+		const parsedBirthYears = parseBirthYears(birthYears);
+		if (parsedBirthYears.error) {
+			setError(parsedBirthYears.error);
+			return;
+		}
 		setSaving(true);
 		setError(null);
-		const parsedBirthYears = birthYears
-			.split(",")
-			.map((y) => Number.parseInt(y.trim(), 10))
-			.filter((y) => !Number.isNaN(y));
 		try {
 			const updated = await updateActivity(activity.id, {
 				level,
@@ -147,7 +149,7 @@ export function ActivityDetailPage() {
 				price: Number.parseFloat(price),
 				location,
 				program,
-				birthYears: parsedBirthYears,
+				birthYears: parsedBirthYears.years,
 				schoolYears: [...selectedSchoolYears],
 				startDate: startDate || undefined,
 				note: note || undefined,

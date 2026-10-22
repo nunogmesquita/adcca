@@ -5,6 +5,7 @@ import { CheckboxField, Field, SelectField } from "@/components/form";
 import { Button } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import { parseBirthYears } from "../birthYears";
 import type { ScheduleEntry } from "../scheduleEntries";
 import { ScheduleSlotEditor } from "./ScheduleSlotEditor";
 
@@ -255,13 +256,18 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			<ScheduleSlotEditor schedule={schedule} onChange={setSchedule} />
 
 			{/* Birth years */}
-			<Field
-				label={t("admin.activities.form.birthYearsLabel")}
-				value={birthYears}
-				onChange={setBirthYears}
-				placeholder={t("admin.activities.form.birthYearsPlaceholder")}
-				inputFilter={(v) => v.replace(/[^\d, ]/g, "")}
-			/>
+			<div>
+				<Field
+					label={t("admin.activities.form.birthYearsLabel")}
+					value={birthYears}
+					onChange={setBirthYears}
+					placeholder={t("admin.activities.form.birthYearsPlaceholder")}
+					inputFilter={(v) => v.replace(/[^\d, -]/g, "")}
+					validate={(v) => parseBirthYears(v).error === null}
+					errorMessage={parseBirthYears(birthYears).error ?? undefined}
+				/>
+				<p className="mt-1 text-xs text-text-light">{t("admin.activities.form.birthYearsHint")}</p>
+			</div>
 
 			{/* School years */}
 			<div>

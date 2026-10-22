@@ -3,6 +3,7 @@ import { useEffect, useState } from "react";
 import { createActivity } from "@/api/admin";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { parseBirthYears } from "./birthYears";
 import { ActivityFormFields } from "./components/ActivityFormFields";
 import { newScheduleEntry, toScheduleRequest } from "./scheduleEntries";
 import { useActivityFormState } from "./useActivityFormState";
@@ -74,12 +75,13 @@ export function CreateActivityForm({
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
+		const parsedBirthYears = parseBirthYears(birthYears);
+		if (parsedBirthYears.error) {
+			setError(parsedBirthYears.error);
+			return;
+		}
 		setLoading(true);
 		setError(null);
-		const parsedBirthYears = birthYears
-			.split(",")
-			.map((y) => Number.parseInt(y.trim(), 10))
-			.filter((y) => !Number.isNaN(y));
 		try {
 			await createActivity({
 				season,
@@ -90,7 +92,7 @@ export function CreateActivityForm({
 				price: Number.parseFloat(price),
 				location,
 				program,
-				birthYears: parsedBirthYears,
+				birthYears: parsedBirthYears.years,
 				schoolYears: [...selectedSchoolYears],
 				startDate: startDate || undefined,
 				note: note || undefined,
