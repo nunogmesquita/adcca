@@ -1,6 +1,12 @@
 import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
 import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
+import {
+	kitPriceOf,
+	isKitSelected as kitSelected,
+	orderTotal,
+	selectedLines,
+} from "../orderSelection";
 
 interface StepOrderSummaryProps {
 	athleteName: string;
@@ -25,20 +31,10 @@ export function StepOrderSummary({
 	onBack,
 	onSubmit,
 }: Readonly<StepOrderSummaryProps>) {
-	const selectedItems = selections.filter((s) => s.quantity > 0);
+	const selectedItems = selectedLines(selections);
 
 	const sports = Object.keys(kits);
-
-	function isKitSelected(sport: string): boolean {
-		const kitItems = kits[sport] ?? [];
-		return (
-			kitItems.length > 0 &&
-			kitItems.every((item) => {
-				const sel = selections.find((s) => s.itemId === item.id);
-				return sel && sel.quantity > 0;
-			})
-		);
-	}
+	const isKitSelected = (sport: string) => kitSelected(kits[sport] ?? [], selections);
 
 	// Collect which items belong to a selected kit (to avoid double-counting)
 	const kitItemIds = new Set<string>();
@@ -51,20 +47,7 @@ export function StepOrderSummary({
 	}
 
 	// Total: kit prices for complete kits + individual prices for extras
-	const totalPrice = (() => {
-		let sum = 0;
-		for (const sport of sports) {
-			if (isKitSelected(sport)) {
-				sum += kitPrices[sport] ?? 0;
-			}
-		}
-		for (const sel of selectedItems) {
-			if (kitItemIds.has(sel.itemId)) continue;
-			const item = items.find((i) => i.id === sel.itemId);
-			sum += (item?.price ?? 0) * sel.quantity;
-		}
-		return sum;
-	})();
+	const totalPrice = orderTotal(kits, kitPrices, items, selections);
 
 	return (
 		<FormStep title={t("equipment.stepSummary.title")}>
@@ -74,17 +57,19 @@ export function StepOrderSummary({
 					<span className="text-on-surface font-medium">{athleteName}</span>
 				</div>
 
-				<div className="border-t border-outline pt-3 space-y-1">
+				<div className="border-t border-outline pt-3 space-y-4">
 					{/* Render selected kits as grouped sections */}
 					{sports.map((sport) => {
 						if (!isKitSelected(sport)) return null;
 						const kitItems = kits[sport] ?? [];
-						const kitPrice = kitPrices[sport] ?? 0;
+						const kitPrice = kitPriceOf(kitItems, kitPrices, sport) ?? 0;
 						return (
-							<div key={sport} className="space-y-0.5">
-								<div className="flex justify-between text-sm font-medium">
+							<div key={sport} className="space-y-1.5">
+								<div className="flex justify-between gap-4 text-sm font-medium">
 									<span>{t("admin.equipment.kitPrefix", { name: sport })}</span>
-									<span>{t("common.currency.eur", { amount: kitPrice.toFixed(2) })}</span>
+									<span className="whitespace-nowrap">
+										{t("common.currency.eur", { amount: kitPrice.toFixed(2) })}
+									</span>
 								</div>
 								{kitItems.map((item) => {
 									const sel = selectedItems.find((s) => s.itemId === item.id);
@@ -116,7 +101,7 @@ export function StepOrderSummary({
 						.map((sel) => {
 							const item = items.find((i) => i.id === sel.itemId);
 							return (
-								<div key={sel.itemId} className="flex justify-between text-sm">
+								<div key={sel.itemId} className="flex justify-between gap-4 text-sm">
 									<span>
 										{item?.name}
 										{sel.size && (
@@ -126,7 +111,7 @@ export function StepOrderSummary({
 										)}{" "}
 										× {sel.quantity}
 									</span>
-									<span>
+									<span className="whitespace-nowrap">
 										{t("common.currency.eur", {
 											amount: ((item?.price ?? 0) * sel.quantity).toFixed(2),
 										})}
@@ -136,9 +121,11 @@ export function StepOrderSummary({
 						})}
 				</div>
 
-				<div className="border-t border-outline pt-3 flex justify-between text-base font-semibold">
+				<div className="border-t border-outline pt-3 flex justify-between gap-4 text-base font-semibold">
 					<span>{t("equipment.stepSummary.totalLabel")}</span>
-					<span>{t("common.currency.eur", { amount: totalPrice.toFixed(2) })}</span>
+					<span className="whitespace-nowrap">
+						{t("common.currency.eur", { amount: totalPrice.toFixed(2) })}
+					</span>
 				</div>
 			</div>
 
