@@ -144,6 +144,24 @@ export async function searchAthletesAdmin(name: string): Promise<AthleteSearchRe
 	return response.json();
 }
 
+/** A team the athlete is on, with their shirt number and position in it. */
+export interface AthleteTeamMembership {
+	teamId: string;
+	teamName: string;
+	activityId: string;
+	sport: string;
+	level: string;
+	season: string;
+	jerseyNumber: number | null;
+	position: string | null;
+}
+
+/** The athlete's teams in the active season, from the server. */
+export async function fetchAthleteTeams(id: string): Promise<AthleteTeamMembership[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}/teams`);
+	return response.json();
+}
+
 export async function fetchAthleteById(id: string): Promise<AthleteDetail> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/${id}`);
 	return response.json();

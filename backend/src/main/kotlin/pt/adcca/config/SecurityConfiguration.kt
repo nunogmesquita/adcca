@@ -196,6 +196,7 @@ class SecurityConfiguration(
             "/api/v1/admin/seasons",
             "/api/v1/admin/athletes",
             "/api/v1/admin/athletes/{id:$UUID}",
+            "/api/v1/admin/athletes/{id:$UUID}/teams",
             "/api/v1/admin/parents",
             "/api/v1/admin/parents/{id:$UUID}",
             "/api/v1/admin/activities",

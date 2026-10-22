@@ -18,6 +18,7 @@ import pt.adcca.controller.dto.AthleteDetailResponse
 import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthletePaymentOverviewResponse
 import pt.adcca.controller.dto.AthleteSearchResult
+import pt.adcca.controller.dto.AthleteTeamResponse
 import pt.adcca.controller.dto.CancelEnrollmentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
@@ -31,6 +32,7 @@ import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.Messages
 import pt.adcca.service.AdminEnrollmentService
 import pt.adcca.service.AthleteService
+import pt.adcca.service.AthleteTeamService
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.FeeCalculationService
 import pt.adcca.service.PhysicalConsentService
@@ -46,6 +48,7 @@ class AthleteController(
     private val adminEnrollmentService: AdminEnrollmentService,
     private val seasonService: SeasonService,
     private val physicalConsentService: PhysicalConsentService,
+    private val athleteTeamService: AthleteTeamService,
 ) {
 
     // --- Athletes ---
@@ -89,6 +92,17 @@ class AthleteController(
         val scope = coachScopeService.currentScope() ?: return athleteService.getAthleteById(id)
         scope.requireAthlete(id)
         return athleteService.getAthleteById(id).forCoach(scope)
+    }
+
+    /** The athlete's teams in a season (default: the active one); a coach only sees their own teams. */
+    @GetMapping("/athletes/{id}/teams")
+    fun getAthleteTeams(
+        @PathVariable id: UUID,
+        @RequestParam(required = false) season: String?,
+    ): List<AthleteTeamResponse> {
+        val scope = coachScopeService.currentScope()
+        scope?.requireAthlete(id)
+        return athleteTeamService.teamsOf(id, season, scope?.teamIds)
     }
 
     @PutMapping("/athletes/{id}")

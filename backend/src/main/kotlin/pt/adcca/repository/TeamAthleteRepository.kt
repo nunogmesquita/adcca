@@ -10,6 +10,18 @@ interface TeamAthleteRepository : JpaRepository<TeamAthlete, TeamAthleteId> {
 
     fun findByIdAthleteId(athleteId: UUID): List<TeamAthlete>
 
+    /** The athlete's team memberships in [season], with each team and its activity loaded. */
+    @Query(
+        """
+        SELECT ta FROM TeamAthlete ta
+        JOIN FETCH ta.team t
+        JOIN FETCH t.activity a
+        WHERE ta.id.athleteId = :athleteId AND a.season = :season
+        ORDER BY a.sport, a.level, t.name
+        """,
+    )
+    fun findByAthleteIdAndSeason(athleteId: UUID, season: String): List<TeamAthlete>
+
     fun existsByIdTeamIdAndIdAthleteId(teamId: UUID, athleteId: UUID): Boolean
 
     @Query("SELECT DISTINCT ta.id.athleteId FROM TeamAthlete ta WHERE ta.id.teamId IN :teamIds")

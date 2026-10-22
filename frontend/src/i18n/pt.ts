@@ -1208,6 +1208,7 @@ export const pt = {
 				noActiveEnrollments: "Sem inscrições ativas.",
 				noTeams: "Sem equipas criadas para esta atividade.",
 				noTeam: "— Sem equipa —",
+				jersey: "Nº {{number}}",
 			},
 			siblings: {
 				noSiblings: "Sem irmãos registados.",
