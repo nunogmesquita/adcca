@@ -2891,6 +2891,10 @@ export const pt = {
 		childType: {
 			choose: "Escolher",
 		},
+		quantityStepper: {
+			decrease: "Diminuir {{name}}",
+			increase: "Aumentar {{name}}",
+		},
 		formField: {
 			optional: "(opcional)",
 			missing: "Preencha este campo.",

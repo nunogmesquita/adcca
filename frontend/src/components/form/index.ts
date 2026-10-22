@@ -16,6 +16,7 @@ export { FormStep } from "./FormStep";
 export { useFormStep } from "./FormStepContext";
 export { NavButtons } from "./NavButtons";
 export { ParentTypeahead } from "./ParentTypeahead";
+export { QuantityStepper } from "./QuantityStepper";
 export type { ReviewRow, ReviewSection } from "./ReviewPanel";
 export { ReviewPanel } from "./ReviewPanel";
 export { SelectField } from "./SelectField";
