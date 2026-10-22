@@ -86,6 +86,8 @@ object Messages {
     const val COACH_SPORT_INVALID = "Modalidade desconhecida: %s"
     const val COACH_EMAIL_INVALID = "Email inválido"
     const val COACH_EMAIL_TAKEN = "Já existe um treinador com este email"
+    const val COACH_IS_HEAD_COACH =
+        "%s é treinador principal de uma atividade; escolha outro treinador antes de passar a staff"
     const val COACH_STAFF_NO_ACCOUNT = "O staff não tem conta de acesso; só os treinadores podem ser convidados"
     const val COACH_INACTIVE = "O treinador está desativado"
     const val COACH_ALREADY_HAS_ACCOUNT = "Este treinador já tem conta de acesso"

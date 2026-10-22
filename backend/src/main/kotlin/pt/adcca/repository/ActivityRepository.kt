@@ -59,4 +59,6 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     /** Activities whose head coach is [coachId] (used to scope the coach panel). */
     @Query("SELECT a.id FROM Activity a WHERE a.coach.id = :coachId")
     fun findIdsByCoachId(coachId: UUID): List<UUID>
+
+    fun existsByCoachId(coachId: UUID): Boolean
 }

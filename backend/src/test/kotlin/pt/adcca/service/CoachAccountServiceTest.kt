@@ -254,4 +254,22 @@ class CoachAccountServiceTest {
         verify(cognitoService).removeFromGroup("rita@adcca.pt", "COACH")
         verify(cognitoService).disableUser("rita@adcca.pt")
     }
+
+    @Test
+    fun `Should release the login and forget the account when a coach becomes staff`() {
+        val withLogin = coach(sub = "sub-1").apply {
+            invitedAt = java.time.Instant.now()
+            activatedAt = java.time.Instant.now()
+        }
+        whenever(cognitoService.getUser("rita@adcca.pt"))
+            .thenReturn(CognitoUser("rita@adcca.pt", "Rita", "sub-1", setOf("COACH"), AccountStatus.ACTIVE, null))
+
+        service.releaseForStaff(withLogin)
+
+        verify(cognitoService).removeFromGroup("rita@adcca.pt", "COACH")
+        verify(cognitoService).disableUser("rita@adcca.pt")
+        assertEquals(null, withLogin.cognitoSub)
+        assertEquals(null, withLogin.invitedAt)
+        assertEquals(null, withLogin.activatedAt)
+    }
 }

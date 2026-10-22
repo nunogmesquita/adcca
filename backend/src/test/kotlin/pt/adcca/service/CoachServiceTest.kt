@@ -57,6 +57,9 @@ class CoachServiceTest {
     @Mock
     private lateinit var staffRoleService: CoachStaffRoleService
 
+    @Mock
+    private lateinit var activityRepository: pt.adcca.repository.ActivityRepository
+
     private val knownSports = listOf("Futsal", "Voleibol", "Xadrez").map { SportEntity(sport = it) }
 
     @BeforeEach
@@ -411,5 +414,61 @@ class CoachServiceTest {
 
         assertEquals("TPTD-1", coach.tptdNumber)
         Mockito.verify(documentService, Mockito.never()).deleteDocument(any())
+    }
+
+    @Test
+    fun `Should release the login and set the roles when a coach becomes staff`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id).apply { cognitoSub = "sub-1" }
+        val roles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO))
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        val result = coachService.updateCoach(
+            id,
+            UpdateCoachRequest(fullName = "João Silva", kind = CoachKind.STAFF, staffRoles = roles),
+        )
+
+        assertEquals(CoachKind.STAFF, result.kind)
+        val order = Mockito.inOrder(staffRoleService, coachAccountService)
+        order.verify(staffRoleService).replace(coach, roles)
+        order.verify(coachAccountService).releaseForStaff(coach)
+        Mockito.verify(staffRoleService, Mockito.times(1)).replace(any(), any())
+    }
+
+    @Test
+    fun `Should refuse to make the head coach of an activity staff`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(activityRepository.existsByCoachId(id)).thenReturn(true)
+
+        assertThrows(ConflictException::class.java) {
+            coachService.updateCoach(
+                id,
+                UpdateCoachRequest(
+                    fullName = "João Silva",
+                    kind = CoachKind.STAFF,
+                    staffRoles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO)),
+                ),
+            )
+        }
+        Mockito.verify(coachAccountService, Mockito.never()).releaseForStaff(any())
+        assertEquals(CoachKind.COACH, coach.kind)
+    }
+
+    @Test
+    fun `Should drop the roles and leave the invite to the admin when staff becomes a coach`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id).apply { kind = CoachKind.STAFF }
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+
+        val result = coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", kind = CoachKind.COACH))
+
+        assertEquals(CoachKind.COACH, result.kind)
+        verify(staffRoleService).clear(coach)
+        Mockito.verify(coachAccountService, Mockito.never()).releaseForStaff(any())
+        assertEquals(null, coach.cognitoSub)
     }
 }

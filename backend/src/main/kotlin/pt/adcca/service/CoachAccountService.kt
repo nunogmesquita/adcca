@@ -91,6 +91,18 @@ class CoachAccountService(
         cognitoService.updateUserEmail(old, replacement)
     }
 
+    /**
+     * Takes the login away from someone who becomes STAFF: out of the COACH group, and the link to
+     * the account is cleared so they read as having no login. Cognito is called first.
+     */
+    fun releaseForStaff(coach: Coach) {
+        val email = coach.email
+        if (coach.cognitoSub != null && email != null) releaseLogin(email)
+        coach.cognitoSub = null
+        coach.invitedAt = null
+        coach.activatedAt = null
+    }
+
     /** Takes the login away before the coach record is deleted. */
     fun releaseForDeletion(coach: Coach) {
         val email = coach.email

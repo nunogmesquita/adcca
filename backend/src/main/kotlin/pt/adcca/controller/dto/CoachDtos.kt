@@ -55,6 +55,9 @@ data class UpdateCoachRequest(
     @field:Size(max = 255)
     override val fullName: String? = null,
 
+    /** Changing it moves the person between COACH (may have a login) and STAFF (never does). */
+    val kind: CoachKind? = null,
+
     override val birthDate: LocalDate? = null,
     override val sports: List<String>? = null,
 

@@ -17,6 +17,7 @@ import pt.adcca.model.Coach
 import pt.adcca.model.CoachKind
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SportRepository
 
@@ -28,6 +29,7 @@ class CoachService(
     private val sportRepository: SportRepository,
     private val coachAccountService: CoachAccountService,
     private val staffRoleService: CoachStaffRoleService,
+    private val activityRepository: ActivityRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -60,15 +62,34 @@ class CoachService(
         validateName(request)
         validateSports(request.sports)
         validateEmailFree(request.email, id)
+        val kindChanged = request.kind != null && request.kind != coach.kind
+        if (kindChanged) changeKind(coach, request.kind, request)
         coachAccountService.onEmailChanged(coach, request.email)
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
-        if (coach.kind == CoachKind.STAFF && request.staffRoles != null) {
+        if (coach.kind == CoachKind.STAFF && !kindChanged && request.staffRoles != null) {
             staffRoleService.replace(saved, request.staffRoles)
         }
         dropLicencesWithoutFutsal(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
         return saved.toResponse(documentService, staffRoleService.rolesOf(saved.id!!))
+    }
+
+    /**
+     * COACH to STAFF takes the login away, so it needs roles, and is refused while the person is the
+     * head coach of an activity. STAFF to COACH makes them invitable, with no automatic invite.
+     */
+    private fun changeKind(coach: Coach, newKind: CoachKind, request: UpdateCoachRequest) {
+        if (newKind == CoachKind.STAFF) {
+            if (activityRepository.existsByCoachId(coach.id!!)) {
+                throw ConflictException(Messages.COACH_IS_HEAD_COACH.format(coach.name))
+            }
+            staffRoleService.replace(coach, request.staffRoles)
+            coachAccountService.releaseForStaff(coach)
+        } else {
+            staffRoleService.clear(coach)
+        }
+        coach.kind = newKind
     }
 
     private fun validateName(request: CoachFieldsRequest) {
