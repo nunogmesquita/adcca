@@ -1,12 +1,18 @@
 import { useEffect, useState } from "react";
-import type { NewStaffPerson, StaffCandidate, StaffFunctionEntry } from "@/api/coachTeams";
+import {
+	type NewStaffPerson,
+	STAFF_ROLES,
+	type StaffCandidate,
+	type StaffFunction,
+	type StaffFunctionEntry,
+} from "@/api/coachTeams";
 import { Field } from "@/components/form/Field";
+import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
-import { StaffFunctionPicker, staffFunctionsProblem } from "./StaffFunctionPicker";
 
 const SEARCH_DELAY_MS = 250;
 const NAME_MAX = 255;
@@ -52,6 +58,16 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 		};
 	}, [mode, query, search]);
 
+	// A new person is staff, and a STAFF person can only be given their roles.
+	const options: readonly StaffFunction[] | undefined =
+		mode === "new"
+			? STAFF_ROLES
+			: picked?.kind === "STAFF"
+				? picked.roles.map((r) => r.function)
+				: undefined;
+	const keepOnly = (kept: readonly StaffFunction[] | undefined) =>
+		setFunctions((current) => (kept ? current.filter((f) => kept.includes(f.function)) : current));
+
 	const problem = staffFunctionsProblem(functions);
 	const missingPerson = mode === "existing" ? picked === null : fullName.trim() === "";
 	const phoneInvalid = mode === "new" && phone !== "" && !/^9\d{8}$/.test(phone);
@@ -87,7 +103,10 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 							type="button"
 							role="tab"
 							aria-selected={mode === m}
-							onClick={() => setMode(m)}
+							onClick={() => {
+								setMode(m);
+								keepOnly(m === "new" ? STAFF_ROLES : undefined);
+							}}
 							className={`min-h-11 flex-1 cursor-pointer rounded-md px-3 text-sm font-medium transition ${
 								mode === m
 									? "bg-surface text-primary shadow-sm"
@@ -121,7 +140,10 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 										<button
 											type="button"
 											aria-pressed={picked?.coachId === c.coachId}
-											onClick={() => setPicked(c)}
+											onClick={() => {
+												setPicked(c);
+												keepOnly(c.kind === "STAFF" ? c.roles.map((r) => r.function) : undefined);
+											}}
 											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm transition hover:bg-surface-dim ${
 												picked?.coachId === c.coachId
 													? "bg-primary/10 font-medium text-primary"
@@ -159,7 +181,12 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 					</div>
 				)}
 
-				<StaffFunctionPicker value={functions} onChange={setFunctions} />
+				<StaffFunctionPicker
+					value={functions}
+					onChange={setFunctions}
+					options={options}
+					hint={mode === "new" ? t("coach.staff.newRolesHint") : undefined}
+				/>
 
 				<DialogFooter>
 					<Button type="button" variant="outline" onClick={onClose}>

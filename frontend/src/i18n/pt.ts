@@ -3548,6 +3548,8 @@ export const pt = {
 			cannotRemoveSelf: "Não pode retirar-se a si próprio.",
 			functions: "Funções",
 			functionsHint: "Escolha pelo menos uma. Uma pessoa pode ter várias.",
+			newRolesHint:
+				"Escolha pelo menos uma. Estas são as funções que a pessoa pode ter no clube; só poderá ter estas nas equipas.",
 			functionsRequired: "Escolha pelo menos uma função.",
 			otherLabel: "Nome da função",
 			otherLabelPlaceholder: "Ex: Scout",
@@ -3572,6 +3574,7 @@ export const pt = {
 				PREPARADOR_FISICO: "Preparador físico",
 				DELEGADO: "Delegado",
 				FISIOTERAPEUTA: "Fisioterapeuta",
+				ENFERMEIRO: "Enfermeiro",
 				TEAM_MANAGER: "Team manager",
 				ANALISTA: "Analista",
 				OUTRO: "Outro",

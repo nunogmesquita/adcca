@@ -119,6 +119,7 @@ export function StaffPage() {
 				<StaffFunctionsDialog
 					name={editing.name}
 					initial={editing.functions}
+					options={editing.kind === "STAFF" ? editing.roles.map((r) => r.function) : undefined}
 					onSave={async (functions) => {
 						setStaff(await setStaffFunctions(teamId, editing.coachId, functions));
 						setEditing(null);

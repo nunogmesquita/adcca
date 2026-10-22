@@ -6,8 +6,13 @@ import { AddStaffDialog } from "./AddStaffDialog";
 afterEach(cleanup);
 
 const people = [
-	{ coachId: "c1", name: "Marta Reis", kind: "COACH" as const },
-	{ coachId: "c2", name: "Rui Costa", kind: "STAFF" as const },
+	{ coachId: "c1", name: "Marta Reis", kind: "COACH" as const, roles: [] },
+	{
+		coachId: "c2",
+		name: "Rui Costa",
+		kind: "STAFF" as const,
+		roles: [{ function: "ENFERMEIRO" as const, label: null }],
+	},
 ];
 
 function show() {
@@ -60,6 +65,34 @@ describe("AddStaffDialog", () => {
 			phone: "912345678",
 			functions: [{ function: "FISIOTERAPEUTA", label: null }],
 		});
+	});
+
+	it("offers a new person only the staff roles", async () => {
+		show();
+		await userEvent.click(screen.getByRole("tab", { name: "Nova pessoa" }));
+
+		for (const label of [
+			"Delegado",
+			"Fisioterapeuta",
+			"Enfermeiro",
+			"Treinador adjunto",
+			"Outro",
+		]) {
+			expect(screen.getByLabelText(label)).toBeInTheDocument();
+		}
+		expect(screen.queryByLabelText("Analista")).toBeNull();
+		expect(screen.queryByLabelText("Treinador principal")).toBeNull();
+	});
+
+	it("offers a staff person only their own roles, and a coach every function", async () => {
+		show();
+		await screen.findByText("Rui Costa");
+		await userEvent.click(screen.getByRole("button", { name: /Rui Costa/ }));
+		expect(screen.getByLabelText("Enfermeiro")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Delegado")).toBeNull();
+
+		await userEvent.click(screen.getByRole("button", { name: /Marta Reis/ }));
+		expect(screen.getByLabelText("Analista")).toBeInTheDocument();
 	});
 
 	it("will not add anyone without a function", async () => {

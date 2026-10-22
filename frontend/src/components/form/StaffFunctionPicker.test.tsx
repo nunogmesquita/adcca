@@ -27,6 +27,25 @@ function Harness({
 }
 
 describe("StaffFunctionPicker", () => {
+	it("offers only the given options, with its own heading and hint", () => {
+		render(
+			<StaffFunctionPicker
+				value={[]}
+				onChange={() => {}}
+				options={["DELEGADO", "ENFERMEIRO"]}
+				legend="Funções do staff"
+				hint="Escolha as funções."
+			/>,
+		);
+
+		expect(screen.getAllByRole("checkbox").map((c) => c.closest("label")?.textContent)).toEqual([
+			"Delegado",
+			"Enfermeiro",
+		]);
+		expect(screen.getByText("Funções do staff")).toBeInTheDocument();
+		expect(screen.getByText("Escolha as funções.")).toBeInTheDocument();
+	});
+
 	it("lets a person hold several functions", async () => {
 		const onChange = vi.fn();
 		render(<Harness onChange={onChange} />);

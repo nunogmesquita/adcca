@@ -6,12 +6,24 @@ const LABEL_MAX = 60;
 interface StaffFunctionPickerProps {
 	readonly value: readonly StaffFunctionEntry[];
 	readonly onChange: (value: StaffFunctionEntry[]) => void;
+	/** The functions on offer; all of them when absent. */
+	readonly options?: readonly StaffFunction[];
+	/** Replaces the default "Funções" heading and hint, e.g. for a person's roles. */
+	readonly legend?: string;
+	readonly hint?: string;
 	/** Why the current choice can't be saved, shown under the options. */
 	readonly error?: string | null;
 }
 
 /** The functions a person holds on a team: any number of them, "Outro" with its own name. */
-export function StaffFunctionPicker({ value, onChange, error }: StaffFunctionPickerProps) {
+export function StaffFunctionPicker({
+	value,
+	onChange,
+	options = STAFF_FUNCTIONS,
+	legend,
+	hint,
+	error,
+}: StaffFunctionPickerProps) {
 	const chosen = new Map(value.map((entry) => [entry.function, entry]));
 
 	const toggle = (fn: StaffFunction) => {
@@ -24,10 +36,12 @@ export function StaffFunctionPicker({ value, onChange, error }: StaffFunctionPic
 
 	return (
 		<fieldset className="min-w-0">
-			<legend className="text-label mb-1 text-on-surface">{t("coach.staff.functions")}</legend>
-			<p className="mb-3 text-xs text-text-light">{t("coach.staff.functionsHint")}</p>
+			<legend className="text-label mb-1 text-on-surface">
+				{legend ?? t("coach.staff.functions")}
+			</legend>
+			<p className="mb-3 text-xs text-text-light">{hint ?? t("coach.staff.functionsHint")}</p>
 			<div className="flex flex-wrap gap-2">
-				{STAFF_FUNCTIONS.map((fn) => (
+				{options.map((fn) => (
 					<label key={fn} className="relative">
 						<input
 							type="checkbox"
