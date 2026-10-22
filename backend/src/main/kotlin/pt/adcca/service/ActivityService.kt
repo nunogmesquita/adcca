@@ -9,6 +9,8 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
+import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.repository.ActivityRepository
@@ -89,8 +91,19 @@ class ActivityService(
         }
     }
 
-    private fun resolveCoach(coachId: UUID?) = coachId?.let {
-        coachRepository.findById(it).orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(it)) }
+    /**
+     * Only an active coach of the activity's sport can be assigned. The coach already assigned is
+     * kept even if they no longer qualify, so editing another field never fails on them.
+     */
+    private fun resolveCoach(coachId: UUID?, sport: String, assignedId: UUID?): Coach? {
+        if (coachId == null) return null
+        val coach = coachRepository.findById(coachId)
+            .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(coachId)) }
+        val eligible = coach.active && coach.kind == CoachKind.COACH && sport in coach.sports
+        if (!eligible && coachId != assignedId) {
+            throw BadRequestException(Messages.ACTIVITY_COACH_INELIGIBLE.format(coach.name, sport))
+        }
+        return coach
     }
 
     @Transactional
@@ -120,7 +133,7 @@ class ActivityService(
             level = level,
             season = season,
             schedule = schedule,
-            coach = resolveCoach(coachId),
+            coach = resolveCoach(coachId, sport, assignedId = null),
             price = price,
             location = location,
             program = program,
@@ -176,7 +189,7 @@ class ActivityService(
 
         activity.level = level
         activity.schedule = schedule
-        activity.coach = resolveCoach(coachId)
+        activity.coach = resolveCoach(coachId, activity.sport, assignedId = activity.coach?.id)
         activity.price = price
         activity.location = location
         activity.program = program

@@ -30,6 +30,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
@@ -448,7 +449,7 @@ class ActivityServiceTest {
     @Test
     fun `Should keep the coach when the activity is updated with the same coach id`() {
         // Given
-        val coach = Coach(name = "Rui Costa")
+        val coach = Coach(name = "Rui Costa", sports = listOf("Futsal"))
         coach.id = UUID.randomUUID()
         val id = UUID.randomUUID()
         val activity = Activity(
@@ -586,6 +587,73 @@ class ActivityServiceTest {
                 annualEnrollmentFee = null,
             )
         }
+    }
+
+    private fun updateWithCoach(activity: Activity, coachId: UUID) = activityService.updateActivity(
+        id = activity.id!!,
+        level = "PETIZES",
+        schedule = emptyList(),
+        coachId = coachId,
+        price = BigDecimal("27.00"),
+        location = "Pavilhão",
+        program = "Regular",
+        birthYears = listOf(2017),
+        schoolYears = emptyList(),
+        startDate = null,
+        note = null,
+        insuranceFee = null,
+        annualEnrollmentFee = null,
+    )
+
+    private fun futsalActivity(saves: Boolean = false): Activity {
+        val activity = Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = BigDecimal("27.00"),
+            location = "Pavilhão",
+        )
+        activity.id = UUID.randomUUID()
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        if (saves) whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+        return activity
+    }
+
+    private fun coachWith(sports: List<String>, active: Boolean = true, kind: CoachKind = CoachKind.COACH): Coach {
+        val coach = Coach(name = "Ana Dias", kind = kind, sports = sports, active = active)
+        coach.id = UUID.randomUUID()
+        whenever(coachRepository.findById(coach.id!!)).thenReturn(Optional.of(coach))
+        return coach
+    }
+
+    @Test
+    fun `Should reject a coach that is inactive, staff or lacks the sport`() {
+        val activity = futsalActivity()
+
+        listOf(
+            coachWith(listOf("Voleibol")),
+            coachWith(listOf("Futsal"), active = false),
+            coachWith(listOf("Futsal"), kind = CoachKind.STAFF),
+        ).forEach { coach ->
+            assertThrows(BadRequestException::class.java) { updateWithCoach(activity, coach.id!!) }
+        }
+    }
+
+    @Test
+    fun `Should accept an eligible coach`() {
+        val activity = futsalActivity(saves = true)
+        val coach = coachWith(listOf("Futsal", "Voleibol"))
+
+        assertEquals(coach, updateWithCoach(activity, coach.id!!).coach)
+    }
+
+    @Test
+    fun `Should keep the assigned coach even when they no longer qualify`() {
+        val activity = futsalActivity(saves = true)
+        val coach = coachWith(listOf("Voleibol"))
+        activity.coach = coach
+
+        assertEquals(coach, updateWithCoach(activity, coach.id!!).coach)
     }
 
     // --- Same sport+level+season price consistency guard ---
