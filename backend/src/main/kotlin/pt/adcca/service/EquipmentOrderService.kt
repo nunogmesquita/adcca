@@ -88,8 +88,7 @@ class EquipmentOrderService(
 
         // Send confirmation email (only for athlete orders with parent)
         if (parent != null) {
-            val itemLabels = orderItems.filter { it.quantity > 0 }.map { "${it.name} x${it.quantity}" }
-            emailService.sendEquipmentConfirmation(parent, athlete.name, itemLabels)
+            emailService.sendEquipmentConfirmation(parent, athlete.name, EquipmentEmailLines.of(saved))
         }
 
         return saved
@@ -205,9 +204,8 @@ class EquipmentOrderService(
             if (!first) throttle()
             first = false
 
-            val itemLabels = order.items.filter { it.quantity > 0 }.map { "${it.name} x${it.quantity}" }
             val dispatched = runCatching {
-                emailService.sendEquipmentPickupReady(recipient.email, recipient.name, itemLabels)
+                emailService.sendEquipmentPickupReady(recipient.email, recipient.name, EquipmentEmailLines.of(order))
             }.getOrDefault(false)
 
             if (dispatched) {

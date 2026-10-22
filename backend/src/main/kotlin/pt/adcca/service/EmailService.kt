@@ -438,7 +438,7 @@ class EmailService(
         log.info("Ferias confirmation email sent to {}", maskEmail(email))
     }
 
-    fun sendEquipmentConfirmation(parent: Parent, athleteName: String, items: List<String>) {
+    fun sendEquipmentConfirmation(parent: Parent, athleteName: String, lines: EquipmentEmailLines) {
         if (!enabled) {
             log.debug("Email disabled, skipping equipment confirmation for {}", parent.email)
             return
@@ -449,7 +449,8 @@ class EmailService(
             mapOf(
                 "parentName" to parent.name,
                 "athleteName" to athleteName,
-                "items" to items,
+                "kits" to lines.kits,
+                "extras" to lines.extras,
             ),
         ) ?: return
 
@@ -484,7 +485,7 @@ class EmailService(
     fun sendEquipmentPickupReady(
         recipientEmail: String,
         recipientName: String,
-        items: List<String>,
+        lines: EquipmentEmailLines,
     ): Boolean {
         if (!enabled) {
             log.debug("Email disabled, skipping equipment pickup email for {}", recipientEmail)
@@ -493,7 +494,7 @@ class EmailService(
 
         val email = emailRenderer.render(
             TEMPLATE_EQUIPMENT_PICKUP_READY,
-            mapOf("recipientName" to recipientName, "items" to items),
+            mapOf("recipientName" to recipientName, "kits" to lines.kits, "extras" to lines.extras),
         ) ?: return false
 
         sendEmail(recipientEmail, email.subject, email.html)
