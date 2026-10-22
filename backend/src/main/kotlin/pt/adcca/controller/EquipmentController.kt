@@ -24,6 +24,7 @@ import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.KitGroupResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
+import pt.adcca.controller.dto.OrderKitResponse
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
 import pt.adcca.controller.dto.PickupEmailResultResponse
 import pt.adcca.controller.dto.UpdateEquipmentItemRequest
@@ -378,4 +379,5 @@ private fun EquipmentOrder.toResponse(
     overrideReason = overrideReason,
     createdAt = createdAt?.toString(),
     pickupEmailSentAt = pickupEmailSentAt?.toString(),
+    kits = kits.map { OrderKitResponse(it.group, it.quantity, it.price) },
 )

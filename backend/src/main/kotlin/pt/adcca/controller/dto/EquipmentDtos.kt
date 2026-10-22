@@ -68,6 +68,14 @@ data class EquipmentOrderResponse(
     val overrideReason: String?,
     val createdAt: String?,
     val pickupEmailSentAt: String? = null,
+    val kits: List<OrderKitResponse> = emptyList(),
+)
+
+/** [quantity] complete kits of [group], each charged [price] instead of the sum of its items. */
+data class OrderKitResponse(
+    val group: String,
+    val quantity: Int,
+    val price: BigDecimal,
 )
 
 data class OrderItemResponseDto(

@@ -19,6 +19,7 @@ import pt.adcca.model.PaymentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EquipmentItemRepository
+import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.EquipmentOrderRepository
 
 @Service
@@ -27,6 +28,7 @@ class EquipmentOrderService(
     private val equipmentItemRepository: EquipmentItemRepository,
     private val athleteRepository: AthleteRepository,
     private val coachRepository: CoachRepository,
+    private val kitGroupRepository: EquipmentKitGroupRepository,
     private val emailService: EmailService,
 ) {
 
@@ -63,7 +65,7 @@ class EquipmentOrderService(
         val parent = athlete?.parent
 
         val orderItems = items.map { req -> buildOrderItem(req) }
-        val totalAmount = orderItems.sumOf { it.price.multiply(BigDecimal(it.quantity)) }
+        val pricing = KitPricing.priceOrder(orderItems, equipmentItemRepository, kitGroupRepository)
         val billingMonth = calculateBillingMonth()
 
         val order = EquipmentOrder(
@@ -72,7 +74,8 @@ class EquipmentOrderService(
             coach = coach,
             recipientName = recipientName,
             items = orderItems,
-            totalAmount = totalAmount,
+            kits = pricing.kits,
+            totalAmount = pricing.total,
             billingMonth = billingMonth,
             status = EquipmentOrderStatus.PENDING,
             paymentStatus = PaymentStatus.NOT_INVOICED,
@@ -164,9 +167,10 @@ class EquipmentOrderService(
         }
         val order = findById(orderId)
         val orderItems = items.map { req -> buildOrderItem(req) }
-        val totalAmount = orderItems.sumOf { it.price.multiply(BigDecimal(it.quantity)) }
+        val pricing = KitPricing.priceOrder(orderItems, equipmentItemRepository, kitGroupRepository)
         order.items = orderItems
-        order.totalAmount = totalAmount
+        order.kits = pricing.kits
+        order.totalAmount = pricing.total
         return equipmentOrderRepository.save(order)
     }
 
