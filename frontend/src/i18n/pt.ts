@@ -1076,6 +1076,11 @@ export const pt = {
 			sameIdLine: "Estes dois atletas partilham um número de identificação (CC ou NIF):",
 			empty: "Sem notificações pendentes.",
 			dismiss: "Dispensar (são atletas diferentes)",
+			coachChildTitle: "Pedidos de desconto filho de treinador",
+			coachChildLine:
+				"Diz que o filho é de um treinador, mas não corresponde a nenhum treinador ativo.",
+			coachChildApprove: "Aprovar desconto",
+			coachChildDismiss: "Recusar",
 		},
 		layout: {
 			orgName: "Associação Desportiva do Colégio das Caldinhas",

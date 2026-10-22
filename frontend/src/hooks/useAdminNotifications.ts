@@ -7,6 +7,7 @@ const EMPTY: AdminNotifications = {
 	badgeCount: 0,
 	duplicates: { total: 0, items: [] },
 	ccExpiry: { total: 0, items: [] },
+	coachChildClaims: { total: 0, items: [] },
 };
 
 /**
