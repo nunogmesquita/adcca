@@ -152,26 +152,10 @@ export async function updateEquipmentOrderStatus(
 	return response.json();
 }
 
-/** Update equipment order payment status (admin) */
-export async function updateEquipmentOrderPaymentStatus(
-	id: string,
-	paymentStatus: string,
-): Promise<EquipmentOrderResponse> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/payment-status`,
-		{
-			method: "PUT",
-			body: JSON.stringify({ paymentStatus }),
-		},
-	);
-	return response.json();
-}
-
-/** Bulk update equipment orders status/payment (admin) */
+/** Bulk update equipment orders' fulfillment status (admin) */
 export async function bulkUpdateEquipmentOrders(request: {
 	ids: string[];
-	status?: string;
-	paymentStatus?: string;
+	status: string;
 }): Promise<EquipmentOrderResponse[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-update`, {
 		method: "PUT",

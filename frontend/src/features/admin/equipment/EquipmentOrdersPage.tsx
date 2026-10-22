@@ -191,12 +191,11 @@ function BulkStatusToolbar({
 	onApplied: () => void;
 }>) {
 	const [bulkStatus, setBulkStatus] = useState("");
-	const [bulkPayment, setBulkPayment] = useState("");
 	const [applying, setApplying] = useState(false);
 	const [sendingPickup, setSendingPickup] = useState(false);
 	const [pickupResult, setPickupResult] = useState<PickupEmailResult | null>(null);
 
-	const canApply = bulkStatus || bulkPayment;
+	const canApply = bulkStatus;
 
 	async function handleApply() {
 		if (!canApply) return;
@@ -204,11 +203,9 @@ function BulkStatusToolbar({
 		try {
 			await bulkUpdateEquipmentOrders({
 				ids: [...selectedIds],
-				status: bulkStatus || undefined,
-				paymentStatus: bulkPayment || undefined,
+				status: bulkStatus,
 			});
 			setBulkStatus("");
-			setBulkPayment("");
 			onApplied();
 		} catch {
 			// silently fail — could add toast
@@ -244,17 +241,6 @@ function BulkStatusToolbar({
 				<option value="AWAITING">{t("admin.equipment.status.AWAITING")}</option>
 				<option value="COMPLETED">{t("admin.equipment.status.COMPLETED")}</option>
 				<option value="CANCELLED">{t("admin.equipment.status.CANCELLED")}</option>
-			</select>
-			<select
-				value={bulkPayment}
-				onChange={(e) => setBulkPayment(e.target.value)}
-				className="rounded border border-border bg-surface px-2 py-1 text-xs"
-				aria-label={t("admin.equipment.bulkPaymentLabel")}
-			>
-				<option value="">{t("admin.equipment.bulkPaymentPlaceholder")}</option>
-				<option value="NOT_INVOICED">{t("admin.equipment.paymentStatus.NOT_INVOICED")}</option>
-				<option value="INVOICED">{t("admin.equipment.paymentStatus.INVOICED")}</option>
-				<option value="PAID">{t("admin.equipment.paymentStatus.PAID")}</option>
 			</select>
 			<Button size="sm" onClick={handleApply} disabled={!canApply || applying}>
 				{applying ? t("common.processing") : t("admin.equipment.bulkApply")}

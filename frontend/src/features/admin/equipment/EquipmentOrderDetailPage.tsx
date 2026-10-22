@@ -9,7 +9,6 @@ import {
 	overrideEquipmentOrderAmount,
 	sendEquipmentPickupEmail,
 	updateEquipmentOrderItems,
-	updateEquipmentOrderPaymentStatus,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
 import { Badge, Button } from "@/components/ui";
@@ -53,23 +52,6 @@ export function EquipmentOrderDetailPage() {
 				err instanceof Error
 					? err.message
 					: t("common.errorGeneric", { action: t("common.errorActions.updateStatus") }),
-			);
-		} finally {
-			setUpdating(false);
-		}
-	}
-
-	async function handlePaymentStatusChange(newStatus: string) {
-		if (!id || !order || newStatus === order.paymentStatus) return;
-		setUpdating(true);
-		try {
-			const updated = await updateEquipmentOrderPaymentStatus(id, newStatus);
-			setOrder(updated);
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.updatePayment") }),
 			);
 		} finally {
 			setUpdating(false);
@@ -132,19 +114,6 @@ export function EquipmentOrderDetailPage() {
 					</div>
 					<div className="flex items-center gap-2">
 						<span className="text-sm text-text-light">{t("admin.equipment.paymentLabel")}</span>
-						<select
-							value={order.paymentStatus ?? "NOT_INVOICED"}
-							onChange={(e) => handlePaymentStatusChange(e.target.value)}
-							disabled={updating}
-							className="rounded border border-border px-2 py-1 text-sm font-medium"
-							aria-label={t("admin.equipment.paymentLabel")}
-						>
-							{Object.entries(PAYMENT_STATUS_LABELS).map(([value, label]) => (
-								<option key={value} value={value}>
-									{label}
-								</option>
-							))}
-						</select>
 						<Badge
 							variant={
 								paymentVariant(order.paymentStatus) as
