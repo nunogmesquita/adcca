@@ -19,8 +19,15 @@ import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 import { formatBirthYears, parseBirthYears } from "./birthYears";
 import { ActivityFormFields } from "./components/ActivityFormFields";
+import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
 import { EmailParentsButton } from "./EmailParentsButton";
-import { newScheduleEntry, toScheduleRequest } from "./scheduleEntries";
+import {
+	findOverlappingSlots,
+	hasValidTimes,
+	newScheduleEntry,
+	type SlotOverlap,
+	toScheduleRequest,
+} from "./scheduleEntries";
 import { type ActivityFormValues, useActivityFormState } from "./useActivityFormState";
 
 function activityToForm(activity: AdminActivity): ActivityFormValues {
@@ -53,6 +60,7 @@ export function ActivityDetailPage() {
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
+	const [pendingOverlaps, setPendingOverlaps] = useState<SlotOverlap[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
@@ -132,24 +140,38 @@ export function ActivityDetailPage() {
 		setError(null);
 	}
 
-	async function handleSave() {
+	function handleSave() {
 		if (!activity) return;
 		const parsedBirthYears = parseBirthYears(birthYears);
 		if (parsedBirthYears.error) {
 			setError(parsedBirthYears.error);
 			return;
 		}
+		if (!hasValidTimes(schedule)) {
+			setError(t("admin.activities.form.scheduleInvalid"));
+			return;
+		}
+		const overlaps = findOverlappingSlots(schedule);
+		if (overlaps.length > 0) {
+			setPendingOverlaps(overlaps);
+			return;
+		}
+		void save(activity.id, parsedBirthYears.years);
+	}
+
+	async function save(activityId: string, years: number[]) {
+		setPendingOverlaps(null);
 		setSaving(true);
 		setError(null);
 		try {
-			const updated = await updateActivity(activity.id, {
+			const updated = await updateActivity(activityId, {
 				level,
 				schedule: toScheduleRequest(schedule),
 				coachId: coachId || undefined,
 				price: Number.parseFloat(price),
 				location,
 				program,
-				birthYears: parsedBirthYears.years,
+				birthYears: years,
 				schoolYears: [...selectedSchoolYears],
 				startDate: startDate || undefined,
 				note: note || undefined,
@@ -482,6 +504,11 @@ export function ActivityDetailPage() {
 					</>
 				)}
 			</AdminDetailPage>
+			<ScheduleOverlapDialog
+				overlaps={pendingOverlaps}
+				onConfirm={() => activity && void save(activity.id, parseBirthYears(birthYears).years)}
+				onCancel={() => setPendingOverlaps(null)}
+			/>
 			{showDeleteDialog && (
 				<ActivityDeleteDialog
 					activity={activity}

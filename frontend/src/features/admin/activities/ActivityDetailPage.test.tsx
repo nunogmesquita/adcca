@@ -90,4 +90,40 @@ describe("ActivityDetailPage", () => {
 
 		await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Falha ao eliminar"));
 	});
+
+	async function startEditing(user: ReturnType<typeof userEvent.setup>) {
+		renderPage();
+		await screen.findByText("Futsal — Petizes");
+		await user.click(screen.getByRole("button", { name: "Editar" }));
+	}
+
+	it("asks before saving overlapping slots and saves on confirm", async () => {
+		const user = userEvent.setup();
+		api.updateActivity.mockResolvedValue(futureActivity);
+		await startEditing(user);
+		await user.click(await screen.findByRole("button", { name: /Adicionar/ }));
+
+		await user.click(screen.getByRole("button", { name: "Guardar" }));
+		expect(api.updateActivity).not.toHaveBeenCalled();
+		await user.click(await screen.findByRole("button", { name: "Guardar mesmo assim" }));
+
+		await waitFor(() => expect(api.updateActivity).toHaveBeenCalledTimes(1));
+		expect(api.updateActivity.mock.calls[0]?.[1].schedule).toHaveLength(2);
+	});
+
+	it("blocks a slot without times", async () => {
+		const user = userEvent.setup();
+		const { container } = renderPage();
+		await screen.findByText("Futsal — Petizes");
+		await user.click(screen.getByRole("button", { name: "Editar" }));
+		const start = container.querySelectorAll<HTMLInputElement>(
+			'input[type="time"]',
+		)[0] as HTMLInputElement;
+		await user.clear(start);
+
+		await user.click(screen.getByRole("button", { name: "Guardar" }));
+
+		expect(await screen.findByText(/Preencha as horas/)).toBeInTheDocument();
+		expect(api.updateActivity).not.toHaveBeenCalled();
+	});
 });
