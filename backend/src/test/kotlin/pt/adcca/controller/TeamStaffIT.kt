@@ -195,6 +195,32 @@ class TeamStaffIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an admin sees the teams of a person in a season with what they do there`() {
+        functionRepository.save(
+            pt.adcca.model.TeamStaffFunction(
+                pt.adcca.model.TeamStaffFunctionId(otherTeam.id!!, colleague.id!!, StaffFunction.TREINADOR_GR),
+            ),
+        )
+        val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
+
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams?season=$SEASON") { with(admin) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].name") { value("Iniciados B") }
+            jsonPath("$[0].level") { value("JUVENIS") }
+            jsonPath("$[0].functions[0].function") { value("TREINADOR_GR") }
+        }
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams?season=2001/2002") { with(admin) }.andExpect {
+            jsonPath("$.length()") { value(0) }
+        }
+        mvc.get("/api/v1/admin/coaches/${java.util.UUID.randomUUID()}/teams") { with(admin) }
+            .andExpect { status { isNotFound() } }
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams") { with(coachJwt) }
+            .andExpect { status { isForbidden() } }
+        mvc.get("/api/v1/admin/coaches/${colleague.id}/teams").andExpect { status { isUnauthorized() } }
+    }
+
+    @Test
     fun `functions are replaced and a person can hold several`() {
         post(staff(), """{"coachId":"${colleague.id}","functions":[{"function":"DELEGADO"}]}""")
         mvc.put("${staff()}/${colleague.id}/functions") {
