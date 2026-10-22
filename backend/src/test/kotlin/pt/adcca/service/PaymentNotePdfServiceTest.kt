@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.apache.pdfbox.Loader
 import org.apache.pdfbox.text.PDFTextStripper
+import org.apache.pdfbox.text.TextPosition
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -157,5 +158,37 @@ class PaymentNotePdfServiceTest {
         assertTrue(text.contains("Opções de pagamento Multibanco"), text)
         assertFalse(text.contains("Opções de pagamento —"), text)
         assertTrue(text.contains("Valor 50,00 €"), text)
+    }
+
+    @Test
+    fun `the totals block sits on the right half of the page and no amount breaks over two lines`() {
+        val invoice = discounted()
+        val pdf = service.generate(invoice, instruments(invoice))
+
+        Loader.loadPDF(pdf).use { doc ->
+            val width = doc.getPage(0).mediaBox.width
+            var totalLabelX = Float.NaN
+            var totalRow = Float.NaN
+            var totalRightEdge = 0f
+            val stripper = object : PDFTextStripper() {
+                override fun writeString(text: String, positions: MutableList<TextPosition>) {
+                    if (text.startsWith("Total a pagar")) {
+                        totalLabelX = positions.first().x
+                        totalRow = positions.first().y
+                    }
+                    // everything on the "Total a pagar" row: its right end is the block's right edge
+                    if (kotlin.math.abs(positions.first().y - totalRow) < 1f) {
+                        totalRightEdge = maxOf(totalRightEdge, positions.last().x + positions.last().width)
+                    }
+                    super.writeString(text, positions)
+                }
+            }
+            val lines = stripper.getText(doc).lines()
+
+            assertTrue(totalLabelX > width / 2, "totals label starts at $totalLabelX of $width")
+            assertTrue(totalRightEdge > width * 0.85f, "totals end at $totalRightEdge of $width")
+            // an amount split from its euro sign would leave a line ending in the number
+            assertFalse(lines.any { Regex("\\d,\\d{2}$").containsMatchIn(it.trim()) && !it.contains("€") && !it.contains("Valor") })
+        }
     }
 }
