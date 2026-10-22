@@ -1,3 +1,5 @@
+import { timeToMinutes } from "@/features/admin/schedules/schedule.utils";
+
 export interface ScheduleEntry {
 	/** Client-only row identity, so editing a time doesn't remount the row. Never sent to the API. */
 	uid: string;
@@ -14,4 +16,35 @@ export function newScheduleEntry(slot: ScheduleSlot): ScheduleEntry {
 
 export function toScheduleRequest(schedule: ScheduleEntry[]): ScheduleSlot[] {
 	return schedule.map(({ weekday, startTime, endTime }) => ({ weekday, startTime, endTime }));
+}
+
+export interface SlotOverlap {
+	first: ScheduleSlot;
+	second: ScheduleSlot;
+}
+
+/** True when every slot has both times filled in and ends after it starts. */
+export function hasValidTimes(schedule: ScheduleSlot[]): boolean {
+	return schedule.every(
+		(s) => s.startTime && s.endTime && timeToMinutes(s.startTime) < timeToMinutes(s.endTime),
+	);
+}
+
+/** Slots of the same weekday whose half-open intervals [start, end) intersect. */
+export function findOverlappingSlots(schedule: ScheduleSlot[]): SlotOverlap[] {
+	const overlaps: SlotOverlap[] = [];
+	for (let i = 0; i < schedule.length; i++) {
+		for (let j = i + 1; j < schedule.length; j++) {
+			const a = schedule[i] as ScheduleSlot;
+			const b = schedule[j] as ScheduleSlot;
+			if (
+				a.weekday === b.weekday &&
+				timeToMinutes(a.startTime) < timeToMinutes(b.endTime) &&
+				timeToMinutes(b.startTime) < timeToMinutes(a.endTime)
+			) {
+				overlaps.push({ first: a, second: b });
+			}
+		}
+	}
+	return overlaps;
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { t } from "@/i18n";
 import { Button } from "./Button";
 import { Dialog, DialogFooter } from "./Dialog";
@@ -11,6 +12,8 @@ interface ConfirmDialogProps {
 	variant?: "primary" | "danger";
 	loading?: boolean;
 	loadingText?: string;
+	/** Extra content under the message, e.g. a list of the conflicts. */
+	children?: ReactNode;
 	onConfirm: () => void;
 	onCancel: () => void;
 }
@@ -27,6 +30,7 @@ export function ConfirmDialog({
 	variant = "danger",
 	loading = false,
 	loadingText,
+	children,
 	onConfirm,
 	onCancel,
 }: Readonly<ConfirmDialogProps>) {
@@ -36,6 +40,7 @@ export function ConfirmDialog({
 	return (
 		<Dialog open={open} onClose={onCancel} title={title} maxWidth="max-w-md">
 			<p className="text-sm text-text-light">{message}</p>
+			{children}
 			<DialogFooter>
 				<Button variant="outline" onClick={onCancel} disabled={loading}>
 					{cancelLabel}
