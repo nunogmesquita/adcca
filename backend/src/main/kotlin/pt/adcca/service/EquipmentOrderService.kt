@@ -145,13 +145,6 @@ class EquipmentOrderService(
     }
 
     @Transactional
-    fun updatePaymentStatus(orderId: UUID, newPaymentStatus: PaymentStatus): EquipmentOrder {
-        val order = findById(orderId)
-        order.paymentStatus = newPaymentStatus
-        return equipmentOrderRepository.save(order)
-    }
-
-    @Transactional
     fun overrideAmount(orderId: UUID, amount: BigDecimal?, reason: String?): EquipmentOrder {
         val order = findById(orderId)
         order.overrideAmount = amount
@@ -239,22 +232,12 @@ class EquipmentOrderService(
     }
 
     @Transactional
-    fun bulkUpdate(
-        ids: List<UUID>,
-        status: EquipmentOrderStatus?,
-        paymentStatus: PaymentStatus?,
-    ): List<EquipmentOrder> {
-        if (status == null && paymentStatus == null) {
-            throw BadRequestException(Messages.EQUIPMENT_UPDATE_ERROR)
-        }
+    fun bulkUpdate(ids: List<UUID>, status: EquipmentOrderStatus): List<EquipmentOrder> {
         val orders = equipmentOrderRepository.findAllById(ids)
         if (orders.size != ids.size) {
             throw NotFoundException(Messages.EQUIPMENT_ORDERS_NOT_FOUND)
         }
-        for (order in orders) {
-            status?.let { order.status = it }
-            paymentStatus?.let { order.paymentStatus = it }
-        }
+        orders.forEach { it.status = status }
         return equipmentOrderRepository.saveAll(orders)
     }
 
