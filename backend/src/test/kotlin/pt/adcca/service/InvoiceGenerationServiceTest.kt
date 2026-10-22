@@ -124,7 +124,7 @@ class InvoiceGenerationServiceTest {
         whenever(feeCalculationService.resolveDiscountContext(any(), any())).thenReturn(
             DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
         )
-        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, month)).thenReturn(emptyList())
+        whenever(equipmentOrderService.listBillable(parent.id!!, month)).thenReturn(emptyList())
         whenever(feriasDesportivasEnrollmentService.listByParentAndMonth(parent.id!!, month))
             .thenReturn(emptyList())
         whenever(coloniasEnrollmentService.listByParent(parent.id!!)).thenReturn(emptyList())
@@ -156,7 +156,7 @@ class InvoiceGenerationServiceTest {
             totalAmount = BigDecimal("45.00"), billingMonth = "2026-10",
             status = EquipmentOrderStatus.PENDING,
         ).also { it.id = UUID.randomUUID() }
-        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10")).thenReturn(listOf(order))
+        whenever(equipmentOrderService.listBillable(parent.id!!, "2026-10")).thenReturn(listOf(order))
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
@@ -363,13 +363,14 @@ class InvoiceGenerationServiceTest {
             status = EquipmentOrderStatus.PENDING,
         )
         order.id = UUID.randomUUID()
-        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10")).thenReturn(listOf(order))
+        whenever(equipmentOrderService.listBillable(parent.id!!, "2026-10")).thenReturn(listOf(order))
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
         assertNotNull(result)
         assertEquals(0, BigDecimal("45.00").compareTo(result!!.grossAmount))
         assertEquals(1, result.lineItems.count { it.type == LineItemType.EQUIPMENT })
+        assertEquals(pt.adcca.model.PaymentStatus.INVOICED, order.paymentStatus)
     }
 
     @Test
@@ -391,7 +392,7 @@ class InvoiceGenerationServiceTest {
             totalAmount = BigDecimal("20.00"), billingMonth = "2026-10",
             status = EquipmentOrderStatus.CANCELLED,
         ).also { it.id = UUID.randomUUID() }
-        whenever(equipmentOrderService.listByParentAndMonth(parent.id!!, "2026-10"))
+        whenever(equipmentOrderService.listBillable(parent.id!!, "2026-10"))
             .thenReturn(listOf(discounted, cancelled))
 
         val result = service.generateForParent(parent.id!!, "2026-10")

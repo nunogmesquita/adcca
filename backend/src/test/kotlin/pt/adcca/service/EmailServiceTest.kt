@@ -152,7 +152,7 @@ class EmailServiceTest {
 
         service.sendPaymentEmail(invoice, parent, notice("https://pay.link"))
         assertFalse(service.sendPaymentReminder(invoice, parent, notice(null)))
-        assertFalse(service.sendEquipmentPickupReady("maria@test.com", "Maria", listOf("T-shirt")))
+        assertFalse(service.sendEquipmentPickupReady("maria@test.com", "Maria", EquipmentEmailLines(emptyList(), emptyList())))
 
         verify(sesClient, never()).sendEmail(any<SendEmailRequest>())
     }
@@ -533,19 +533,35 @@ class EmailServiceTest {
     fun `sendEquipmentConfirmation renders items list`() {
         val sent = captureSent()
 
-        createService().sendEquipmentConfirmation(createParent(), "Tomás Silva", listOf("T-shirt jogo x2", "Calções x1"))
+        createService().sendEquipmentConfirmation(
+            createParent(),
+            "Tomás Silva",
+            EquipmentEmailLines(
+                kits = listOf(
+                    EquipmentEmailKit(
+                        "Kit Futsal",
+                        listOf(EquipmentEmailLine("Camisola jogo", "8", 1), EquipmentEmailLine("Calções jogo", "8", 1)),
+                    ),
+                ),
+                extras = listOf(EquipmentEmailLine("T-shirt treino", null, 2)),
+            ),
+        )
 
-        assertTrue(sent.firstValue.html.contains("<li>T-shirt jogo x2</li>"))
+        val html = sent.firstValue.html
+        assertTrue(html.contains("Kit Futsal"))
+        assertTrue(html.contains("Camisola jogo — tamanho 8 × 1"))
+        assertTrue(html.contains("Outros artigos"))
+        assertTrue(html.contains("T-shirt treino × 2"))
     }
 
     @Test
     fun `sendEquipmentPickupReady returns true once sent`() {
         val sent = captureSent()
 
-        assertTrue(createService().sendEquipmentPickupReady("coach@test.com", "Rui", listOf("Bola")))
+        assertTrue(createService().sendEquipmentPickupReady("coach@test.com", "Rui", EquipmentEmailLines(emptyList(), listOf(EquipmentEmailLine("Bola", null, 1)))))
 
         assertEquals("coach@test.com", sent.firstValue.destination().toAddresses().single())
-        assertTrue(sent.firstValue.html.contains("<li>Bola</li>"))
+        assertTrue(sent.firstValue.html.contains("Bola × 1"))
     }
 
     // --- SES v2 request shape ---

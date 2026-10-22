@@ -16,6 +16,7 @@ import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentItemsBySportResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
+import pt.adcca.controller.dto.OrderKitResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.EquipmentItem
@@ -119,4 +120,5 @@ private fun EquipmentOrder.toOrderResponse() = EquipmentOrderResponse(
     overrideReason = overrideReason,
     createdAt = createdAt?.toString(),
     pickupEmailSentAt = pickupEmailSentAt?.toString(),
+    kits = kits.map { OrderKitResponse(it.group, it.quantity, it.price) },
 )

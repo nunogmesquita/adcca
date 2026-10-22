@@ -8,7 +8,7 @@
     <h2>Olá <span th:text="${recipientName}">Maria</span>,</h2>
     <p>A sua encomenda de equipamentos está pronta e disponível para levantamento no pavilhão do Colégio das Caldinhas</p>
     <h3>Artigos:</h3>
-    <th:block th:replace="~{email/fragments :: list(${items})}"></th:block>
+    <th:block th:replace="~{email/fragments :: equipmentLines(${kits}, ${extras})}"></th:block>
     <p>Pode levantar a encomenda durante o horário de funcionamento.</p>
     <p>Obrigado,<br>ADCCA</p>
 </th:block>

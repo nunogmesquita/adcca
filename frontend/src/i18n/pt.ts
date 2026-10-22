@@ -93,7 +93,6 @@ export const pt = {
 			deleteTeam: "eliminar equipa",
 			assignTeam: "atribuir equipa",
 			updateStatus: "atualizar estado",
-			updatePayment: "atualizar pagamento",
 			updateProfile: "atualizar perfil",
 			changePassword: "alterar palavra-passe",
 			sendInvite: "enviar convite",
@@ -2155,8 +2154,6 @@ export const pt = {
 			noOrders: "Nenhuma encomenda de equipamento.",
 			bulkStatusLabel: "Alterar estado",
 			bulkStatusPlaceholder: "Estado...",
-			bulkPaymentLabel: "Alterar pagamento",
-			bulkPaymentPlaceholder: "Pagamento...",
 			bulkApply: "Aplicar",
 			pickup: {
 				send: "Enviar email de levantamento",
@@ -2895,6 +2892,10 @@ export const pt = {
 		},
 		childType: {
 			choose: "Escolher",
+		},
+		quantityStepper: {
+			decrease: "Diminuir {{name}}",
+			increase: "Aumentar {{name}}",
 		},
 		formField: {
 			optional: "(opcional)",

@@ -68,6 +68,14 @@ data class EquipmentOrderResponse(
     val overrideReason: String?,
     val createdAt: String?,
     val pickupEmailSentAt: String? = null,
+    val kits: List<OrderKitResponse> = emptyList(),
+)
+
+/** [quantity] complete kits of [group], each charged [price] instead of the sum of its items. */
+data class OrderKitResponse(
+    val group: String,
+    val quantity: Int,
+    val price: BigDecimal,
 )
 
 data class OrderItemResponseDto(
@@ -86,16 +94,12 @@ data class UpdateEquipmentOrderStatusRequest(
     val status: String,
 )
 
-data class UpdateEquipmentOrderPaymentStatusRequest(
-    @field:NotBlank(message = Messages.EQUIPMENT_PAYMENT_STATUS_REQUIRED)
-    val paymentStatus: String,
-)
-
 data class BulkUpdateEquipmentOrdersRequest(
     @field:NotEmpty(message = Messages.EQUIPMENT_ORDERS_REQUIRED)
     val ids: List<String>,
-    val status: String? = null,
-    val paymentStatus: String? = null,
+
+    @field:NotBlank(message = Messages.EQUIPMENT_STATUS_REQUIRED)
+    val status: String,
 )
 
 data class OverrideEquipmentOrderAmountRequest(

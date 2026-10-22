@@ -24,11 +24,11 @@ import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
 import pt.adcca.controller.dto.KitGroupResponse
 import pt.adcca.controller.dto.OrderItemResponseDto
+import pt.adcca.controller.dto.OrderKitResponse
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
 import pt.adcca.controller.dto.PickupEmailResultResponse
 import pt.adcca.controller.dto.UpdateEquipmentItemRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderItemsRequest
-import pt.adcca.controller.dto.UpdateEquipmentOrderPaymentStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentOrderStatusRequest
 import pt.adcca.controller.dto.UpdateEquipmentPriceRequest
 import pt.adcca.controller.dto.UpdateKitGroupRequest
@@ -37,7 +37,6 @@ import pt.adcca.error.Messages
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
-import pt.adcca.model.PaymentStatus
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
 import pt.adcca.service.OrderItemRequest
@@ -251,42 +250,18 @@ class EquipmentController(
         return order.toResponseWithImages()
     }
 
-    @PutMapping("/orders/{id}/payment-status")
-    @Transactional
-    fun updateOrderPaymentStatus(
-        @PathVariable id: UUID,
-        @Valid @RequestBody request: UpdateEquipmentOrderPaymentStatusRequest,
-    ): EquipmentOrderResponse {
-        val newStatus = try {
-            PaymentStatus.valueOf(request.paymentStatus)
-        } catch (_: IllegalArgumentException) {
-            throw BadRequestException(Messages.EQUIPMENT_PAYMENT_STATUS_INVALID.format(request.paymentStatus))
-        }
-        val order = equipmentOrderService.updatePaymentStatus(id, newStatus)
-        return order.toResponseWithImages()
-    }
-
     @PutMapping("/orders/bulk-update")
     @Transactional
     fun bulkUpdateOrders(
         @Valid @RequestBody request: BulkUpdateEquipmentOrdersRequest,
     ): List<EquipmentOrderResponse> {
         val ids = request.ids.map { UUID.fromString(it) }
-        val status = request.status?.let {
-            try {
-                EquipmentOrderStatus.valueOf(it)
-            } catch (_: IllegalArgumentException) {
-                throw BadRequestException(Messages.EQUIPMENT_STATUS_INVALID.format(it))
-            }
+        val status = try {
+            EquipmentOrderStatus.valueOf(request.status)
+        } catch (_: IllegalArgumentException) {
+            throw BadRequestException(Messages.EQUIPMENT_STATUS_INVALID.format(request.status))
         }
-        val paymentStatus = request.paymentStatus?.let {
-            try {
-                PaymentStatus.valueOf(it)
-            } catch (_: IllegalArgumentException) {
-                throw BadRequestException(Messages.EQUIPMENT_PAYMENT_STATUS_INVALID.format(it))
-            }
-        }
-        val orders = equipmentOrderService.bulkUpdate(ids, status, paymentStatus)
+        val orders = equipmentOrderService.bulkUpdate(ids, status)
         return orders.toResponsesWithImages()
     }
 
@@ -378,4 +353,5 @@ private fun EquipmentOrder.toResponse(
     overrideReason = overrideReason,
     createdAt = createdAt?.toString(),
     pickupEmailSentAt = pickupEmailSentAt?.toString(),
+    kits = kits.map { OrderKitResponse(it.group, it.quantity, it.price) },
 )

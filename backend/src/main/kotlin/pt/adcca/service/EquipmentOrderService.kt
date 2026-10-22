@@ -19,6 +19,7 @@ import pt.adcca.model.PaymentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EquipmentItemRepository
+import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.EquipmentOrderRepository
 
 @Service
@@ -27,6 +28,7 @@ class EquipmentOrderService(
     private val equipmentItemRepository: EquipmentItemRepository,
     private val athleteRepository: AthleteRepository,
     private val coachRepository: CoachRepository,
+    private val kitGroupRepository: EquipmentKitGroupRepository,
     private val emailService: EmailService,
 ) {
 
@@ -63,7 +65,7 @@ class EquipmentOrderService(
         val parent = athlete?.parent
 
         val orderItems = items.map { req -> buildOrderItem(req) }
-        val totalAmount = orderItems.sumOf { it.price.multiply(BigDecimal(it.quantity)) }
+        val pricing = KitPricing.priceOrder(orderItems, equipmentItemRepository, kitGroupRepository)
         val billingMonth = calculateBillingMonth()
 
         val order = EquipmentOrder(
@@ -72,7 +74,8 @@ class EquipmentOrderService(
             coach = coach,
             recipientName = recipientName,
             items = orderItems,
-            totalAmount = totalAmount,
+            kits = pricing.kits,
+            totalAmount = pricing.total,
             billingMonth = billingMonth,
             status = EquipmentOrderStatus.PENDING,
             paymentStatus = PaymentStatus.NOT_INVOICED,
@@ -85,8 +88,7 @@ class EquipmentOrderService(
 
         // Send confirmation email (only for athlete orders with parent)
         if (parent != null) {
-            val itemLabels = orderItems.filter { it.quantity > 0 }.map { "${it.name} x${it.quantity}" }
-            emailService.sendEquipmentConfirmation(parent, athlete.name, itemLabels)
+            emailService.sendEquipmentConfirmation(parent, athlete.name, EquipmentEmailLines.of(saved))
         }
 
         return saved
@@ -105,8 +107,8 @@ class EquipmentOrderService(
         equipmentOrderRepository.findByCoachId(coachId)
 
     @Transactional(readOnly = true)
-    fun listByParentAndMonth(parentId: UUID, billingMonth: String): List<EquipmentOrder> =
-        equipmentOrderRepository.findByParentIdAndBillingMonth(parentId, billingMonth)
+    fun listBillable(parentId: UUID, billingMonth: String): List<EquipmentOrder> =
+        equipmentOrderRepository.findBillable(parentId, billingMonth)
 
     @Transactional(readOnly = true)
     fun listAll(): List<EquipmentOrder> =
@@ -143,13 +145,6 @@ class EquipmentOrderService(
     }
 
     @Transactional
-    fun updatePaymentStatus(orderId: UUID, newPaymentStatus: PaymentStatus): EquipmentOrder {
-        val order = findById(orderId)
-        order.paymentStatus = newPaymentStatus
-        return equipmentOrderRepository.save(order)
-    }
-
-    @Transactional
     fun overrideAmount(orderId: UUID, amount: BigDecimal?, reason: String?): EquipmentOrder {
         val order = findById(orderId)
         order.overrideAmount = amount
@@ -164,9 +159,10 @@ class EquipmentOrderService(
         }
         val order = findById(orderId)
         val orderItems = items.map { req -> buildOrderItem(req) }
-        val totalAmount = orderItems.sumOf { it.price.multiply(BigDecimal(it.quantity)) }
+        val pricing = KitPricing.priceOrder(orderItems, equipmentItemRepository, kitGroupRepository)
         order.items = orderItems
-        order.totalAmount = totalAmount
+        order.kits = pricing.kits
+        order.totalAmount = pricing.total
         return equipmentOrderRepository.save(order)
     }
 
@@ -201,9 +197,8 @@ class EquipmentOrderService(
             if (!first) throttle()
             first = false
 
-            val itemLabels = order.items.filter { it.quantity > 0 }.map { "${it.name} x${it.quantity}" }
             val dispatched = runCatching {
-                emailService.sendEquipmentPickupReady(recipient.email, recipient.name, itemLabels)
+                emailService.sendEquipmentPickupReady(recipient.email, recipient.name, EquipmentEmailLines.of(order))
             }.getOrDefault(false)
 
             if (dispatched) {
@@ -237,22 +232,12 @@ class EquipmentOrderService(
     }
 
     @Transactional
-    fun bulkUpdate(
-        ids: List<UUID>,
-        status: EquipmentOrderStatus?,
-        paymentStatus: PaymentStatus?,
-    ): List<EquipmentOrder> {
-        if (status == null && paymentStatus == null) {
-            throw BadRequestException(Messages.EQUIPMENT_UPDATE_ERROR)
-        }
+    fun bulkUpdate(ids: List<UUID>, status: EquipmentOrderStatus): List<EquipmentOrder> {
         val orders = equipmentOrderRepository.findAllById(ids)
         if (orders.size != ids.size) {
             throw NotFoundException(Messages.EQUIPMENT_ORDERS_NOT_FOUND)
         }
-        for (order in orders) {
-            status?.let { order.status = it }
-            paymentStatus?.let { order.paymentStatus = it }
-        }
+        orders.forEach { it.status = status }
         return equipmentOrderRepository.saveAll(orders)
     }
 

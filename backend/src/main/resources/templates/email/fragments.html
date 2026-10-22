@@ -7,6 +7,24 @@
     <li th:each="item : ${items}" th:text="${item}">Item</li>
 </ul>
 
+<!--/* An equipment order: each complete kit with its articles, then the other articles. */-->
+<th:block th:fragment="equipmentLines(kits, extras)">
+    <th:block th:each="kit : ${kits}">
+        <p style="margin:12px 0 4px;"><strong th:text="${kit.title}">Kit Futsal</strong></p>
+        <ul style="margin:0 0 8px;">
+            <li th:each="line : ${kit.items}"
+                th:text="${line.name} + (${line.size} != null ? ' — tamanho ' + ${line.size} : '') + ' × ' + ${line.quantity}">Camisola</li>
+        </ul>
+    </th:block>
+    <th:block th:unless="${#lists.isEmpty(extras)}">
+        <p th:unless="${#lists.isEmpty(kits)}" style="margin:12px 0 4px;"><strong>Outros artigos</strong></p>
+        <ul style="margin:0 0 8px;">
+            <li th:each="line : ${extras}"
+                th:text="${line.name} + (${line.size} != null ? ' — tamanho ' + ${line.size} : '') + ' × ' + ${line.quantity}">Mochila</li>
+        </ul>
+    </th:block>
+</th:block>
+
 <table th:fragment="lineItems(items)" th:unless="${#lists.isEmpty(items)}"
        role="presentation" width="100%" cellpadding="0" cellspacing="0" border="0"
        style="width:100%;border-collapse:collapse;margin:12px 0;">

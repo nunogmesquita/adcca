@@ -127,6 +127,7 @@ class PaymentSettlementService(
         invoice.paidAt = instrument.paidAt
         // Same transaction as the PAID transition: never a paid invoice without a receipt number.
         receiptNumberService.assign(invoice)
+        EquipmentOrderBilling.markPaid(invoice)
         log.info("Invoice {} paid via {} (orderId={})", invoice.id, instrument.method, instrument.orderId)
         return SettlementResult(invoice, SettlementOutcome.PAID)
     }

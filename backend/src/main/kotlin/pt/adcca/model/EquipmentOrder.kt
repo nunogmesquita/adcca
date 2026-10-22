@@ -35,6 +35,11 @@ class EquipmentOrder(
     @Column(name = "items", columnDefinition = "jsonb", nullable = false)
     var items: List<OrderItem> = emptyList(),
 
+    /** The complete kits in [items], each charged at its kit-group price instead of its items'. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "kits", columnDefinition = "jsonb", nullable = false)
+    var kits: List<OrderKit> = emptyList(),
+
     @Column(name = "total_amount", nullable = false, precision = 10, scale = 2)
     var totalAmount: BigDecimal,
 
@@ -69,6 +74,13 @@ data class OrderItem(
     val size: String? = null,
     val isKitItem: Boolean = false,
     val kitGroup: String? = null,
+)
+
+/** [quantity] complete kits of [group], each charged [price] (the kit-group price when ordered). */
+data class OrderKit(
+    val group: String,
+    val quantity: Int,
+    val price: BigDecimal,
 )
 
 enum class EquipmentOrderStatus {

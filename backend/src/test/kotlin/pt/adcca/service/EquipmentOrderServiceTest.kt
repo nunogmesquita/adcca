@@ -50,6 +50,9 @@ class EquipmentOrderServiceTest {
     private lateinit var coachRepository: CoachRepository
 
     @Mock
+    private lateinit var kitGroupRepository: pt.adcca.repository.EquipmentKitGroupRepository
+
+    @Mock
     private lateinit var emailService: EmailService
 
     private fun createParent(): Parent {
@@ -119,6 +122,41 @@ class EquipmentOrderServiceTest {
         assertEquals(parent, result.parent)
         assertEquals(athlete, result.athlete)
         assertEquals(PaymentStatus.NOT_INVOICED, result.paymentStatus)
+    }
+
+    @Test
+    fun `createOrder charges a complete kit at the kit-group price and stores it`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val shirt = createItem("Camisola", BigDecimal("25.00")).apply { isKitItem = true; kitGroup = "Futsal" }
+        val shorts = createItem("Calções", BigDecimal("15.00")).apply { isKitItem = true; kitGroup = "Futsal" }
+        val bag = createItem("Mochila", BigDecimal("20.00"))
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        listOf(shirt, shorts, bag).forEach {
+            whenever(equipmentItemRepository.findById(it.id!!)).thenReturn(Optional.of(it))
+        }
+        whenever(equipmentItemRepository.findByKitGroup("Futsal")).thenReturn(listOf(shirt, shorts))
+        whenever(kitGroupRepository.findAllById(listOf("Futsal")))
+            .thenReturn(listOf(pt.adcca.model.EquipmentKitGroup("Futsal", BigDecimal("30.00"), "Futsal")))
+        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+
+        val result = service.createOrder(
+            athleteId = athlete.id!!,
+            coachId = null,
+            recipientName = null,
+            items = listOf(
+                OrderItemRequest(shirt.id.toString(), 1),
+                OrderItemRequest(shorts.id.toString(), 1),
+                OrderItemRequest(bag.id.toString(), 1),
+            ),
+        )
+
+        // kit 30 (not 25 + 15) + bag 20
+        assertEquals(0, BigDecimal("50.00").compareTo(result.totalAmount))
+        assertEquals(1, result.kits.size)
+        assertEquals("Futsal", result.kits[0].group)
+        assertEquals(0, BigDecimal("30.00").compareTo(result.kits[0].price))
     }
 
     @Test
@@ -307,23 +345,6 @@ class EquipmentOrderServiceTest {
     }
 
     @Test
-    fun `updatePaymentStatus changes payment status`() {
-        val order = EquipmentOrder(
-            athlete = null, parent = null, items = emptyList(),
-            totalAmount = BigDecimal("50.00"), billingMonth = "2026-10",
-            status = EquipmentOrderStatus.PENDING,
-            paymentStatus = PaymentStatus.NOT_INVOICED,
-        )
-        order.id = UUID.randomUUID()
-
-        whenever(equipmentOrderRepository.findById(order.id!!)).thenReturn(Optional.of(order))
-        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
-
-        val result = service.updatePaymentStatus(order.id!!, PaymentStatus.PAID)
-        assertEquals(PaymentStatus.PAID, result.paymentStatus)
-    }
-
-    @Test
     fun `listBySeason keeps only orders whose billingMonth falls in the season window`() {
         // Season 2025/2026 window = 2025-09-01 .. 2026-08-31
         fun order(month: String): EquipmentOrder {
@@ -349,7 +370,7 @@ class EquipmentOrderServiceTest {
     }
 
     @Test
-    fun `bulkUpdate updates status and paymentStatus for multiple orders`() {
+    fun `bulkUpdate updates the status of multiple orders and leaves their payment alone`() {
         val order1 = EquipmentOrder(
             athlete = null, parent = null, items = emptyList(),
             totalAmount = BigDecimal("30.00"), billingMonth = "2026-10",
@@ -370,20 +391,14 @@ class EquipmentOrderServiceTest {
         whenever(equipmentOrderRepository.findAllById(ids)).thenReturn(listOf(order1, order2))
         whenever(equipmentOrderRepository.saveAll(any<List<EquipmentOrder>>())).thenAnswer { it.arguments[0] }
 
-        val result = service.bulkUpdate(ids, EquipmentOrderStatus.COMPLETED, PaymentStatus.PAID)
+        val result = service.bulkUpdate(ids, EquipmentOrderStatus.COMPLETED)
 
         assertEquals(2, result.size)
         result.forEach {
             assertEquals(EquipmentOrderStatus.COMPLETED, it.status)
-            assertEquals(PaymentStatus.PAID, it.paymentStatus)
         }
-    }
-
-    @Test
-    fun `bulkUpdate throws when no field to update`() {
-        assertThrows(BadRequestException::class.java) {
-            service.bulkUpdate(listOf(UUID.randomUUID()), null, null)
-        }
+        assertEquals(PaymentStatus.NOT_INVOICED, order1.paymentStatus)
+        assertEquals(PaymentStatus.INVOICED, order2.paymentStatus)
     }
 
     // --- sendPickupEmails ---

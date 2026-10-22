@@ -267,30 +267,6 @@ class EquipmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `PUT updates payment status`() {
-        val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
-        val item = items.first()
-        val createBody = mapOf(
-            "athleteId" to testAthleteId,
-            "items" to listOf(mapOf("itemId" to item.id.toString(), "quantity" to 1, "size" to "M")),
-        )
-        val createResult = mockMvc.post("/api/v1/admin/equipment/orders") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(createBody)
-        }.andReturn()
-
-        val orderId = objectMapper.readTree(createResult.response.contentAsString)["id"].asText()
-
-        mockMvc.put("/api/v1/admin/equipment/orders/$orderId/payment-status") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("paymentStatus" to "PAID"))
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.paymentStatus") { value("PAID") }
-        }
-    }
-
-    @Test
     fun `PUT bulk-update updates multiple orders`() {
         val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
         val item = items.first()
@@ -311,7 +287,6 @@ class EquipmentControllerIT : IntegrationTestBase() {
         val bulkBody = mapOf(
             "ids" to ids,
             "status" to "COMPLETED",
-            "paymentStatus" to "PAID",
         )
 
         mockMvc.put("/api/v1/admin/equipment/orders/bulk-update") {
@@ -321,7 +296,7 @@ class EquipmentControllerIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$.length()") { value(2) }
             jsonPath("$[0].status") { value("COMPLETED") }
-            jsonPath("$[0].paymentStatus") { value("PAID") }
+            jsonPath("$[0].paymentStatus") { value("NOT_INVOICED") }
         }
     }
 

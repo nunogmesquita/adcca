@@ -203,11 +203,9 @@ object Messages {
     const val EQUIPMENT_SIZE_REQUIRED = "Tamanho obrigatório para: %s"
     const val EQUIPMENT_SIZE_INVALID = "Tamanho inválido '%s' para: %s"
     const val EQUIPMENT_STATUS_INVALID = "Estado inválido: %s"
-    const val EQUIPMENT_PAYMENT_STATUS_INVALID = "Estado de pagamento inválido: %s"
     const val EQUIPMENT_SELECT_MINIMUM_QUANTITY = "Deve selecionar pelo menos um artigo"
     const val EQUIPMENT_RECIPIENT_REQUIRED = "Deve indicar um atleta, treinador ou nome do destinatário"
     const val EQUIPMENT_ORDERS_NOT_FOUND = "Algumas encomendas não foram encontradas"
-    const val EQUIPMENT_UPDATE_ERROR = "Deve indicar pelo menos um campo para atualizar"
 
     // Document
     const val DOCUMENT_NOT_FOUND = "Documento não encontrado"
@@ -316,7 +314,6 @@ object Messages {
     const val EQUIPMENT_QUANTITY_MIN = "Quantidade mínima é 1"
     const val EQUIPMENT_ITEMS_REQUIRED = "Deve selecionar pelo menos um artigo"
     const val EQUIPMENT_STATUS_REQUIRED = "Estado é obrigatório"
-    const val EQUIPMENT_PAYMENT_STATUS_REQUIRED = "Estado de pagamento é obrigatório"
     const val EQUIPMENT_ORDERS_REQUIRED = "Deve selecionar pelo menos uma encomenda"
 
     // DTO validation — fee suspension
