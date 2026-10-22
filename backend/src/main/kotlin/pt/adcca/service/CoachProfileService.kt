@@ -55,9 +55,8 @@ class CoachProfileService(
         coach.iban = parseIban(request.iban)
         coach.sports = request.sports ?: emptyList()
         coach.tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
-        coach.tptdValidUntil = request.tptdValidUntil
+        coach.tptdGrade = request.tptdGrade
         coach.uefaGrade = request.uefaGrade
-        coach.uefaValidUntil = request.uefaValidUntil
         if (coach.activatedAt == null) coach.activatedAt = now()
 
         if (request.complete == true) {
@@ -104,9 +103,8 @@ class CoachProfileService(
             sports = coach.sports,
             availableSports = sportRepository.findAll().map { it.sport }.sorted(),
             tptdNumber = coach.tptdNumber,
-            tptdValidUntil = full.tptdValidUntil,
+            tptdGrade = coach.tptdGrade,
             uefaGrade = coach.uefaGrade,
-            uefaValidUntil = full.uefaValidUntil,
             photoUrl = full.photoUrl,
             documents = full.documents,
             profileComplete = coach.profileCompletedAt != null,

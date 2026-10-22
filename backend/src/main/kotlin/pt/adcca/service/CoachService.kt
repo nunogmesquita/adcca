@@ -141,9 +141,8 @@ internal fun Coach.toBaseResponse() = CoachResponse(
     ccValidity = ccValidity?.toString(),
     iban = iban,
     tptdNumber = tptdNumber,
-    tptdValidUntil = tptdValidUntil?.toString(),
+    tptdGrade = tptdGrade,
     uefaGrade = uefaGrade,
-    uefaValidUntil = uefaValidUntil?.toString(),
     monthlyPayment = monthlyPayment,
     hasAccount = cognitoSub != null,
 )

@@ -42,9 +42,8 @@ class CoachTodoService(
         val coach = coachRepository.findById(coachId).orElseThrow()
         val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name
         val teams = if (season == null) emptyList() else teamRepository.findByCoachIdAndSeason(coachId, season)
-        val today = LocalDate.ofInstant(now, CalendarRules.LISBON)
         return teams.sortedBy { it.name }.flatMap { team -> teamTodos(team, now) } +
-            coachTodos(coach.tptdValidUntil, coach.uefaValidUntil, coach.profileCompletedAt != null, today)
+            coachTodos(coach.profileCompletedAt != null)
     }
 
     private fun teamTodos(team: Team, now: Instant): List<CoachTodoResponse> {
@@ -110,26 +109,15 @@ class CoachTodoService(
         }
     }
 
-    private fun coachTodos(tptd: LocalDate?, uefa: LocalDate?, profileComplete: Boolean, today: LocalDate) =
-        listOfNotNull(
-            licence("TPTD", tptd, today),
-            licence("UEFA", uefa, today),
-            if (profileComplete) null else CoachTodoResponse(TodoType.PROFILE_INCOMPLETE.name),
-        )
-
-    /** A licence that expires within 30 days, or already has. */
-    private fun licence(name: String, validUntil: LocalDate?, today: LocalDate): CoachTodoResponse? =
-        validUntil?.takeIf { !it.isAfter(today.plusDays(LICENCE_DAYS)) }
-            ?.let { CoachTodoResponse(TodoType.LICENCE_EXPIRING.name, date = it, detail = name) }
+    private fun coachTodos(profileComplete: Boolean) =
+        listOfNotNull(if (profileComplete) null else CoachTodoResponse(TodoType.PROFILE_INCOMPLETE.name))
 
     private enum class TodoType {
-        ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, LOAD_FLAG, LICENCE_EXPIRING,
-        PROFILE_INCOMPLETE,
+        ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, LOAD_FLAG, PROFILE_INCOMPLETE,
     }
 
     private companion object {
         const val RECENT_DAYS = 60L
         const val CALL_UP_DAYS = 7L
-        const val LICENCE_DAYS = 30L
     }
 }

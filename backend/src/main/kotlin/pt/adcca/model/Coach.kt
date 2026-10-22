@@ -18,6 +18,9 @@ enum class CoachKind { COACH, STAFF }
 /** The UEFA coaching licence grade. */
 enum class UefaGrade { C, B, A, PRO }
 
+/** The grade of the TPTD (cédula de treinador). */
+enum class TptdGrade { GRAU_I, GRAU_II, GRAU_III, GRAU_IV }
+
 @Entity
 @Table(name = "coaches")
 class Coach(
@@ -72,19 +75,17 @@ class Coach(
 
 ) : BaseEntity() {
 
-    /** The TPTD (cédula de treinador): its number and the day it runs out. */
+    /** The TPTD (cédula de treinador): its number and grade. */
     @Column(name = "tptd_number", length = 30)
     var tptdNumber: String? = null
 
-    @Column(name = "tptd_valid_until")
-    var tptdValidUntil: LocalDate? = null
+    @Enumerated(EnumType.STRING)
+    @Column(name = "tptd_grade", length = 10)
+    var tptdGrade: TptdGrade? = null
 
     @Enumerated(EnumType.STRING)
     @Column(name = "uefa_grade", length = 10)
     var uefaGrade: UefaGrade? = null
-
-    @Column(name = "uefa_valid_until")
-    var uefaValidUntil: LocalDate? = null
 
     @Column(name = "invited_at")
     var invitedAt: Instant? = null

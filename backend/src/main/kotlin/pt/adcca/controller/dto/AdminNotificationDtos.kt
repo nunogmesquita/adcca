@@ -8,7 +8,6 @@ data class AdminNotificationsResponse(
     val badgeCount: Int,
     val duplicates: NotificationSection<DuplicateReviewResponse>,
     val ccExpiry: NotificationSection<CcExpiryNotification>,
-    val licenseExpiry: NotificationSection<LicenseExpiryNotification>,
 )
 
 /** An athlete whose CC has expired (EXPIRED) or expires soon (EXPIRING). */
@@ -31,17 +30,4 @@ data class CcRenewalRequestResponse(
 data class NotificationSection<T>(
     val total: Int,
     val items: List<T>,
-)
-
-/**
- * A coaching licence that has expired (EXPIRED) or expires within 30 days (EXPIRING). A coach with
- * both a TPTD and a UEFA licence in that state appears once for each.
- */
-data class LicenseExpiryNotification(
-    val coachId: String,
-    val coachName: String,
-    /** TPTD or UEFA. */
-    val licenseType: String,
-    val licenseValidUntil: String,
-    val status: String,
 )

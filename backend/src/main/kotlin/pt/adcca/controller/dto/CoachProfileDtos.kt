@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
 import pt.adcca.error.Messages
+import pt.adcca.model.TptdGrade
 import pt.adcca.model.UefaGrade
 
 /**
@@ -28,9 +29,8 @@ data class CoachProfileResponse(
     /** Every sport the club has, for the coach to pick from. */
     val availableSports: List<String>,
     val tptdNumber: String?,
-    val tptdValidUntil: String?,
+    val tptdGrade: TptdGrade?,
     val uefaGrade: UefaGrade?,
-    val uefaValidUntil: String?,
     val photoUrl: String?,
     val documents: List<CoachDocumentResponse>,
     val profileComplete: Boolean,
@@ -64,11 +64,9 @@ data class UpdateCoachProfileRequest(
     @field:Size(max = 30)
     val tptdNumber: String? = null,
 
-    val tptdValidUntil: LocalDate? = null,
+    val tptdGrade: TptdGrade? = null,
 
     val uefaGrade: UefaGrade? = null,
-
-    val uefaValidUntil: LocalDate? = null,
 
     /** True when the coach finishes the welcome steps; rejected while required data is missing. */
     val complete: Boolean? = null,

@@ -22,9 +22,8 @@ fun Coach.applyFieldsFrom(request: CoachFieldsRequest) {
     ccValidity = request.ccValidity
     iban = parseIban(request.iban)
     tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
-    tptdValidUntil = request.tptdValidUntil
+    tptdGrade = request.tptdGrade
     uefaGrade = request.uefaGrade
-    uefaValidUntil = request.uefaValidUntil
     monthlyPayment = request.monthlyPayment
 }
 

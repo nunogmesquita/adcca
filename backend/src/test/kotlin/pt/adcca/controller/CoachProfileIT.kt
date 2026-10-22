@@ -55,8 +55,8 @@ class CoachProfileIT : IntegrationTestBase() {
 
     private val body = """
         {"fullName":"Rita da Costa","birthDate":"1990-05-01","phone":"912345678",
-         "nif":"123456789","sports":["Futsal"],"tptdNumber":"TPTD-1","tptdValidUntil":"2027-06-30",
-         "uefaGrade":"B","uefaValidUntil":"2028-01-31"%s}
+         "nif":"123456789","sports":["Futsal"],"tptdNumber":"TPTD-1","tptdGrade":"GRAU_III",
+         "uefaGrade":"B"%s}
     """.trimIndent()
 
     @Test

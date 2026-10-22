@@ -7,6 +7,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.error.Messages
 import pt.adcca.model.CoachKind
+import pt.adcca.model.TptdGrade
 import pt.adcca.model.UefaGrade
 
 data class CreateCoachRequest(
@@ -40,11 +41,9 @@ data class CreateCoachRequest(
     @field:Size(max = 30)
     override val tptdNumber: String? = null,
 
-    override val tptdValidUntil: LocalDate? = null,
+    override val tptdGrade: TptdGrade? = null,
 
     override val uefaGrade: UefaGrade? = null,
-
-    override val uefaValidUntil: LocalDate? = null,
 
     override val monthlyPayment: BigDecimal? = null,
 ) : CoachFieldsRequest
@@ -77,11 +76,9 @@ data class UpdateCoachRequest(
     @field:Size(max = 30)
     override val tptdNumber: String? = null,
 
-    override val tptdValidUntil: LocalDate? = null,
+    override val tptdGrade: TptdGrade? = null,
 
     override val uefaGrade: UefaGrade? = null,
-
-    override val uefaValidUntil: LocalDate? = null,
 
     override val monthlyPayment: BigDecimal? = null,
 ) : CoachFieldsRequest
@@ -105,9 +102,8 @@ data class CoachResponse(
     val ccValidity: String? = null,
     val iban: String? = null,
     val tptdNumber: String? = null,
-    val tptdValidUntil: String? = null,
+    val tptdGrade: TptdGrade? = null,
     val uefaGrade: UefaGrade? = null,
-    val uefaValidUntil: String? = null,
     val monthlyPayment: BigDecimal?,
     val hasAccount: Boolean = false,
     val documents: List<CoachDocumentResponse> = emptyList(),
