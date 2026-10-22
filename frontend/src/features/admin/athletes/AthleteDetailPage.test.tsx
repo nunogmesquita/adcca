@@ -80,6 +80,7 @@ const baseAthlete = {
 };
 
 const mockFetchAthleteById = vi.fn().mockResolvedValue(baseAthlete);
+const mockFetchAthleteTeams = vi.fn().mockResolvedValue([]);
 
 const mockFetchAthletePayments = vi
 	.fn()
@@ -87,6 +88,7 @@ const mockFetchAthletePayments = vi
 
 vi.mock("@/api/admin", () => ({
 	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
+	fetchAthleteTeams: (...args: unknown[]) => mockFetchAthleteTeams(...args),
 	updateAthlete: (...args: unknown[]) => mockUpdateAthlete(...args),
 	setPhysicalConsent: (...args: unknown[]) => mockSetPhysicalConsent(...args),
 	fetchAthletePayments: (...args: unknown[]) => mockFetchAthletePayments(...args),
@@ -132,6 +134,7 @@ describe("AthleteDetailPage", () => {
 		mockUpdateAthlete.mockClear();
 		mockFetchAthleteById.mockClear();
 		mockFetchTeams.mockClear();
+		mockFetchAthleteTeams.mockClear();
 		mockAddAthletesToTeam.mockClear();
 		mockRemoveAthleteFromTeam.mockClear();
 		mockDownloadModelo2.mockClear();
@@ -141,6 +144,7 @@ describe("AthleteDetailPage", () => {
 		mockFetchAthletePayments.mockClear();
 		mockFetchAthleteById.mockResolvedValue(baseAthlete);
 		mockFetchTeams.mockResolvedValue([]);
+		mockFetchAthleteTeams.mockResolvedValue([]);
 		mockFetchAthletePayments.mockResolvedValue({
 			athleteId: "ath-1",
 			athleteName: "Diogo Mendes",
@@ -301,6 +305,17 @@ describe("AthleteDetailPage", () => {
 			schedule: [],
 		};
 
+		const futsalMembership = {
+			teamId: "team-1",
+			teamName: "Benjamins A",
+			activityId: "act-1",
+			sport: "Futsal",
+			level: "Benjamins",
+			season: "2026/2027",
+			jerseyNumber: 7,
+			position: "PIVOT",
+		};
+
 		const athleteWithFutsal = {
 			...baseAthlete,
 			enrollmentHistory: [
@@ -398,27 +413,26 @@ describe("AthleteDetailPage", () => {
 			expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 		});
 
-		it("should show current team as selected in dropdown", async () => {
-			const teamWithAthlete = {
-				...futsalTeam,
-				athletes: [
-					{
-						id: "ath-1",
-						name: "Diogo Mendes",
-						birthDate: "2012-06-14",
-						gender: "M",
-						jerseyNumber: 7,
-					},
-				],
-			};
+		it("should show current team as selected in dropdown, from the server's membership", async () => {
 			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
-			mockFetchTeams.mockResolvedValue([teamWithAthlete]);
+			// The team list does not carry the athlete: only the server's membership says where they are.
+			mockFetchTeams.mockResolvedValue([futsalTeam]);
+			mockFetchAthleteTeams.mockResolvedValue([futsalMembership]);
 			render(<AthleteDetailPage />);
 
 			await waitFor(() => {
 				const select = screen.getByRole("combobox");
 				expect((select as HTMLSelectElement).value).toBe("team-1");
 			});
+		});
+
+		it("should show the shirt number and position in the team", async () => {
+			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
+			mockFetchTeams.mockResolvedValue([futsalTeam]);
+			mockFetchAthleteTeams.mockResolvedValue([futsalMembership]);
+			render(<AthleteDetailPage />);
+
+			expect(await screen.findByText("Nº 7 · Pivô")).toBeInTheDocument();
 		});
 
 		it("should call addAthletesToTeam when selecting a team", async () => {
@@ -448,24 +462,15 @@ describe("AthleteDetailPage", () => {
 			await waitFor(() => {
 				expect(mockAddAthletesToTeam).toHaveBeenCalledWith("team-1", { athleteIds: ["ath-1"] });
 			});
+			// The athlete's teams are read again from the server.
+			await waitFor(() => expect(mockFetchAthleteTeams).toHaveBeenCalledTimes(2));
 		});
 
 		it("should call removeAthleteFromTeam when deselecting a team", async () => {
 			const user = userEvent.setup();
-			const teamWithAthlete = {
-				...futsalTeam,
-				athletes: [
-					{
-						id: "ath-1",
-						name: "Diogo Mendes",
-						birthDate: "2012-06-14",
-						gender: "M",
-						jerseyNumber: null,
-					},
-				],
-			};
 			mockFetchAthleteById.mockResolvedValue(athleteWithFutsal);
-			mockFetchTeams.mockResolvedValue([teamWithAthlete]);
+			mockFetchTeams.mockResolvedValue([futsalTeam]);
+			mockFetchAthleteTeams.mockResolvedValue([{ ...futsalMembership, jerseyNumber: null }]);
 			mockRemoveAthleteFromTeam.mockResolvedValue(undefined);
 			render(<AthleteDetailPage />);
 

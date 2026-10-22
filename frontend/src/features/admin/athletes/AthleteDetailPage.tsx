@@ -1,9 +1,11 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
 	type AthleteDetail,
+	type AthleteTeamMembership,
 	deleteAthlete,
 	fetchAthleteById,
+	fetchAthleteTeams,
 	setPhysicalConsent,
 	type UpdateAthleteRequest,
 	updateAthlete,
@@ -117,9 +119,7 @@ export function AthleteDetailPage() {
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
 
 	// Teams state
-	const [athleteTeams, setAthleteTeams] = useState<{ team: Team; jerseyNumber: number | null }[]>(
-		[],
-	);
+	const [athleteTeams, setAthleteTeams] = useState<AthleteTeamMembership[]>([]);
 	const [availableTeamsByActivity, setAvailableTeamsByActivity] = useState<Record<string, Team[]>>(
 		{},
 	);
@@ -154,9 +154,22 @@ export function AthleteDetailPage() {
 	}
 
 	// --- Fetch teams ---
+	// The athlete's own teams come from the server; the teams to pick from are those of the sports
+	// they are enrolled in.
+	const refreshAthleteTeams = useCallback(() => {
+		if (!id || seasonStatus === "loading" || seasonStatus === "none") return;
+		fetchAthleteTeams(id)
+			.then(setAthleteTeams)
+			.catch(() => setAthleteTeams([]));
+	}, [id, seasonStatus]);
+
+	useEffect(() => {
+		refreshAthleteTeams();
+	}, [refreshAthleteTeams]);
+
 	useEffect(() => {
 		// Teams are looked up in the active season; without one the endpoint 404s.
-		if (!id || !athlete || seasonStatus === "loading" || seasonStatus === "none") return;
+		if (!athlete || seasonStatus === "loading" || seasonStatus === "none") return;
 		const sportKeys = [
 			...new Set(
 				athlete.enrollmentHistory
@@ -169,27 +182,13 @@ export function AthleteDetailPage() {
 		Promise.all(sportKeys.map((sport) => fetchTeams(sport).catch(() => [] as Team[])))
 			.then((results) => {
 				const bySport: Record<string, Team[]> = {};
-				const matched: { team: Team; jerseyNumber: number | null }[] = [];
-				for (let i = 0; i < sportKeys.length; i++) {
-					const key = sportKeys[i];
-					const teamList = results[i];
-					if (!key || !teamList) continue;
-					bySport[key] = teamList;
-					for (const team of teamList) {
-						const membership = team.athletes.find((a) => a.id === id);
-						if (membership && !matched.some((m) => m.team.id === team.id)) {
-							matched.push({ team, jerseyNumber: membership.jerseyNumber });
-						}
-					}
-				}
+				sportKeys.forEach((key, i) => {
+					bySport[key] = results[i] ?? [];
+				});
 				setAvailableTeamsByActivity(bySport);
-				setAthleteTeams(matched);
 			})
-			.catch(() => {
-				setAthleteTeams([]);
-				setAvailableTeamsByActivity({});
-			});
-	}, [id, athlete, seasonStatus]);
+			.catch(() => setAvailableTeamsByActivity({}));
+	}, [athlete, seasonStatus]);
 
 	// --- Actions ---
 	function hasValidationErrors(): boolean {
@@ -257,7 +256,7 @@ export function AthleteDetailPage() {
 	const hasFutsalEnrollment = athlete?.enrollmentHistory.some((e) =>
 		e.selections.some((s) => s.sport === "Futsal"),
 	);
-	const futsalTeam = athleteTeams.find((t) => t.team.sport === "Futsal");
+	const futsalTeam = athleteTeams.find((t) => t.sport === "Futsal");
 	const hasExameMedicoEligibility = athlete ? isEligibleForExameMedico(athlete.birthDate) : false;
 
 	async function handleModelo2(action: "download" | "print") {
@@ -284,7 +283,7 @@ export function AthleteDetailPage() {
 			parentCcValidity: athlete.parent.ccValidity,
 			jerseyNumber: futsalTeam?.jerseyNumber,
 			season: futsalEnrollment?.season,
-			level: futsalTeam?.team.level,
+			level: futsalTeam?.level,
 		};
 		try {
 			await (action === "print" ? printModelo2(data) : downloadModelo2(data));
@@ -422,7 +421,7 @@ export function AthleteDetailPage() {
 							availableTeamsByActivity={availableTeamsByActivity}
 							assigningTeam={assigningTeam}
 							setAssigningTeam={setAssigningTeam}
-							setAthleteTeams={setAthleteTeams}
+							onTeamsChanged={refreshAthleteTeams}
 							setError={setError}
 						/>
 					</DetailSection>

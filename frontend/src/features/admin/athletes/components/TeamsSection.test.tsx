@@ -39,7 +39,7 @@ function renderSection(teams: Team[]) {
 			availableTeamsByActivity={{ Futsal: teams }}
 			assigningTeam={null}
 			setAssigningTeam={vi.fn()}
-			setAthleteTeams={vi.fn()}
+			onTeamsChanged={vi.fn()}
 			setError={vi.fn()}
 		/>,
 	);

@@ -1,20 +1,17 @@
-import type { Dispatch, SetStateAction } from "react";
-import type { AthleteDetail } from "@/api/athletes";
+import type { AthleteDetail, AthleteTeamMembership } from "@/api/athletes";
 import { addAthletesToTeam, removeAthleteFromTeam, type Team } from "@/api/teams";
 import { t } from "@/i18n";
-
-function isInTeamList(teams: Team[], teamId: string) {
-	return teams.some((team) => team.id === teamId);
-}
+import { type PlayerPosition, positionLabel } from "@/utils/playerPosition";
 
 interface TeamsSectionProps {
 	athlete: AthleteDetail;
 	athleteId: string;
-	athleteTeams: { team: Team; jerseyNumber: number | null }[];
+	athleteTeams: AthleteTeamMembership[];
 	availableTeamsByActivity: Record<string, Team[]>;
 	assigningTeam: string | null;
 	setAssigningTeam: (v: string | null) => void;
-	setAthleteTeams: Dispatch<SetStateAction<{ team: Team; jerseyNumber: number | null }[]>>;
+	/** Called after the athlete was moved to another team, so the list is read again. */
+	onTeamsChanged: () => void;
 	setError: (v: string | null) => void;
 }
 
@@ -25,7 +22,7 @@ export function TeamsSection({
 	availableTeamsByActivity,
 	assigningTeam,
 	setAssigningTeam,
-	setAthleteTeams,
+	onTeamsChanged,
 	setError,
 }: Readonly<TeamsSectionProps>) {
 	const seen = new Set<string>();
@@ -43,26 +40,16 @@ export function TeamsSection({
 		selEnrollmentId: string,
 		currentTeamId: string,
 		newTeamId: string,
-		teams: Team[],
 	) {
-		const withoutOld = (prev: { team: Team; jerseyNumber: number | null }[]) =>
-			prev.filter((t) => !isInTeamList(teams, t.team.id));
-
 		setAssigningTeam(selEnrollmentId);
 		try {
 			if (currentTeamId) {
 				await removeAthleteFromTeam(currentTeamId, athleteId);
 			}
 			if (newTeamId) {
-				const updated = await addAthletesToTeam(newTeamId, { athleteIds: [athleteId] });
-				const membership = updated.athletes.find((a) => a.id === athleteId);
-				setAthleteTeams((prev) => [
-					...withoutOld(prev),
-					{ team: updated, jerseyNumber: membership?.jerseyNumber ?? null },
-				]);
-			} else {
-				setAthleteTeams(withoutOld);
+				await addAthletesToTeam(newTeamId, { athleteIds: [athleteId] });
 			}
+			onTeamsChanged();
 		} catch (err) {
 			setError(
 				err instanceof Error
@@ -79,10 +66,8 @@ export function TeamsSection({
 			{activeSelections.map((sel) => {
 				// Any team of the sport: playing up into another level is allowed, the server checks.
 				const teams = availableTeamsByActivity[sel.sport] ?? [];
-				const currentMembership = athleteTeams.find((t) =>
-					teams.some((team) => team.id === t.team.id),
-				);
-				const currentTeamId = currentMembership?.team.id ?? "";
+				const currentMembership = athleteTeams.find((m) => m.sport === sel.sport);
+				const currentTeamId = currentMembership?.teamId ?? "";
 
 				return (
 					<div key={sel.enrollmentId} className="flex items-center gap-3">
@@ -95,7 +80,7 @@ export function TeamsSection({
 									value={currentTeamId}
 									disabled={assigningTeam === sel.enrollmentId}
 									onChange={(e) =>
-										handleTeamChange(sel.enrollmentId, currentTeamId, e.target.value, teams)
+										handleTeamChange(sel.enrollmentId, currentTeamId, e.target.value)
 									}
 									className="w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-primary focus:outline-none disabled:opacity-50"
 								>
@@ -107,6 +92,7 @@ export function TeamsSection({
 									))}
 								</select>
 							)}
+							{currentMembership && <MembershipDetails membership={currentMembership} />}
 						</div>
 						{assigningTeam === sel.enrollmentId && (
 							<span className="text-xs text-text-light shrink-0">{t("common.saving")}</span>
@@ -116,4 +102,16 @@ export function TeamsSection({
 			})}
 		</div>
 	);
+}
+
+/** The athlete's shirt number and position in their team, when they have any. */
+function MembershipDetails({ membership }: Readonly<{ membership: AthleteTeamMembership }>) {
+	const parts = [
+		membership.jerseyNumber == null
+			? null
+			: t("admin.athletes.teams.jersey", { number: membership.jerseyNumber }),
+		membership.position ? positionLabel(membership.position as PlayerPosition) : null,
+	].filter(Boolean);
+	if (parts.length === 0) return null;
+	return <p className="mt-1 text-xs text-text-light">{parts.join(" · ")}</p>;
 }
