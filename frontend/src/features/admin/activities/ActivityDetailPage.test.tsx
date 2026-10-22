@@ -111,6 +111,18 @@ describe("ActivityDetailPage", () => {
 		expect(api.updateActivity.mock.calls[0]?.[1].schedule).toHaveLength(2);
 	});
 
+	it("opens the create form prefilled with everything but the schedule", async () => {
+		const user = userEvent.setup();
+		const { container } = renderPage();
+		await screen.findByText("Futsal — Petizes");
+
+		await user.click(screen.getByRole("button", { name: "Duplicar atividade" }));
+
+		expect(await screen.findByDisplayValue("Petizes")).toBeInTheDocument();
+		expect(screen.getByDisplayValue("27")).toBeInTheDocument();
+		expect(container.querySelectorAll('input[type="time"]')).toHaveLength(0);
+	});
+
 	it("blocks a slot without times", async () => {
 		const user = userEvent.setup();
 		const { container } = renderPage();

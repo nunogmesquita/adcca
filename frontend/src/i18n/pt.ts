@@ -1659,6 +1659,7 @@ export const pt = {
 				noCoach: "Sem treinador atribuído",
 				birthYearsLabel: "Anos de nascimento",
 				birthYearsPlaceholder: "ex.: 2009-2012, 2015",
+				duplicate: "Duplicar atividade",
 				scheduleInvalid: "Preencha as horas de cada horário; o fim tem de ser depois do início.",
 				overlapTitle: "Horários sobrepostos",
 				overlapMessage: "Estes horários desta atividade sobrepõem-se. Quer guardar mesmo assim?",

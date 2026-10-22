@@ -8,6 +8,7 @@ import {
 	fetchAdminActivity,
 	updateActivity,
 } from "@/api/admin.ts";
+import { Button } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { weekdayLabel } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -18,6 +19,7 @@ import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 import { formatBirthYears, parseBirthYears } from "./birthYears";
+import { CreateActivityForm } from "./CreateActivityForm";
 import { ActivityFormFields } from "./components/ActivityFormFields";
 import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
 import { EmailParentsButton } from "./EmailParentsButton";
@@ -60,6 +62,7 @@ export function ActivityDetailPage() {
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
+	const [duplicating, setDuplicating] = useState(false);
 	const [pendingOverlaps, setPendingOverlaps] = useState<SlotOverlap[] | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
@@ -210,6 +213,17 @@ export function ActivityDetailPage() {
 		}
 	}
 
+	if (duplicating && activity) {
+		return (
+			<CreateActivityForm
+				season={activity.season}
+				prefill={{ ...activityToForm(activity), sport: activity.sport, schedule: [] }}
+				onSave={() => navigate(`${panelBase}/atividades`)}
+				onCancel={() => setDuplicating(false)}
+			/>
+		);
+	}
+
 	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 
 	if (error || !activity) {
@@ -249,6 +263,11 @@ export function ActivityDetailPage() {
 				onCancelEdit={handleCancelEdit}
 				onSave={handleSave}
 				onDelete={() => setShowDeleteDialog(true)}
+				extraActions={
+					<Button variant="outline" onClick={() => setDuplicating(true)}>
+						{t("admin.activities.form.duplicate")}
+					</Button>
+				}
 				saving={saving}
 				error={error}
 			>

@@ -13,16 +13,19 @@ import {
 	type SlotOverlap,
 	toScheduleRequest,
 } from "./scheduleEntries";
-import { useActivityFormState } from "./useActivityFormState";
+import { type ActivityPrefill, useActivityFormState } from "./useActivityFormState";
 
 interface CreateActivityFormProps {
 	season: string;
+	/** Starting values, e.g. the activity being duplicated. */
+	prefill?: ActivityPrefill;
 	onSave: () => void;
 	onCancel: () => void;
 }
 
 export function CreateActivityForm({
 	season,
+	prefill,
 	onSave,
 	onCancel,
 }: Readonly<CreateActivityFormProps>) {
@@ -75,6 +78,7 @@ export function CreateActivityForm({
 		initialSchedule: [
 			newScheduleEntry({ weekday: "MONDAY", startTime: "17:00", endTime: "18:00" }),
 		],
+		initialValues: prefill,
 	});
 
 	useEffect(() => {

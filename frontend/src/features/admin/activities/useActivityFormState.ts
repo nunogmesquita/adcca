@@ -21,11 +21,15 @@ export interface ActivityFormValues {
 	waitlistEnabled: boolean;
 }
 
+export type ActivityPrefill = Partial<ActivityFormValues> & { sport?: string };
+
 interface UseActivityFormStateOptions {
 	/** Initial schedule slots. Defaults to an empty list. */
 	initialSchedule?: ScheduleEntry[];
 	/** Initial program value. Defaults to an empty string. */
 	initialProgram?: string;
+	/** Prefills the form, e.g. when duplicating an activity. Wins over the two options above. */
+	initialValues?: ActivityPrefill;
 }
 
 /**
@@ -34,25 +38,31 @@ interface UseActivityFormStateOptions {
  * declarations each.
  */
 export function useActivityFormState(options: UseActivityFormStateOptions = {}) {
-	const { initialSchedule = [], initialProgram = "" } = options;
+	const { initialSchedule = [], initialProgram = "", initialValues = {} } = options;
 
 	// Form state
-	const [sport, setSport] = useState("");
-	const [level, setLevel] = useState("");
-	const [schedule, setSchedule] = useState<ScheduleEntry[]>(initialSchedule);
-	const [coachId, setCoachId] = useState("");
-	const [price, setPrice] = useState("");
-	const [location, setLocation] = useState("");
-	const [program, setProgram] = useState(initialProgram);
-	const [birthYears, setBirthYears] = useState("");
-	const [selectedSchoolYears, setSelectedSchoolYears] = useState<Set<string>>(new Set());
-	const [startDate, setStartDate] = useState("");
-	const [note, setNote] = useState("");
-	const [insuranceFee, setInsuranceFee] = useState("");
-	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState("");
-	const [whatsappGroupLink, setWhatsappGroupLink] = useState("");
-	const [maxAthletes, setMaxAthletes] = useState("");
-	const [waitlistEnabled, setWaitlistEnabled] = useState(false);
+	const [sport, setSport] = useState(initialValues.sport ?? "");
+	const [level, setLevel] = useState(initialValues.level ?? "");
+	const [schedule, setSchedule] = useState<ScheduleEntry[]>(
+		initialValues.schedule ?? initialSchedule,
+	);
+	const [coachId, setCoachId] = useState(initialValues.coachId ?? "");
+	const [price, setPrice] = useState(initialValues.price ?? "");
+	const [location, setLocation] = useState(initialValues.location ?? "");
+	const [program, setProgram] = useState(initialValues.program ?? initialProgram);
+	const [birthYears, setBirthYears] = useState(initialValues.birthYears ?? "");
+	const [selectedSchoolYears, setSelectedSchoolYears] = useState<Set<string>>(
+		initialValues.selectedSchoolYears ?? new Set(),
+	);
+	const [startDate, setStartDate] = useState(initialValues.startDate ?? "");
+	const [note, setNote] = useState(initialValues.note ?? "");
+	const [insuranceFee, setInsuranceFee] = useState(initialValues.insuranceFee ?? "");
+	const [annualEnrollmentFee, setAnnualEnrollmentFee] = useState(
+		initialValues.annualEnrollmentFee ?? "",
+	);
+	const [whatsappGroupLink, setWhatsappGroupLink] = useState(initialValues.whatsappGroupLink ?? "");
+	const [maxAthletes, setMaxAthletes] = useState(initialValues.maxAthletes ?? "");
+	const [waitlistEnabled, setWaitlistEnabled] = useState(initialValues.waitlistEnabled ?? false);
 
 	// Reference data
 	const [sports, setSports] = useState<string[]>([]);
