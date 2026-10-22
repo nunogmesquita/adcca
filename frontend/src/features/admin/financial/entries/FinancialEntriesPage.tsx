@@ -10,10 +10,10 @@ import {
 } from "@/api/financial";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
-import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
 import { EntryFormDialog } from "./EntryFormDialog";
 import { buildEntriesConfig, type EntrySortField, renderEntryCell } from "./entries.config";
@@ -35,7 +35,12 @@ export function FinancialEntriesPage() {
 
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<FinancialEntry | null>(null);
-	const [deleteTarget, setDeleteTarget] = useState<FinancialEntry | null>(null);
+
+	const bulk = useBulkDelete({
+		remove: deleteEntry,
+		labelOf: (id) => list.items.find((e) => e.id === id)?.description ?? id,
+		refresh: list.refresh,
+	});
 	const [generatingRecurring, setGeneratingRecurring] = useState(false);
 	const [recurringMessage, setRecurringMessage] = useState<string | null>(null);
 
@@ -74,13 +79,6 @@ export function FinancialEntriesPage() {
 			recurrenceEnd: data.recurrenceEnd,
 		});
 		list.setItems((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
-	}
-
-	async function handleDelete() {
-		if (!deleteTarget) return;
-		await deleteEntry(deleteTarget.id);
-		list.setItems((prev) => prev.filter((e) => e.id !== deleteTarget.id));
-		setDeleteTarget(null);
 	}
 
 	async function handleGenerateRecurring() {
@@ -145,11 +143,9 @@ export function FinancialEntriesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.financial.entries.title")}
-					onBulkDelete={(ids) => {
-						const entry = list.items.find((e) => ids.has(e.id));
-						if (entry) setDeleteTarget(entry);
-					}}
+					onBulkDelete={bulk.onBulkDelete}
 				/>
+				{bulk.resultDialog}
 			</>
 		);
 	}
@@ -189,22 +185,6 @@ export function FinancialEntriesPage() {
 				categories={categories}
 				entry={editingEntry}
 			/>
-
-			{deleteTarget && (
-				<ConfirmDialog
-					open={true}
-					title={t("common.delete")}
-					message={
-						deleteTarget.isRecurring && !deleteTarget.parentEntryId
-							? t("admin.financial.entries.confirmDeleteRecurring")
-							: t("admin.financial.entries.confirmDelete")
-					}
-					onConfirm={handleDelete}
-					onCancel={() => setDeleteTarget(null)}
-					confirmLabel={t("common.delete")}
-					variant="danger"
-				/>
-			)}
 		</AdminListPage>
 	);
 }
