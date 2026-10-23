@@ -34,6 +34,17 @@ class GlobalExceptionHandlerTest {
     }
 
     @Test
+    fun `a 429 carries Retry-After only when the wait is known`() {
+        val locked = handler.handleTooManyRequests(TooManyRequestsException("locked", retryAfterSeconds = 120))
+        val plain = handler.handleTooManyRequests(TooManyRequestsException("slow down"))
+
+        assertEquals(429, locked.statusCode.value())
+        assertEquals("120", locked.headers.getFirst("Retry-After"))
+        assertEquals("locked", locked.body!!.detail)
+        assertEquals(null, plain.headers.getFirst("Retry-After"))
+    }
+
+    @Test
     fun `a concurrent modification is a 409`() {
         val problem = handler.handleOptimisticLock(ObjectOptimisticLockingFailureException(Any::class.java, "id"))
 

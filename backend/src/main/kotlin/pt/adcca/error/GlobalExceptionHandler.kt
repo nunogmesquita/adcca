@@ -4,8 +4,10 @@ import org.slf4j.LoggerFactory
 import org.springframework.core.Ordered
 import org.springframework.core.annotation.Order
 import org.springframework.dao.DataIntegrityViolationException
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
+import org.springframework.http.ResponseEntity
 import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
@@ -65,8 +67,11 @@ class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(TooManyRequestsException::class)
-    fun handleTooManyRequests(ex: TooManyRequestsException): ProblemDetail {
-        return ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.message ?: "Too many requests")
+    fun handleTooManyRequests(ex: TooManyRequestsException): ResponseEntity<ProblemDetail> {
+        val problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.message ?: "Too many requests")
+        val response = ResponseEntity.status(HttpStatus.TOO_MANY_REQUESTS)
+        ex.retryAfterSeconds?.let { response.header(HttpHeaders.RETRY_AFTER, it.toString()) }
+        return response.body(problem)
     }
 
     /**
@@ -114,4 +119,6 @@ class ConflictException(message: String, val code: String? = null) : RuntimeExce
 /** [code] is a stable, machine-readable reason the SPA can act on, returned as the problem's `code`. */
 class ForbiddenException(message: String, val code: String? = null) : RuntimeException(message)
 class UnauthorizedException(message: String) : RuntimeException(message)
-class TooManyRequestsException(message: String) : RuntimeException(message)
+
+/** [retryAfterSeconds], when known, is sent as the Retry-After header. */
+class TooManyRequestsException(message: String, val retryAfterSeconds: Long? = null) : RuntimeException(message)

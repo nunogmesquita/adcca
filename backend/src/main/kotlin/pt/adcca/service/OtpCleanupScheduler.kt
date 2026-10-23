@@ -9,10 +9,11 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.BusinessTime
 import pt.adcca.repository.OtpChallengeRepository
 
-/** Hourly purge of expired OTP challenges so the table does not accumulate stale rows. */
+/** Hourly purge of expired OTP challenges and stale failure counts so the tables do not accumulate rows. */
 @Component
 class OtpCleanupScheduler(
     private val otpChallengeRepository: OtpChallengeRepository,
+    private val otpLockout: OtpLockout,
 ) {
 
     private val log = LoggerFactory.getLogger(OtpCleanupScheduler::class.java)
@@ -25,6 +26,7 @@ class OtpCleanupScheduler(
         if (deleted > 0) {
             log.info("Purged {} expired OTP challenges", deleted)
         }
+        otpLockout.purgeStale()
         // Proves hourly that the JVM is alive, the scheduler thread runs and the database answers;
         // the CloudWatch alarm on this marker is how an outage nobody reported surfaces.
         log.info(HEARTBEAT_MARKER)
