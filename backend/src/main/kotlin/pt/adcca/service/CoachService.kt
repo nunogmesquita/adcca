@@ -19,6 +19,7 @@ import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EquipmentOrderRepository
 import pt.adcca.repository.SportRepository
 
 @Service
@@ -30,6 +31,7 @@ class CoachService(
     private val coachAccountService: CoachAccountService,
     private val staffRoleService: CoachStaffRoleService,
     private val activityRepository: ActivityRepository,
+    private val equipmentOrderRepository: EquipmentOrderRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -139,9 +141,38 @@ class CoachService(
     fun deleteCoach(id: UUID) {
         val coach = coachRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
-        if (coachRepository.hasHistory(id)) throw ConflictException(Messages.COACH_HAS_HISTORY)
+        refuseWhileInUse(id)
         coachAccountService.releaseForDeletion(coach)
         coachRepository.delete(coach)
+    }
+
+    /**
+     * Only the activities a coach leads and the equipment orders they placed stop a deletion: every
+     * other link (team staff, seasons, payments) is cut or kept without them. The refusal names
+     * what is in the way, so the admin knows what to change.
+     */
+    private fun refuseWhileInUse(id: UUID) {
+        val activities = activityRepository.findByCoachId(id)
+        val orders = equipmentOrderRepository.findByCoachId(id)
+        val reasons = listOfNotNull(
+            activities.takeIf { it.isNotEmpty() }?.let {
+                Messages.COACH_IN_USE_ACTIVITIES.format(listed(it.map { a -> "${a.sport} ${a.level} (${a.season})" }))
+            },
+            orders.takeIf { it.isNotEmpty() }?.let {
+                Messages.COACH_IN_USE_ORDERS.format(listed(it.map { o -> o.billingMonth }))
+            },
+        )
+        if (reasons.isNotEmpty()) throw ConflictException(Messages.COACH_IN_USE.format(reasons.joinToString(" e ")))
+    }
+
+    private fun listed(names: List<String>): String {
+        val shown = names.take(MAX_LISTED_IN_REFUSAL).joinToString(", ")
+        val more = names.size - MAX_LISTED_IN_REFUSAL
+        return if (more > 0) "$shown e mais $more" else shown
+    }
+
+    private companion object {
+        const val MAX_LISTED_IN_REFUSAL = 5
     }
 }
 

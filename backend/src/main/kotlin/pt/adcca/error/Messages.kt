@@ -98,8 +98,10 @@ object Messages {
     const val COACH_ALREADY_SIGNED_IN = "O treinador já definiu a palavra-passe; não é preciso reenviar o convite"
     const val COACH_PROFILE_INCOMPLETE = "Faltam dados para concluir o perfil: %s"
     const val COACH_DOCUMENT_NOT_YOURS = "Este documento não pertence ao seu perfil"
-    const val COACH_HAS_HISTORY =
-        "Este treinador tem histórico (atividades, equipas, épocas ou pagamentos). Desative-o em vez de o eliminar"
+    const val COACH_IN_USE =
+        "Não é possível eliminar este treinador: %s. Mude-o ou remova-o primeiro, ou desative-o em vez de o eliminar"
+    const val COACH_IN_USE_ACTIVITIES = "é o treinador de %s"
+    const val COACH_IN_USE_ORDERS = "tem encomendas de equipamento (%s)"
     const val NON_NEGATIVE = "Não pode ser negativo"
     const val COMPETITION_OPPONENT_TOO_LONG = "O nome de um adversário não pode ter mais de %d caracteres"
 
