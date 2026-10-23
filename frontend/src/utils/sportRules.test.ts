@@ -3,11 +3,15 @@ import { hasJerseyNumbers, hasLicences, hasPositions } from "./sportRules";
 
 describe("hasLicences", () => {
 	it("is true only for coaches who train Futsal", () => {
-		expect(hasLicences(["Voleibol", "Futsal"])).toBe(true);
-		expect(hasLicences(["Voleibol"])).toBe(false);
-		expect(hasLicences([])).toBe(false);
-		expect(hasLicences(null)).toBe(false);
-		expect(hasLicences(undefined)).toBe(false);
+		expect(hasLicences("COACH", ["Voleibol", "Futsal"])).toBe(true);
+		expect(hasLicences("COACH", ["Voleibol"])).toBe(false);
+		expect(hasLicences("COACH", [])).toBe(false);
+		expect(hasLicences("COACH", null)).toBe(false);
+		expect(hasLicences("COACH", undefined)).toBe(false);
+	});
+
+	it("is false for staff even when they have Futsal", () => {
+		expect(hasLicences("STAFF", ["Futsal"])).toBe(false);
 	});
 });
 

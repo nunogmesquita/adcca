@@ -1462,7 +1462,7 @@ export const pt = {
 			kindChange: {
 				toStaffTitle: "Passar a staff?",
 				toStaffMessage:
-					"O staff não tem acesso à plataforma: o acesso deste treinador será retirado. Não pode ser treinador principal de nenhuma atividade, e as funções que tem nas equipas têm de estar entre as funções do staff.",
+					"O staff não tem acesso à plataforma: o acesso deste treinador será retirado. Não pode ser treinador principal de nenhuma atividade, e as funções que tem nas equipas têm de estar entre as funções do staff. Os dados e documentos das licenças (TPTD/UEFA) serão eliminados.",
 				toCoachTitle: "Passar a treinador?",
 				toCoachMessage:
 					"A pessoa passa a poder ter acesso à plataforma. Não é enviado nenhum convite; pode convidá-la na secção de acesso. As funções de staff deixam de limitar as suas funções nas equipas.",
