@@ -750,8 +750,9 @@ export const pt = {
 			renewalDesc:
 				"Já esteve inscrito numa época anterior. Confirme o seu email e os dados ficam preenchidos.",
 			renewalAction: "Renovar",
-			addActivity: "Adicionar atividade",
-			addActivityDesc: "Já está inscrito na época {{season}} e quer juntar outra atividade.",
+			addActivity: "Alterar atividades",
+			addActivityDesc:
+				"Já está inscrito na época {{season}} e quer juntar, trocar ou remover atividades.",
 			addActivityAction: "Adicionar",
 			feriasTitle: "Férias Desportivas",
 			feriasDesc: "Inscrição nas atividades de férias (julho/setembro)",
@@ -768,7 +769,7 @@ export const pt = {
 			groupDocuments: "Documentos",
 			groupAddress: "Morada e contacto",
 			groupBody: "Altura e peso",
-			schoolYearHint: "O ano que vai frequentar na próxima época.",
+			schoolYearHint: "O ano que vai frequentar durante a época para a qual se está a inscrever.",
 			fullName: "Nome completo",
 			birthDate: "Data de nascimento",
 			gender: "Género",
@@ -809,7 +810,7 @@ export const pt = {
 			chooseOne: "Escolha pelo menos uma atividade.",
 			preselectUnavailable:
 				"A atividade de {{sport}} que escolheu não está aberta para esta data de nascimento e ano escolar. Escolha outra da lista.",
-			subtitleNew: "Para quem é a inscrição e em que atividades. Os dados do atleta vêm a seguir.",
+			subtitleNew: "Quem vai inscrever e em que atividades.",
 			ageLegend: "Para quem é a inscrição?",
 			ageFirst: "Indique a data de nascimento e o ano escolar para ver as atividades disponíveis.",
 			conflictTitle: "Conflito de horários",
@@ -821,7 +822,6 @@ export const pt = {
 
 		stepExtra: {
 			title: "Mais informação",
-			subtitle: "Duas perguntas rápidas sobre a família.",
 			siblingQuestion:
 				"{{article}} {{name}} tem algum/a irmão/ã inscrito/a ou a inscrever na ADCCA?",
 			siblingDiscountNote: "Desconto de {{percent}}% para irmãos, após confirmação pela ADCCA.",
@@ -830,7 +830,6 @@ export const pt = {
 
 		stepParent: {
 			title: "Dados do/a encarregado/a de educação",
-			subtitle: "Quem acompanha a inscrição e recebe as comunicações do clube.",
 			groupContact: "Contacto",
 			fullName: "Nome completo",
 			relation: "Grau de parentesco",
@@ -963,15 +962,16 @@ export const pt = {
 		},
 
 		addActivity: {
-			searchTitle: "Adicionar atividade",
-			searchSubtitle: "Adicione uma nova atividade para um atleta já inscrito na época {{season}}.",
+			searchTitle: "Alterar atividades",
+			searchSubtitle:
+				"Junte, troque ou remova atividades de um atleta já inscrito na época {{season}}.",
 			searchPlaceholder: "Nome do/a atleta...",
 			noResults:
 				"Nenhum atleta inscrito na época atual encontrado. Use 'Renovação' para inscrever.",
 			loading: "A pesquisar...",
 			loadingAthlete: "A carregar dados...",
 			errorLoadAthlete: "Erro ao carregar dados do atleta",
-			title: "Adicionar atividade",
+			title: "Alterar atividades",
 			subtitle: "Escolha as novas atividades para {{name}}.",
 			confirmTitle: "Confirmar inscrição",
 			confirmSubtitle: "Confirme as atividades que vai juntar para {{name}}:",
@@ -982,7 +982,8 @@ export const pt = {
 			successMessage: "{{name}} foi inscrito/a em {{count}} nova(s) atividade(s).",
 			errorSubmit: "Erro ao adicionar atividade",
 			enrolledTitle: "Atividades atuais",
-			enrolledHint: "Toque numa atividade para a marcar para remoção.",
+			enrolledHint:
+				"Toque numa atividade atual para a remover. Para trocar, remova a atual e escolha a nova abaixo.",
 			waitlistBadge: "Lista de espera",
 			fullBadge: "Lotado – lista de espera",
 			fullNoWaitlist: "Lotado",
@@ -995,6 +996,7 @@ export const pt = {
 			removedSectionTitle: "Atividades a remover",
 			archiveNotice:
 				"Ao remover todas as atividades, {{name}} deixa de ter inscrições ativas e será arquivado/a.",
+			billingNotice: "As notas de pagamento já emitidas mantêm-se; contacte a ADCCA para acertos.",
 			changesTitle: "Confirmar alterações",
 			changesSubtitle: "Confirme as alterações às atividades de {{name}}:",
 			successChangesTitle: "Alterações guardadas!",
