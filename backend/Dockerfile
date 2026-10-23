@@ -1,4 +1,7 @@
-FROM eclipse-temurin:21-jre-alpine
+# Pinned by digest of the multi-arch index (amd64 for CI, arm64 for the Graviton instance), so a
+# rebuild of the same commit gets the same base and an upstream tag move cannot change production
+# unreviewed. Dependabot's docker ecosystem (/backend) bumps the digest.
+FROM eclipse-temurin:21-jre-alpine@sha256:b48e02e0ea88d7bfb305335df94923bdef394905f4147dccd52e873cf17b1088
 WORKDIR /app
 
 RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/* \
@@ -7,6 +10,12 @@ USER app
 
 # The Spring Boot jar, whatever the pom version (repackage leaves only *.jar.original beside it).
 COPY target/adcca-service-*.jar app.jar
+
+# Amazon RDS CA bundle (all regions), for sslmode=verify-full in application-prod.yaml.
+# From https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem (fetched 2026-10-23).
+# Shipped in the image together with the setting that needs it, so an instance never runs
+# one without the other.
+COPY certs/rds-global-bundle.pem /app/rds-global-bundle.pem
 
 EXPOSE 8080
 

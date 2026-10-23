@@ -15,6 +15,14 @@ spring:
     # Explicit pool config: db.t4g.micro allows ~112 connections, so a pool of 10 is
     # nowhere near exhaustion. These values are about failure behaviour, not capacity.
     hikari:
+      # TLS to RDS, verifying the certificate chain and the endpoint hostname. pgjdbc's default
+      # (sslmode=prefer) encrypts but accepts any certificate. The CA bundle is baked into the image
+      # (backend/Dockerfile). Set here, not in DB_URL: that URL lives in the EC2 user-data, where a
+      # change replaces the instance, and the new instance would boot the previous image, which
+      # has no bundle.
+      data-source-properties:
+        sslmode: verify-full
+        sslrootcert: /app/rds-global-bundle.pem
       pool-name: adcca-pool
       maximum-pool-size: 10
       # Hikari defaults minimum-idle to maximum-pool-size, which would hold 10

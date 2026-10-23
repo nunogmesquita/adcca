@@ -20,10 +20,13 @@ export interface CicdStackProps extends cdk.StackProps {
 }
 
 /**
- * CI/CD stack: a GitHub Actions OIDC provider and a deploy role that GitHub
- * workflows assume (no long-lived AWS keys). The role is trust-scoped to this
- * repository and to the main branch / workflow_dispatch runs, and can perform
- * the actions the deploy workflow needs:
+ * CI/CD stack: a GitHub Actions OIDC provider and two roles that GitHub workflows
+ * assume (no long-lived AWS keys), both trust-scoped to this repository:
+ *
+ * - `adcca-github-diff`, for pull_request runs: read-only, enough for `cdk diff`.
+ *   Pull requests run code from the PR branch, so they must never get the deploy role.
+ * - `adcca-github-deploy`, for main only (pushes and workflow_dispatch on main), which
+ *   can perform the actions the deploy workflow needs:
  *   - assume the CDK bootstrap roles to run `cdk deploy`, and read stack outputs
  *   - push backend images to ECR
  *   - write the backend image-tag SSM parameter and trigger the EC2 refresh
@@ -32,6 +35,7 @@ export interface CicdStackProps extends cdk.StackProps {
  */
 export class CicdStack extends cdk.Stack {
 	public readonly deployRole: iam.Role;
+	public readonly diffRole: iam.Role;
 
 	constructor(scope: Construct, id: string, props: CicdStackProps) {
 		super(scope, id, props);
@@ -43,28 +47,61 @@ export class CicdStack extends cdk.Stack {
 			clientIds: ["sts.amazonaws.com"],
 		});
 
-		// Trust only this repo's main branch and pull_request events. PRs run the
-		// read-only `cdk diff` job; main / workflow_dispatch run the deploy.
-		const principal = new iam.OpenIdConnectPrincipal(provider).withConditions({
-			StringEquals: {
-				"token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
-			},
-			StringLike: {
-				"token.actions.githubusercontent.com:sub": [
-					`${subjectPrefix}:ref:refs/heads/main`,
-					`${subjectPrefix}:pull_request`,
-				],
-			},
-		});
+		// Exact subjects (StringEquals), so no other ref or event type can match.
+		const githubPrincipal = (subject: string) =>
+			new iam.OpenIdConnectPrincipal(provider).withConditions({
+				StringEquals: {
+					"token.actions.githubusercontent.com:aud": "sts.amazonaws.com",
+					"token.actions.githubusercontent.com:sub": subject,
+				},
+			});
 
+		// Main only: push to main and workflow_dispatch run on main share this subject. A
+		// dispatch from another branch gets `ref:refs/heads/<branch>` and is refused.
 		this.deployRole = new iam.Role(this, "GitHubDeployRole", {
 			roleName: "adcca-github-deploy",
-			assumedBy: principal,
+			assumedBy: githubPrincipal(`${subjectPrefix}:ref:refs/heads/main`),
 			maxSessionDuration: cdk.Duration.hours(1),
 			description: "Assumed by GitHub Actions to deploy ADCCA (CDK, ECR, S3, CloudFront, SSM)",
 		});
 
-		// Assume the CDK bootstrap roles to run `cdk deploy` / `cdk diff`.
+		// Pull requests: the `cdk diff` review gate. `cdk diff --method=template` reads each
+		// deployed template through the CDK lookup role (ReadOnlyAccess, kms:Decrypt denied) and
+		// never needs the deploy, file-publishing or image-publishing roles; those only come into
+		// play for change-set diffs, which upload templates and create change sets.
+		this.diffRole = new iam.Role(this, "GitHubDiffRole", {
+			roleName: "adcca-github-diff",
+			assumedBy: githubPrincipal(`${subjectPrefix}:pull_request`),
+			maxSessionDuration: cdk.Duration.hours(1),
+			description: "Assumed by GitHub Actions pull_request runs for a read-only cdk diff",
+		});
+		this.diffRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "AssumeCdkLookupRole",
+				actions: ["sts:AssumeRole"],
+				resources: [`arn:aws:iam::${this.account}:role/cdk-*-lookup-role-*`],
+			}),
+		);
+		// The CDK falls back to the caller's own credentials when the lookup role cannot be
+		// assumed, so the same template reads are granted here directly.
+		this.diffRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "ReadStackTemplates",
+				actions: [
+					"cloudformation:DescribeStacks",
+					"cloudformation:DescribeStackResources",
+					"cloudformation:GetTemplate",
+					"cloudformation:GetTemplateSummary",
+					"cloudformation:ListStackResources",
+				],
+				resources: [
+					`arn:aws:cloudformation:${this.region}:${this.account}:stack/Adcca*/*`,
+					`arn:aws:cloudformation:${this.region}:${this.account}:stack/CDKToolkit/*`,
+				],
+			}),
+		);
+
+		// Assume the CDK bootstrap roles to run `cdk deploy`.
 		this.deployRole.addToPolicy(
 			new iam.PolicyStatement({
 				sid: "AssumeCdkBootstrapRoles",
@@ -195,6 +232,10 @@ export class CicdStack extends cdk.Stack {
 		new cdk.CfnOutput(this, "DeployRoleArn", {
 			value: this.deployRole.roleArn,
 			description: "IAM role ARN for GitHub Actions to assume via OIDC",
+		});
+		new cdk.CfnOutput(this, "DiffRoleArn", {
+			value: this.diffRole.roleArn,
+			description: "IAM role ARN for GitHub Actions pull_request runs (read-only cdk diff)",
 		});
 	}
 }

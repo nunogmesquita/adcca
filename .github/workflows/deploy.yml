@@ -3,7 +3,7 @@ name: Deploy
 # Deploys the full stack (infra + backend + frontend) to AWS.
 #
 # - Pull requests: run `cdk diff --all` and post the infra diff as a PR comment
-#   (the review gate for infrastructure changes). No deploy.
+#   (the review gate for infrastructure changes). No deploy, and a read-only role.
 # - Push to main / manual dispatch: deploy infra, then the backend image, then
 #   the frontend. This runs alongside ci.yml rather than after it (no required
 #   status checks on this plan), so check CI before merging.
@@ -24,7 +24,10 @@ permissions:
 
 env:
   AWS_REGION: eu-west-1
+  # main only (push / workflow_dispatch); pull requests cannot assume it (CicdStack).
   AWS_ROLE_ARN: arn:aws:iam::600696219223:role/adcca-github-deploy
+  # Pull requests: read-only, assumes only the CDK lookup role (CicdStack).
+  AWS_DIFF_ROLE_ARN: arn:aws:iam::600696219223:role/adcca-github-diff
   IMAGE_TAG_PARAM: /adcca/backend/image-tag
   # The SPA origin (CORS + Cognito invite link) lives in infrastructure/cdk.json, so
   # local and CI deploys synthesize the same user-data.
@@ -54,8 +57,21 @@ jobs:
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@7474bc4690e29a8392af63c5b98e7449536d5c3a # v4
         with:
-          role-to-assume: ${{ env.AWS_ROLE_ARN }}
+          role-to-assume: ${{ env.AWS_DIFF_ROLE_ARN }}
           aws-region: ${{ env.AWS_REGION }}
+
+      # Guards the role split: PR code must never be able to deploy. Fails the job if the
+      # diff role can assume the CDK deploy role.
+      - name: Check the PR role cannot deploy
+        run: |
+          set -uo pipefail
+          ACCOUNT=$(aws sts get-caller-identity --query Account --output text)
+          DEPLOY_ROLE="arn:aws:iam::${ACCOUNT}:role/cdk-hnb659fds-deploy-role-${ACCOUNT}-${AWS_REGION}"
+          if aws sts assume-role --role-arn "$DEPLOY_ROLE" --role-session-name pr-guard >/dev/null 2>&1; then
+            echo "::error::The pull_request role can assume $DEPLOY_ROLE; check CicdStack."
+            exit 1
+          fi
+          echo "OK: the pull_request role cannot assume the CDK deploy role."
 
       - name: Install infra deps
         run: npm ci
@@ -66,9 +82,12 @@ jobs:
         working-directory: infrastructure
         # cdk diff exits 0 when there are differences, so this only fails on a synth/lookup
         # error, which should fail the PR rather than post an empty "diff".
+        # --method=template: compare against the deployed templates (read through the CDK lookup
+        # role). A change-set diff would need the deploy role, which PR runs do not get, so it
+        # would only fall back to this after a failed attempt.
         run: |
           set -o pipefail
-          npx cdk diff --all 2>&1 | tee cdk-diff.txt
+          npx cdk diff --all --method=template 2>&1 | tee cdk-diff.txt
 
       - name: Post diff as PR comment
         if: always()
