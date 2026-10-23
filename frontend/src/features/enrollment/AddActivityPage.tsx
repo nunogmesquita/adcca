@@ -9,7 +9,7 @@ import {
 	submitAddActivity,
 } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { FormPageHeader } from "@/components/form";
+import { EnrollmentOutcomeList, FormPageHeader } from "@/components/form";
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
 import { Button } from "@/components/ui";
@@ -211,6 +211,7 @@ export function AddActivityPage() {
 						}
 						onConclude={() => navigate("/")}
 					>
+						<EnrollmentOutcomeList outcomes={result.enrollments ?? []} />
 						{result.whatsappLinks.length > 0 && <WhatsAppLinksCard links={result.whatsappLinks} />}
 					</EnrollmentSuccess>
 				)}

@@ -135,16 +135,29 @@ function ActivityCard({
 			? t("pages.schedules.hoopiPrefix", { sport: activity.sport })
 			: activity.sport;
 
+	// A full group with a waiting list can still be chosen; one without cannot take anyone.
+	const closed = activity.full === true && activity.waitlistEnabled !== true;
+
 	return (
 		<button
 			type="button"
 			onClick={onToggle}
 			aria-pressed={selected}
-			className={`w-full cursor-pointer border-2 p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${selected ? "border-primary bg-primary/5" : "border-outline bg-surface hover:border-primary/50"}`}
+			disabled={closed && !selected}
+			className={`w-full cursor-pointer border-2 p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 ${selected ? "border-primary bg-primary/5" : "border-outline bg-surface hover:border-primary/50"}`}
 		>
 			<div className="flex items-center justify-between gap-4">
 				<div>
-					<div className="text-headline-sm text-on-surface">{label}</div>
+					<div className="flex flex-wrap items-center gap-2">
+						<span className="text-headline-sm text-on-surface">{label}</span>
+						{activity.full === true && (
+							<span className="bg-status-warning-bg px-2 py-0.5 text-[11px] font-semibold text-status-warning-text">
+								{closed
+									? t("enrollment.addActivity.fullNoWaitlist")
+									: t("enrollment.addActivity.fullBadge")}
+							</span>
+						)}
+					</div>
 					<div className="mt-0.5 text-xs font-medium text-secondary-ink">
 						{activity.levelDisplayName}
 					</div>

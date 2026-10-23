@@ -5,6 +5,7 @@ export type { CoachLicenseValue } from "./CoachLicenseFields";
 export { CoachLicenseFields, uefaGradeLabel } from "./CoachLicenseFields";
 export { ConsentCheckbox } from "./ConsentCheckbox";
 export { DropLicencesDialog } from "./DropLicencesDialog";
+export { EnrollmentOutcomeList } from "./EnrollmentOutcomeList";
 export { EnrollmentSuccess } from "./EnrollmentSuccess";
 export { Field } from "./Field";
 export { FieldGroup } from "./FieldGroup";

@@ -1,4 +1,9 @@
-import type { ActivityGroupResponse, AthleteMatchResponse, DocumentSummary } from "@/api/client";
+import type {
+	ActivityGroupResponse,
+	AthleteMatchResponse,
+	DocumentSummary,
+	EnrollmentOutcome,
+} from "@/api/client";
 import { Stepper } from "@/components/form";
 import { schoolYearLabel } from "@/data/constants";
 import { pt, t } from "@/i18n";
@@ -102,6 +107,7 @@ interface Props {
 		parentId: string;
 		whatsappLinks: { sport: string; level: string; link: string }[];
 		uploadToken: string | null;
+		enrollments: EnrollmentOutcome[];
 	} | null;
 	onConclude?: () => void;
 	existingDocuments?: DocumentSummary[];
@@ -314,6 +320,7 @@ export function EnrollmentSteps({
 					athleteName={athlete.shortName}
 					athleteGender={athlete.gender}
 					whatsappLinks={submissionResult.whatsappLinks}
+					enrollments={submissionResult.enrollments}
 					onConclude={onConclude ?? (() => {})}
 					existingDocuments={existingDocuments}
 				/>
