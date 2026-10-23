@@ -166,4 +166,30 @@ class PaymentReconciliationServiceTest {
 
         assertEquals(0, service.reconcile().checked)
     }
+
+    @Test
+    fun `a settled instrument that ifthenpay does not list is an anomaly`() {
+        val forged = multibanco(TransactionStatus.PAID).apply { orderId = "100009" }
+        given(listed(), instruments = listOf(multibanco(TransactionStatus.PAID)))
+        whenever(repository.findAllByStatusInAndPaidAtGreaterThanEqualAndPaidAtLessThan(any(), any(), any()))
+            .thenReturn(listOf(multibanco(TransactionStatus.PAID), forged))
+
+        val result = service.reconcile()
+
+        assertEquals(1, result.anomalies)
+        assertEquals(1, result.alreadySettled)
+    }
+
+    @Test
+    fun `the unlisted check covers settled instruments from the window start up to the start of today`() {
+        given()
+
+        service.reconcile()
+
+        verify(repository).findAllByStatusInAndPaidAtGreaterThanEqualAndPaidAtLessThan(
+            eq(setOf(TransactionStatus.PAID, TransactionStatus.CREDITED)),
+            eq(Instant.parse("2026-10-09T23:00:00Z")),
+            eq(Instant.parse("2026-10-16T23:00:00Z")),
+        )
+    }
 }
