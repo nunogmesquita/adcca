@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.util.UUID
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CoachDocumentResponse
@@ -33,6 +34,8 @@ class CoachService(
     private val activityRepository: ActivityRepository,
     private val equipmentOrderRepository: EquipmentOrderRepository,
 ) {
+
+    private val log = LoggerFactory.getLogger(CoachService::class.java)
 
     @Transactional(readOnly = true)
     fun getCoachById(id: UUID): CoachResponse {
@@ -142,8 +145,22 @@ class CoachService(
         val coach = coachRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
         refuseWhileInUse(id)
-        coachAccountService.releaseForDeletion(coach)
+        coachPaymentService.closeForDeletion(coach)
+        documentService.getDocuments(EntityType.COACH, id).forEach { doc ->
+            runAfterCommit { documentService.deleteDocumentAfterOwnerCommit(UUID.fromString(doc.id)) }
+        }
         coachRepository.delete(coach)
+        // Cognito is told only once the coach is really gone, so a rollback never leaves a coach
+        // with their login taken away.
+        runAfterCommit { releaseLoginAfterDeletion(coach) }
+    }
+
+    private fun releaseLoginAfterDeletion(coach: Coach) {
+        try {
+            coachAccountService.releaseForDeletion(coach)
+        } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
+            log.error("Coach {} was deleted but their login could not be released; remove it by hand", coach.email, e)
+        }
     }
 
     /**

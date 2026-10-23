@@ -321,16 +321,42 @@ class CoachServiceTest {
     // --- deleteCoach ---
 
     @Test
-    fun `Should delete a coach with no history and release their login first`() {
+    fun `Should wind down payments, delete the coach and only then release their login`() {
         val id = UUID.randomUUID()
         val coach = createCoach(id = id)
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
 
         coachService.deleteCoach(id)
 
-        val order = Mockito.inOrder(coachAccountService, coachRepository)
-        order.verify(coachAccountService).releaseForDeletion(coach)
+        val order = Mockito.inOrder(coachPaymentService, coachRepository, coachAccountService)
+        order.verify(coachPaymentService).closeForDeletion(coach)
         order.verify(coachRepository).delete(coach)
+        order.verify(coachAccountService).releaseForDeletion(coach)
+    }
+
+    @Test
+    fun `Should delete the documents of a deleted coach`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        val photo = documentResponse(DocumentType.PHOTO)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(photo))
+
+        coachService.deleteCoach(id)
+
+        verify(documentService).deleteDocumentAfterOwnerCommit(UUID.fromString(photo.id))
+    }
+
+    @Test
+    fun `Should still delete the coach when their login cannot be released`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachAccountService.releaseForDeletion(coach)).thenThrow(RuntimeException("cognito down"))
+
+        coachService.deleteCoach(id)
+
+        verify(coachRepository).delete(coach)
     }
 
     @Test

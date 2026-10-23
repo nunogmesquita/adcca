@@ -14,6 +14,8 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Coach
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.FinancialEntryRepository
+import pt.adcca.service.CoachPaymentService
 
 class CoachControllerIT : IntegrationTestBase() {
 
@@ -28,6 +30,12 @@ class CoachControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var activityRepository: ActivityRepository
+
+    @Autowired
+    private lateinit var coachPaymentService: CoachPaymentService
+
+    @Autowired
+    private lateinit var financialEntryRepository: FinancialEntryRepository
 
     @Test
     fun `Should list coaches`() {
@@ -323,8 +331,27 @@ class CoachControllerIT : IntegrationTestBase() {
 
         mockMvc.delete("/api/v1/admin/coaches/$id").andExpect {
             status { isConflict() }
-            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Desative-o")) }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("desative-o")) }
         }
         mockMvc.get("/api/v1/admin/coaches/$id").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `Should delete a coach who is paid and keep their payments readable in finance`() {
+        val coach = coachRepository.save(Coach(name = "Rui Costa", monthlyPayment = java.math.BigDecimal("100.00")))
+        coachPaymentService.syncMonthlyTemplate(coach)
+        coachPaymentService.create(
+            coach.id!!, "Prémio", java.math.BigDecimal("50.00"), java.time.LocalDate.now().minusMonths(1), false, null,
+        )
+
+        mockMvc.delete("/api/v1/admin/coaches/${coach.id}").andExpect { status { isNoContent() } }
+
+        val entries = financialEntryRepository.findAll()
+        org.junit.jupiter.api.Assertions.assertEquals(2, entries.size)
+        entries.forEach {
+            org.junit.jupiter.api.Assertions.assertTrue(it.description.contains("Rui Costa, treinador removido"), it.description)
+        }
+        val template = entries.single { it.isRecurring }
+        org.junit.jupiter.api.Assertions.assertEquals(java.time.LocalDate.now(), template.recurrenceEnd)
     }
 }
