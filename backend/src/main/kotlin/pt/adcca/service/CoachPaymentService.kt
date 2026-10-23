@@ -121,6 +121,31 @@ class CoachPaymentService(
         }
     }
 
+    /**
+     * Winds down a coach's payments before the coach is deleted. The monthly template stops
+     * generating from next month and its future entries go. Every entry is unlinked from the coach
+     * and keeps their name in its description, so it stays readable in the finance view.
+     */
+    @Transactional
+    fun closeForDeletion(coach: Coach) {
+        val coachId = coach.id ?: return
+        val today = LocalDate.now()
+        val entries = entryRepository.findByCoachIdOrderByDateDesc(coachId)
+        entries.filter { it.isRecurring && it.parentEntry == null }.forEach { template ->
+            entryRepository.deleteByParentEntryIdAndDateAfter(template.id!!, today)
+            if (template.recurrenceEnd?.isBefore(today) != true) template.recurrenceEnd = today
+        }
+        val suffix = REMOVED_COACH_SUFFIX.format(coach.name)
+        entries.forEach { entry ->
+            // The database would clear the link on delete; clearing it here keeps the session in step.
+            entry.coach = null
+            if (!entry.description.contains(suffix)) {
+                entry.description = (entry.description.take(DESCRIPTION_MAX - suffix.length - 1) + " " + suffix).trim()
+            }
+        }
+        entryRepository.saveAll(entries)
+    }
+
     private fun requireCoach(coachId: UUID): Coach =
         coachRepository.findById(coachId)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(coachId)) }
@@ -140,5 +165,7 @@ class CoachPaymentService(
 
     companion object {
         const val MONTHLY_FEE_DESCRIPTION = "Honorários mensais - %s"
+        const val REMOVED_COACH_SUFFIX = "(%s, treinador removido)"
+        private const val DESCRIPTION_MAX = 500
     }
 }

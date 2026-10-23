@@ -84,6 +84,7 @@ export function buildEnrollmentStepsProps({
 		setConsentData,
 		consentImage,
 		consentPhysical,
+		showPhysicalConsent,
 		setConsentImage,
 		setConsentPhysical,
 		observations,
@@ -94,6 +95,7 @@ export function buildEnrollmentStepsProps({
 		birthYear,
 		submitting,
 		submitError,
+		submitFieldErrors,
 		handleSubmit,
 	} = formState;
 
@@ -170,12 +172,14 @@ export function buildEnrollmentStepsProps({
 		setConsentData,
 		consentImage,
 		consentPhysical,
+		showPhysicalConsent,
 		setConsentImage,
 		setConsentPhysical,
 		observations,
 		setObservations,
 		submitting,
 		submitError,
+		submitFieldErrors,
 		onSubmit: () =>
 			handleSubmit({
 				athlete: {

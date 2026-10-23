@@ -50,6 +50,9 @@ class InvoiceAdjustmentServiceTest {
     @Mock
     private lateinit var paymentInstrumentService: PaymentInstrumentService
 
+    @Mock
+    private lateinit var invoiceCancellationService: InvoiceCancellationService
+
     private val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
         .apply { id = UUID.randomUUID() }
     private val activity = Activity(
@@ -269,5 +272,83 @@ class InvoiceAdjustmentServiceTest {
         // The old instruments charge the old amount, which the webhook would reject as a mismatch.
         assertEquals(null, invoice.payLinkUrl)
         verify(paymentInstrumentService).supersedePending(invoice)
+    }
+
+    // --- removeChargesBeforeDeletion ---
+
+    @Test
+    fun `deleting a place with a paid line is refused and nothing is touched`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.PAID)
+
+        val ex = assertThrows(pt.adcca.error.ConflictException::class.java) {
+            service.removeChargesBeforeDeletion(invoice.lineItems.toList())
+        }
+
+        assertEquals(true, ex.message!!.contains("cancele a inscrição"))
+        assertEquals(1, invoice.lineItems.size)
+        verify(invoiceRepository, never()).saveAndFlush(any<Invoice>())
+        verify(invoiceCancellationService, never()).cancel(any())
+    }
+
+    @Test
+    fun `deleting a place removes only its lines from an unpaid invoice and refreshes the payment link`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT, amount = BigDecimal("30.00"))
+        invoice.payLinkUrl = "https://pay"
+        val other = InvoiceLineItem(
+            invoice = invoice, description = "Insurance", amount = BigDecimal("10.00"), type = LineItemType.INSURANCE,
+        )
+        invoice.lineItems.add(other)
+        invoice.grossAmount = BigDecimal("40.00")
+        invoice.netAmount = BigDecimal("40.00")
+        val owned = invoice.lineItems.filter { it.enrollment != null }
+        whenever(invoiceRepository.saveAndFlush(any<Invoice>())).thenAnswer { it.arguments[0] }
+
+        service.removeChargesBeforeDeletion(owned)
+
+        assertEquals(listOf(other), invoice.lineItems.toList())
+        assertEquals(0, BigDecimal("10.00").compareTo(invoice.netAmount))
+        assertEquals(null, invoice.payLinkUrl)
+        verify(paymentInstrumentService).supersedePending(invoice)
+        verify(invoiceCancellationService, never()).cancel(any())
+    }
+
+    @Test
+    fun `an invoice left at zero is cancelled so the parent is told`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.OVERDUE)
+        whenever(invoiceRepository.saveAndFlush(any<Invoice>())).thenAnswer { it.arguments[0] }
+
+        service.removeChargesBeforeDeletion(invoice.lineItems.toList())
+
+        verify(invoiceCancellationService).cancel(invoice.id!!)
+    }
+
+    @Test
+    fun `credit the removed lines had used goes back to the parent`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT, amount = BigDecimal("30.00"))
+        invoice.creditApplied = BigDecimal("5.00")
+        invoice.netAmount = BigDecimal("25.00")
+        whenever(invoiceRepository.saveAndFlush(any<Invoice>())).thenAnswer { it.arguments[0] }
+        whenever(parentCreditService.addCredit(any(), any(), any())).thenReturn(ParentCredit(parent = parent, amount = BigDecimal("5.00"), remaining = BigDecimal("5.00"), reason = "x"))
+
+        service.removeChargesBeforeDeletion(invoice.lineItems.toList())
+
+        verify(parentCreditService).addCredit(eq(parent.id!!), eq(BigDecimal("5.00")), any())
+    }
+
+    @Test
+    fun `lines on a cancelled invoice are kept for the record but let go of the place`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.CANCELLED)
+        val lines = invoice.lineItems.toList()
+
+        service.removeChargesBeforeDeletion(lines)
+
+        assertEquals(null, lines.single().enrollment)
+        verify(invoiceLineItemRepository).saveAll(lines)
+        verify(invoiceCancellationService, never()).cancel(any())
     }
 }

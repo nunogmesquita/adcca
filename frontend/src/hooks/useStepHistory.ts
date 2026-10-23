@@ -76,6 +76,10 @@ export function useStepHistory<S extends string>({
 		// Skip the initial render (step hasn't actually changed)
 		if (prevStep === step) return;
 
+		// A new step starts at the top: otherwise a shorter step inherits the old scroll position and
+		// the browser clamps it, leaving the visitor looking at the navigation buttons.
+		window.scrollTo(0, 0);
+
 		// If this change was triggered by popstate, don't push again
 		if (isPopstateRef.current) {
 			isPopstateRef.current = false;

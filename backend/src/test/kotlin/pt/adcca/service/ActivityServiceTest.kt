@@ -123,6 +123,9 @@ class ActivityServiceTest {
     private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
 
     @Mock
+    private lateinit var enrollmentDeletionCleanup: EnrollmentDeletionCleanup
+
+    @Mock
     private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
 
     @Mock
@@ -149,6 +152,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         activity.id = id
         return activity
@@ -271,6 +275,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         activity.id = id
 
@@ -308,6 +313,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         activity.id = id
 
@@ -376,6 +382,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
             maxAthletes = 10,
             waitlistEnabled = true,
         ).also { it.id = id }
@@ -411,6 +418,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
             maxAthletes = 10,
             waitlistEnabled = true,
         ).also { it.id = id }
@@ -461,6 +469,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         activity.id = id
         activity.coach = coach
@@ -501,6 +510,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         activity.id = id
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
@@ -535,6 +545,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         activity.id = id
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
@@ -569,6 +580,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         activity.id = id
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
@@ -615,6 +627,7 @@ class ActivityServiceTest {
             season = "2026/2027",
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         activity.id = UUID.randomUUID()
         whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
@@ -669,6 +682,7 @@ class ActivityServiceTest {
             schedule = slots,
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         existing.id = UUID.randomUUID()
         whenever(activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES"))

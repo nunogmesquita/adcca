@@ -102,6 +102,9 @@ class AdminEnrollmentServiceTest {
     private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
 
     @Mock
+    private lateinit var enrollmentDeletionCleanup: EnrollmentDeletionCleanup
+
+    @Mock
     private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
 
     @Mock
@@ -176,6 +179,83 @@ class AdminEnrollmentServiceTest {
         assertEquals(1, result.selections.size)
         assertEquals("Futsal", result.selections[0].sport)
         verify(teamService).assignAthleteToDefaultTeam(eq(activity.id!!), any())
+    }
+
+    private fun stubSubmissionSave() {
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                id = UUID.randomUUID()
+                createdAt = Instant.now()
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
+    }
+
+    private fun existingAthlete(birthYear: Int = 2015): Athlete {
+        val parent = createParent()
+        return Athlete(name = "Existing", birthDate = LocalDate.of(birthYear, 3, 10), gender = Gender.M, parent = parent)
+            .apply { id = UUID.randomUUID() }
+    }
+
+    @Test
+    fun `createAdminEnrollment with an athleteId adds to that athlete and creates no athlete or parent`() {
+        val season = "2025/2026"
+        val athlete = existingAthlete()
+        val activity = createActivity(season)
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, season)).thenReturn(emptyList())
+        whenever(sportRepository.existsById("Futsal")).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
+            .thenReturn(listOf(activity))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
+        stubSubmissionSave()
+
+        val result = service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id))
+
+        assertEquals("Existing", result.athlete.name)
+        verify(athleteRepository, org.mockito.kotlin.never()).save(any<Athlete>())
+        verify(parentService, org.mockito.kotlin.never()).findOrCreate(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(duplicateCheck, org.mockito.kotlin.never()).afterCommit(any())
+    }
+
+    @Test
+    fun `createAdminEnrollment with an athleteId refuses an activity they are already in`() {
+        val season = "2025/2026"
+        val athlete = existingAthlete()
+        val activity = createActivity(season)
+        val current = Enrollment(
+            submission = createSubmissionWithEnrollment(), athlete = athlete, activity = activity,
+            status = EnrollmentStatus.ACTIVE,
+        )
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, season)).thenReturn(listOf(current))
+
+        assertThrows(BadRequestException::class.java) {
+            service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id))
+        }
+        verify(enrollmentSubmissionRepository, org.mockito.kotlin.never()).save(any<EnrollmentSubmission>())
+    }
+
+    @Test
+    fun `an admin may place an athlete one level up but not outside the activity`() {
+        val season = "2025/2026"
+        val younger = existingAthlete(birthYear = 2018)
+        val tooOld = existingAthlete(birthYear = 2000)
+        val activity = createActivity(season).apply { birthYears = listOf(2014, 2015) }
+        whenever(sportRepository.existsById("Futsal")).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
+            .thenReturn(listOf(activity))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
+        stubSubmissionSave()
+        whenever(athleteRepository.findById(younger.id!!)).thenReturn(Optional.of(younger))
+        whenever(athleteRepository.findById(tooOld.id!!)).thenReturn(Optional.of(tooOld))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(any(), any())).thenReturn(emptyList())
+
+        service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = younger.id))
+        val ex = assertThrows(BadRequestException::class.java) {
+            service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = tooOld.id))
+        }
+        assertEquals("Atleta não elegível para Futsal PETIZES", ex.message)
     }
 
     @Test
@@ -386,6 +466,34 @@ class AdminEnrollmentServiceTest {
     }
 
     @Test
+    fun `deleteAdminEnrollment settles what points at its enrollments before deleting`() {
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+        val enrollment = submission.enrollments.single().apply { id = UUID.randomUUID() }
+        whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
+
+        service.deleteAdminEnrollment(submissionId)
+
+        val order = org.mockito.Mockito.inOrder(enrollmentDeletionCleanup, enrollmentSubmissionRepository)
+        order.verify(enrollmentDeletionCleanup).settle(listOf(enrollment.id!!))
+        order.verify(enrollmentSubmissionRepository).delete(submission)
+    }
+
+    @Test
+    fun `deleteAdminEnrollment leaves the submission alone when settling is refused`() {
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+        submission.enrollments.single().apply { id = UUID.randomUUID() }
+        whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
+        whenever(enrollmentDeletionCleanup.settle(any()))
+            .thenThrow(pt.adcca.error.ConflictException(pt.adcca.error.Messages.ENROLLMENT_PAID_CANCEL_FIRST))
+
+        assertThrows(pt.adcca.error.ConflictException::class.java) { service.deleteAdminEnrollment(submissionId) }
+
+        verify(enrollmentSubmissionRepository, org.mockito.kotlin.never()).delete(any<EnrollmentSubmission>())
+    }
+
+    @Test
     fun `deleteAdminEnrollment throws NotFoundException when submission not found`() {
         val submissionId = UUID.randomUUID()
 
@@ -417,6 +525,7 @@ class AdminEnrollmentServiceTest {
             season = season,
             price = BigDecimal("30.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         ).apply { id = UUID.randomUUID() }
     }
 

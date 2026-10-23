@@ -195,4 +195,21 @@ describe("StepAthlete", () => {
 		// Then
 		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
 	});
+
+	it.each([
+		["postal code", { zipCode: "1234" }],
+		["phone", { athletePhone: "123" }],
+	])("will not continue on an invalid %s", async (_field, invalid) => {
+		const onNext = vi.fn();
+		renderStepAthlete({
+			name: "Ana",
+			gender: "F",
+			isColegioStudent: false,
+			onNext,
+			...invalid,
+		});
+
+		await userEvent.click(screen.getByText("Continuar →"));
+		expect(onNext).not.toHaveBeenCalled();
+	});
 });

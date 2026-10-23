@@ -8,9 +8,11 @@ import pt.adcca.controller.dto.InvoiceAdjustment
 import pt.adcca.controller.dto.InvoiceAdjustmentAction
 import pt.adcca.controller.dto.InvoiceAdjustmentResult
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.model.Enrollment
 import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
@@ -34,6 +36,7 @@ class InvoiceAdjustmentService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val parentCreditService: ParentCreditService,
     private val paymentInstrumentService: PaymentInstrumentService,
+    private val invoiceCancellationService: InvoiceCancellationService,
 ) {
 
     private val log = LoggerFactory.getLogger(InvoiceAdjustmentService::class.java)
@@ -57,6 +60,41 @@ class InvoiceAdjustmentService(
                 ?: throw BadRequestException(Messages.INVOICE_NOT_FOR_ENROLLMENT.format(adjustment.invoiceId))
             applyOne(enrollment, invoice, adjustment)
         }
+    }
+
+    /**
+     * Takes [lines], the charges of a place that is being deleted, off their invoices.
+     *
+     * A paid line refuses the whole deletion (the place has to be cancelled instead, so the money is
+     * accounted for). On an unpaid invoice the lines are removed and the totals recomputed as for
+     * DISABLE, and an invoice left with nothing to pay is cancelled. On an already cancelled
+     * invoice the lines are kept for the record but let go of the place.
+     */
+    @Transactional
+    fun removeChargesBeforeDeletion(lines: List<InvoiceLineItem>) {
+        if (lines.isEmpty()) return
+        val byInvoice = lines.groupBy { it.invoice }
+        if (byInvoice.keys.any { it.status == InvoiceStatus.PAID }) {
+            throw ConflictException(Messages.ENROLLMENT_PAID_CANCEL_FIRST)
+        }
+        byInvoice.forEach { (invoice, owned) ->
+            if (invoice.status == InvoiceStatus.CANCELLED) {
+                owned.forEach {
+                    it.enrollment = null
+                    it.coloniasEnrollment = null
+                    it.feriasDesportivasEnrollment = null
+                }
+                invoiceLineItemRepository.saveAll(owned)
+                return@forEach
+            }
+            // Same persistence context, so the lines found by the caller are the invoice's own instances.
+            invoice.lineItems.removeAll(owned.toSet())
+            recompute(invoice)
+            expirePaymentLink(invoice)
+            invoiceRepository.saveAndFlush(invoice)
+            if (invoice.grossAmount.signum() == 0) invoiceCancellationService.cancel(invoice.id!!)
+        }
+        invoiceLineItemRepository.flush()
     }
 
     private fun applyOne(

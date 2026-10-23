@@ -15,6 +15,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
 import {
 	type ColoniasEnrollmentSortField,
@@ -77,13 +78,11 @@ export function ColoniasAdminPage() {
 		}
 	}, [currentEdition]);
 
-	const handleBulkDelete = useCallback(
-		async (ids: Set<string>) => {
-			await Promise.all([...ids].map((id) => deleteColoniasEnrollment(id)));
-			list.setItems((prev) => prev.filter((item) => !ids.has(item.id)));
-		},
-		[list],
-	);
+	const bulk = useBulkDelete({
+		remove: deleteColoniasEnrollment,
+		labelOf: (id) => list.items.find((item) => item.id === id)?.childName ?? id,
+		refresh: list.refresh,
+	});
 
 	const filters = config.filters ?? [];
 
@@ -142,8 +141,9 @@ export function ColoniasAdminPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.colonias.entityLabel")}
-					onBulkDelete={handleBulkDelete}
+					onBulkDelete={bulk.onBulkDelete}
 				/>
+				{bulk.resultDialog}
 			</div>
 		);
 	}

@@ -1,9 +1,10 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { EnrollmentOutcome } from "@/api/client";
 import { HOOPI_SCHOOL_KEYS } from "@/features/enrollment/enrollment.constants";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useEnrollmentSubmit } from "@/hooks/useEnrollmentSubmit";
 import { parseLocalDate } from "@/utils/dateUtils";
+import { recordsPhysicalData } from "@/utils/sportRules";
 
 interface UseEnrollmentFormStateOptions {
 	schoolYear: string;
@@ -54,11 +55,18 @@ export function useEnrollmentFormState({
 		enrollments: EnrollmentOutcome[];
 	} | null>(null);
 
+	// The physical-data declaration is only asked of futsal and volleyball players; drop an answer
+	// given (or restored from a draft) for a choice of activities that no longer needs it.
+	const showPhysicalConsent = recordsPhysicalData(selections.map((s) => s.sport));
+	useEffect(() => {
+		if (!showPhysicalConsent && consentPhysical) setConsentPhysical(false);
+	}, [showPhysicalConsent, consentPhysical]);
+
 	const { activities, loading: activitiesLoading } = useActivityGroups();
 	const birthYear = birthDate ? parseLocalDate(birthDate).getFullYear() : null;
 	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
 
-	const { submitting, submitError, handleSubmit } = useEnrollmentSubmit(
+	const { submitting, submitError, submitFieldErrors, handleSubmit } = useEnrollmentSubmit(
 		(athleteId, parentId, whatsappLinks, uploadToken, enrollments) => {
 			setSubmissionResult({ athleteId, parentId, whatsappLinks, uploadToken, enrollments });
 			onSubmitSuccess(athleteId, parentId);
@@ -101,6 +109,7 @@ export function useEnrollmentFormState({
 		setConsentData,
 		consentImage,
 		consentPhysical,
+		showPhysicalConsent,
 		setConsentImage,
 		setConsentPhysical,
 		observations,
@@ -114,6 +123,7 @@ export function useEnrollmentFormState({
 
 		submitting,
 		submitError,
+		submitFieldErrors,
 		handleSubmit,
 	};
 }

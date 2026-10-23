@@ -57,6 +57,7 @@ object Messages {
 
     // Activity
     const val ACTIVITY_NOT_FOUND = "Atividade não encontrada: %s"
+    const val ATHLETE_NOT_ELIGIBLE = "Atleta não elegível para %s"
     const val ACTIVITY_NOT_FOUND_FOR_SELECTION = "Atividade não encontrada para %s / %s na época %s"
     const val ACTIVITY_FULL = "A atividade %s / %s atingiu a lotação máxima"
     const val ACTIVITY_PRICE_MISMATCH =
@@ -98,8 +99,10 @@ object Messages {
     const val COACH_ALREADY_SIGNED_IN = "O treinador já definiu a palavra-passe; não é preciso reenviar o convite"
     const val COACH_PROFILE_INCOMPLETE = "Faltam dados para concluir o perfil: %s"
     const val COACH_DOCUMENT_NOT_YOURS = "Este documento não pertence ao seu perfil"
-    const val COACH_HAS_HISTORY =
-        "Este treinador tem histórico (atividades, equipas, épocas ou pagamentos). Desative-o em vez de o eliminar"
+    const val COACH_IN_USE =
+        "Não é possível eliminar este treinador: %s. Mude-o ou remova-o primeiro, ou desative-o em vez de o eliminar"
+    const val COACH_IN_USE_ACTIVITIES = "é o treinador de %s"
+    const val COACH_IN_USE_ORDERS = "tem encomendas de equipamento (%s)"
     const val NON_NEGATIVE = "Não pode ser negativo"
     const val COMPETITION_OPPONENT_TOO_LONG = "O nome de um adversário não pode ter mais de %d caracteres"
 
@@ -335,6 +338,9 @@ object Messages {
     const val ENROLLMENT_REASSIGN_SAME_ATHLETE = "A inscrição já pertence a este atleta"
     const val ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED =
         "O atleta de destino já está inscrito em %s - %s"
+    const val MERGE_PARENT_NOT_OF_PAIR = "O encarregado de educação tem de ser o de um dos dois atletas"
+    const val MERGE_KEEP_NOT_OF_PAIR = "O atleta a manter tem de ser um dos dois do par"
+    const val MERGE_SAME_ACTIVITY = "Os dois atletas estão inscritos em %s; cancele uma das inscrições primeiro"
     const val DUPLICATE_REVIEW_NOT_FOUND = "Revisão de duplicado não encontrada: %s"
     const val COACH_CHILD_CLAIM_NOT_FOUND = "Pedido de desconto filho de treinador não encontrado: %s"
 
@@ -351,7 +357,7 @@ object Messages {
     const val INVOICE_CREDIT_OUT_OF_RANGE = "O crédito deve ser positivo e não pode exceder %s €"
     const val DATA_CONFLICT = "O pedido entra em conflito com dados existentes"
     const val CONCURRENT_MODIFICATION = "O registo foi alterado entretanto; recarregue e tente novamente"
-    const val ENROLLMENT_ALREADY_INVOICED = "Esta inscrição já foi faturada; cancele-a em vez de a apagar"
+    const val ENROLLMENT_PAID_CANCEL_FIRST = "Já paga — cancele a inscrição em vez de a eliminar"
 
     // User management (Cognito accounts)
     const val USER_NOT_FOUND = "Utilizador não encontrado"

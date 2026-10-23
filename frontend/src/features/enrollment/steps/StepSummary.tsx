@@ -1,5 +1,6 @@
 import {
 	ConsentCheckbox,
+	FieldErrorList,
 	FieldGroup,
 	FormField,
 	FormStep,
@@ -8,6 +9,8 @@ import {
 	type ReviewSection,
 } from "@/components/form";
 import { t } from "@/i18n";
+import type { NavigableStep } from "../enrollment.navigation";
+import { toFieldErrorItems } from "../enrollmentFieldErrors";
 
 interface StepSummaryProps {
 	consentCancel: boolean;
@@ -16,12 +19,17 @@ interface StepSummaryProps {
 	setConsentData: (v: boolean) => void;
 	consentImage: boolean;
 	consentPhysical: boolean;
+	/** Only futsal and volleyball players are asked to authorise recording their physical data. */
+	showPhysicalConsent: boolean;
 	setConsentImage: (v: boolean) => void;
 	setConsentPhysical: (v: boolean) => void;
 	observations: string;
 	setObservations: (v: string) => void;
 	submitting: boolean;
 	submitError: string | null;
+	/** What the server rejected, by field path; listed under the error with a way to fix each. */
+	fieldErrors?: Record<string, string> | null;
+	onFixStep?: (step: NavigableStep) => void;
 	onSubmit: () => void;
 	onBack: () => void;
 	/** The answers to check before submitting, each with a way back to its step. */
@@ -35,12 +43,15 @@ export function StepSummary({
 	setConsentData,
 	consentImage,
 	consentPhysical,
+	showPhysicalConsent,
 	setConsentImage,
 	setConsentPhysical,
 	observations,
 	setObservations,
 	submitting,
 	submitError,
+	fieldErrors,
+	onFixStep,
 	onSubmit,
 	onBack,
 	review,
@@ -66,9 +77,11 @@ export function StepSummary({
 				<ConsentCheckbox checked={consentImage} onChange={setConsentImage} optional>
 					{t("enrollment.stepSummary.consentImage")}
 				</ConsentCheckbox>
-				<ConsentCheckbox checked={consentPhysical} onChange={setConsentPhysical} optional>
-					{t("enrollment.stepSummary.consentPhysical")}
-				</ConsentCheckbox>
+				{showPhysicalConsent && (
+					<ConsentCheckbox checked={consentPhysical} onChange={setConsentPhysical} optional>
+						{t("enrollment.stepSummary.consentPhysical")}
+					</ConsentCheckbox>
+				)}
 			</FieldGroup>
 
 			<FormField
@@ -88,12 +101,15 @@ export function StepSummary({
 			</FormField>
 
 			{submitError && (
-				<p
+				<div
 					role="alert"
 					className="text-body-sm border-l-4 border-status-danger-text bg-status-danger-bg p-4 text-status-danger-text"
 				>
 					{submitError}
-				</p>
+					{fieldErrors && (
+						<FieldErrorList items={toFieldErrorItems(fieldErrors, (step) => onFixStep?.(step))} />
+					)}
+				</div>
 			)}
 
 			<NavButtons

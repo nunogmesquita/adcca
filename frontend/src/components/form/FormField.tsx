@@ -10,9 +10,12 @@ export interface FormControlProps {
 	readonly "aria-describedby"?: string;
 }
 
+/** A red asterisk after the text, drawn by CSS so it is not read out (the input itself is `required`). */
+export const REQUIRED_MARK = "after:ml-1 after:text-primary after:content-['*']";
+
 interface FormFieldProps {
 	readonly label: string;
-	/** Marks the field "(opcional)"; required fields carry no marker. */
+	/** Optional fields carry no marker; required ones get a red asterisk. */
 	readonly optional?: boolean;
 	/** Help under the field, e.g. the expected format. */
 	readonly hint?: ReactNode;
@@ -46,11 +49,8 @@ export function FormField({
 
 	return (
 		<div className={`flex flex-col gap-1.5 ${className}`}>
-			<label htmlFor={id} className="text-label text-on-surface">
+			<label htmlFor={id} className={`text-label text-on-surface ${optional ? "" : REQUIRED_MARK}`}>
 				{label}
-				{optional && (
-					<span className="font-normal text-text-muted"> {t("components.formField.optional")}</span>
-				)}
 			</label>
 			{children({
 				id,

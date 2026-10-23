@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CreateEnrollmentRequest, EnrollmentOutcome } from "@/api/client";
 import { submitEnrollment, submitRenewal } from "@/api/client";
+import { ApiError } from "@/api/http";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { t } from "@/i18n";
 
@@ -64,10 +65,12 @@ export function useEnrollmentSubmit(
 ) {
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
+	const [submitFieldErrors, setSubmitFieldErrors] = useState<Record<string, string> | null>(null);
 
 	async function handleSubmit(fields: SubmitFields) {
 		setSubmitting(true);
 		setSubmitError(null);
+		setSubmitFieldErrors(null);
 
 		const { athlete: a, parent: p } = fields;
 
@@ -124,10 +127,11 @@ export function useEnrollmentSubmit(
 			);
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("enrollment.submitError"));
+			setSubmitFieldErrors(err instanceof ApiError ? (err.fieldErrors ?? null) : null);
 		} finally {
 			setSubmitting(false);
 		}
 	}
 
-	return { submitting, submitError, handleSubmit };
+	return { submitting, submitError, submitFieldErrors, handleSubmit };
 }

@@ -1,12 +1,11 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ActivityGroupResponse } from "@/api/client.ts";
 import { FieldGroup, FormField, FormStep, NavButtons, useFormStep } from "@/components/form";
+import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNote";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
-import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
-import { formatPercent } from "@/utils/formatPercent";
-import { timesOverlap, yesterdayIso } from "@/utils/validation";
+import { isPastDate, timesOverlap, yesterdayIso } from "@/utils/validation";
 import type { PreselectedActivity } from "../activityPreselection";
 
 // --- Types ---
@@ -296,7 +295,6 @@ export function StepActivities({
 }: Readonly<StepActivitiesProps>) {
 	const [conflict, setConflict] = useState<ConflictInfo | null>(null);
 	// Set by the club in the admin panel, the same value Horários shows.
-	const { content } = useSchedulesContent();
 	const preselectApplied = useRef(false);
 
 	function isMarkedForRemoval(info: EnrolledActivityInfo): boolean {
@@ -380,7 +378,9 @@ export function StepActivities({
 		return <div className="py-10 text-center text-text-muted">{t("common.loading")}</div>;
 
 	const nothingChosen = selections.length === 0 && removals.length === 0;
-	const ageKnown = !ageQuestion || Boolean(ageQuestion.birthDate && ageQuestion.schoolYear);
+	const ageKnown =
+		!ageQuestion ||
+		Boolean(ageQuestion.birthDate && isPastDate(ageQuestion.birthDate) && ageQuestion.schoolYear);
 	const canProceed = ageKnown && !nothingChosen;
 
 	return (
@@ -396,6 +396,8 @@ export function StepActivities({
 					: t("enrollment.stepActivities.subtitleNew")
 			}
 		>
+			<MultiActivityDiscountNote />
+
 			{ageQuestion && <AgeQuestion {...ageQuestion} />}
 
 			{showHoopiInfo && ageKnown && <HoopiNote />}
@@ -410,14 +412,6 @@ export function StepActivities({
 				<p className="text-body-md text-text-muted">{t("enrollment.stepActivities.ageFirst")}</p>
 			) : (
 				<>
-					{content.multiActivityDiscount > 0 && (
-						<p className="text-body-sm -mt-3 text-text-muted">
-							{t("enrollment.stepActivities.discountNote", {
-								percent: formatPercent(content.multiActivityDiscount),
-							})}
-						</p>
-					)}
-
 					{enrolledActivities && enrolledActivities.length > 0 && (
 						<div className="space-y-2">
 							<h3 className="text-label text-on-surface-variant">
@@ -474,7 +468,13 @@ function AgeQuestion({
 }: Readonly<NonNullable<StepActivitiesProps["ageQuestion"]>>) {
 	return (
 		<FieldGroup legend={t("enrollment.stepActivities.ageLegend")} className="sm:grid-cols-2">
-			<FormField label={t("enrollment.stepAthlete.birthDate")} missing={!birthDate}>
+			<FormField
+				label={t("enrollment.stepAthlete.birthDate")}
+				missing={!birthDate}
+				error={
+					birthDate && !isPastDate(birthDate) ? t("enrollment.validation.birthDateInPast") : null
+				}
+			>
 				{(control) => (
 					<input
 						{...control}

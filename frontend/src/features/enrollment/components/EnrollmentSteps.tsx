@@ -91,12 +91,14 @@ interface Props {
 	setConsentData: (v: boolean) => void;
 	consentImage: boolean;
 	consentPhysical: boolean;
+	showPhysicalConsent: boolean;
 	setConsentImage: (v: boolean) => void;
 	setConsentPhysical: (v: boolean) => void;
 	observations: string;
 	setObservations: (v: string) => void;
 	submitting: boolean;
 	submitError: string | null;
+	submitFieldErrors?: Record<string, string> | null;
 	onSubmit: () => void;
 	onAthleteBack: () => void;
 	onStepBack: (s: NavigableStep) => void;
@@ -137,12 +139,14 @@ export function EnrollmentSteps({
 	setConsentData,
 	consentImage,
 	consentPhysical,
+	showPhysicalConsent,
 	setConsentImage,
 	setConsentPhysical,
 	observations,
 	setObservations,
 	submitting,
 	submitError,
+	submitFieldErrors,
 	onSubmit,
 	onAthleteBack,
 	onStepBack,
@@ -267,12 +271,15 @@ export function EnrollmentSteps({
 					setConsentData={setConsentData}
 					consentImage={consentImage}
 					consentPhysical={consentPhysical}
+					showPhysicalConsent={showPhysicalConsent}
 					setConsentImage={setConsentImage}
 					setConsentPhysical={setConsentPhysical}
 					observations={observations}
 					setObservations={setObservations}
 					submitting={submitting}
 					submitError={submitError}
+					fieldErrors={submitFieldErrors}
+					onFixStep={onStepClick}
 					onSubmit={onSubmit}
 					onBack={() => onStepBack("summary")}
 					review={[

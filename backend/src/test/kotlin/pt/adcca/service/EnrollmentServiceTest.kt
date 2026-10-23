@@ -151,7 +151,7 @@ class EnrollmentServiceTest {
             price = java.math.BigDecimal("30.00"),
             location = "Pavilhão",
             program = "Regular",
-            birthYears = emptyList(),
+            birthYears = (2005..2020).toList(),
             schoolYears = emptyList(),
         )
         activity.id = UUID.randomUUID()
@@ -206,6 +206,30 @@ class EnrollmentServiceTest {
         assertNotNull(response.submissionId)
         assertEquals(1, response.enrollmentCount)
         assertEquals("João Silva", response.athleteName)
+    }
+
+    @Test
+    fun `Should refuse a parent enrolling an athlete in an activity that is not open to them`() {
+        mockActiveSeason()
+        mockParent()
+                whenever(activityRepository.findBySeasonAndSportAndLevel(any(), any(), any())).thenReturn(
+            listOf(
+                pt.adcca.model.Activity(
+                    sport = "Futsal", level = "PETIZES", season = "2026/2027",
+                    price = java.math.BigDecimal("30.00"), location = "Pavilhão",
+                    birthYears = listOf(2008), schoolYears = emptyList(),
+                ).also { it.id = UUID.randomUUID() },
+            ),
+        )
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
+            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
+        }
+
+        val ex = org.junit.jupiter.api.Assertions.assertThrows(pt.adcca.error.BadRequestException::class.java) {
+            enrollmentService.createEnrollment(createValidRequest())
+        }
+
+        assertEquals("Atleta não elegível para Futsal PETIZES", ex.message)
     }
 
     @Test
@@ -491,7 +515,7 @@ class EnrollmentServiceTest {
             price = java.math.BigDecimal("30.00"),
             location = "Pavilhão",
             program = "Regular",
-            birthYears = emptyList(),
+            birthYears = (2005..2020).toList(),
             schoolYears = emptyList(),
         )
         activityFutsal.id = UUID.randomUUID()
@@ -504,7 +528,7 @@ class EnrollmentServiceTest {
             price = java.math.BigDecimal("20.00"),
             location = "Sala 1",
             program = "Regular",
-            birthYears = emptyList(),
+            birthYears = (2005..2020).toList(),
             schoolYears = emptyList(),
         )
         activityXadrez.id = UUID.randomUUID()
@@ -792,7 +816,7 @@ class EnrollmentServiceTest {
                 price = java.math.BigDecimal("30.00"),
                 location = "Pavilhão",
                 program = "Regular",
-                birthYears = emptyList(),
+                birthYears = (2005..2020).toList(),
                 schoolYears = emptyList(),
             ),
         )
@@ -844,7 +868,7 @@ class EnrollmentServiceTest {
             price = java.math.BigDecimal("30.00"),
             location = "Pavilhão",
             program = "Regular",
-            birthYears = emptyList(),
+            birthYears = (2005..2020).toList(),
             schoolYears = emptyList(),
             maxAthletes = maxAthletes,
             waitlistEnabled = waitlistEnabled,
@@ -1114,7 +1138,7 @@ class EnrollmentServiceTest {
             price = java.math.BigDecimal("30.00"),
             location = "Pavilhão",
             program = "Regular",
-            birthYears = emptyList(),
+            birthYears = (2005..2020).toList(),
             schoolYears = emptyList(),
         ).apply { id = UUID.randomUUID() }
         val submission = EnrollmentSubmission(

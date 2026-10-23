@@ -61,4 +61,6 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
     fun findIdsByCoachId(coachId: UUID): List<UUID>
 
     fun existsByCoachId(coachId: UUID): Boolean
+
+    fun findByCoachId(coachId: UUID): List<Activity>
 }

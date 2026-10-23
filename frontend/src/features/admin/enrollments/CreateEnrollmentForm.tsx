@@ -1,11 +1,14 @@
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createAdminEnrollment, fetchLevelsBySport, fetchSports } from "@/api/admin.ts";
 import { fetchAthleteById } from "@/api/athletes";
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
+import { levelsOpenToAdmin } from "@/utils/activityEligibility";
+import { parseLocalDate } from "@/utils/dateUtils";
 import {
 	validationMessages as msg,
 	validateCc,
@@ -76,6 +79,19 @@ export function CreateEnrollmentForm({
 	const [sports, setSports] = useState<string[]>([]);
 	const [levelsBySport, setLevelsBySport] = useState<Record<string, string[]>>({});
 	const [athletePreselected, setAthletePreselected] = useState(false);
+
+	const { activities } = useActivityGroups();
+	// Once the birth date is known, only the levels the athlete may join (eligible, or one up).
+	const openLevelsBySport = useMemo(() => {
+		if (!birthDate) return levelsBySport;
+		const athlete = { birthYear: parseLocalDate(birthDate).getFullYear(), schoolYear };
+		return Object.fromEntries(
+			Object.entries(levelsBySport).map(([sport, levels]) => {
+				const open = new Set(levelsOpenToAdmin(activities, sport, athlete));
+				return [sport, levels.filter((level) => open.has(level))];
+			}),
+		);
+	}, [levelsBySport, activities, birthDate, schoolYear]);
 
 	useEffect(() => {
 		fetchSports()
@@ -163,6 +179,7 @@ export function CreateEnrollmentForm({
 			selections,
 			isCoachChild,
 			observations,
+			athleteId: athletePreselected ? preselectedAthleteId : undefined,
 		});
 
 		try {
@@ -312,7 +329,7 @@ export function CreateEnrollmentForm({
 			<ActivitySelectionsField
 				selections={selections}
 				sports={sports}
-				levelsBySport={levelsBySport}
+				levelsBySport={openLevelsBySport}
 				onAdd={addSelection}
 				onRemove={removeSelection}
 				onUpdate={handleSelectionUpdate}
