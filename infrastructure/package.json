@@ -13,7 +13,7 @@
     "format": "biome format --write bin/ lib/"
   },
   "dependencies": {
-    "aws-cdk-lib": "2.261.0",
+    "aws-cdk-lib": "2.273.0",
     "constructs": "10.5.0",
     "source-map-support": "0.5.21"
   },
