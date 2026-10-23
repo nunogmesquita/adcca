@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchMyTeams, type MyTeam } from "@/api/coachTeams";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, EmptyState, PageHeader } from "@/components/ui";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
@@ -41,24 +41,22 @@ export function MinhasEquipasPage() {
 
 	return (
 		<div>
-			<div className="flex flex-wrap items-center justify-between gap-3">
-				<div>
-					<h1 className="font-heading text-2xl font-semibold text-on-surface">
-						{t("coach.myTeams.title")}
-					</h1>
-					<p className="mt-1 text-sm text-text-light">{t("coach.myTeams.subtitle")}</p>
-				</div>
-				{seasons.length > 0 && (
-					<div className="flex items-center gap-2">
-						<span className="text-xs text-text-light">{t("coach.myTeams.seasonLabel")}</span>
-						<SeasonSelector
-							seasons={seasons}
-							selected={selectedSeason}
-							onSelect={setSelectedSeason}
-						/>
-					</div>
-				)}
-			</div>
+			<PageHeader
+				title={t("coach.myTeams.title")}
+				subtitle={t("coach.myTeams.subtitle")}
+				actions={
+					seasons.length > 0 && (
+						<div className="flex items-center gap-2">
+							<span className="text-xs text-text-light">{t("coach.myTeams.seasonLabel")}</span>
+							<SeasonSelector
+								seasons={seasons}
+								selected={selectedSeason}
+								onSelect={setSelectedSeason}
+							/>
+						</div>
+					)
+				}
+			/>
 
 			{notACoach && (
 				<div className="mt-4">

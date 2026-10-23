@@ -33,7 +33,7 @@ export function Dialog({
 				<DialogPrimitive.Portal>
 					<DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/60 backdrop-blur-sm data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
 					<DialogPrimitive.Content
-						className={`fixed left-1/2 top-1/2 z-50 w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-hidden border border-outline bg-surface p-0 shadow-xl ${maxWidth}`}
+						className={`fixed left-1/2 top-1/2 z-50 max-h-[calc(100dvh-2rem)] w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 overflow-y-auto border border-outline bg-surface p-0 shadow-xl ${maxWidth}`}
 					>
 						{/* Header */}
 						<div
@@ -59,12 +59,14 @@ export function Dialog({
 		);
 	}
 
+	// Phones: a sheet from the bottom edge, within thumb reach. From sm: a centred dialog. Either
+	// way it never grows past the screen; long content scrolls inside it.
 	return (
 		<DialogPrimitive.Root open={open} onOpenChange={(o) => !o && onClose()}>
 			<DialogPrimitive.Portal>
 				<DialogPrimitive.Overlay className="fixed inset-0 z-40 bg-black/40 data-[state=open]:animate-in data-[state=closed]:animate-out data-[state=closed]:fade-out-0 data-[state=open]:fade-in-0" />
 				<DialogPrimitive.Content
-					className={`fixed left-1/2 top-1/2 z-50 w-full -translate-x-1/2 -translate-y-1/2 rounded-2xl bg-surface p-6 shadow-xl ${maxWidth}`}
+					className={`fixed inset-x-0 bottom-0 z-50 mx-auto max-h-[92dvh] w-full overflow-y-auto overscroll-contain rounded-t-2xl bg-surface p-5 pb-[max(1.25rem,env(safe-area-inset-bottom))] shadow-xl sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:max-h-[calc(100dvh-4rem)] sm:w-[calc(100%-2rem)] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-2xl sm:p-6 ${maxWidth}`}
 				>
 					<DialogPrimitive.Title className="text-lg font-semibold text-on-surface">
 						{title}
@@ -85,6 +87,11 @@ interface DialogFooterProps {
 	children: ReactNode;
 }
 
+/** Dialog buttons: right-aligned in a row, stacked full width on phones with the main action on top. */
 export function DialogFooter({ children }: Readonly<DialogFooterProps>) {
-	return <div className="mt-6 flex justify-end gap-2">{children}</div>;
+	return (
+		<div className="mt-6 flex flex-col-reverse gap-2 *:w-full sm:flex-row sm:justify-end sm:*:w-auto">
+			{children}
+		</div>
+	);
 }

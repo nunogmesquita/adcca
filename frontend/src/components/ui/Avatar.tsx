@@ -11,7 +11,8 @@ interface AvatarProps {
 const sizeClasses = {
 	sm: "h-10 w-10 text-sm",
 	md: "h-16 w-16 text-xl",
-	lg: "h-24 w-24 text-2xl",
+	// Large avatars shrink on phones so the name beside them keeps room.
+	lg: "h-16 w-16 text-xl sm:h-24 sm:w-24 sm:text-2xl",
 };
 
 export function Avatar({

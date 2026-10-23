@@ -1,5 +1,5 @@
 import type { ReactNode, SyntheticEvent } from "react";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { FormError } from "./FormError";
 
@@ -61,10 +61,7 @@ export function AdminEntityForm({
 			</div>
 
 			{/* Title */}
-			<div className="mb-6">
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">{title}</h1>
-				{subtitle && <p className="mt-1 text-sm text-text-light">{subtitle}</p>}
-			</div>
+			<PageHeader title={title} subtitle={subtitle} className="mb-6" />
 
 			{/* Error */}
 			<FormError message={error} />

@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { ageAt, parseLocalDate } from "@/utils/dateUtils";
 
@@ -193,9 +193,7 @@ export function BirthdaysPage() {
 	if (loading) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.birthdays.title")}
-				</h1>
+				<PageHeader title={t("admin.birthdays.title")} />
 				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
 			</div>
 		);
@@ -206,12 +204,7 @@ export function BirthdaysPage() {
 
 	return (
 		<div>
-			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.birthdays.title")}
-				</h1>
-				<p className="mt-1 text-sm text-text-light">{t("admin.birthdays.subtitle")}</p>
-			</div>
+			<PageHeader title={t("admin.birthdays.title")} subtitle={t("admin.birthdays.subtitle")} />
 
 			{/* Type filter */}
 			<div className="mt-4 flex gap-2">
@@ -268,7 +261,7 @@ export function BirthdaysPage() {
 				<div className="lg:col-span-2">
 					<div className="mt-4 rounded-xl border border-border bg-surface p-5">
 						{/* Calendar header */}
-						<div className="flex items-center justify-between">
+						<div className="flex flex-wrap items-center justify-between gap-2">
 							<button
 								type="button"
 								onClick={prevMonth}
@@ -432,7 +425,7 @@ export function BirthdaysPage() {
 								key={getMonthName(monthIdx)}
 								className="rounded-lg border border-border bg-surface p-4"
 							>
-								<div className="flex items-center justify-between">
+								<div className="flex flex-wrap items-center justify-between gap-2">
 									<h3 className="text-sm font-semibold text-on-surface">
 										{getMonthName(monthIdx)}
 									</h3>

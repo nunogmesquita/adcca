@@ -1,0 +1,41 @@
+import { useCallback, useEffect, useState } from "react";
+
+export type AsyncState<T> =
+	| { status: "loading"; data: null; error: null }
+	| { status: "error"; data: null; error: unknown }
+	| { status: "ready"; data: T; error: null };
+
+/**
+ * Runs [load] on mount and whenever [deps] change, and tracks its result. A response that arrives
+ * after a newer request started, or after unmount, is dropped, so a slow first answer never
+ * overwrites a newer one. `reload` runs it again, for a retry button.
+ */
+export function useAsync<T>(
+	load: () => Promise<T>,
+	deps: readonly unknown[],
+	enabled = true,
+): AsyncState<T> & { reload: () => void } {
+	const [state, setState] = useState<AsyncState<T>>({
+		status: "loading",
+		data: null,
+		error: null,
+	});
+	const [attempt, setAttempt] = useState(0);
+	const reload = useCallback(() => setAttempt((n) => n + 1), []);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: the caller's deps decide when to load again
+	useEffect(() => {
+		if (!enabled) return;
+		let current = true;
+		setState({ status: "loading", data: null, error: null });
+		load().then(
+			(data) => current && setState({ status: "ready", data, error: null }),
+			(error: unknown) => current && setState({ status: "error", data: null, error }),
+		);
+		return () => {
+			current = false;
+		};
+	}, [...deps, enabled, attempt]);
+
+	return { ...state, reload };
+}

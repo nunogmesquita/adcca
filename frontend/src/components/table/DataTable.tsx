@@ -1,8 +1,10 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
+import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { BulkDeleteDialog } from "./BulkDeleteDialog";
+import { DataCardList } from "./DataCardList";
 import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
 
@@ -30,6 +32,13 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 	readOnly?: boolean;
 }
 
+/**
+ * Sortable, selectable list with column picking, print and export.
+ *
+ * - Phones: stacked cards (see DataCardList), sorted from a select.
+ * - Tablets: a real table that keeps every column readable and scrolls sideways in its frame.
+ * - Laptops: a fixed-layout table that fits the width, with resizable columns.
+ */
 export function DataTable<K extends string, R extends { id: string }>({
 	columns,
 	rows,
@@ -48,6 +57,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 }: Readonly<DataTableProps<K, R>>) {
 	const selectable = !readOnly && (onBulkDelete !== undefined || renderBulkActions !== undefined);
 	const deletable = !readOnly && onBulkDelete !== undefined;
+	const isPhone = useIsPhone();
 	const toggleableColumns = columns.filter((c) => c.toggleable !== false);
 	const pinnedColumns = columns.filter((c) => c.toggleable === false);
 
@@ -190,9 +200,13 @@ export function DataTable<K extends string, R extends { id: string }>({
 				<button
 					type="button"
 					onClick={() => setShowColFilter(!showColFilter)}
-					className="flex cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 py-1.5 text-xs font-medium text-text shadow-sm transition hover:border-primary/50 hover:bg-surface"
+					aria-expanded={showColFilter}
+					className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition hover:border-primary/50"
 				>
-					<span>⚙️</span>
+					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+						view_column
+					</span>
+					{t("table.columns")}
 				</button>
 				<div className="ml-auto flex items-center gap-2">
 					<Button
@@ -227,14 +241,14 @@ export function DataTable<K extends string, R extends { id: string }>({
 							aria-label={t("table.closeMenu")}
 							tabIndex={-1}
 						/>
-						<div className="absolute left-0 top-full z-10 mt-1 rounded-lg border border-border bg-surface p-2 shadow-lg">
+						<div className="absolute left-0 top-full z-10 mt-1 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-2 shadow-lg">
 							<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
 								{toggleableColumns.map((col) => (
 									<button
 										key={col.key}
 										type="button"
 										onClick={() => toggleColumn(col.key)}
-										className={`flex cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-xs transition ${
+										className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs transition ${
 											visibleCols.has(col.key)
 												? "bg-primary/10 font-medium text-primary"
 												: "text-text-light hover:bg-bg-light"
@@ -255,124 +269,160 @@ export function DataTable<K extends string, R extends { id: string }>({
 			) : (
 				<>
 					{selectable && selectedIds.size > 0 && (
-						<div className="mb-2 flex items-center gap-2">
+						<div className="mb-2 flex flex-wrap items-center gap-2">
 							<span className="text-xs text-text-light">
 								{t("table.selectedCount", { count: String(selectedIds.size) })}
 							</span>
 							{renderBulkActions?.(selectedIds, () => setSelectedIds(new Set()))}
 							{onBulkDelete && (
 								<Button variant="danger" size="sm" onClick={() => setShowBulkDelete(true)}>
-									🗑 {t("table.deleteSelected")}
+									<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+										delete
+									</span>
+									{t("table.deleteSelected")}
 								</Button>
 							)}
 						</div>
 					)}
-					<div className="overflow-x-auto rounded-xl border border-border bg-surface">
-						<table className="w-full table-fixed text-left text-sm">
-							<thead className="border-b border-border bg-bg-light">
-								<tr>
-									{selectable && (
-										<th className="w-10 px-3 py-3">
-											<input
-												type="checkbox"
-												checked={
-													rows.slice(0, visibleCount).length > 0 &&
-													rows.slice(0, visibleCount).every((r) => selectedIds.has(r.id))
-												}
-												onChange={toggleSelectAll}
-												className="cursor-pointer"
-											/>
-										</th>
-									)}
-									{visibleColumns.map((col) => (
-										<th
-											key={col.key}
-											style={
-												colWidths[col.key]
-													? { width: colWidths[col.key], minWidth: colWidths[col.key] }
-													: undefined
-											}
-											className="relative select-none px-4 py-3 font-medium text-text-light"
-										>
-											<button
-												type="button"
-												className="cursor-pointer hover:text-on-surface"
-												onClick={() => onSort(col.key)}
-											>
-												{col.label}
-												{sortField === col.key && (
-													<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-												)}
-											</button>
-											<span
-												aria-hidden="true"
-												className="absolute right-0 top-0 h-full w-1 cursor-col-resize hover:bg-primary/40"
-												onMouseDown={(e) =>
-													onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
-												}
-											/>
-										</th>
-									))}
-									{deletable && <th className="w-10" />}
-								</tr>
-							</thead>
-							<tbody className="divide-y divide-border">
-								{rows.slice(0, visibleCount).map((row) => (
-									<tr
-										key={row.id}
-										className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-status-danger-bg" : ""}`}
-										onClick={() => onRowClick(row)}
-										onKeyDown={(e) => e.key === "Enter" && onRowClick(row)}
-										onMouseEnter={() => setHoveredId(row.id)}
-										onMouseLeave={() => setHoveredId(null)}
-										tabIndex={0}
-									>
+					{isPhone ? (
+						<DataCardList
+							columns={visibleColumns}
+							rows={rows.slice(0, visibleCount)}
+							renderCell={renderCell}
+							sortField={sortField}
+							sortDir={sortDir}
+							onSort={onSort}
+							onRowClick={onRowClick}
+							selectable={selectable}
+							selectedIds={selectedIds}
+							onToggleSelect={toggleSelect}
+							onToggleSelectAll={toggleSelectAll}
+							onDeleteRow={
+								deletable
+									? (id) => {
+											setSelectedIds(new Set([id]));
+											setShowBulkDelete(true);
+										}
+									: undefined
+							}
+						/>
+					) : (
+						<div className="overflow-x-auto rounded-xl border border-border bg-surface">
+							<table className="w-full min-w-max text-left text-sm lg:min-w-0 lg:table-fixed">
+								<thead className="border-b border-border bg-bg-light">
+									<tr>
 										{selectable && (
-											<td
-												className="px-3 py-3"
-												onClick={(e) => e.stopPropagation()}
-												onKeyDown={(e) => {
-													if (e.key === "Enter") e.stopPropagation();
-												}}
-											>
+											<th className="w-10 px-3 py-3">
 												<input
 													type="checkbox"
-													checked={selectedIds.has(row.id)}
-													onChange={() => toggleSelect(row.id)}
+													checked={
+														rows.slice(0, visibleCount).length > 0 &&
+														rows.slice(0, visibleCount).every((r) => selectedIds.has(r.id))
+													}
+													onChange={toggleSelectAll}
 													className="cursor-pointer"
 												/>
-											</td>
+											</th>
 										)}
 										{visibleColumns.map((col) => (
-											<td key={col.key} className="truncate px-4 py-3 text-on-surface">
-												{renderCell(row, col.key)}
-											</td>
-										))}
-										{deletable && (
-											<td className="w-10 px-2 py-3 text-center">
+											<th
+												key={col.key}
+												style={
+													colWidths[col.key]
+														? { width: colWidths[col.key], minWidth: colWidths[col.key] }
+														: undefined
+												}
+												className="relative select-none px-4 py-3 font-medium text-text-light"
+											>
 												<button
 													type="button"
-													onClick={(e) => {
-														e.stopPropagation();
-														setSelectedIds(new Set([row.id]));
-														setShowBulkDelete(true);
-													}}
-													className={`cursor-pointer text-base leading-none hover:opacity-100 focus-visible:opacity-100 ${
-														hoveredId === row.id
-															? "opacity-60"
-															: "opacity-0 [@media(hover:none)]:opacity-60"
-													}`}
-													title={t("table.deleteTitle")}
+													className="cursor-pointer hover:text-on-surface"
+													onClick={() => onSort(col.key)}
 												>
-													🗑
+													{col.label}
+													{sortField === col.key && (
+														<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+													)}
 												</button>
-											</td>
-										)}
+												<span
+													aria-hidden="true"
+													className="absolute right-0 top-0 hidden h-full w-1 cursor-col-resize hover:bg-primary/40 lg:block"
+													onMouseDown={(e) =>
+														onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
+													}
+												/>
+											</th>
+										))}
+										{deletable && <th className="w-10" />}
 									</tr>
-								))}
-							</tbody>
-						</table>
-					</div>
+								</thead>
+								<tbody className="divide-y divide-border">
+									{rows.slice(0, visibleCount).map((row) => (
+										<tr
+											key={row.id}
+											className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-status-danger-bg" : ""}`}
+											onClick={() => onRowClick(row)}
+											onKeyDown={(e) => e.key === "Enter" && onRowClick(row)}
+											onMouseEnter={() => setHoveredId(row.id)}
+											onMouseLeave={() => setHoveredId(null)}
+											tabIndex={0}
+										>
+											{selectable && (
+												<td
+													className="px-3 py-3"
+													onClick={(e) => e.stopPropagation()}
+													onKeyDown={(e) => {
+														if (e.key === "Enter") e.stopPropagation();
+													}}
+												>
+													<input
+														type="checkbox"
+														checked={selectedIds.has(row.id)}
+														onChange={() => toggleSelect(row.id)}
+														className="cursor-pointer"
+													/>
+												</td>
+											)}
+											{visibleColumns.map((col) => (
+												<td
+													key={col.key}
+													className="max-w-80 truncate px-4 py-3 text-on-surface lg:max-w-none"
+												>
+													{renderCell(row, col.key)}
+												</td>
+											))}
+											{deletable && (
+												<td className="w-10 px-2 py-3 text-center">
+													<button
+														type="button"
+														onClick={(e) => {
+															e.stopPropagation();
+															setSelectedIds(new Set([row.id]));
+															setShowBulkDelete(true);
+														}}
+														className={`flex cursor-pointer items-center text-text-light hover:text-status-danger-text hover:opacity-100 focus-visible:opacity-100 ${
+															hoveredId === row.id
+																? "opacity-80"
+																: "opacity-0 [@media(hover:none)]:opacity-80"
+														}`}
+														title={t("table.deleteTitle")}
+														aria-label={t("table.deleteTitle")}
+													>
+														<span
+															className="material-symbols-outlined text-[20px]"
+															aria-hidden="true"
+														>
+															delete
+														</span>
+													</button>
+												</td>
+											)}
+										</tr>
+									))}
+								</tbody>
+							</table>
+						</div>
+					)}
 				</>
 			)}
 

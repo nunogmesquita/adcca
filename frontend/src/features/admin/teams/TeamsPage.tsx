@@ -21,7 +21,7 @@ import {
 	updateRosterEntry,
 	updateTeam,
 } from "@/api/teams.ts";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog, PageHeader } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { t } from "@/i18n";
@@ -280,9 +280,7 @@ export function TeamsPage() {
 	if (seasonStatus === "none") {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.teams.title")}
-				</h1>
+				<PageHeader title={t("admin.teams.title")} />
 				<NoActiveSeasonState className="mt-6" />
 			</div>
 		);
@@ -290,15 +288,13 @@ export function TeamsPage() {
 
 	return (
 		<div>
-			<div className="flex items-center justify-between">
-				<div>
-					<h1 className="font-heading text-2xl font-semibold text-on-surface">
-						{t("admin.teams.title")}
-					</h1>
-					<p className="mt-1 text-sm text-text-light">{t("admin.teams.subtitle")}</p>
-				</div>
-				<Button onClick={() => setShowCreateDialog(true)}>{t("admin.teams.createBtn")}</Button>
-			</div>
+			<PageHeader
+				title={t("admin.teams.title")}
+				subtitle={t("admin.teams.subtitle")}
+				actions={
+					<Button onClick={() => setShowCreateDialog(true)}>{t("admin.teams.createBtn")}</Button>
+				}
+			/>
 
 			{/* Filters */}
 			<div className="mt-5 flex flex-wrap items-center gap-4">

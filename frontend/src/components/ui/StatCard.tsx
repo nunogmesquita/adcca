@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Link } from "react-router";
 
 interface StatCardProps {
@@ -8,6 +9,8 @@ interface StatCardProps {
 	to: string;
 	/** "warning" draws attention to a number that needs action. */
 	variant?: "default" | "warning";
+	/** Extra context under the number, such as a meter. */
+	footer?: ReactNode;
 }
 
 const VARIANTS = {
@@ -22,15 +25,19 @@ export function StatCard({
 	subtitle,
 	to,
 	variant = "default",
+	footer,
 }: Readonly<StatCardProps>) {
 	return (
 		<Link
 			to={to}
-			className={`block rounded-xl border p-5 transition hover:border-primary/50 hover:shadow-sm ${VARIANTS[variant]}`}
+			className={`block rounded-xl border p-4 transition sm:p-5 hover:border-primary/50 hover:shadow-sm ${VARIANTS[variant]}`}
 		>
-			<p className="text-xs font-medium uppercase tracking-wider text-text-light">{label}</p>
-			<p className="mt-1 text-3xl font-bold text-on-surface">{value}</p>
-			{subtitle && <p className="mt-0.5 text-xs text-text-light">{subtitle}</p>}
+			<p className="text-sm font-medium text-text-light">{label}</p>
+			<p className="mt-1 font-display text-4xl font-extrabold leading-none text-on-surface sm:text-5xl">
+				{value}
+			</p>
+			{subtitle && <p className="mt-1 text-xs text-text-light">{subtitle}</p>}
+			{footer && <div className="mt-2">{footer}</div>}
 		</Link>
 	);
 }

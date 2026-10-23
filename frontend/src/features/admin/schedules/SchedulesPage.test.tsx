@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PHONE_QUERY } from "@/hooks/useMediaQuery";
 import { AdminSchedulesPage } from "./SchedulesPage";
 
 const mockFetchSeasons = vi.fn();
@@ -545,5 +546,52 @@ describe("AdminSchedules", () => {
 		const salaXadrezButtons = screen.getAllByRole("button", { name: "Sala Xadrez" });
 		const legendButton = salaXadrezButtons.find((btn) => btn.className.includes("border-outline"));
 		expect(legendButton).toBeDefined();
+	});
+});
+
+describe("AdminSchedules on a phone", () => {
+	const original = window.matchMedia;
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+		window.matchMedia = original;
+	});
+
+	it("shows one weekday at a time, picked from the day chips", async () => {
+		// Given: a phone-width screen and activities on Monday and Wednesday
+		window.matchMedia = vi.fn(
+			(query: string) =>
+				({
+					matches: query === PHONE_QUERY,
+					media: query,
+					addEventListener: vi.fn(),
+					removeEventListener: vi.fn(),
+				}) as unknown as MediaQueryList,
+		);
+		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
+		mockFetchAdminActivities.mockResolvedValue([
+			makeActivity({ id: "mon", level: "Petizes" }),
+			makeActivity({
+				id: "wed",
+				level: "Juvenis",
+				schedule: [{ weekday: "WEDNESDAY", startTime: "18:00", endTime: "19:00" }],
+			}),
+		]);
+		const user = userEvent.setup();
+		render(<AdminSchedulesPage />);
+
+		// When
+		await user.click(await screen.findByRole("radio", { name: "Segunda" }));
+
+		// Then: Monday only
+		expect(screen.getByText("Petizes")).toBeInTheDocument();
+		expect(screen.queryByText("Juvenis")).not.toBeInTheDocument();
+
+		// When
+		await user.click(screen.getByRole("radio", { name: "Quarta" }));
+
+		// Then: Wednesday only
+		expect(screen.getByText("Juvenis")).toBeInTheDocument();
+		expect(screen.queryByText("Petizes")).not.toBeInTheDocument();
 	});
 });

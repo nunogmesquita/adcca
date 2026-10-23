@@ -39,7 +39,7 @@ export function TablePaginationFooter({
 	const hasMore = visibleCount < total;
 
 	return (
-		<div className="mt-3 flex items-center justify-between">
+		<div className="mt-3 flex flex-wrap items-center justify-between gap-2">
 			<div>
 				{hasMore && (
 					<Button variant="outline" size="sm" onClick={onLoadMore}>
@@ -57,7 +57,7 @@ export function TablePaginationFooter({
 				<select
 					value={pageSize}
 					onChange={(e) => onPageSizeChange(Number(e.target.value) as PageSize)}
-					className="rounded border border-border bg-surface px-2 py-1 text-xs"
+					className="min-h-9 rounded border border-border bg-surface px-2 py-1 text-xs"
 					aria-label={t("table.entriesPerPage")}
 				>
 					{PAGE_SIZE_OPTIONS.map((s) => (

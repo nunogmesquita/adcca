@@ -47,7 +47,7 @@ export function AdminDetailPage({
 	return (
 		<div className="max-w-4xl">
 			{/* Back + Actions */}
-			<div className="flex items-center justify-between mb-6">
+			<div className="mb-6 flex flex-wrap items-center justify-between gap-2">
 				{!editing ? (
 					<Button variant="ghost" onClick={onBack}>
 						← {backLabel}
@@ -58,7 +58,7 @@ export function AdminDetailPage({
 					</Button>
 				)}
 				{!readOnly && !editing && (
-					<div className="flex gap-2">
+					<div className="flex flex-wrap gap-2">
 						{extraActions}
 						{onEdit && <Button onClick={onEdit}>{t("common.edit")}</Button>}
 						{onDelete && (
@@ -83,11 +83,13 @@ export function AdminDetailPage({
 
 			{/* Header with avatar */}
 			{(avatarInitial || avatarContent || title) && (
-				<div className="flex items-start gap-6 mb-8">
+				<div className="mb-6 flex items-center gap-4 sm:mb-8 sm:gap-6">
 					{avatarContent ?? (avatarInitial && <Avatar initial={avatarInitial} size="lg" />)}
-					<div>
-						<h1 className="text-2xl font-semibold text-on-surface">{title}</h1>
-						{subtitle && <p className="mt-1 text-sm text-text-light">{subtitle}</p>}
+					<div className="min-w-0">
+						<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide break-words text-on-surface sm:text-4xl">
+							{title}
+						</h1>
+						{subtitle && <p className="mt-2 text-sm text-text-light">{subtitle}</p>}
 					</div>
 				</div>
 			)}

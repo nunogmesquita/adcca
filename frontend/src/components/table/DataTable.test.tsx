@@ -1,6 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { PHONE_QUERY } from "@/hooks/useMediaQuery";
 import { type ColumnDef, DataTable } from "./DataTable";
 
 // Spy on printTable so we can inspect the export rows the table hands off.
@@ -162,14 +163,41 @@ describe("DataTable without bulk handlers", () => {
 
 		await user.hover(screen.getByText("Ana"));
 
-		expect(screen.getAllByTitle("Eliminar")[0]).toHaveClass("opacity-60");
+		expect(screen.getAllByTitle("Eliminar")[0]).toHaveClass("opacity-80");
 	});
 
 	it("keeps the row delete button visible on touch screens, where there is no hover", () => {
 		render(<DataTable {...props} onBulkDelete={vi.fn()} />);
 
 		for (const button of screen.getAllByTitle("Eliminar")) {
-			expect(button.className).toContain("[@media(hover:none)]:opacity-60");
+			expect(button.className).toContain("[@media(hover:none)]:opacity-80");
 		}
+	});
+});
+
+describe("DataTable on a phone", () => {
+	const original = window.matchMedia;
+	afterEach(() => {
+		window.matchMedia = original;
+	});
+
+	it("lists rows as cards instead of a table", () => {
+		// Given: a phone-width screen
+		window.matchMedia = vi.fn(
+			(query: string) =>
+				({
+					matches: query === PHONE_QUERY,
+					media: query,
+					addEventListener: vi.fn(),
+					removeEventListener: vi.fn(),
+				}) as unknown as MediaQueryList,
+		);
+
+		// When
+		renderTable();
+
+		// Then
+		expect(screen.queryByRole("table")).not.toBeInTheDocument();
+		expect(screen.getAllByRole("listitem")).toHaveLength(3);
 	});
 });

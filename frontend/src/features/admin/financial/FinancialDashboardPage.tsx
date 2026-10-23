@@ -7,7 +7,7 @@ import {
 	fetchFinancialReportPdf,
 } from "@/api/dashboard";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 import { pt, t } from "@/i18n";
 import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
 import { DashboardCards } from "./components/DashboardCards";
@@ -118,43 +118,45 @@ export function FinancialDashboardPage() {
 
 	return (
 		<div className="space-y-6">
-			<h1 className="text-2xl font-semibold text-on-surface">{t("admin.financial.title")}</h1>
+			<PageHeader
+				title={t("admin.financial.title")}
+				actions={
+					<>
+						<Button
+							variant="outline"
+							onClick={() => handleReport("print")}
+							disabled={reportBusy !== null}
+						>
+							{reportBusy === "print"
+								? t("admin.financial.report.generating")
+								: t("admin.financial.report.print")}
+						</Button>
+						<Button
+							variant="outline"
+							onClick={() => handleReport("download")}
+							disabled={reportBusy !== null}
+						>
+							{reportBusy === "download"
+								? t("admin.financial.report.generating")
+								: t("admin.financial.report.downloadPdf")}
+						</Button>
+						<Button variant="outline" onClick={() => setShowExportDialog(true)}>
+							{t("admin.financial.export.title")}
+						</Button>
+					</>
+				}
+			/>
 
-			<div className="flex items-center justify-between">
-				<PeriodFilter
-					period={period}
-					from={customFrom}
-					to={customTo}
-					seasons={seasons}
-					season={season}
-					onPeriodChange={handlePeriodChange}
-					onCustomRange={handleCustomRange}
-					onSeasonChange={setSeason}
-				/>
-				<div className="flex items-center gap-2">
-					<Button
-						variant="outline"
-						onClick={() => handleReport("print")}
-						disabled={reportBusy !== null}
-					>
-						{reportBusy === "print"
-							? t("admin.financial.report.generating")
-							: t("admin.financial.report.print")}
-					</Button>
-					<Button
-						variant="outline"
-						onClick={() => handleReport("download")}
-						disabled={reportBusy !== null}
-					>
-						{reportBusy === "download"
-							? t("admin.financial.report.generating")
-							: t("admin.financial.report.downloadPdf")}
-					</Button>
-					<Button variant="outline" onClick={() => setShowExportDialog(true)}>
-						{t("admin.financial.export.title")}
-					</Button>
-				</div>
-			</div>
+			<PeriodFilter
+				period={period}
+				from={customFrom}
+				to={customTo}
+				seasons={seasons}
+				season={season}
+				onPeriodChange={handlePeriodChange}
+				onCustomRange={handleCustomRange}
+				onSeasonChange={setSeason}
+			/>
 
 			{/* Summary cards — existing + new unified metrics */}
 			<DashboardCards data={data} />

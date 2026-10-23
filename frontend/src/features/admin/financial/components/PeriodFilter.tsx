@@ -50,26 +50,30 @@ export function PeriodFilter({
 
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			{PERIODS.map((p) => (
-				<button
-					key={p.value}
-					type="button"
-					onClick={() => handlePeriodClick(p.value)}
-					className={`cursor-pointer rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-						period === p.value
-							? "bg-primary text-white"
-							: "border border-border bg-surface text-on-surface-variant hover:bg-bg-light"
-					}`}
-				>
-					{p.label}
-				</button>
-			))}
+			{/* Phones: the periods scroll sideways in one row instead of stacking into six. */}
+			<div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+				{PERIODS.map((p) => (
+					<button
+						key={p.value}
+						type="button"
+						onClick={() => handlePeriodClick(p.value)}
+						aria-pressed={period === p.value}
+						className={`min-h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
+							period === p.value
+								? "bg-primary text-white"
+								: "border border-border bg-surface text-on-surface-variant hover:bg-bg-light"
+						}`}
+					>
+						{p.label}
+					</button>
+				))}
+			</div>
 
 			{period === "BY_SEASON" && (
 				<select
 					value={season}
 					onChange={(e) => onSeasonChange(e.target.value)}
-					className="ml-2 rounded-lg border border-border bg-surface px-2 py-1 text-xs"
+					className="min-h-9 rounded-lg border border-border bg-surface px-2 py-1 text-xs sm:ml-2"
 					aria-label={t("admin.financial.periods.seasonSelectLabel")}
 				>
 					{seasons.length === 0 && (
@@ -84,7 +88,7 @@ export function PeriodFilter({
 			)}
 
 			{period === "CUSTOM" && (
-				<div className="flex items-center gap-2 ml-2">
+				<div className="flex flex-wrap items-center gap-2 sm:ml-2">
 					<input
 						type="date"
 						value={localFrom}

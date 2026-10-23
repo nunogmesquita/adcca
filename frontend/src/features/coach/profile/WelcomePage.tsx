@@ -2,7 +2,7 @@ import { useState } from "react";
 import { Navigate, useNavigate } from "react-router";
 import { updateMyProfile } from "@/api/coachProfile";
 import { Stepper } from "@/components/form";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { hasLicences } from "@/utils/sportRules";
 import { useCoachProfile } from "./CoachProfileContext";
@@ -90,10 +90,11 @@ export function WelcomePage() {
 
 	return (
 		<div className="mx-auto max-w-2xl">
-			<h1 className="font-heading text-2xl font-semibold text-on-surface">
-				{t("coach.profile.welcome.title")}
-			</h1>
-			<p className="mt-1 mb-6 text-sm text-text-light">{t("coach.profile.welcome.intro")}</p>
+			<PageHeader
+				title={t("coach.profile.welcome.title")}
+				subtitle={t("coach.profile.welcome.intro")}
+				className="mb-6"
+			/>
 
 			<Stepper
 				steps={STEPS.map((s) => ({ key: s.key, label: s.label() }))}

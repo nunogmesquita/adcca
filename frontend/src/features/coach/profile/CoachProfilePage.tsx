@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { updateMyProfile } from "@/api/coachProfile";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, PageHeader } from "@/components/ui";
 import { ChangePasswordSection } from "@/features/admin/settings/components/ChangePasswordSection";
 import { t } from "@/i18n";
 import { hasLicences } from "@/utils/sportRules";
@@ -53,12 +53,7 @@ export function CoachProfilePage() {
 
 	return (
 		<div className="max-w-3xl space-y-8">
-			<header>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("coach.profile.title")}
-				</h1>
-				<p className="mt-1 text-sm text-text-light">{t("coach.profile.subtitle")}</p>
-			</header>
+			<PageHeader title={t("coach.profile.title")} subtitle={t("coach.profile.subtitle")} />
 
 			<section className="rounded-xl border border-border bg-surface p-5 sm:p-6">
 				<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">

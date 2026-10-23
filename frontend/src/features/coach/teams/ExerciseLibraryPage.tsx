@@ -12,7 +12,7 @@ import {
 	updateExercise,
 	uploadDiagram,
 } from "@/api/coachLibrary";
-import { Alert, Button, EmptyState } from "@/components/ui";
+import { Alert, Button, EmptyState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { ExerciseCard } from "../components/ExerciseCard";
 import { ExerciseDialog } from "../components/ExerciseDialog";
@@ -73,13 +73,13 @@ export function ExerciseLibraryPage() {
 
 	return (
 		<div className="space-y-5">
-			<header className="flex flex-wrap items-start justify-between gap-3">
-				<div className="max-w-2xl">
-					<h1 className="text-2xl font-semibold text-on-surface">{t("coach.library.title")}</h1>
-					<p className="mt-1 text-sm text-text-light">{t("coach.library.hint")}</p>
-				</div>
-				<Button onClick={() => setDialog({ exercise: null })}>{t("coach.library.add")}</Button>
-			</header>
+			<PageHeader
+				title={t("coach.library.title")}
+				subtitle={t("coach.library.hint")}
+				actions={
+					<Button onClick={() => setDialog({ exercise: null })}>{t("coach.library.add")}</Button>
+				}
+			/>
 
 			<ExerciseFilters filters={filters} authors={authorOptions} onChange={setFilters} />
 

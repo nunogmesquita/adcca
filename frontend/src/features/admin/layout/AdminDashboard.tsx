@@ -1,214 +1,165 @@
-import { useEffect, useState } from "react";
-import { Link } from "react-router";
-import {
-	type AdminActivity,
-	type EnrollmentSubmissionAdmin,
-	fetchAdminActivities,
-	fetchAdminEnrollments,
-} from "@/api/admin.ts";
-import { StatCard } from "@/components/ui";
+import { useMemo } from "react";
+import { fetchAdminActivities, fetchAdminEnrollments } from "@/api/admin.ts";
+import { fetchAdminNotifications } from "@/api/adminNotifications";
+import { fetchAthletes } from "@/api/athletes";
+import { fetchCoaches } from "@/api/coaches";
+import { fetchFinancialDashboard } from "@/api/dashboard";
+import { PageHeader, type PanelStatus } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
+import { AttentionPanel } from "@/features/admin/dashboard/AttentionPanel";
+import { BirthdaysPanel } from "@/features/admin/dashboard/BirthdaysPanel";
+import { BySportPanel } from "@/features/admin/dashboard/BySportPanel";
+import { CapacityPanel } from "@/features/admin/dashboard/CapacityPanel";
+import { DebtorsPanel } from "@/features/admin/dashboard/DebtorsPanel";
+import {
+	attentionGroups,
+	capacityRanking,
+	enrollmentsBySport,
+	enrollmentTrend,
+	type Person,
+	seasonNumbers,
+	sessionsOn,
+	upcomingBirthdays,
+} from "@/features/admin/dashboard/dashboardData";
+import { EnrollmentTrendPanel } from "@/features/admin/dashboard/EnrollmentTrendPanel";
+import { longDate } from "@/features/admin/dashboard/format";
+import { KeyNumbers } from "@/features/admin/dashboard/KeyNumbers";
+import { TodayPanel } from "@/features/admin/dashboard/TodayPanel";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 
-interface DashboardStats {
-	totalEnrollments: number;
-	totalAthletes: number;
-	totalActivities: number;
-	activitiesWithoutCoach: number;
-	suspendedAthleteCount: number;
-	sportBreakdown: { sport: string; count: number }[];
-	genderBreakdown: { male: number; female: number };
-	recentEnrollments: number;
+async function fetchPeople(): Promise<Person[]> {
+	const [athletes, coaches] = await Promise.all([fetchAthletes(), fetchCoaches()]);
+	return [
+		...athletes.map((a) => ({
+			id: a.id,
+			name: a.name,
+			birthDate: a.birthDate,
+			to: `/admin/atletas/${a.id}`,
+			isCoach: false,
+		})),
+		...coaches
+			.filter((c) => c.active)
+			.map((c) => ({
+				id: c.id,
+				name: c.name,
+				birthDate: c.birthDate,
+				to: `/admin/equipa-tecnica/${c.id}`,
+				isCoach: true,
+			})),
+	];
 }
 
-function computeStats(
-	enrollments: EnrollmentSubmissionAdmin[],
-	activities: AdminActivity[],
-): DashboardStats {
-	// Total individual enrollments (one per sport selection)
-	let totalEnrollments = 0;
-	for (const enrollment of enrollments) {
-		totalEnrollments += enrollment.selections.length;
-	}
-
-	const uniqueAthletes = new Set(enrollments.map((e) => e.athlete.id));
-
-	// Sport breakdown from selections
-	const sportCounts: Record<string, number> = {};
-	for (const enrollment of enrollments) {
-		for (const sel of enrollment.selections) {
-			sportCounts[sel.sport] = (sportCounts[sel.sport] ?? 0) + 1;
-		}
-	}
-	const sportBreakdown = Object.entries(sportCounts)
-		.map(([sport, count]) => ({ sport, count }))
-		.sort((a, b) => b.count - a.count);
-
-	// Gender breakdown
-	const male = enrollments.filter((e) => e.athlete.gender === "M").length;
-	const female = enrollments.filter((e) => e.athlete.gender === "F").length;
-
-	// Recent enrollments (last 7 days) — count individual selections
-	const sevenDaysAgo = new Date();
-	sevenDaysAgo.setDate(sevenDaysAgo.getDate() - 7);
-	let recentEnrollments = 0;
-	for (const e of enrollments) {
-		if (new Date(e.createdAt) >= sevenDaysAgo) {
-			recentEnrollments += e.selections.length;
-		}
-	}
-
-	// Activities without coach
-	const activitiesWithoutCoach = activities.filter((a) => !a.coach).length;
-
-	// Suspended athlete count (sum of suspended across all activities)
-	const suspendedAthleteCount = activities.reduce((sum, a) => sum + a.suspendedAthleteCount, 0);
-
-	return {
-		totalEnrollments,
-		totalAthletes: uniqueAthletes.size,
-		totalActivities: activities.length,
-		activitiesWithoutCoach,
-		suspendedAthleteCount,
-		sportBreakdown,
-		genderBreakdown: { male, female },
-		recentEnrollments,
-	};
-}
-
+/**
+ * The admin's start page: what needs doing, what happens today, and how the season is going.
+ * Each data source loads on its own, so one failing request only blanks the panels that need it.
+ */
 export function AdminDashboard() {
-	const [stats, setStats] = useState<DashboardStats | null>(null);
-	const [loading, setLoading] = useState(true);
-	const { status: seasonStatus } = useActiveSeasonStatus();
-	// Both endpoints default to the active season and 404 without one.
-	const noActiveSeason = seasonStatus === "none";
+	const { status: seasonStatus, activeSeason } = useActiveSeasonStatus();
+	// Enrollments and activities default to the active season and 404 without one.
+	const seasonReady = seasonStatus !== "loading" && seasonStatus !== "none";
+	const today = useMemo(() => new Date(), []);
 
-	useEffect(() => {
-		if (seasonStatus === "loading" || seasonStatus === "none") return;
-		setLoading(true);
-		Promise.all([fetchAdminEnrollments(), fetchAdminActivities()])
-			.then(([enrollments, activities]) => {
-				setStats(computeStats(enrollments, activities));
-			})
-			.catch(() => setStats(null))
-			.finally(() => setLoading(false));
-	}, [seasonStatus]);
+	const enrollments = useAsync(() => fetchAdminEnrollments(), [], seasonReady);
+	const activities = useAsync(() => fetchAdminActivities(), [], seasonReady);
+	const notifications = useAsync(fetchAdminNotifications, []);
+	const financial = useAsync(() => fetchFinancialDashboard(), []);
+	const people = useAsync(fetchPeople, []);
 
-	if (noActiveSeason) {
+	const view = useMemo(
+		() => ({
+			numbers: enrollments.data ? seasonNumbers(enrollments.data, today) : null,
+			trend: enrollments.data ? enrollmentTrend(enrollments.data, today) : [],
+			bySport: enrollments.data ? enrollmentsBySport(enrollments.data) : [],
+			sessions: activities.data ? sessionsOn(activities.data, today) : [],
+			capacity: activities.data ? capacityRanking(activities.data) : [],
+			attention: attentionGroups(notifications.data, activities.data),
+			birthdays: people.data ? upcomingBirthdays(people.data, today) : [],
+		}),
+		[enrollments.data, activities.data, notifications.data, people.data, today],
+	);
+
+	if (seasonStatus === "none") {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.dashboard.title")}
-				</h1>
+				<PageHeader title={t("admin.dashboard.title")} />
 				<NoActiveSeasonState className="mt-6" />
 			</div>
 		);
 	}
 
-	if (loading) {
-		return (
-			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.dashboard.title")}
-				</h1>
-				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
-			</div>
-		);
-	}
-
-	if (!stats) {
-		return (
-			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.dashboard.title")}
-				</h1>
-				<p className="mt-4 text-sm text-text-light">{t("admin.dashboard.errorLoading")}</p>
-			</div>
-		);
-	}
+	// The attention list mixes two sources: it shows once either has answered.
+	const attentionStatus: PanelStatus =
+		activities.status === "loading" || notifications.status === "loading"
+			? "loading"
+			: activities.status === "error" && notifications.status === "error"
+				? "error"
+				: "ready";
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-on-surface">
-				{t("admin.dashboard.title")}
-			</h1>
-			<p className="mt-1 text-sm text-text-light">{t("admin.dashboard.subtitle")}</p>
+			<PageHeader
+				title={t("admin.dashboard.title")}
+				subtitle={
+					activeSeason
+						? `${longDate(today)}. ${t("admin.dashboard.seasonLine", { season: activeSeason })}`
+						: longDate(today)
+				}
+			/>
 
-			{/* Primary stats */}
-			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				<StatCard
-					label={t("admin.dashboard.enrollments")}
-					value={String(stats.totalEnrollments)}
-					to="/admin/inscricoes"
-				/>
-				<StatCard
-					label={t("admin.dashboard.athletes")}
-					value={String(stats.totalAthletes)}
-					to="/admin/atletas"
-				/>
-				<StatCard
-					label={t("admin.dashboard.activities")}
-					value={String(stats.totalActivities)}
-					to="/admin/atividades"
-				/>
-				<StatCard
-					label={t("admin.dashboard.last7Days")}
-					value={String(stats.recentEnrollments)}
-					subtitle={t("admin.dashboard.newEnrollments")}
-					to="/admin/inscricoes"
-				/>
-			</div>
+			<div className="mt-6 space-y-4">
+				<KeyNumbers numbers={view.numbers} financial={financial.data} />
 
-			{/* Secondary stats */}
-			<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
-				<StatCard
-					label={t("admin.dashboard.noCoach")}
-					value={String(stats.activitiesWithoutCoach)}
-					subtitle={t("admin.dashboard.activitiesLabel")}
-					to="/admin/atividades"
-					variant={stats.activitiesWithoutCoach > 0 ? "warning" : "default"}
-				/>
-				<StatCard
-					label={t("admin.dashboard.suspendedAthletes")}
-					value={String(stats.suspendedAthleteCount)}
-					to="/admin/atletas"
-					variant={stats.suspendedAthleteCount > 0 ? "warning" : "default"}
-				/>
-				<StatCard
-					label={t("admin.dashboard.boys")}
-					value={String(stats.genderBreakdown.male)}
-					to="/admin/atletas"
-				/>
-				<StatCard
-					label={t("admin.dashboard.girls")}
-					value={String(stats.genderBreakdown.female)}
-					to="/admin/atletas"
-				/>
-			</div>
-
-			{/* Sport breakdown */}
-			{stats.sportBreakdown.length > 0 && (
-				<div className="mt-6">
-					<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
-						{t("admin.dashboard.enrollmentsBySport")}
-					</h2>
-					<div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-						{stats.sportBreakdown.map(({ sport, count }) => (
-							<Link
-								key={sport}
-								to="/admin/inscricoes"
-								className="flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3 transition hover:border-primary/50 hover:shadow-sm"
-							>
-								<span className="text-sm font-medium text-on-surface">{sport}</span>
-								<span className="rounded-full bg-primary/10 px-2.5 py-0.5 text-sm font-bold text-primary">
-									{count}
-								</span>
-							</Link>
-						))}
-					</div>
+				{/* Lists of different lengths: each card keeps its own height instead of padding out. */}
+				<div className="grid items-start gap-4 lg:grid-cols-2">
+					<AttentionPanel
+						groups={view.attention}
+						status={attentionStatus}
+						onRetry={() => {
+							activities.reload();
+							notifications.reload();
+						}}
+					/>
+					<TodayPanel
+						sessions={view.sessions}
+						status={activities.status}
+						onRetry={activities.reload}
+					/>
 				</div>
-			)}
+
+				<div className="grid gap-4 lg:grid-cols-3">
+					<EnrollmentTrendPanel
+						trend={view.trend}
+						status={enrollments.status}
+						onRetry={enrollments.reload}
+						className="lg:col-span-2"
+					/>
+					<BySportPanel
+						sports={view.bySport}
+						status={enrollments.status}
+						onRetry={enrollments.reload}
+					/>
+				</div>
+
+				<div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+					<CapacityPanel
+						rows={view.capacity}
+						status={activities.status}
+						onRetry={activities.reload}
+					/>
+					<BirthdaysPanel
+						birthdays={view.birthdays}
+						status={people.status}
+						onRetry={people.reload}
+					/>
+					<DebtorsPanel
+						debtors={financial.data?.topDebtors.slice(0, 5) ?? []}
+						status={financial.status}
+						onRetry={financial.reload}
+					/>
+				</div>
+			</div>
 		</div>
 	);
 }

@@ -1,0 +1,64 @@
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { describe, expect, it, vi } from "vitest";
+import { useAsync } from "./useAsync";
+
+describe("useAsync", () => {
+	it("goes from loading to ready with the result", async () => {
+		// Given
+		const load = vi.fn().mockResolvedValue(42);
+
+		// When
+		const { result } = renderHook(() => useAsync(load, []));
+
+		// Then
+		expect(result.current.status).toBe("loading");
+		await waitFor(() => expect(result.current.status).toBe("ready"));
+		expect(result.current.data).toBe(42);
+	});
+
+	it("reports a failure and loads again on reload", async () => {
+		// Given
+		const load = vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce("ok");
+		const { result } = renderHook(() => useAsync(load, []));
+		await waitFor(() => expect(result.current.status).toBe("error"));
+
+		// When
+		act(() => result.current.reload());
+
+		// Then
+		await waitFor(() => expect(result.current.data).toBe("ok"));
+		expect(load).toHaveBeenCalledTimes(2);
+	});
+
+	it("drops an answer that arrives after a newer request", async () => {
+		// Given: the first request is slow, the second fast
+		let resolveSlow: (v: string) => void = () => {};
+		const load = vi
+			.fn()
+			.mockReturnValueOnce(new Promise<string>((r) => (resolveSlow = r)))
+			.mockResolvedValueOnce("new");
+		const { result, rerender } = renderHook(({ key }) => useAsync(load, [key]), {
+			initialProps: { key: 1 },
+		});
+
+		// When
+		rerender({ key: 2 });
+		await waitFor(() => expect(result.current.data).toBe("new"));
+		await act(async () => resolveSlow("old"));
+
+		// Then
+		expect(result.current.data).toBe("new");
+	});
+
+	it("waits while disabled", () => {
+		// Given
+		const load = vi.fn().mockResolvedValue(1);
+
+		// When
+		const { result } = renderHook(() => useAsync(load, [], false));
+
+		// Then
+		expect(load).not.toHaveBeenCalled();
+		expect(result.current.status).toBe("loading");
+	});
+});
