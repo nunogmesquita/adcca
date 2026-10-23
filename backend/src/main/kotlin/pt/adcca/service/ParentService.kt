@@ -79,20 +79,16 @@ class ParentService(
         }
     }
 
-    /** Whether any parent record, active or archived, already uses [email]. */
-    @Transactional(readOnly = true)
-    fun isKnownEmail(email: String): Boolean =
-        parentRepository.findByEmailIncludingDeleted(email.trim().lowercase()).isPresent
-
     /**
-     * Parent lookup for anonymous public forms. Unlike [findOrCreate], the submitter has proven
-     * nothing about the email they typed, so an existing record is never changed: only fields it
-     * leaves blank are filled in. An archived parent is restored (a returning family) under the
-     * same rule. Differences are left for admins, who can edit the record.
+     * Parent lookup for the public sign-up forms, once the submitter proved they control
+     * [verifiedEmail] (email OTP). An existing record is still never overwritten: only fields it
+     * leaves blank are filled in, and differences are left for admins, who can edit the record. An
+     * archived parent with this email is restored (a returning family); this is the only public
+     * path that may do so, because the email is proven.
      */
     @Transactional
-    fun findOrCreateForPublicSubmission(
-        email: String,
+    fun findOrCreateForVerifiedSubmission(
+        verifiedEmail: String,
         name: String,
         phone: String?,
         nif: String?,
@@ -101,7 +97,7 @@ class ParentService(
         relation: ParentRelation,
         whatsAppConsent: Boolean,
     ): Parent {
-        val normalizedEmail = email.trim().lowercase()
+        val normalizedEmail = verifiedEmail.trim().lowercase()
         val existing = parentRepository.findByEmail(normalizedEmail).orElse(null)
             ?: parentRepository.findByEmailIncludingDeleted(normalizedEmail).orElse(null)
                 ?.also { it.deletedAt = null }

@@ -2,9 +2,12 @@ import { execFileSync } from "node:child_process";
 import { randomUUID } from "node:crypto";
 import { expect } from "@playwright/test";
 
-/** Container names from backend/docker-compose.yml. */
-const BACKEND_CONTAINER = "adcca-backend";
-const POSTGRES_CONTAINER = "adcca-postgres";
+/**
+ * Container names from backend/docker-compose.yml. Overridable to run against a second stack
+ * beside a running dev one.
+ */
+const BACKEND_CONTAINER = process.env.E2E_BACKEND_CONTAINER ?? "adcca-backend";
+const POSTGRES_CONTAINER = process.env.E2E_POSTGRES_CONTAINER ?? "adcca-postgres";
 
 function docker(...args: string[]): string {
 	return execFileSync("docker", args, { encoding: "utf8", stdio: ["pipe", "pipe", "pipe"] });

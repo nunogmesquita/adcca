@@ -170,7 +170,7 @@ class EnrollmentServiceTest {
         )
         parent.id = UUID.randomUUID()
         if (publicSubmission) {
-            whenever(parentService.findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+            whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
         } else {
             whenever(parentService.findOrCreate(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
         }
@@ -201,7 +201,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        val response = enrollmentService.createEnrollment(request)
+        val response = enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
         assertNotNull(response.submissionId)
@@ -227,7 +227,7 @@ class EnrollmentServiceTest {
         }
 
         val ex = org.junit.jupiter.api.Assertions.assertThrows(pt.adcca.error.BadRequestException::class.java) {
-            enrollmentService.createEnrollment(createValidRequest())
+            enrollmentService.createEnrollment(createValidRequest(), VERIFIED_EMAIL)
         }
 
         assertEquals("Atleta não elegível para Futsal PETIZES", ex.message)
@@ -253,10 +253,10 @@ class EnrollmentServiceTest {
         }
 
         // When
-        enrollmentService.createEnrollment(request)
+        enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
-        verify(parentService).findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     @Test
@@ -266,7 +266,7 @@ class EnrollmentServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            enrollmentService.createEnrollment(request)
+            enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
         }
     }
 
@@ -285,7 +285,7 @@ class EnrollmentServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            enrollmentService.createEnrollment(request)
+            enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
         }
     }
 
@@ -311,7 +311,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        val response = enrollmentService.createEnrollment(request)
+        val response = enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
         assertNotNull(response.submissionId)
@@ -334,7 +334,7 @@ class EnrollmentServiceTest {
             }
         }
 
-        enrollmentService.createEnrollment(createValidRequest().copy(hasSibling = true, isCoachChild = true))
+        enrollmentService.createEnrollment(createValidRequest().copy(hasSibling = true, isCoachChild = true), VERIFIED_EMAIL)
 
         assertEquals(false, parent.coachChildDiscount)
         // The declarations are kept for an admin to verify, and queued for review.
@@ -359,7 +359,7 @@ class EnrollmentServiceTest {
             }
         }
 
-        enrollmentService.createEnrollment(createValidRequest().copy(isCoachChild = false))
+        enrollmentService.createEnrollment(createValidRequest().copy(isCoachChild = false), VERIFIED_EMAIL)
 
         verify(coachChildClaimService, never()).record(any())
     }
@@ -389,7 +389,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        val response = enrollmentService.createEnrollment(request)
+        val response = enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
         assertEquals(2, response.enrollmentCount)
@@ -402,7 +402,7 @@ class EnrollmentServiceTest {
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
-            enrollmentService.createEnrollment(request)
+            enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
         }
     }
 
@@ -430,10 +430,10 @@ class EnrollmentServiceTest {
         }
 
         // When
-        enrollmentService.createEnrollment(request)
+        enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
-        verify(parentService).findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     @Test
@@ -460,10 +460,10 @@ class EnrollmentServiceTest {
         }
 
         // When
-        enrollmentService.createEnrollment(request)
+        enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
-        verify(parentService).findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(parentService).findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
     }
 
     // --- Team auto-assignment tests ---
@@ -489,7 +489,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        enrollmentService.createEnrollment(request)
+        enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then
         verify(teamService).assignAthleteToDefaultTeam(any(), eq(athleteId))
@@ -551,7 +551,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        enrollmentService.createEnrollment(request)
+        enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then - called once per activity
         verify(teamService, times(2)).assignAthleteToDefaultTeam(any(), eq(athleteId))
@@ -573,7 +573,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Pedro Silva",
@@ -606,7 +606,7 @@ class EnrollmentServiceTest {
         val request = createValidRequest()
 
         // When
-        enrollmentService.createEnrollment(request)
+        enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then - submission saved once; sibling status is derived, not stored
         verify(enrollmentSubmissionRepository, times(1)).save(any<EnrollmentSubmission>())
@@ -628,7 +628,7 @@ class EnrollmentServiceTest {
             whatsAppConsent = true,
         )
         parent.id = UUID.randomUUID()
-        whenever(parentService.findOrCreateForPublicSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
+        whenever(parentService.findOrCreateForVerifiedSubmission(any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())).thenReturn(parent)
 
         val existingSibling = Athlete(
             name = "Ana Silva",
@@ -661,7 +661,7 @@ class EnrollmentServiceTest {
         val request = createValidRequest()
 
         // When
-        enrollmentService.createEnrollment(request)
+        enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then - the new athlete and the existing sibling are linked both ways
         assertEquals(1, existingSibling.siblings.size)
@@ -688,7 +688,7 @@ class EnrollmentServiceTest {
         }
 
         // When
-        enrollmentService.createEnrollment(request)
+        enrollmentService.createEnrollment(request, VERIFIED_EMAIL)
 
         // Then - submission saved only once
         verify(enrollmentSubmissionRepository, times(1)).save(any<EnrollmentSubmission>())
@@ -905,7 +905,7 @@ class EnrollmentServiceTest {
         mockCappedActivity(maxAthletes = 10, waitlistEnabled = true)
         mockSaves()
 
-        enrollmentService.createEnrollment(createValidRequest())
+        enrollmentService.createEnrollment(createValidRequest(), VERIFIED_EMAIL)
 
         val submission = lastSavedSubmission()!!
         assertEquals(pt.adcca.model.EnrollmentStatus.ACTIVE, submission.enrollments.first().status)
@@ -922,7 +922,7 @@ class EnrollmentServiceTest {
             .thenReturn(pt.adcca.model.EnrollmentStatus.WAITLISTED)
         mockSaves()
 
-        val response = enrollmentService.createEnrollment(createValidRequest())
+        val response = enrollmentService.createEnrollment(createValidRequest(), VERIFIED_EMAIL)
 
         val submission = lastSavedSubmission()!!
         assertEquals(pt.adcca.model.EnrollmentStatus.WAITLISTED, submission.enrollments.first().status)
@@ -950,6 +950,7 @@ class EnrollmentServiceTest {
                     ActivitySelectionRequest(sport = "Futsal", level = "PETIZES"),
                 ),
             ),
+            VERIFIED_EMAIL,
         )
 
         verify(emailService).sendEnrollmentWithWaitlist(
@@ -973,7 +974,7 @@ class EnrollmentServiceTest {
         }
 
         assertThrows(BadRequestException::class.java) {
-            enrollmentService.createEnrollment(createValidRequest())
+            enrollmentService.createEnrollment(createValidRequest(), VERIFIED_EMAIL)
         }
     }
 

@@ -20,9 +20,10 @@ import pt.adcca.repository.OtpChallengeRepository
  * requestCode: generates a code, stores only its hash, emails it, rate-limited per email.
  * confirmCode: validates the code (expiry + attempt cap), consumes the challenge, and returns a
  * short-lived verification token the client sends on gated calls.
+ * Wrong codes also count per email across codes ([OtpLockout]); too many lock the email for both.
  *
  * To avoid email enumeration the request flow NEVER reveals whether an email is known; the caller
- * (controller) always returns 200.
+ * (controller) always returns 204, unless the email is locked, which can happen to any email.
  */
 @Service
 class OtpService(
@@ -32,6 +33,7 @@ class OtpService(
     private val tokenService: ParentVerificationTokenService,
     private val otpProperties: OtpProperties,
     private val environment: Environment,
+    private val otpLockout: OtpLockout,
 ) {
 
     private val log = LoggerFactory.getLogger(OtpService::class.java)
@@ -53,6 +55,7 @@ class OtpService(
     fun requestCode(rawEmail: String) {
         val email = normalize(rawEmail)
         if (email.isBlank()) return
+        otpLockout.requireNotLocked(email)
 
         val existing = otpChallengeRepository.findFirstByEmailAndConsumedFalseOrderByCreatedAtDesc(email)
         val now = Instant.now()
@@ -95,11 +98,12 @@ class OtpService(
     @Transactional(noRollbackFor = [BadRequestException::class, TooManyRequestsException::class])
     fun confirmCode(rawEmail: String, rawCode: String): String {
         val email = normalize(rawEmail)
+        otpLockout.requireNotLocked(email)
         val challenge = otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc(email)
-            ?: throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
+            ?: rejectCode(email)
 
         if (challenge.expiresAt.isBefore(Instant.now())) {
-            throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
+            rejectCode(email)
         }
         if (challenge.attempts >= otpProperties.maxAttempts) {
             throw TooManyRequestsException(Messages.OTP_TOO_MANY_ATTEMPTS)
@@ -108,16 +112,23 @@ class OtpService(
         if (!passwordEncoder.matches(rawCode.trim(), challenge.codeHash)) {
             challenge.attempts += 1
             otpChallengeRepository.save(challenge)
-            throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
+            rejectCode(email)
         }
 
         challenge.consumed = true
         otpChallengeRepository.save(challenge)
+        otpLockout.reset(email)
 
         return tokenService.issue(email)
     }
 
     private fun normalize(email: String): String = email.trim().lowercase()
+
+    /** Counts the wrong code against the email (which may lock it, a 429) and rejects it. */
+    private fun rejectCode(email: String): Nothing {
+        otpLockout.recordFailure(email)
+        throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
+    }
 
     private fun generateCode(): String {
         val bound = TEN.pow(otpProperties.codeLength)

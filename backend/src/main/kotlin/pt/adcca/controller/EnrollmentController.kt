@@ -94,9 +94,11 @@ class EnrollmentController(
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     fun createEnrollment(
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
         @Valid @RequestBody request: CreateEnrollmentRequest,
     ): EnrollmentSubmissionResponse {
-        return enrollmentService.createEnrollment(request)
+        val verifiedEmail = parentEnrollmentGuard.requireVerifiedFormEmail(token, request.parent.email)
+        return enrollmentService.createEnrollment(request, verifiedEmail)
     }
 
     @PostMapping("/renew")

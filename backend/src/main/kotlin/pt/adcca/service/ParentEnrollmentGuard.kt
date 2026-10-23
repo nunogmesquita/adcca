@@ -3,6 +3,7 @@ package pt.adcca.service
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -28,6 +29,19 @@ class ParentEnrollmentGuard(
     fun requireVerifiedEmail(token: String?): String =
         tokenService.verifiedEmailOrNull(token)
             ?: throw ForbiddenException(Messages.PARENT_VERIFICATION_REQUIRED)
+
+    /**
+     * For a public sign-up: verifies the token and that the parent email typed into the form is the
+     * verified one, so nobody can enrol a child under another family's email.
+     * @return the verified email
+     */
+    fun requireVerifiedFormEmail(token: String?, formEmail: String?): String {
+        val email = requireVerifiedEmail(token)
+        if (!email.equals(formEmail?.trim(), ignoreCase = true)) {
+            throw BadRequestException(Messages.PARENT_EMAIL_NOT_VERIFIED)
+        }
+        return email
+    }
 
     /**
      * Verifies the token and that the verified email owns [athleteId]. Throws 403 otherwise.

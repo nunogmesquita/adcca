@@ -62,6 +62,25 @@ class PublicRateLimitFilterTest {
     }
 
     @Test
+    fun `the athlete duplicate check is limited, so NIF and CC numbers cannot be probed in bulk`() {
+        repeat(20) { assertEquals(200, call("/api/v1/enrollments/athletes/match")) }
+        assertEquals(429, call("/api/v1/enrollments/athletes/match"))
+    }
+
+    @Test
+    fun `parent self-service changes are limited per client`() {
+        listOf(
+            "/api/v1/enrollments/renew",
+            "/api/v1/enrollments/add-activity",
+            "/api/v1/enrollments/parent-cancel",
+            "/api/v1/equipment/orders",
+        ).forEach { path ->
+            repeat(30) { assertEquals(200, call(path)) }
+            assertEquals(429, call(path), path)
+        }
+    }
+
+    @Test
     fun `other routes are not limited`() {
         repeat(50) { assertEquals(200, call("/api/v1/admin/athletes")) }
     }

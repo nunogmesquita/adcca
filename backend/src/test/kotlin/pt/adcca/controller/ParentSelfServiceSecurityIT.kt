@@ -165,6 +165,52 @@ class ParentSelfServiceSecurityIT : IntegrationTestBase() {
         confirm(email, RIGHT_CODE).andExpect { status { isTooManyRequests() } }
     }
 
+    @Test
+    fun `wrong codes count across new codes and lock the email for requests and confirmations`() {
+        val email = "email-lock-${System.nanoTime()}@test.com"
+        seedChallenge(email)
+        repeat(MAX_ATTEMPTS) { confirm(email, WRONG_CODE).andExpect { status { isBadRequest() } } }
+
+        // A new code (as a resend would issue) gives a fresh per-code counter, not a fresh budget.
+        otpChallengeRepository.deleteAll(otpChallengeRepository.findAll().filter { it.email == email })
+        seedChallenge(email)
+        repeat(MAX_FAILURES - MAX_ATTEMPTS - 1) {
+            confirm(email, WRONG_CODE).andExpect { status { isBadRequest() } }
+        }
+
+        confirm(email, WRONG_CODE).andExpect {
+            status { isTooManyRequests() }
+            header { exists(HttpHeaders.RETRY_AFTER) }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("este email está bloqueado até às")) }
+        }
+        confirm(email, RIGHT_CODE).andExpect { status { isTooManyRequests() } }
+        mockMvc.post("/api/v1/enrollments/verify/request") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"email":"${email.uppercase()}"}"""
+        }.andExpect {
+            status { isTooManyRequests() }
+            header { exists(HttpHeaders.RETRY_AFTER) }
+        }
+    }
+
+    @Test
+    fun `an email nobody registered locks the same way, so a lock reveals nothing`() {
+        val email = "unknown-${System.nanoTime()}@test.com"
+        // No code was ever issued: every attempt is wrong and counts.
+        repeat(MAX_FAILURES - 1) { confirm(email, WRONG_CODE).andExpect { status { isBadRequest() } } }
+        confirm(email, WRONG_CODE).andExpect { status { isTooManyRequests() } }
+    }
+
+    private fun seedChallenge(email: String) {
+        otpChallengeRepository.save(
+            OtpChallenge(
+                email = email,
+                codeHash = requireNotNull(passwordEncoder.encode(RIGHT_CODE)),
+                expiresAt = Instant.now().plusSeconds(600),
+            ),
+        )
+    }
+
     private fun confirm(email: String, code: String) =
         mockMvc.post("/api/v1/enrollments/verify/confirm") {
             contentType = MediaType.APPLICATION_JSON
@@ -173,6 +219,7 @@ class ParentSelfServiceSecurityIT : IntegrationTestBase() {
 
     private companion object {
         const val MAX_ATTEMPTS = 5
+        const val MAX_FAILURES = 10
         const val RIGHT_CODE = "123456"
         const val WRONG_CODE = "000000"
     }

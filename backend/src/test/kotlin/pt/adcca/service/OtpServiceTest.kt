@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.doReturn
+import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -41,6 +42,9 @@ class OtpServiceTest {
     @Mock
     private lateinit var tokenService: ParentVerificationTokenService
 
+    @Mock
+    private lateinit var otpLockout: OtpLockout
+
     private val props = OtpProperties(ttlMinutes = 10, maxAttempts = 5, requestIntervalSeconds = 60)
 
     private lateinit var service: OtpService
@@ -55,7 +59,7 @@ class OtpServiceTest {
         val environment = mock<Environment> {
             on { getActiveProfiles() } doReturn activeProfiles
         }
-        return OtpService(otpChallengeRepository, passwordEncoder, emailService, tokenService, props, environment)
+        return OtpService(otpChallengeRepository, passwordEncoder, emailService, tokenService, props, environment, otpLockout)
     }
 
     private fun attachListAppender(): ListAppender<ILoggingEvent> {
@@ -165,6 +169,7 @@ class OtpServiceTest {
 
         assertEquals("the-token", token)
         assertEquals(true, c.consumed)
+        verify(otpLockout).reset("maria@test.com")
     }
 
     @Test
@@ -179,6 +184,7 @@ class OtpServiceTest {
             service.confirmCode("maria@test.com", "000000")
         }
         assertEquals(1, c.attempts)
+        verify(otpLockout).recordFailure("maria@test.com")
     }
 
     @Test
@@ -189,6 +195,7 @@ class OtpServiceTest {
         assertThrows(BadRequestException::class.java) {
             service.confirmCode("maria@test.com", "123456")
         }
+        verify(otpLockout).recordFailure("maria@test.com")
     }
 
     @Test
@@ -211,5 +218,38 @@ class OtpServiceTest {
         assertThrows(TooManyRequestsException::class.java) {
             service.confirmCode("maria@test.com", "123456")
         }
+    }
+
+    // --- lockout ---
+
+    @Test
+    fun `a locked email gets no new code`() {
+        doThrow(TooManyRequestsException("locked", 60)).whenever(otpLockout).requireNotLocked("maria@test.com")
+
+        assertThrows(TooManyRequestsException::class.java) { service.requestCode(" Maria@test.com") }
+
+        verify(otpChallengeRepository, never()).save(any<OtpChallenge>())
+        verify(emailService, never()).sendOtpVerification(any(), any(), any())
+    }
+
+    @Test
+    fun `a locked email cannot confirm, even with the right code`() {
+        doThrow(TooManyRequestsException("locked", 60)).whenever(otpLockout).requireNotLocked("maria@test.com")
+
+        assertThrows(TooManyRequestsException::class.java) { service.confirmCode("maria@test.com", "123456") }
+
+        verify(tokenService, never()).issue(any())
+    }
+
+    @Test
+    fun `the wrong code that reaches the cap answers with the lock`() {
+        val c = challenge(hash = "hashed")
+        whenever(otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc("maria@test.com"))
+            .thenReturn(c)
+        whenever(passwordEncoder.matches("000000", "hashed")).thenReturn(false)
+        whenever(otpChallengeRepository.save(any<OtpChallenge>())).thenAnswer { it.arguments[0] }
+        doThrow(TooManyRequestsException("locked", 3600)).whenever(otpLockout).recordFailure("maria@test.com")
+
+        assertThrows(TooManyRequestsException::class.java) { service.confirmCode("maria@test.com", "000000") }
     }
 }

@@ -9,10 +9,12 @@ import {
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess, FormPageHeader, Stepper } from "@/components/form";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
+import { VerifyEmailDialog } from "@/features/shared/components/VerifyEmailDialog";
 import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
+import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -135,7 +137,7 @@ export function ColoniasEnrollmentPage() {
 		setSubmitError(null);
 		try {
 			// An existing athlete is enrolled by its verified parent; a new child carries the
-			// parent's details instead.
+			// parent's details, whose email the token verifies.
 			await submitColoniasEnrollment(
 				{
 					editionId: selectedEditionId,
@@ -147,7 +149,7 @@ export function ColoniasEnrollmentPage() {
 						? { athleteId }
 						: { parentName, parentEmail, parentPhone: parentPhone || undefined }),
 				},
-				athleteId ? getParentVerificationToken() : undefined,
+				getParentVerificationToken(),
 			);
 			clearPersistedState();
 			setStep("success");
@@ -164,6 +166,10 @@ export function ColoniasEnrollmentPage() {
 		setChildBirthDate(athlete.birthDate);
 		setStep("edition");
 	}
+
+	// A new child's parent confirms the form's email with a code right before sending; an existing
+	// athlete was picked after that verification already.
+	const verified = useVerifiedSubmit(athleteId ? null : parentEmail, handleSubmit);
 
 	return (
 		<div>
@@ -261,9 +267,10 @@ export function ColoniasEnrollmentPage() {
 								submitting={submitting}
 								submitError={submitError}
 								onBack={() => setStep("edition")}
-								onSubmit={handleSubmit}
+								onSubmit={verified.requestSubmit}
 							/>
 						)}
+						<VerifyEmailDialog {...verified.dialog} />
 
 						{step === "success" && (
 							<EnrollmentSuccess

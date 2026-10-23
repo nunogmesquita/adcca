@@ -163,18 +163,7 @@ export interface EnrollmentSubmissionResponse {
 	uploadToken: string | null;
 }
 
-export async function submitEnrollment(
-	request: CreateEnrollmentRequest,
-): Promise<EnrollmentSubmissionResponse> {
-	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify(request),
-	});
-	return response.json();
-}
-
-// --- Parent email-OTP verification (gates renewal / add / cancel) ---
+// --- Parent email-OTP verification (gates sign-ups, renewal / add / cancel) ---
 
 const VERIFICATION_HEADER = "X-Parent-Verification";
 
@@ -183,6 +172,19 @@ function verifiedHeaders(token?: string): Record<string, string> {
 	const headers: Record<string, string> = { "Content-Type": "application/json" };
 	if (token) headers[VERIFICATION_HEADER] = token;
 	return headers;
+}
+
+/** A new athlete's sign-up; [token] must verify the request's parent email. */
+export async function submitEnrollment(
+	request: CreateEnrollmentRequest,
+	token?: string,
+): Promise<EnrollmentSubmissionResponse> {
+	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments`, {
+		method: "POST",
+		headers: verifiedHeaders(token),
+		body: JSON.stringify(request),
+	});
+	return response.json();
 }
 
 /**

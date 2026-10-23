@@ -13,13 +13,15 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.doReturn
 import org.mockito.kotlin.doThrow
 import org.mockito.kotlin.mock
+import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.repository.OtpChallengeRepository
 
 class OtpCleanupSchedulerTest {
 
     private val repository = mock<OtpChallengeRepository>()
-    private val scheduler = OtpCleanupScheduler(repository)
+    private val lockout = mock<OtpLockout>()
+    private val scheduler = OtpCleanupScheduler(repository, lockout)
     private val logger = org.slf4j.LoggerFactory.getLogger(OtpCleanupScheduler::class.java) as Logger
     private val appender = ListAppender<ILoggingEvent>()
 
@@ -43,6 +45,7 @@ class OtpCleanupSchedulerTest {
         scheduler.purgeExpired()
 
         assertEquals(1, heartbeats())
+        verify(lockout).purgeStale()
     }
 
     @Test

@@ -80,8 +80,8 @@ export function StepUploads({
 			existingDocumentId: findExisting("PARENT", "CITIZEN_CARD")?.id,
 		},
 	];
-	// Only offer uploads the server will accept: an existing parent matched by email on an
-	// anonymous enrollment is not covered by the grant.
+	// Only offer uploads the server will accept: a new sign-up's grant covers the athlete only;
+	// a renewal's also covers the verified parent.
 	const granted = grantedEntityIds(uploadToken);
 	const slots: UploadSlot[] = uploadToken
 		? allSlots

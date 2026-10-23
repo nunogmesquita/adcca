@@ -1,4 +1,5 @@
 import { expect, type Page } from "@playwright/test";
+import { readOtp } from "./backend";
 
 const next = (page: Page) => page.getByRole("button", { name: "Continuar →" });
 
@@ -33,15 +34,36 @@ export async function answerExtraInfo(page: Page): Promise<void> {
 	await next(page).click();
 }
 
-/** Accepts the two mandatory declarations and submits; resolves with the API response. */
-export async function acceptAndSubmit(page: Page) {
+/**
+ * Confirms [email] in the verification dialog a public sign-up opens on submit: requests the code,
+ * reads it from the backend log and enters it.
+ */
+export async function confirmEmailInDialog(page: Page, email: string): Promise<void> {
+	const dialog = page.getByRole("dialog", { name: "Confirme o seu email" });
+	await expect(dialog.getByLabel("Email")).toHaveValue(email);
+	const requestedAt = new Date();
+	await dialog.getByRole("button", { name: "Enviar código" }).click();
+	const code = await readOtp(email, requestedAt);
+	await dialog.getByLabel("Código de verificação").fill(code);
+	await dialog.getByRole("button", { name: "Confirmar" }).click();
+}
+
+/**
+ * Accepts the two mandatory declarations and submits; resolves with the API response. A new
+ * athlete's sign-up first confirms [verifyEmail]; a renewal was verified before it started.
+ */
+export async function acceptAndSubmit(page: Page, verifyEmail?: string) {
 	await expect(page.getByRole("heading", { name: "Resumo e declarações" })).toBeVisible();
 	const declarations = page.getByRole("checkbox");
 	await declarations.nth(0).check();
 	await declarations.nth(1).check();
+	// Only the submission itself, not the verify/request and verify/confirm calls.
 	const response = page.waitForResponse(
-		(r) => r.request().method() === "POST" && /\/api\/v1\/enrollments/.test(r.url()),
+		(r) =>
+			r.request().method() === "POST" &&
+			/\/api\/v1\/enrollments(\/renew)?$/.test(new URL(r.url()).pathname),
 	);
 	await page.getByRole("button", { name: "Submeter inscrição" }).click();
+	if (verifyEmail) await confirmEmailInDialog(page, verifyEmail);
 	return response;
 }

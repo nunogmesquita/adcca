@@ -958,6 +958,11 @@ export const pt = {
 			codeLabel: "Código de verificação",
 			codeHint: "Introduza o código de 6 algarismos que enviámos para {{email}}.",
 			changeEmail: "Usar outro email",
+			fixedEmailHint:
+				"Para concluir a inscrição, confirme que este email é seu: enviamos-lhe um código. Para usar outro email, altere-o no passo do encarregado de educação.",
+			resendCode: "Reenviar código",
+			dialogTitle: "Confirme o seu email",
+			dialogDescription: "Enviamos um código para o email do/a encarregado/a de educação.",
 			confirm: "Confirmar",
 			invalidCode: "Código inválido ou expirado",
 			noAthletes: "Não encontrámos atletas associados a este email.",

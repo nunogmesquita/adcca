@@ -8,7 +8,9 @@ import {
 } from "../fixtures/enrollmentWizard";
 import { routeS3ToLocalhost } from "../fixtures/storage";
 
-test("a new athlete can be enrolled and upload a document", async ({ page }) => {
+test("a new athlete can be enrolled after email verification and upload a document", async ({
+	page,
+}) => {
 	// Unique per run so reruns against the same database never trip duplicate-athlete detection.
 	const suffix = Date.now().toString(36);
 	const athleteName = `Atleta E2E ${suffix}`;
@@ -28,12 +30,14 @@ test("a new athlete can be enrolled and upload a document", async ({ page }) => 
 	await expect(page.getByRole("heading", { name: /encarregado\/a de educação/ })).toBeVisible();
 	await page.getByLabel("Nome completo").fill("Encarregado E2E");
 	await page.getByLabel("Grau de parentesco").selectOption({ label: "Mãe" });
-	await page.getByLabel("Email").fill(`e2e.new.${suffix}@example.com`);
+	const parentEmail = `e2e.new.${suffix}@example.com`;
+	await page.getByLabel("Email").fill(parentEmail);
 	await page.getByLabel("Telemóvel").fill("912345678");
 	await answerYesNo(page, /WhatsApp/, "Não");
 	await page.getByRole("button", { name: "Continuar →" }).click();
 
-	const response = await acceptAndSubmit(page);
+	// The sign-up is sent only once the parent confirms the form's email with a code.
+	const response = await acceptAndSubmit(page, parentEmail);
 	expect(response.status()).toBe(201);
 	await expect(
 		page.getByRole("heading", { name: "Inscrição submetida com sucesso!" }),

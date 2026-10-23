@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	clearParentVerificationToken,
 	getParentVerificationToken,
+	hasParentVerificationFor,
 	setParentVerificationToken,
 } from "./parentVerification";
 
@@ -31,5 +32,27 @@ describe("parentVerification token store", () => {
 		sessionStorage.setItem("adcca.parentVerificationToken", "legacy-token");
 
 		expect(getParentVerificationToken()).toBeUndefined();
+	});
+});
+
+/** An unsigned token with [sub], enough for the client-side subject check. */
+function tokenFor(sub: string): string {
+	const payload = btoa(JSON.stringify({ sub })).replace(/=+$/, "");
+	return `header.${payload}.signature`;
+}
+
+describe("hasParentVerificationFor", () => {
+	it("is true only for the email the stored token was issued for", () => {
+		setParentVerificationToken(tokenFor("maria@test.com"), 20);
+
+		expect(hasParentVerificationFor(" Maria@Test.com ")).toBe(true);
+		expect(hasParentVerificationFor("joao@test.com")).toBe(false);
+	});
+
+	it("is false without a token or with an unreadable one", () => {
+		expect(hasParentVerificationFor("maria@test.com")).toBe(false);
+
+		setParentVerificationToken("not-a-jwt", 20);
+		expect(hasParentVerificationFor("maria@test.com")).toBe(false);
 	});
 });

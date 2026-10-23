@@ -22,6 +22,18 @@ data class OtpProperties(
     val maxAttempts: Int = 5,
 
     /**
+     * Wrong codes for one email, across all its codes, that lock it for [lockoutMinutes]. Unlike
+     * [maxAttempts], requesting a new code does not reset this count.
+     */
+    val maxFailures: Int = 10,
+
+    /** Window in which [maxFailures] wrong codes must happen; older failures are forgotten. */
+    val failureWindowMinutes: Long = 60,
+
+    /** How long an email stays locked (no code requests or confirmations) after [maxFailures]. */
+    val lockoutMinutes: Long = 60,
+
+    /**
      * Minimum seconds between code requests for the same email (anti email-bombing).
      * A new request within this window reuses/does not resend.
      */
