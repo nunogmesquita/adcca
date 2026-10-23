@@ -1,6 +1,10 @@
 import { defineConfig, devices } from "@playwright/test";
 
 const isCI = Boolean(process.env.CI);
+// Overridable to run against a second stack beside a running dev one (its backend must allow
+// this origin through CORS).
+const frontendPort = process.env.E2E_FRONTEND_PORT ?? "5173";
+const apiUrl = process.env.E2E_API_URL ?? "http://localhost:8080";
 
 /**
  * Full-stack smoke suite. Expects the backend stack to be running already
@@ -19,7 +23,7 @@ export default defineConfig({
 		? [["github"], ["html", { open: "never" }]]
 		: [["list"], ["html", { open: "never" }]],
 	use: {
-		baseURL: "http://localhost:5173",
+		baseURL: `http://localhost:${frontendPort}`,
 		locale: "pt-PT",
 		timezoneId: "Europe/Lisbon",
 		trace: "on-first-retry",
@@ -28,11 +32,11 @@ export default defineConfig({
 	projects: [{ name: "chromium", use: { ...devices["Desktop Chrome"] } }],
 	webServer: {
 		// Serves the production build, so the suite also catches bundling regressions the dev server hides.
-		command: "npm run build && npx vite preview --port 5173 --strictPort",
+		command: `npm run build && npx vite preview --port ${frontendPort} --strictPort`,
 		cwd: "../frontend",
 		// The build reads .env.production (placeholder API host); process env takes precedence over it.
-		env: { VITE_API_URL: "http://localhost:8080" },
-		url: "http://localhost:5173",
+		env: { VITE_API_URL: apiUrl },
+		url: `http://localhost:${frontendPort}`,
 		reuseExistingServer: !isCI,
 		timeout: 180_000,
 	},
