@@ -932,6 +932,7 @@ export const pt = {
 			invalidPhone: "Contacto inválido (9 dígitos, começando por 9)",
 			invalidEmail: "Email inválido",
 			invalidZipCode: "Código postal inválido (formato: 0000-000)",
+			birthDateInPast: "A data de nascimento tem de ser anterior a hoje.",
 		},
 
 		hoopi: {

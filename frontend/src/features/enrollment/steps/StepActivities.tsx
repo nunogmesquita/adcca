@@ -6,7 +6,7 @@ import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
 import { formatPercent } from "@/utils/formatPercent";
-import { timesOverlap, yesterdayIso } from "@/utils/validation";
+import { isPastDate, timesOverlap, yesterdayIso } from "@/utils/validation";
 import type { PreselectedActivity } from "../activityPreselection";
 
 // --- Types ---
@@ -367,7 +367,9 @@ export function StepActivities({
 		return <div className="py-10 text-center text-text-muted">{t("common.loading")}</div>;
 
 	const nothingChosen = selections.length === 0 && removals.length === 0;
-	const ageKnown = !ageQuestion || Boolean(ageQuestion.birthDate && ageQuestion.schoolYear);
+	const ageKnown =
+		!ageQuestion ||
+		Boolean(ageQuestion.birthDate && isPastDate(ageQuestion.birthDate) && ageQuestion.schoolYear);
 	const canProceed = ageKnown && !nothingChosen;
 
 	return (
@@ -461,7 +463,13 @@ function AgeQuestion({
 }: Readonly<NonNullable<StepActivitiesProps["ageQuestion"]>>) {
 	return (
 		<FieldGroup legend={t("enrollment.stepActivities.ageLegend")} className="sm:grid-cols-2">
-			<FormField label={t("enrollment.stepAthlete.birthDate")} missing={!birthDate}>
+			<FormField
+				label={t("enrollment.stepAthlete.birthDate")}
+				missing={!birthDate}
+				error={
+					birthDate && !isPastDate(birthDate) ? t("enrollment.validation.birthDateInPast") : null
+				}
+			>
 				{(control) => (
 					<input
 						{...control}

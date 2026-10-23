@@ -73,6 +73,19 @@ describe("StepActivities as the first step", () => {
 		expect(screen.getByLabelText("Data de nascimento")).toHaveAttribute("aria-invalid", "true");
 	});
 
+	it("will not continue on a birth date that is today or later", async () => {
+		const user = userEvent.setup();
+		const onNext = vi.fn();
+		const future = `${new Date().getFullYear() + 1}-01-01`;
+		render(<Harness initialBirthDate={future} onNext={onNext} />);
+
+		expect(
+			screen.getByText("A data de nascimento tem de ser anterior a hoje."),
+		).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: /Continuar/ }));
+		expect(onNext).not.toHaveBeenCalled();
+	});
+
 	it("lists the activities open to the birth year and continues once one is chosen", async () => {
 		const user = userEvent.setup();
 		const onNext = vi.fn();
