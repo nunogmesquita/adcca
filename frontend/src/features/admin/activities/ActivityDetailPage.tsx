@@ -37,6 +37,7 @@ function activityToForm(activity: AdminActivity): ActivityFormValues {
 		level: activity.level,
 		schedule: activity.schedule.map(newScheduleEntry),
 		coachId: activity.coachId ?? "",
+		kitName: activity.kitName ?? "",
 		price: String(activity.price),
 		location: activity.location,
 		program: activity.program,
@@ -76,6 +77,8 @@ export function ActivityDetailPage() {
 		setSchedule,
 		coachId,
 		setCoachId,
+		kitName,
+		setKitName,
 		price,
 		setPrice,
 		location,
@@ -106,6 +109,7 @@ export function ActivityDetailPage() {
 		programs,
 		coaches,
 		setCoaches,
+		kits,
 		reset,
 		loadReferenceData,
 	} = useActivityFormState();
@@ -171,6 +175,7 @@ export function ActivityDetailPage() {
 				level,
 				schedule: toScheduleRequest(schedule),
 				coachId: coachId || undefined,
+				kitName: kitName || undefined,
 				price: Number.parseFloat(price),
 				location,
 				program,
@@ -282,6 +287,8 @@ export function ActivityDetailPage() {
 						setSchedule={setSchedule}
 						coachId={coachId}
 						setCoachId={setCoachId}
+						kitName={kitName}
+						setKitName={setKitName}
 						price={price}
 						setPrice={setPrice}
 						location={location}
@@ -311,6 +318,7 @@ export function ActivityDetailPage() {
 						locations={locations}
 						programs={programs}
 						coaches={coaches}
+						kits={kits}
 						setCoaches={setCoaches}
 					/>
 				) : (
@@ -334,6 +342,10 @@ export function ActivityDetailPage() {
 								<DetailField
 									label={t("admin.activities.detail.coach")}
 									value={activity.coach ?? t("admin.activities.coachTbd")}
+								/>
+								<DetailField
+									label={t("admin.activities.detail.kit")}
+									value={activity.kitName ?? t("admin.activities.detail.noKit")}
 								/>
 								<DetailField
 									label={t("admin.activities.detail.schedule")}

@@ -42,6 +42,8 @@ export function CreateActivityForm({
 		setSchedule,
 		coachId,
 		setCoachId,
+		kitName,
+		setKitName,
 		price,
 		setPrice,
 		location,
@@ -72,6 +74,7 @@ export function CreateActivityForm({
 		programs,
 		coaches,
 		setCoaches,
+		kits,
 		loadReferenceData,
 	} = useActivityFormState({
 		initialProgram: "Regular",
@@ -115,6 +118,7 @@ export function CreateActivityForm({
 				level,
 				schedule: toScheduleRequest(schedule),
 				coachId: coachId || undefined,
+				kitName: kitName || undefined,
 				price: Number.parseFloat(price),
 				location,
 				program,
@@ -164,6 +168,8 @@ export function CreateActivityForm({
 					setSchedule={setSchedule}
 					coachId={coachId}
 					setCoachId={setCoachId}
+					kitName={kitName}
+					setKitName={setKitName}
 					price={price}
 					setPrice={setPrice}
 					location={location}
@@ -193,6 +199,7 @@ export function CreateActivityForm({
 					locations={locations}
 					programs={programs}
 					coaches={coaches}
+					kits={kits}
 					setCoaches={setCoaches}
 				/>
 			</AdminEntityForm>

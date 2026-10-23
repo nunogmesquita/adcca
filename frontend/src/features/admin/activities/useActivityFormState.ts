@@ -1,5 +1,6 @@
 import { useCallback, useState } from "react";
 import { type Coach, fetchCoaches, fetchLocations, fetchPrograms, fetchSports } from "@/api/admin";
+import { fetchKitGroups, type KitGroupResponse } from "@/api/equipment";
 import type { ScheduleEntry } from "./scheduleEntries";
 
 /** The editable form field values, without the reference-data lists. */
@@ -7,6 +8,7 @@ export interface ActivityFormValues {
 	level: string;
 	schedule: ScheduleEntry[];
 	coachId: string;
+	kitName: string;
 	price: string;
 	location: string;
 	program: string;
@@ -47,6 +49,7 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 		initialValues.schedule ?? initialSchedule,
 	);
 	const [coachId, setCoachId] = useState(initialValues.coachId ?? "");
+	const [kitName, setKitName] = useState(initialValues.kitName ?? "");
 	const [price, setPrice] = useState(initialValues.price ?? "");
 	const [location, setLocation] = useState(initialValues.location ?? "");
 	const [program, setProgram] = useState(initialValues.program ?? initialProgram);
@@ -69,8 +72,9 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 	const [locations, setLocations] = useState<string[]>([]);
 	const [programs, setPrograms] = useState<string[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);
+	const [kits, setKits] = useState<KitGroupResponse[]>([]);
 
-	/** Load the sports, locations, programs and coaches lists. Failures are ignored. */
+	/** Load the sports, locations, programs, coaches and kits lists. Failures are ignored. */
 	const loadReferenceData = useCallback(() => {
 		fetchSports()
 			.then(setSports)
@@ -84,6 +88,9 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 		fetchCoaches()
 			.then(setCoaches)
 			.catch(() => {});
+		fetchKitGroups()
+			.then(setKits)
+			.catch(() => {});
 	}, []);
 
 	/** Replace all form field values at once (e.g. when loading an activity to edit). */
@@ -91,6 +98,7 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 		setLevel(values.level);
 		setSchedule(values.schedule);
 		setCoachId(values.coachId);
+		setKitName(values.kitName);
 		setPrice(values.price);
 		setLocation(values.location);
 		setProgram(values.program);
@@ -116,6 +124,8 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 		setSchedule,
 		coachId,
 		setCoachId,
+		kitName,
+		setKitName,
 		price,
 		setPrice,
 		location,
@@ -148,5 +158,6 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 		setPrograms,
 		coaches,
 		setCoaches,
+		kits,
 	};
 }
