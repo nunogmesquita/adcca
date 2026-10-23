@@ -116,7 +116,7 @@ describe("StepActivities as the first step", () => {
 			<Harness initialBirthDate="2016-05-10" preselect={{ sport: "Futsal", level: "BENJAMINS" }} />,
 		);
 
-		await waitFor(() => expect(screen.getByRole("status")).toHaveTextContent("Futsal"));
+		await waitFor(() => expect(document.querySelector("output")).toHaveTextContent("Futsal"));
 		expect(screen.getByRole("button", { name: /^Futsal/ })).toHaveAttribute("aria-pressed", "true");
 	});
 

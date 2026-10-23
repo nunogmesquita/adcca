@@ -421,8 +421,6 @@ export const pt = {
 			noActivities: "Experimente outro ano ou modalidade, ou limpe os filtros.",
 			importantInfo: "Informações importantes",
 			discountSibling: "Desconto de {{percent}}% para irmãos.",
-			discountMultiActivity:
-				"Desconto de {{percent}}% para atletas que frequentem mais do que uma modalidade.",
 			feeRow: "Taxa de inscrição ({{sports}}): {{total}}€/ano.",
 			cardSchedule: "Horário",
 			cardCoach: "Treinador",
@@ -808,8 +806,6 @@ export const pt = {
 			title: "Atividades",
 			subtitle:
 				"Escolha as atividades em que quer inscrever {{article}} {{name}} ({{count}} disponíveis para a idade).",
-			discountNote:
-				"Desconto de {{percent}}% para atletas inscritos em mais do que uma modalidade.",
 			chooseOne: "Escolha pelo menos uma atividade.",
 			preselectUnavailable:
 				"A atividade de {{sport}} que escolheu não está aberta para esta data de nascimento e ano escolar. Escolha outra da lista.",
@@ -2931,6 +2927,10 @@ export const pt = {
 		quantityStepper: {
 			decrease: "Diminuir {{name}}",
 			increase: "Aumentar {{name}}",
+		},
+		multiActivityDiscount: {
+			lead: "Desconto de {{percent}}%",
+			rest: "para atletas inscritos em mais do que uma atividade.",
 		},
 		formField: {
 			missing: "Preencha este campo.",
