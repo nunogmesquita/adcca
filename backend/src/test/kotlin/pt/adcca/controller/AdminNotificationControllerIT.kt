@@ -60,4 +60,50 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
             jsonPath("$.duplicates.items[1].id") { value(nearMiss.id.toString()) }
         }
     }
+
+    @Autowired private lateinit var seasonRepository: pt.adcca.repository.SeasonRepository
+    @Autowired private lateinit var activityRepository: pt.adcca.repository.ActivityRepository
+    @Autowired private lateinit var submissionRepository: pt.adcca.repository.EnrollmentSubmissionRepository
+    @Autowired private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
+
+    @Test
+    fun `lists waitlisted enrollments of the active season with their place in the queue`() {
+        seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
+        val season = seasonRepository.findByName("2026/2027")
+            .orElseGet { seasonRepository.saveAndFlush(pt.adcca.model.Season(name = "2026/2027")) }
+        season.isActive = true
+        seasonRepository.saveAndFlush(season)
+        val activity = activityRepository.saveAndFlush(
+            pt.adcca.model.Activity(
+                sport = "Futsal", level = "Lotado", season = "2026/2027",
+                price = java.math.BigDecimal("30.00"), location = "Pav",
+            ),
+        )
+        duplicateReviewRepository.deleteAll()
+        listOf("First", "Second").forEach { name ->
+            val a = athlete(name)
+            val submission = submissionRepository.saveAndFlush(
+                pt.adcca.model.EnrollmentSubmission(
+                    athlete = a, parent = a.parent, season = "2026/2027", consentCancel = true, consentData = true,
+                ),
+            )
+            enrollmentRepository.saveAndFlush(
+                pt.adcca.model.Enrollment(
+                    submission = submission, athlete = a, activity = activity,
+                    status = pt.adcca.model.EnrollmentStatus.WAITLISTED,
+                ),
+            )
+        }
+
+        mockMvc.get("/api/v1/admin/notifications").andExpect {
+            status { isOk() }
+            jsonPath("$.waitlist.total") { value(2) }
+            jsonPath("$.waitlist.items[0].athleteName") { value("First") }
+            jsonPath("$.waitlist.items[0].position") { value(1) }
+            jsonPath("$.waitlist.items[1].athleteName") { value("Second") }
+            jsonPath("$.waitlist.items[1].position") { value(2) }
+            jsonPath("$.waitlist.items[0].activity") { value("Futsal - Lotado") }
+            jsonPath("$.badgeCount") { value(2) }
+        }
+    }
 }

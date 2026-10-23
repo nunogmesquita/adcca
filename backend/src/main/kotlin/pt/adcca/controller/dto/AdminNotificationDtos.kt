@@ -9,6 +9,17 @@ data class AdminNotificationsResponse(
     val duplicates: NotificationSection<DuplicateReviewResponse>,
     val ccExpiry: NotificationSection<CcExpiryNotification>,
     val coachChildClaims: NotificationSection<CoachChildClaimResponse>,
+    val waitlist: NotificationSection<WaitlistNotification>,
+)
+
+/** An athlete waiting for a place in an activity, with their place in the queue. */
+data class WaitlistNotification(
+    val enrollmentId: String,
+    val athleteId: String,
+    val athleteName: String,
+    val activity: String,
+    /** 1-based place in the activity's queue (oldest request first). */
+    val position: Int,
 )
 
 /** A parent who says their child is a coach's child, waiting for an admin to approve or dismiss. */
