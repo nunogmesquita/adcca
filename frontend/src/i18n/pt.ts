@@ -765,8 +765,7 @@ export const pt = {
 
 		stepAthlete: {
 			title: "Dados do/a atleta",
-			subtitle:
-				'Sobre a criança ou jovem que vai inscrever. Só os campos sem "(opcional)" são obrigatórios.',
+			subtitle: "Sobre a criança ou jovem que vai inscrever. Os campos com * são obrigatórios.",
 			groupIdentity: "Identificação",
 			groupDocuments: "Documentos",
 			groupAddress: "Morada e contacto",
@@ -2934,7 +2933,6 @@ export const pt = {
 			increase: "Aumentar {{name}}",
 		},
 		formField: {
-			optional: "(opcional)",
 			missing: "Preencha este campo.",
 			chooseOne: "Escolha uma opção.",
 			mustAccept: "Tem de aceitar esta declaração para continuar.",

@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { t } from "@/i18n";
+import { REQUIRED_MARK } from "./FormField";
 import { useFormStep } from "./FormStepContext";
 
 interface ConsentCheckboxProps {
@@ -7,7 +8,7 @@ interface ConsentCheckboxProps {
 	readonly onChange: (checked: boolean) => void;
 	/** The declaration being accepted. */
 	readonly children: string;
-	/** Optional declarations say so; required ones are flagged if left unticked on submit. */
+	/** Required declarations get a red asterisk and are flagged if left unticked on submit. */
 	readonly optional?: boolean;
 }
 
@@ -35,11 +36,8 @@ export function ConsentCheckbox({
 					aria-describedby={missing ? `${id}-error` : undefined}
 					className="checkbox-primary mt-0.5"
 				/>
-				<span className="text-body-sm text-on-surface">
+				<span className={`text-body-sm text-on-surface ${optional ? "" : REQUIRED_MARK}`}>
 					{children}
-					{optional && (
-						<span className="text-text-muted"> {t("components.formField.optional")}</span>
-					)}
 				</span>
 			</label>
 			{missing && (
