@@ -36,7 +36,7 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 
 	return (
 		<div className="space-y-3">
-			<div className="flex items-center justify-between">
+			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div>
 					<span className="text-sm font-semibold text-on-surface">
 						{t("admin.parents.credits.balance", { amount: balance.availableBalance.toFixed(2) })}

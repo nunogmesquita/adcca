@@ -261,7 +261,7 @@ export function BirthdaysPage() {
 				<div className="lg:col-span-2">
 					<div className="mt-4 rounded-xl border border-border bg-surface p-5">
 						{/* Calendar header */}
-						<div className="flex items-center justify-between">
+						<div className="flex flex-wrap items-center justify-between gap-2">
 							<button
 								type="button"
 								onClick={prevMonth}
@@ -425,7 +425,7 @@ export function BirthdaysPage() {
 								key={getMonthName(monthIdx)}
 								className="rounded-lg border border-border bg-surface p-4"
 							>
-								<div className="flex items-center justify-between">
+								<div className="flex flex-wrap items-center justify-between gap-2">
 									<h3 className="text-sm font-semibold text-on-surface">
 										{getMonthName(monthIdx)}
 									</h3>

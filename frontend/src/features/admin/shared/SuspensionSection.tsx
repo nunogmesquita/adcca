@@ -94,7 +94,7 @@ export function SuspensionSection({
 
 	return (
 		<div className="space-y-3">
-			<div className="flex items-center justify-between">
+			<div className="flex flex-wrap items-center justify-between gap-2">
 				<span className="text-xs text-text-light">
 					{active.length > 0
 						? t("admin.parents.suspensions.activeSuspensions", { count: String(active.length) })

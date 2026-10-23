@@ -78,7 +78,7 @@ export function DiscountsSection({
 						onChange={(v) => setField("coachChildDiscount", v)}
 					/>
 
-					<div className="flex items-center justify-between">
+					<div className="flex flex-wrap items-center justify-between gap-2">
 						<label className="flex cursor-pointer items-center gap-3" htmlFor="cumulative-toggle">
 							<input
 								id="cumulative-toggle"

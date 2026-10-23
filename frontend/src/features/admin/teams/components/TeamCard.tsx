@@ -45,7 +45,7 @@ export function TeamCard({
 			}`}
 		>
 			{/* Header */}
-			<div className="flex items-center justify-between">
+			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div>
 					<h3 className="text-sm font-semibold text-on-surface">{team.name}</h3>
 					<p className="text-xs text-text-light">
