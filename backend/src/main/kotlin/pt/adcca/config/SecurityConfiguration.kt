@@ -19,6 +19,7 @@ import org.springframework.security.web.access.ExceptionTranslationFilter
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
+import pt.adcca.service.CoachScopeService
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.UploadGrantService
 
@@ -178,6 +179,7 @@ class SecurityConfiguration(
             "X-Requested-With",
             ParentVerificationTokenService.HEADER,
             UploadGrantService.HEADER,
+            CoachScopeService.PANEL_HEADER,
         )
         configuration.exposedHeaders = listOf(FlowIdFilter.FLOW_ID_HEADER)
         configuration.allowCredentials = true
