@@ -2,10 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
 import {
-	type EquipmentItem,
-	type EquipmentItemsBySportResponse,
+	type AthleteEquipmentResponse,
 	fetchEquipmentItemsForAthlete,
-	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
 import { getParentVerificationToken } from "@/api/parentVerification";
@@ -15,6 +13,7 @@ import { ParentVerificationGate } from "@/features/enrollment/components/ParentV
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
+import { emptySelection, type OrderSelection, toOrderLines } from "./orderSelection";
 import { StepInfo } from "./steps/StepInfo";
 import { StepItemSelect } from "./steps/StepItemSelect";
 import { StepOrderSummary } from "./steps/StepOrderSummary";
@@ -36,7 +35,7 @@ interface EquipmentFormState {
 	step: Step;
 	athleteId: string;
 	athleteName: string;
-	selections: OrderItemDto[];
+	selection: OrderSelection;
 }
 
 export function EquipmentOrderPage() {
@@ -56,16 +55,16 @@ export function EquipmentOrderPage() {
 	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
 	const [athleteId, setAthleteId] = useState(urlAthleteId ?? "");
 	const [athleteName, setAthleteName] = useState("");
-	const [itemsData, setItemsData] = useState<EquipmentItemsBySportResponse | null>(null);
-	const [selections, setSelections] = useState<OrderItemDto[]>([]);
+	const [itemsData, setItemsData] = useState<AthleteEquipmentResponse | null>(null);
+	const [selection, setSelection] = useState<OrderSelection>(emptySelection([]));
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
 
 	// Persistence (only once past the gated steps; never restore back into verify/pick)
 	const formState: EquipmentFormState = useMemo(
-		() => ({ step, athleteId, athleteName, selections }),
-		[step, athleteId, athleteName, selections],
+		() => ({ step, athleteId, athleteName, selection }),
+		[step, athleteId, athleteName, selection],
 	);
 
 	const restoreState = useCallback((data: EquipmentFormState) => {
@@ -74,11 +73,11 @@ export function EquipmentOrderPage() {
 		if (data.step && restorableSteps.includes(data.step)) setStep(data.step);
 		if (data.athleteId) setAthleteId(data.athleteId);
 		if (data.athleteName) setAthleteName(data.athleteName);
-		if (data.selections) setSelections(data.selections);
+		if (data.selection) setSelection(data.selection);
 	}, []);
 
 	const { clearPersistedState } = useFormPersistence<EquipmentFormState>(
-		"enrollment:equipment",
+		"enrollment:equipment:v2",
 		formState,
 		restoreState,
 		{ enabled: step === "info" || step === "items" || step === "summary" },
@@ -89,8 +88,7 @@ export function EquipmentOrderPage() {
 		fetchEquipmentItemsForAthlete(id)
 			.then((data) => {
 				setItemsData(data);
-				const allItems = [...Object.values(data.kits).flat(), ...data.extras];
-				setSelections(allItems.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
+				setSelection(emptySelection(data.extras));
 				setAthleteId(id);
 				setAthleteName(name);
 				setStep("info");
@@ -116,35 +114,29 @@ export function EquipmentOrderPage() {
 		loadItemsFor(id, picked?.name ?? "");
 	}
 
-	function getAllItems(): EquipmentItem[] {
-		if (!itemsData) return [];
-		return [...Object.values(itemsData.kits).flat(), ...itemsData.extras];
-	}
-
 	// Re-load items after a persistence restore that put us past the gate without itemsData in memory.
 	useEffect(() => {
 		if (!itemsData && athleteId && (step === "info" || step === "items" || step === "summary")) {
 			fetchEquipmentItemsForAthlete(athleteId)
 				.then((data) => {
 					setItemsData(data);
-					if (selections.length === 0) {
-						const allItems = [...Object.values(data.kits).flat(), ...data.extras];
-						setSelections(allItems.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
-					}
+					if (selection.extras.length === 0) setSelection(emptySelection(data.extras));
 				})
 				.catch((err) => {
 					setLoadError(err instanceof Error ? err.message : t("equipment.errorLoading"));
 					setStep("verify");
 				});
 		}
-	}, [itemsData, athleteId, step, selections.length]);
+	}, [itemsData, athleteId, step, selection.extras.length]);
 
 	async function handleSubmit() {
 		setSubmitting(true);
 		setSubmitError(null);
 		try {
-			const selectedItems = selections.filter((s) => s.quantity > 0);
-			await submitEquipmentOrder({ athleteId, items: selectedItems }, getParentVerificationToken());
+			await submitEquipmentOrder(
+				{ athleteId, ...toOrderLines(selection) },
+				getParentVerificationToken(),
+			);
 			clearPersistedState();
 			setStep("success");
 		} catch (err) {
@@ -198,10 +190,9 @@ export function EquipmentOrderPage() {
 				{step === "items" && itemsData && (
 					<StepItemSelect
 						kits={itemsData.kits}
-						kitPrices={itemsData.kitPrices}
 						extras={itemsData.extras}
-						selections={selections}
-						setSelections={setSelections}
+						selection={selection}
+						setSelection={setSelection}
 						onBack={() => setStep("info")}
 						onNext={() => setStep("summary")}
 					/>
@@ -210,10 +201,9 @@ export function EquipmentOrderPage() {
 				{step === "summary" && itemsData && (
 					<StepOrderSummary
 						athleteName={athleteName}
-						items={getAllItems()}
 						kits={itemsData.kits}
-						kitPrices={itemsData.kitPrices}
-						selections={selections}
+						extras={itemsData.extras}
+						selection={selection}
 						submitting={submitting}
 						submitError={submitError}
 						onBack={() => setStep("items")}

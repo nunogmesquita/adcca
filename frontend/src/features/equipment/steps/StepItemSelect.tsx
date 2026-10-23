@@ -1,86 +1,72 @@
 import { useState } from "react";
-import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
+import type { AthleteKit, EquipmentItem, OrderItemDto } from "@/api/equipment";
 import { FormStep, NavButtons, QuantityStepper } from "@/components/form";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { t } from "@/i18n";
 import {
-	kitPriceOf,
-	isKitSelected as kitSelected,
+	hasSelection,
+	isKitSelected,
+	type OrderSelection,
 	orderTotal,
-	selectedLines,
+	setKitSize,
 	sizesComplete,
+	toggleKit,
 } from "../orderSelection";
 
 interface StepItemSelectProps {
-	kits: Record<string, EquipmentItem[]>;
-	kitPrices: Record<string, number>;
+	kits: AthleteKit[];
 	extras: EquipmentItem[];
-	selections: OrderItemDto[];
-	setSelections: (v: OrderItemDto[]) => void;
+	selection: OrderSelection;
+	setSelection: (v: OrderSelection) => void;
 	onBack: () => void;
 	onNext: () => void;
 }
 
 export function StepItemSelect({
 	kits,
-	kitPrices,
 	extras,
-	selections,
-	setSelections,
+	selection,
+	setSelection,
 	onBack,
 	onNext,
 }: Readonly<StepItemSelectProps>) {
-	const sports = Object.keys(kits);
 	const [lightboxImage, setLightboxImage] = useState<{ src: string; alt: string } | null>(null);
 
-	const allItems = [...Object.values(kits).flat(), ...extras];
+	// A line at quantity 0 is not ordered, so only chosen kits and selected lines need a size.
+	const canProceed = hasSelection(selection) && sizesComplete(kits, extras, selection);
 
-	const isKitSelected = (sport: string) => kitSelected(kits[sport] ?? [], selections);
+	// Total: each chosen kit at its own price + the loose items
+	const totalPrice = orderTotal(kits, extras, selection);
 
-	// Toggle entire kit on/off
-	function toggleKit(sport: string) {
-		const kitItems = kits[sport] ?? [];
-		const selected = isKitSelected(sport);
-		setSelections(
-			selections.map((s) => {
-				const isKitItem = kitItems.some((ki) => ki.id === s.itemId);
-				if (!isKitItem) return s;
-				return selected ? { ...s, quantity: 0, size: null } : { ...s, quantity: 1 };
-			}),
-		);
+	function setExtras(extraLines: OrderItemDto[]) {
+		setSelection({ ...selection, extras: extraLines });
 	}
-
-	// A line at quantity 0 is not ordered, so only selected lines need a size.
-	const canProceed = selectedLines(selections).length > 0 && sizesComplete(allItems, selections);
-
-	// Total: kit price (not sum of items) + extras sum
-	const totalPrice = orderTotal(kits, kitPrices, allItems, selections);
 
 	function handleQuantityChange(itemId: string, quantity: number) {
-		setSelections(selections.map((s) => (s.itemId === itemId ? { ...s, quantity } : s)));
+		setExtras(selection.extras.map((s) => (s.itemId === itemId ? { ...s, quantity } : s)));
 	}
 
-	function handleSizeChange(itemId: string, size: string) {
-		setSelections(selections.map((s) => (s.itemId === itemId ? { ...s, size: size || null } : s)));
+	function handleExtraSizeChange(itemId: string, size: string) {
+		setExtras(
+			selection.extras.map((s) => (s.itemId === itemId ? { ...s, size: size || null } : s)),
+		);
 	}
 
 	return (
 		<FormStep title={t("equipment.stepItems.title")} subtitle={t("equipment.stepItems.subtitle")}>
-			{/* Kit sections — one toggle per sport, no tabs */}
-			{sports.length > 0 && (
+			{/* One toggle per kit of the athlete's activities */}
+			{kits.length > 0 && (
 				<div className="space-y-6">
 					<h3 className="text-sm font-semibold text-on-surface-variant">
 						{t("equipment.stepItems.kitsTitle")}
 					</h3>
-					{sports.map((sport) => {
-						const kitPrice = kitPriceOf(kits[sport] ?? [], kitPrices, sport);
-						const selected = isKitSelected(sport);
+					{kits.map((kit) => {
+						const selected = isKitSelected(kit.name, selection);
 						return (
-							<div key={sport} className="space-y-3">
-								{/* Kit toggle with price */}
+							<div key={kit.name} className="space-y-3">
 								<button
 									type="button"
-									onClick={() => toggleKit(sport)}
+									onClick={() => setSelection(toggleKit(kit.name, selection))}
 									className={`w-full border-2 px-4 py-3 text-sm font-medium transition-colors cursor-pointer ${
 										selected
 											? "border-primary bg-primary/10 text-primary"
@@ -89,22 +75,23 @@ export function StepItemSelect({
 								>
 									<span>
 										{selected
-											? t("equipment.stepItems.kitDeselect", { sport })
-											: t("equipment.stepItems.kitSelect", { sport })}
+											? t("equipment.stepItems.kitDeselect", { name: kit.name })
+											: t("equipment.stepItems.kitSelect", { name: kit.name })}
 									</span>
-									{kitPrice != null && (
-										<span className="ml-2 text-xs font-normal opacity-75">
-											({t("common.currency.eur", { amount: kitPrice.toFixed(2) })})
-										</span>
-									)}
+									<span className="ml-2 text-xs font-normal opacity-75">
+										({t("common.currency.eur", { amount: kit.price.toFixed(2) })})
+									</span>
 								</button>
 
 								{/* Kit items — size only, no price */}
 								{selected && (
 									<KitItemGrid
-										items={kits[sport] ?? []}
-										selections={selections}
-										onSizeChange={handleSizeChange}
+										kitName={kit.name}
+										items={kit.items}
+										sizes={selection.kits[kit.name] ?? {}}
+										onSizeChange={(itemId, size) =>
+											setSelection(setKitSize(kit.name, itemId, size, selection))
+										}
 										onImageClick={(src, alt) => setLightboxImage({ src, alt })}
 									/>
 								)}
@@ -122,9 +109,9 @@ export function StepItemSelect({
 					</h3>
 					<ExtraItemGrid
 						items={extras}
-						selections={selections}
+						selections={selection.extras}
 						onQuantityChange={handleQuantityChange}
-						onSizeChange={handleSizeChange}
+						onSizeChange={handleExtraSizeChange}
 						onImageClick={(src, alt) => setLightboxImage({ src, alt })}
 					/>
 				</div>
@@ -152,21 +139,22 @@ export function StepItemSelect({
 
 /** Kit items: no qty input, no price, only size picker. Only shown when kit selected. */
 function KitItemGrid({
+	kitName,
 	items,
-	selections,
+	sizes,
 	onSizeChange,
 	onImageClick,
 }: Readonly<{
+	kitName: string;
 	items: EquipmentItem[];
-	selections: OrderItemDto[];
+	sizes: Record<string, string>;
 	onSizeChange: (itemId: string, size: string) => void;
 	onImageClick: (src: string, alt: string) => void;
 }>) {
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			{items.map((item) => {
-				const sel = selections.find((s) => s.itemId === item.id);
-				const size = sel?.size ?? "";
+				const size = sizes[item.id] ?? "";
 				const hasSizes = item.availableSizes && item.availableSizes.length > 0;
 				const needsSize = hasSizes && !size;
 
@@ -200,7 +188,10 @@ function KitItemGrid({
 												? "border-status-warning-text bg-status-warning-bg"
 												: "border-outline"
 										}`}
-										aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
+										aria-label={t("equipment.stepItems.kitSizeAriaLabel", {
+											item: item.name,
+											kit: kitName,
+										})}
 									>
 										<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
 										{item.availableSizes?.map((s) => (

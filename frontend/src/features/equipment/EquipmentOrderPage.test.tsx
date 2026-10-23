@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { EquipmentOrderPage } from "./EquipmentOrderPage";
 
 vi.mock("@/api/equipment", () => ({
-	fetchEquipmentItemsForAthlete: vi.fn().mockResolvedValue({ kits: {}, kitPrices: {}, extras: [] }),
+	fetchEquipmentItemsForAthlete: vi.fn().mockResolvedValue({ kits: [], extras: [] }),
 	submitEquipmentOrder: vi.fn().mockResolvedValue({}),
 }));
 

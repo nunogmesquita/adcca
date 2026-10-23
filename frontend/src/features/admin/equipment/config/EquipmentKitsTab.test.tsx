@@ -1,7 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { fetchSports } from "@/api/activities";
 import {
 	createKitGroup,
 	deleteKitGroup,
@@ -18,13 +17,8 @@ vi.mock("@/api/equipment", () => ({
 	deleteKitGroup: vi.fn(),
 }));
 
-vi.mock("@/api/activities", () => ({
-	fetchSports: vi.fn(),
-}));
-
 const mockFetchKitGroups = fetchKitGroups as ReturnType<typeof vi.fn>;
 const mockFetchItems = fetchEquipmentItems as ReturnType<typeof vi.fn>;
-const mockFetchSports = fetchSports as ReturnType<typeof vi.fn>;
 const mockCreateKit = createKitGroup as ReturnType<typeof vi.fn>;
 const mockDeleteKit = deleteKitGroup as ReturnType<typeof vi.fn>;
 
@@ -34,76 +28,45 @@ afterEach(() => {
 });
 
 const mockKits = [
-	{ name: "Futsal", price: 45.0, sport: "Futsal", itemIds: ["item-1", "item-2"] },
-	{ name: "Voleibol", price: 40.0, sport: "Voleibol", itemIds: ["item-3"] },
+	{
+		name: "Futsal",
+		price: 45.0,
+		itemIds: ["item-1", "item-2"],
+		itemsTotal: 40,
+		activities: [
+			{ id: "a1", label: "Futsal Benjamins" },
+			{ id: "a2", label: "Futsal Infantis" },
+		],
+	},
+	{ name: "Voleibol", price: 40.0, itemIds: ["item-3"], itemsTotal: 25, activities: [] },
 ];
 
-const mockItems = [
-	{
-		id: "item-1",
-		name: "T-shirt Futsal",
+function item(id: string, name: string, price: number) {
+	return {
+		id,
+		name,
 		category: "Kit",
-		sport: "Futsal",
+		sport: null,
 		level: null,
-		price: 25.0,
-		kitItem: true,
-		kitGroup: "Futsal",
+		price,
 		sortOrder: 1,
 		imageUrl: null,
 		availableSizes: ["S", "M"],
 		active: true,
-	},
-	{
-		id: "item-2",
-		name: "Calções Futsal",
-		category: "Kit",
-		sport: "Futsal",
-		level: null,
-		price: 15.0,
-		kitItem: true,
-		kitGroup: "Futsal",
-		sortOrder: 2,
-		imageUrl: null,
-		availableSizes: ["S", "M"],
-		active: true,
-	},
-	{
-		id: "item-3",
-		name: "T-shirt Voleibol",
-		category: "Kit",
-		sport: "Voleibol",
-		level: null,
-		price: 25.0,
-		kitItem: true,
-		kitGroup: "Voleibol",
-		sortOrder: 3,
-		imageUrl: null,
-		availableSizes: ["S", "M"],
-		active: true,
-	},
-	{
-		id: "item-4",
-		name: "Mochila",
-		category: "Extra",
-		sport: null,
-		level: null,
-		price: 25.0,
-		kitItem: false,
-		kitGroup: null,
-		sortOrder: 4,
-		imageUrl: null,
-		availableSizes: null,
-		active: true,
-	},
-];
+	};
+}
 
-const mockSportsList = ["Futsal", "Voleibol", "Dança"];
+const mockItems = [
+	item("item-1", "T-shirt Futsal", 25),
+	item("item-2", "Calções Futsal", 15),
+	item("item-3", "T-shirt Voleibol", 25),
+	item("item-4", "Mochila", 25),
+];
 
 describe("EquipmentKitsTab", () => {
 	it("renders loading state initially", () => {
 		mockFetchKitGroups.mockReturnValue(new Promise(() => {}));
 		mockFetchItems.mockReturnValue(new Promise(() => {}));
-		mockFetchSports.mockReturnValue(new Promise(() => {}));
 
 		render(<EquipmentKitsTab />);
 
@@ -113,7 +76,6 @@ describe("EquipmentKitsTab", () => {
 	it("renders kits after loading", async () => {
 		mockFetchKitGroups.mockResolvedValue(mockKits);
 		mockFetchItems.mockResolvedValue(mockItems);
-		mockFetchSports.mockResolvedValue(mockSportsList);
 
 		render(<EquipmentKitsTab />);
 
@@ -124,39 +86,41 @@ describe("EquipmentKitsTab", () => {
 		expect(screen.getByText("2 kit(s)")).toBeInTheDocument();
 	});
 
+	it("shows which activities use each kit", async () => {
+		mockFetchKitGroups.mockResolvedValue(mockKits);
+		mockFetchItems.mockResolvedValue(mockItems);
+
+		render(<EquipmentKitsTab />);
+
+		expect(
+			await screen.findByText("Usado em: Futsal Benjamins, Futsal Infantis"),
+		).toBeInTheDocument();
+		expect(screen.getByText("Não usado em nenhuma atividade")).toBeInTheDocument();
+	});
+
 	it("opens create form when clicking new kit button", async () => {
 		mockFetchKitGroups.mockResolvedValue(mockKits);
 		mockFetchItems.mockResolvedValue(mockItems);
-		mockFetchSports.mockResolvedValue(mockSportsList);
 		const user = userEvent.setup();
 
 		render(<EquipmentKitsTab />);
 
-		await waitFor(() => {
-			expect(screen.getByText("+ Novo kit")).toBeInTheDocument();
-		});
-
-		await user.click(screen.getByText("+ Novo kit"));
+		await user.click(await screen.findByText("+ Novo kit"));
 
 		expect(screen.getByLabelText("Nome do kit")).toBeInTheDocument();
 		expect(screen.getByLabelText("Preço do kit")).toBeInTheDocument();
-		expect(screen.getByLabelText("Modalidade")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Modalidade")).not.toBeInTheDocument();
 	});
 
 	it("opens edit form when clicking edit button", async () => {
 		mockFetchKitGroups.mockResolvedValue(mockKits);
 		mockFetchItems.mockResolvedValue(mockItems);
-		mockFetchSports.mockResolvedValue(mockSportsList);
 		const user = userEvent.setup();
 
 		render(<EquipmentKitsTab />);
 
-		await waitFor(() => {
-			expect(screen.getByText("Kit Futsal")).toBeInTheDocument();
-		});
-
-		const editButtons = screen.getAllByText("Editar");
-		await user.click(editButtons[0]);
+		await screen.findByText("Kit Futsal");
+		await user.click(screen.getAllByText("Editar")[0]);
 
 		expect(screen.getByText("Editar kit")).toBeInTheDocument();
 		// Kit name input should be pre-filled and disabled
@@ -168,17 +132,12 @@ describe("EquipmentKitsTab", () => {
 	it("shows confirmation dialog when clicking delete", async () => {
 		mockFetchKitGroups.mockResolvedValue(mockKits);
 		mockFetchItems.mockResolvedValue(mockItems);
-		mockFetchSports.mockResolvedValue(mockSportsList);
 		const user = userEvent.setup();
 
 		render(<EquipmentKitsTab />);
 
-		await waitFor(() => {
-			expect(screen.getByText("Kit Futsal")).toBeInTheDocument();
-		});
-
-		const deleteButtons = screen.getAllByText("Eliminar");
-		await user.click(deleteButtons[0]);
+		await screen.findByText("Kit Futsal");
+		await user.click(screen.getAllByText("Eliminar")[0]);
 
 		expect(screen.getByText("Remover kit")).toBeInTheDocument();
 	});
@@ -186,18 +145,13 @@ describe("EquipmentKitsTab", () => {
 	it("calls deleteKitGroup on confirm", async () => {
 		mockFetchKitGroups.mockResolvedValue(mockKits);
 		mockFetchItems.mockResolvedValue(mockItems);
-		mockFetchSports.mockResolvedValue(mockSportsList);
 		mockDeleteKit.mockResolvedValue(undefined);
 		const user = userEvent.setup();
 
 		render(<EquipmentKitsTab />);
 
-		await waitFor(() => {
-			expect(screen.getByText("Kit Futsal")).toBeInTheDocument();
-		});
-
-		const deleteButtons = screen.getAllByText("Eliminar");
-		await user.click(deleteButtons[0]);
+		await screen.findByText("Kit Futsal");
+		await user.click(screen.getAllByText("Eliminar")[0]);
 
 		// Click the confirmation button (last "Eliminar" in the dialog)
 		const allDeleteButtons = screen.getAllByText("Eliminar");
@@ -208,40 +162,31 @@ describe("EquipmentKitsTab", () => {
 		});
 	});
 
-	it("calls createKitGroup on form submit", async () => {
+	it("creates a kit with the chosen items and the typed price", async () => {
 		mockFetchKitGroups.mockResolvedValue([]);
-		mockFetchItems.mockResolvedValue([mockItems[3]]); // Only Mochila (non-kit)
-		mockFetchSports.mockResolvedValue(mockSportsList);
+		mockFetchItems.mockResolvedValue([mockItems[3]]);
 		mockCreateKit.mockResolvedValue({
 			name: "Dança",
 			price: 30.0,
-			sport: "Dança",
 			itemIds: ["item-4"],
+			itemsTotal: 25,
+			activities: [],
 		});
 		const user = userEvent.setup();
 
 		render(<EquipmentKitsTab />);
 
-		await waitFor(() => {
-			expect(screen.getByText("+ Novo kit")).toBeInTheDocument();
-		});
-
-		await user.click(screen.getByText("+ Novo kit"));
-
+		await user.click(await screen.findByText("+ Novo kit"));
 		await user.type(screen.getByLabelText("Nome do kit"), "Dança");
-		await user.selectOptions(screen.getByLabelText("Modalidade"), "Dança");
-		await user.type(screen.getByLabelText("Preço do kit"), "30");
-
-		// Select item
 		await user.click(screen.getByText("Mochila"));
-
+		await user.clear(screen.getByLabelText("Preço do kit"));
+		await user.type(screen.getByLabelText("Preço do kit"), "30");
 		await user.click(screen.getByText("Guardar"));
 
 		await waitFor(() => {
 			expect(mockCreateKit).toHaveBeenCalledWith({
 				name: "Dança",
 				price: 30,
-				sport: "Dança",
 				itemIds: ["item-4"],
 			});
 		});

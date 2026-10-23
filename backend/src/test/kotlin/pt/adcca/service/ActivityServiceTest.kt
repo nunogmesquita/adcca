@@ -90,6 +90,9 @@ class ActivityServiceTest {
     private lateinit var coachRepository: CoachRepository
 
     @Mock
+    private lateinit var kitGroupRepository: pt.adcca.repository.EquipmentKitGroupRepository
+
+    @Mock
     private lateinit var parentRepository: ParentRepository
 
     @Mock
@@ -156,6 +159,55 @@ class ActivityServiceTest {
         )
         activity.id = id
         return activity
+    }
+
+    @Test
+    fun `Should assign the chosen kit when creating an activity, and none by default`() {
+        val kit = pt.adcca.model.EquipmentKitGroup("Futsal", BigDecimal("40.00"))
+        whenever(kitGroupRepository.findById("Futsal")).thenReturn(Optional.of(kit))
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { (it.arguments[0] as Activity).also { a -> a.id = UUID.randomUUID() } }
+
+        fun create(kitName: String?) = activityService.createActivity(
+            season = "2026/2027", sport = "Futsal", level = "PETIZES", schedule = emptyList(), coachId = null,
+            price = BigDecimal("27.00"), location = "Pavilhão", program = "Regular", birthYears = listOf(2017),
+            schoolYears = emptyList(), startDate = null, note = null, insuranceFee = null, annualEnrollmentFee = null,
+            extras = ActivityExtras(kitName = kitName),
+        )
+
+        assertEquals(kit, create("Futsal").kit)
+        assertEquals(null, create(null).kit)
+    }
+
+    @Test
+    fun `Should reject an unknown kit`() {
+        whenever(kitGroupRepository.findById("Fantasma")).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            activityService.createActivity(
+                season = "2026/2027", sport = "Futsal", level = "PETIZES", schedule = emptyList(), coachId = null,
+                price = BigDecimal("27.00"), location = "Pavilhão", program = "Regular", birthYears = listOf(2017),
+                schoolYears = emptyList(), startDate = null, note = null, insuranceFee = null, annualEnrollmentFee = null,
+                extras = ActivityExtras(kitName = "Fantasma"),
+            )
+        }
+    }
+
+    @Test
+    fun `Should remove the kit of an activity when updated without one`() {
+        val id = UUID.randomUUID()
+        val activity = createActivity(id, "Futsal", "PETIZES").also {
+            it.kit = pt.adcca.model.EquipmentKitGroup("Futsal", BigDecimal("40.00"))
+        }
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
+        whenever(activityRepository.save(any<Activity>())).thenAnswer { it.arguments[0] }
+
+        val result = activityService.updateActivity(
+            id = id, level = "PETIZES", schedule = emptyList(), coachId = null, price = BigDecimal("27.00"),
+            location = "Pavilhão", program = "Regular", birthYears = listOf(2017), schoolYears = emptyList(),
+            startDate = null, note = null, insuranceFee = null, annualEnrollmentFee = null,
+        )
+
+        assertEquals(null, result.kit)
     }
 
     @Test

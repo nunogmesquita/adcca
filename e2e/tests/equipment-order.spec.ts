@@ -15,8 +15,6 @@ function item(id: string, name: string, extra: Record<string, unknown> = {}) {
 		sport: null,
 		level: null,
 		price: 10,
-		kitItem: false,
-		kitGroup: null,
 		sortOrder: 0,
 		imageUrl: null,
 		imageDocumentId: null,
@@ -27,16 +25,9 @@ function item(id: string, name: string, extra: Record<string, unknown> = {}) {
 }
 
 const SIZES = ["6", "8", "10"];
-const KIT_SHIRT = item("kit-shirt", "Camisola jogo", {
-	kitItem: true,
-	kitGroup: "Futsal",
-	availableSizes: SIZES,
-});
-const KIT_SHORTS = item("kit-shorts", "Calções jogo", {
-	kitItem: true,
-	kitGroup: "Futsal",
-	availableSizes: SIZES,
-});
+const KIT_SHIRT = item("kit-shirt", "Camisola jogo", { availableSizes: SIZES });
+const KIT_SHORTS = item("kit-shorts", "Calções jogo", { availableSizes: SIZES });
+const KIT_SOCKS = item("kit-socks", "Meias", { price: 8 });
 const EXTRA_BAG = item("extra-bag", "Mochila", { price: 20 });
 const EXTRA_SHIRT = item("extra-shirt", "T-shirt treino", { price: 12, availableSizes: SIZES });
 
@@ -49,8 +40,11 @@ async function stubApi(page: Page, submitted: unknown[] = []) {
 	await page.route("**/api/v1/equipment/items?*", (r) =>
 		r.fulfill({
 			json: {
-				kits: { Futsal: [KIT_SHIRT, KIT_SHORTS] },
-				kitPrices: { Futsal: 25 },
+				// Two activities, two kits: the shirt sits in both.
+				kits: [
+					{ name: "Futsal", price: 25, items: [KIT_SHIRT, KIT_SHORTS] },
+					{ name: "Voleibol", price: 22, items: [KIT_SHIRT, KIT_SOCKS] },
+				],
 				extras: [EXTRA_BAG, EXTRA_SHIRT],
 			},
 		}),
@@ -81,10 +75,10 @@ test("unticking a kit after choosing its sizes does not block Continue", async (
 	await stubApi(page);
 	await openItemsStep(page);
 
-	await page.getByRole("button", { name: "Selecionar Kit Futsal" }).click();
-	await page.getByLabel("Tamanho para Camisola jogo").selectOption("8");
-	await page.getByLabel("Tamanho para Calções jogo").selectOption("8");
-	await page.getByRole("button", { name: "Remover Kit Futsal" }).click();
+	await page.getByRole("button", { name: "Selecionar kit Futsal" }).click();
+	await page.getByLabel("Tamanho de Camisola jogo no kit Futsal").selectOption("8");
+	await page.getByLabel("Tamanho de Calções jogo no kit Futsal").selectOption("8");
+	await page.getByRole("button", { name: "Remover kit Futsal" }).click();
 
 	// Only the bag is wanted.
 	await page.getByRole("button", { name: "Aumentar Mochila" }).click();
@@ -113,4 +107,39 @@ test("an extra stepped back down to 0 is left out and does not block Continue", 
 
 	await expectCanContinue(page);
 	await expect(page.getByText("T-shirt treino")).toHaveCount(0);
+});
+
+test("an athlete in two activities buys both kits, each in full, though they share an item", async ({
+	page,
+}) => {
+	const submitted: unknown[] = [];
+	await stubApi(page, submitted);
+	await openItemsStep(page);
+
+	await page.getByRole("button", { name: "Selecionar kit Futsal" }).click();
+	await page.getByRole("button", { name: "Selecionar kit Voleibol" }).click();
+	await page.getByLabel("Tamanho de Camisola jogo no kit Futsal").selectOption("8");
+	await page.getByLabel("Tamanho de Calções jogo no kit Futsal").selectOption("8");
+	await page.getByLabel("Tamanho de Camisola jogo no kit Voleibol").selectOption("10");
+
+	// 25 + 22: the shared shirt does not make the second kit cheaper.
+	await expect(page.getByText("Total: 47.00 EUR")).toBeVisible();
+	await expectCanContinue(page);
+	await page.getByRole("button", { name: "Confirmar encomenda" }).click();
+
+	await expect(page.getByRole("heading", { name: "Encomenda registada!" })).toBeVisible();
+	expect(submitted).toEqual([
+		{
+			athleteId: "ath-1",
+			kits: [
+				{
+					kitName: "Futsal",
+					quantity: 1,
+					sizes: { "kit-shirt": "8", "kit-shorts": "8" },
+				},
+				{ kitName: "Voleibol", quantity: 1, sizes: { "kit-shirt": "10" } },
+			],
+			items: [],
+		},
+	]);
 });

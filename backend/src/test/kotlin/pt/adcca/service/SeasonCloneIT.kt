@@ -7,8 +7,10 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
+import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
 
@@ -22,6 +24,7 @@ class SeasonCloneIT : IntegrationTestBase() {
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var teamRepository: TeamRepository
+    @Autowired private lateinit var kitGroupRepository: EquipmentKitGroupRepository
 
     @Test
     fun `cloning a season carries extras and creates a default team per activity`() {
@@ -38,6 +41,7 @@ class SeasonCloneIT : IntegrationTestBase() {
                 whatsappGroupLink = "https://chat.whatsapp.com/xyz",
                 maxAthletes = 10,
                 waitlistEnabled = true,
+                kit = kitGroupRepository.save(EquipmentKitGroup("Clone kit $suffix", BigDecimal("30.00"))),
             ),
         )
 
@@ -54,6 +58,7 @@ class SeasonCloneIT : IntegrationTestBase() {
         assertEquals("https://chat.whatsapp.com/xyz", copied.whatsappGroupLink)
         assertEquals(10, copied.maxAthletes)
         assertTrue(copied.waitlistEnabled)
+        assertEquals("Clone kit $suffix", copied.kit?.name)
 
         val teams = teamRepository.findByActivityIdWithDetails(copied.id!!)
         assertTrue(teams.any { it.name == "Petizes$suffix".lowercase().replaceFirstChar { c -> c.uppercase() } })

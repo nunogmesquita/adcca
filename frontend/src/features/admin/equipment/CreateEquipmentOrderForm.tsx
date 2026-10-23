@@ -4,6 +4,8 @@ import { fetchCoaches } from "@/api/coaches";
 import {
 	type EquipmentItem,
 	fetchEquipmentItems,
+	fetchKitGroups,
+	type KitGroupResponse,
 	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
@@ -14,6 +16,15 @@ import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
 import { toQuantity } from "@/utils/quantity";
+import { KitLinesEditor } from "./KitLinesEditor";
+import {
+	emptyKitLines,
+	type KitLine,
+	kitLinesTotal,
+	kitSizesComplete,
+	orderedKitLines,
+	toKitDtos,
+} from "./kitLines";
 
 type RecipientType = "athlete" | "coach" | "other";
 
@@ -33,6 +44,8 @@ export function CreateEquipmentOrderForm({
 	const [recipientName, setRecipientName] = useState("");
 
 	const [items, setItems] = useState<EquipmentItem[]>([]);
+	const [kitGroups, setKitGroups] = useState<KitGroupResponse[]>([]);
+	const [kitLines, setKitLines] = useState<KitLine[]>([]);
 	const [selections, setSelections] = useState<OrderItemDto[]>([]);
 	const [loadingItems, setLoadingItems] = useState(true);
 	const [coaches, setCoaches] = useState<{ id: string; name: string }[]>([]);
@@ -44,10 +57,12 @@ export function CreateEquipmentOrderForm({
 
 	// Load full catalog
 	useEffect(() => {
-		fetchEquipmentItems()
-			.then((data) => {
+		Promise.all([fetchEquipmentItems(), fetchKitGroups()])
+			.then(([data, kits]) => {
 				setItems(data);
 				setSelections(data.map((i) => ({ itemId: i.id, quantity: 0, size: null })));
+				setKitGroups(kits);
+				setKitLines(emptyKitLines(kits));
 			})
 			.catch(() => setError(t("equipment.errorLoading")))
 			.finally(() => setLoadingItems(false));
@@ -87,7 +102,9 @@ export function CreateEquipmentOrderForm({
 		(recipientType === "coach" && !!coachId) ||
 		(recipientType === "other" && recipientName.trim().length > 0);
 
-	const canSubmit = hasRecipient && selectedItems.length > 0 && !submitting;
+	const hasLines = selectedItems.length > 0 || orderedKitLines(kitLines).length > 0;
+	const canSubmit =
+		hasRecipient && hasLines && kitSizesComplete(kitLines, kitGroups, items) && !submitting;
 
 	function getRecipientDisplay(): string {
 		if (recipientType === "athlete") return athleteName;
@@ -104,6 +121,7 @@ export function CreateEquipmentOrderForm({
 				athleteId: recipientType === "athlete" ? (athleteId ?? undefined) : undefined,
 				coachId: recipientType === "coach" ? (coachId ?? undefined) : undefined,
 				recipientName: recipientType === "other" ? recipientName.trim() : undefined,
+				kits: toKitDtos(kitLines),
 				items: selectedItems,
 			});
 			onSave(result.id);
@@ -114,10 +132,12 @@ export function CreateEquipmentOrderForm({
 		}
 	}
 
-	const totalPrice = selections.reduce((sum, sel) => {
-		const item = items.find((i) => i.id === sel.itemId);
-		return sum + (item?.price ?? 0) * sel.quantity;
-	}, 0);
+	const totalPrice =
+		kitLinesTotal(kitLines, kitGroups) +
+		selections.reduce((sum, sel) => {
+			const item = items.find((i) => i.id === sel.itemId);
+			return sum + (item?.price ?? 0) * sel.quantity;
+		}, 0);
 
 	return (
 		<div className="max-w-3xl">
@@ -239,6 +259,22 @@ export function CreateEquipmentOrderForm({
 						<p className="text-sm text-text-light">{t("common.loading")}</p>
 					) : (
 						<div className="max-h-96 overflow-y-auto space-y-2">
+							{kitGroups.length > 0 && (
+								<>
+									<h4 className="text-xs font-semibold text-text-light uppercase">
+										{t("admin.equipment.createKits")}
+									</h4>
+									<KitLinesEditor
+										kits={kitGroups}
+										catalog={items}
+										lines={kitLines}
+										onChange={setKitLines}
+									/>
+									<h4 className="pt-2 text-xs font-semibold text-text-light uppercase">
+										{t("admin.equipment.extrasLabel")}
+									</h4>
+								</>
+							)}
 							{items.map((item) => {
 								const sel = selections.find((s) => s.itemId === item.id);
 								const qty = sel?.quantity ?? 0;
@@ -339,6 +375,21 @@ export function CreateEquipmentOrderForm({
 						<div className="space-y-1">
 							<span className="text-sm text-text-light">{t("admin.equipment.createItems")}:</span>
 							<ul className="text-sm space-y-1">
+								{orderedKitLines(kitLines).map((line) => {
+									const kit = kitGroups.find((k) => k.name === line.kitName);
+									return (
+										<li key={line.kitName} className="flex justify-between">
+											<span>
+												{t("admin.equipment.kitPrefix", { name: line.kitName })} ×{line.quantity}
+											</span>
+											<span className="font-medium">
+												{t("common.currency.eur", {
+													amount: ((kit?.price ?? 0) * line.quantity).toFixed(2),
+												})}
+											</span>
+										</li>
+									);
+								})}
 								{selectedItems.map((sel) => {
 									const item = items.find((i) => i.id === sel.itemId);
 									if (!item) return null;

@@ -8,6 +8,10 @@ import jakarta.validation.constraints.NotNull
 import java.math.BigDecimal
 import java.util.UUID
 import pt.adcca.error.Messages
+import pt.adcca.model.Activity
+import pt.adcca.model.EquipmentKitGroup
+import pt.adcca.service.OrderItemRequest
+import pt.adcca.service.OrderKitRequest
 
 data class EquipmentItemResponse(
     val id: String,
@@ -16,8 +20,6 @@ data class EquipmentItemResponse(
     val sport: String?,
     val level: String?,
     val price: BigDecimal,
-    val isKitItem: Boolean,
-    val kitGroup: String?,
     val sortOrder: Int,
     val imageUrl: String?,
     val imageDocumentId: String?,
@@ -36,8 +38,22 @@ data class CreateEquipmentOrderRequest(
     val coachId: String? = null,
     val recipientName: String? = null,
 
-    @field:NotEmpty(message = Messages.EQUIPMENT_ITEMS_REQUIRED)
-    val items: List<OrderItemDto>,
+    /** Whole kits bought, each with the size chosen for its sized items. */
+    val kits: List<OrderKitDto>? = null,
+
+    /** Items bought on their own. */
+    val items: List<OrderItemDto>? = null,
+)
+
+data class OrderKitDto(
+    @field:NotBlank(message = Messages.EQUIPMENT_KIT_NAME_REQUIRED)
+    val kitName: String,
+
+    /** How many of the kit; one when left out. */
+    @field:Min(value = 1, message = Messages.EQUIPMENT_QUANTITY_MIN)
+    val quantity: Int? = null,
+
+    val sizes: Map<String, String?>? = null,
 )
 
 data class OrderItemDto(
@@ -120,22 +136,33 @@ data class PickupEmailResultResponse(
 )
 
 data class UpdateEquipmentOrderItemsRequest(
-    @field:NotEmpty(message = Messages.EQUIPMENT_ITEMS_REQUIRED)
-    val items: List<OrderItemDto>,
+    val kits: List<OrderKitDto>? = null,
+    val items: List<OrderItemDto>? = null,
 )
 
-data class EquipmentItemsBySportResponse(
-    val kits: Map<String, List<EquipmentItemResponse>>,
-    val kitPrices: Map<String, BigDecimal>,
+/** What an athlete can order: the kits of their activities, and the items sold on their own. */
+data class AthleteEquipmentResponse(
+    val kits: List<AthleteKitResponse>,
     val extras: List<EquipmentItemResponse>,
+)
+
+data class AthleteKitResponse(
+    val name: String,
+    val price: BigDecimal,
+    val items: List<EquipmentItemResponse>,
 )
 
 data class KitGroupResponse(
     val name: String,
     val price: BigDecimal,
-    val sport: String?,
     val itemIds: List<String>,
+    /** The sum of the active items' prices: what buying them one by one would cost. */
+    val itemsTotal: BigDecimal,
+    /** The active season's activities that sell this kit. */
+    val activities: List<KitActivityRef>,
 )
+
+data class KitActivityRef(val id: String, val label: String)
 
 // --- Item CRUD ---
 
@@ -180,15 +207,24 @@ data class CreateKitGroupRequest(
     @field:DecimalMin(value = "0.00", inclusive = true, message = Messages.PRICE_POSITIVE)
     val price: BigDecimal,
 
-    @field:NotBlank(message = Messages.SPORT_REQUIRED)
-    val sport: String,
-
     @field:NotEmpty(message = Messages.EQUIPMENT_ITEMS_REQUIRED)
     val itemIds: List<String>,
 )
 
 data class UpdateKitGroupRequest(
     val price: BigDecimal? = null,
-    val sport: String? = null,
     val itemIds: List<String>? = null,
+)
+
+fun OrderItemDto.toRequest() = OrderItemRequest(itemId = itemId, quantity = quantity, size = size)
+
+fun OrderKitDto.toRequest() = OrderKitRequest(kitName = kitName, quantity = quantity ?: 1, sizes = sizes.orEmpty())
+
+/** The kit as the admin sees it; [activities] are the active season's ones that sell it. */
+fun EquipmentKitGroup.toResponse(activities: List<Activity>) = KitGroupResponse(
+    name = name,
+    price = price,
+    itemIds = items.map { it.id.toString() },
+    itemsTotal = items.filter { it.active }.fold(BigDecimal.ZERO) { sum, item -> sum + item.price },
+    activities = activities.map { KitActivityRef(it.id.toString(), "${it.sport} ${it.level}") },
 )

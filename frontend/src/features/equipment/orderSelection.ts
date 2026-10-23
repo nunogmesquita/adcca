@@ -1,52 +1,99 @@
-import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
+import type { AthleteKit, EquipmentItem, OrderItemDto, OrderKitDto } from "@/api/equipment";
 
-/** A line counts only with a quantity; at 0 it is not part of the order and its size is ignored. */
-export function selectedLines(selections: OrderItemDto[]): OrderItemDto[] {
-	return selections.filter((s) => s.quantity > 0);
+/**
+ * What the parent has chosen: whole kits (by name, with the size picked for each of their items)
+ * and loose items. A kit that shares an item with another keeps its own size for it.
+ */
+export interface OrderSelection {
+	kits: Record<string, Record<string, string>>;
+	extras: OrderItemDto[];
 }
 
-/** A kit is selected when every one of its items is. */
-export function isKitSelected(kitItems: EquipmentItem[], selections: OrderItemDto[]): boolean {
-	return (
-		kitItems.length > 0 &&
-		kitItems.every((item) => selections.some((s) => s.itemId === item.id && s.quantity > 0))
-	);
+export function emptySelection(extras: EquipmentItem[]): OrderSelection {
+	return { kits: {}, extras: extras.map((i) => ({ itemId: i.id, quantity: 0, size: null })) };
 }
 
-/** The kit-group price of [kitItems]: the backend keys it by the items' kit group, else by sport. */
-export function kitPriceOf(
-	kitItems: EquipmentItem[],
-	kitPrices: Record<string, number>,
-	sport: string,
-): number | undefined {
-	return kitPrices[kitItems[0]?.kitGroup ?? sport];
+export function isKitSelected(kitName: string, selection: OrderSelection): boolean {
+	return kitName in selection.kits;
 }
 
-/** Whether every selected line that needs a size has one. */
-export function sizesComplete(items: EquipmentItem[], selections: OrderItemDto[]): boolean {
-	return selectedLines(selections).every((sel) => {
-		const item = items.find((i) => i.id === sel.itemId);
+/** Adds the kit with no sizes chosen yet, or takes it out with the sizes picked for it. */
+export function toggleKit(kitName: string, selection: OrderSelection): OrderSelection {
+	if (isKitSelected(kitName, selection)) {
+		const { [kitName]: _removed, ...rest } = selection.kits;
+		return { ...selection, kits: rest };
+	}
+	return { ...selection, kits: { ...selection.kits, [kitName]: {} } };
+}
+
+export function setKitSize(
+	kitName: string,
+	itemId: string,
+	size: string,
+	selection: OrderSelection,
+): OrderSelection {
+	const sizes = { ...selection.kits[kitName] };
+	if (size) sizes[itemId] = size;
+	else delete sizes[itemId];
+	return { ...selection, kits: { ...selection.kits, [kitName]: sizes } };
+}
+
+/** A loose line counts only with a quantity; at 0 it is not part of the order and its size is ignored. */
+export function selectedExtras(selection: OrderSelection): OrderItemDto[] {
+	return selection.extras.filter((s) => s.quantity > 0);
+}
+
+export function hasSelection(selection: OrderSelection): boolean {
+	return Object.keys(selection.kits).length > 0 || selectedExtras(selection).length > 0;
+}
+
+/** Whether every chosen kit item and loose line that needs a size has one. */
+export function sizesComplete(
+	kits: AthleteKit[],
+	extras: EquipmentItem[],
+	selection: OrderSelection,
+): boolean {
+	const kitsDone = kits
+		.filter((kit) => isKitSelected(kit.name, selection))
+		.every((kit) =>
+			kit.items.every(
+				(item) => !item.availableSizes?.length || selection.kits[kit.name]?.[item.id],
+			),
+		);
+	const extrasDone = selectedExtras(selection).every((sel) => {
+		const item = extras.find((i) => i.id === sel.itemId);
 		return !item?.availableSizes?.length || Boolean(sel.size);
 	});
+	return kitsDone && extrasDone;
 }
 
-/** The total the parent sees: each selected kit at its group price, everything else item by item. */
+/** The total the parent sees: each chosen kit at its own price, loose items one by one. */
 export function orderTotal(
-	kits: Record<string, EquipmentItem[]>,
-	kitPrices: Record<string, number>,
-	items: EquipmentItem[],
-	selections: OrderItemDto[],
+	kits: AthleteKit[],
+	extras: EquipmentItem[],
+	selection: OrderSelection,
 ): number {
-	const inKit = new Set<string>();
-	let sum = 0;
-	for (const [sport, kitItems] of Object.entries(kits)) {
-		if (!isKitSelected(kitItems, selections)) continue;
-		sum += kitPriceOf(kitItems, kitPrices, sport) ?? 0;
-		for (const item of kitItems) inKit.add(item.id);
-	}
-	for (const sel of selectedLines(selections)) {
-		if (inKit.has(sel.itemId)) continue;
-		sum += (items.find((i) => i.id === sel.itemId)?.price ?? 0) * sel.quantity;
-	}
-	return sum;
+	const kitsTotal = kits
+		.filter((kit) => isKitSelected(kit.name, selection))
+		.reduce((sum, kit) => sum + kit.price, 0);
+	const extrasTotal = selectedExtras(selection).reduce(
+		(sum, sel) => sum + (extras.find((i) => i.id === sel.itemId)?.price ?? 0) * sel.quantity,
+		0,
+	);
+	return kitsTotal + extrasTotal;
+}
+
+/** The order request's lines for [selection]. */
+export function toOrderLines(selection: OrderSelection): {
+	kits: OrderKitDto[];
+	items: OrderItemDto[];
+} {
+	return {
+		kits: Object.entries(selection.kits).map(([kitName, sizes]) => ({
+			kitName,
+			quantity: 1,
+			sizes,
+		})),
+		items: selectedExtras(selection),
+	};
 }

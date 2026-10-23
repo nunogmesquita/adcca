@@ -21,6 +21,7 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
         """
         SELECT a FROM Activity a
         LEFT JOIN FETCH a.coach
+        LEFT JOIN FETCH a.kit
         WHERE a.season = :season
         """,
     )
@@ -30,6 +31,7 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
         """
         SELECT a FROM Activity a
         LEFT JOIN FETCH a.coach
+        LEFT JOIN FETCH a.kit
         WHERE a.id = :id
         """,
     )
@@ -39,6 +41,7 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
         """
         SELECT a FROM Activity a
         LEFT JOIN FETCH a.coach
+        LEFT JOIN FETCH a.kit
         WHERE a.season = :season AND a.sport = :sport
         """,
     )
@@ -48,10 +51,15 @@ interface ActivityRepository : JpaRepository<Activity, UUID> {
         """
         SELECT a FROM Activity a
         LEFT JOIN FETCH a.coach
+        LEFT JOIN FETCH a.kit
         WHERE a.season = :season AND a.sport = :sport AND a.level = :level
         """,
     )
     fun findBySeasonAndSportAndLevel(season: String, sport: String, level: String): List<Activity>
+
+    /** The activities of [season] that sell one of the kits in [kitNames]. */
+    @Query("SELECT a FROM Activity a WHERE a.kit.name IN :kitNames AND a.season = :season")
+    fun findByKitNamesAndSeason(kitNames: Collection<String>, season: String): List<Activity>
 
     @Query("SELECT DISTINCT a.level FROM Activity a WHERE a.sport = :sport ORDER BY a.level")
     fun findDistinctLevelsBySport(sport: String): List<String>

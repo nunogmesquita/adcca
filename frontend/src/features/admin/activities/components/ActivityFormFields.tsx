@@ -1,6 +1,8 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { createCoach, createSport } from "@/api/admin";
 import type { Coach } from "@/api/coaches";
+import type { KitGroupResponse } from "@/api/equipment";
 import { CheckboxField, Field, SelectField } from "@/components/form";
 import { Button } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
@@ -20,6 +22,8 @@ interface ActivityFormFieldsProps {
 	setSchedule: (v: ScheduleEntry[]) => void;
 	coachId: string;
 	setCoachId: (v: string) => void;
+	kitName: string;
+	setKitName: (v: string) => void;
 	price: string;
 	setPrice: (v: string) => void;
 	location: string;
@@ -50,6 +54,7 @@ interface ActivityFormFieldsProps {
 	programs: string[];
 	coaches: Coach[];
 	setCoaches: (v: Coach[]) => void;
+	kits: KitGroupResponse[];
 }
 
 export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
@@ -63,6 +68,8 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 		setSchedule,
 		coachId,
 		setCoachId,
+		kitName,
+		setKitName,
 		price,
 		setPrice,
 		location,
@@ -93,6 +100,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 		programs,
 		coaches,
 		setCoaches,
+		kits,
 	} = props;
 
 	const [showCreateSport, setShowCreateSport] = useState(false);
@@ -253,6 +261,24 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 					</div>
 				)}
 			</div>
+
+			{/* Kit */}
+			<SelectField
+				label={t("admin.activities.form.kitLabel")}
+				value={kitName}
+				options={kits.map((k) => ({ value: k.name, label: k.name }))}
+				onChange={setKitName}
+				nullable
+				nullLabel={t("admin.activities.form.noKit")}
+				action={
+					<Link
+						to="/admin/equipamentos"
+						className="shrink-0 text-xs font-medium text-primary hover:underline"
+					>
+						{t("admin.activities.form.createKit")}
+					</Link>
+				}
+			/>
 
 			{/* Schedule */}
 			<ScheduleSlotEditor schedule={schedule} onChange={setSchedule} />

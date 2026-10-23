@@ -5,6 +5,8 @@ import {
 	type EquipmentOrderResponse,
 	fetchEquipmentItems,
 	fetchEquipmentOrderById,
+	fetchKitGroups,
+	type KitGroupResponse,
 	type OrderItemDto,
 	overrideEquipmentOrderAmount,
 	sendEquipmentPickupEmail,
@@ -23,6 +25,8 @@ import {
 	STATUS_LABELS,
 	statusVariant,
 } from "./equipmentOrders.utils";
+import { KitLinesEditor } from "./KitLinesEditor";
+import { type KitLine, kitSizesComplete, orderedKitLines, toKitDtos } from "./kitLines";
 
 export function EquipmentOrderDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -261,6 +265,18 @@ function PickupEmailControl({
 	);
 }
 
+/** The kit lines of [order] against the current [kits]: what was ordered, with the sizes chosen. */
+function kitLinesOf(order: EquipmentOrderResponse, kits: KitGroupResponse[]): KitLine[] {
+	return kits.map((kit) => {
+		const ordered = order.kits.find((k) => k.group === kit.name);
+		const sizes: Record<string, string> = {};
+		for (const item of order.items) {
+			if (item.kitGroup === kit.name && item.size) sizes[item.itemId] = item.size;
+		}
+		return { kitName: kit.name, quantity: ordered?.quantity ?? 0, sizes };
+	});
+}
+
 function EditableItemsSection({
 	order,
 	onUpdate,
@@ -269,21 +285,34 @@ function EditableItemsSection({
 	onUpdate: (o: EquipmentOrderResponse) => void;
 }>) {
 	const [editing, setEditing] = useState(false);
+	const [editKits, setEditKits] = useState<KitLine[]>([]);
 	const [editItems, setEditItems] = useState<OrderItemDto[]>([]);
 	const [catalog, setCatalog] = useState<EquipmentItem[]>([]);
+	const [kitGroups, setKitGroups] = useState<KitGroupResponse[]>([]);
 	const [loadingCatalog, setLoadingCatalog] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [addItemId, setAddItemId] = useState("");
 
+	// The order's lines of a kit belong to the kit; the rest were bought on their own.
+	const orderKitNames = new Set(order.kits.map((k) => k.group));
+	const isKitLine = (i: { kitGroup: string | null }) =>
+		!!i.kitGroup && orderKitNames.has(i.kitGroup);
+
 	function startEdit() {
 		setEditItems(
-			order.items.map((i) => ({ itemId: i.itemId, quantity: i.quantity, size: i.size })),
+			order.items
+				.filter((i) => !isKitLine(i))
+				.map((i) => ({ itemId: i.itemId, quantity: i.quantity, size: i.size })),
 		);
 		setEditing(true);
 		if (catalog.length === 0) {
 			setLoadingCatalog(true);
-			fetchEquipmentItems()
-				.then(setCatalog)
+			Promise.all([fetchEquipmentItems(), fetchKitGroups()])
+				.then(([items, kits]) => {
+					setCatalog(items);
+					setKitGroups(kits);
+					setEditKits(kitLinesOf(order, kits));
+				})
 				.finally(() => setLoadingCatalog(false));
 		}
 	}
@@ -316,22 +345,19 @@ function EditableItemsSection({
 		setAddItemId("");
 	}
 
-	function handleAddKit(kitGroup: string) {
-		const kitItems = catalog.filter((c) => c.kitItem && c.kitGroup === kitGroup);
-		const newItems = kitItems
-			.filter((ki) => !editItems.some((ei) => ei.itemId === ki.id))
-			.map((ki) => ({ itemId: ki.id, quantity: 1, size: null }));
-		if (newItems.length > 0) {
-			setEditItems((prev) => [...prev, ...newItems]);
-		}
-	}
+	const filteredItems = editItems.filter((i) => i.quantity > 0);
+	const canSave =
+		(filteredItems.length > 0 || orderedKitLines(editKits).length > 0) &&
+		kitSizesComplete(editKits, kitGroups, catalog);
 
 	async function handleSave() {
-		const filtered = editItems.filter((i) => i.quantity > 0);
-		if (filtered.length === 0) return;
+		if (!canSave) return;
 		setSaving(true);
 		try {
-			const updated = await updateEquipmentOrderItems(order.id, filtered);
+			const updated = await updateEquipmentOrderItems(order.id, {
+				kits: toKitDtos(editKits),
+				items: filteredItems,
+			});
 			onUpdate(updated);
 			setEditing(false);
 		} catch {
@@ -341,23 +367,22 @@ function EditableItemsSection({
 		}
 	}
 
-	// Available items not yet in the order
+	// Available items not yet bought on their own in the order
 	const availableItems = catalog.filter(
-		(c) => !c.kitItem && !editItems.some((ei) => ei.itemId === c.id),
+		(c) => c.active && !editItems.some((ei) => ei.itemId === c.id),
 	);
-
-	// Available kit groups not fully in the order
-	const kitGroups = [...new Set(catalog.filter((c) => c.kitItem).map((c) => c.kitGroup))].filter(
-		(g): g is string => !!g,
-	);
-	const availableKitGroups = kitGroups.filter((group) => {
-		const groupItems = catalog.filter((c) => c.kitItem && c.kitGroup === group);
-		return groupItems.some((gi) => !editItems.some((ei) => ei.itemId === gi.id));
-	});
 
 	if (editing) {
 		return (
 			<div className="space-y-3">
+				{!loadingCatalog && kitGroups.length > 0 && (
+					<KitLinesEditor
+						kits={kitGroups}
+						catalog={catalog}
+						lines={editKits}
+						onChange={setEditKits}
+					/>
+				)}
 				<table className="w-full text-sm">
 					<thead>
 						<tr className="border-b border-border text-left text-xs text-text-light uppercase">
@@ -371,7 +396,6 @@ function EditableItemsSection({
 						{editItems.map((item) => {
 							const original = order.items.find((i) => i.itemId === item.itemId);
 							const catalogItem = getCatalogItem(item.itemId);
-							const isKit = original?.kitItem ?? catalogItem?.kitItem ?? false;
 							const sizes = catalogItem?.availableSizes ?? [];
 							const itemName = original?.name ?? catalogItem?.name ?? item.itemId;
 
@@ -397,21 +421,15 @@ function EditableItemsSection({
 										)}
 									</td>
 									<td className="py-2 pr-4 text-center">
-										{isKit ? (
-											<span className="text-xs text-text-light">1</span>
-										) : (
-											<input
-												type="number"
-												min={0}
-												max={99}
-												step={1}
-												value={item.quantity}
-												onChange={(e) =>
-													handleQtyChange(item.itemId, toQuantity(e.target.value, 99))
-												}
-												className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
-											/>
-										)}
+										<input
+											type="number"
+											min={0}
+											max={99}
+											step={1}
+											value={item.quantity}
+											onChange={(e) => handleQtyChange(item.itemId, toQuantity(e.target.value, 99))}
+											className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
+										/>
 									</td>
 									<td className="py-2 text-right">
 										<Button
@@ -451,11 +469,6 @@ function EditableItemsSection({
 								</Button>
 							</>
 						)}
-						{availableKitGroups.map((group) => (
-							<Button key={group} size="sm" variant="outline" onClick={() => handleAddKit(group)}>
-								{t("admin.equipment.kitPrefixAdd", { name: group })}
-							</Button>
-						))}
 					</div>
 				)}
 
@@ -463,7 +476,7 @@ function EditableItemsSection({
 					<Button variant="outline" size="sm" onClick={() => setEditing(false)} disabled={saving}>
 						{t("common.cancel")}
 					</Button>
-					<Button size="sm" onClick={handleSave} disabled={saving}>
+					<Button size="sm" onClick={handleSave} disabled={saving || !canSave}>
 						{saving ? t("common.saving") : t("common.save")}
 					</Button>
 				</div>
@@ -472,10 +485,9 @@ function EditableItemsSection({
 	}
 
 	// Group items by kit/extra
-	// Only complete kits are charged as a kit; any other article is priced on its own.
-	const kitGroupNames = new Set(order.kits.map((k) => k.group));
-	const kitItems = order.items.filter((i) => i.kitGroup && kitGroupNames.has(i.kitGroup));
-	const extraItems = order.items.filter((i) => !(i.kitGroup && kitGroupNames.has(i.kitGroup)));
+	// Each kit is charged at its price; the other articles are priced on their own.
+	const kitItems = order.items.filter(isKitLine);
+	const extraItems = order.items.filter((i) => !isKitLine(i));
 	const displayKits = order.kits;
 
 	return (

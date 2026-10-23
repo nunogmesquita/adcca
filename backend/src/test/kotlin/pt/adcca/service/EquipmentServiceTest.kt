@@ -18,6 +18,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -29,6 +30,7 @@ import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentItemRepository
@@ -53,18 +55,13 @@ class EquipmentServiceTest {
     private lateinit var kitGroupRepository: EquipmentKitGroupRepository
 
     @Mock
+    private lateinit var activityRepository: ActivityRepository
+
+    @Mock
     private lateinit var documentService: DocumentService
 
-    private fun createItem(name: String, price: BigDecimal, sport: String? = "Futsal", isKit: Boolean = true): EquipmentItem {
-        val item = EquipmentItem(
-            name = name,
-            category = if (isKit) "Kit" else "Extra",
-            sport = sport,
-            price = price,
-            isKitItem = isKit,
-            kitGroup = sport,
-            sortOrder = 1,
-        )
+    private fun createItem(name: String, price: BigDecimal, sport: String? = "Futsal"): EquipmentItem {
+        val item = EquipmentItem(name = name, category = "Kit", sport = sport, price = price, sortOrder = 1)
         item.id = UUID.randomUUID()
         return item
     }
@@ -88,7 +85,7 @@ class EquipmentServiceTest {
         return athlete
     }
 
-    private fun createEnrollment(athlete: Athlete, parent: Parent, sport: String): Enrollment {
+    private fun createEnrollment(athlete: Athlete, parent: Parent, sport: String, kit: EquipmentKitGroup? = null): Enrollment {
         val submission = EnrollmentSubmission(
             athlete = athlete, parent = parent, season = "2026/2027",
             consentCancel = true, consentData = true,
@@ -98,7 +95,7 @@ class EquipmentServiceTest {
         submission.updatedAt = Instant.now()
 
         val activity = Activity(sport = sport, level = "PETIZES", season = "2026/2027",
-            price = BigDecimal("30.00"), location = "Pavilhão")
+            price = BigDecimal("30.00"), location = "Pavilhão", kit = kit)
         activity.id = UUID.randomUUID()
 
         val enrollment = Enrollment(submission = submission, athlete = athlete, activity = activity,
@@ -152,28 +149,43 @@ class EquipmentServiceTest {
     }
 
     @Test
-    fun `findItemsForAthlete returns kits grouped by sport plus extras`() {
+    fun `findItemsForAthlete returns the kits of the athlete's activities plus the items outside any kit`() {
         val parent = createParent()
         val athlete = createAthlete(parent)
-        val enrollment = createEnrollment(athlete, parent, "Futsal")
+        val kitItem = createItem("Camisola Futsal", BigDecimal("25.00"))
+        val retired = createItem("Camisola antiga", BigDecimal("20.00")).also { it.active = false }
+        val kit = EquipmentKitGroup("Futsal", BigDecimal("40.00"), mutableSetOf(kitItem, retired))
+        val enrollment = createEnrollment(athlete, parent, "Futsal", kit)
+        val noKit = createEnrollment(athlete, parent, "Xadrez")
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
-        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
-
-        val kitItem = createItem("Camisola Futsal", BigDecimal("25.00"), "Futsal", true)
-        val extraItem = createItem("Mochila", BigDecimal("18.00"), null, false)
-        whenever(equipmentItemRepository.findByActiveTrueAndSportInAndIsKitItemTrueOrderBySortOrderAsc(listOf("Futsal")))
-            .thenReturn(listOf(kitItem))
-        whenever(equipmentItemRepository.findByActiveTrueAndIsKitItemFalseOrderBySortOrderAsc())
-            .thenReturn(listOf(extraItem))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment, noKit))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(kit))
+        val extraItem = createItem("Mochila", BigDecimal("18.00"), null)
+        whenever(equipmentItemRepository.findActiveOutsideKits()).thenReturn(listOf(extraItem))
 
         val result = service.findItemsForAthlete(athlete.id!!)
 
-        assertEquals(1, result.kits.size)
-        assertEquals(1, result.kits["Futsal"]?.size)
-        assertEquals("Camisola Futsal", result.kits["Futsal"]!![0].name)
-        assertEquals(1, result.extras.size)
-        assertEquals("Mochila", result.extras[0].name)
+        assertEquals(listOf("Futsal"), result.kits.map { it.name })
+        assertEquals(BigDecimal("40.00"), result.kits.single().price)
+        assertEquals(listOf("Camisola Futsal"), result.kits.single().items.map { it.name })
+        assertEquals(listOf("Mochila"), result.extras.map { it.name })
+    }
+
+    @Test
+    fun `findItemsForAthlete offers each kit once when two activities share it`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val kit = EquipmentKitGroup("Futsal", BigDecimal("40.00"), mutableSetOf(createItem("Camisola", BigDecimal("25.00"))))
+        val first = createEnrollment(athlete, parent, "Futsal", kit)
+        val second = createEnrollment(athlete, parent, "Futsal", kit)
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(first, second))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(kit))
+        whenever(equipmentItemRepository.findActiveOutsideKits()).thenReturn(emptyList())
+
+        assertEquals(1, service.findItemsForAthlete(athlete.id!!).kits.size)
     }
 
     @Test
@@ -235,7 +247,7 @@ class EquipmentServiceTest {
 
     @Test
     fun `updateItem updates only provided fields`() {
-        val item = createItem("Original", BigDecimal("10.00"), "Futsal", true)
+        val item = createItem("Original", BigDecimal("10.00"), "Futsal")
         whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
         whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
 
@@ -372,95 +384,71 @@ class EquipmentServiceTest {
     // --- Kit Group CRUD tests ---
 
     @Test
-    fun `createKitGroup creates group and associates items`() {
-        val item1 = createItem("T-shirt", BigDecimal("25.00"), null, false)
-        val item2 = createItem("Calções", BigDecimal("15.00"), null, false)
+    fun `createKitGroup creates the kit with the chosen items`() {
+        val item1 = createItem("T-shirt", BigDecimal("25.00"), null)
+        val item2 = createItem("Calções", BigDecimal("15.00"), null)
 
+        whenever(kitGroupRepository.existsById("Futsal")).thenReturn(false)
         whenever(kitGroupRepository.save(any<EquipmentKitGroup>())).thenAnswer { it.arguments[0] }
         whenever(equipmentItemRepository.findAllById(listOf(item1.id!!, item2.id!!)))
             .thenReturn(listOf(item1, item2))
-        whenever(equipmentItemRepository.saveAll(any<List<EquipmentItem>>()))
-            .thenAnswer { it.arguments[0] }
 
-        val result = service.createKitGroup(
-            name = "Futsal",
-            price = BigDecimal("45.00"),
-            sport = "Futsal",
-            itemIds = listOf(item1.id!!, item2.id!!),
-        )
+        val result = service.createKitGroup("Futsal", BigDecimal("45.00"), listOf(item1.id!!, item2.id!!))
 
         assertEquals("Futsal", result.name)
         assertEquals(BigDecimal("45.00"), result.price)
-        assertEquals("Futsal", result.sport)
-        // Items should be updated
-        assertEquals(true, item1.isKitItem)
-        assertEquals("Futsal", item1.kitGroup)
-        assertEquals("Futsal", item1.sport)
-        assertEquals(true, item2.isKitItem)
+        assertEquals(setOf(item1, item2), result.items)
     }
 
     @Test
-    fun `updateKitGroup updates price and re-associates items`() {
-        val group = EquipmentKitGroup("Futsal", BigDecimal("45.00"), "Futsal")
-        val oldItem = createItem("Old item", BigDecimal("10.00"), "Futsal", true).also {
-            it.kitGroup = "Futsal"
+    fun `createKitGroup refuses a name already taken`() {
+        whenever(kitGroupRepository.existsById("Futsal")).thenReturn(true)
+
+        assertThrows(ConflictException::class.java) {
+            service.createKitGroup("Futsal", BigDecimal("45.00"), emptyList())
         }
-        val newItem = createItem("New item", BigDecimal("20.00"), null, false)
+    }
 
-        whenever(kitGroupRepository.findById("Futsal")).thenReturn(Optional.of(group))
+    @Test
+    fun `updateKitGroup updates the price and replaces the items`() {
+        val oldItem = createItem("Old item", BigDecimal("10.00"))
+        val group = EquipmentKitGroup("Futsal", BigDecimal("45.00"), mutableSetOf(oldItem))
+        val newItem = createItem("New item", BigDecimal("20.00"), null)
+
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(group))
         whenever(kitGroupRepository.save(any<EquipmentKitGroup>())).thenAnswer { it.arguments[0] }
-        whenever(equipmentItemRepository.findByKitGroup("Futsal")).thenReturn(listOf(oldItem))
-        whenever(equipmentItemRepository.saveAll(any<List<EquipmentItem>>()))
-            .thenAnswer { it.arguments[0] }
-        whenever(equipmentItemRepository.findAllById(listOf(newItem.id!!)))
-            .thenReturn(listOf(newItem))
+        whenever(equipmentItemRepository.findAllById(listOf(newItem.id!!))).thenReturn(listOf(newItem))
 
-        val result = service.updateKitGroup(
-            name = "Futsal",
-            price = BigDecimal("50.00"),
-            sport = null,
-            itemIds = listOf(newItem.id!!),
-        )
+        val result = service.updateKitGroup("Futsal", BigDecimal("50.00"), listOf(newItem.id!!))
 
         assertEquals(BigDecimal("50.00"), result.price)
-        // Old item should be unlinked
-        assertEquals(false, oldItem.isKitItem)
-        assertEquals(null, oldItem.kitGroup)
-        // New item should be linked
-        assertEquals(true, newItem.isKitItem)
-        assertEquals("Futsal", newItem.kitGroup)
+        assertEquals(setOf(newItem), result.items)
     }
 
     @Test
     fun `updateKitGroup throws when not found`() {
-        whenever(kitGroupRepository.findById("Unknown")).thenReturn(Optional.empty())
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Unknown"))).thenReturn(emptyList())
 
         assertThrows(NotFoundException::class.java) {
-            service.updateKitGroup("Unknown", null, null, null)
+            service.updateKitGroup("Unknown", null, null)
         }
     }
 
     @Test
-    fun `deleteKitGroup unlinks items and deletes group`() {
-        val group = EquipmentKitGroup("Futsal", BigDecimal("45.00"), "Futsal")
-        val item = createItem("T-shirt", BigDecimal("25.00"), "Futsal", true).also {
-            it.kitGroup = "Futsal"
-        }
-
-        whenever(kitGroupRepository.findById("Futsal")).thenReturn(Optional.of(group))
-        whenever(equipmentItemRepository.findByKitGroup("Futsal")).thenReturn(listOf(item))
-        whenever(equipmentItemRepository.saveAll(any<List<EquipmentItem>>()))
-            .thenAnswer { it.arguments[0] }
+    fun `deleteKitGroup deletes the kit and leaves its items alone`() {
+        val item = createItem("T-shirt", BigDecimal("25.00"))
+        val group = EquipmentKitGroup("Futsal", BigDecimal("45.00"), mutableSetOf(item))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(group))
 
         service.deleteKitGroup("Futsal")
 
-        assertEquals(false, item.isKitItem)
-        assertEquals(null, item.kitGroup)
+        verify(kitGroupRepository).delete(group)
+        assertEquals(true, item.active)
     }
 
     @Test
     fun `deleteKitGroup throws when not found`() {
-        whenever(kitGroupRepository.findById("Unknown")).thenReturn(Optional.empty())
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Unknown"))).thenReturn(emptyList())
 
         assertThrows(NotFoundException::class.java) {
             service.deleteKitGroup("Unknown")

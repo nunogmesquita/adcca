@@ -1,11 +1,16 @@
 import { describe, expect, it } from "vitest";
-import type { EquipmentItem, OrderItemDto } from "@/api/equipment";
+import type { AthleteKit, EquipmentItem } from "@/api/equipment";
 import {
+	emptySelection,
+	hasSelection,
 	isKitSelected,
-	kitPriceOf,
+	type OrderSelection,
 	orderTotal,
-	selectedLines,
+	selectedExtras,
+	setKitSize,
 	sizesComplete,
+	toggleKit,
+	toOrderLines,
 } from "./orderSelection";
 
 function item(id: string, price: number, extra: Partial<EquipmentItem> = {}): EquipmentItem {
@@ -16,8 +21,6 @@ function item(id: string, price: number, extra: Partial<EquipmentItem> = {}): Eq
 		sport: null,
 		level: null,
 		price,
-		kitItem: false,
-		kitGroup: null,
 		sortOrder: 0,
 		imageUrl: null,
 		imageDocumentId: null,
@@ -27,56 +30,100 @@ function item(id: string, price: number, extra: Partial<EquipmentItem> = {}): Eq
 	};
 }
 
-const shirt = item("shirt", 25, { kitItem: true, kitGroup: "Futsal", availableSizes: ["8"] });
-const shorts = item("shorts", 15, { kitItem: true, kitGroup: "Futsal" });
+const shirt = item("shirt", 25, { availableSizes: ["8", "10"] });
+const shorts = item("shorts", 15);
 const bag = item("bag", 20);
 const tee = item("tee", 12, { availableSizes: ["8", "10"] });
-const kits = { Futsal: [shirt, shorts] };
-const all = [shirt, shorts, bag, tee];
+const futsal: AthleteKit = { name: "Futsal", price: 30, items: [shirt, shorts] };
+// Shares the shirt with Futsal and is charged in full on top of it.
+const voleibol: AthleteKit = { name: "Voleibol", price: 28, items: [shirt, bag] };
+const extras = [bag, tee];
 
-const line = (itemId: string, quantity: number, size: string | null = null): OrderItemDto => ({
-	itemId,
-	quantity,
-	size,
-});
+function selection(patch: Partial<OrderSelection> = {}): OrderSelection {
+	return { ...emptySelection(extras), ...patch };
+}
 
 describe("orderSelection", () => {
-	it("ignores lines at quantity 0, whatever their size", () => {
-		const lines = selectedLines([line("tee", 0, "8"), line("bag", 1)]);
-
-		expect(lines.map((l) => l.itemId)).toEqual(["bag"]);
+	it("starts with nothing chosen", () => {
+		expect(hasSelection(emptySelection(extras))).toBe(false);
 	});
 
-	it("selects a kit only when all its items are selected", () => {
-		expect(isKitSelected([shirt, shorts], [line("shirt", 1), line("shorts", 1)])).toBe(true);
-		expect(isKitSelected([shirt, shorts], [line("shirt", 1), line("shorts", 0)])).toBe(false);
-		expect(isKitSelected([], [])).toBe(false);
+	it("toggles a kit on without sizes and off with the sizes it had", () => {
+		const on = toggleKit("Futsal", selection());
+		expect(isKitSelected("Futsal", on)).toBe(true);
+		expect(on.kits.Futsal).toEqual({});
+
+		const sized = setKitSize("Futsal", "shirt", "8", on);
+		const off = toggleKit("Futsal", sized);
+		expect(isKitSelected("Futsal", off)).toBe(false);
+		expect(toggleKit("Futsal", off).kits.Futsal).toEqual({});
 	});
 
-	it("finds the kit price by kit group, falling back to the sport", () => {
-		expect(kitPriceOf([shirt], { Futsal: 30 }, "Outro")).toBe(30);
-		expect(kitPriceOf([bag], { Ginástica: 18 }, "Ginástica")).toBe(18);
-		expect(kitPriceOf([shirt], {}, "Futsal")).toBeUndefined();
+	it("keeps a size per kit even for an item the kits share", () => {
+		let sel = toggleKit("Voleibol", toggleKit("Futsal", selection()));
+		sel = setKitSize("Futsal", "shirt", "8", sel);
+		sel = setKitSize("Voleibol", "shirt", "10", sel);
+
+		expect(sel.kits).toEqual({ Futsal: { shirt: "8" }, Voleibol: { shirt: "10" } });
+		expect(setKitSize("Futsal", "shirt", "", sel).kits.Futsal).toEqual({});
 	});
 
-	it("needs a size only on selected sized lines", () => {
-		expect(sizesComplete(all, [line("tee", 0, null), line("bag", 1)])).toBe(true);
-		expect(sizesComplete(all, [line("tee", 1, null)])).toBe(false);
-		expect(sizesComplete(all, [line("tee", 1, "8")])).toBe(true);
+	it("ignores loose lines at quantity 0, whatever their size", () => {
+		const sel = selection({
+			extras: [
+				{ itemId: "tee", quantity: 0, size: "8" },
+				{ itemId: "bag", quantity: 1, size: null },
+			],
+		});
+
+		expect(selectedExtras(sel).map((l) => l.itemId)).toEqual(["bag"]);
 	});
 
-	it("charges a complete kit at its price and extras by quantity", () => {
-		const selections = [
-			line("shirt", 1, "8"),
-			line("shorts", 1),
-			line("bag", 2),
-			line("tee", 0, "8"),
-		];
+	it("needs a size on each sized item of a chosen kit and on each selected sized extra", () => {
+		const kits = [futsal];
+		const chosen = toggleKit("Futsal", selection());
+		expect(sizesComplete(kits, extras, chosen)).toBe(false);
+		expect(sizesComplete(kits, extras, setKitSize("Futsal", "shirt", "8", chosen))).toBe(true);
 
-		expect(orderTotal(kits, { Futsal: 30 }, all, selections)).toBe(70);
+		const withTee = selection({ extras: [{ itemId: "tee", quantity: 1, size: null }] });
+		expect(sizesComplete(kits, extras, withTee)).toBe(false);
+		const sizedTee = selection({ extras: [{ itemId: "tee", quantity: 1, size: "8" }] });
+		expect(sizesComplete(kits, extras, sizedTee)).toBe(true);
 	});
 
-	it("charges an incomplete kit item by item", () => {
-		expect(orderTotal(kits, { Futsal: 30 }, all, [line("shirt", 1, "8")])).toBe(25);
+	it("does not ask for sizes of a kit that is not chosen", () => {
+		expect(sizesComplete([futsal], extras, selection())).toBe(true);
+	});
+
+	it("charges each chosen kit at its price, in full when kits share an item, plus the extras", () => {
+		const sel = toggleKit(
+			"Voleibol",
+			toggleKit("Futsal", selection({ extras: [{ itemId: "bag", quantity: 2, size: null }] })),
+		);
+
+		// 30 + 28 + 2 x 20
+		expect(orderTotal([futsal, voleibol], extras, sel)).toBe(98);
+	});
+
+	it("builds the request with whole kits apart from the loose items", () => {
+		const sel = setKitSize(
+			"Futsal",
+			"shirt",
+			"8",
+			toggleKit(
+				"Futsal",
+				selection({
+					extras: [
+						{ itemId: "bag", quantity: 1, size: null },
+						{ itemId: "tee", quantity: 0, size: null },
+					],
+				}),
+			),
+		);
+
+		expect(toOrderLines(sel)).toEqual({
+			kits: [{ kitName: "Futsal", quantity: 1, sizes: { shirt: "8" } }],
+			items: [{ itemId: "bag", quantity: 1, size: null }],
+		});
 	});
 });

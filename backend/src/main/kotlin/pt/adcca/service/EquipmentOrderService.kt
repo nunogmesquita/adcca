@@ -11,24 +11,19 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
-import pt.adcca.model.OrderItem
 import pt.adcca.model.PaymentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.EquipmentItemRepository
-import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.EquipmentOrderRepository
 
 @Service
 class EquipmentOrderService(
     private val equipmentOrderRepository: EquipmentOrderRepository,
-    private val equipmentItemRepository: EquipmentItemRepository,
     private val athleteRepository: AthleteRepository,
     private val coachRepository: CoachRepository,
-    private val kitGroupRepository: EquipmentKitGroupRepository,
+    private val orderLineBuilder: EquipmentOrderLineBuilder,
     private val emailService: EmailService,
 ) {
 
@@ -41,6 +36,7 @@ class EquipmentOrderService(
         athleteId: UUID?,
         coachId: UUID?,
         recipientName: String?,
+        kits: List<OrderKitRequest>,
         items: List<OrderItemRequest>,
     ): EquipmentOrder {
         // At least one recipient must be specified
@@ -48,7 +44,7 @@ class EquipmentOrderService(
             throw BadRequestException(Messages.EQUIPMENT_RECIPIENT_REQUIRED)
         }
 
-        if (items.isEmpty()) {
+        if (kits.isEmpty() && items.isEmpty()) {
             throw BadRequestException(Messages.EQUIPMENT_SELECT_MINIMUM_QUANTITY)
         }
 
@@ -64,8 +60,7 @@ class EquipmentOrderService(
 
         val parent = athlete?.parent
 
-        val orderItems = items.map { req -> buildOrderItem(req) }
-        val pricing = KitPricing.priceOrder(orderItems, equipmentItemRepository, kitGroupRepository)
+        val built = orderLineBuilder.build(kits, items)
         val billingMonth = calculateBillingMonth()
 
         val order = EquipmentOrder(
@@ -73,9 +68,9 @@ class EquipmentOrderService(
             parent = parent,
             coach = coach,
             recipientName = recipientName,
-            items = orderItems,
-            kits = pricing.kits,
-            totalAmount = pricing.total,
+            items = built.items,
+            kits = built.kits,
+            totalAmount = built.total,
             billingMonth = billingMonth,
             status = EquipmentOrderStatus.PENDING,
             paymentStatus = PaymentStatus.NOT_INVOICED,
@@ -153,16 +148,12 @@ class EquipmentOrderService(
     }
 
     @Transactional
-    fun updateItems(orderId: UUID, items: List<OrderItemRequest>): EquipmentOrder {
-        if (items.isEmpty()) {
-            throw BadRequestException(Messages.EQUIPMENT_SELECT_MINIMUM_QUANTITY)
-        }
+    fun updateItems(orderId: UUID, kits: List<OrderKitRequest>, items: List<OrderItemRequest>): EquipmentOrder {
         val order = findById(orderId)
-        val orderItems = items.map { req -> buildOrderItem(req) }
-        val pricing = KitPricing.priceOrder(orderItems, equipmentItemRepository, kitGroupRepository)
-        order.items = orderItems
-        order.kits = pricing.kits
-        order.totalAmount = pricing.total
+        val built = orderLineBuilder.build(kits, items)
+        order.items = built.items
+        order.kits = built.kits
+        order.totalAmount = built.total
         return equipmentOrderRepository.save(order)
     }
 
@@ -241,44 +232,18 @@ class EquipmentOrderService(
         return equipmentOrderRepository.saveAll(orders)
     }
 
-    private fun buildOrderItem(req: OrderItemRequest): OrderItem {
-        val item = equipmentItemRepository.findById(UUID.fromString(req.itemId))
-            .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(req.itemId)) }
-        if (!item.active) {
-            throw BadRequestException(Messages.EQUIPMENT_ITEM_INACTIVE.format(item.name))
-        }
-        if (req.quantity < 1) {
-            throw BadRequestException(Messages.EQUIPMENT_QUANTITY_MIN)
-        }
-        validateSize(item, req.size)
-        return OrderItem(
-            itemId = item.id.toString(),
-            name = item.name,
-            quantity = req.quantity,
-            price = item.price,
-            size = req.size,
-            isKitItem = item.isKitItem,
-            kitGroup = item.kitGroup,
-        )
-    }
-
-    private fun validateSize(item: EquipmentItem, size: String?) {
-        val availableSizes = item.availableSizes
-        if (!availableSizes.isNullOrEmpty()) {
-            if (size.isNullOrBlank()) {
-                throw BadRequestException(Messages.EQUIPMENT_SIZE_REQUIRED.format(item.name))
-            }
-            if (size !in availableSizes) {
-                throw BadRequestException(Messages.EQUIPMENT_SIZE_INVALID.format(size, item.name))
-            }
-        }
-    }
-
     private fun calculateBillingMonth(): String {
         val nextMonth = LocalDate.now().plusMonths(1)
         return nextMonth.format(DateTimeFormatter.ofPattern("yyyy-MM"))
     }
 }
+
+/** [quantity] complete kits named [kitName]; [sizes] maps each sized item's id to the size chosen. */
+data class OrderKitRequest(
+    val kitName: String,
+    val quantity: Int = 1,
+    val sizes: Map<String, String?> = emptyMap(),
+)
 
 data class OrderItemRequest(
     val itemId: String,

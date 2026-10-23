@@ -11,19 +11,22 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.AthleteEquipmentResponse
+import pt.adcca.controller.dto.AthleteKitResponse
 import pt.adcca.controller.dto.CreateEquipmentOrderRequest
 import pt.adcca.controller.dto.EquipmentItemResponse
-import pt.adcca.controller.dto.EquipmentItemsBySportResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
+import pt.adcca.controller.dto.OrderItemDto
 import pt.adcca.controller.dto.OrderItemResponseDto
+import pt.adcca.controller.dto.OrderKitDto
 import pt.adcca.controller.dto.OrderKitResponse
+import pt.adcca.controller.dto.toRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
-import pt.adcca.service.OrderItemRequest
 import pt.adcca.service.ParentEnrollmentGuard
 import pt.adcca.service.ParentVerificationTokenService
 
@@ -36,12 +39,12 @@ class PublicEquipmentController(
 ) {
 
     @GetMapping("/items")
-    fun getItemsForAthlete(@RequestParam athleteId: UUID): EquipmentItemsBySportResponse {
+    fun getItemsForAthlete(@RequestParam athleteId: UUID): AthleteEquipmentResponse {
         val result = equipmentService.findItemsForAthlete(athleteId)
-        val kitPrices = equipmentService.getKitGroupPrices()
-        return EquipmentItemsBySportResponse(
-            kits = result.kits.mapValues { (_, items) -> items.map { it.toResponse() } },
-            kitPrices = kitPrices,
+        return AthleteEquipmentResponse(
+            kits = result.kits.map { kit ->
+                AthleteKitResponse(kit.name, kit.price, kit.items.map { it.toResponse() })
+            },
             extras = result.extras.map { it.toResponse() },
         )
     }
@@ -69,7 +72,8 @@ class PublicEquipmentController(
             athleteId = athleteId,
             coachId = null,
             recipientName = null,
-            items = request.items.map { OrderItemRequest(itemId = it.itemId, quantity = it.quantity, size = it.size) },
+            kits = request.kits.orEmpty().map(OrderKitDto::toRequest),
+            items = request.items.orEmpty().map(OrderItemDto::toRequest),
         )
         return order.toOrderResponse()
     }
@@ -81,8 +85,6 @@ class PublicEquipmentController(
         sport = sport,
         level = level,
         price = price,
-        isKitItem = isKitItem,
-        kitGroup = kitGroup,
         sortOrder = sortOrder,
         imageUrl = equipmentService.imageUrlOf(this),
         imageDocumentId = imageDocumentId?.toString(),

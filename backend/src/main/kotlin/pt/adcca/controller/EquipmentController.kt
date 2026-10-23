@@ -22,8 +22,12 @@ import pt.adcca.controller.dto.CreateEquipmentOrderRequest
 import pt.adcca.controller.dto.CreateKitGroupRequest
 import pt.adcca.controller.dto.EquipmentItemResponse
 import pt.adcca.controller.dto.EquipmentOrderResponse
+import pt.adcca.controller.dto.toRequest
+import pt.adcca.controller.dto.toResponse
 import pt.adcca.controller.dto.KitGroupResponse
+import pt.adcca.controller.dto.OrderItemDto
 import pt.adcca.controller.dto.OrderItemResponseDto
+import pt.adcca.controller.dto.OrderKitDto
 import pt.adcca.controller.dto.OrderKitResponse
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
 import pt.adcca.controller.dto.PickupEmailResultResponse
@@ -35,11 +39,11 @@ import pt.adcca.controller.dto.UpdateKitGroupRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.EquipmentItem
+import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
-import pt.adcca.service.OrderItemRequest
 import pt.adcca.service.SeasonService
 
 @RestController
@@ -144,10 +148,9 @@ class EquipmentController(
 
     @GetMapping("/kit-groups")
     fun listKitGroups(): List<KitGroupResponse> {
-        return equipmentService.listKitGroups().map { group ->
-            val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
-            KitGroupResponse(group.name, group.price, group.sport, itemIds)
-        }
+        val groups = equipmentService.listKitGroups()
+        val activities = equipmentService.activitiesByKit(groups.map { it.name }, seasonService.findActiveSeasonName())
+        return groups.map { it.toResponse(activities[it.name].orEmpty()) }
     }
 
     @PutMapping("/kit-groups/{name}/price")
@@ -155,41 +158,28 @@ class EquipmentController(
     fun updateKitGroupPrice(
         @PathVariable name: String,
         @Valid @RequestBody request: UpdateEquipmentPriceRequest,
-    ): KitGroupResponse {
-        val group = equipmentService.updateKitGroupPrice(name, request.price)
-        val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
-        return KitGroupResponse(group.name, group.price, group.sport, itemIds)
-    }
+    ): KitGroupResponse = equipmentService.updateKitGroupPrice(name, request.price).toResponseWithActivities()
 
     @PostMapping("/kit-groups")
     @ResponseStatus(HttpStatus.CREATED)
     @Transactional
-    fun createKitGroup(@Valid @RequestBody request: CreateKitGroupRequest): KitGroupResponse {
-        val group = equipmentService.createKitGroup(
+    fun createKitGroup(@Valid @RequestBody request: CreateKitGroupRequest): KitGroupResponse =
+        equipmentService.createKitGroup(
             name = request.name,
             price = request.price,
-            sport = request.sport,
             itemIds = request.itemIds.map { UUID.fromString(it) },
-        )
-        val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
-        return KitGroupResponse(group.name, group.price, group.sport, itemIds)
-    }
+        ).toResponseWithActivities()
 
     @PutMapping("/kit-groups/{name}")
     @Transactional
     fun updateKitGroup(
         @PathVariable name: String,
         @RequestBody request: UpdateKitGroupRequest,
-    ): KitGroupResponse {
-        val group = equipmentService.updateKitGroup(
-            name = name,
-            price = request.price,
-            sport = request.sport,
-            itemIds = request.itemIds?.map { UUID.fromString(it) },
-        )
-        val itemIds = equipmentService.findByKitGroup(group.name).map { it.id.toString() }
-        return KitGroupResponse(group.name, group.price, group.sport, itemIds)
-    }
+    ): KitGroupResponse = equipmentService.updateKitGroup(
+        name = name,
+        price = request.price,
+        itemIds = request.itemIds?.map { UUID.fromString(it) },
+    ).toResponseWithActivities()
 
     @DeleteMapping("/kit-groups/{name}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
@@ -197,6 +187,9 @@ class EquipmentController(
     fun deleteKitGroup(@PathVariable name: String) {
         equipmentService.deleteKitGroup(name)
     }
+
+    private fun EquipmentKitGroup.toResponseWithActivities(): KitGroupResponse =
+        toResponse(equipmentService.activitiesByKit(listOf(name), seasonService.findActiveSeasonName())[name].orEmpty())
 
     // --- Orders ---
 
@@ -208,7 +201,8 @@ class EquipmentController(
             athleteId = request.athleteId?.let { UUID.fromString(it) },
             coachId = request.coachId?.let { UUID.fromString(it) },
             recipientName = request.recipientName,
-            items = request.items.map { OrderItemRequest(itemId = it.itemId, quantity = it.quantity, size = it.size) },
+            kits = request.kits.orEmpty().map(OrderKitDto::toRequest),
+            items = request.items.orEmpty().map(OrderItemDto::toRequest),
         )
         return order.toResponseWithImages()
     }
@@ -300,7 +294,8 @@ class EquipmentController(
     ): EquipmentOrderResponse {
         val order = equipmentOrderService.updateItems(
             id,
-            request.items.map { OrderItemRequest(itemId = it.itemId, quantity = it.quantity, size = it.size) },
+            request.kits.orEmpty().map(OrderKitDto::toRequest),
+            request.items.orEmpty().map(OrderItemDto::toRequest),
         )
         return order.toResponseWithImages()
     }
@@ -312,8 +307,6 @@ class EquipmentController(
         sport = sport,
         level = level,
         price = price,
-        isKitItem = isKitItem,
-        kitGroup = kitGroup,
         sortOrder = sortOrder,
         imageUrl = equipmentService.imageUrlOf(this),
         imageDocumentId = imageDocumentId?.toString(),

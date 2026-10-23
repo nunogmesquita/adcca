@@ -50,7 +50,8 @@ export function EquipmentPricesSection() {
 		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 	}
 
-	const extraItems = items.filter((i) => !i.kitItem && i.active);
+	const kitItemIds = new Set(kitGroups.flatMap((g) => g.itemIds));
+	const extraItems = items.filter((i) => !kitItemIds.has(i.id) && i.active);
 
 	return (
 		<CollapsibleSection title={t("admin.settings.equipment.title")}>

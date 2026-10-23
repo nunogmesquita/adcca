@@ -9,6 +9,8 @@ export interface AdminActivity {
 	schedule: { weekday: string; startTime: string; endTime: string }[];
 	coach: string | null;
 	coachId: string | null;
+	/** Name of the equipment kit athletes of this activity buy. */
+	kitName: string | null;
 	price: number;
 	location: string;
 	program: string;
@@ -32,6 +34,8 @@ export interface CreateActivityRequest {
 	level: string;
 	schedule: { weekday: string; startTime: string; endTime: string }[];
 	coachId?: string;
+	/** Name of the equipment kit athletes buy; leave out for none. */
+	kitName?: string;
 	price: number;
 	location: string;
 	program: string;
