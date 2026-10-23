@@ -49,3 +49,20 @@ export function clearParentVerificationToken(): void {
 		// no-op
 	}
 }
+
+/**
+ * Whether the stored token was issued for [email]. Reads the token's subject without checking the
+ * signature: it only decides whether to ask for a code again, the server still verifies the token.
+ */
+export function hasParentVerificationFor(email: string): boolean {
+	const token = getParentVerificationToken();
+	if (!token) return false;
+	try {
+		const payload = token.split(".")[1] ?? "";
+		const json = atob(payload.replace(/-/g, "+").replace(/_/g, "/"));
+		const subject = (JSON.parse(json) as { sub?: unknown }).sub;
+		return typeof subject === "string" && subject === email.trim().toLowerCase();
+	} catch {
+		return false;
+	}
+}
