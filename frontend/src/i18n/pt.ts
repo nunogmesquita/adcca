@@ -2828,6 +2828,12 @@ export const pt = {
 		ofTotal: "{{visible}} de {{total}}",
 		perPage: "{{size}} por página",
 		deleteTitle: "Eliminar",
+		columns: "Colunas",
+		sortBy: "Ordenar por",
+		sortAscending: "Ordem crescente",
+		sortDescending: "Ordem decrescente",
+		selectAll: "Selecionar todos",
+		selectRow: "Selecionar linha",
 		print: "Imprimir",
 		export: "Exportar",
 		closeMenu: "Fechar menu",
@@ -2852,6 +2858,8 @@ export const pt = {
 	filter: {
 		searchLabel: "Pesquisa",
 		clearFilters: "Limpar filtros",
+		toggle: "Filtros",
+		activeCount: "{{count}} ativo(s)",
 	},
 
 	athleteSearch: {
