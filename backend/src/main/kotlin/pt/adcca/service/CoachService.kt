@@ -159,7 +159,11 @@ class CoachService(
         try {
             coachAccountService.releaseForDeletion(coach)
         } catch (@Suppress("TooGenericExceptionCaught") e: Exception) {
-            log.error("Coach {} was deleted but their login could not be released; remove it by hand", coach.email, e)
+            log.error(
+                "Coach {} was deleted but their login could not be released; remove it by hand",
+                maskEmail(coach.email),
+                e,
+            )
         }
     }
 
