@@ -267,6 +267,32 @@ export class BackendStack extends cdk.Stack {
 		appErrorsAlarm.addAlarmAction(notifyAlarmTopic);
 		appErrorsAlarm.addOkAction(notifyAlarmTopic);
 
+		// Security events: auth failures, rejected OTP codes, rate-limit hits and the like. The contract
+		// with the backend is a top-level `security_event` field on the JSON log line (its value names
+		// the event type), emitted at WARN. In logback-spring.xml the prod LogstashEncoder only copies
+		// whitelisted MDC keys, so the backend either adds <includeMdcKeyName>security_event</...> or
+		// logs it as a StructuredArguments.kv("security_event", ...) argument. A handful is normal
+		// noise (typos, expired links); more than 50 in five minutes looks like brute force or abuse.
+		const securityEventsFilter = logGroup.addMetricFilter("SecurityEvents", {
+			filterPattern: logs.FilterPattern.literal('{ $.security_event = "*" }'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "SecurityEvents",
+			metricValue: "1",
+			defaultValue: 0,
+		});
+		const securityEventsAlarm = new cloudwatch.Alarm(this, "SecurityEventsAlarm", {
+			alarmName: "adcca-backend-security-events",
+			alarmDescription:
+				"More than 50 security events in 5 minutes (possible brute force; query security_event in /adcca/backend)",
+			metric: securityEventsFilter.metric({ statistic: "Sum", period: cdk.Duration.minutes(5) }),
+			threshold: 50,
+			comparisonOperator: cloudwatch.ComparisonOperator.GREATER_THAN_THRESHOLD,
+			evaluationPeriods: 1,
+			treatMissingData: cloudwatch.TreatMissingData.NOT_BREACHING,
+		});
+		securityEventsAlarm.addAlarmAction(notifyAlarmTopic);
+		securityEventsAlarm.addOkAction(notifyAlarmTopic);
+
 		// Spring Boot's "Started AdccaServiceApplication" line is written once per JVM start. A deploy
 		// is one start; three in half an hour is a crash loop (OOM, bad config, failing migration)
 		// that the watchdog and `--restart always` would otherwise hide.
