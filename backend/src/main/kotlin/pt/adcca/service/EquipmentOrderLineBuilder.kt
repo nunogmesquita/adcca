@@ -50,7 +50,7 @@ class EquipmentOrderLineBuilder(
     }
 
     private fun buildKitLines(req: OrderKitRequest, group: EquipmentKitGroup): List<OrderItem> {
-        if (req.quantity < 1) throw BadRequestException(Messages.EQUIPMENT_QUANTITY_MIN)
+        requireQuantityInRange(req.quantity)
         val kitItems = group.items.filter { it.active }.sortedBy { it.sortOrder }
         if (kitItems.isEmpty()) throw BadRequestException(Messages.EQUIPMENT_KIT_EMPTY.format(group.name))
         return kitItems.map { item ->
@@ -74,9 +74,7 @@ class EquipmentOrderLineBuilder(
         if (!item.active) {
             throw BadRequestException(Messages.EQUIPMENT_ITEM_INACTIVE.format(item.name))
         }
-        if (req.quantity < 1) {
-            throw BadRequestException(Messages.EQUIPMENT_QUANTITY_MIN)
-        }
+        requireQuantityInRange(req.quantity)
         validateSize(item, req.size)
         return OrderItem(
             itemId = item.id.toString(),
@@ -97,5 +95,15 @@ class EquipmentOrderLineBuilder(
                 throw BadRequestException(Messages.EQUIPMENT_SIZE_INVALID.format(size, item.name))
             }
         }
+    }
+
+    private fun requireQuantityInRange(quantity: Int) {
+        if (quantity < 1) throw BadRequestException(Messages.EQUIPMENT_QUANTITY_MIN)
+        if (quantity > MAX_QUANTITY) throw BadRequestException(Messages.EQUIPMENT_QUANTITY_MAX)
+    }
+
+    companion object {
+        /** Per kit or item line; enough for a whole team, and a ceiling on runaway orders. */
+        const val MAX_QUANTITY = 50
     }
 }

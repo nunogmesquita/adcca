@@ -323,6 +323,7 @@ object Messages {
     // DTO validation — equipment
     const val EQUIPMENT_ITEM_ID_REQUIRED = "ID do artigo é obrigatório"
     const val EQUIPMENT_QUANTITY_MIN = "Quantidade mínima é 1"
+    const val EQUIPMENT_QUANTITY_MAX = "Quantidade máxima é 50"
     const val EQUIPMENT_ITEMS_REQUIRED = "Deve selecionar pelo menos um artigo"
     const val EQUIPMENT_STATUS_REQUIRED = "Estado é obrigatório"
     const val EQUIPMENT_ORDERS_REQUIRED = "Deve selecionar pelo menos uma encomenda"

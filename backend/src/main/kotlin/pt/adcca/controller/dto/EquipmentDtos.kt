@@ -1,6 +1,8 @@
 package pt.adcca.controller.dto
 
+import jakarta.validation.Valid
 import jakarta.validation.constraints.DecimalMin
+import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
@@ -8,6 +10,7 @@ import jakarta.validation.constraints.NotNull
 import java.math.BigDecimal
 import java.util.UUID
 import pt.adcca.error.Messages
+import pt.adcca.service.EquipmentOrderLineBuilder
 import pt.adcca.model.Activity
 import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.service.OrderItemRequest
@@ -39,9 +42,11 @@ data class CreateEquipmentOrderRequest(
     val recipientName: String? = null,
 
     /** Whole kits bought, each with the size chosen for its sized items. */
+    @field:Valid
     val kits: List<OrderKitDto>? = null,
 
     /** Items bought on their own. */
+    @field:Valid
     val items: List<OrderItemDto>? = null,
 )
 
@@ -51,6 +56,7 @@ data class OrderKitDto(
 
     /** How many of the kit; one when left out. */
     @field:Min(value = 1, message = Messages.EQUIPMENT_QUANTITY_MIN)
+    @field:Max(value = EquipmentOrderLineBuilder.MAX_QUANTITY.toLong(), message = Messages.EQUIPMENT_QUANTITY_MAX)
     val quantity: Int? = null,
 
     val sizes: Map<String, String?>? = null,
@@ -61,6 +67,7 @@ data class OrderItemDto(
     val itemId: String,
 
     @field:Min(value = 1, message = Messages.EQUIPMENT_QUANTITY_MIN)
+    @field:Max(value = EquipmentOrderLineBuilder.MAX_QUANTITY.toLong(), message = Messages.EQUIPMENT_QUANTITY_MAX)
     val quantity: Int = 1,
 
     val size: String? = null,

@@ -255,6 +255,25 @@ class EquipmentOrderServiceTest {
     }
 
     @Test
+    fun `createOrder refuses more than the maximum quantity on a line`() {
+        val coach = createCoach()
+        val item = createItem("Polo", BigDecimal("30.00"))
+
+        whenever(coachRepository.findById(coach.id!!)).thenReturn(Optional.of(coach))
+        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
+
+        assertThrows(BadRequestException::class.java) {
+            service.createOrder(
+                athleteId = null,
+                coachId = coach.id!!,
+                recipientName = null,
+                kits = emptyList(),
+                items = listOf(OrderItemRequest(item.id.toString(), EquipmentOrderLineBuilder.MAX_QUANTITY + 1)),
+            )
+        }
+    }
+
+    @Test
     fun `createOrder works for coach`() {
         val coach = createCoach()
         val item = createItem("Polo", BigDecimal("30.00"))
