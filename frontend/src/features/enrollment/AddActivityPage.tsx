@@ -326,6 +326,12 @@ function ConfirmStep({
 				</div>
 			)}
 
+			{removals.length > 0 && (
+				<p className="text-sm text-on-surface-variant">
+					{t("enrollment.addActivity.billingNotice")}
+				</p>
+			)}
+
 			{submitError && (
 				<div className="border border-status-danger-text/30 bg-status-danger-bg px-4 py-3">
 					<p className="text-sm text-primary">{submitError}</p>

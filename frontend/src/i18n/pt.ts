@@ -750,8 +750,9 @@ export const pt = {
 			renewalDesc:
 				"Já esteve inscrito numa época anterior. Confirme o seu email e os dados ficam preenchidos.",
 			renewalAction: "Renovar",
-			addActivity: "Adicionar atividade",
-			addActivityDesc: "Já está inscrito na época {{season}} e quer juntar outra atividade.",
+			addActivity: "Alterar atividades",
+			addActivityDesc:
+				"Já está inscrito na época {{season}} e quer juntar, trocar ou remover atividades.",
 			addActivityAction: "Adicionar",
 			feriasTitle: "Férias Desportivas",
 			feriasDesc: "Inscrição nas atividades de férias (julho/setembro)",
@@ -961,15 +962,16 @@ export const pt = {
 		},
 
 		addActivity: {
-			searchTitle: "Adicionar atividade",
-			searchSubtitle: "Adicione uma nova atividade para um atleta já inscrito na época {{season}}.",
+			searchTitle: "Alterar atividades",
+			searchSubtitle:
+				"Junte, troque ou remova atividades de um atleta já inscrito na época {{season}}.",
 			searchPlaceholder: "Nome do/a atleta...",
 			noResults:
 				"Nenhum atleta inscrito na época atual encontrado. Use 'Renovação' para inscrever.",
 			loading: "A pesquisar...",
 			loadingAthlete: "A carregar dados...",
 			errorLoadAthlete: "Erro ao carregar dados do atleta",
-			title: "Adicionar atividade",
+			title: "Alterar atividades",
 			subtitle: "Escolha as novas atividades para {{name}}.",
 			confirmTitle: "Confirmar inscrição",
 			confirmSubtitle: "Confirme as atividades que vai juntar para {{name}}:",
@@ -980,7 +982,8 @@ export const pt = {
 			successMessage: "{{name}} foi inscrito/a em {{count}} nova(s) atividade(s).",
 			errorSubmit: "Erro ao adicionar atividade",
 			enrolledTitle: "Atividades atuais",
-			enrolledHint: "Toque numa atividade para a marcar para remoção.",
+			enrolledHint:
+				"Toque numa atividade atual para a remover. Para trocar, remova a atual e escolha a nova abaixo.",
 			waitlistBadge: "Lista de espera",
 			fullBadge: "Lotado – lista de espera",
 			fullNoWaitlist: "Lotado",
@@ -993,6 +996,7 @@ export const pt = {
 			removedSectionTitle: "Atividades a remover",
 			archiveNotice:
 				"Ao remover todas as atividades, {{name}} deixa de ter inscrições ativas e será arquivado/a.",
+			billingNotice: "As notas de pagamento já emitidas mantêm-se; contacte a ADCCA para acertos.",
 			changesTitle: "Confirmar alterações",
 			changesSubtitle: "Confirme as alterações às atividades de {{name}}:",
 			successChangesTitle: "Alterações guardadas!",
