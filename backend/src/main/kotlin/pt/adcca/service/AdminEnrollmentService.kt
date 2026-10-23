@@ -120,7 +120,10 @@ class AdminEnrollmentService(
         season: String,
         request: CreateAdminEnrollmentRequest,
     ): EnrollmentSubmissionAdminResponse {
-        val parent = parentService.findOrCreate(
+        val existing = request.athleteId?.let { id ->
+            athleteRepository.findById(id).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
+        }
+        val parent = existing?.parent ?: parentService.findOrCreate(
             email = request.parent.email,
             name = request.parent.name,
             phone = request.parent.phone,
@@ -130,11 +133,16 @@ class AdminEnrollmentService(
             relation = ParentRelation.valueOf(request.parent.relation),
             whatsAppConsent = request.parent.whatsAppConsent,
         )
-        val athlete = athleteRepository.save(
-            AthleteFactory.create(request = request.athlete, parent = parent),
-        )
-        measurementService.reconcile(athlete)
-        duplicateCheck.afterCommit(athlete.id!!)
+        val athlete = if (existing != null) {
+            // An existing athlete gets the new activities only: no second record, nothing to dedupe.
+            requireNotAlreadyEnrolled(existing, season, request.selections)
+            existing
+        } else {
+            athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent)).also {
+                measurementService.reconcile(it)
+                duplicateCheck.afterCommit(it.id!!)
+            }
+        }
 
         if (request.isCoachChild) parent.coachChildDiscount = true
         val submission = EnrollmentSubmission(
@@ -178,6 +186,18 @@ class AdminEnrollmentService(
         )
 
         return mapToAdminResponse(saved)
+    }
+
+    private fun requireNotAlreadyEnrolled(
+        athlete: Athlete,
+        season: String,
+        selections: List<pt.adcca.controller.dto.AdminEnrollmentSelectionRequest>,
+    ) {
+        val enrolled = enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, season)
+            .map { it.activity.sport to it.activity.level }.toSet()
+        selections.firstOrNull { (it.sport to it.level) in enrolled }?.let {
+            throw BadRequestException(Messages.ENROLLMENT_ACTIVITY_ALREADY_ENROLLED.format(it.sport, it.level))
+        }
     }
 
     @Transactional
@@ -328,6 +348,8 @@ class AdminEnrollmentService(
             level = level,
         ).firstOrNull()
             ?: throw BadRequestException(Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sport, level, season))
+        // Admins may also place an athlete one level up.
+        ActivityEligibility.requireEligibleOrPlayingUp(athlete, activity)
         return Enrollment(
             submission = submission,
             athlete = athlete,
