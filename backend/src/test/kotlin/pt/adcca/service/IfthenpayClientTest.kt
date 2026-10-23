@@ -11,12 +11,13 @@ import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.test.web.client.MockRestServiceServer
 import org.springframework.test.web.client.match.MockRestRequestMatchers.content
+import org.springframework.test.web.client.match.MockRestRequestMatchers.headerDoesNotExist
 import org.springframework.test.web.client.match.MockRestRequestMatchers.jsonPath
 import org.springframework.test.web.client.match.MockRestRequestMatchers.method
 import org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo
 import org.springframework.test.web.client.response.MockRestResponseCreators.withStatus
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
-import org.springframework.web.client.RestClient
+import pt.adcca.config.IfthenpayConfiguration
 import pt.adcca.config.IfthenpayProperties
 
 /** Contract tests: request bodies and response JSON are the ones seen against the live API. */
@@ -28,7 +29,8 @@ class IfthenpayClientTest {
         successUrl = "https://app/ok", errorUrl = "https://app/erro", cancelUrl = "https://app/cancelado",
         apiBaseUrl = "https://api.test", enabled = true,
     )
-    private val builder = RestClient.builder()
+    // The production client, so its defaults (headers above all) are part of the contract.
+    private val builder = IfthenpayConfiguration().ifthenpayRestClient().mutate()
     private val server = MockRestServiceServer.bindTo(builder).build()
     private val client = IfthenpayClient(properties, builder.build())
 
@@ -36,6 +38,7 @@ class IfthenpayClientTest {
     fun `creates a Multibanco reference`() {
         server.expect(requestTo("https://api.test/multibanco/reference/init"))
             .andExpect(method(HttpMethod.POST))
+            .andExpect(content().contentType(MediaType.APPLICATION_JSON))
             .andExpect(jsonPath("$.mbKey").value("MB-KEY"))
             .andExpect(jsonPath("$.orderId").value("100001"))
             .andExpect(jsonPath("$.amount").value("43.50"))
@@ -118,7 +121,10 @@ class IfthenpayClientTest {
                     "&entidade=&subentidade=&dtHrInicio=10-10-2026%2000%3A00%3A00&dtHrFim=17-10-2026%2023%3A59%3A59" +
                     "&referencia=&valor=&sandbox=0",
             ),
-        ).andExpect(method(HttpMethod.GET)).andRespond(withSuccess(xml, MediaType.TEXT_XML))
+        ).andExpect(method(HttpMethod.GET))
+            // ifthenpay answers 500 "Invalid request" to this GET when it carries a JSON Content-Type.
+            .andExpect(headerDoesNotExist("Content-Type"))
+            .andRespond(withSuccess(xml, MediaType.TEXT_XML))
 
         val payments = client.listPayments(
             java.time.LocalDateTime.of(2026, 10, 10, 0, 0, 0),

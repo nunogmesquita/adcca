@@ -4,7 +4,6 @@ import java.time.Duration
 import org.springframework.boot.context.properties.EnableConfigurationProperties
 import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
-import org.springframework.http.MediaType
 import org.springframework.http.client.SimpleClientHttpRequestFactory
 import org.springframework.web.client.RestClient
 
@@ -20,8 +19,9 @@ class IfthenpayConfiguration {
             setReadTimeout(Duration.ofSeconds(READ_TIMEOUT_SECONDS))
         }
         return RestClient.builder()
+            // No default Content-Type: the JSON bodies set their own, and the List of Payments GET
+            // answers 500 "Invalid request" when it is told the request is JSON.
             .requestFactory(requestFactory)
-            .defaultHeader("Content-Type", MediaType.APPLICATION_JSON_VALUE)
             .build()
     }
 
