@@ -214,4 +214,20 @@ describe("useStepHistory", () => {
 		expect(removeEventListenerSpy).toHaveBeenCalledWith("popstate", expect.any(Function));
 		removeEventListenerSpy.mockRestore();
 	});
+
+	it("scrolls to the top when the step changes, and not on the first render", () => {
+		// Given
+		const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+		const { rerender } = renderHook(
+			({ step }) => useStepHistory({ step, setStep: vi.fn(), initialStep: "athlete" }),
+			{ initialProps: { step: "athlete" } },
+		);
+		expect(scrollTo).not.toHaveBeenCalled();
+
+		// When
+		rerender({ step: "parent" });
+
+		// Then
+		expect(scrollTo).toHaveBeenCalledWith(0, 0);
+	});
 });
