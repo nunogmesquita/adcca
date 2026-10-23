@@ -39,4 +39,10 @@ describe("StatCard", () => {
 		expect(classes).toContain("bg-status-warning-bg");
 		expect(classes).not.toMatch(/\b(?:amber|yellow|red)-\d/);
 	});
+
+	it("shows extra context under the number", () => {
+		show({ footer: <span>32% pago</span> });
+
+		expect(screen.getByRole("link")).toHaveTextContent("32% pago");
+	});
 });

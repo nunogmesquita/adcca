@@ -159,6 +159,8 @@ export const pt = {
 			expand: "Expandir menu lateral",
 			switchToAdmin: "Painel de administração",
 			switchToCoach: "Área do treinador",
+			loadError: "Não foi possível carregar estes dados.",
+			retry: "Tentar de novo",
 		},
 	},
 
