@@ -52,6 +52,7 @@ new BackendStack(app, "AdccaBackend", {
 	dbInstance: database.dbInstance,
 	dbSecurityGroup: network.dbSecurityGroup,
 	userPool: auth.userPool,
+	userPoolClient: auth.userPoolClient,
 	documentsBucket: storage.documentsBucket,
 	corsAllowedOrigins,
 	emailSender,

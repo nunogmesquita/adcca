@@ -24,6 +24,8 @@ export interface BackendStackProps extends cdk.StackProps {
 	dbInstance: rds.DatabaseInstance;
 	dbSecurityGroup: ec2.SecurityGroup;
 	userPool: cognito.UserPool;
+	/** The SPA's app client; the backend rejects tokens issued to any other client. */
+	userPoolClient: cognito.UserPoolClient;
 	documentsBucket: s3.Bucket;
 	/** Comma-separated origins allowed by the backend CORS config (the SPA origin). */
 	corsAllowedOrigins: string;
@@ -391,6 +393,7 @@ export class BackendStack extends cdk.Stack {
 			__LOG_GROUP__: logGroup.logGroupName,
 			__DB_URL__: dbUrl,
 			__COGNITO_USER_POOL_ID__: props.userPool.userPoolId,
+			__COGNITO_CLIENT_ID__: props.userPoolClient.userPoolClientId,
 			__STORAGE_BUCKET_NAME__: props.documentsBucket.bucketName,
 			__CORS_ALLOWED_ORIGINS__: corsAllowedOrigins,
 			__EMAIL_SENDER__: emailSender,
