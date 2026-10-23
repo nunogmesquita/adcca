@@ -14,6 +14,8 @@ import { NotificationBell } from "./NotificationBell";
 
 vi.mock("@/api/adminNotifications", () => ({
 	fetchAdminNotifications: vi.fn(),
+	fetchInvoicesToSettle: vi.fn().mockResolvedValue([]),
+	settleCancelledEnrollment: vi.fn(),
 	requestCcRenewal: vi.fn(),
 	approveCoachChildClaim: vi.fn(),
 	dismissCoachChildClaim: vi.fn(),
@@ -45,6 +47,9 @@ function withDuplicates(items: DuplicateReview[]): AdminNotifications {
 		ccExpiry: { total: 0, items: [] },
 		coachChildClaims: { total: 0, items: [] },
 		waitlist: { total: 0, items: [] },
+		cancelledToSettle: { total: 0, items: [] },
+		parentArchived: { total: 0, items: [] },
+		kitsAbovePrice: { total: 0, items: [] },
 	};
 }
 
@@ -65,6 +70,9 @@ function withCc(items: CcExpiryNotification[], total = items.length): AdminNotif
 		duplicates: { total: 0, items: [] },
 		coachChildClaims: { total: 0, items: [] },
 		waitlist: { total: 0, items: [] },
+		cancelledToSettle: { total: 0, items: [] },
+		parentArchived: { total: 0, items: [] },
+		kitsAbovePrice: { total: 0, items: [] },
 		ccExpiry: { total, items },
 	};
 }
@@ -243,6 +251,9 @@ describe("NotificationBell", () => {
 			duplicates: { total: 0, items: [] },
 			ccExpiry: { total: 0, items: [] },
 			waitlist: { total: 0, items: [] },
+			cancelledToSettle: { total: 0, items: [] },
+			parentArchived: { total: 0, items: [] },
+			kitsAbovePrice: { total: 0, items: [] },
 			coachChildClaims: {
 				total: 1,
 				items: [
@@ -266,5 +277,67 @@ describe("NotificationBell", () => {
 
 		expect(approveCoachChildClaim).toHaveBeenCalledWith("claim-1");
 		await waitFor(() => expect(fetchAdminNotifications).toHaveBeenCalledTimes(2));
+	});
+
+	it("flags a cancelled enrollment to settle, and opens the settle dialog for it", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			badgeCount: 1,
+			cancelledToSettle: {
+				total: 1,
+				items: [
+					{
+						enrollmentId: "e9",
+						athleteId: "a9",
+						athleteName: "Rita Costa",
+						activity: "Futsal - Petizes",
+						cancelledAt: "2026-10-05T10:00:00Z",
+						invoiceCount: 2,
+					},
+				],
+			},
+		});
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByText("Faturas por acertar")).toBeInTheDocument();
+		expect(screen.getByText("2 fatura(s) ainda com esta inscrição")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Acertar faturas" }));
+
+		expect(await screen.findByText("Acertar faturas de Rita Costa")).toBeInTheDocument();
+	});
+
+	it("lists athletes the parent archived, linking to them", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			parentArchived: {
+				total: 1,
+				items: [{ athleteId: "a5", athleteName: "Ana Lopes", archivedAt: "2026-10-20T10:00:00Z" }],
+			},
+		});
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByText("Arquivados pelo encarregado")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Ana Lopes" })).toHaveAttribute(
+			"href",
+			"/admin/atletas/a5",
+		);
+	});
+
+	it("flags a kit priced above its items, linking to the Kits tab of the equipment config", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			badgeCount: 1,
+			kitsAbovePrice: { total: 1, items: [{ name: "Futsal", price: 45, itemsTotal: 40 }] },
+		});
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByRole("link", { name: "Kit Futsal" })).toHaveAttribute(
+			"href",
+			"/admin/equipamentos?config=kits",
+		);
+		expect(screen.getByText("45.00 € pelo kit, 40.00 € pelos artigos avulso.")).toBeInTheDocument();
 	});
 });

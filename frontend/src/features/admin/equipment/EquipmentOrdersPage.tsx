@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import {
 	bulkUpdateEquipmentOrders,
 	type EquipmentOrderResponse,
@@ -37,7 +37,10 @@ export function EquipmentOrdersPage() {
 		if (selectedSeason) list.setSelectedSeason(selectedSeason);
 	}, [selectedSeason, list.setSelectedSeason]);
 	const [showExportDialog, setShowExportDialog] = useState(false);
-	const [showConfigDialog, setShowConfigDialog] = useState(false);
+	// The notification bell links here to put a kit right.
+	const [searchParams, setSearchParams] = useSearchParams();
+	const configTab = searchParams.get("config") === "kits" ? "kits" : null;
+	const [showConfigDialog, setShowConfigDialog] = useState(configTab !== null);
 
 	const filters = equipmentOrdersConfig.filters ?? [];
 
@@ -178,7 +181,14 @@ export function EquipmentOrdersPage() {
 				onClose={() => setShowExportDialog(false)}
 				orders={list.filtered}
 			/>
-			<EquipmentConfigDialog open={showConfigDialog} onClose={() => setShowConfigDialog(false)} />
+			<EquipmentConfigDialog
+				open={showConfigDialog}
+				initialTab={configTab ?? "items"}
+				onClose={() => {
+					setShowConfigDialog(false);
+					if (configTab) setSearchParams({}, { replace: true });
+				}}
+			/>
 		</AdminListPage>
 	);
 }

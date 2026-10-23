@@ -9,10 +9,16 @@ type Tab = "items" | "kits";
 interface EquipmentConfigDialogProps {
 	open: boolean;
 	onClose: () => void;
+	/** The tab to open on; items when left out. */
+	initialTab?: Tab;
 }
 
-export function EquipmentConfigDialog({ open, onClose }: Readonly<EquipmentConfigDialogProps>) {
-	const [tab, setTab] = useState<Tab>("items");
+export function EquipmentConfigDialog({
+	open,
+	onClose,
+	initialTab = "items",
+}: Readonly<EquipmentConfigDialogProps>) {
+	const [tab, setTab] = useState<Tab>(initialTab);
 
 	return (
 		<Dialog

@@ -42,6 +42,30 @@ export interface WaitlistNotification {
 	position: number;
 }
 
+/** A cancelled enrollment whose already-issued invoices still carry its charges. */
+export interface CancelledToSettleNotification {
+	enrollmentId: string;
+	athleteId: string;
+	athleteName: string;
+	activity: string;
+	cancelledAt: string;
+	invoiceCount: number;
+}
+
+/** An athlete the parent archived by removing their last activity. */
+export interface ParentArchivedNotification {
+	athleteId: string;
+	athleteName: string;
+	archivedAt: string;
+}
+
+/** A kit that costs more than its items would one by one. */
+export interface KitAbovePriceNotification {
+	name: string;
+	price: number;
+	itemsTotal: number;
+}
+
 /** Everything the admin notification bell shows; badgeCount counts only items needing action now. */
 export interface AdminNotifications {
 	badgeCount: number;
@@ -49,6 +73,47 @@ export interface AdminNotifications {
 	ccExpiry: NotificationSection<CcExpiryNotification>;
 	coachChildClaims: NotificationSection<CoachChildClaim>;
 	waitlist: NotificationSection<WaitlistNotification>;
+	cancelledToSettle: NotificationSection<CancelledToSettleNotification>;
+	/** Informative only: not counted in the badge. */
+	parentArchived: NotificationSection<ParentArchivedNotification>;
+	kitsAbovePrice: NotificationSection<KitAbovePriceNotification>;
+}
+
+export type InvoiceAdjustmentAction = "KEEP" | "DISABLE" | "CHANGE_VALUE" | "CREDIT";
+
+/** An issued invoice that still carries a cancelled enrollment's charges, with the choices open. */
+export interface InvoiceToSettle {
+	invoiceId: string;
+	referenceMonth: string;
+	status: string;
+	/** What the cancelled enrollment is billed on this invoice. */
+	enrollmentAmount: number;
+	allowedActions: InvoiceAdjustmentAction[];
+}
+
+export interface InvoiceAdjustment {
+	invoiceId: string;
+	action: InvoiceAdjustmentAction;
+	/** New amount (CHANGE_VALUE) or credit amount (CREDIT). */
+	amount?: number;
+}
+
+export async function fetchInvoicesToSettle(enrollmentId: string): Promise<InvoiceToSettle[]> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/enrollments/${enrollmentId}/invoice-adjustments`,
+	);
+	return response.json();
+}
+
+/** Applies the decision per invoice (those not named stay as they are) and closes the alert. */
+export async function settleCancelledEnrollment(
+	enrollmentId: string,
+	adjustments: InvoiceAdjustment[],
+): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments/${enrollmentId}/invoice-adjustments`, {
+		method: "PUT",
+		body: JSON.stringify({ adjustments }),
+	});
 }
 
 export async function fetchAdminNotifications(): Promise<AdminNotifications> {

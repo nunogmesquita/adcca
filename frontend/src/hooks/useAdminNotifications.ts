@@ -9,6 +9,9 @@ const EMPTY: AdminNotifications = {
 	ccExpiry: { total: 0, items: [] },
 	coachChildClaims: { total: 0, items: [] },
 	waitlist: { total: 0, items: [] },
+	cancelledToSettle: { total: 0, items: [] },
+	parentArchived: { total: 0, items: [] },
+	kitsAbovePrice: { total: 0, items: [] },
 };
 
 /**

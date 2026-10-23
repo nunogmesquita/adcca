@@ -5,8 +5,15 @@ import { EquipmentOrdersPage } from "./EquipmentOrdersPage";
 
 const mockNavigate = vi.fn();
 
+let mockSearch = "";
 vi.mock("react-router", () => ({
 	useNavigate: () => mockNavigate,
+	useSearchParams: () => [new URLSearchParams(mockSearch), vi.fn()],
+}));
+
+vi.mock("./EquipmentConfigDialog", () => ({
+	EquipmentConfigDialog: ({ open, initialTab }: { open: boolean; initialTab?: string }) =>
+		open ? <p>{`config:${initialTab}`}</p> : null,
 }));
 
 vi.mock("@/api/equipment", () => ({
@@ -46,6 +53,7 @@ describe("EquipmentOrdersPage", () => {
 	afterEach(() => {
 		cleanup();
 		vi.clearAllMocks();
+		mockSearch = "";
 	});
 
 	it("renders orders for the active season by default", async () => {
@@ -58,5 +66,19 @@ describe("EquipmentOrdersPage", () => {
 		const seasonSelect = screen.getByLabelText("Selecionar época") as HTMLSelectElement;
 		expect(seasonSelect.value).toBe("2026/2027");
 		expect(mockedFetchOrders).toHaveBeenCalledWith({ season: "2026/2027" });
+	});
+
+	it("opens the equipment config on the Kits tab when the bell links there", async () => {
+		mockSearch = "config=kits";
+		render(<EquipmentOrdersPage />);
+
+		expect(await screen.findByText("config:kits")).toBeInTheDocument();
+	});
+
+	it("leaves the equipment config closed by default", async () => {
+		render(<EquipmentOrdersPage />);
+
+		await screen.findByText("Tomás Ferreira");
+		expect(screen.queryByText(/^config:/)).not.toBeInTheDocument();
 	});
 });
