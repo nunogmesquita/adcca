@@ -304,12 +304,15 @@ class ColoniasControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `DELETE refuses an enrollment that has been invoiced`() {
+    fun `DELETE removes an enrollment invoiced but unpaid and cancels the invoice left empty`() {
         // The test edition's July billing run is in the past, so the place is invoiced off-cycle.
         val (enrollmentId, _) = createEnrollment(createEdition())
 
         mockMvc.delete("/api/v1/admin/colonias/enrollments/$enrollmentId")
-            .andExpect { status { isConflict() } }
+            .andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/admin/colonias/enrollments/$enrollmentId")
+            .andExpect { status { isNotFound() } }
     }
 
     @Test
