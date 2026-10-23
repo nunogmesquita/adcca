@@ -8,6 +8,7 @@
     "synth": "cdk synth",
     "deploy": "cdk deploy --all",
     "diff": "cdk diff",
+    "audit": "npm audit --audit-level=high",
     "lint": "biome check bin/ lib/",
     "lint:fix": "biome check --write bin/ lib/",
     "format": "biome format --write bin/ lib/"
