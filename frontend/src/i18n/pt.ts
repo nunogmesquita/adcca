@@ -768,7 +768,7 @@ export const pt = {
 			groupDocuments: "Documentos",
 			groupAddress: "Morada e contacto",
 			groupBody: "Altura e peso",
-			schoolYearHint: "O ano que vai frequentar na próxima época.",
+			schoolYearHint: "O ano que vai frequentar durante a época para a qual se está a inscrever.",
 			fullName: "Nome completo",
 			birthDate: "Data de nascimento",
 			gender: "Género",
@@ -809,7 +809,7 @@ export const pt = {
 			chooseOne: "Escolha pelo menos uma atividade.",
 			preselectUnavailable:
 				"A atividade de {{sport}} que escolheu não está aberta para esta data de nascimento e ano escolar. Escolha outra da lista.",
-			subtitleNew: "Para quem é a inscrição e em que atividades. Os dados do atleta vêm a seguir.",
+			subtitleNew: "Quem vai inscrever e em que atividades.",
 			ageLegend: "Para quem é a inscrição?",
 			ageFirst: "Indique a data de nascimento e o ano escolar para ver as atividades disponíveis.",
 			conflictTitle: "Conflito de horários",
@@ -821,7 +821,6 @@ export const pt = {
 
 		stepExtra: {
 			title: "Mais informação",
-			subtitle: "Duas perguntas rápidas sobre a família.",
 			siblingQuestion:
 				"{{article}} {{name}} tem algum/a irmão/ã inscrito/a ou a inscrever na ADCCA?",
 			siblingDiscountNote: "Desconto de {{percent}}% para irmãos, após confirmação pela ADCCA.",
@@ -830,7 +829,6 @@ export const pt = {
 
 		stepParent: {
 			title: "Dados do/a encarregado/a de educação",
-			subtitle: "Quem acompanha a inscrição e recebe as comunicações do clube.",
 			groupContact: "Contacto",
 			fullName: "Nome completo",
 			relation: "Grau de parentesco",

@@ -59,10 +59,7 @@ export function StepParent({
 		whatsApp !== null;
 
 	return (
-		<FormStep
-			title={t("enrollment.stepParent.title")}
-			subtitle={t("enrollment.stepParent.subtitle")}
-		>
+		<FormStep title={t("enrollment.stepParent.title")}>
 			<FieldGroup legend={t("enrollment.stepParent.groupContact")} className="sm:grid-cols-2">
 				<FormField
 					label={t("enrollment.stepParent.fullName")}

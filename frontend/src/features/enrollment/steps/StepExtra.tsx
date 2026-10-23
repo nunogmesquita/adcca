@@ -32,7 +32,7 @@ export function StepExtra({
 	const { content } = useSchedulesContent();
 
 	return (
-		<FormStep title={t("enrollment.stepExtra.title")} subtitle={t("enrollment.stepExtra.subtitle")}>
+		<FormStep title={t("enrollment.stepExtra.title")}>
 			<YesNoField
 				question={t("enrollment.stepExtra.siblingQuestion", { article, name: athleteName })}
 				hint={
