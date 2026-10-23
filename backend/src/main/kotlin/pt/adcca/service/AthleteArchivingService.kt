@@ -4,6 +4,7 @@ import java.time.Instant
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.model.ArchivedReason
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.service.identity.DuplicateCheck
@@ -31,12 +32,16 @@ class AthleteArchivingService(
     fun hasLiveEnrollment(athleteId: UUID, season: String): Boolean =
         enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season).isNotEmpty()
 
-    /** Archives the athlete (sets deletedAt) if not already archived, closing its duplicate reviews. */
+    /**
+     * Archives the athlete (sets deletedAt) if not already archived, closing its duplicate reviews.
+     * [reason] records why when it was not an admin's doing.
+     */
     @Transactional
-    fun archive(athleteId: UUID) {
+    fun archive(athleteId: UUID, reason: ArchivedReason? = null) {
         val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
         if (athlete.deletedAt == null) {
             athlete.deletedAt = Instant.now()
+            athlete.archivedReason = reason
             athleteRepository.save(athlete)
             duplicateReviewService.closeForAthlete(athleteId)
         }
@@ -51,6 +56,7 @@ class AthleteArchivingService(
         val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
         if (athlete.deletedAt != null) {
             athlete.deletedAt = null
+            athlete.archivedReason = null
             athleteRepository.save(athlete)
             duplicateCheck.afterCommit(athleteId)
         }
@@ -59,14 +65,14 @@ class AthleteArchivingService(
     /**
      * Reconciles archive state against the athlete's current enrollments in [season]: archives when
      * no live enrollment remains, restores when at least one does. Call once after a batch of
-     * add/remove operations.
+     * add/remove operations. [archiveReason] is recorded if this archives the athlete.
      */
     @Transactional
-    fun syncArchiveState(athleteId: UUID, season: String) {
+    fun syncArchiveState(athleteId: UUID, season: String, archiveReason: ArchivedReason? = null) {
         if (hasLiveEnrollment(athleteId, season)) {
             restore(athleteId)
         } else {
-            archive(athleteId)
+            archive(athleteId, archiveReason)
         }
     }
 }

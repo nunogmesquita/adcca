@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
@@ -319,6 +320,9 @@ class AdminEnrollmentService(
         val adjustmentResults = invoiceAdjustmentService.applyForCancelledEnrollment(enrollment, invoiceAdjustments)
 
         enrollmentCancellationService.cancel(enrollment)
+        // The admin has just decided what happens to the issued invoices, so nothing is left to settle.
+        enrollment.billingSettledAt = Instant.now()
+        enrollmentRepository.save(enrollment)
 
         emailService.sendEnrollmentChanges(parent, athlete.name, emptyList(), listOf(removedLabel), season)
         athleteArchivingService.syncArchiveState(athlete.id!!, season)

@@ -86,6 +86,13 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
 
     // --- Soft-delete aware queries (mirrors ParentRepository) ---
 
+    /** Athletes archived for [reason] since [since], newest first. */
+    @Query(
+        "SELECT a FROM Athlete a WHERE a.archivedReason = :reason AND a.deletedAt >= :since " +
+            "ORDER BY a.deletedAt DESC",
+    )
+    fun findArchivedForReasonSince(reason: pt.adcca.model.ArchivedReason, since: java.time.Instant): List<Athlete>
+
     @Query("SELECT a FROM Athlete a WHERE a.deletedAt IS NULL")
     fun findAllActive(): List<Athlete>
 

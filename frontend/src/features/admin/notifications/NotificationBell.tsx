@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import {
 	approveCoachChildClaim,
+	type CancelledToSettleNotification,
 	type CcExpiryNotification,
 	dismissCoachChildClaim,
 	requestCcRenewal,
@@ -13,6 +14,7 @@ import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { CoachChildClaimItem } from "./CoachChildClaimItem";
 import { MergeAthletesDialog } from "./MergeAthletesDialog";
+import { SettleInvoicesDialog } from "./SettleInvoicesDialog";
 
 /**
  * Admin notification bell. Shows a badge with the number of items needing action and a panel with
@@ -23,12 +25,25 @@ export function NotificationBell() {
 	const { notifications, refresh } = useAdminNotifications();
 	const [open, setOpen] = useState(false);
 	const [mergingId, setMergingId] = useState<string | null>(null);
-	const { badgeCount, duplicates, ccExpiry, coachChildClaims, waitlist } = notifications;
+	const [settling, setSettling] = useState<CancelledToSettleNotification | null>(null);
+	const {
+		badgeCount,
+		duplicates,
+		ccExpiry,
+		coachChildClaims,
+		waitlist,
+		cancelledToSettle,
+		parentArchived,
+		kitsAbovePrice,
+	} = notifications;
 	const isEmpty =
 		duplicates.total === 0 &&
 		ccExpiry.total === 0 &&
 		coachChildClaims.total === 0 &&
-		waitlist.total === 0;
+		waitlist.total === 0 &&
+		cancelledToSettle.total === 0 &&
+		parentArchived.total === 0 &&
+		kitsAbovePrice.total === 0;
 	const close = () => setOpen(false);
 
 	async function handleDismiss(id: string) {
@@ -138,6 +153,96 @@ export function NotificationBell() {
 										</ul>
 									</section>
 								)}
+								{cancelledToSettle.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.settleTitle")}
+											total={cancelledToSettle.total}
+										/>
+										<ul className="divide-y divide-border">
+											{cancelledToSettle.items.map((item) => (
+												<li key={item.enrollmentId} className="px-4 py-3 space-y-1 text-sm">
+													<Link
+														to={`/admin/atletas/${item.athleteId}`}
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{item.athleteName}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.settleLine", {
+															activity: item.activity,
+															date: formatDate(item.cancelledAt),
+														})}
+													</p>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.settleInvoices", { count: item.invoiceCount })}
+													</p>
+													<button
+														type="button"
+														onClick={() => setSettling(item)}
+														className="text-xs font-medium text-primary hover:underline transition cursor-pointer"
+													>
+														{t("admin.notifications.settleAction")}
+													</button>
+												</li>
+											))}
+										</ul>
+									</section>
+								)}
+								{kitsAbovePrice.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.kitsAbovePriceTitle")}
+											total={kitsAbovePrice.total}
+										/>
+										<ul className="divide-y divide-border">
+											{kitsAbovePrice.items.map((kit) => (
+												<li key={kit.name} className="px-4 py-3 text-sm">
+													<Link
+														to="/admin/equipamentos?config=kits"
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{t("admin.equipment.kitPrefix", { name: kit.name })}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.kitsAbovePriceLine", {
+															price: kit.price.toFixed(2),
+															total: kit.itemsTotal.toFixed(2),
+														})}
+													</p>
+												</li>
+											))}
+										</ul>
+									</section>
+								)}
+								{parentArchived.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.parentArchivedTitle")}
+											total={parentArchived.total}
+										/>
+										<ul className="divide-y divide-border">
+											{parentArchived.items.map((item) => (
+												<li key={item.athleteId} className="px-4 py-3 text-sm">
+													<Link
+														to={`/admin/atletas/${item.athleteId}`}
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{item.athleteName}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.parentArchivedLine", {
+															date: formatDate(item.archivedAt),
+														})}
+													</p>
+												</li>
+											))}
+										</ul>
+									</section>
+								)}
 								{ccExpiry.total > 0 && (
 									<section>
 										<SectionHeader
@@ -169,6 +274,18 @@ export function NotificationBell() {
 						)}
 					</div>
 				</>
+			)}
+			{settling && (
+				<SettleInvoicesDialog
+					enrollmentId={settling.enrollmentId}
+					athleteName={settling.athleteName}
+					activity={settling.activity}
+					onClose={() => setSettling(null)}
+					onSettled={async () => {
+						setSettling(null);
+						await refresh();
+					}}
+				/>
 			)}
 			{mergingId && (
 				<MergeAthletesDialog

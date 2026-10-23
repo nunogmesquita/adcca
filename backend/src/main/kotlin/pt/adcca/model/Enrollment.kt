@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import java.math.BigDecimal
+import java.time.Instant
 import java.time.LocalDate
 
 @Entity
@@ -52,6 +53,17 @@ class Enrollment(
      */
     @Column(name = "join_month_fee_percentage")
     var joinMonthFeePercentage: Int? = null,
+
+    /** When the enrollment was cancelled; null while it has not been. */
+    @Column(name = "cancelled_at")
+    var cancelledAt: Instant? = null,
+
+    /**
+     * When an admin decided what happens to the invoices that already carried this cancelled
+     * enrollment's charges; null while that is still open.
+     */
+    @Column(name = "billing_settled_at")
+    var billingSettledAt: Instant? = null,
 
 ) : BaseEntity()
 

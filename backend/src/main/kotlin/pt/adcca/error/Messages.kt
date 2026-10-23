@@ -338,6 +338,7 @@ object Messages {
     const val FERIAS_TIER_ID_REQUIRED = "ID do período é obrigatório"
 
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
+    const val ENROLLMENT_NOT_CANCELLED = "A inscrição não está cancelada"
 
     // Enrollment reassignment (duplicate resolution)
     const val ENROLLMENT_REASSIGN_SAME_ATHLETE = "A inscrição já pertence a este atleta"

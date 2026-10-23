@@ -48,6 +48,8 @@ class EnrollmentCancellationServiceTest {
         service.cancel(enrollment)
 
         assertEquals(EnrollmentStatus.CANCELLED, enrollment.status)
+        org.junit.jupiter.api.Assertions.assertNotNull(enrollment.cancelledAt)
+        org.junit.jupiter.api.Assertions.assertNull(enrollment.billingSettledAt)
         verify(waitlistPromotionService).promoteForActivity(eq(activityId))
     }
 
