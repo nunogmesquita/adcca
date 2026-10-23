@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import com.fasterxml.jackson.databind.ObjectMapper
+import java.math.BigDecimal
 import java.time.LocalDate
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.BeforeEach
@@ -8,6 +9,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
@@ -16,6 +18,7 @@ import pt.adcca.error.Messages
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
 import pt.adcca.model.Document
+import pt.adcca.model.EquipmentItem
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
@@ -307,5 +310,99 @@ class EquipmentControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$") { isArray() }
             }
+    }
+
+    private fun newItemId(): String =
+        equipmentItemRepository.save(
+            EquipmentItem(name = "Kit item ${System.nanoTime()}", category = "Kit", price = BigDecimal("12.00")),
+        ).id.toString()
+
+    @Test
+    fun `Kit groups are created without a sport, list their items total and update their items`() {
+        val first = newItemId()
+        val second = newItemId()
+        val name = "IT Kit ${System.nanoTime()}"
+
+        mockMvc.post("/api/v1/admin/equipment/kit-groups") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf("name" to name, "price" to 20.00, "itemIds" to listOf(first, second)),
+            )
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.name") { value(name) }
+            jsonPath("$.itemIds.length()") { value(2) }
+            jsonPath("$.itemsTotal") { value(24.0) }
+        }
+
+        mockMvc.put("/api/v1/admin/equipment/kit-groups/$name") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("itemIds" to listOf(first)))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.itemIds.length()") { value(1) }
+            jsonPath("$.itemsTotal") { value(12.0) }
+        }
+
+        mockMvc.get("/api/v1/admin/equipment/kit-groups").andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.name == '$name')].itemIds.length()") { value(1) }
+        }
+    }
+
+    @Test
+    fun `A kit item can belong to two kits and a second kit with the same name is refused`() {
+        val shared = newItemId()
+        val one = "IT Kit A ${System.nanoTime()}"
+        val two = "IT Kit B ${System.nanoTime()}"
+        listOf(one, two).forEach { name ->
+            mockMvc.post("/api/v1/admin/equipment/kit-groups") {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(mapOf("name" to name, "price" to 5.0, "itemIds" to listOf(shared)))
+            }.andExpect { status { isCreated() } }
+        }
+
+        mockMvc.post("/api/v1/admin/equipment/kit-groups") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to one, "price" to 5.0, "itemIds" to listOf(shared)))
+        }.andExpect { status { isConflict() } }
+    }
+
+    @Test
+    fun `POST orders whole kits, charging the kit price for each`() {
+        val shared = newItemId()
+        val name = "IT Kit ${System.nanoTime()}"
+        mockMvc.post("/api/v1/admin/equipment/kit-groups") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to name, "price" to 9.0, "itemIds" to listOf(shared)))
+        }.andExpect { status { isCreated() } }
+
+        mockMvc.post("/api/v1/admin/equipment/orders") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf("athleteId" to testAthleteId, "kits" to listOf(mapOf("kitName" to name, "quantity" to 2))),
+            )
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.totalAmount") { value(18.0) }
+            jsonPath("$.kits[0].group") { value(name) }
+            jsonPath("$.kits[0].quantity") { value(2) }
+            jsonPath("$.items[0].kitGroup") { value(name) }
+        }
+    }
+
+    @Test
+    fun `Deleting a kit leaves the activities that sold it without one`() {
+        val name = "IT Kit ${System.nanoTime()}"
+        mockMvc.post("/api/v1/admin/equipment/kit-groups") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to name, "price" to 9.0, "itemIds" to listOf(newItemId())))
+        }.andExpect { status { isCreated() } }
+
+        mockMvc.delete("/api/v1/admin/equipment/kit-groups/$name").andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/admin/equipment/kit-groups").andExpect {
+            jsonPath("$[?(@.name == '$name')]") { isEmpty() }
+        }
     }
 }

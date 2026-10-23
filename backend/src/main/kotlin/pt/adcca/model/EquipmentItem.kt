@@ -30,12 +30,6 @@ class EquipmentItem(
     @Column(nullable = false, precision = 10, scale = 2)
     var price: BigDecimal,
 
-    @Column(name = "is_kit_item", nullable = false)
-    var isKitItem: Boolean = false,
-
-    @Column(name = "kit_group", length = 100)
-    var kitGroup: String? = null,
-
     @Column(name = "sort_order", nullable = false)
     var sortOrder: Int = 0,
 

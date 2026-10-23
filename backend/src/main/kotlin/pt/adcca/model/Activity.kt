@@ -35,6 +35,11 @@ class Activity(
     @JoinColumn(name = "coach_id")
     var coach: Coach? = null,
 
+    /** The equipment kit this activity's athletes buy; null when it has none. */
+    @ManyToOne(fetch = FetchType.LAZY)
+    @JoinColumn(name = "kit_name")
+    var kit: EquipmentKitGroup? = null,
+
     @Column(nullable = false, precision = 10, scale = 2)
     var price: BigDecimal,
 

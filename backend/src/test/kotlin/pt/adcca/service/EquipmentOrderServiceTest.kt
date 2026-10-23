@@ -7,9 +7,9 @@ import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -19,6 +19,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
 import pt.adcca.model.EquipmentItem
+import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
 import pt.adcca.model.OrderItem
@@ -34,7 +35,6 @@ import pt.adcca.repository.EquipmentOrderRepository
 @ExtendWith(MockitoExtension::class)
 class EquipmentOrderServiceTest {
 
-    @InjectMocks
     private lateinit var service: EquipmentOrderService
 
     @Mock
@@ -54,6 +54,17 @@ class EquipmentOrderServiceTest {
 
     @Mock
     private lateinit var emailService: EmailService
+
+    @BeforeEach
+    fun setUp() {
+        service = EquipmentOrderService(
+            equipmentOrderRepository,
+            athleteRepository,
+            coachRepository,
+            EquipmentOrderLineBuilder(equipmentItemRepository, kitGroupRepository),
+            emailService,
+        )
+    }
 
     private fun createParent(): Parent {
         val parent = Parent(name = "Maria", email = "maria@test.com", relation = ParentRelation.MAE)
@@ -111,6 +122,7 @@ class EquipmentOrderServiceTest {
             athleteId = athlete.id!!,
             coachId = null,
             recipientName = null,
+            kits = emptyList(),
             items = listOf(
                 OrderItemRequest(item1.id.toString(), 2),
                 OrderItemRequest(item2.id.toString(), 1),
@@ -124,39 +136,103 @@ class EquipmentOrderServiceTest {
         assertEquals(PaymentStatus.NOT_INVOICED, result.paymentStatus)
     }
 
+    private fun kitOf(name: String, price: String, vararg items: EquipmentItem) =
+        EquipmentKitGroup(name, BigDecimal(price), items.toMutableSet())
+
     @Test
-    fun `createOrder charges a complete kit at the kit-group price and stores it`() {
+    fun `createOrder charges a chosen kit at the kit price and the other items one by one`() {
         val parent = createParent()
         val athlete = createAthlete(parent)
-        val shirt = createItem("Camisola", BigDecimal("25.00")).apply { isKitItem = true; kitGroup = "Futsal" }
-        val shorts = createItem("Calções", BigDecimal("15.00")).apply { isKitItem = true; kitGroup = "Futsal" }
+        val shirt = createItemWithSizes("Camisola", BigDecimal("25.00"), listOf("8", "10"))
+        val shorts = createItem("Calções", BigDecimal("15.00"))
         val bag = createItem("Mochila", BigDecimal("20.00"))
 
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
-        listOf(shirt, shorts, bag).forEach {
-            whenever(equipmentItemRepository.findById(it.id!!)).thenReturn(Optional.of(it))
-        }
-        whenever(equipmentItemRepository.findByKitGroup("Futsal")).thenReturn(listOf(shirt, shorts))
-        whenever(kitGroupRepository.findAllById(listOf("Futsal")))
-            .thenReturn(listOf(pt.adcca.model.EquipmentKitGroup("Futsal", BigDecimal("30.00"), "Futsal")))
+        whenever(equipmentItemRepository.findById(bag.id!!)).thenReturn(Optional.of(bag))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal")))
+            .thenReturn(listOf(kitOf("Futsal", "30.00", shirt, shorts)))
         whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
 
         val result = service.createOrder(
             athleteId = athlete.id!!,
             coachId = null,
             recipientName = null,
-            items = listOf(
-                OrderItemRequest(shirt.id.toString(), 1),
-                OrderItemRequest(shorts.id.toString(), 1),
-                OrderItemRequest(bag.id.toString(), 1),
-            ),
+            kits = listOf(OrderKitRequest("Futsal", 1, mapOf(shirt.id.toString() to "10"))),
+            items = listOf(OrderItemRequest(bag.id.toString(), 1)),
         )
 
         // kit 30 (not 25 + 15) + bag 20
         assertEquals(0, BigDecimal("50.00").compareTo(result.totalAmount))
-        assertEquals(1, result.kits.size)
-        assertEquals("Futsal", result.kits[0].group)
+        assertEquals(listOf("Futsal"), result.kits.map { it.group })
         assertEquals(0, BigDecimal("30.00").compareTo(result.kits[0].price))
+        val kitLines = result.items.filter { it.kitGroup == "Futsal" }
+        assertEquals(setOf("Camisola", "Calções"), kitLines.map { it.name }.toSet())
+        assertEquals("10", kitLines.single { it.name == "Camisola" }.size)
+        assertEquals(null, result.items.single { it.name == "Mochila" }.kitGroup)
+    }
+
+    @Test
+    fun `createOrder charges two kits that share an item in full`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val shirt = createItem("Camisola", BigDecimal("25.00"))
+        val shorts = createItem("Calções", BigDecimal("15.00"))
+        val socks = createItem("Meias", BigDecimal("8.00"))
+
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal", "Voleibol"))).thenReturn(
+            listOf(kitOf("Futsal", "30.00", shirt, shorts), kitOf("Voleibol", "28.00", shirt, socks)),
+        )
+        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+
+        val result = service.createOrder(
+            athleteId = athlete.id!!,
+            coachId = null,
+            recipientName = null,
+            kits = listOf(OrderKitRequest("Futsal"), OrderKitRequest("Voleibol")),
+            items = emptyList(),
+        )
+
+        assertEquals(0, BigDecimal("58.00").compareTo(result.totalAmount))
+        assertEquals(4, result.items.size)
+        assertEquals(2, result.items.count { it.name == "Camisola" })
+    }
+
+    @Test
+    fun `createOrder refuses a kit that does not exist`() {
+        val athlete = createAthlete(createParent())
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Fantasma"))).thenReturn(emptyList())
+
+        assertThrows(NotFoundException::class.java) {
+            service.createOrder(athlete.id!!, null, null, listOf(OrderKitRequest("Fantasma")), emptyList())
+        }
+    }
+
+    @Test
+    fun `createOrder refuses a kit named twice`() {
+        val athlete = createAthlete(createParent())
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+
+        assertThrows(BadRequestException::class.java) {
+            service.createOrder(
+                athlete.id!!, null, null,
+                listOf(OrderKitRequest("Futsal"), OrderKitRequest("Futsal")), emptyList(),
+            )
+        }
+    }
+
+    @Test
+    fun `createOrder refuses a kit without its size`() {
+        val athlete = createAthlete(createParent())
+        val shirt = createItemWithSizes("Camisola", BigDecimal("25.00"), listOf("8", "10"))
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal")))
+            .thenReturn(listOf(kitOf("Futsal", "30.00", shirt)))
+
+        assertThrows(BadRequestException::class.java) {
+            service.createOrder(athlete.id!!, null, null, listOf(OrderKitRequest("Futsal")), emptyList())
+        }
     }
 
     @Test
@@ -172,6 +248,7 @@ class EquipmentOrderServiceTest {
                 athleteId = null,
                 coachId = coach.id!!,
                 recipientName = null,
+                kits = emptyList(),
                 items = listOf(OrderItemRequest(item.id.toString(), 1)),
             )
         }
@@ -190,6 +267,7 @@ class EquipmentOrderServiceTest {
             athleteId = null,
             coachId = coach.id!!,
             recipientName = null,
+            kits = emptyList(),
             items = listOf(OrderItemRequest(item.id.toString(), 1)),
         )
 
@@ -209,6 +287,7 @@ class EquipmentOrderServiceTest {
             athleteId = null,
             coachId = null,
             recipientName = "João Silva",
+            kits = emptyList(),
             items = listOf(OrderItemRequest(item.id.toString(), 2)),
         )
 
@@ -225,6 +304,7 @@ class EquipmentOrderServiceTest {
                 athleteId = null,
                 coachId = null,
                 recipientName = null,
+                kits = emptyList(),
                 items = listOf(OrderItemRequest("fake", 1)),
             )
         }
@@ -236,7 +316,7 @@ class EquipmentOrderServiceTest {
         whenever(athleteRepository.findById(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
-            service.createOrder(id, null, null, listOf(OrderItemRequest("fake-id", 1)))
+            service.createOrder(id, null, null, emptyList(), listOf(OrderItemRequest("fake-id", 1)))
         }
     }
 
@@ -246,7 +326,7 @@ class EquipmentOrderServiceTest {
         val athlete = createAthlete(parent)
 
         assertThrows(BadRequestException::class.java) {
-            service.createOrder(athlete.id!!, null, null, emptyList())
+            service.createOrder(athlete.id!!, null, null, emptyList(), emptyList())
         }
     }
 
@@ -260,7 +340,7 @@ class EquipmentOrderServiceTest {
         whenever(equipmentItemRepository.findById(fakeItemId)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
-            service.createOrder(athlete.id!!, null, null, listOf(OrderItemRequest(fakeItemId.toString(), 1)))
+            service.createOrder(athlete.id!!, null, null, emptyList(), listOf(OrderItemRequest(fakeItemId.toString(), 1)))
         }
     }
 
@@ -274,7 +354,7 @@ class EquipmentOrderServiceTest {
         whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
 
         assertThrows(BadRequestException::class.java) {
-            service.createOrder(athlete.id!!, null, null, listOf(OrderItemRequest(item.id.toString(), 0)))
+            service.createOrder(athlete.id!!, null, null, emptyList(), listOf(OrderItemRequest(item.id.toString(), 0)))
         }
     }
 
@@ -288,7 +368,7 @@ class EquipmentOrderServiceTest {
         whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
 
         val ex = assertThrows(BadRequestException::class.java) {
-            service.createOrder(athlete.id!!, null, null, listOf(OrderItemRequest(item.id.toString(), 1, null)))
+            service.createOrder(athlete.id!!, null, null, emptyList(), listOf(OrderItemRequest(item.id.toString(), 1, null)))
         }
         assertEquals("Tamanho obrigatório para: T-shirt", ex.message)
     }
@@ -303,7 +383,7 @@ class EquipmentOrderServiceTest {
         whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
 
         val ex = assertThrows(BadRequestException::class.java) {
-            service.createOrder(athlete.id!!, null, null, listOf(OrderItemRequest(item.id.toString(), 1, "XXL")))
+            service.createOrder(athlete.id!!, null, null, emptyList(), listOf(OrderItemRequest(item.id.toString(), 1, "XXL")))
         }
         assertEquals("Tamanho inválido 'XXL' para: T-shirt", ex.message)
     }
@@ -322,6 +402,7 @@ class EquipmentOrderServiceTest {
             athleteId = athlete.id!!,
             coachId = null,
             recipientName = null,
+            kits = emptyList(),
             items = listOf(OrderItemRequest(item.id.toString(), 1, "M")),
         )
 
@@ -409,6 +490,7 @@ class EquipmentOrderServiceTest {
             parent = parent,
             coach = coach,
             recipientName = recipientName,
+            kits = emptyList(),
             items = listOf(OrderItem(itemId = UUID.randomUUID().toString(), name = "Camisola", quantity = 1)),
             totalAmount = BigDecimal("25.00"),
             billingMonth = "2026-10",

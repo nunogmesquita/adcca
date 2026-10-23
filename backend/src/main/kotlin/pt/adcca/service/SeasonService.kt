@@ -22,6 +22,10 @@ class SeasonService(
         return seasonRepository.findAll().sortedByDescending { it.name }
     }
 
+    /** The active season's name, or null before any season is active. */
+    @Transactional(readOnly = true)
+    fun findActiveSeasonName(): String? = seasonRepository.findByIsActiveTrue().map { it.name }.orElse(null)
+
     fun getActiveSeason(): Season {
         return seasonRepository.findByIsActiveTrue()
             .orElseThrow { NotFoundException(Messages.SEASON_NO_ACTIVE) }
@@ -57,6 +61,7 @@ class SeasonService(
                         season = name,
                         schedule = source.schedule.toList(),
                         coach = source.coach,
+                        kit = source.kit,
                         price = source.price,
                         location = source.location,
                         program = source.program,

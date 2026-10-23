@@ -269,8 +269,6 @@ class FinancialRepositoriesIT : IntegrationTestBase() {
             sport = "Futsal",
             level = "PETIZES",
             price = BigDecimal("25.00"),
-            isKitItem = true,
-            kitGroup = "Futsal PETIZES",
             sortOrder = 1,
         )
         equipmentItemRepository.saveAndFlush(item)
