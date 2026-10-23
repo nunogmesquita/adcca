@@ -23,6 +23,7 @@ export { MultiSelectChips } from "./MultiSelectChips";
 export { MultiSelectFilter } from "./MultiSelectFilter";
 export type { NextStepAction } from "./NextStep";
 export { NextStep } from "./NextStep";
+export { PageHeader } from "./PageHeader";
 export { PageHero } from "./PageHero";
 export { PhotoAvatar } from "./PhotoAvatar";
 export { PhotoGallery } from "./PhotoGallery";

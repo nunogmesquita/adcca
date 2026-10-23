@@ -7,7 +7,7 @@ import {
 	fetchFinancialReportPdf,
 } from "@/api/dashboard";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 import { pt, t } from "@/i18n";
 import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
 import { DashboardCards } from "./components/DashboardCards";
@@ -118,7 +118,7 @@ export function FinancialDashboardPage() {
 
 	return (
 		<div className="space-y-6">
-			<h1 className="text-2xl font-semibold text-on-surface">{t("admin.financial.title")}</h1>
+			<PageHeader title={t("admin.financial.title")} />
 
 			<div className="flex items-center justify-between">
 				<PeriodFilter

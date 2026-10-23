@@ -7,6 +7,7 @@ import {
 	type Season,
 	updateSettings,
 } from "@/api/admin";
+import { PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { BlackoutsSection } from "./components/BlackoutsSection";
@@ -60,9 +61,7 @@ export function SettingsPage() {
 
 	return (
 		<div className="space-y-6">
-			<h1 className="font-heading text-xl font-semibold text-on-surface">
-				{t("admin.settings.title")}
-			</h1>
+			<PageHeader title={t("admin.settings.title")} />
 
 			{activeSeason && (
 				<div className="rounded-lg border border-border bg-surface px-4 py-3 text-sm text-text-light">

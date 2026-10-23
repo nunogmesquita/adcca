@@ -6,7 +6,7 @@ import {
 	fetchAdminActivities,
 	fetchAdminEnrollments,
 } from "@/api/admin.ts";
-import { StatCard } from "@/components/ui";
+import { PageHeader, StatCard } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { t } from "@/i18n";
@@ -98,9 +98,7 @@ export function AdminDashboard() {
 	if (noActiveSeason) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.dashboard.title")}
-				</h1>
+				<PageHeader title={t("admin.dashboard.title")} />
 				<NoActiveSeasonState className="mt-6" />
 			</div>
 		);
@@ -109,9 +107,7 @@ export function AdminDashboard() {
 	if (loading) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.dashboard.title")}
-				</h1>
+				<PageHeader title={t("admin.dashboard.title")} />
 				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
 			</div>
 		);
@@ -120,9 +116,7 @@ export function AdminDashboard() {
 	if (!stats) {
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.dashboard.title")}
-				</h1>
+				<PageHeader title={t("admin.dashboard.title")} />
 				<p className="mt-4 text-sm text-text-light">{t("admin.dashboard.errorLoading")}</p>
 			</div>
 		);
@@ -130,10 +124,7 @@ export function AdminDashboard() {
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-on-surface">
-				{t("admin.dashboard.title")}
-			</h1>
-			<p className="mt-1 text-sm text-text-light">{t("admin.dashboard.subtitle")}</p>
+			<PageHeader title={t("admin.dashboard.title")} subtitle={t("admin.dashboard.subtitle")} />
 
 			{/* Primary stats */}
 			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">

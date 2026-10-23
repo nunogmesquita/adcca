@@ -108,7 +108,7 @@ describe("FinancialCategoriesPage", () => {
 		});
 
 		// Click create button
-		await user.click(screen.getByText("+ Nova categoria"));
+		await user.click(screen.getByRole("button", { name: "Nova categoria" }));
 
 		// Fill form
 		const nameInput = document.getElementById("category-name") as HTMLInputElement;

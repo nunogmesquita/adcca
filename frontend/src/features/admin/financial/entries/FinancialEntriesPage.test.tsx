@@ -120,7 +120,7 @@ describe("FinancialEntriesPage", () => {
 			expect(screen.getByText("Aluguer pavilhão janeiro")).toBeInTheDocument();
 		});
 
-		await user.click(screen.getByText("+ Novo registo"));
+		await user.click(screen.getByRole("button", { name: "Novo registo" }));
 
 		expect(screen.getByLabelText("Descrição")).toBeInTheDocument();
 		expect(document.getElementById("entry-amount")).toBeInTheDocument();

@@ -28,7 +28,9 @@ export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
 		<div className="relative">
 			<Button variant="outline" onClick={() => setOpen((prev) => !prev)} aria-expanded={open}>
 				{t("admin.documentsDropdown.label")}
-				<span className="ml-1 text-[10px]">{open ? "▲" : "▼"}</span>
+				<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+					{open ? "expand_less" : "expand_more"}
+				</span>
 			</Button>
 			{open && (
 				<>
@@ -38,7 +40,7 @@ export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
 						onClick={() => setOpen(false)}
 						aria-label={t("common.close")}
 					/>
-					<div className="absolute right-0 top-full z-50 mt-1 min-w-56 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-lg">
+					<div className="absolute left-0 top-full z-50 mt-1 min-w-56 sm:left-auto sm:right-0 overflow-hidden rounded-lg border border-border bg-surface py-1 shadow-lg">
 						{visibleItems.map((item) => (
 							<button
 								type="button"

@@ -86,7 +86,7 @@ describe("AdminActivities", () => {
 		);
 
 		await waitFor(() => {
-			expect(screen.getAllByText("+ Criar atividade").length).toBeGreaterThan(0);
+			expect(screen.getAllByRole("button", { name: "Criar atividade" }).length).toBeGreaterThan(0);
 		});
 	});
 });

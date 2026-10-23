@@ -9,7 +9,7 @@ import {
 	startInjury,
 	updateInjury,
 } from "@/api/coachPhysical";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -62,17 +62,17 @@ export function PhysicalReportPage() {
 				{t("coach.physical.report.back")}
 			</Link>
 
-			<header className="flex flex-wrap items-start justify-between gap-3">
-				<div>
-					<h1 className="text-2xl font-semibold text-on-surface">{report.name}</h1>
-					<p className="text-sm text-text-light">{t("coach.physical.report.title")}</p>
-				</div>
-				{report.consent && (
-					<Button variant="outline" onClick={() => window.print()}>
-						{t("coach.physical.report.print")}
-					</Button>
-				)}
-			</header>
+			<PageHeader
+				title={report.name}
+				subtitle={t("coach.physical.report.title")}
+				actions={
+					report.consent && (
+						<Button variant="outline" onClick={() => window.print()}>
+							{t("coach.physical.report.print")}
+						</Button>
+					)
+				}
+			/>
 
 			{!report.consent && (
 				<Alert tone="warning">

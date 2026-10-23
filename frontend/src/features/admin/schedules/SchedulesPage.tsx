@@ -3,6 +3,7 @@ import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } f
 import { Button } from "@/components/ui/Button";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
+import { PageHeader } from "@/components/ui/PageHeader";
 import { schoolYearLabel, WEEKDAYS } from "@/data/constants";
 import { t } from "@/i18n";
 import { assignColumns, minutesToTime, type ScheduleBlock, timeToMinutes } from "./schedule.utils";
@@ -146,9 +147,7 @@ export function AdminSchedulesPage() {
 	if (loading)
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.schedules.title")}
-				</h1>
+				<PageHeader title={t("admin.schedules.title")} />
 				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
 			</div>
 		);
@@ -156,23 +155,21 @@ export function AdminSchedulesPage() {
 	if (error)
 		return (
 			<div>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("admin.schedules.title")}
-				</h1>
+				<PageHeader title={t("admin.schedules.title")} />
 				<EmptyState message={error} variant="card" className="mt-6" />
 			</div>
 		);
 
 	return (
 		<div>
-			<h1 className="font-heading text-2xl font-semibold text-on-surface">
-				{t("admin.schedules.title")}
-			</h1>
-			<p className="mt-1 text-sm text-text-light">
-				{activeSeason
-					? t("admin.schedules.subtitleWithSeason", { season: activeSeason.name })
-					: t("admin.schedules.subtitle")}
-			</p>
+			<PageHeader
+				title={t("admin.schedules.title")}
+				subtitle={
+					activeSeason
+						? t("admin.schedules.subtitleWithSeason", { season: activeSeason.name })
+						: t("admin.schedules.subtitle")
+				}
+			/>
 
 			{/* Filters */}
 			<div className="mt-5 flex flex-wrap items-end gap-4">

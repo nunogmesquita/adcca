@@ -206,7 +206,7 @@ describe("AdminCoaches", () => {
 		const user = userEvent.setup();
 		await renderAndWait();
 
-		await user.click(screen.getByText("+ Novo treinador"));
+		await user.click(screen.getByRole("button", { name: "Novo treinador" }));
 		expect(screen.getByText("Novo treinador")).toBeInTheDocument();
 		expect(screen.getByText("← Voltar à equipa técnica")).toBeInTheDocument();
 	});
@@ -215,7 +215,7 @@ describe("AdminCoaches", () => {
 		const user = userEvent.setup();
 		await renderAndWait();
 
-		await user.click(screen.getByText("+ Novo treinador"));
+		await user.click(screen.getByRole("button", { name: "Novo treinador" }));
 		expect(screen.getByText("Novo treinador")).toBeInTheDocument();
 
 		await user.click(screen.getByText("Cancelar"));
@@ -227,7 +227,7 @@ describe("AdminCoaches", () => {
 		const user = userEvent.setup();
 		await renderAndWait();
 
-		await user.click(screen.getByText("+ Novo treinador"));
+		await user.click(screen.getByRole("button", { name: "Novo treinador" }));
 
 		await user.type(screen.getByLabelText(/Nome completo/), "Novo Nome");
 		await user.click(screen.getByText("Criar treinador"));

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
-import { Alert, EmptyState, StatCard } from "@/components/ui";
+import { Alert, EmptyState, PageHeader, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
 import { CoachTodos } from "../components/CoachTodos";
 import { NotACoachNotice } from "../components/NotACoachNotice";
@@ -27,13 +27,10 @@ export function CoachDashboard() {
 
 	return (
 		<div className="space-y-8">
-			<header>
-				<h1 className="font-heading text-2xl font-semibold text-on-surface">
-					{t("coach.dashboard.welcome")}
-					{user?.name ? `, ${user.name}` : ""}
-				</h1>
-				<p className="mt-1 text-sm text-text-light">{t("coach.dashboard.subtitle")}</p>
-			</header>
+			<PageHeader
+				title={`${t("coach.dashboard.welcome")}${user?.name ? `, ${user.name}` : ""}`}
+				subtitle={t("coach.dashboard.subtitle")}
+			/>
 
 			{notACoach && <NotACoachNotice />}
 			{error && <Alert>{error}</Alert>}

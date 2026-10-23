@@ -2,7 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { useAuth } from "@/auth/AuthContext";
 import { Field } from "@/components/form";
-import { Button } from "@/components/ui";
+import { Button, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { ChangePasswordSection } from "./components/ChangePasswordSection";
 import { Feedback } from "./components/Feedback";
@@ -35,9 +35,7 @@ export function ProfilePage() {
 
 	return (
 		<div className="max-w-md space-y-8">
-			<h1 className="font-heading text-xl font-semibold text-on-surface">
-				{t("admin.settings.profile.title")}
-			</h1>
+			<PageHeader title={t("admin.settings.profile.title")} />
 
 			{/* Profile info */}
 			<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">

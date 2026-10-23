@@ -207,7 +207,7 @@ describe("AdminAthletes", () => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getByText("+ Novo atleta"));
+		await user.click(screen.getByRole("button", { name: "Novo atleta" }));
 		expect(screen.getByText("Novo atleta")).toBeInTheDocument();
 		expect(screen.getByText("← Voltar aos atletas")).toBeInTheDocument();
 	});
