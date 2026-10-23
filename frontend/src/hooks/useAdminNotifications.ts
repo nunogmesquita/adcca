@@ -8,6 +8,7 @@ const EMPTY: AdminNotifications = {
 	duplicates: { total: 0, items: [] },
 	ccExpiry: { total: 0, items: [] },
 	coachChildClaims: { total: 0, items: [] },
+	waitlist: { total: 0, items: [] },
 };
 
 /**
