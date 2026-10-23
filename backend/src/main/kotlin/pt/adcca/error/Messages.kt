@@ -335,6 +335,9 @@ object Messages {
     const val ENROLLMENT_REASSIGN_SAME_ATHLETE = "A inscrição já pertence a este atleta"
     const val ENROLLMENT_REASSIGN_TARGET_ALREADY_ENROLLED =
         "O atleta de destino já está inscrito em %s - %s"
+    const val MERGE_PARENT_NOT_OF_PAIR = "O encarregado de educação tem de ser o de um dos dois atletas"
+    const val MERGE_KEEP_NOT_OF_PAIR = "O atleta a manter tem de ser um dos dois do par"
+    const val MERGE_SAME_ACTIVITY = "Os dois atletas estão inscritos em %s; cancele uma das inscrições primeiro"
     const val DUPLICATE_REVIEW_NOT_FOUND = "Revisão de duplicado não encontrada: %s"
     const val COACH_CHILD_CLAIM_NOT_FOUND = "Pedido de desconto filho de treinador não encontrado: %s"
 
