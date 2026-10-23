@@ -36,9 +36,9 @@ export function EditionInfoBar({
 }: Readonly<EditionInfoBarProps>) {
 	return (
 		<div
-			className={`flex items-center justify-between rounded-lg border border-border bg-surface px-4 py-3 ${className}`}
+			className={`flex flex-wrap items-center justify-between gap-3 rounded-lg border border-border bg-surface px-4 py-3 ${className}`}
 		>
-			<div className="flex items-center gap-4 text-sm">
+			<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
 				<span className="font-medium text-on-surface">{name}</span>
 				<span className="text-text-light">
 					{startDate} — {endDate}
@@ -48,7 +48,7 @@ export function EditionInfoBar({
 					{isOpen ? openLabel : closedLabel}
 				</Badge>
 			</div>
-			<div className="flex items-center gap-2">
+			<div className="flex flex-wrap items-center gap-2">
 				<Button variant={isOpen ? "danger" : "outline"} size="sm" onClick={onToggleOpen}>
 					{toggleLabel}
 				</Button>
