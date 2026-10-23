@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Instant
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -45,6 +46,7 @@ class EnrollmentCancellationService(
         val activityId = enrollment.activity.id!!
 
         enrollment.status = EnrollmentStatus.CANCELLED
+        enrollment.cancelledAt = Instant.now()
         enrollmentRepository.save(enrollment)
 
         // A freed confirmed spot may allow the next waitlisted athlete(s) to be promoted.

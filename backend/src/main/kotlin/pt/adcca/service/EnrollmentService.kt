@@ -21,6 +21,7 @@ import pt.adcca.controller.dto.WhatsAppGroupLinkDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.ArchivedReason
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
@@ -261,7 +262,11 @@ class EnrollmentService(
         }
 
         // Reconcile archive state once, after both removals and additions are applied.
-        athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
+        athleteArchivingService.syncArchiveState(
+            athlete.id!!,
+            activeSeason.name,
+            ArchivedReason.PARENT_REMOVED_ACTIVITIES,
+        )
 
         // One summary email for the whole change (suppressed internally when nothing changed).
         emailService.sendEnrollmentChanges(parent, athlete.name, addedLabels, removedLabels, activeSeason.name)

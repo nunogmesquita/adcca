@@ -18,6 +18,7 @@ import org.mockito.kotlin.any
 import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
@@ -780,7 +781,7 @@ class EnrollmentServiceTest {
         assertEquals(1, response.enrollmentCount)
         assertEquals("ANO_7", athlete.schoolYear)
         verify(athleteRepository).save(athlete)
-        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any())
+        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any(), isNull())
     }
 
     @Test
@@ -1008,7 +1009,9 @@ class EnrollmentServiceTest {
         val response = enrollmentService.addActivities(request)
 
         verify(enrollmentCancellationService).cancel(live)
-        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any())
+        verify(athleteArchivingService).syncArchiveState(
+            eq(athlete.id!!), any(), eq(pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES),
+        )
         verify(emailService).sendEnrollmentChanges(
             eq(parent),
             eq(athlete.name),
@@ -1068,7 +1071,9 @@ class EnrollmentServiceTest {
         val response = enrollmentService.addActivities(request)
 
         verify(enrollmentCancellationService).cancel(live)
-        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any())
+        verify(athleteArchivingService).syncArchiveState(
+            eq(athlete.id!!), any(), eq(pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES),
+        )
         verify(emailService).sendEnrollmentChanges(
             eq(parent),
             eq(athlete.name),

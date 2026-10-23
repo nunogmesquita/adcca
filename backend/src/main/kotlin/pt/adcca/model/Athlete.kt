@@ -86,8 +86,18 @@ class Athlete(
     @Column(name = "deleted_at")
     var deletedAt: java.time.Instant? = null,
 
+    /** Why the athlete was archived, when it was not an admin's doing; cleared on restore. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "archived_reason", length = 40)
+    var archivedReason: ArchivedReason? = null,
+
     /** When an admin last asked the parent for a new CC; cleared when [ccValidity] changes. */
     @Column(name = "cc_renewal_requested_at")
     var ccRenewalRequestedAt: java.time.Instant? = null,
 
 ) : BaseEntity()
+
+enum class ArchivedReason {
+    /** The parent removed the athlete's last activity. */
+    PARENT_REMOVED_ACTIVITIES,
+}

@@ -60,6 +60,20 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     )
     fun findWaitlistedBySeason(season: String): List<Enrollment>
 
+    /** Cancelled enrollments of [season] whose issued invoices nobody has settled yet, newest first. */
+    @Query(
+        """
+        SELECT e FROM Enrollment e
+        JOIN FETCH e.athlete a
+        JOIN FETCH e.activity act
+        WHERE act.season = :season
+        AND e.status = pt.adcca.model.EnrollmentStatus.CANCELLED
+        AND e.cancelledAt IS NOT NULL AND e.billingSettledAt IS NULL
+        ORDER BY e.cancelledAt DESC
+        """,
+    )
+    fun findCancelledAwaitingSettlement(season: String): List<Enrollment>
+
     @Query(
         """
         SELECT e FROM Enrollment e

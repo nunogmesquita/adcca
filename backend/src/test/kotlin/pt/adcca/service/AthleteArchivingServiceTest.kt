@@ -80,6 +80,30 @@ class AthleteArchivingServiceTest {
     }
 
     @Test
+    fun `archive records why the athlete was archived, and restore forgets it`() {
+        val athlete = athlete()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+
+        service.archive(athlete.id!!, pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES)
+        assertEquals(pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES, athlete.archivedReason)
+
+        service.restore(athlete.id!!)
+        assertNull(athlete.archivedReason)
+    }
+
+    @Test
+    fun `an archive without a reason leaves none`() {
+        val athlete = athlete()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+
+        service.syncArchiveState(athlete.id!!, season)
+
+        assertNull(athlete.archivedReason)
+    }
+
+    @Test
     fun `restore clears deletedAt`() {
         val athlete = athlete().apply { deletedAt = Instant.now() }
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))

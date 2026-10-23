@@ -50,3 +50,16 @@ data class InvoiceAdjustmentResult(
     val newNetAmount: String?,
     val creditIssued: String?,
 )
+
+/**
+ * An already-issued invoice that still carries a cancelled enrollment's charges, with what the
+ * admin may do about it ([allowedActions] depend on whether the invoice is paid).
+ */
+data class InvoiceToSettle(
+    val invoiceId: String,
+    val referenceMonth: String,
+    val status: String,
+    /** What the cancelled enrollment is billed on this invoice. */
+    val enrollmentAmount: BigDecimal,
+    val allowedActions: List<InvoiceAdjustmentAction>,
+)

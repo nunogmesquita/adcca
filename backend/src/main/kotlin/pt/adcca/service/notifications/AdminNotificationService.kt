@@ -1,16 +1,24 @@
 package pt.adcca.service.notifications
 
+import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AdminNotificationsResponse
+import pt.adcca.controller.dto.CancelledToSettleNotification
 import pt.adcca.controller.dto.CcExpiryNotification
+import pt.adcca.controller.dto.KitAbovePriceNotification
 import pt.adcca.controller.dto.NotificationSection
+import pt.adcca.controller.dto.ParentArchivedNotification
 import pt.adcca.controller.dto.WaitlistNotification
+import pt.adcca.model.ArchivedReason
 import pt.adcca.model.DuplicateMatchType
+import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.service.CancelledEnrollmentSettlementService
 import pt.adcca.service.CoachChildClaimService
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.identity.DuplicateReviewService
@@ -26,6 +34,9 @@ class AdminNotificationService(
     private val coachChildClaimService: CoachChildClaimService,
     private val seasonRepository: SeasonRepository,
     private val enrollmentRepository: EnrollmentRepository,
+    private val settlementService: CancelledEnrollmentSettlementService,
+    private val athleteRepository: AthleteRepository,
+    private val kitGroupRepository: EquipmentKitGroupRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -42,9 +53,16 @@ class AdminNotificationService(
         val ccNeedingAction = ccExpiry.count { it.athlete.ccRenewalRequestedAt?.isAfter(awaitingParent) != true }
 
         val waitlist = waitlistItems()
+        val cancelledToSettle = cancelledToSettleItems()
+        val parentArchived = parentArchivedItems()
+        val kitsAbovePrice = kitsAbovePriceItems()
 
         return AdminNotificationsResponse(
-            badgeCount = duplicates.size + ccNeedingAction + coachChildClaims.size + waitlist.size,
+            badgeCount = duplicates.size + ccNeedingAction + coachChildClaims.size + waitlist.size +
+                cancelledToSettle.size + kitsAbovePrice.size,
+            cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
+            parentArchived = NotificationSection(parentArchived.size, parentArchived),
+            kitsAbovePrice = NotificationSection(kitsAbovePrice.size, kitsAbovePrice),
             waitlist = NotificationSection(total = waitlist.size, items = waitlist.take(MAX_WAITLIST_ITEMS)),
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
             coachChildClaims = NotificationSection(total = coachChildClaims.size, items = coachChildClaims),
@@ -80,7 +98,44 @@ class AdminNotificationService(
         }
     }
 
+    /** Enrollments cancelled this season whose issued invoices nobody has settled yet. */
+    private fun cancelledToSettleItems(): List<CancelledToSettleNotification> {
+        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
+        return settlementService.awaitingSettlement(season.name).map { enrollment ->
+            CancelledToSettleNotification(
+                enrollmentId = enrollment.id.toString(),
+                athleteId = enrollment.athlete.id.toString(),
+                athleteName = enrollment.athlete.name,
+                activity = "${enrollment.activity.sport} - ${enrollment.activity.level}",
+                cancelledAt = enrollment.cancelledAt.toString(),
+                invoiceCount = settlementService.invoicesToSettle(enrollment).size,
+            )
+        }
+    }
+
+    /** Athletes a parent archived by removing their last activity, for a couple of weeks. */
+    private fun parentArchivedItems(): List<ParentArchivedNotification> =
+        athleteRepository.findArchivedForReasonSince(
+            ArchivedReason.PARENT_REMOVED_ACTIVITIES,
+            Instant.now().minus(PARENT_ARCHIVED_WINDOW),
+        ).map { ParentArchivedNotification(it.id.toString(), it.name, it.deletedAt.toString()) }
+
+    /** Kits priced above the sum of their active items: buying the kit would cost more. */
+    private fun kitsAbovePriceItems(): List<KitAbovePriceNotification> =
+        kitGroupRepository.findAllWithItems().mapNotNull { kit ->
+            val active = kit.items.filter { it.active }
+            val total = active.fold(BigDecimal.ZERO) { sum, item -> sum + item.price }
+            val above = active.isNotEmpty() && kit.price > total
+            if (above) {
+                KitAbovePriceNotification(kit.name, kit.price, total)
+            } else {
+                null
+            }
+        }
+
     private companion object {
+        val PARENT_ARCHIVED_WINDOW: Duration = Duration.ofDays(14)
+
         const val MAX_WAITLIST_ITEMS = 10
 
         /** The rest are reachable through the athletes list's CC filter. */

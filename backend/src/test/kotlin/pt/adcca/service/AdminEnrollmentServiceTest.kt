@@ -16,6 +16,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -435,7 +436,9 @@ class AdminEnrollmentServiceTest {
             eq(listOf("Futsal - PETIZES")),
             eq("2025/2026"),
         )
-        verify(athleteArchivingService).syncArchiveState(eq(enrollment.athlete.id!!), eq("2025/2026"))
+        verify(athleteArchivingService).syncArchiveState(eq(enrollment.athlete.id!!), eq("2025/2026"), isNull())
+        // The admin decided about the issued invoices in the same step, so none is left to settle.
+        org.junit.jupiter.api.Assertions.assertNotNull(enrollment.billingSettledAt)
     }
 
     @Test

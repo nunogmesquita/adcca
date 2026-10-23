@@ -10,6 +10,33 @@ data class AdminNotificationsResponse(
     val ccExpiry: NotificationSection<CcExpiryNotification>,
     val coachChildClaims: NotificationSection<CoachChildClaimResponse>,
     val waitlist: NotificationSection<WaitlistNotification>,
+    val cancelledToSettle: NotificationSection<CancelledToSettleNotification>,
+    val parentArchived: NotificationSection<ParentArchivedNotification>,
+    val kitsAbovePrice: NotificationSection<KitAbovePriceNotification>,
+)
+
+/** A cancelled enrollment whose already-issued invoices still carry its charges. */
+data class CancelledToSettleNotification(
+    val enrollmentId: String,
+    val athleteId: String,
+    val athleteName: String,
+    val activity: String,
+    val cancelledAt: String,
+    val invoiceCount: Int,
+)
+
+/** An athlete the parent archived by removing their last activity. Informative only. */
+data class ParentArchivedNotification(
+    val athleteId: String,
+    val athleteName: String,
+    val archivedAt: String,
+)
+
+/** A kit that costs more than its items would one by one. */
+data class KitAbovePriceNotification(
+    val name: String,
+    val price: java.math.BigDecimal,
+    val itemsTotal: java.math.BigDecimal,
 )
 
 /** An athlete waiting for a place in an activity, with their place in the queue. */
