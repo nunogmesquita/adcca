@@ -30,6 +30,7 @@ vi.mock("@/api/coaches", async () => {
 
 const COACH_A = {
 	id: "c1",
+	kind: "COACH",
 	name: "Bruno",
 	birthDate: null,
 	sports: ["Futsal"],
@@ -40,6 +41,7 @@ const COACH_A = {
 };
 const COACH_B = {
 	id: "c2",
+	kind: "COACH",
 	name: "Ana",
 	birthDate: null,
 	sports: ["Voleibol"],
@@ -135,6 +137,16 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 		// TPTD counts the futsal coach only; the criminal record counts both.
 		expect(screen.getByText("Cédula de treinador (TPTD)").parentElement).toHaveTextContent("(1)");
 		expect(screen.getByText("Registo criminal").parentElement).toHaveTextContent("(2)");
+	});
+
+	it("does not count staff with Futsal for the licence documents", async () => {
+		mockFetchCoaches.mockResolvedValue([
+			COACH_A,
+			{ ...COACH_B, kind: "STAFF", sports: ["Futsal"] },
+		]);
+		render(<CoachesPage />);
+		await userEvent.click(await screen.findByText("Documentos"));
+		expect(screen.getByText("Cédula de treinador (TPTD)").parentElement).toHaveTextContent("(1)");
 	});
 
 	it("downloads the TPTD documents as a ZIP", async () => {

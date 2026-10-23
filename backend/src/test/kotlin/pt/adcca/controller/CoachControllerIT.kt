@@ -103,7 +103,7 @@ class CoachControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should create a staff member from a full name with licence data`() {
+    fun `Should create a staff member from a full name and keep no licence data`() {
         val body = mapOf(
             "fullName" to "Maria Inês da Silva",
             "kind" to "STAFF",
@@ -125,9 +125,9 @@ class CoachControllerIT : IntegrationTestBase() {
             jsonPath("$.staffRoles[0].function") { value("DELEGADO") }
             jsonPath("$.staffRoles[1].label") { value("Scout") }
             jsonPath("$.accountStatus") { value("NO_ACCOUNT") }
-            jsonPath("$.tptdNumber") { value("TPTD-1234") }
-            jsonPath("$.tptdGrade") { value("GRAU_II") }
-            jsonPath("$.uefaGrade") { value("B") }
+            jsonPath("$.tptdNumber") { doesNotExist() }
+            jsonPath("$.tptdGrade") { doesNotExist() }
+            jsonPath("$.uefaGrade") { doesNotExist() }
         }
     }
 

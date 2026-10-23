@@ -1,12 +1,15 @@
 package pt.adcca.service
 
+import pt.adcca.model.CoachKind
+
 /** What each sport asks of the people and the roster; sports are named as the sports table has them. */
 object SportRules {
     const val FUTSAL = "Futsal"
     const val VOLEIBOL = "Voleibol"
 
-    /** Coaching licences (TPTD, UEFA) are recorded for futsal coaches only. */
-    fun hasLicences(sports: Collection<String>): Boolean = FUTSAL in sports
+    /** Coaching licences (TPTD, UEFA) are recorded for futsal coaches only, never for staff. */
+    fun hasLicences(kind: CoachKind, sports: Collection<String>): Boolean =
+        kind == CoachKind.COACH && FUTSAL in sports
 
     /** Only futsal and volleyball players wear numbered shirts. */
     fun hasJerseyNumbers(sport: String): Boolean = sport == FUTSAL || sport == VOLEIBOL

@@ -475,6 +475,34 @@ class CoachServiceTest {
     }
 
     @Test
+    fun `Should clear the licences and delete their documents when a futsal coach becomes staff`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id).apply {
+            tptdNumber = "TPTD-1"
+            uefaGrade = pt.adcca.model.UefaGrade.B
+        }
+        val uefa = documentResponse(DocumentType.UEFA_LICENSE)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(uefa))
+
+        coachService.updateCoach(
+            id,
+            UpdateCoachRequest(
+                fullName = "João Silva",
+                sports = listOf("Futsal"),
+                kind = CoachKind.STAFF,
+                staffRoles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO)),
+                tptdNumber = "TPTD-1",
+            ),
+        )
+
+        assertEquals(null, coach.tptdNumber)
+        assertEquals(null, coach.uefaGrade)
+        verify(documentService).deleteDocument(UUID.fromString(uefa.id))
+    }
+
+    @Test
     fun `Should release the login and set the roles when a coach becomes staff`() {
         val id = UUID.randomUUID()
         val coach = createCoach(id = id).apply { cognitoSub = "sub-1" }

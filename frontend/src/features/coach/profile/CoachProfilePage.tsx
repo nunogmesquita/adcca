@@ -106,7 +106,7 @@ export function CoachProfilePage() {
 				<CoachDocuments
 					coachId={profile.id}
 					documents={profile.documents}
-					licences={hasLicences(value.sports)}
+					licences={hasLicences("COACH", value.sports)}
 					onUploaded={() => reload()}
 				/>
 			</section>

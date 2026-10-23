@@ -111,7 +111,7 @@ export function QualificationFields({
 	const [dropping, setDropping] = useState<string[] | null>(null);
 
 	function changeSports(sports: string[]) {
-		const losesLicences = hasLicences(value.sports) && !hasLicences(sports);
+		const losesLicences = hasLicences("COACH", value.sports) && !hasLicences("COACH", sports);
 		const hasData =
 			licenceDocuments || Boolean(value.tptdNumber || value.tptdGrade || value.uefaGrade);
 		if (losesLicences && hasData) setDropping(sports);
@@ -134,7 +134,7 @@ export function QualificationFields({
 					/>
 				)}
 			</div>
-			{hasLicences(value.sports) && (
+			{hasLicences("COACH", value.sports) && (
 				<CoachLicenseFields
 					value={{
 						tptdNumber: value.tptdNumber,

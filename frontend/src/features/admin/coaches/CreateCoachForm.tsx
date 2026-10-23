@@ -78,20 +78,27 @@ export function CreateCoachForm({
 	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [files, setFiles] = useState<StagedFiles>({});
 	const [created, setCreated] = useState<{ id: string; failed: string[] } | null>(null);
-	const licences = hasLicences(selectedSports);
+	const licences = hasLicences(kind, selectedSports);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+
+	function forgetLicences() {
+		// Nothing is saved yet, so dropping eligibility simply forgets the licence data.
+		setLicense(NO_LICENCE);
+		setFiles(withoutLicenceDocuments(files));
+	}
+
+	function changeKind(next: CoachKind) {
+		setKind(next);
+		if (!hasLicences(next, selectedSports)) forgetLicences();
+	}
 
 	function toggleSport(s: string) {
 		const next = selectedSports.includes(s)
 			? selectedSports.filter((x) => x !== s)
 			: [...selectedSports, s];
 		setSelectedSports(next);
-		// Nothing is saved yet, so taking Futsal off simply forgets the licence data.
-		if (!hasLicences(next)) {
-			setLicense(NO_LICENCE);
-			setFiles(withoutLicenceDocuments(files));
-		}
+		if (!hasLicences(kind, next)) forgetLicences();
 	}
 
 	function hasValidationErrors(): boolean {
@@ -234,7 +241,7 @@ export function CreateCoachForm({
 				</FormSection>
 
 				<FormSection title={t("admin.coaches.form.labelKind")}>
-					<CoachKindField value={kind} onChange={setKind} />
+					<CoachKindField value={kind} onChange={changeKind} />
 					{kind === "STAFF" && (
 						<div className="mt-4">
 							<StaffFunctionPicker

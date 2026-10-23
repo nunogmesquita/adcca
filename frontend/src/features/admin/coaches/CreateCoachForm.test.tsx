@@ -112,6 +112,20 @@ describe("CreateCoachForm", () => {
 		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
 	});
 
+	it("hides and forgets the licence for staff, even with Futsal chosen", async () => {
+		show();
+		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
+
+		await userEvent.click(screen.getByLabelText("Staff (sem acesso à plataforma)"));
+		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
+
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Bruno");
+		await userEvent.click(screen.getByLabelText("Delegado"));
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
+	});
+
 	it("sends the licence when it is filled in, and nothing when it is not", async () => {
 		show();
 		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));

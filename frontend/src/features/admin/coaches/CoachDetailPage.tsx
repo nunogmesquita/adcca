@@ -393,7 +393,7 @@ export function CoachDetailPage() {
 				)}
 			</DetailSection>
 
-			{hasLicences(form.sports) && (
+			{hasLicences(form.kind ?? "COACH", form.sports) && (
 				<DetailSection title={t("admin.coaches.sections.license")}>
 					<CoachLicenseFields
 						editing={editing}
@@ -548,7 +548,7 @@ export function CoachDetailPage() {
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}
 					/>
-					{hasLicences(form.sports) && (
+					{hasLicences(form.kind ?? "COACH", form.sports) && (
 						<DocumentUpload
 							entityType="COACH"
 							entityId={id as string}
@@ -563,7 +563,7 @@ export function CoachDetailPage() {
 							onDelete={() => refreshCoach()}
 						/>
 					)}
-					{hasLicences(form.sports) && (
+					{hasLicences(form.kind ?? "COACH", form.sports) && (
 						<DocumentUpload
 							entityType="COACH"
 							entityId={id as string}

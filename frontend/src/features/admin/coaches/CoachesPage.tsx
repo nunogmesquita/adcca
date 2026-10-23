@@ -110,7 +110,7 @@ export function CoachesPage() {
 
 	const coachesFor = (download: CoachDownload) =>
 		download.licenceOnly
-			? alphabeticalCoaches.filter((c) => hasLicences(c.sports))
+			? alphabeticalCoaches.filter((c) => hasLicences(c.kind, c.sports))
 			: alphabeticalCoaches;
 	const activeDownload = COACH_DOWNLOADS.find((d) => d.key === downloadKey);
 
