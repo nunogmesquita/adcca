@@ -92,6 +92,7 @@ interface Props {
 	setObservations: (v: string) => void;
 	submitting: boolean;
 	submitError: string | null;
+	submitFieldErrors?: Record<string, string> | null;
 	onSubmit: () => void;
 	onAthleteBack: () => void;
 	onStepBack: (s: NavigableStep) => void;
@@ -137,6 +138,7 @@ export function EnrollmentSteps({
 	setObservations,
 	submitting,
 	submitError,
+	submitFieldErrors,
 	onSubmit,
 	onAthleteBack,
 	onStepBack,
@@ -267,6 +269,8 @@ export function EnrollmentSteps({
 					setObservations={setObservations}
 					submitting={submitting}
 					submitError={submitError}
+					fieldErrors={submitFieldErrors}
+					onFixStep={onStepClick}
 					onSubmit={onSubmit}
 					onBack={() => onStepBack("summary")}
 					review={[

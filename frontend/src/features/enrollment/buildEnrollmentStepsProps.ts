@@ -94,6 +94,7 @@ export function buildEnrollmentStepsProps({
 		birthYear,
 		submitting,
 		submitError,
+		submitFieldErrors,
 		handleSubmit,
 	} = formState;
 
@@ -176,6 +177,7 @@ export function buildEnrollmentStepsProps({
 		setObservations,
 		submitting,
 		submitError,
+		submitFieldErrors,
 		onSubmit: () =>
 			handleSubmit({
 				athlete: {

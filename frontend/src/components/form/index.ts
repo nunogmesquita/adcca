@@ -7,6 +7,8 @@ export { ConsentCheckbox } from "./ConsentCheckbox";
 export { DropLicencesDialog } from "./DropLicencesDialog";
 export { EnrollmentSuccess } from "./EnrollmentSuccess";
 export { Field } from "./Field";
+export type { FieldErrorItem } from "./FieldErrorList";
+export { FieldErrorList } from "./FieldErrorList";
 export { FieldGroup } from "./FieldGroup";
 export type { FormControlProps } from "./FormField";
 export { FormField } from "./FormField";

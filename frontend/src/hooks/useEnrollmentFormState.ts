@@ -56,7 +56,7 @@ export function useEnrollmentFormState({
 	const birthYear = birthDate ? parseLocalDate(birthDate).getFullYear() : null;
 	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
 
-	const { submitting, submitError, handleSubmit } = useEnrollmentSubmit(
+	const { submitting, submitError, submitFieldErrors, handleSubmit } = useEnrollmentSubmit(
 		(athleteId, parentId, whatsappLinks, uploadToken) => {
 			setSubmissionResult({ athleteId, parentId, whatsappLinks, uploadToken });
 			onSubmitSuccess(athleteId, parentId);
@@ -112,6 +112,7 @@ export function useEnrollmentFormState({
 
 		submitting,
 		submitError,
+		submitFieldErrors,
 		handleSubmit,
 	};
 }
