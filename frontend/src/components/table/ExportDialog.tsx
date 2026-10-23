@@ -3,6 +3,7 @@ import autoTable from "jspdf-autotable";
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { csvRow } from "./csv";
 
 export interface ExportColumn {
 	key: string;
@@ -74,10 +75,7 @@ export function ExportDialog({
 		const headers = exportCols.map((c) => c.label);
 		const rows = getExportData();
 
-		const csvContent = [
-			headers.map(escapeCsvField).join(";"),
-			...rows.map((row) => row.map(escapeCsvField).join(";")),
-		].join("\n");
+		const csvContent = [csvRow(headers, ";"), ...rows.map((row) => csvRow(row, ";"))].join("\n");
 
 		// BOM for Excel to recognize UTF-8
 		const bom = "\uFEFF";
@@ -378,13 +376,6 @@ function printViaIframe(html: string) {
 	iframe.onload = doPrint;
 	// Fallback if onload doesn't fire
 	setTimeout(doPrint, 300);
-}
-
-function escapeCsvField(value: string): string {
-	if (value.includes(";") || value.includes('"') || value.includes("\n")) {
-		return `"${value.replaceAll('"', '""')}"`;
-	}
-	return value;
 }
 
 function escapeHtml(str: string): string {

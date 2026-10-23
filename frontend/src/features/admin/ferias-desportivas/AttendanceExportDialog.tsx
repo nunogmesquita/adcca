@@ -5,6 +5,7 @@ import type {
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
 } from "@/api/feriasDesportivas";
+import { csvRow } from "@/components/table/csv";
 import { Button, Dialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDayShort, getWeekdaysInRange } from "@/utils/dateUtils";
@@ -19,10 +20,7 @@ type ExportMode = "matrix" | "perDay";
 type ExportFormat = "csv" | "pdf";
 
 function downloadCSV(filename: string, headers: string[], rows: string[][]) {
-	const csvContent = [
-		headers.join(","),
-		...rows.map((row) => row.map((cell) => `"${cell.replaceAll('"', '""')}"`).join(",")),
-	].join("\n");
+	const csvContent = [csvRow(headers, ","), ...rows.map((row) => csvRow(row, ","))].join("\n");
 
 	const blob = new Blob([`\uFEFF${csvContent}`], { type: "text/csv;charset=utf-8;" });
 	const url = URL.createObjectURL(blob);

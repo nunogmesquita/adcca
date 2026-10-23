@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import type { EquipmentOrderResponse } from "@/api/equipment";
+import { csvRow } from "@/components/table/csv";
 import {
 	type ExportColumn,
 	printTable,
@@ -111,9 +112,15 @@ export function EquipmentExportDialog({
 	function handleCsv() {
 		const columns = mode === "per-order" ? perOrderColumns : perItemColumns;
 		const data: Record<string, string>[] = mode === "per-order" ? perOrderData : perItemData;
-		const header = columns.map((c) => c.label).join(";");
+		const header = csvRow(
+			columns.map((c) => c.label),
+			";",
+		);
 		const rows = data.map((row) =>
-			columns.map((c) => `"${(row[c.key] ?? "").replaceAll('"', '""')}"`).join(";"),
+			csvRow(
+				columns.map((c) => row[c.key] ?? ""),
+				";",
+			),
 		);
 		const csv = [header, ...rows].join("\n");
 		const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
