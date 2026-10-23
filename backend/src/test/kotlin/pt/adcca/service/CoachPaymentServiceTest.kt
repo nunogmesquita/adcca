@@ -195,4 +195,35 @@ class CoachPaymentServiceTest {
 
         verify(entryRepository, never()).save(any<FinancialEntry>())
     }
+
+    @Test
+    fun `Should stop the monthly template, drop its future entries and keep the coach name on every entry`() {
+        val coach = coach(monthly = BigDecimal("100.00"))
+        coach.name = "Rui Costa"
+        val template = entry(coach, isRecurring = true).apply { description = "Honorários mensais - Rui Costa" }
+        val generated = entry(coach, parent = template).apply { description = "Honorários mensais - Rui Costa" }
+        val oneOff = entry(coach).apply { description = "Prémio" }
+        whenever(entryRepository.findByCoachIdOrderByDateDesc(coach.id!!)).thenReturn(listOf(generated, oneOff, template))
+
+        service.closeForDeletion(coach)
+
+        verify(entryRepository).deleteByParentEntryIdAndDateAfter(template.id!!, LocalDate.now())
+        assertEquals(LocalDate.now(), template.recurrenceEnd)
+        assertEquals("Prémio (Rui Costa, treinador removido)", oneOff.description)
+        assertEquals("Honorários mensais - Rui Costa (Rui Costa, treinador removido)", generated.description)
+        assertNull(oneOff.coach)
+        assertNull(template.coach)
+        verify(entryRepository).saveAll(listOf(generated, oneOff, template))
+    }
+
+    @Test
+    fun `Should not append the coach name twice`() {
+        val coach = coach()
+        val e = entry(coach).apply { description = "Prémio (Coach A, treinador removido)" }
+        whenever(entryRepository.findByCoachIdOrderByDateDesc(coach.id!!)).thenReturn(listOf(e))
+
+        service.closeForDeletion(coach)
+
+        assertEquals("Prémio (Coach A, treinador removido)", e.description)
+    }
 }

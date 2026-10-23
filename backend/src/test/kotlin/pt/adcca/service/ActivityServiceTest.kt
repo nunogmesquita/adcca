@@ -123,6 +123,9 @@ class ActivityServiceTest {
     private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
 
     @Mock
+    private lateinit var enrollmentDeletionCleanup: EnrollmentDeletionCleanup
+
+    @Mock
     private lateinit var enrollmentStatusResolver: EnrollmentStatusResolver
 
     @Mock

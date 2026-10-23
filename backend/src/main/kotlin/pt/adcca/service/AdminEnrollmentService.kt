@@ -39,6 +39,7 @@ class AdminEnrollmentService(
     private val emailService: EmailService,
     private val athleteArchivingService: AthleteArchivingService,
     private val invoiceAdjustmentService: InvoiceAdjustmentService,
+    private val enrollmentDeletionCleanup: EnrollmentDeletionCleanup,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
     private val teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository,
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
@@ -312,6 +313,7 @@ class AdminEnrollmentService(
     fun deleteAdminEnrollment(submissionId: UUID) {
         val submission = enrollmentSubmissionRepository.findById(submissionId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId)) }
+        enrollmentDeletionCleanup.settle(submission.enrollments.mapNotNull { it.id })
         enrollmentSubmissionRepository.delete(submission)
     }
 

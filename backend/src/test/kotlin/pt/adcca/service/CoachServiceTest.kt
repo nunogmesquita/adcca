@@ -60,6 +60,9 @@ class CoachServiceTest {
     @Mock
     private lateinit var activityRepository: pt.adcca.repository.ActivityRepository
 
+    @Mock
+    private lateinit var equipmentOrderRepository: pt.adcca.repository.EquipmentOrderRepository
+
     private val knownSports = listOf("Futsal", "Voleibol", "Xadrez").map { SportEntity(sport = it) }
 
     @BeforeEach
@@ -318,30 +321,85 @@ class CoachServiceTest {
     // --- deleteCoach ---
 
     @Test
-    fun `Should delete a coach with no history and release their login first`() {
+    fun `Should wind down payments, delete the coach and only then release their login`() {
         val id = UUID.randomUUID()
         val coach = createCoach(id = id)
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
-        whenever(coachRepository.hasHistory(id)).thenReturn(false)
 
         coachService.deleteCoach(id)
 
-        val order = Mockito.inOrder(coachAccountService, coachRepository)
-        order.verify(coachAccountService).releaseForDeletion(coach)
+        val order = Mockito.inOrder(coachPaymentService, coachRepository, coachAccountService)
+        order.verify(coachPaymentService).closeForDeletion(coach)
         order.verify(coachRepository).delete(coach)
+        order.verify(coachAccountService).releaseForDeletion(coach)
     }
 
     @Test
-    fun `Should refuse to delete a coach who has history and touch nothing`() {
+    fun `Should delete the documents of a deleted coach`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        val photo = documentResponse(DocumentType.PHOTO)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(photo))
+
+        coachService.deleteCoach(id)
+
+        verify(documentService).deleteDocumentAfterOwnerCommit(UUID.fromString(photo.id))
+    }
+
+    @Test
+    fun `Should still delete the coach when their login cannot be released`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachAccountService.releaseForDeletion(coach)).thenThrow(RuntimeException("cognito down"))
+
+        coachService.deleteCoach(id)
+
+        verify(coachRepository).delete(coach)
+    }
+
+    @Test
+    fun `Should refuse to delete a coach who leads an activity and name it`() {
         val id = UUID.randomUUID()
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(createCoach(id = id)))
-        whenever(coachRepository.hasHistory(id)).thenReturn(true)
+        whenever(activityRepository.findByCoachId(id)).thenReturn(
+            listOf(pt.adcca.model.Activity(
+                sport = "Futsal", level = "Benjamins", season = "2026/27",
+                price = java.math.BigDecimal.TEN, location = "Pavilhão",
+            )),
+        )
 
         val ex = assertThrows(ConflictException::class.java) { coachService.deleteCoach(id) }
 
-        assertEquals(true, ex.message!!.contains("Desative-o"))
+        assertEquals(true, ex.message!!.contains("Futsal Benjamins (2026/27)"))
+        assertEquals(true, ex.message!!.contains("desative-o"))
         Mockito.verify(coachAccountService, Mockito.never()).releaseForDeletion(any())
         Mockito.verify(coachRepository, Mockito.never()).delete(any<Coach>())
+    }
+
+    @Test
+    fun `Should refuse to delete a coach with equipment orders and name the months`() {
+        val id = UUID.randomUUID()
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(createCoach(id = id)))
+        whenever(equipmentOrderRepository.findByCoachId(id)).thenReturn(
+            listOf(pt.adcca.model.EquipmentOrder(totalAmount = java.math.BigDecimal.TEN, billingMonth = "2026-10")),
+        )
+
+        val ex = assertThrows(ConflictException::class.java) { coachService.deleteCoach(id) }
+
+        assertEquals(true, ex.message!!.contains("encomendas de equipamento (2026-10)"))
+    }
+
+    @Test
+    fun `Should not let payments or team staff stop a deletion`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+
+        coachService.deleteCoach(id)
+
+        Mockito.verify(coachRepository).delete(coach)
     }
 
     @Test

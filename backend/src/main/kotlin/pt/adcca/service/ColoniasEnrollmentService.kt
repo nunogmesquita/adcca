@@ -6,7 +6,6 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
-import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniasEnrollment
@@ -20,6 +19,7 @@ import pt.adcca.repository.ParentRepository
 @Service
 class ColoniasEnrollmentService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val invoiceAdjustmentService: InvoiceAdjustmentService,
     private val eventPublisher: ApplicationEventPublisher,
     private val editionService: ColoniasEditionService,
     private val editionRepository: ColoniasEditionRepository,
@@ -141,10 +141,7 @@ class ColoniasEnrollmentService(
     @Transactional
     fun deleteEnrollment(id: UUID) {
         val enrollment = findById(id)
-        // A billed place is part of an invoice: it can be cancelled (adjusting the invoice), not erased.
-        if (invoiceLineItemRepository.existsByColoniasEnrollmentId(id)) {
-            throw ConflictException(Messages.ENROLLMENT_ALREADY_INVOICED)
-        }
+        invoiceAdjustmentService.removeChargesBeforeDeletion(invoiceLineItemRepository.findByColoniasEnrollmentId(id))
         // Like a cancellation, removing a confirmed enrollment frees a spot for the waitlist.
         val freedConfirmedSpot = !enrollment.waitlisted && enrollment.status != ColoniasEnrollmentStatus.CANCELLED
         val editionId = enrollment.edition.id!!

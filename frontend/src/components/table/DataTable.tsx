@@ -350,20 +350,22 @@ export function DataTable<K extends string, R extends { id: string }>({
 										))}
 										{deletable && (
 											<td className="w-10 px-2 py-3 text-center">
-												{hoveredId === row.id && (
-													<button
-														type="button"
-														onClick={(e) => {
-															e.stopPropagation();
-															setSelectedIds(new Set([row.id]));
-															setShowBulkDelete(true);
-														}}
-														className="cursor-pointer text-base leading-none opacity-60 hover:opacity-100"
-														title={t("table.deleteTitle")}
-													>
-														🗑
-													</button>
-												)}
+												<button
+													type="button"
+													onClick={(e) => {
+														e.stopPropagation();
+														setSelectedIds(new Set([row.id]));
+														setShowBulkDelete(true);
+													}}
+													className={`cursor-pointer text-base leading-none hover:opacity-100 focus-visible:opacity-100 ${
+														hoveredId === row.id
+															? "opacity-60"
+															: "opacity-0 [@media(hover:none)]:opacity-60"
+													}`}
+													title={t("table.deleteTitle")}
+												>
+													🗑
+												</button>
 											</td>
 										)}
 									</tr>

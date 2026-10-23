@@ -21,6 +21,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
 import { AttendanceExportDialog } from "./AttendanceExportDialog";
 import {
@@ -89,13 +90,11 @@ export function FeriasDesportivasAdminPage() {
 		}
 	}, [currentEdition]);
 
-	const handleBulkDelete = useCallback(
-		async (ids: Set<string>) => {
-			await Promise.all([...ids].map((id) => deleteFeriasEnrollment(id)));
-			list.setItems((prev) => prev.filter((item) => !ids.has(item.id)));
-		},
-		[list],
-	);
+	const bulk = useBulkDelete({
+		remove: deleteFeriasEnrollment,
+		labelOf: (id) => list.items.find((item) => item.id === id)?.childName ?? id,
+		refresh: list.refresh,
+	});
 
 	const filters = config.filters ?? [];
 
@@ -160,8 +159,9 @@ export function FeriasDesportivasAdminPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.feriasDesportivas.entityLabel")}
-					onBulkDelete={handleBulkDelete}
+					onBulkDelete={bulk.onBulkDelete}
 				/>
+				{bulk.resultDialog}
 
 				{list.items.length > 0 && (
 					<div className="mt-3 flex justify-end gap-2">

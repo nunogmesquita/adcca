@@ -150,12 +150,26 @@ describe("DataTable without bulk handlers", () => {
 		expect(screen.queryByTitle("Eliminar")).not.toBeInTheDocument();
 	});
 
-	it("shows the row delete button with onBulkDelete", async () => {
+	it("offers a row delete button on every row with onBulkDelete, shown on hover", async () => {
 		const user = userEvent.setup();
 		render(<DataTable {...props} onBulkDelete={vi.fn()} />);
 
+		const buttons = screen.getAllByTitle("Eliminar");
+		expect(buttons).toHaveLength(3);
+		buttons.forEach((button) => {
+			expect(button).toHaveClass("opacity-0");
+		});
+
 		await user.hover(screen.getByText("Ana"));
 
-		expect(screen.getByTitle("Eliminar")).toBeInTheDocument();
+		expect(screen.getAllByTitle("Eliminar")[0]).toHaveClass("opacity-60");
+	});
+
+	it("keeps the row delete button visible on touch screens, where there is no hover", () => {
+		render(<DataTable {...props} onBulkDelete={vi.fn()} />);
+
+		for (const button of screen.getAllByTitle("Eliminar")) {
+			expect(button.className).toContain("[@media(hover:none)]:opacity-60");
+		}
 	});
 });

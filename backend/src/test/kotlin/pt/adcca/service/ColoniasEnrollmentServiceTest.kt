@@ -41,6 +41,9 @@ class ColoniasEnrollmentServiceTest {
     @Mock
     private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository
 
+    @Mock
+    private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
+
     @InjectMocks
     private lateinit var service: ColoniasEnrollmentService
 
@@ -372,6 +375,20 @@ class ColoniasEnrollmentServiceTest {
         service.deleteEnrollment(enrollment.id!!)
 
         verify(enrollmentRepository).delete(enrollment)
+    }
+
+    @Test
+    fun `deleteEnrollment settles its billed lines first and is refused if one is paid`() {
+        val enrollment = createTestEnrollment()
+        val line = org.mockito.Mockito.mock(pt.adcca.model.InvoiceLineItem::class.java)
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(invoiceLineItemRepository.findByColoniasEnrollmentId(enrollment.id!!)).thenReturn(listOf(line))
+        whenever(invoiceAdjustmentService.removeChargesBeforeDeletion(listOf(line)))
+            .thenThrow(pt.adcca.error.ConflictException(pt.adcca.error.Messages.ENROLLMENT_PAID_CANCEL_FIRST))
+
+        assertThrows(pt.adcca.error.ConflictException::class.java) { service.deleteEnrollment(enrollment.id!!) }
+
+        verify(enrollmentRepository, org.mockito.kotlin.never()).delete(any<ColoniasEnrollment>())
     }
 
     @Test
