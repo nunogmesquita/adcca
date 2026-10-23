@@ -124,6 +124,21 @@ describe("useEnrollmentSubmit", () => {
 		expect(onSuccess).toHaveBeenCalledWith("a", "p", [], null, [outcome]);
 	});
 
+	it("sends the stored email verification with a new sign-up", async () => {
+		sessionStorage.setItem(
+			"adcca.parentVerificationToken",
+			JSON.stringify({ token: "tok", expiresAt: Date.now() + 60_000 }),
+		);
+		const { result } = setup();
+
+		await act(async () => {
+			await result.current.handleSubmit(createFields());
+		});
+
+		expect(mockedSubmit.mock.calls[0][1]).toBe("tok");
+		sessionStorage.clear();
+	});
+
 	it("should lowercase parent email", async () => {
 		const { result } = setup();
 

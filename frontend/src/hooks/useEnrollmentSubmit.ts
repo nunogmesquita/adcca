@@ -117,7 +117,7 @@ export function useEnrollmentSubmit(
 						{ ...request, athleteId: options.athleteId },
 						getParentVerificationToken(),
 					)
-				: await submitEnrollment(request);
+				: await submitEnrollment(request, getParentVerificationToken());
 			onSuccess(
 				result.athleteId,
 				result.parentId,
