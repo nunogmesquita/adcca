@@ -11,7 +11,6 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
-import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
@@ -29,6 +28,7 @@ import pt.adcca.repository.ParentRepository
 @Service
 class FeriasDesportivasEnrollmentService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val invoiceAdjustmentService: InvoiceAdjustmentService,
     private val eventPublisher: ApplicationEventPublisher,
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val editionRepository: FeriasDesportivasEditionRepository,
@@ -410,10 +410,9 @@ class FeriasDesportivasEnrollmentService(
     fun deleteEnrollment(enrollmentId: UUID) {
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
-        // A billed place is part of an invoice: it can be cancelled (adjusting the invoice), not erased.
-        if (invoiceLineItemRepository.existsByFeriasDesportivasEnrollmentId(enrollmentId)) {
-            throw ConflictException(Messages.ENROLLMENT_ALREADY_INVOICED)
-        }
+        invoiceAdjustmentService.removeChargesBeforeDeletion(
+            invoiceLineItemRepository.findByFeriasDesportivasEnrollmentId(enrollmentId),
+        )
         // Like a cancellation, removing a confirmed enrollment frees a spot for the waitlist.
         val freedConfirmedSpot = !enrollment.waitlisted &&
             enrollment.status != FeriasDesportivasEnrollmentStatus.CANCELLED

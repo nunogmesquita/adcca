@@ -11,9 +11,9 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     fun findByInvoiceId(invoiceId: UUID): List<InvoiceLineItem>
     fun findByEnrollmentId(enrollmentId: UUID): List<InvoiceLineItem>
 
-    fun existsByColoniasEnrollmentId(coloniasEnrollmentId: UUID): Boolean
+    fun findByColoniasEnrollmentId(coloniasEnrollmentId: UUID): List<InvoiceLineItem>
 
-    fun existsByFeriasDesportivasEnrollmentId(feriasDesportivasEnrollmentId: UUID): Boolean
+    fun findByFeriasDesportivasEnrollmentId(feriasDesportivasEnrollmentId: UUID): List<InvoiceLineItem>
 
     /** Distinct invoices that carry at least one line item for the given enrollment. */
     @Query(

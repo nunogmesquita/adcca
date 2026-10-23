@@ -44,6 +44,9 @@ class FeriasDesportivasEnrollmentServiceTest {
     @Mock
     private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository
 
+    @Mock
+    private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
+
     @InjectMocks
     private lateinit var service: FeriasDesportivasEnrollmentService
 
@@ -491,6 +494,21 @@ class FeriasDesportivasEnrollmentServiceTest {
         assertThrows(BadRequestException::class.java) {
             service.cancelEnrollment(enrollment.id!!)
         }
+    }
+
+    @Test
+    fun `deleteEnrollment is refused when a billed line is already paid`() {
+        val enrollmentId = UUID.randomUUID()
+        val enrollment = org.mockito.Mockito.mock(FeriasDesportivasEnrollment::class.java)
+        val line = org.mockito.Mockito.mock(pt.adcca.model.InvoiceLineItem::class.java)
+        whenever(enrollmentRepository.findById(enrollmentId)).thenReturn(Optional.of(enrollment))
+        whenever(invoiceLineItemRepository.findByFeriasDesportivasEnrollmentId(enrollmentId)).thenReturn(listOf(line))
+        whenever(invoiceAdjustmentService.removeChargesBeforeDeletion(listOf(line)))
+            .thenThrow(pt.adcca.error.ConflictException(pt.adcca.error.Messages.ENROLLMENT_PAID_CANCEL_FIRST))
+
+        assertThrows(pt.adcca.error.ConflictException::class.java) { service.deleteEnrollment(enrollmentId) }
+
+        verify(enrollmentRepository, org.mockito.kotlin.never()).delete(any<FeriasDesportivasEnrollment>())
     }
 
     @Test

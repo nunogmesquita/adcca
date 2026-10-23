@@ -102,6 +102,9 @@ class AdminEnrollmentServiceTest {
     private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
 
     @Mock
+    private lateinit var enrollmentDeletionCleanup: EnrollmentDeletionCleanup
+
+    @Mock
     private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
 
     @Mock
@@ -383,6 +386,34 @@ class AdminEnrollmentServiceTest {
         service.deleteAdminEnrollment(submissionId)
 
         verify(enrollmentSubmissionRepository).delete(submission)
+    }
+
+    @Test
+    fun `deleteAdminEnrollment settles what points at its enrollments before deleting`() {
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+        val enrollment = submission.enrollments.single().apply { id = UUID.randomUUID() }
+        whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
+
+        service.deleteAdminEnrollment(submissionId)
+
+        val order = org.mockito.Mockito.inOrder(enrollmentDeletionCleanup, enrollmentSubmissionRepository)
+        order.verify(enrollmentDeletionCleanup).settle(listOf(enrollment.id!!))
+        order.verify(enrollmentSubmissionRepository).delete(submission)
+    }
+
+    @Test
+    fun `deleteAdminEnrollment leaves the submission alone when settling is refused`() {
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+        submission.enrollments.single().apply { id = UUID.randomUUID() }
+        whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
+        whenever(enrollmentDeletionCleanup.settle(any()))
+            .thenThrow(pt.adcca.error.ConflictException(pt.adcca.error.Messages.ENROLLMENT_PAID_CANCEL_FIRST))
+
+        assertThrows(pt.adcca.error.ConflictException::class.java) { service.deleteAdminEnrollment(submissionId) }
+
+        verify(enrollmentSubmissionRepository, org.mockito.kotlin.never()).delete(any<EnrollmentSubmission>())
     }
 
     @Test

@@ -11,6 +11,8 @@ interface FeeSuspensionRepository : JpaRepository<FeeSuspension, UUID> {
     fun findByAthleteId(athleteId: UUID): List<FeeSuspension>
     fun findByEnrollmentId(enrollmentId: UUID): List<FeeSuspension>
 
+    fun deleteByEnrollmentIdIn(enrollmentIds: Collection<UUID>)
+
     @Query(
         """
         SELECT s FROM FeeSuspension s
