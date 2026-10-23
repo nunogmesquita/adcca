@@ -886,7 +886,7 @@ export const pt = {
 			consentImage:
 				"Autorizo a captação e divulgação de imagens do meu educando, para efeitos publicitários, no âmbito das atividades da ADCCA.",
 			consentPhysical:
-				"Autorizo a ADCCA a registar e guardar os testes físicos, a carga de treino e as lesões do meu educando, para acompanhar a sua condição física. Estes dados são vistos apenas pela direção e pelos treinadores do atleta, e nunca são partilhados com terceiros.",
+				"Autorizo o registo dos testes físicos, carga de treino e lesões do meu educando, visíveis apenas à direção e treinadores.",
 			observations: "Observações",
 			observationsHint: "Algo que o clube deva saber, por exemplo alergias ou horários.",
 			submitBtn: "Submeter inscrição",

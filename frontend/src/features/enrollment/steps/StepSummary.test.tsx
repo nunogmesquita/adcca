@@ -18,6 +18,7 @@ function show(over: Partial<React.ComponentProps<typeof StepSummary>> = {}) {
 			consentData
 			consentImage={false}
 			consentPhysical={false}
+			showPhysicalConsent
 			observations=""
 			setObservations={vi.fn()}
 			submitting={false}
@@ -35,7 +36,7 @@ describe("StepSummary declarations", () => {
 	it("asks about physical monitoring as an optional declaration, like the image one", async () => {
 		const { setConsentPhysical } = show();
 		const physical = screen.getByRole("checkbox", {
-			name: /testes físicos, a carga de treino e as lesões/,
+			name: /testes físicos, carga de treino e lesões/,
 		});
 		expect(physical).not.toBeRequired();
 		await userEvent.click(physical);
@@ -74,5 +75,15 @@ describe("StepSummary field errors", () => {
 	it("shows only the message when there are no field errors", () => {
 		show({ submitError: "Erro ao submeter inscrição" });
 		expect(screen.queryByRole("button", { name: "Corrigir" })).not.toBeInTheDocument();
+	});
+});
+
+describe("StepSummary physical declaration", () => {
+	it("is left out for sports that do not record physical data", () => {
+		show({ showPhysicalConsent: false });
+		expect(screen.queryByRole("checkbox", { name: /testes físicos/ })).toBeNull();
+		expect(
+			screen.getByRole("checkbox", { name: /captação e divulgação de imagens/ }),
+		).toBeVisible();
 	});
 });

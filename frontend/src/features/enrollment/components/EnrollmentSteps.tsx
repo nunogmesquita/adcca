@@ -86,6 +86,7 @@ interface Props {
 	setConsentData: (v: boolean) => void;
 	consentImage: boolean;
 	consentPhysical: boolean;
+	showPhysicalConsent: boolean;
 	setConsentImage: (v: boolean) => void;
 	setConsentPhysical: (v: boolean) => void;
 	observations: string;
@@ -132,6 +133,7 @@ export function EnrollmentSteps({
 	setConsentData,
 	consentImage,
 	consentPhysical,
+	showPhysicalConsent,
 	setConsentImage,
 	setConsentPhysical,
 	observations,
@@ -263,6 +265,7 @@ export function EnrollmentSteps({
 					setConsentData={setConsentData}
 					consentImage={consentImage}
 					consentPhysical={consentPhysical}
+					showPhysicalConsent={showPhysicalConsent}
 					setConsentImage={setConsentImage}
 					setConsentPhysical={setConsentPhysical}
 					observations={observations}
