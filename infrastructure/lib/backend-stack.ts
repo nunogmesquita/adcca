@@ -91,12 +91,18 @@ export class BackendStack extends cdk.Stack {
 			ec2SecurityGroup.addIngressRule(ec2.Peer.ipv4(cidr), ec2.Port.tcp(80), "HTTP from Cloudflare");
 		}
 
-		// Allow EC2 to connect to RDS (using VPC CIDR to avoid cross-stack cycle)
-		props.dbSecurityGroup.addIngressRule(
-			ec2.Peer.ipv4(props.vpc.vpcCidrBlock),
-			ec2.Port.tcp(5432),
-			"Allow VPC traffic to PostgreSQL",
-		);
+		// Only the backend instance's security group reaches PostgreSQL, not the whole VPC. The rule is
+		// a standalone resource in this stack: dbSecurityGroup.addIngressRule(ec2SecurityGroup) would
+		// put it inline in the network stack's group, which then references this stack (a cycle).
+		// Here the reference only runs network -> backend, like the VPC itself.
+		new ec2.CfnSecurityGroupIngress(this, "DbIngressFromBackend", {
+			groupId: props.dbSecurityGroup.securityGroupId,
+			sourceSecurityGroupId: ec2SecurityGroup.securityGroupId,
+			ipProtocol: "tcp",
+			fromPort: 5432,
+			toPort: 5432,
+			description: "PostgreSQL from the backend instance",
+		});
 
 		// IAM role for EC2 instance
 		const instanceRole = new iam.Role(this, "Ec2InstanceRole", {
