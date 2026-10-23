@@ -86,7 +86,7 @@ export function AdminDetailPage({
 				<div className="mb-6 flex items-center gap-4 sm:mb-8 sm:gap-6">
 					{avatarContent ?? (avatarInitial && <Avatar initial={avatarInitial} size="lg" />)}
 					<div className="min-w-0">
-						<h1 className="font-display text-3xl font-extrabold leading-none break-words text-on-surface sm:text-4xl">
+						<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide break-words text-on-surface sm:text-4xl">
 							{title}
 						</h1>
 						{subtitle && <p className="mt-2 text-sm text-text-light">{subtitle}</p>}

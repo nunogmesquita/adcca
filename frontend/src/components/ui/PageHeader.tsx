@@ -13,8 +13,9 @@ interface PageHeaderProps {
 /**
  * Title block for panel pages (admin and coach).
  *
- * The title uses the club's condensed display face, which also keeps long Portuguese titles on
- * one line on a phone. Actions never push the page wider than the screen: the row wraps.
+ * The title uses the club's condensed display face in capitals, as on the public site; being
+ * condensed, it also keeps long Portuguese titles on one line on a phone. Actions never push the
+ * page wider than the screen: the row wraps.
  */
 export function PageHeader({
 	title,
@@ -27,7 +28,7 @@ export function PageHeader({
 		<header className={`flex flex-wrap items-end justify-between gap-x-6 gap-y-4 ${className}`}>
 			<div className="min-w-0 flex-1 basis-64">
 				<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-					<h1 className="font-display text-3xl font-extrabold leading-none text-on-surface sm:text-4xl">
+					<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide text-on-surface sm:text-4xl">
 						{title}
 					</h1>
 					{titleAside}
