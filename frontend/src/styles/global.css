@@ -502,3 +502,13 @@ layer(base);
 		print-color-adjust: exact;
 	}
 }
+
+/* Touch screens: iOS zooms into any field set below 16px when it gets focus, and leaves the
+ * page zoomed. Unlayered, so it beats the text-sm/text-xs utilities on panel inputs. */
+@media (hover: none) and (pointer: coarse) {
+	input:not([type="checkbox"], [type="radio"], [type="range"], [type="color"]),
+	select,
+	textarea {
+		font-size: max(16px, 1em);
+	}
+}
