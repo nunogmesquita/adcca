@@ -1,5 +1,6 @@
 package pt.adcca.repository
 
+import java.time.Instant
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
@@ -15,6 +16,13 @@ interface IfthenpayTransactionRepository : JpaRepository<IfthenpayTransaction, U
 
     /** An invoice accumulates instruments over its life; this returns all of them, any status. */
     fun findAllByInvoiceId(invoiceId: UUID): List<IfthenpayTransaction>
+
+    /** Instruments in [statuses] paid in `[from, to)`; reconciliation checks them against ifthenpay's list. */
+    fun findAllByStatusInAndPaidAtGreaterThanEqualAndPaidAtLessThan(
+        statuses: Collection<TransactionStatus>,
+        from: Instant,
+        to: Instant,
+    ): List<IfthenpayTransaction>
 
     fun findAllByInvoiceIdAndStatus(invoiceId: UUID, status: TransactionStatus): List<IfthenpayTransaction>
 

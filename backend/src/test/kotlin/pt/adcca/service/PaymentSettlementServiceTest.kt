@@ -56,9 +56,11 @@ class PaymentSettlementServiceTest {
         amount: String = "50.00",
         status: TransactionStatus = TransactionStatus.PENDING,
         orderId: String = "100001",
+        method: PaymentMethod = PaymentMethod.MULTIBANCO,
+        requestId: String? = null,
     ) = IfthenpayTransaction(
-        invoice = invoice, orderId = orderId, method = PaymentMethod.MULTIBANCO,
-        amount = BigDecimal(amount), status = status,
+        invoice = invoice, orderId = orderId, method = method,
+        amount = BigDecimal(amount), status = status, requestId = requestId,
     ).apply { id = UUID.randomUUID() }
 
     private fun given(invoice: Invoice, vararg instruments: IfthenpayTransaction) {
@@ -68,8 +70,8 @@ class PaymentSettlementServiceTest {
             .thenReturn(instruments.filter { it.status == TransactionStatus.PENDING })
     }
 
-    private fun settle(orderId: String = "100001", amount: String = "50.00") =
-        service.settle(orderId, BigDecimal(amount), Instant.parse("2026-10-16T09:30:00Z"), "req-1")
+    private fun settle(orderId: String = "100001", amount: String = "50.00", requestId: String? = "req-1") =
+        service.settle(orderId, BigDecimal(amount), Instant.parse("2026-10-16T09:30:00Z"), requestId)
 
     @Test
     fun `an open invoice is marked paid with a receipt and the sibling instrument is superseded`() {
@@ -195,5 +197,35 @@ class PaymentSettlementServiceTest {
         service.settle("100001", BigDecimal("50.00"), null, null)
 
         assertNotNull(invoice.paidAt)
+    }
+
+    @Test
+    fun `a Multibanco callback with the issued request id pays the invoice`() {
+        val invoice = invoice()
+        given(invoice, instrument(invoice, requestId = "req-1"))
+
+        assertEquals(SettlementOutcome.PAID, settle(requestId = "req-1").outcome)
+    }
+
+    @Test
+    fun `a Multibanco callback with another or no request id is rejected and the instrument stays pending`() {
+        listOf("req-forged", null).forEach { requestId ->
+            val invoice = invoice()
+            val issued = instrument(invoice, requestId = "req-1")
+            given(invoice, issued)
+
+            assertThrows(BadRequestException::class.java) { settle(requestId = requestId) }
+            assertEquals(TransactionStatus.PENDING, issued.status)
+            assertEquals(InvoiceStatus.SENT, invoice.status)
+        }
+        verify(failureRecorder, never()).markFailed(any())
+    }
+
+    @Test
+    fun `an MB WAY callback needs no request id`() {
+        val invoice = invoice()
+        given(invoice, instrument(invoice, method = PaymentMethod.MBWAY_LINK))
+
+        assertEquals(SettlementOutcome.PAID, settle(requestId = null).outcome)
     }
 }

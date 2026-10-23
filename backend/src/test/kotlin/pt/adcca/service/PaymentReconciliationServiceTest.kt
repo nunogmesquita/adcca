@@ -55,7 +55,7 @@ class PaymentReconciliationServiceTest {
 
     private fun multibanco(status: TransactionStatus = TransactionStatus.PENDING) = IfthenpayTransaction(
         invoice = invoice, orderId = "100001", method = PaymentMethod.MULTIBANCO, amount = BigDecimal("50.00"),
-        entity = "12537", reference = "598026190", status = status,
+        entity = "12537", reference = "598026190", status = status, requestId = "req-1",
     )
 
     private fun listed(
@@ -81,6 +81,8 @@ class PaymentReconciliationServiceTest {
         assertEquals(1, result.paid)
         assertEquals(0, result.anomalies)
         verify(delivery).sendReceipt(invoice)
+        // The listing has no request id; the matched instrument's own is passed on.
+        verify(settlement).settle(eq("100001"), eq(BigDecimal("50")), anyOrNull(), eq("req-1"))
     }
 
     @Test
@@ -163,5 +165,31 @@ class PaymentReconciliationServiceTest {
         given(listed(amount = "-50"), instruments = listOf(multibanco()))
 
         assertEquals(0, service.reconcile().checked)
+    }
+
+    @Test
+    fun `a settled instrument that ifthenpay does not list is an anomaly`() {
+        val forged = multibanco(TransactionStatus.PAID).apply { orderId = "100009" }
+        given(listed(), instruments = listOf(multibanco(TransactionStatus.PAID)))
+        whenever(repository.findAllByStatusInAndPaidAtGreaterThanEqualAndPaidAtLessThan(any(), any(), any()))
+            .thenReturn(listOf(multibanco(TransactionStatus.PAID), forged))
+
+        val result = service.reconcile()
+
+        assertEquals(1, result.anomalies)
+        assertEquals(1, result.alreadySettled)
+    }
+
+    @Test
+    fun `the unlisted check covers settled instruments from the window start up to the start of today`() {
+        given()
+
+        service.reconcile()
+
+        verify(repository).findAllByStatusInAndPaidAtGreaterThanEqualAndPaidAtLessThan(
+            eq(setOf(TransactionStatus.PAID, TransactionStatus.CREDITED)),
+            eq(Instant.parse("2026-10-09T23:00:00Z")),
+            eq(Instant.parse("2026-10-16T23:00:00Z")),
+        )
     }
 }

@@ -13,7 +13,10 @@ import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.PaymentMethod
 import pt.adcca.model.TransactionStatus
 
-/** What a reconciliation run found. [anomalies] are payments that look like ours but do not add up. */
+/**
+ * What a reconciliation run found. [anomalies] are payments that look like ours but do not add up,
+ * plus instruments we hold as settled that ifthenpay does not list.
+ */
 data class ReconciliationResult(
     val checked: Int,
     val paid: Int,
@@ -32,6 +35,10 @@ data class ReconciliationResult(
  * keys the association shares with EmJogo. A row is only acted on when it matches one of our
  * instruments by order id, payment method, amount and (for Multibanco) reference; anything else
  * that carries one of our order ids is reported as an anomaly instead of being settled.
+ *
+ * It also checks the other way round: an instrument settled before today that ifthenpay does not
+ * list was marked paid by a callback no real payment backs (a forged callback, say), and is
+ * reported as an anomaly. Today's payments are left out, as the listing may lag behind callbacks.
  */
 @Service
 class PaymentReconciliationService(
@@ -56,17 +63,36 @@ class PaymentReconciliationService(
 
         val ours = transactionRepository.findAllByOrderIdIn(payments.map { it.orderId }).associateBy { it.orderId }
         val tally = payments.groupingBy { handle(it, ours[it.orderId]) }.eachCount()
+        val unlisted = reportSettledButUnlisted(from, to, payments.mapTo(HashSet()) { it.orderId })
 
         val result = ReconciliationResult(
             checked = payments.size - (tally[Outcome.NOT_OURS] ?: 0),
             paid = tally[Outcome.PAID] ?: 0,
             credited = tally[Outcome.CREDITED] ?: 0,
             alreadySettled = tally[Outcome.ALREADY_SETTLED] ?: 0,
-            anomalies = tally[Outcome.ANOMALY] ?: 0,
+            anomalies = (tally[Outcome.ANOMALY] ?: 0) + unlisted,
             failed = tally[Outcome.FAILED] ?: 0,
         )
         log.info("RECONCILIATION_COMPLETED {}", result)
         return result
+    }
+
+    /** Settled instruments paid from [from] up to the start of [to]'s day that the listing lacks. */
+    private fun reportSettledButUnlisted(from: LocalDateTime, to: LocalDateTime, listed: Set<String>): Int {
+        val unlisted = transactionRepository.findAllByStatusInAndPaidAtGreaterThanEqualAndPaidAtLessThan(
+            SETTLED,
+            from.atZone(clock.zone).toInstant(),
+            to.toLocalDate().atStartOfDay(clock.zone).toInstant(),
+        ).filter { it.orderId !in listed }
+        unlisted.forEach {
+            log.error(
+                "RECONCILIATION_ANOMALY orderId={} is {} (paid {}) but ifthenpay does not list it",
+                it.orderId,
+                it.status,
+                it.paidAt,
+            )
+        }
+        return unlisted.size
     }
 
     private enum class Outcome { NOT_OURS, PAID, CREDITED, ALREADY_SETTLED, ANOMALY, FAILED }
@@ -89,12 +115,12 @@ class PaymentReconciliationService(
             }
             instrument.status == TransactionStatus.PAID || instrument.status == TransactionStatus.CREDITED ->
                 Outcome.ALREADY_SETTLED
-            else -> settleSafely(payment)
+            else -> settleSafely(payment, instrument)
         }
 
-    private fun settleSafely(payment: ListedPayment): Outcome =
+    private fun settleSafely(payment: ListedPayment, instrument: IfthenpayTransaction): Outcome =
         try {
-            when (settle(payment)) {
+            when (settle(payment, instrument)) {
                 SettlementOutcome.PAID -> Outcome.PAID
                 SettlementOutcome.CREDITED -> Outcome.CREDITED
                 SettlementOutcome.IGNORED -> Outcome.ALREADY_SETTLED
@@ -107,10 +133,13 @@ class PaymentReconciliationService(
             Outcome.FAILED
         }
 
-    /** One payment per transaction, so a failure on one does not undo the others. */
-    private fun settle(payment: ListedPayment): SettlementOutcome =
+    /**
+     * One payment per transaction, so a failure on one does not undo the others. The listing has no
+     * request id; the payment already matched the instrument's reference, so its own is passed on.
+     */
+    private fun settle(payment: ListedPayment, instrument: IfthenpayTransaction): SettlementOutcome =
         transactions.execute {
-            val result = settlementService.settle(payment.orderId, payment.amount, payment.paidAt, null)
+            val result = settlementService.settle(payment.orderId, payment.amount, payment.paidAt, instrument.requestId)
             if (result.newlyPaid) {
                 log.warn(
                     "Reconciliation settled invoice {} (orderId={}); the callback never arrived",
@@ -134,5 +163,6 @@ class PaymentReconciliationService(
     private companion object {
         const val MB = "MB"
         const val MBWAY = "MBWAY"
+        val SETTLED = setOf(TransactionStatus.PAID, TransactionStatus.CREDITED)
     }
 }
