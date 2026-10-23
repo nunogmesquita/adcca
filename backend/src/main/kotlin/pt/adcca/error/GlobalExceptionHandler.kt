@@ -10,6 +10,8 @@ import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AliasExistsException
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UsernameExistsException
 
 /**
  * Runs before Spring Boot's built-in ProblemDetails handler (spring.mvc.problemdetails.enabled),
@@ -75,6 +77,13 @@ class GlobalExceptionHandler {
     fun handleIllegalArgument(ex: IllegalArgumentException): ProblemDetail {
         log.warn("Rejected invalid argument: {}", ex.message)
         return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, Messages.VALIDATION_INVALID_INPUT)
+    }
+
+    /** Cognito already has a login for the email: an invite or an email change would duplicate it. */
+    @ExceptionHandler(UsernameExistsException::class, AliasExistsException::class)
+    fun handleLoginExists(ex: RuntimeException): ProblemDetail {
+        log.info("Cognito refused a duplicate login: {}", ex.javaClass.simpleName)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, Messages.LOGIN_EMAIL_TAKEN)
     }
 
     /** A database constraint (unique, foreign key) refused the change: a conflict, not a crash. */
