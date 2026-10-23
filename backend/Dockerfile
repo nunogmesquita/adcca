@@ -8,6 +8,12 @@ USER app
 # The Spring Boot jar, whatever the pom version (repackage leaves only *.jar.original beside it).
 COPY target/adcca-service-*.jar app.jar
 
+# Amazon RDS CA bundle (all regions), for sslmode=verify-full in application-prod.yaml.
+# From https://truststore.pki.rds.amazonaws.com/global/global-bundle.pem (fetched 2026-10-23).
+# Shipped in the image together with the setting that needs it, so an instance never runs
+# one without the other.
+COPY certs/rds-global-bundle.pem /app/rds-global-bundle.pem
+
 EXPOSE 8080
 
 # Health signal for the host watchdog (adcca-watchdog.timer), which restarts the
