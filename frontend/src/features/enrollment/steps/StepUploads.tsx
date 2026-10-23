@@ -9,7 +9,7 @@ import {
 	requestPublicUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import { EnrollmentSuccess } from "@/components/form";
+import { EnrollmentSuccess, WhatsAppGroupLinks } from "@/components/form";
 import { t } from "@/i18n";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
@@ -89,39 +89,7 @@ export function StepUploads({
 
 	return (
 		<EnrollmentSuccess title={t("enrollment.stepUploads.successTitle")} onConclude={onConclude}>
-			{whatsappLinks.length > 0 && (
-				<div className="border border-status-success-text/30 bg-status-success-bg p-6 space-y-3">
-					<div className="flex items-center gap-2">
-						<span className="text-xl">💬</span>
-						<h3 className="text-sm font-semibold text-on-surface">
-							{t("enrollment.stepUploads.whatsappTitle")}
-						</h3>
-					</div>
-					<p className="text-xs text-text-muted">
-						{t("enrollment.stepUploads.whatsappDescription")}
-					</p>
-					<div className="space-y-2">
-						{whatsappLinks.map((link) => (
-							<div
-								key={`${link.sport}-${link.level}`}
-								className="flex items-center justify-between border border-status-success-text/40 bg-surface px-4 py-3"
-							>
-								<span className="text-sm font-medium text-on-surface">
-									{link.sport} — {link.level}
-								</span>
-								<a
-									href={link.link}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="text-xs font-semibold text-status-success-text hover:underline"
-								>
-									{t("enrollment.stepUploads.whatsappJoinBtn")} →
-								</a>
-							</div>
-						))}
-					</div>
-				</div>
-			)}
+			<WhatsAppGroupLinks links={whatsappLinks} />
 
 			<div className="border border-outline bg-surface p-6 space-y-4">
 				<h3 className="text-sm font-semibold text-on-surface">

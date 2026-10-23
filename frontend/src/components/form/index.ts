@@ -25,4 +25,6 @@ export { SelectField } from "./SelectField";
 export type { StepperStep } from "./Stepper";
 export { Stepper } from "./Stepper";
 export { TextAreaField } from "./TextAreaField";
+export type { WhatsAppGroupLink } from "./WhatsAppGroupLinks";
+export { WhatsAppGroupLinks } from "./WhatsAppGroupLinks";
 export { YesNoField } from "./YesNoField";

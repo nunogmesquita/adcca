@@ -9,7 +9,7 @@ import {
 	submitAddActivity,
 } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { FormPageHeader } from "@/components/form";
+import { FormPageHeader, WhatsAppGroupLinks } from "@/components/form";
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
 import { Button } from "@/components/ui";
@@ -211,7 +211,7 @@ export function AddActivityPage() {
 						}
 						onConclude={() => navigate("/")}
 					>
-						{result.whatsappLinks.length > 0 && <WhatsAppLinksCard links={result.whatsappLinks} />}
+						{result.whatsappLinks.length > 0 && <WhatsAppGroupLinks links={result.whatsappLinks} />}
 					</EnrollmentSuccess>
 				)}
 			</div>
@@ -337,44 +337,6 @@ function ConfirmStep({
 				canProceed={!submitting}
 				nextLabel={submitting ? t("enrollment.addActivity.submitting") : t("common.confirm")}
 			/>
-		</div>
-	);
-}
-
-// --- WhatsApp Links Card ---
-
-function WhatsAppLinksCard({
-	links,
-}: Readonly<{ links: { sport: string; level: string; link: string }[] }>) {
-	return (
-		<div className="border border-status-success-text/30 bg-status-success-bg p-6 space-y-3">
-			<div className="flex items-center gap-2">
-				<span className="text-xl">💬</span>
-				<h3 className="text-sm font-semibold text-on-surface">
-					{t("enrollment.stepUploads.whatsappTitle")}
-				</h3>
-			</div>
-			<p className="text-xs text-text-muted">{t("enrollment.stepUploads.whatsappDescription")}</p>
-			<div className="space-y-2">
-				{links.map((link) => (
-					<div
-						key={`${link.sport}-${link.level}`}
-						className="flex items-center justify-between border border-status-success-text/40 bg-surface px-4 py-3"
-					>
-						<span className="text-sm font-medium text-on-surface">
-							{link.sport} — {link.level}
-						</span>
-						<a
-							href={link.link}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="inline-flex min-h-11 items-center bg-status-success-text px-4 text-sm font-semibold text-white transition hover:opacity-90"
-						>
-							{t("enrollment.stepUploads.whatsappJoinBtn")}
-						</a>
-					</div>
-				))}
-			</div>
 		</div>
 	);
 }
