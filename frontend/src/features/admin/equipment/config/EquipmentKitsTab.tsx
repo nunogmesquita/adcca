@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { fetchSports } from "@/api/activities";
 import {
 	createKitGroup,
 	deleteKitGroup,
@@ -16,7 +15,6 @@ import { EquipmentKitForm, type KitFormData } from "./EquipmentKitForm";
 export function EquipmentKitsTab() {
 	const [kits, setKits] = useState<KitGroupResponse[]>([]);
 	const [items, setItems] = useState<EquipmentItem[]>([]);
-	const [sports, setSports] = useState<string[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [showForm, setShowForm] = useState(false);
 	const [editingKit, setEditingKit] = useState<KitGroupResponse | null>(null);
@@ -24,11 +22,10 @@ export function EquipmentKitsTab() {
 	const [saving, setSaving] = useState(false);
 
 	useEffect(() => {
-		Promise.all([fetchKitGroups(), fetchEquipmentItems(), fetchSports()])
-			.then(([allKits, allItems, allSports]) => {
+		Promise.all([fetchKitGroups(), fetchEquipmentItems()])
+			.then(([allKits, allItems]) => {
 				setKits(allKits);
 				setItems(allItems);
-				setSports(allSports);
 			})
 			.finally(() => setLoading(false));
 	}, []);
@@ -39,14 +36,10 @@ export function EquipmentKitsTab() {
 			const newKit = await createKitGroup({
 				name: data.name,
 				price: data.price,
-				sport: data.sport,
 				itemIds: data.itemIds,
 			});
 			setKits((prev) => [...prev, newKit]);
 			setShowForm(false);
-			// Refresh items since their kitGroup/isKitItem changed
-			const updatedItems = await fetchEquipmentItems();
-			setItems(updatedItems);
 		} finally {
 			setSaving(false);
 		}
@@ -58,14 +51,10 @@ export function EquipmentKitsTab() {
 		try {
 			const updated = await updateKitGroup(editingKit.name, {
 				price: data.price,
-				sport: data.sport,
 				itemIds: data.itemIds,
 			});
 			setKits((prev) => prev.map((k) => (k.name === editingKit.name ? updated : k)));
 			setEditingKit(null);
-			// Refresh items since their kitGroup/isKitItem changed
-			const updatedItems = await fetchEquipmentItems();
-			setItems(updatedItems);
 		} finally {
 			setSaving(false);
 		}
@@ -78,9 +67,6 @@ export function EquipmentKitsTab() {
 			await deleteKitGroup(deletingKit.name);
 			setKits((prev) => prev.filter((k) => k.name !== deletingKit.name));
 			setDeletingKit(null);
-			// Refresh items since their kitGroup/isKitItem were cleared
-			const updatedItems = await fetchEquipmentItems();
-			setItems(updatedItems);
 		} finally {
 			setSaving(false);
 		}
@@ -95,7 +81,6 @@ export function EquipmentKitsTab() {
 			<EquipmentKitForm
 				kit={editingKit}
 				items={items}
-				sports={sports}
 				saving={saving}
 				onSave={editingKit ? handleUpdate : handleCreate}
 				onCancel={() => {
@@ -167,10 +152,16 @@ function KitRow({
 				</p>
 				<p className="text-xs text-text-light">
 					{kit.price.toFixed(2)} EUR
-					{kit.sport && <span className="ml-2">• {kit.sport}</span>}
 					<span className="ml-2">
 						• {t("admin.equipment.itemsCount", { count: String(kit.itemIds.length) })}
 					</span>
+				</p>
+				<p className="text-xs text-text-light">
+					{kit.activities.length > 0
+						? t("admin.equipment.config.kitUsedIn", {
+								list: kit.activities.map((a) => a.label).join(", "),
+							})
+						: t("admin.equipment.config.kitUnused")}
 				</p>
 			</div>
 			<div className="flex gap-1">

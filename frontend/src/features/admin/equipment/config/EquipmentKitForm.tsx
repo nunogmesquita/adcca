@@ -7,14 +7,12 @@ import { t } from "@/i18n";
 export interface KitFormData {
 	name: string;
 	price: number;
-	sport: string;
 	itemIds: string[];
 }
 
 interface EquipmentKitFormProps {
 	kit: KitGroupResponse | null;
 	items: EquipmentItem[];
-	sports: string[];
 	saving: boolean;
 	onSave: (data: KitFormData) => void;
 	onCancel: () => void;
@@ -23,33 +21,33 @@ interface EquipmentKitFormProps {
 export function EquipmentKitForm({
 	kit,
 	items,
-	sports,
 	saving,
 	onSave,
 	onCancel,
 }: Readonly<EquipmentKitFormProps>) {
 	const [name, setName] = useState(kit?.name ?? "");
-	const [price, setPrice] = useState(kit?.price != null ? String(kit.price) : "");
-	const [sport, setSport] = useState(kit?.sport ?? "");
+	// Until the admin types a price, the kit costs what its items cost one by one.
+	const [typedPrice, setTypedPrice] = useState<string | null>(
+		kit?.price != null ? String(kit.price) : null,
+	);
 	const [selectedItemIds, setSelectedItemIds] = useState<string[]>(kit?.itemIds ?? []);
 
-	// Available items: active items that are either not in any kit, or belong to this kit
-	const availableItems = items.filter(
-		(item) => item.active && (!item.kitGroup || item.kitGroup === kit?.name),
-	);
+	// Every active item can sit in any number of kits.
+	const availableItems = items.filter((item) => item.active || selectedItemIds.includes(item.id));
+
+	const itemsSum = availableItems
+		.filter((item) => selectedItemIds.includes(item.id))
+		.reduce((sum, item) => sum + item.price, 0);
+	const price = typedPrice ?? (selectedItemIds.length > 0 ? itemsSum.toFixed(2) : "");
+	const aboveSum = price.trim() !== "" && Number(price) > itemsSum;
 
 	const canSave =
-		name.trim() && price.trim() && Number(price) >= 0 && sport.trim() && selectedItemIds.length > 0;
+		name.trim() && price.trim() !== "" && Number(price) >= 0 && selectedItemIds.length > 0;
 
 	function handleSubmit(e: React.SyntheticEvent) {
 		e.preventDefault();
 		if (!canSave) return;
-		onSave({
-			name: name.trim(),
-			price: Number(price),
-			sport: sport.trim(),
-			itemIds: selectedItemIds,
-		});
+		onSave({ name: name.trim(), price: Number(price), itemIds: selectedItemIds });
 	}
 
 	function toggleItem(itemId: string) {
@@ -76,48 +74,8 @@ export function EquipmentKitForm({
 					onChange={(e) => setName(e.target.value)}
 					disabled={!!kit}
 					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm disabled:opacity-60"
-					placeholder={t("admin.equipment.config.kitSportPlaceholder")}
+					placeholder={t("admin.equipment.config.kitNamePlaceholder")}
 				/>
-			</div>
-
-			{/* Sport */}
-			<div>
-				<label htmlFor="kit-sport" className="text-xs font-medium text-text-light">
-					{t("admin.equipment.config.kitSportLabel")}
-				</label>
-				<select
-					id="kit-sport"
-					value={sport}
-					onChange={(e) => setSport(e.target.value)}
-					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm"
-				>
-					<option value="">—</option>
-					{sports.map((s) => (
-						<option key={s} value={s}>
-							{s}
-						</option>
-					))}
-				</select>
-			</div>
-
-			{/* Price */}
-			<div>
-				<label htmlFor="kit-price" className="text-xs font-medium text-text-light">
-					{t("admin.equipment.config.kitPriceLabel")}
-				</label>
-				<div className="mt-1 flex items-center gap-2">
-					<input
-						id="kit-price"
-						type="number"
-						step="0.01"
-						min="0"
-						value={price}
-						onChange={(e) => setPrice(e.target.value)}
-						className="w-28 rounded border border-border bg-surface px-3 py-2 text-sm"
-						placeholder="0.00"
-					/>
-					<span className="text-xs text-text-light">EUR</span>
-				</div>
 			</div>
 
 			{/* Items selection */}
@@ -159,6 +117,34 @@ export function EquipmentKitForm({
 				{selectedItemIds.length > 0 && (
 					<p className="mt-1 text-xs text-text-light">
 						{t("admin.equipment.itemsSelected", { count: String(selectedItemIds.length) })}
+					</p>
+				)}
+			</div>
+
+			{/* Price */}
+			<div>
+				<label htmlFor="kit-price" className="text-xs font-medium text-text-light">
+					{t("admin.equipment.config.kitPriceLabel")}
+				</label>
+				<div className="mt-1 flex items-center gap-2">
+					<input
+						id="kit-price"
+						type="number"
+						step="0.01"
+						min="0"
+						value={price}
+						onChange={(e) => setTypedPrice(e.target.value)}
+						className="w-28 rounded border border-border bg-surface px-3 py-2 text-sm"
+						placeholder="0.00"
+					/>
+					<span className="text-xs text-text-light">EUR</span>
+				</div>
+				<p className="mt-1 text-xs text-text-light">
+					{t("admin.equipment.config.kitItemsSum", { amount: itemsSum.toFixed(2) })}
+				</p>
+				{aboveSum && (
+					<p role="alert" className="mt-1 text-xs text-status-warning-text">
+						{t("admin.equipment.config.kitPriceAboveSum")}
 					</p>
 				)}
 			</div>

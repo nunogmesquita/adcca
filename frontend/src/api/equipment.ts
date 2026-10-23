@@ -11,8 +11,6 @@ export interface EquipmentItem {
 	sport: string | null;
 	level: string | null;
 	price: number;
-	kitItem: boolean;
-	kitGroup: string | null;
 	sortOrder: number;
 	/** Presigned and short-lived: render it, never store it. */
 	imageUrl: string | null;
@@ -27,11 +25,21 @@ export interface OrderItemDto {
 	size: string | null;
 }
 
+/** One whole kit bought, with the size chosen for each of its sized items (by item id). */
+export interface OrderKitDto {
+	kitName: string;
+	quantity?: number;
+	sizes: Record<string, string | null>;
+}
+
 export interface CreateEquipmentOrderRequest {
 	athleteId?: string;
 	coachId?: string;
 	recipientName?: string;
-	items: OrderItemDto[];
+	/** Whole kits bought, each charged at its kit price. */
+	kits?: OrderKitDto[];
+	/** Items bought on their own. */
+	items?: OrderItemDto[];
 }
 
 export interface EquipmentOrderResponse {
@@ -79,9 +87,16 @@ export interface OrderItemResponseDto {
 	imageUrl: string | null;
 }
 
-export interface EquipmentItemsBySportResponse {
-	kits: Record<string, EquipmentItem[]>;
-	kitPrices: Record<string, number>;
+/** A kit on offer to an athlete: bought whole, at [price], with the items it holds. */
+export interface AthleteKit {
+	name: string;
+	price: number;
+	items: EquipmentItem[];
+}
+
+/** What an athlete can order: the kits of their activities, and the items sold on their own. */
+export interface AthleteEquipmentResponse {
+	kits: AthleteKit[];
 	extras: EquipmentItem[];
 }
 
@@ -96,7 +111,7 @@ export async function fetchEquipmentItems(): Promise<EquipmentItem[]> {
 /** Fetch items filtered by athlete's enrolled sports (public endpoint) */
 export async function fetchEquipmentItemsForAthlete(
 	athleteId: string,
-): Promise<EquipmentItemsBySportResponse> {
+): Promise<AthleteEquipmentResponse> {
 	const response = await publicFetch(
 		`${API_BASE_URL}/api/v1/equipment/items?athleteId=${athleteId}`,
 	);
@@ -205,11 +220,19 @@ export async function overrideEquipmentOrderAmount(
 
 // --- Kit Groups ---
 
+export interface KitActivityRef {
+	id: string;
+	label: string;
+}
+
 export interface KitGroupResponse {
 	name: string;
 	price: number;
-	sport: string | null;
 	itemIds: string[];
+	/** What the kit's active items cost bought one by one. */
+	itemsTotal: number;
+	/** The active season's activities that sell this kit. */
+	activities: KitActivityRef[];
 }
 
 /** Fetch all kit groups with prices (admin) */
@@ -242,11 +265,11 @@ export async function updateEquipmentItemPrice(id: string, price: number): Promi
 /** Update equipment order items (admin) */
 export async function updateEquipmentOrderItems(
 	id: string,
-	items: OrderItemDto[],
+	lines: { kits: OrderKitDto[]; items: OrderItemDto[] },
 ): Promise<EquipmentOrderResponse> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/items`, {
 		method: "PUT",
-		body: JSON.stringify({ items }),
+		body: JSON.stringify(lines),
 	});
 	return response.json();
 }
@@ -331,13 +354,11 @@ export async function deleteEquipmentItem(id: string): Promise<void> {
 export interface CreateKitGroupRequest {
 	name: string;
 	price: number;
-	sport: string;
 	itemIds: string[];
 }
 
 export interface UpdateKitGroupRequest {
 	price?: number;
-	sport?: string;
 	itemIds?: string[];
 }
 
