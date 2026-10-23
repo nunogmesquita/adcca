@@ -50,11 +50,11 @@ function NameStep({ onNext }: { onNext: () => void }) {
 }
 
 describe("FormStep, FormField and NavButtons", () => {
-	it("labels fields, marks optional ones and wires hints", () => {
+	it("labels fields, marks required ones and wires hints", () => {
 		render(<NameStep onNext={vi.fn()} />);
 
 		expect(screen.getByLabelText("Nome")).toBeRequired();
-		const nif = screen.getByLabelText("NIF (opcional)");
+		const nif = screen.getByLabelText("NIF");
 		expect(nif).not.toBeRequired();
 		expect(nif).toHaveAccessibleDescription("9 algarismos");
 	});
@@ -80,10 +80,10 @@ describe("FormStep, FormField and NavButtons", () => {
 		const onNext = vi.fn();
 		render(<NameStep onNext={onNext} />);
 
-		await user.type(screen.getByLabelText("NIF (opcional)"), "123");
+		await user.type(screen.getByLabelText("NIF"), "123");
 		expect(screen.getByText("NIF inválido.")).toBeInTheDocument();
 
-		await user.clear(screen.getByLabelText("NIF (opcional)"));
+		await user.clear(screen.getByLabelText("NIF"));
 		await user.type(screen.getByLabelText("Nome"), "Rita");
 		await user.click(screen.getByRole("button", { name: /Continuar/ }));
 		expect(onNext).toHaveBeenCalledOnce();

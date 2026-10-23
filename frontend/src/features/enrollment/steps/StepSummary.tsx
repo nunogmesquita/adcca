@@ -19,6 +19,8 @@ interface StepSummaryProps {
 	setConsentData: (v: boolean) => void;
 	consentImage: boolean;
 	consentPhysical: boolean;
+	/** Only futsal and volleyball players are asked to authorise recording their physical data. */
+	showPhysicalConsent: boolean;
 	setConsentImage: (v: boolean) => void;
 	setConsentPhysical: (v: boolean) => void;
 	observations: string;
@@ -41,6 +43,7 @@ export function StepSummary({
 	setConsentData,
 	consentImage,
 	consentPhysical,
+	showPhysicalConsent,
 	setConsentImage,
 	setConsentPhysical,
 	observations,
@@ -74,9 +77,11 @@ export function StepSummary({
 				<ConsentCheckbox checked={consentImage} onChange={setConsentImage} optional>
 					{t("enrollment.stepSummary.consentImage")}
 				</ConsentCheckbox>
-				<ConsentCheckbox checked={consentPhysical} onChange={setConsentPhysical} optional>
-					{t("enrollment.stepSummary.consentPhysical")}
-				</ConsentCheckbox>
+				{showPhysicalConsent && (
+					<ConsentCheckbox checked={consentPhysical} onChange={setConsentPhysical} optional>
+						{t("enrollment.stepSummary.consentPhysical")}
+					</ConsentCheckbox>
+				)}
 			</FieldGroup>
 
 			<FormField

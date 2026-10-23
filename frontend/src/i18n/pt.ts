@@ -421,8 +421,6 @@ export const pt = {
 			noActivities: "Experimente outro ano ou modalidade, ou limpe os filtros.",
 			importantInfo: "Informações importantes",
 			discountSibling: "Desconto de {{percent}}% para irmãos.",
-			discountMultiActivity:
-				"Desconto de {{percent}}% para atletas que frequentem mais do que uma modalidade.",
 			feeRow: "Taxa de inscrição ({{sports}}): {{total}}€/ano.",
 			cardSchedule: "Horário",
 			cardCoach: "Treinador",
@@ -765,8 +763,7 @@ export const pt = {
 
 		stepAthlete: {
 			title: "Dados do/a atleta",
-			subtitle:
-				'Sobre a criança ou jovem que vai inscrever. Só os campos sem "(opcional)" são obrigatórios.',
+			subtitle: "Sobre a criança ou jovem que vai inscrever. Os campos com * são obrigatórios.",
 			groupIdentity: "Identificação",
 			groupDocuments: "Documentos",
 			groupAddress: "Morada e contacto",
@@ -809,8 +806,6 @@ export const pt = {
 			title: "Atividades",
 			subtitle:
 				"Escolha as atividades em que quer inscrever {{article}} {{name}} ({{count}} disponíveis para a idade).",
-			discountNote:
-				"Desconto de {{percent}}% para atletas inscritos em mais do que uma modalidade.",
 			chooseOne: "Escolha pelo menos uma atividade.",
 			preselectUnavailable:
 				"A atividade de {{sport}} que escolheu não está aberta para esta data de nascimento e ano escolar. Escolha outra da lista.",
@@ -887,7 +882,7 @@ export const pt = {
 			consentImage:
 				"Autorizo a captação e divulgação de imagens do meu educando, para efeitos publicitários, no âmbito das atividades da ADCCA.",
 			consentPhysical:
-				"Autorizo a ADCCA a registar e guardar os testes físicos, a carga de treino e as lesões do meu educando, para acompanhar a sua condição física. Estes dados são vistos apenas pela direção e pelos treinadores do atleta, e nunca são partilhados com terceiros.",
+				"Autorizo o registo dos testes físicos, carga de treino e lesões do meu educando, visíveis apenas à direção e treinadores.",
 			observations: "Observações",
 			observationsHint: "Algo que o clube deva saber, por exemplo alergias ou horários.",
 			submitBtn: "Submeter inscrição",
@@ -2933,8 +2928,11 @@ export const pt = {
 			decrease: "Diminuir {{name}}",
 			increase: "Aumentar {{name}}",
 		},
+		multiActivityDiscount: {
+			lead: "Desconto de {{percent}}%",
+			rest: "para atletas inscritos em mais do que uma atividade.",
+		},
 		formField: {
-			optional: "(opcional)",
 			missing: "Preencha este campo.",
 			chooseOne: "Escolha uma opção.",
 			mustAccept: "Tem de aceitar esta declaração para continuar.",

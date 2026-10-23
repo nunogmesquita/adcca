@@ -8,6 +8,11 @@ export function hasLicences(sports: readonly string[] | null | undefined): boole
 
 export const VOLEIBOL = "Voleibol";
 
+/** Physical tests, training load and injuries are recorded for futsal and volleyball players only. */
+export function recordsPhysicalData(sports: readonly string[]): boolean {
+	return sports.includes(FUTSAL) || sports.includes(VOLEIBOL);
+}
+
 /** Only futsal and volleyball players wear numbered shirts. */
 export function hasJerseyNumbers(sport: string): boolean {
 	return sport === FUTSAL || sport === VOLEIBOL;

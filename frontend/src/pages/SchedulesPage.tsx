@@ -1,6 +1,7 @@
 import { Fragment, useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { SelectField } from "@/components/form";
+import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNote";
 import { Button, ButtonLink, CheckList, NextStep, PageHero, Section } from "@/components/ui";
 import { ActivityCard } from "@/features/activities/ActivityCard";
 import { availableBirthYears } from "@/features/activities/activityFinder";
@@ -96,13 +97,6 @@ export function SchedulesPage() {
 					}),
 				]
 			: []),
-		...(content.multiActivityDiscount > 0
-			? [
-					t("pages.schedules.discountMultiActivity", {
-						percent: formatPercent(content.multiActivityDiscount),
-					}),
-				]
-			: []),
 		...feeRows.map((row) =>
 			t("pages.schedules.feeRow", {
 				sports: row.sports.join(", "),
@@ -162,6 +156,10 @@ export function SchedulesPage() {
 					</ButtonLink>
 				}
 			/>
+
+			<div className="container pt-6">
+				<MultiActivityDiscountNote />
+			</div>
 
 			{loading ? (
 				<Section>
