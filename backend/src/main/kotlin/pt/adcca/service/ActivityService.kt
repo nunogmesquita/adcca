@@ -176,7 +176,7 @@ class ActivityService(
             note = note,
             insuranceFee = insuranceFee,
             annualEnrollmentFee = annualEnrollmentFee,
-            whatsappGroupLink = extras.whatsappGroupLink,
+            whatsappGroupLink = HttpsLinks.optional(extras.whatsappGroupLink),
             maxAthletes = extras.maxAthletes,
             waitlistEnabled = extras.waitlistEnabled,
         )
@@ -234,7 +234,7 @@ class ActivityService(
         activity.note = note
         activity.insuranceFee = insuranceFee
         activity.annualEnrollmentFee = annualEnrollmentFee
-        activity.whatsappGroupLink = extras.whatsappGroupLink
+        activity.whatsappGroupLink = HttpsLinks.optional(extras.whatsappGroupLink)
         activity.maxAthletes = extras.maxAthletes
         activity.waitlistEnabled = extras.waitlistEnabled
 

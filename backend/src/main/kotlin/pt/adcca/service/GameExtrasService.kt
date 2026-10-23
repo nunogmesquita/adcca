@@ -1,6 +1,5 @@
 package pt.adcca.service
 
-import java.net.URI
 import java.time.Instant
 import java.util.UUID
 import org.springframework.stereotype.Service
@@ -92,7 +91,7 @@ class GameExtrasService(
     fun addMedia(teamId: UUID, eventId: UUID, coachId: UUID, request: MediaLinkRequest): MediaLinkResponse {
         accessibleTeam(teamId, coachId)
         val event = ownEvent(teamId, eventId)
-        val link = MediaLink(event.id!!, validUrl(request.url), createdBy = coachId)
+        val link = MediaLink(event.id!!, HttpsLinks.required(request.url), createdBy = coachId)
         return mediaRepository.save(apply(link, request, event)).toResponse()
     }
 
@@ -107,7 +106,7 @@ class GameExtrasService(
         accessibleTeam(teamId, coachId)
         val event = ownEvent(teamId, eventId)
         val link = ownLink(event.id!!, linkId)
-        link.url = validUrl(request.url)
+        link.url = HttpsLinks.required(request.url)
         return mediaRepository.save(apply(link, request, event)).toResponse()
     }
 
@@ -141,15 +140,6 @@ class GameExtrasService(
         if (offset != null && offset < 0) throw BadRequestException(Messages.MEDIA_OFFSET_INVALID)
         link.kickoffOffsetSeconds = if (event.type == TeamEventType.GAME) offset else null
         return link
-    }
-
-    private fun validUrl(url: String?): String {
-        val trimmed = url?.trim().orEmpty()
-        val uri = runCatching { URI(trimmed) }.getOrNull()
-        if (uri == null || uri.scheme != "https" || uri.host.isNullOrBlank()) {
-            throw BadRequestException(Messages.MEDIA_URL_INVALID)
-        }
-        return trimmed
     }
 
     private fun MediaLink.toResponse() = MediaLinkResponse(id!!, url, label, kickoffOffsetSeconds)

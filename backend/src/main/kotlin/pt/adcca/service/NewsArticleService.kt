@@ -37,7 +37,7 @@ class NewsArticleService(
             summary = request.summary.trim(),
             body = request.body.trim(),
             imageDocumentId = request.imageDocumentId,
-            externalLink = request.externalLink?.trim()?.ifBlank { null },
+            externalLink = HttpsLinks.optional(request.externalLink),
             visible = request.visible,
             publishedAt = request.publishedAt,
         )
@@ -56,7 +56,7 @@ class NewsArticleService(
         article.summary = request.summary.trim()
         article.body = request.body.trim()
         article.imageDocumentId = request.imageDocumentId
-        article.externalLink = request.externalLink?.trim()?.ifBlank { null }
+        article.externalLink = HttpsLinks.optional(request.externalLink)
         article.visible = request.visible
         article.publishedAt = request.publishedAt
         val saved = newsArticleRepository.save(article)
