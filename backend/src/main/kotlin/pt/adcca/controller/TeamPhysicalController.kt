@@ -82,8 +82,11 @@ class TeamPhysicalController(
         metrics.create(me(jwt), request)
 
     @PutMapping("/api/v1/coach/metrics/{id}")
-    fun updateMetric(@PathVariable id: UUID, @Valid @RequestBody request: MetricRequest): MetricResponse =
-        metrics.update(id, request)
+    fun updateMetric(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: MetricRequest,
+    ): MetricResponse = metrics.update(me(jwt), id, request)
 
     private companion object {
         const val TEAM = "/api/v1/admin/coaches/my-teams/{teamId}"

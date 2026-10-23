@@ -6,6 +6,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.MetricRequest
 import pt.adcca.controller.dto.MetricResponse
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.MetricDefinition
@@ -31,10 +32,14 @@ class MetricService(private val metricRepository: MetricDefinitionRepository) {
         return metricRepository.save(metric).toResponse()
     }
 
+    /** Only the coach who created a test can change it (tests from before authors were kept stay open). */
     @Transactional
-    fun update(id: UUID, request: MetricRequest): MetricResponse {
+    fun update(coachId: UUID, id: UUID, request: MetricRequest): MetricResponse {
         val metric = metricRepository.findById(id).orElseThrow { NotFoundException(Messages.METRIC_NOT_FOUND) }
         if (metric.builtin) throw BadRequestException(Messages.METRIC_BUILTIN)
+        if (metric.createdBy != null && metric.createdBy != coachId) {
+            throw ForbiddenException(Messages.METRIC_ONLY_AUTHOR_EDITS)
+        }
         metric.name = validName(request)
         metric.unit = request.unit?.trim()?.ifBlank { null }
         metric.higherIsBetter = request.higherIsBetter ?: throw BadRequestException(Messages.METRIC_NAME_REQUIRED)

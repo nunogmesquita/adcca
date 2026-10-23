@@ -417,4 +417,5 @@ object Messages {
     const val METRIC_NOT_FOUND = "Prova não encontrada."
     const val METRIC_NAME_REQUIRED = "Indique o nome da prova e se um valor mais alto é melhor."
     const val METRIC_BUILTIN = "As provas do clube não se alteram."
+    const val METRIC_ONLY_AUTHOR_EDITS = "Só quem criou esta prova a pode alterar."
 }
