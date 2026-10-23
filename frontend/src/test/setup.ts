@@ -42,3 +42,8 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
 		dispatchEvent: () => false,
 	});
 }
+
+// jsdom does not lay anything out, so it has no scrolling; components that scroll (to the first
+// problem field, to the top on a step change) would otherwise throw or log "not implemented".
+Element.prototype.scrollIntoView = () => {};
+window.scrollTo = () => {};

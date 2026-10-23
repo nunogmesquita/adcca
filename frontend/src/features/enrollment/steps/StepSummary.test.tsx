@@ -56,3 +56,23 @@ describe("StepSummary declarations", () => {
 		expect(screen.getByRole("checkbox", { name: /testes físicos/ })).toBeChecked();
 	});
 });
+
+describe("StepSummary field errors", () => {
+	it("lists what the server rejected and sends the parent to the step that owns it", async () => {
+		const onFixStep = vi.fn();
+		show({
+			submitError: "Dados de entrada inválidos",
+			fieldErrors: { "athlete.birthDate": "deve ser no passado" },
+			onFixStep,
+		});
+		expect(screen.getByRole("alert")).toHaveTextContent("Dados de entrada inválidos");
+		expect(screen.getByText("Data de nascimento")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Corrigir" }));
+		expect(onFixStep).toHaveBeenCalledWith("activities");
+	});
+
+	it("shows only the message when there are no field errors", () => {
+		show({ submitError: "Erro ao submeter inscrição" });
+		expect(screen.queryByRole("button", { name: "Corrigir" })).not.toBeInTheDocument();
+	});
+});

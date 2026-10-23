@@ -11,6 +11,8 @@ export class ApiError extends Error {
 		message: string,
 		readonly status: number,
 		readonly code?: string,
+		/** Validation failures by field path (for example `athlete.birthDate`), when the server sent them. */
+		readonly fieldErrors?: Record<string, string>,
 	) {
 		super(message);
 		this.name = "ApiError";
@@ -39,7 +41,17 @@ export async function throwIfNotOk(
 		body && typeof body === "object" && "code" in body && typeof body.code === "string"
 			? body.code
 			: undefined;
-	throw new ApiError(detail ?? fallback, response.status, code);
+	throw new ApiError(detail ?? fallback, response.status, code, parseFieldErrors(body));
+}
+
+function parseFieldErrors(body: unknown): Record<string, string> | undefined {
+	if (!body || typeof body !== "object" || !("errors" in body)) return undefined;
+	const { errors } = body;
+	if (!errors || typeof errors !== "object") return undefined;
+	const entries = Object.entries(errors).filter(
+		(entry): entry is [string, string] => typeof entry[1] === "string",
+	);
+	return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
 /** fetch for the public API: JSON requests, and an ApiError (see throwIfNotOk) on failure. */

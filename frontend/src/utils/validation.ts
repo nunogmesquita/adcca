@@ -68,6 +68,11 @@ export function yesterdayIso(): string {
 	return toIsoDate(d);
 }
 
+/** Whether an ISO date (YYYY-MM-DD) is no later than yesterday, as a birth date has to be. */
+export function isPastDate(iso: string): boolean {
+	return iso <= yesterdayIso();
+}
+
 // --- Validation error messages (consistent across all forms) ---
 
 import { t } from "@/i18n";

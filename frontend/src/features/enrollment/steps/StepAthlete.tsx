@@ -94,10 +94,16 @@ export function StepAthlete({
 
 	const nifValid = !nif || validateNif(nif);
 	const ccValid = !cc || validateCc(cc);
-	const canProceed = name.trim() && gender && isColegioStudent !== null && nifValid && ccValid;
-
 	const zipValid = !zipCode || /^\d{4}-\d{3}$/.test(zipCode);
 	const phoneValid = !athletePhone || /^9\d{8}$/.test(athletePhone);
+	const canProceed =
+		name.trim() &&
+		gender &&
+		isColegioStudent !== null &&
+		nifValid &&
+		ccValid &&
+		zipValid &&
+		phoneValid;
 
 	return (
 		<FormStep
