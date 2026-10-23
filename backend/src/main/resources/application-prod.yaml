@@ -61,6 +61,8 @@ cognito:
   enabled: true
   user-pool-id: ${COGNITO_USER_POOL_ID}
   region: ${COGNITO_REGION}
+  # The SPA's app client; tokens issued to any other client are rejected (CognitoTokenValidator).
+  client-id: ${COGNITO_CLIENT_ID:}
 
 web:
   cors:
