@@ -275,13 +275,14 @@ class DocumentService(
     }
 
     /**
-     * News images must be images; every other document must be one of the accepted document types
-     * (PDF or common image formats). Prevents uploading arbitrary content types.
+     * News images must be raster images (SVG can carry scripts); every other document must be one of
+     * the accepted document types (PDF or common image formats). Prevents uploading arbitrary content
+     * types.
      */
     private fun validateContentType(docType: DocumentType, contentType: String) {
         val normalized = contentType.lowercase().substringBefore(';').trim()
         val allowed = if (docType == DocumentType.NEWS_IMAGE) {
-            normalized.startsWith("image/")
+            normalized in ALLOWED_NEWS_IMAGE_CONTENT_TYPES
         } else if (docType == DocumentType.EXERCISE_DIAGRAM) {
             normalized in ALLOWED_DIAGRAM_CONTENT_TYPES
         } else {
@@ -304,6 +305,7 @@ class DocumentService(
             "image/heic" to "heic",
         )
         private val ALLOWED_DIAGRAM_CONTENT_TYPES = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
+        private val ALLOWED_NEWS_IMAGE_CONTENT_TYPES = ALLOWED_DIAGRAM_CONTENT_TYPES
         private val ALLOWED_DOCUMENT_CONTENT_TYPES = setOf(
             "application/pdf",
             "image/jpeg",

@@ -341,6 +341,22 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun `requestUpload rejects an SVG news image`() {
+        whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
+
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.NEWS,
+                entityId = UUID.randomUUID(),
+                docType = DocumentType.NEWS_IMAGE,
+                fileName = "logo.svg",
+                contentType = "image/svg+xml",
+                fileSize = 1024,
+            )
+        }
+    }
+
+    @Test
     fun `confirmUpload marks document as ACTIVE when object exists`() {
         // Given
         val docId = UUID.randomUUID()
