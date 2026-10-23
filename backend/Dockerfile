@@ -1,4 +1,7 @@
-FROM eclipse-temurin:21-jre-alpine
+# Pinned by digest of the multi-arch index (amd64 for CI, arm64 for the Graviton instance), so a
+# rebuild of the same commit gets the same base and an upstream tag move cannot change production
+# unreviewed. Dependabot's docker ecosystem (/backend) bumps the digest.
+FROM eclipse-temurin:21-jre-alpine@sha256:b48e02e0ea88d7bfb305335df94923bdef394905f4147dccd52e873cf17b1088
 WORKDIR /app
 
 RUN apk update && apk upgrade --no-cache && rm -rf /var/cache/apk/* \
