@@ -15,10 +15,12 @@ import { EnrollmentSuccess, FormPageHeader, FormStep, Stepper } from "@/componen
 
 import { FERIAS_TYPE_ICONS } from "@/features/programs/feriasTypeIcons";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
+import { VerifyEmailDialog } from "@/features/shared/components/VerifyEmailDialog";
 import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
+import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
 import { formatDate } from "@/utils/dateUtils";
@@ -179,7 +181,7 @@ export function FeriasDesportivasEnrollmentPage() {
 					parentEmail: parentEmail || undefined,
 					parentPhone: parentPhone || undefined,
 				},
-				athleteId ? getParentVerificationToken() : undefined,
+				getParentVerificationToken(),
 			);
 			clearPersistedState();
 			setStep("success");
@@ -189,6 +191,10 @@ export function FeriasDesportivasEnrollmentPage() {
 			setSubmitting(false);
 		}
 	}
+
+	// A new child's parent confirms the form's email with a code right before sending; an existing
+	// athlete was picked after that verification already.
+	const verified = useVerifiedSubmit(athleteId ? null : parentEmail, handleSubmit);
 
 	return (
 		<div>
@@ -273,9 +279,10 @@ export function FeriasDesportivasEnrollmentPage() {
 						submitting={submitting}
 						submitError={submitError}
 						onBack={() => setStep("edition")}
-						onSubmit={handleSubmit}
+						onSubmit={verified.requestSubmit}
 					/>
 				)}
+				<VerifyEmailDialog {...verified.dialog} />
 
 				{step === "success" && (
 					<EnrollmentSuccess
