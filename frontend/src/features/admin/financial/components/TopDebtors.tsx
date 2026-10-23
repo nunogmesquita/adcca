@@ -19,7 +19,7 @@ export function TopDebtors({ debtors }: Readonly<TopDebtorsProps>) {
 			<div className="overflow-x-auto">
 				<table className="w-full text-sm">
 					<thead>
-						<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
+						<tr className="border-b border-border text-justify text-xs text-text-light uppercase tracking-wide">
 							<th className="pb-2 pr-4">{t("admin.financial.colParent")}</th>
 							<th className="pb-2 text-right">{t("admin.financial.colAmountOwed")}</th>
 						</tr>

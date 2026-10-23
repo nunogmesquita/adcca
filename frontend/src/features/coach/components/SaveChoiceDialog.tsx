@@ -49,7 +49,7 @@ export function SaveChoiceDialog({ busy, error, onChoose, onCancel }: SaveChoice
 							type="button"
 							disabled={busy}
 							onClick={() => onChoose(choice)}
-							className="w-full cursor-pointer rounded-xl border border-border px-4 py-3 text-left transition hover:border-primary/50 hover:bg-surface-dim disabled:cursor-default disabled:opacity-60"
+							className="w-full cursor-pointer rounded-xl border border-border px-4 py-3 text-justify transition hover:border-primary/50 hover:bg-surface-dim disabled:cursor-default disabled:opacity-60"
 						>
 							<span className="block font-medium text-on-surface">
 								{t(label as "coach.plan.choice.thisOnly")}

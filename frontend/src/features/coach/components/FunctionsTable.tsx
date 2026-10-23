@@ -8,11 +8,11 @@ export function FunctionsTable({ doc }: Readonly<{ doc: FunctionDoc }>) {
 		<table className="mt-4 w-full table-fixed border-collapse">
 			<thead>
 				<tr>
-					<th className="w-[16%] border border-neutral-300 bg-neutral-100 p-2 text-left" />
+					<th className="w-[16%] border border-neutral-300 bg-neutral-100 p-2 text-justify" />
 					{doc.columns.map((column) => (
 						<th
 							key={column.id}
-							className="border border-neutral-300 bg-neutral-100 p-2 text-left align-top"
+							className="border border-neutral-300 bg-neutral-100 p-2 text-justify align-top"
 						>
 							<span className="block text-[11pt] font-semibold">{column.name}</span>
 							<span className="block text-[9pt] font-normal text-neutral-600">
@@ -27,7 +27,7 @@ export function FunctionsTable({ doc }: Readonly<{ doc: FunctionDoc }>) {
 					<tr key={moment.id} className="break-inside-avoid">
 						<th
 							scope="row"
-							className="border border-neutral-300 bg-neutral-50 p-2 text-left align-top font-display text-[13pt] uppercase tracking-wide"
+							className="border border-neutral-300 bg-neutral-50 p-2 text-justify align-top font-display text-[13pt] uppercase tracking-wide"
 						>
 							{moment.name}
 						</th>

@@ -144,7 +144,7 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 												setPicked(c);
 												keepOnly(c.kind === "STAFF" ? c.roles.map((r) => r.function) : undefined);
 											}}
-											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm transition hover:bg-surface-dim ${
+											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-justify text-sm transition hover:bg-surface-dim ${
 												picked?.coachId === c.coachId
 													? "bg-primary/10 font-medium text-primary"
 													: "text-on-surface"

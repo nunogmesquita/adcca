@@ -49,7 +49,7 @@ export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
 									setOpen(false);
 									item.onClick();
 								}}
-								className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm text-on-surface hover:bg-bg-light"
+								className="flex w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-justify text-sm text-on-surface hover:bg-bg-light"
 							>
 								<span className="truncate">{item.label}</span>
 								<span className="text-xs text-text-light">({item.count})</span>

@@ -385,7 +385,7 @@ function EditableItemsSection({
 				)}
 				<table className="w-full text-sm">
 					<thead>
-						<tr className="border-b border-border text-left text-xs text-text-light uppercase">
+						<tr className="border-b border-border text-justify text-xs text-text-light uppercase">
 							<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
 							<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
 							<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
@@ -495,7 +495,7 @@ function EditableItemsSection({
 			<div className="overflow-x-auto">
 				<table className="w-full text-sm">
 					<thead>
-						<tr className="border-b border-border text-left text-xs text-text-light uppercase">
+						<tr className="border-b border-border text-justify text-xs text-text-light uppercase">
 							<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
 							<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
 							<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>

@@ -479,7 +479,7 @@ export function ActivityDetailPage() {
 									</div>
 									<table className="w-full text-sm">
 										<thead>
-											<tr className="border-b border-border text-left text-xs text-text-light uppercase tracking-wide">
+											<tr className="border-b border-border text-justify text-xs text-text-light uppercase tracking-wide">
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colName")}</th>
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colStatus")}</th>
 												<th className="pb-2 pr-4">{t("admin.activities.detail.colBirth")}</th>

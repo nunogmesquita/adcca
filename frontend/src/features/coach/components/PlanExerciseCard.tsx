@@ -42,7 +42,7 @@ export function PlanExerciseCard({
 					type="button"
 					onClick={onEdit}
 					aria-label={`${t("coach.plan.edit")}: ${name}`}
-					className="block max-w-full cursor-pointer truncate text-left font-medium text-on-surface hover:text-primary"
+					className="block max-w-full cursor-pointer truncate text-justify font-medium text-on-surface hover:text-primary"
 				>
 					{name}
 				</button>

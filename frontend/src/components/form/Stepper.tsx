@@ -75,7 +75,7 @@ export function Stepper<K extends string>({
 								<button
 									type="button"
 									onClick={() => onStepClick?.(step.key)}
-									className="block w-full cursor-pointer text-left focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+									className="block w-full cursor-pointer text-justify focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
 								>
 									{content}
 								</button>

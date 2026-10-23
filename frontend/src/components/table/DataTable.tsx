@@ -248,7 +248,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 										key={col.key}
 										type="button"
 										onClick={() => toggleColumn(col.key)}
-										className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs transition ${
+										className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-justify text-xs transition ${
 											visibleCols.has(col.key)
 												? "bg-primary/10 font-medium text-primary"
 												: "text-text-light hover:bg-bg-light"
@@ -308,7 +308,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 						/>
 					) : (
 						<div className="overflow-x-auto rounded-xl border border-border bg-surface">
-							<table className="w-full min-w-max text-left text-sm lg:min-w-0 lg:table-fixed">
+							<table className="w-full min-w-max text-justify text-sm lg:min-w-0 lg:table-fixed">
 								<thead className="border-b border-border bg-bg-light">
 									<tr>
 										{selectable && (
