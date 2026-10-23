@@ -1,10 +1,12 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
 import { Button } from "@/components/ui/Button";
+import { ChipGroup } from "@/components/ui/ChipGroup";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { schoolYearLabel, WEEKDAYS } from "@/data/constants";
+import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { assignColumns, minutesToTime, type ScheduleBlock, timeToMinutes } from "./schedule.utils";
 
@@ -53,6 +55,12 @@ export function AdminSchedulesPage() {
 	const [error, setError] = useState<string | null>(null);
 	const [filterSports, setFilterSports] = useState<Set<string>>(new Set());
 	const [filterLocations, setFilterLocations] = useState<Set<string>>(new Set(["Pavilhão"]));
+	// Phones show one day at a time, starting with today on a weekday.
+	const isPhone = useIsPhone();
+	const [phoneDay, setPhoneDay] = useState<string>(
+		() => WEEKDAYS[new Date().getDay() - 1]?.key ?? WEEKDAYS[0].key,
+	);
+	const shownDays = isPhone ? WEEKDAYS.filter((d) => d.key === phoneDay) : WEEKDAYS;
 
 	const activeSeason = useMemo(() => seasons.find((s) => s.active), [seasons]);
 
@@ -202,11 +210,25 @@ export function AdminSchedulesPage() {
 				)}
 			</div>
 
+			{isPhone && (
+				<ChipGroup
+					legend={t("admin.schedules.dayPicker")}
+					hideLegend
+					name="schedule-day"
+					options={WEEKDAYS.map((d) => ({ value: d.key, label: d.shortLabel }))}
+					value={phoneDay}
+					onChange={setPhoneDay}
+					className="mt-5"
+				/>
+			)}
+
 			{/* Calendar grid */}
-			<div className="mt-6 overflow-x-auto rounded-xl border border-border bg-surface">
-				<div className="grid min-w-225 grid-cols-[80px_repeat(5,1fr)]">
+			<div className="mt-4 overflow-x-auto rounded-xl border border-border bg-surface sm:mt-6">
+				<div
+					className={`grid ${isPhone ? "grid-cols-[56px_1fr]" : "min-w-225 grid-cols-[80px_repeat(5,1fr)]"}`}
+				>
 					<div className="border-b border-border bg-bg-light p-3" />
-					{WEEKDAYS.map((day) => (
+					{shownDays.map((day) => (
 						<div
 							key={day.key}
 							className="border-b border-l border-border bg-bg-light p-3 text-center text-sm font-semibold text-on-surface-variant"
@@ -226,7 +248,7 @@ export function AdminSchedulesPage() {
 						))}
 					</div>
 
-					{WEEKDAYS.map((day) => {
+					{shownDays.map((day) => {
 						const dayBlocks = blocksByDay[day.key] ?? [];
 						const columns = assignColumns(dayBlocks);
 						return (
