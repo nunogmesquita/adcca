@@ -5,6 +5,8 @@ import { ApiError, throwIfNotOk } from "./http";
 
 type GetToken = () => Promise<string | null>;
 
+const COACH_PANEL_PATH = "/treinador";
+
 let tokenProvider: GetToken | null = null;
 
 export function setTokenProvider(provider: GetToken) {
@@ -44,6 +46,9 @@ export async function authFetch(url: string, options?: RequestInit): Promise<Res
 	if (token) {
 		headers.Authorization = `Bearer ${token}`;
 	}
+	// Tells the server which panel is asking: an admin who is also a coach is held to their own
+	// teams in the coach panel, and sees everything in the admin one.
+	if (window.location.pathname.startsWith(COACH_PANEL_PATH)) headers["X-Panel"] = "coach";
 	const response = await fetch(url, { ...options, headers });
 	if (response.status === 401) endExpiredSession();
 	await throwIfNotOk(response);

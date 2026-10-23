@@ -5,6 +5,8 @@ import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import org.springframework.web.context.request.RequestContextHolder
+import org.springframework.web.context.request.ServletRequestAttributes
 import pt.adcca.error.ForbiddenException
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.ActivityRepository
@@ -53,17 +55,35 @@ class CoachScopeService(
     /**
      * The current caller's scope, or null when the caller is an admin and sees everything.
      * Anything that is not ADMIN is restricted (fails closed): a coach gets their own scope, any
-     * other caller an empty one.
+     * other caller an empty one. An admin who is also a coach and is working in the coach panel
+     * (the panel says so with the [PANEL_HEADER] header) is held to their own teams there, as any
+     * coach is; in the admin panel they still see everything.
      */
     @Transactional(readOnly = true)
     fun currentScope(): CoachScope? {
         val authentication = SecurityContextHolder.getContext().authentication
         val roles = authentication?.authorities?.map { it.authority }.orEmpty()
         return when {
-            ADMIN in roles -> null
+            ADMIN in roles -> adminCoachScope(authentication?.principal as? Jwt)
             COACH in roles -> scopeOf(coachAuthService.resolveCoach(authentication?.principal as? Jwt).id!!)
             else -> CoachScope.EMPTY
         }
+    }
+
+    /** Null (everything) unless the admin is acting from the coach panel and is a coach themselves. */
+    private fun adminCoachScope(jwt: Jwt?): CoachScope? {
+        if (!actingAsCoach()) return null
+        val coach = try {
+            coachAuthService.resolveCoach(jwt)
+        } catch (@Suppress("SwallowedException") e: ForbiddenException) {
+            return null
+        }
+        return scopeOf(coach.id!!)
+    }
+
+    private fun actingAsCoach(): Boolean {
+        val request = (RequestContextHolder.getRequestAttributes() as? ServletRequestAttributes)?.request
+        return request?.getHeader(PANEL_HEADER) == COACH_PANEL
     }
 
     private fun scopeOf(coachId: UUID): CoachScope {
@@ -86,9 +106,12 @@ class CoachScopeService(
         return CoachScope(activityIds, teamIds, athleteIds, parentIds)
     }
 
-    private companion object {
-        const val ADMIN = "ROLE_ADMIN"
-        const val COACH = "ROLE_COACH"
-        val VISIBLE_STATUSES = listOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.WAITLISTED)
+    companion object {
+        /** Sent by the coach panel on every request; absent from the admin panel and the public site. */
+        const val PANEL_HEADER = "X-Panel"
+        const val COACH_PANEL = "coach"
+        private const val ADMIN = "ROLE_ADMIN"
+        private const val COACH = "ROLE_COACH"
+        private val VISIBLE_STATUSES = listOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.WAITLISTED)
     }
 }

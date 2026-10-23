@@ -91,6 +91,27 @@ class CoachScopeIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an admin who is also a coach sees only their teams in the coach panel`() {
+        mvc.get("/api/v1/admin/athletes") {
+            with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN")))
+            header("X-Panel", "coach")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].name") { value("Own Athlete") }
+        }
+    }
+
+    @Test
+    fun `the same admin still sees everyone in the admin panel`() {
+        mvc.get("/api/v1/admin/athletes") { with(jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.length()") { value(2) }
+            }
+    }
+
+    @Test
     fun `athlete detail is redacted for the coach and refused outside scope`() {
         mvc.get("/api/v1/admin/athletes/${ownAthlete.id}") { with(coachJwt) }.andExpect {
             status { isOk() }

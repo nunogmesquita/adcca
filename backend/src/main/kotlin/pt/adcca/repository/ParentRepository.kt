@@ -8,7 +8,7 @@ import pt.adcca.model.Parent
 
 interface ParentRepository : JpaRepository<Parent, UUID> {
 
-    @Query("SELECT p FROM Parent p WHERE p.email = :email AND p.deletedAt IS NULL")
+    @Query("SELECT p FROM Parent p WHERE LOWER(p.email) = LOWER(:email) AND p.deletedAt IS NULL")
     fun findByEmail(email: String): Optional<Parent>
 
     @Query(
@@ -56,7 +56,7 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
     @Query("SELECT p FROM Parent p WHERE p.id = :id")
     fun findByIdIncludingDeleted(id: UUID): Optional<Parent>
 
-    @Query("SELECT p FROM Parent p WHERE p.email = :email")
+    @Query("SELECT p FROM Parent p WHERE LOWER(p.email) = LOWER(:email)")
     fun findByEmailIncludingDeleted(email: String): Optional<Parent>
 
     @Query("SELECT p FROM Parent p ORDER BY p.name")

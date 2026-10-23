@@ -5,6 +5,8 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import org.springframework.dao.DataIntegrityViolationException
 import org.springframework.orm.ObjectOptimisticLockingFailureException
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AliasExistsException
+import software.amazon.awssdk.services.cognitoidentityprovider.model.UsernameExistsException
 
 class GlobalExceptionHandlerTest {
 
@@ -37,5 +39,18 @@ class GlobalExceptionHandlerTest {
 
         assertEquals(409, problem.status)
         assertEquals(Messages.CONCURRENT_MODIFICATION, problem.detail)
+    }
+
+    @Test
+    fun `a login that already exists in Cognito is a 409 saying the email has an account`() {
+        listOf<RuntimeException>(
+            UsernameExistsException.builder().message("exists").build(),
+            AliasExistsException.builder().message("alias").build(),
+        ).forEach {
+            val problem = handler.handleLoginExists(it)
+
+            assertEquals(409, problem.status)
+            assertEquals("Este email já tem uma conta", problem.detail)
+        }
     }
 }
