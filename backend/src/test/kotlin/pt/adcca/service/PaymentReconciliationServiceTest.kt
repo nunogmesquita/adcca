@@ -55,7 +55,7 @@ class PaymentReconciliationServiceTest {
 
     private fun multibanco(status: TransactionStatus = TransactionStatus.PENDING) = IfthenpayTransaction(
         invoice = invoice, orderId = "100001", method = PaymentMethod.MULTIBANCO, amount = BigDecimal("50.00"),
-        entity = "12537", reference = "598026190", status = status,
+        entity = "12537", reference = "598026190", status = status, requestId = "req-1",
     )
 
     private fun listed(
@@ -81,6 +81,8 @@ class PaymentReconciliationServiceTest {
         assertEquals(1, result.paid)
         assertEquals(0, result.anomalies)
         verify(delivery).sendReceipt(invoice)
+        // The listing has no request id; the matched instrument's own is passed on.
+        verify(settlement).settle(eq("100001"), eq(BigDecimal("50")), anyOrNull(), eq("req-1"))
     }
 
     @Test

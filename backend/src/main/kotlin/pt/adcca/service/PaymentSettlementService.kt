@@ -10,6 +10,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.PaymentMethod
 import pt.adcca.model.TransactionStatus
 import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
@@ -57,7 +58,8 @@ class PaymentSettlementService(
      * @param orderId the order id ifthenpay reports (identifies the instrument)
      * @param reportedAmount the amount ifthenpay says was paid; negative means a refund
      * @param paidAt when ifthenpay says it was paid; defaults to now
-     * @param requestId ifthenpay's reference for the payment, kept on the instrument
+     * @param requestId ifthenpay's reference for the payment, kept on the instrument; for a Multibanco
+     *   reference it must be the one issued with it
      * @throws BadRequestException when the order id is unknown or the amount does not match
      */
     @Transactional
@@ -78,6 +80,16 @@ class PaymentSettlementService(
             )
             // Own transaction, so the FAILED marker survives the rollback caused by the exception.
             failureRecorder.markFailed(orderId)
+            throw BadRequestException(INVALID_CALLBACK)
+        }
+        if (!requestIdMatches(instrument, requestId)) {
+            // Not recorded as FAILED: the instrument may still be paid for real.
+            log.error(
+                "Payment requestId mismatch for orderId={}: reported={}, issued={}",
+                orderId,
+                requestId,
+                instrument.requestId,
+            )
             throw BadRequestException(INVALID_CALLBACK)
         }
 
@@ -101,6 +113,15 @@ class PaymentSettlementService(
             creditInstead(invoice, instrument, problem)
         }
     }
+
+    /**
+     * A Multibanco reference carries the request id ifthenpay returned when it was created, and the
+     * callback echoes it. Requiring it means the anti-phishing key alone (which travels in the
+     * callback URL) is not enough to mark a reference paid. MB WAY links have no request id.
+     */
+    private fun requestIdMatches(instrument: IfthenpayTransaction, requestId: String?): Boolean =
+        instrument.method != PaymentMethod.MULTIBANCO || instrument.requestId == null ||
+            instrument.requestId == requestId
 
     private fun whyInvoiceCannotTakeIt(invoice: Invoice, instrument: IfthenpayTransaction): String? = when {
         invoice.status == InvoiceStatus.PAID -> "a fatura já estava paga"

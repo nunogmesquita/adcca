@@ -89,12 +89,12 @@ class PaymentReconciliationService(
             }
             instrument.status == TransactionStatus.PAID || instrument.status == TransactionStatus.CREDITED ->
                 Outcome.ALREADY_SETTLED
-            else -> settleSafely(payment)
+            else -> settleSafely(payment, instrument)
         }
 
-    private fun settleSafely(payment: ListedPayment): Outcome =
+    private fun settleSafely(payment: ListedPayment, instrument: IfthenpayTransaction): Outcome =
         try {
-            when (settle(payment)) {
+            when (settle(payment, instrument)) {
                 SettlementOutcome.PAID -> Outcome.PAID
                 SettlementOutcome.CREDITED -> Outcome.CREDITED
                 SettlementOutcome.IGNORED -> Outcome.ALREADY_SETTLED
@@ -107,10 +107,13 @@ class PaymentReconciliationService(
             Outcome.FAILED
         }
 
-    /** One payment per transaction, so a failure on one does not undo the others. */
-    private fun settle(payment: ListedPayment): SettlementOutcome =
+    /**
+     * One payment per transaction, so a failure on one does not undo the others. The listing has no
+     * request id; the payment already matched the instrument's reference, so its own is passed on.
+     */
+    private fun settle(payment: ListedPayment, instrument: IfthenpayTransaction): SettlementOutcome =
         transactions.execute {
-            val result = settlementService.settle(payment.orderId, payment.amount, payment.paidAt, null)
+            val result = settlementService.settle(payment.orderId, payment.amount, payment.paidAt, instrument.requestId)
             if (result.newlyPaid) {
                 log.warn(
                     "Reconciliation settled invoice {} (orderId={}); the callback never arrived",
