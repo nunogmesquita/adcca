@@ -16,6 +16,10 @@ data class ActivityGroupResponse(
     val note: String?,
     val insuranceFee: Double?,
     val annualEnrollmentFee: Double?,
+    /** Every activity of the group is at capacity. */
+    val full: Boolean = false,
+    /** A full group still takes sign-ups, onto its waiting list. */
+    val waitlistEnabled: Boolean = false,
 )
 
 /**
