@@ -10,6 +10,7 @@ import jakarta.validation.constraints.Past
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
+import java.util.UUID
 import java.math.BigDecimal
 import java.time.LocalDate
 import pt.adcca.error.Messages
@@ -212,6 +213,9 @@ data class CreateAdminEnrollmentRequest(
     var isCoachChild: Boolean,
 
     val observations: String? = null,
+
+    /** When set, the enrollment is added to this existing athlete instead of creating a new one. */
+    val athleteId: UUID? = null,
 )
 
 data class UpdateAdminEnrollmentRequest(

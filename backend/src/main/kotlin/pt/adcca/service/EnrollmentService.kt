@@ -204,6 +204,8 @@ class EnrollmentService(
             ?: throw BadRequestException(
                 Messages.ACTIVITY_NOT_FOUND_FOR_SELECTION.format(sel.sport, sel.level, season),
             )
+        // Parents enrol eligible athletes only; the form already offers nothing else.
+        ActivityEligibility.requireEligible(athlete, activity)
         Enrollment(
             submission = submission,
             athlete = athlete,

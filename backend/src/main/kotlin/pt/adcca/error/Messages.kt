@@ -57,6 +57,7 @@ object Messages {
 
     // Activity
     const val ACTIVITY_NOT_FOUND = "Atividade não encontrada: %s"
+    const val ATHLETE_NOT_ELIGIBLE = "Atleta não elegível para %s"
     const val ACTIVITY_NOT_FOUND_FOR_SELECTION = "Atividade não encontrada para %s / %s na época %s"
     const val ACTIVITY_FULL = "A atividade %s / %s atingiu a lotação máxima"
     const val ACTIVITY_PRICE_MISMATCH =

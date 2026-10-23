@@ -46,6 +46,8 @@ export interface EnrollmentSubmissionAdmin {
 }
 
 export interface CreateAdminEnrollmentRequest {
+	/** Add the activities to this existing athlete instead of creating a new one. */
+	athleteId?: string;
 	athlete: {
 		name: string;
 		birthDate: string;

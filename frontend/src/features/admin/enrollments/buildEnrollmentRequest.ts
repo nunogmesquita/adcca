@@ -26,6 +26,8 @@ export interface EnrollmentFormFields {
 	selections: SelectionEntry[];
 	isCoachChild: boolean;
 	observations: string;
+	/** The existing athlete to add the activities to; none creates a new athlete. */
+	athleteId?: string;
 }
 
 export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdminEnrollmentRequest {
@@ -58,5 +60,6 @@ export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdmi
 		selections: fields.selections.filter((s) => s.sport && s.level),
 		isCoachChild: fields.isCoachChild,
 		observations: fields.observations || undefined,
+		athleteId: fields.athleteId,
 	};
 }

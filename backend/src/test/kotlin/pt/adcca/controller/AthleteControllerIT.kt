@@ -64,6 +64,7 @@ class AthleteControllerIT : IntegrationTestBase() {
                     season = "2026/2027",
                     price = BigDecimal("30.00"),
                     location = "Pavilhão",
+                    birthYears = (2005..2020).toList(),
                     program = "Regular",
                 ),
             )
@@ -76,6 +77,7 @@ class AthleteControllerIT : IntegrationTestBase() {
                     season = "2026/2027",
                     price = BigDecimal("20.00"),
                     location = "Sala Xadrez",
+                    birthYears = (2005..2020).toList(),
                     program = "Regular",
                 ),
             )
@@ -88,6 +90,7 @@ class AthleteControllerIT : IntegrationTestBase() {
                     season = "2026/2027",
                     price = BigDecimal("28.00"),
                     location = "Pavilhão",
+                    birthYears = (2005..2020).toList(),
                     program = "Regular",
                 ),
             )
@@ -219,6 +222,7 @@ class AthleteControllerIT : IntegrationTestBase() {
                 season = "2026/2027",
                 price = BigDecimal("30.00"),
                 location = "Pavilhão",
+                birthYears = (2005..2020).toList(),
                 program = "Regular",
             ),
         )

@@ -97,6 +97,7 @@ class TeamServiceTest {
             season = season,
             price = BigDecimal("27.00"),
             location = "Pavilhão",
+            birthYears = (2005..2020).toList(),
         )
         activity.id = UUID.randomUUID()
         return activity
