@@ -172,7 +172,7 @@ class AdminEnrollmentService(
         emailService.sendEnrollmentChanges(
             parent,
             athlete.name,
-            saved.enrollments.map(::activityLabel),
+            saved.enrollments.map { it.emailLabel(null) },
             emptyList(),
             season,
         )

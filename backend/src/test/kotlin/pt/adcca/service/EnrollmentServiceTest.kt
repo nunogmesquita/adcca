@@ -897,13 +897,43 @@ class EnrollmentServiceTest {
             .thenReturn(pt.adcca.model.EnrollmentStatus.WAITLISTED)
         mockSaves()
 
-        enrollmentService.createEnrollment(createValidRequest())
+        val response = enrollmentService.createEnrollment(createValidRequest())
 
         val submission = lastSavedSubmission()!!
         assertEquals(pt.adcca.model.EnrollmentStatus.WAITLISTED, submission.enrollments.first().status)
-        // Waitlisted enrollments do not get a team or a confirmation email
+        // Waitlisted enrollments do not get a team or a confirmation email, but a waiting-list notice
         verify(teamService, never()).assignAthleteToDefaultTeam(any(), any())
         verify(emailService, never()).sendEnrollmentConfirmation(any(), any(), any(), any())
+        verify(emailService).sendWaitlistReceived(any(), any(), eq(listOf("Futsal - PETIZES (lista de espera)")), any())
+        assertEquals("WAITLISTED", response.enrollments.single().status)
+    }
+
+    @Test
+    fun `a mix of confirmed and waitlisted activities gets one email listing both`() {
+        mockActiveSeason()
+        mockParent()
+        mockNoSiblings()
+        mockCappedActivity(maxAthletes = 10, waitlistEnabled = true)
+        whenever(enrollmentStatusResolver.resolve(any()))
+            .thenReturn(pt.adcca.model.EnrollmentStatus.ACTIVE, pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        mockSaves()
+
+        val response = enrollmentService.createEnrollment(
+            createValidRequest(
+                selections = listOf(
+                    ActivitySelectionRequest(sport = "Futsal", level = "PETIZES"),
+                    ActivitySelectionRequest(sport = "Futsal", level = "PETIZES"),
+                ),
+            ),
+        )
+
+        verify(emailService).sendEnrollmentWithWaitlist(
+            any(), any(),
+            eq(listOf("Futsal - PETIZES")),
+            eq(listOf("Futsal - PETIZES (lista de espera)")),
+            any(),
+        )
+        assertEquals(listOf("ACTIVE", "WAITLISTED"), response.enrollments.map { it.status })
     }
 
     @Test

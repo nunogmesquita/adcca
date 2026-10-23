@@ -12,6 +12,7 @@ import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteRequest
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.DocumentSummary
+import pt.adcca.controller.dto.EnrollmentOutcomeDto
 import pt.adcca.controller.dto.EnrollmentSubmissionFieldsRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
 import pt.adcca.controller.dto.ParentRenewalResponse
@@ -253,7 +254,7 @@ class EnrollmentService(
             // change-summary email covers both adds and removes below.
             applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent, sendConfirmationEmail = false)
 
-            addedLabels = savedSubmission.enrollments.map { "${it.activity.sport} - ${it.activity.level}" }
+            addedLabels = savedSubmission.enrollments.map { it.emailLabel(waitlistRankOf(it)) }
             response = buildResponse(savedSubmission, athlete, parent)
         }
 
@@ -366,11 +367,27 @@ class EnrollmentService(
         }
         if (confirmed.isNotEmpty()) eventPublisher.publishEvent(EnrollmentsActivatedEvent(confirmed.map { it.id!! }))
 
-        if (confirmed.isNotEmpty()) {
-            if (sendConfirmationEmail) {
-                val activityLabels = confirmed.map { "${it.activity.sport} - ${it.activity.level}" }
-                emailService.sendEnrollmentConfirmation(parent, athlete.name, activityLabels, season.name)
-            }
+        if (sendConfirmationEmail) sendConfirmationEmail(submission, athlete, parent, season.name)
+    }
+
+    /** One email for the whole submission: confirmed, a mix with the waiting list, or only the waiting list. */
+    private fun sendConfirmationEmail(
+        submission: EnrollmentSubmission,
+        athlete: Athlete,
+        parent: Parent,
+        season: String,
+    ) {
+        val confirmed = submission.enrollments.filter { it.status == EnrollmentStatus.ACTIVE }
+            .map { it.emailLabel(null) }
+        val waitlisted = submission.enrollments.filter { it.status == EnrollmentStatus.WAITLISTED }
+            .map { it.emailLabel(waitlistRankOf(it)) }
+        when {
+            waitlisted.isEmpty() && confirmed.isNotEmpty() ->
+                emailService.sendEnrollmentConfirmation(parent, athlete.name, confirmed, season)
+            confirmed.isEmpty() && waitlisted.isNotEmpty() ->
+                emailService.sendWaitlistReceived(parent, athlete.name, waitlisted, season)
+            confirmed.isNotEmpty() ->
+                emailService.sendEnrollmentWithWaitlist(parent, athlete.name, confirmed, waitlisted, season)
         }
     }
 
@@ -399,6 +416,16 @@ class EnrollmentService(
             enrollmentCount = submission.enrollments.size,
             athleteName = athlete.name,
             whatsappLinks = whatsappLinks,
+            enrollments = submission.enrollments
+                .filter { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.WAITLISTED }
+                .map {
+                    EnrollmentOutcomeDto(
+                        sport = it.activity.sport,
+                        level = it.activity.level,
+                        status = it.status.name,
+                        waitlistPosition = waitlistRankOf(it),
+                    )
+                },
             uploadToken = uploadableEntities.takeIf { it.isNotEmpty() }?.let(uploadGrantService::issue),
         )
     }

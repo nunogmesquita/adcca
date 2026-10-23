@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - ${athleteName} em lista de espera|">ADCCA - Lista de espera</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <p>Recebemos a inscrição de <strong th:text="${athleteName}">Tomás</strong> para a época <strong th:text="${season}">2026/2027</strong>,
+        mas as atividades abaixo estão completas, por isso ficou em <strong>lista de espera</strong>:</p>
+    <th:block th:replace="~{email/fragments :: list(${waitlisted})}"></th:block>
+    <p>Avisamos por email assim que abrir uma vaga e a inscrição ficar confirmada. Até lá não há nada a pagar.</p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>
