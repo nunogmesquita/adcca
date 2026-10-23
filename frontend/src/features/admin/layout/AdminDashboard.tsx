@@ -127,7 +127,7 @@ export function AdminDashboard() {
 			<PageHeader title={t("admin.dashboard.title")} subtitle={t("admin.dashboard.subtitle")} />
 
 			{/* Primary stats */}
-			<div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+			<div className="mt-6 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
 				<StatCard
 					label={t("admin.dashboard.enrollments")}
 					value={String(stats.totalEnrollments)}
@@ -152,7 +152,7 @@ export function AdminDashboard() {
 			</div>
 
 			{/* Secondary stats */}
-			<div className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+			<div className="mt-4 grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
 				<StatCard
 					label={t("admin.dashboard.noCoach")}
 					value={String(stats.activitiesWithoutCoach)}
@@ -181,10 +181,10 @@ export function AdminDashboard() {
 			{/* Sport breakdown */}
 			{stats.sportBreakdown.length > 0 && (
 				<div className="mt-6">
-					<h2 className="text-sm font-semibold uppercase tracking-wider text-text-light">
+					<h2 className="text-base font-semibold text-on-surface">
 						{t("admin.dashboard.enrollmentsBySport")}
 					</h2>
-					<div className="mt-3 grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+					<div className="mt-3 grid grid-cols-2 gap-3 lg:grid-cols-3">
 						{stats.sportBreakdown.map(({ sport, count }) => (
 							<Link
 								key={sport}
