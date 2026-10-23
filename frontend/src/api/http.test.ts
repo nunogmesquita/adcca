@@ -24,6 +24,31 @@ describe("publicFetch", () => {
 		await expect(publicFetch("/x")).rejects.toMatchObject({ status: 403, code: "NOT_A_COACH" });
 	});
 
+	it("passes on the per-field validation errors", async () => {
+		const problem = {
+			detail: "Dados de entrada inválidos",
+			errors: { "athlete.birthDate": "deve ser no passado", ignored: 3 },
+		};
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(JSON.stringify(problem), { status: 400 })),
+		);
+
+		await expect(publicFetch("/x")).rejects.toMatchObject({
+			status: 400,
+			fieldErrors: { "athlete.birthDate": "deve ser no passado" },
+		});
+	});
+
+	it("has no field errors when the server sent none", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(JSON.stringify({ detail: "x" }), { status: 400 })),
+		);
+
+		await expect(publicFetch("/x")).rejects.toMatchObject({ fieldErrors: undefined });
+	});
+
 	it("has no code when the server sent none", async () => {
 		vi.stubGlobal(
 			"fetch",
