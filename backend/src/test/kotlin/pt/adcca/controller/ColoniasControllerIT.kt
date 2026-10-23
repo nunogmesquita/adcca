@@ -7,6 +7,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockHttpServletRequestDsl
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
@@ -123,6 +124,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/colonias/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(body)
+            verifiedParent()
         }.andExpect {
             status { isCreated() }
             jsonPath("$.amount") { value(130.00) }
@@ -136,6 +138,33 @@ class ColoniasControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `public enrollment of a new child requires the parent's email verification`() {
+        val email = "col-anon-${System.nanoTime()}@test.com"
+        val body = objectMapper.writeValueAsString(
+            mapOf(
+                "editionId" to createEdition(),
+                "childName" to "Ana",
+                "childBirthDate" to "2016-03-15",
+                "parentName" to "Col Parent",
+                "parentEmail" to email,
+            ),
+        )
+
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }.andExpect { status { isForbidden() } }
+
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue("someone-else@test.com"))
+            content = body
+        }.andExpect { status { isBadRequest() } }
+
+        assertEquals(false, parentRepository.findByEmailIncludingDeleted(email).isPresent)
+    }
+
+    @Test
     fun `public enrollment without parent details or an athlete is rejected`() {
         val body = mapOf(
             "editionId" to createEdition(),
@@ -146,6 +175,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/colonias/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(body)
+            verifiedParent()
         }.andExpect { status { isBadRequest() } }
     }
 
@@ -367,6 +397,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
                 "parentEmail" to "rules-${System.nanoTime()}@test.com",
             ),
         )
+        verifiedParent()
     }
 
     @Test
@@ -433,6 +464,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
                     "parentEmail" to email,
                 ),
             )
+            verifiedParent()
         }.andExpect { status { isCreated() } }
 
         val parent = parentRepository.findByEmail(email).orElseThrow()
@@ -444,5 +476,11 @@ class ColoniasControllerIT : IntegrationTestBase() {
 
     private companion object {
         val FUTURE_DATES = mapOf("startDate" to "2099-07-20", "endDate" to "2099-07-24")
+    }
+
+    /** Verifies the parent email the request body names, as the SPA's email-code step does. */
+    private fun MockHttpServletRequestDsl.verifiedParent() {
+        val email = objectMapper.readTree(content as String)["parentEmail"]?.asText() ?: return
+        header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
     }
 }

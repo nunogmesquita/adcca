@@ -27,6 +27,7 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.SettingsService
 
 class EnrollmentControllerIT : IntegrationTestBase() {
@@ -45,6 +46,9 @@ class EnrollmentControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var parentRepository: ParentRepository
+
+    @Autowired
+    private lateinit var tokenService: ParentVerificationTokenService
 
     @Autowired
     private lateinit var submissionRepository: pt.adcca.repository.EnrollmentSubmissionRepository
@@ -110,6 +114,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
         }.andExpect {
             status { isCreated() }
             jsonPath("$.submissionId") { exists() }
@@ -145,6 +150,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             val id = mockMvc.post("/api/v1/enrollments") {
                 contentType = MediaType.APPLICATION_JSON
                 content = objectMapper.writeValueAsString(request)
+                header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
             }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
                 .let { objectMapper.readTree(it).get("submissionId").asText() }
             return submissionRepository.findById(java.util.UUID.fromString(id)).get().consentPhysical
@@ -183,6 +189,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
         }.andExpect {
             status { isBadRequest() }
         }
@@ -253,6 +260,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
         }.andExpect {
             status { isBadRequest() }
         }
@@ -290,6 +298,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
         }.andExpect {
             status { isCreated() }
             jsonPath("$.submissionId") { exists() }
@@ -343,6 +352,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
         }.andExpect {
             status { isCreated() }
             jsonPath("$.whatsappLinks") { isArray() }
@@ -397,6 +407,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
         }.andExpect {
             status { isCreated() }
             jsonPath("$.whatsappLinks") { isArray() }
@@ -405,7 +416,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `an anonymous enrollment never rewrites an existing parent`() {
+    fun `a verified enrollment never rewrites an existing parent`() {
         val email = "existing-parent-${System.nanoTime()}@example.com"
         parentRepository.save(
             Parent(name = "Real Parent", email = email, phone = "910000000", nif = "123456789", relation = ParentRelation.MAE),
@@ -436,6 +447,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
         }.andExpect { status { isCreated() } }
 
         val parent = parentRepository.findByEmail(email).orElseThrow()
@@ -472,6 +484,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
         }.andExpect {
             status { isBadRequest() }
             // The app's own handler answers, with the per-field messages the form shows.
@@ -482,7 +495,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the upload grant covers what the anonymous enrollment created, not an existing parent`() {
+    fun `the upload grant covers only the new athlete, never the parent`() {
         val existingEmail = "grant-existing-${System.nanoTime()}@example.com"
         val existingParent = parentRepository.save(
             Parent(name = "Existing", email = existingEmail, relation = ParentRelation.MAE),
@@ -512,6 +525,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             mockMvc.post("/api/v1/enrollments") {
                 contentType = MediaType.APPLICATION_JSON
                 content = objectMapper.writeValueAsString(request)
+                header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
             }.andExpect { status { isCreated() } }.andReturn().response.contentAsString,
         )
         val grant = response["uploadToken"].asText()
@@ -536,5 +550,82 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         uploadUrl("ATHLETE", athleteId, grant).andExpect { status { isOk() } }
         uploadUrl("PARENT", existingParent.id.toString(), grant).andExpect { status { isForbidden() } }
         uploadUrl("ATHLETE", athleteId, null).andExpect { status { isForbidden() } }
+    }
+
+    private fun newChildRequest(email: String) = CreateEnrollmentRequest(
+        athlete = AthleteRequest(
+            name = "Verified Child",
+            birthDate = LocalDate.of(2016, 5, 20),
+            gender = "M",
+            schoolYear = "ANO_5",
+            isCaldinhasStudent = false,
+        ),
+        parent = ParentRequest(
+            name = "Parent",
+            email = email,
+            phone = "913456789",
+            relation = "MAE",
+            whatsAppConsent = false,
+        ),
+        selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
+        isCoachChild = false,
+        consentCancel = true,
+        consentData = true,
+        consentImage = true,
+    )
+
+    @Test
+    fun `an enrollment without email verification is refused and touches no parent`() {
+        val email = "archived-${System.nanoTime()}@example.com"
+        val archived = parentRepository.save(
+            Parent(name = "Archived", email = email, relation = ParentRelation.MAE)
+                .apply { deletedAt = java.time.Instant.now() },
+        )
+
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(newChildRequest(email))
+        }.andExpect {
+            status { isForbidden() }
+            jsonPath("$.detail") { value(Messages.PARENT_VERIFICATION_REQUIRED) }
+        }
+
+        // Still archived, and no athlete was attached to it.
+        assertEquals(true, parentRepository.findByEmailIncludingDeleted(email).orElseThrow().deletedAt != null)
+        assertEquals(0, submissionRepository.findAll().count { it.parent.id == archived.id })
+    }
+
+    @Test
+    fun `the form's parent email must be the verified one`() {
+        val victim = "victim-${System.nanoTime()}@example.com"
+
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue("attacker@example.com"))
+            content = objectMapper.writeValueAsString(newChildRequest(victim))
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(Messages.PARENT_EMAIL_NOT_VERIFIED) }
+        }
+        assertEquals(false, parentRepository.findByEmailIncludingDeleted(victim).isPresent)
+    }
+
+    @Test
+    fun `a verified enrollment restores an archived parent`() {
+        val email = "returning-${System.nanoTime()}@example.com"
+        parentRepository.save(
+            Parent(name = "Returning", email = email, relation = ParentRelation.MAE)
+                .apply { deletedAt = java.time.Instant.now() },
+        )
+
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
+            content = objectMapper.writeValueAsString(newChildRequest(email.uppercase()))
+        }.andExpect { status { isCreated() } }
+
+        val parent = parentRepository.findByEmail(email).orElseThrow()
+        assertEquals(null, parent.deletedAt)
+        assertEquals("Returning", parent.name)
     }
 }

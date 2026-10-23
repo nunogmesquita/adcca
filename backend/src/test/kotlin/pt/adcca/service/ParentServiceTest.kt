@@ -614,10 +614,10 @@ class ParentServiceTest {
         assertEquals(0, result.size)
     }
 
-    // --- findOrCreateForPublicSubmission (anonymous forms) ---
+    // --- findOrCreateForVerifiedSubmission (public forms, email verified by OTP) ---
 
     @Test
-    fun `public submission never overwrites an existing parent's data`() {
+    fun `verified submission never overwrites an existing parent's data`() {
         val existing = Parent(
             name = "Ana Original",
             email = "ana@example.com",
@@ -629,8 +629,8 @@ class ParentServiceTest {
         whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(existing))
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
 
-        val result = parentService.findOrCreateForPublicSubmission(
-            email = " Ana@Example.com ",
+        val result = parentService.findOrCreateForVerifiedSubmission(
+            verifiedEmail = " Ana@Example.com ",
             name = "Someone Else",
             phone = "912345678",
             nif = "987654321",
@@ -644,20 +644,20 @@ class ParentServiceTest {
         assertEquals("123456789", result.nif)
         assertEquals(ParentRelation.MAE, result.relation)
         assertEquals(true, result.whatsAppConsent)
-        // Blank fields may be filled in: they hold nothing an anonymous caller could corrupt.
+        // Blank fields may be filled in; filled ones stay for admins to change.
         assertEquals("912345678", result.phone)
     }
 
     @Test
-    fun `public submission restores an archived parent without overwriting it`() {
+    fun `verified submission restores an archived parent without overwriting it`() {
         val archived = Parent(name = "Ana Original", email = "ana@example.com", relation = ParentRelation.MAE)
         archived.deletedAt = Instant.now()
         whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.findByEmailIncludingDeleted("ana@example.com")).thenReturn(Optional.of(archived))
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
 
-        val result = parentService.findOrCreateForPublicSubmission(
-            email = "ana@example.com",
+        val result = parentService.findOrCreateForVerifiedSubmission(
+            verifiedEmail = "ana@example.com",
             name = "Someone Else",
             phone = null,
             nif = null,

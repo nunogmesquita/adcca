@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
+import org.springframework.test.web.servlet.MockHttpServletRequestDsl
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
@@ -176,6 +177,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(body)
+            verifiedParent()
         }.andExpect {
             status { isCreated() }
             // A new child pays the non-athlete rate: 3 days x 30.00
@@ -244,6 +246,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(body)
+            verifiedParent()
         }.andExpect {
             status { isCreated() }
             // 1 day at the non-athlete rate (30.00), not the athlete rate (25.00)
@@ -266,6 +269,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(body)
+            verifiedParent()
         }.andExpect { status { isBadRequest() } }
     }
 
@@ -297,6 +301,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(body)
+            verifiedParent()
         }.andExpect {
             status { isCreated() }
             jsonPath("$.selectedDays.length()") { value(1) }
@@ -598,9 +603,16 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "selectedTiers" to listOf(mapOf("tierId" to dayTierOf(editionId), "quantity" to 1)),
                 ),
             )
+            verifiedParent()
         }.andExpect { status { isCreated() } }
 
         mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/$editionId")
             .andExpect { status { isConflict() } }
+    }
+
+    /** Verifies the parent email the request body names, as the SPA's email-code step does. */
+    private fun MockHttpServletRequestDsl.verifiedParent() {
+        val email = objectMapper.readTree(content as String)["parentEmail"]?.asText() ?: return
+        header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
     }
 }

@@ -93,6 +93,7 @@ class CcExpiryServiceIT : IntegrationTestBase() {
                 consentCancel = true,
                 consentData = true,
             ),
+            verifiedEmail = "cc-${System.nanoTime()}@test.com",
         ).athleteId,
     )
 

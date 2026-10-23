@@ -59,16 +59,19 @@ class EnrollmentService(
     private val coachChildClaimService: CoachChildClaimService,
 ) {
 
+    /**
+     * Enrolls a new athlete on behalf of [verifiedEmail], the parent who proved they control it via
+     * email OTP (the controller checks the form's email is that one).
+     */
     @Transactional
-    fun createEnrollment(request: CreateEnrollmentRequest): EnrollmentSubmissionResponse {
+    fun createEnrollment(request: CreateEnrollmentRequest, verifiedEmail: String): EnrollmentSubmissionResponse {
         if (!request.consentCancel || !request.consentData) {
             throw BadRequestException(Messages.ENROLLMENT_CONSENTS_REQUIRED)
         }
 
-        // Anonymous form: an existing parent with this email is reused but never modified.
-        val parentIsNew = !parentService.isKnownEmail(request.parent.email)
-        val parent = parentService.findOrCreateForPublicSubmission(
-            email = request.parent.email,
+        // An existing parent with this email is reused but never overwritten.
+        val parent = parentService.findOrCreateForVerifiedSubmission(
+            verifiedEmail = verifiedEmail,
             name = request.parent.name,
             phone = request.parent.phone,
             nif = request.parent.nif,
@@ -96,10 +99,9 @@ class EnrollmentService(
         autoLinkSiblings(athlete, parent)
         if (request.isCoachChild) coachChildClaimService.record(parent)
 
-        // Uploads after an anonymous submission may only target what it created: the new athlete,
-        // and the parent only when this submission created it.
-        val uploadable = setOfNotNull(athlete.id, parent.id.takeIf { parentIsNew })
-        return buildResponse(savedSubmission, athlete, parent, uploadable)
+        // Uploads after a sign-up may only target what it created: the new athlete. The parent's
+        // own documents stay with admins and the gated renewal flow.
+        return buildResponse(savedSubmission, athlete, parent, setOfNotNull(athlete.id))
     }
 
     /**

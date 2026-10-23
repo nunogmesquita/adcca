@@ -109,6 +109,7 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
             consentCancel = true,
             consentData = true,
         ),
+        verifiedEmail = email,
     )
 
     @Test

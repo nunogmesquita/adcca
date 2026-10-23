@@ -17,8 +17,9 @@ data class PublicSubmitter(val parentId: UUID, val athleteId: UUID?)
  *
  * - An existing ADCCA athlete may only be enrolled by its parent: the request must carry an email
  *   verification token for the athlete's own parent, and the enrollment is billed to that parent.
- * - A new child needs the parent's details, which are matched by email without ever modifying an
- *   existing parent ([ParentService.findOrCreateForPublicSubmission]).
+ * - A new child needs the parent's details and a verification token for the parent's email, which
+ *   must be the one typed into the form; an existing parent with that email is reused without being
+ *   overwritten ([ParentService.findOrCreateForVerifiedSubmission]).
  */
 @Component
 class PublicSubmitterResolver(
@@ -45,8 +46,9 @@ class PublicSubmitterResolver(
         if (parentName.isNullOrBlank() || parentEmail.isNullOrBlank()) {
             throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
         }
-        val parent = parentService.findOrCreateForPublicSubmission(
-            email = parentEmail,
+        val verifiedEmail = parentEnrollmentGuard.requireVerifiedFormEmail(verificationToken, parentEmail)
+        val parent = parentService.findOrCreateForVerifiedSubmission(
+            verifiedEmail = verifiedEmail,
             name = parentName,
             phone = parentPhone,
             nif = null,

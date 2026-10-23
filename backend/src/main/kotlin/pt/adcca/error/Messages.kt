@@ -44,6 +44,7 @@ object Messages {
     const val OTP_TOO_MANY_ATTEMPTS = "Demasiadas tentativas. Peça um novo código."
     const val OTP_TOO_MANY_REQUESTS = "Aguarde antes de pedir um novo código."
     const val PARENT_VERIFICATION_REQUIRED = "Verificação de email necessária"
+    const val PARENT_EMAIL_NOT_VERIFIED = "O email indicado tem de ser o email que verificou com o código."
     const val PARENT_NOT_OWNER = "Não tem permissões para alterar as inscrições deste atleta"
     const val OTP_CODE_REQUIRED = "Código é obrigatório"
     const val ENROLLMENT_ID_REQUIRED = "ID da inscrição é obrigatório"
