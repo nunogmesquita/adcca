@@ -27,6 +27,14 @@ class AuthEntryPoint(
         response: HttpServletResponse,
         authException: AuthenticationException,
     ) {
+        SecurityEventLog.warn(
+            SecurityEvent.AUTH_FAILED,
+            "{} {} from {}: {}",
+            request.method,
+            request.requestURI,
+            SecurityEventLog.clientIp(request),
+            authException.javaClass.simpleName,
+        )
         writeResponse(
             response = response,
             status = HttpStatus.UNAUTHORIZED,
@@ -39,6 +47,14 @@ class AuthEntryPoint(
         response: HttpServletResponse,
         accessDeniedException: AccessDeniedException,
     ) {
+        SecurityEventLog.warn(
+            SecurityEvent.ACCESS_DENIED,
+            "{} {} from {} (user {})",
+            request.method,
+            request.requestURI,
+            SecurityEventLog.clientIp(request),
+            request.userPrincipal?.name ?: "-",
+        )
         writeResponse(
             response = response,
             status = HttpStatus.FORBIDDEN,

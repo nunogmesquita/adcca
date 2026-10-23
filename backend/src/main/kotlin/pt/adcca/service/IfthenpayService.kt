@@ -10,6 +10,8 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import pt.adcca.config.BusinessTime
 import pt.adcca.config.IfthenpayProperties
+import pt.adcca.config.SecurityEvent
+import pt.adcca.config.SecurityEventLog
 import pt.adcca.error.BadRequestException
 
 /**
@@ -67,6 +69,7 @@ class IfthenpayService(
             properties.antiPhishingKey.toByteArray(Charsets.UTF_8),
         )
         if (!keyMatches) {
+            SecurityEventLog.warn(SecurityEvent.WEBHOOK_BAD_KEY, "ifthenpay callback with a wrong anti-phishing key")
             throw BadRequestException(PaymentSettlementService.INVALID_CALLBACK)
         }
     }

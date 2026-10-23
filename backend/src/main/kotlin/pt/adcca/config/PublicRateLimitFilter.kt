@@ -60,6 +60,7 @@ class PublicRateLimitFilter(
             }
         }!!
         if (window.count > rule.maxRequests) {
+            SecurityEventLog.warn(SecurityEvent.RATE_LIMITED, "POST {} from {}", path, clientOf(request))
             reject(response)
             return
         }
@@ -68,8 +69,7 @@ class PublicRateLimitFilter(
 
     private fun ruleFor(path: String): Rule? = RULES[path]
 
-    private fun clientOf(request: HttpServletRequest): String =
-        request.getHeader(CLIENT_IP_HEADER)?.trim()?.takeIf { it.isNotEmpty() } ?: request.remoteAddr
+    private fun clientOf(request: HttpServletRequest): String = SecurityEventLog.clientIp(request)
 
     private fun evictExpired(now: Instant) {
         if (windows.size < EVICTION_THRESHOLD) return
@@ -84,7 +84,6 @@ class PublicRateLimitFilter(
     }
 
     private companion object {
-        const val CLIENT_IP_HEADER = "CF-Connecting-IP"
         const val EVICTION_THRESHOLD = 10_000
         val LONGEST_WINDOW: Duration = Duration.ofHours(1)
         val RULES = mapOf(

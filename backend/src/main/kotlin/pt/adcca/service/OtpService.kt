@@ -8,6 +8,8 @@ import org.springframework.security.crypto.password.PasswordEncoder
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.OtpProperties
+import pt.adcca.config.SecurityEvent
+import pt.adcca.config.SecurityEventLog
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.TooManyRequestsException
@@ -126,6 +128,7 @@ class OtpService(
 
     /** Counts the wrong code against the email (which may lock it, a 429) and rejects it. */
     private fun rejectCode(email: String): Nothing {
+        SecurityEventLog.warn(SecurityEvent.OTP_WRONG_CODE, "wrong or expired code for {}", maskEmail(email))
         otpLockout.recordFailure(email)
         throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
     }

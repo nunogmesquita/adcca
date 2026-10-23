@@ -8,6 +8,8 @@ import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.stereotype.Service
 import pt.adcca.config.BusinessTime
 import pt.adcca.config.OtpProperties
+import pt.adcca.config.SecurityEvent
+import pt.adcca.config.SecurityEventLog
 import pt.adcca.error.Messages
 import pt.adcca.error.TooManyRequestsException
 import pt.adcca.model.OtpFailure
@@ -35,7 +37,15 @@ class OtpLockout(
     /** Throws 429 (with Retry-After) while [email] is locked. */
     fun requireNotLocked(email: String) {
         val lockedUntil = otpFailureRepository.findById(email).orElse(null)?.lockedUntil ?: return
-        if (lockedUntil.isAfter(clock.instant())) throw locked(lockedUntil)
+        if (lockedUntil.isAfter(clock.instant())) {
+            SecurityEventLog.warn(
+                SecurityEvent.OTP_LOCKED,
+                "{} tried while locked until {}",
+                maskEmail(email),
+                lockedUntil,
+            )
+            throw locked(lockedUntil)
+        }
     }
 
     /** Counts a wrong code for [email]; the one that reaches the cap locks it and throws 429. */
@@ -52,6 +62,12 @@ class OtpLockout(
         record.failures += 1
         if (record.failures >= otpProperties.maxFailures) {
             record.lockedUntil = now.plus(Duration.ofMinutes(otpProperties.lockoutMinutes))
+            SecurityEventLog.warn(
+                SecurityEvent.OTP_LOCKED,
+                "{} locked after {} wrong codes",
+                maskEmail(email),
+                record.failures,
+            )
         }
         otpFailureRepository.save(record)
         record.lockedUntil?.let { throw locked(it) }
