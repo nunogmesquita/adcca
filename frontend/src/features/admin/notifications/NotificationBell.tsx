@@ -12,6 +12,7 @@ import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { CoachChildClaimItem } from "./CoachChildClaimItem";
+import { MergeAthletesDialog } from "./MergeAthletesDialog";
 
 /**
  * Admin notification bell. Shows a badge with the number of items needing action and a panel with
@@ -21,6 +22,7 @@ import { CoachChildClaimItem } from "./CoachChildClaimItem";
 export function NotificationBell() {
 	const { notifications, refresh } = useAdminNotifications();
 	const [open, setOpen] = useState(false);
+	const [mergingId, setMergingId] = useState<string | null>(null);
 	const { badgeCount, duplicates, ccExpiry, coachChildClaims } = notifications;
 	const isEmpty = duplicates.total === 0 && ccExpiry.total === 0 && coachChildClaims.total === 0;
 	const close = () => setOpen(false);
@@ -80,6 +82,7 @@ export function NotificationBell() {
 													review={r}
 													onNavigate={close}
 													onDismiss={() => handleDismiss(r.id)}
+													onMerge={() => setMergingId(r.id)}
 												/>
 											))}
 										</ul>
@@ -136,6 +139,17 @@ export function NotificationBell() {
 					</div>
 				</>
 			)}
+			{mergingId && (
+				<MergeAthletesDialog
+					reviewId={mergingId}
+					onClose={() => setMergingId(null)}
+					onMerged={async () => {
+						setMergingId(null);
+						close();
+						await refresh();
+					}}
+				/>
+			)}
 		</div>
 	);
 }
@@ -153,10 +167,12 @@ function DuplicateItem({
 	review,
 	onNavigate,
 	onDismiss,
+	onMerge,
 }: {
 	review: DuplicateReview;
 	onNavigate: () => void;
 	onDismiss: () => void;
+	onMerge: () => void;
 }) {
 	const sameId = review.matchType === "CONFIDENT";
 	return (
@@ -185,13 +201,22 @@ function DuplicateItem({
 					{review.matchedAthleteName}
 				</Link>
 			</div>
-			<button
-				type="button"
-				onClick={onDismiss}
-				className="text-xs font-medium text-text-light hover:text-primary transition cursor-pointer"
-			>
-				{t("admin.notifications.dismiss")}
-			</button>
+			<div className="flex gap-4">
+				<button
+					type="button"
+					onClick={onMerge}
+					className="text-xs font-medium text-primary hover:underline transition cursor-pointer"
+				>
+					{t("admin.notifications.merge")}
+				</button>
+				<button
+					type="button"
+					onClick={onDismiss}
+					className="text-xs font-medium text-text-light hover:text-primary transition cursor-pointer"
+				>
+					{t("admin.notifications.dismiss")}
+				</button>
+			</div>
 		</li>
 	);
 }
