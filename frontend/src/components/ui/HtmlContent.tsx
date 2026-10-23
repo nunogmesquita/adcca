@@ -6,7 +6,8 @@ interface HtmlContentProps {
 }
 
 export function HtmlContent({ html, className = "" }: Readonly<HtmlContentProps>) {
-	const sanitized = DOMPurify.sanitize(html, {
+	const fragment = DOMPurify.sanitize(html, {
+		RETURN_DOM_FRAGMENT: true,
 		ALLOWED_TAGS: [
 			"h1",
 			"h2",
@@ -30,6 +31,13 @@ export function HtmlContent({ html, className = "" }: Readonly<HtmlContentProps>
 		],
 		ALLOWED_ATTR: ["href", "target", "rel"],
 	});
+	// A link that opens a new tab must not hand that tab a handle on this page (reverse tabnabbing).
+	for (const link of fragment.querySelectorAll("a[target]")) {
+		link.setAttribute("rel", "noopener noreferrer");
+	}
+	const container = document.createElement("div");
+	container.appendChild(fragment);
+	const sanitized = container.innerHTML;
 
 	return (
 		<div

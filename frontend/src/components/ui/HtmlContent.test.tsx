@@ -66,4 +66,20 @@ describe("HtmlContent", () => {
 		const wrapper = container.firstElementChild;
 		expect(wrapper?.getAttribute("class")).toBe("prose-content");
 	});
+
+	it("adds rel=noopener to links that open a new tab", () => {
+		const { container } = render(
+			<HtmlContent html='<a href="https://adcca.pt" target="_blank" rel="opener">site</a><a href="https://x.pt">same tab</a>' />,
+		);
+
+		const [newTab, sameTab] = container.querySelectorAll("a");
+		expect(newTab.getAttribute("rel")).toBe("noopener noreferrer");
+		expect(sameTab.hasAttribute("rel")).toBe(false);
+	});
+
+	it("still strips javascript: links", () => {
+		const { container } = render(<HtmlContent html='<a href="javascript:alert(1)">x</a>' />);
+
+		expect(container.querySelector("a")?.getAttribute("href")).toBeNull();
+	});
 });
