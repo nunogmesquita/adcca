@@ -9,16 +9,16 @@ interface DetailSectionProps {
 
 /**
  * Shared card-style section for detail pages.
- * White background, rounded border, uppercase small title.
+ * White background, rounded border, small sentence-case title; tighter padding on phones.
  */
 export function DetailSection({ title, count, children }: Readonly<DetailSectionProps>) {
 	return (
-		<div className="rounded-xl border border-border bg-surface p-6 mb-6">
-			<h2 className="text-sm font-semibold text-on-surface-variant uppercase tracking-wide mb-4">
+		<section className="mb-4 rounded-xl border border-border bg-surface p-4 sm:mb-6 sm:p-6">
+			<h2 className="mb-4 text-base font-semibold text-on-surface">
 				{title}
 				{count != null && ` (${count})`}
 			</h2>
 			{children}
-		</div>
+		</section>
 	);
 }
