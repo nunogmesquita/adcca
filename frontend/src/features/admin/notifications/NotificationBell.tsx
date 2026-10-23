@@ -23,8 +23,12 @@ export function NotificationBell() {
 	const { notifications, refresh } = useAdminNotifications();
 	const [open, setOpen] = useState(false);
 	const [mergingId, setMergingId] = useState<string | null>(null);
-	const { badgeCount, duplicates, ccExpiry, coachChildClaims } = notifications;
-	const isEmpty = duplicates.total === 0 && ccExpiry.total === 0 && coachChildClaims.total === 0;
+	const { badgeCount, duplicates, ccExpiry, coachChildClaims, waitlist } = notifications;
+	const isEmpty =
+		duplicates.total === 0 &&
+		ccExpiry.total === 0 &&
+		coachChildClaims.total === 0 &&
+		waitlist.total === 0;
 	const close = () => setOpen(false);
 
 	async function handleDismiss(id: string) {
@@ -103,6 +107,33 @@ export function NotificationBell() {
 													onApprove={() => handleClaim(claim.id, approveCoachChildClaim)}
 													onDismiss={() => handleClaim(claim.id, dismissCoachChildClaim)}
 												/>
+											))}
+										</ul>
+									</section>
+								)}
+								{waitlist.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.waitlistTitle", { count: waitlist.total })}
+											total={waitlist.total}
+										/>
+										<ul className="divide-y divide-border">
+											{waitlist.items.map((item) => (
+												<li key={item.enrollmentId} className="px-4 py-3 text-sm">
+													<Link
+														to={`/admin/atletas/${item.athleteId}`}
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{item.athleteName}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.waitlistLine", {
+															activity: item.activity,
+															position: item.position,
+														})}
+													</p>
+												</li>
 											))}
 										</ul>
 									</section>

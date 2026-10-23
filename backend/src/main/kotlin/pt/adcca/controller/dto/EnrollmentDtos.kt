@@ -146,8 +146,19 @@ data class EnrollmentSubmissionResponse(
     val enrollmentCount: Int,
     val athleteName: String,
     val whatsappLinks: List<WhatsAppGroupLinkDto> = emptyList(),
+    /** What became of each chosen activity: confirmed, or on the waiting list at a position. */
+    val enrollments: List<EnrollmentOutcomeDto> = emptyList(),
     /** Grant for the follow-up document uploads (sent as X-Upload-Grant); null when none apply. */
     val uploadToken: String? = null,
+)
+
+data class EnrollmentOutcomeDto(
+    val sport: String,
+    val level: String,
+    /** ACTIVE or WAITLISTED. */
+    val status: String,
+    /** 1-based place on the waiting list; null when confirmed. */
+    val waitlistPosition: Int?,
 )
 
 data class WhatsAppGroupLinkDto(

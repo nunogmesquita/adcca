@@ -29,6 +29,10 @@ export interface ActivityGroupResponse {
 		slots: { weekday: string; startTime: string; endTime: string }[];
 	}[];
 	note: string | null;
+	/** Every activity of the group is at capacity. */
+	full?: boolean;
+	/** A full group still takes sign-ups, onto its waiting list. */
+	waitlistEnabled?: boolean;
 }
 
 export async function fetchActivities(): Promise<ActivityGroupResponse[]> {
@@ -139,6 +143,14 @@ export interface WhatsAppGroupLink {
 	link: string;
 }
 
+/** What became of one chosen activity: confirmed, or on the waiting list at a position. */
+export interface EnrollmentOutcome {
+	sport: string;
+	level: string;
+	status: "ACTIVE" | "WAITLISTED";
+	waitlistPosition: number | null;
+}
+
 export interface EnrollmentSubmissionResponse {
 	submissionId: string;
 	athleteId: string;
@@ -146,6 +158,7 @@ export interface EnrollmentSubmissionResponse {
 	enrollmentCount: number;
 	athleteName: string;
 	whatsappLinks: WhatsAppGroupLink[];
+	enrollments?: EnrollmentOutcome[];
 	/** Grant for the follow-up document uploads; null when none apply. */
 	uploadToken: string | null;
 }

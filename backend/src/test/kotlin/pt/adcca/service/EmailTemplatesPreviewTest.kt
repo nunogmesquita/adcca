@@ -57,6 +57,11 @@ class EmailTemplatesPreviewTest {
         EmailService.TEMPLATE_ENROLLMENT_CONFIRMATION to mapOf(
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "season" to "2026/2027",
             "activities" to listOf("Futsal - Petizes", "Voleibol - Minis"),
+            "waitlisted" to listOf("Xadrez - Iniciação (lista de espera, posição 2)"),
+        ),
+        EmailService.TEMPLATE_WAITLIST_RECEIVED to mapOf(
+            "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "season" to "2026/2027",
+            "waitlisted" to listOf("Futsal - Petizes (posição 3)"),
         ),
         EmailService.TEMPLATE_ENROLLMENT_CHANGES to mapOf(
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "season" to "2026/2027",

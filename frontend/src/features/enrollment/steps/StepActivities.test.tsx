@@ -58,6 +58,42 @@ function Harness({
 	);
 }
 
+describe("StepActivities full activities", () => {
+	function showFull(over: Partial<ActivityGroupResponse>) {
+		render(
+			<StepActivities
+				activities={[{ ...futsal, ...over }]}
+				loading={false}
+				birthYear={2016}
+				schoolYear="ANO_4"
+				selections={[]}
+				setSelections={vi.fn()}
+				athleteName=""
+				athleteGender=""
+				onBack={vi.fn()}
+				onNext={vi.fn()}
+			/>,
+		);
+	}
+
+	it("labels a full activity with a waiting list and lets the parent choose it", () => {
+		showFull({ full: true, waitlistEnabled: true });
+		expect(screen.getByText("Lotado – lista de espera")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /Futsal/ })).toBeEnabled();
+	});
+
+	it("shows a full activity without a waiting list as closed", () => {
+		showFull({ full: true, waitlistEnabled: false });
+		expect(screen.getByText("Lotado")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /Futsal/ })).toBeDisabled();
+	});
+
+	it("shows nothing for an activity with room", () => {
+		showFull({ full: false });
+		expect(screen.queryByText(/Lotado/)).toBeNull();
+	});
+});
+
 describe("StepActivities as the first step", () => {
 	it("asks for birth date and school year before listing activities", async () => {
 		const user = userEvent.setup();

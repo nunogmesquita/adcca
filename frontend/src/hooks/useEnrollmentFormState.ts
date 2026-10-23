@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { EnrollmentOutcome } from "@/api/client";
 import { HOOPI_SCHOOL_KEYS } from "@/features/enrollment/enrollment.constants";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useEnrollmentSubmit } from "@/hooks/useEnrollmentSubmit";
@@ -51,6 +52,7 @@ export function useEnrollmentFormState({
 		parentId: string;
 		whatsappLinks: { sport: string; level: string; link: string }[];
 		uploadToken: string | null;
+		enrollments: EnrollmentOutcome[];
 	} | null>(null);
 
 	// The physical-data declaration is only asked of futsal and volleyball players; drop an answer
@@ -65,8 +67,8 @@ export function useEnrollmentFormState({
 	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
 
 	const { submitting, submitError, submitFieldErrors, handleSubmit } = useEnrollmentSubmit(
-		(athleteId, parentId, whatsappLinks, uploadToken) => {
-			setSubmissionResult({ athleteId, parentId, whatsappLinks, uploadToken });
+		(athleteId, parentId, whatsappLinks, uploadToken, enrollments) => {
+			setSubmissionResult({ athleteId, parentId, whatsappLinks, uploadToken, enrollments });
 			onSubmitSuccess(athleteId, parentId);
 		},
 		{ athleteId: renewalAthleteId },

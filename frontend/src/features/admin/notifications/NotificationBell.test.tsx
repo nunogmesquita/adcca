@@ -44,6 +44,7 @@ function withDuplicates(items: DuplicateReview[]): AdminNotifications {
 		duplicates: { total: items.length, items },
 		ccExpiry: { total: 0, items: [] },
 		coachChildClaims: { total: 0, items: [] },
+		waitlist: { total: 0, items: [] },
 	};
 }
 
@@ -63,6 +64,7 @@ function withCc(items: CcExpiryNotification[], total = items.length): AdminNotif
 		badgeCount: total,
 		duplicates: { total: 0, items: [] },
 		coachChildClaims: { total: 0, items: [] },
+		waitlist: { total: 0, items: [] },
 		ccExpiry: { total, items },
 	};
 }
@@ -76,6 +78,34 @@ function renderBell() {
 }
 
 describe("NotificationBell", () => {
+	it("lists waitlisted enrollments with their place in the queue", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			badgeCount: 1,
+			waitlist: {
+				total: 1,
+				items: [
+					{
+						enrollmentId: "e1",
+						athleteId: "a1",
+						athleteName: "Rita Costa",
+						activity: "Futsal - Petizes",
+						position: 2,
+					},
+				],
+			},
+		});
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByText("1 inscrições em lista de espera")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Rita Costa" })).toHaveAttribute(
+			"href",
+			"/admin/atletas/a1",
+		);
+		expect(screen.getByText("Futsal - Petizes · posição 2")).toBeInTheDocument();
+	});
+
 	it("shows a badge with the pending count", async () => {
 		vi.mocked(fetchAdminNotifications).mockResolvedValue(withDuplicates([review]));
 		renderBell();
@@ -212,6 +242,7 @@ describe("NotificationBell", () => {
 			badgeCount: 1,
 			duplicates: { total: 0, items: [] },
 			ccExpiry: { total: 0, items: [] },
+			waitlist: { total: 0, items: [] },
 			coachChildClaims: {
 				total: 1,
 				items: [

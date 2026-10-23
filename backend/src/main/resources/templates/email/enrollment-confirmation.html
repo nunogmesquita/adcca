@@ -9,6 +9,11 @@
     <p>A inscrição de <strong th:text="${athleteName}">Tomás</strong> foi registada com sucesso para a época <strong th:text="${season}">2026/2027</strong>.</p>
     <h3>Atividades inscritas:</h3>
     <th:block th:replace="~{email/fragments :: list(${activities})}"></th:block>
+    <th:block th:unless="${#lists.isEmpty(waitlisted)}">
+        <h3>Em lista de espera:</h3>
+        <p>Estas atividades estão completas. Avisamos por email assim que abrir uma vaga.</p>
+        <th:block th:replace="~{email/fragments :: list(${waitlisted})}"></th:block>
+    </th:block>
     <p>Receberá em breve as informações de pagamento.</p>
     <p>Obrigado,<br>ADCCA</p>
 </th:block>

@@ -1,5 +1,6 @@
 package pt.adcca.controller
 
+import java.util.UUID
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
@@ -11,6 +12,7 @@ import pt.adcca.controller.dto.ScheduleSlotPublicResponse
 import pt.adcca.controller.dto.toPublicResponse
 import pt.adcca.controller.dto.validSchoolYears
 import pt.adcca.model.Activity
+import pt.adcca.service.ActivityEnrollmentCounts
 import pt.adcca.service.ActivityService
 
 @RestController
@@ -33,7 +35,7 @@ class ActivityController(
         } else {
             activityService.getActivitiesForActiveSeason()
         }
-        return groupActivities(activities)
+        return groupActivities(activities, activityService.enrollmentCounts(activities.mapNotNull { it.id }))
     }
 
     /**
@@ -52,11 +54,15 @@ class ActivityController(
     }
 }
 
-private fun groupActivities(activities: List<Activity>): List<ActivityGroupResponse> {
+private fun groupActivities(
+    activities: List<Activity>,
+    counts: Map<UUID, ActivityEnrollmentCounts>,
+): List<ActivityGroupResponse> {
     return activities
         .groupBy { "${it.sport}::${it.level}" }
         .map { (_, group) ->
             val first = group.first()
+            val fullOnes = group.filter { it.isFull(counts[it.id]?.enrolled ?: 0) }
             ActivityGroupResponse(
                 sport = first.sport,
                 level = first.level,
@@ -79,6 +85,10 @@ private fun groupActivities(activities: List<Activity>): List<ActivityGroupRespo
                 note = group.firstNotNullOfOrNull { it.note },
                 insuranceFee = first.insuranceFee?.toDouble(),
                 annualEnrollmentFee = first.annualEnrollmentFee?.toDouble(),
+                full = fullOnes.size == group.size,
+                waitlistEnabled = fullOnes.isNotEmpty() && fullOnes.all { it.waitlistEnabled },
             )
         }
 }
+
+private fun Activity.isFull(enrolled: Int): Boolean = maxAthletes?.let { enrolled >= it } ?: false

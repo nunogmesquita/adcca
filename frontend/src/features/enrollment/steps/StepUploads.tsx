@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link } from "react-router";
-import type { DocumentSummary } from "@/api/client";
+import type { DocumentSummary, EnrollmentOutcome } from "@/api/client";
 import {
 	confirmPublicUpload,
 	type DocumentType,
@@ -9,7 +9,7 @@ import {
 	requestPublicUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import { EnrollmentSuccess, WhatsAppGroupLinks } from "@/components/form";
+import { EnrollmentOutcomeList, EnrollmentSuccess, WhatsAppGroupLinks } from "@/components/form";
 import { t } from "@/i18n";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
@@ -22,6 +22,7 @@ interface StepUploadsProps {
 	athleteName: string;
 	athleteGender: string;
 	whatsappLinks: { sport: string; level: string; link: string }[];
+	enrollments?: EnrollmentOutcome[];
 	onConclude: () => void;
 	existingDocuments?: DocumentSummary[];
 }
@@ -43,6 +44,7 @@ export function StepUploads({
 	athleteName,
 	athleteGender,
 	whatsappLinks,
+	enrollments = [],
 	onConclude,
 	existingDocuments = [],
 }: Readonly<StepUploadsProps>) {
@@ -89,6 +91,8 @@ export function StepUploads({
 
 	return (
 		<EnrollmentSuccess title={t("enrollment.stepUploads.successTitle")} onConclude={onConclude}>
+			<EnrollmentOutcomeList outcomes={enrollments} />
+
 			<WhatsAppGroupLinks links={whatsappLinks} />
 
 			<div className="border border-outline bg-surface p-6 space-y-4">

@@ -47,6 +47,19 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     )
     fun findActiveOrWaitlistedByAthleteIdAndSeason(athleteId: UUID, season: String): List<Enrollment>
 
+    /** Waitlisted enrollments of live athletes in [season], oldest first, so the order is the queue. */
+    @Query(
+        """
+        SELECT e FROM Enrollment e
+        JOIN FETCH e.athlete a
+        JOIN FETCH e.activity act
+        WHERE act.season = :season AND a.deletedAt IS NULL
+        AND e.status = pt.adcca.model.EnrollmentStatus.WAITLISTED
+        ORDER BY e.createdAt ASC
+        """,
+    )
+    fun findWaitlistedBySeason(season: String): List<Enrollment>
+
     @Query(
         """
         SELECT e FROM Enrollment e

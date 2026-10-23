@@ -33,12 +33,22 @@ export interface CoachChildClaim {
 	createdAt: string | null;
 }
 
+/** An athlete waiting for a place in an activity, with their place in the queue. */
+export interface WaitlistNotification {
+	enrollmentId: string;
+	athleteId: string;
+	athleteName: string;
+	activity: string;
+	position: number;
+}
+
 /** Everything the admin notification bell shows; badgeCount counts only items needing action now. */
 export interface AdminNotifications {
 	badgeCount: number;
 	duplicates: NotificationSection<DuplicateReview>;
 	ccExpiry: NotificationSection<CcExpiryNotification>;
 	coachChildClaims: NotificationSection<CoachChildClaim>;
+	waitlist: NotificationSection<WaitlistNotification>;
 }
 
 export async function fetchAdminNotifications(): Promise<AdminNotifications> {

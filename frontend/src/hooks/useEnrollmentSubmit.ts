@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { CreateEnrollmentRequest } from "@/api/client";
+import type { CreateEnrollmentRequest, EnrollmentOutcome } from "@/api/client";
 import { submitEnrollment, submitRenewal } from "@/api/client";
 import { ApiError } from "@/api/http";
 import { getParentVerificationToken } from "@/api/parentVerification";
@@ -59,6 +59,7 @@ export function useEnrollmentSubmit(
 		parentId: string,
 		whatsappLinks: { sport: string; level: string; link: string }[],
 		uploadToken: string | null,
+		enrollments: EnrollmentOutcome[],
 	) => void,
 	options?: { athleteId?: string },
 ) {
@@ -122,6 +123,7 @@ export function useEnrollmentSubmit(
 				result.parentId,
 				result.whatsappLinks ?? [],
 				result.uploadToken ?? null,
+				result.enrollments ?? [],
 			);
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("enrollment.submitError"));

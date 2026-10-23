@@ -101,6 +101,29 @@ describe("useEnrollmentSubmit", () => {
 		expect(mockedSubmit.mock.calls[1][0].consentPhysical).toBeUndefined();
 	});
 
+	it("hands the per-activity outcome to the success callback", async () => {
+		const outcome = {
+			sport: "Futsal",
+			level: "PETIZES",
+			status: "WAITLISTED",
+			waitlistPosition: 2,
+		};
+		mockedSubmit.mockResolvedValueOnce({
+			athleteId: "a",
+			parentId: "p",
+			whatsappLinks: [],
+			uploadToken: null,
+			enrollments: [outcome],
+		} as never);
+		const { result, onSuccess } = setup();
+
+		await act(async () => {
+			await result.current.handleSubmit(createFields());
+		});
+
+		expect(onSuccess).toHaveBeenCalledWith("a", "p", [], null, [outcome]);
+	});
+
 	it("should lowercase parent email", async () => {
 		const { result } = setup();
 
@@ -185,7 +208,7 @@ describe("useEnrollmentSubmit", () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		expect(onSuccess).toHaveBeenCalledWith("a-123", "p-456", [], "grant");
+		expect(onSuccess).toHaveBeenCalledWith("a-123", "p-456", [], "grant", []);
 	});
 
 	it("should set submitError on failure", async () => {

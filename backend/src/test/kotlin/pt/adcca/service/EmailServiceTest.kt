@@ -453,6 +453,30 @@ class EmailServiceTest {
     }
 
     @Test
+    fun `sendEnrollmentWithWaitlist lists the confirmed and the waitlisted activities apart`() {
+        val sent = captureSent()
+
+        createService().sendEnrollmentWithWaitlist(
+            createParent(), "Tomás", listOf("Futsal - Petizes"), listOf("Xadrez (lista de espera, posição 2)"), "2026/2027",
+        )
+
+        assertTrue(sent.firstValue.html.contains("<li>Futsal - Petizes</li>"))
+        assertTrue(sent.firstValue.html.contains("Em lista de espera"))
+        assertTrue(sent.firstValue.html.contains("<li>Xadrez (lista de espera, posição 2)</li>"))
+    }
+
+    @Test
+    fun `sendWaitlistReceived says nothing is confirmed yet`() {
+        val sent = captureSent()
+
+        createService().sendWaitlistReceived(createParent(), "Tomás", listOf("Futsal (posição 3)"), "2026/2027")
+
+        assertEquals("ADCCA - Tomás em lista de espera", sent.firstValue.subject)
+        assertTrue(sent.firstValue.html.contains("<li>Futsal (posição 3)</li>"))
+        assertTrue(sent.firstValue.html.contains("lista de espera"))
+    }
+
+    @Test
     fun `sendEnrollmentConfirmation does nothing when disabled`() {
         createService(enabled = false).sendEnrollmentConfirmation(createParent(), "Tomás", listOf("Futsal"), "2026/2027")
 

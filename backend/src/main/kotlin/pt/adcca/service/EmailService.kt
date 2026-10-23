@@ -307,6 +307,56 @@ class EmailService(
     }
 
     /**
+     * Confirms an enrollment where some activities are confirmed and the rest are on the waiting
+     * list, with the position of each waitlisted one in its label.
+     */
+    fun sendEnrollmentWithWaitlist(
+        parent: Parent,
+        athleteName: String,
+        confirmed: List<String>,
+        waitlisted: List<String>,
+        season: String,
+    ) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping enrollment confirmation for {}", parent.email)
+            return
+        }
+        val email = emailRenderer.render(
+            TEMPLATE_ENROLLMENT_CONFIRMATION,
+            mapOf(
+                "parentName" to parent.name,
+                "athleteName" to athleteName,
+                "activities" to confirmed,
+                "waitlisted" to waitlisted,
+                "season" to season,
+            ),
+        ) ?: return
+
+        sendEmail(parent.email, email.subject, email.html)
+        log.info("Enrollment confirmation (with waiting list) email sent to {}", maskEmail(parent.email))
+    }
+
+    /** Tells a parent whose child is on the waiting list for every activity chosen that nothing is confirmed yet. */
+    fun sendWaitlistReceived(parent: Parent, athleteName: String, waitlisted: List<String>, season: String) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping waitlist notice for {}", parent.email)
+            return
+        }
+        val email = emailRenderer.render(
+            TEMPLATE_WAITLIST_RECEIVED,
+            mapOf(
+                "parentName" to parent.name,
+                "athleteName" to athleteName,
+                "waitlisted" to waitlisted,
+                "season" to season,
+            ),
+        ) ?: return
+
+        sendEmail(parent.email, email.subject, email.html)
+        log.info("Waitlist notice email sent to {}", maskEmail(parent.email))
+    }
+
+    /**
      * Notifies a parent of a change to their child's enrollments: activities added and/or removed
      * in a single summary. Suppressed when both lists are empty (no enrollment change to report).
      */
@@ -663,6 +713,7 @@ class EmailService(
         const val TEMPLATE_OTP_VERIFICATION = "otp-verification"
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "birthday-congratulations"
         const val TEMPLATE_WAITLIST_OPENING = "waitlist-opening"
+        const val TEMPLATE_WAITLIST_RECEIVED = "waitlist-received"
         const val TEMPLATE_CC_RENEWAL_REQUEST = "cc-renewal-request"
 
         private val DATE_PT: java.time.format.DateTimeFormatter =

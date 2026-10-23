@@ -88,4 +88,45 @@ class ActivityControllerIT : IntegrationTestBase() {
                 jsonPath("$[?(@.id == '${activity.id}')].schedule[0].startTime") { value("17:15") }
             }
     }
+
+    @Autowired private lateinit var parentRepository: pt.adcca.repository.ParentRepository
+    @Autowired private lateinit var athleteRepository: pt.adcca.repository.AthleteRepository
+    @Autowired private lateinit var submissionRepository: pt.adcca.repository.EnrollmentSubmissionRepository
+    @Autowired private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
+
+    @Test
+    fun `Should tell the form which groups are full and whether they take a waiting list`() {
+        val full = activityRepository.save(
+            Activity(
+                sport = "Futsal", level = "IT Lotado", season = "2026/2027", price = BigDecimal("27.00"),
+                location = "Pavilhão", maxAthletes = 1, waitlistEnabled = true,
+            ),
+        )
+        activityRepository.save(
+            Activity(
+                sport = "Futsal", level = "IT Livre", season = "2026/2027", price = BigDecimal("27.00"),
+                location = "Pavilhão", maxAthletes = 5,
+            ),
+        )
+        val parent = parentRepository.save(
+            pt.adcca.model.Parent(name = "P", email = "full-${System.nanoTime()}@t.com", relation = pt.adcca.model.enums.ParentRelation.PAI),
+        )
+        val athlete = athleteRepository.save(
+            pt.adcca.model.Athlete(name = "A", birthDate = java.time.LocalDate.of(2015, 1, 1), gender = pt.adcca.model.enums.Gender.M, parent = parent),
+        )
+        val submission = submissionRepository.save(
+            pt.adcca.model.EnrollmentSubmission(athlete = athlete, parent = parent, season = "2026/2027", consentCancel = true, consentData = true),
+        )
+        enrollmentRepository.save(
+            pt.adcca.model.Enrollment(submission = submission, athlete = athlete, activity = full, status = pt.adcca.model.EnrollmentStatus.ACTIVE),
+        )
+
+        mockMvc.get("/api/v1/activities").andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.level == 'IT Lotado')].full") { value(true) }
+            jsonPath("$[?(@.level == 'IT Lotado')].waitlistEnabled") { value(true) }
+            jsonPath("$[?(@.level == 'IT Livre')].full") { value(false) }
+            jsonPath("$[?(@.level == 'IT Livre')].waitlistEnabled") { value(false) }
+        }
+    }
 }

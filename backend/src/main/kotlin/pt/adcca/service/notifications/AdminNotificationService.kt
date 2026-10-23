@@ -7,7 +7,10 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AdminNotificationsResponse
 import pt.adcca.controller.dto.CcExpiryNotification
 import pt.adcca.controller.dto.NotificationSection
+import pt.adcca.controller.dto.WaitlistNotification
 import pt.adcca.model.DuplicateMatchType
+import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.CoachChildClaimService
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.identity.DuplicateReviewService
@@ -21,6 +24,8 @@ class AdminNotificationService(
     private val duplicateReviewService: DuplicateReviewService,
     private val ccExpiryService: CcExpiryService,
     private val coachChildClaimService: CoachChildClaimService,
+    private val seasonRepository: SeasonRepository,
+    private val enrollmentRepository: EnrollmentRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -36,8 +41,11 @@ class AdminNotificationService(
         val awaitingParent = Instant.now().minus(REQUEST_GRACE)
         val ccNeedingAction = ccExpiry.count { it.athlete.ccRenewalRequestedAt?.isAfter(awaitingParent) != true }
 
+        val waitlist = waitlistItems()
+
         return AdminNotificationsResponse(
-            badgeCount = duplicates.size + ccNeedingAction + coachChildClaims.size,
+            badgeCount = duplicates.size + ccNeedingAction + coachChildClaims.size + waitlist.size,
+            waitlist = NotificationSection(total = waitlist.size, items = waitlist.take(MAX_WAITLIST_ITEMS)),
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
             coachChildClaims = NotificationSection(total = coachChildClaims.size, items = coachChildClaims),
             ccExpiry = NotificationSection(
@@ -55,7 +63,26 @@ class AdminNotificationService(
         )
     }
 
+    /** Everyone waiting in the active season, with their place in their activity's queue. */
+    private fun waitlistItems(): List<WaitlistNotification> {
+        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
+        val queued = enrollmentRepository.findWaitlistedBySeason(season.name)
+        val places = mutableMapOf<java.util.UUID, Int>()
+        return queued.map { enrollment ->
+            val position = places.merge(enrollment.activity.id!!, 1, Int::plus)!!
+            WaitlistNotification(
+                enrollmentId = enrollment.id.toString(),
+                athleteId = enrollment.athlete.id.toString(),
+                athleteName = enrollment.athlete.name,
+                activity = "${enrollment.activity.sport} - ${enrollment.activity.level}",
+                position = position,
+            )
+        }
+    }
+
     private companion object {
+        const val MAX_WAITLIST_ITEMS = 10
+
         /** The rest are reachable through the athletes list's CC filter. */
         const val MAX_CC_ITEMS = 10
 
