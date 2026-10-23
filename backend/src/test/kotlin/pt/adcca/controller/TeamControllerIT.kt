@@ -103,6 +103,7 @@ class TeamControllerIT : IntegrationTestBase() {
                 season = "2026/2027",
                 price = BigDecimal("27.00"),
                 location = "Pavilhão",
+                birthYears = (2005..2020).toList(),
             ),
         )
 
@@ -208,6 +209,7 @@ class TeamControllerIT : IntegrationTestBase() {
                 season = "2026/2027",
                 price = BigDecimal("27.00"),
                 location = "Pavilhão",
+                birthYears = (2005..2020).toList(),
             ),
         )
         teamRepository.save(Team(name = "Equipa Other", activity = otherActivity))

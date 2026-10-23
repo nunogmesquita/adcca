@@ -389,8 +389,9 @@ class TeamService(
 
 /**
  * Athletes join a team of an activity only with an ACTIVE enrollment in the same sport and season,
- * and not below the youngest birth year the team's activity admits (playing up is fine, playing
- * down is not). Every rejected athlete is listed in the error.
+ * eligible for the activity or playing up, and not below the youngest birth year the team's
+ * activity admits (playing up is fine, playing down is not). Every rejected athlete is listed in
+ * the error.
  */
 private fun requireEligible(enrollmentRepository: EnrollmentRepository, team: Team, athletes: List<Athlete>) {
     if (athletes.isEmpty()) return
@@ -405,6 +406,9 @@ private fun requireEligible(enrollmentRepository: EnrollmentRepository, team: Te
                 Messages.TEAM_ATHLETE_NOT_ENROLLED.format(athlete.name, activity.sport)
             minYear != null && athlete.birthDate.year < minYear ->
                 Messages.TEAM_ATHLETE_BEFORE_MIN_YEAR.format(athlete.name, athlete.birthDate.year, minYear)
+            !ActivityEligibility.isEligible(athlete, activity) &&
+                !ActivityEligibility.isPlayingUp(athlete, activity) ->
+                Messages.ATHLETE_NOT_ELIGIBLE.format("${activity.sport} ${activity.level}")
             else -> null
         }
     }
