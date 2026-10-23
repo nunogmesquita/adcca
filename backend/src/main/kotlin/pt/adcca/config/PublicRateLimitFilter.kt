@@ -18,9 +18,10 @@ import org.springframework.web.filter.OncePerRequestFilter
 import pt.adcca.error.Messages
 
 /**
- * Fixed-window, per-client limits on the public endpoints that send email or create records
- * (OTP codes, contact form, sign-ups, upload URLs). In-process is enough for the single backend
- * instance; counters reset on restart.
+ * Fixed-window, per-client limits on the public endpoints that send email, create or change
+ * records (OTP codes, contact form, sign-ups, parent self-service, upload URLs) or answer lookups
+ * (the athlete duplicate check, which would otherwise let anyone probe NIF/CC numbers).
+ * In-process is enough for the single backend instance; counters reset on restart.
  *
  * The client is identified by Cloudflare's CF-Connecting-IP when present (the API sits behind
  * Cloudflare and Caddy, so the socket address is a proxy), else the remote address.
@@ -89,8 +90,14 @@ class PublicRateLimitFilter(
         val RULES = mapOf(
             "/api/v1/enrollments/verify/request" to Rule(5, Duration.ofMinutes(10)),
             "/api/v1/enrollments/verify/confirm" to Rule(20, Duration.ofMinutes(10)),
+            "/api/v1/enrollments/athletes/match" to Rule(20, Duration.ofMinutes(10)),
             "/api/v1/contact" to Rule(5, LONGEST_WINDOW),
             "/api/v1/enrollments" to Rule(30, LONGEST_WINDOW),
+            // Parent self-service: already gated by email verification; these only cap abuse of a token.
+            "/api/v1/enrollments/renew" to Rule(30, LONGEST_WINDOW),
+            "/api/v1/enrollments/add-activity" to Rule(30, LONGEST_WINDOW),
+            "/api/v1/enrollments/parent-cancel" to Rule(30, LONGEST_WINDOW),
+            "/api/v1/equipment/orders" to Rule(30, LONGEST_WINDOW),
             "/api/v1/colonias/enrollments" to Rule(30, LONGEST_WINDOW),
             "/api/v1/ferias-desportivas/enrollments" to Rule(30, LONGEST_WINDOW),
             "/api/v1/documents/public-upload-url" to Rule(60, LONGEST_WINDOW),
