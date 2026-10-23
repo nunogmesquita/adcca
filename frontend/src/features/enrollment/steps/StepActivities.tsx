@@ -143,7 +143,7 @@ function ActivityCard({
 			onClick={onToggle}
 			aria-pressed={selected}
 			disabled={closed && !selected}
-			className={`w-full cursor-pointer border-2 p-4 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 ${selected ? "border-primary bg-primary/5" : "border-outline bg-surface hover:border-primary/50"}`}
+			className={`w-full cursor-pointer border-2 p-4 text-justify transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-60 ${selected ? "border-primary bg-primary/5" : "border-outline bg-surface hover:border-primary/50"}`}
 		>
 			<div className="flex items-center justify-between gap-4">
 				<div>
@@ -192,7 +192,7 @@ function EnrolledActivityCard({
 		<button
 			type="button"
 			onClick={onToggle}
-			className={`cursor-pointer w-full border-2 p-4 text-left transition ${containerClass}`}
+			className={`cursor-pointer w-full border-2 p-4 text-justify transition ${containerClass}`}
 		>
 			<div className="flex items-center justify-between">
 				<div>

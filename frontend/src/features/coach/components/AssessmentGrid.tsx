@@ -15,7 +15,7 @@ interface AssessmentGridProps {
 export function AssessmentGrid({ athletes, metrics, grid, onChange }: AssessmentGridProps) {
 	return (
 		<div className="overflow-x-auto rounded-xl border border-border bg-surface">
-			<table className="w-full min-w-max text-left text-sm">
+			<table className="w-full min-w-max text-justify text-sm">
 				<thead className="bg-surface-container text-xs text-text-light">
 					<tr>
 						<th

@@ -79,7 +79,7 @@ export function WhatsAppLinksSection() {
 			<div className="overflow-x-auto">
 				<table className="w-full text-sm">
 					<thead>
-						<tr className="border-b border-border text-left text-xs text-text-light">
+						<tr className="border-b border-border text-justify text-xs text-text-light">
 							<th className="pb-2 pr-4 font-medium">{t("admin.settings.whatsapp.colSport")}</th>
 							<th className="pb-2 pr-4 font-medium">{t("admin.settings.whatsapp.colLevel")}</th>
 							<th className="pb-2 pr-4 font-medium">{t("admin.settings.whatsapp.colLink")}</th>

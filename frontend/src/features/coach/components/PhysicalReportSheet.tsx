@@ -72,7 +72,7 @@ export function PhysicalReportSheet({ report, issuedOn }: PhysicalReportSheetPro
 					<tbody>
 						{rows.map(([label, value, explain]) => (
 							<tr key={label} className="break-inside-avoid border-b border-neutral-300">
-								<th scope="row" className="w-[45mm] py-1 pr-2 text-left align-top font-semibold">
+								<th scope="row" className="w-[45mm] py-1 pr-2 text-justify align-top font-semibold">
 									{label}
 								</th>
 								<td className="w-[30mm] py-1 pr-2 align-top font-display text-[13pt]">{value}</td>
@@ -124,7 +124,7 @@ export function PhysicalReportSheet({ report, issuedOn }: PhysicalReportSheetPro
 									<tr key={series.metricId} className="border-b border-neutral-300">
 										<th
 											scope="row"
-											className="w-[55mm] py-1 pr-2 text-left align-top font-semibold"
+											className="w-[55mm] py-1 pr-2 text-justify align-top font-semibold"
 										>
 											{series.unit ? `${series.name} (${series.unit})` : series.name}
 										</th>

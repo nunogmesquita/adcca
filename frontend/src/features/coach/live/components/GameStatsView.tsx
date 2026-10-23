@@ -143,7 +143,7 @@ export function GameStatsView({
 								{t("coach.stats.players")}
 							</h3>
 							<div className="overflow-x-auto rounded-lg border border-border">
-								<table className="w-full text-left text-sm">
+								<table className="w-full text-justify text-sm">
 									<thead className="bg-surface-container text-xs text-text-light">
 										<tr>
 											<th className="px-3 py-2 font-medium">{t("coach.stats.player")}</th>
@@ -272,12 +272,12 @@ function Intervals({
 			{([1, 2] as const).map((h) => (
 				<div key={h} className="overflow-x-auto rounded-lg border border-border">
 					<table className="w-full text-xs">
-						<caption className="bg-surface-container px-3 py-1.5 text-left font-semibold">
+						<caption className="bg-surface-container px-3 py-1.5 text-justify font-semibold">
 							{t(h === 1 ? "coach.live.half1Short" : "coach.live.half2Short")}
 						</caption>
 						<thead className="text-text-light">
 							<tr>
-								<th className="px-3 py-1.5 text-left font-medium" />
+								<th className="px-3 py-1.5 text-justify font-medium" />
 								{labels.map((label) => (
 									<th key={`${h}-${label}`} className="px-2 py-1.5 text-center font-medium">
 										{label}
@@ -291,7 +291,7 @@ function Intervals({
 									<tr key={`${team}-${kind}`}>
 										<th
 											scope="row"
-											className={`px-3 py-1.5 text-left font-medium ${team === "US" ? "text-status-success-text" : "text-status-danger-text"}`}
+											className={`px-3 py-1.5 text-justify font-medium ${team === "US" ? "text-status-success-text" : "text-status-danger-text"}`}
 										>
 											{team === "US" ? teamName : opponent} · {t(`coach.live.event.${kind}`)}
 										</th>

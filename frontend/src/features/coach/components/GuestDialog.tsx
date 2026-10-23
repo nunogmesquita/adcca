@@ -117,7 +117,7 @@ export function GuestDialog({
 											type="button"
 											aria-pressed={picked?.athleteId === candidate.athleteId}
 											onClick={() => setPicked(candidate)}
-											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-left text-sm transition hover:bg-surface-dim ${
+											className={`flex min-h-11 w-full cursor-pointer items-center justify-between gap-2 px-3 py-2 text-justify text-sm transition hover:bg-surface-dim ${
 												picked?.athleteId === candidate.athleteId
 													? "bg-primary/10 font-medium text-primary"
 													: "text-on-surface"

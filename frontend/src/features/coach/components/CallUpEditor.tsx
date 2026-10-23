@@ -186,7 +186,7 @@ function PlayerList({
 									: t("coach.callUp.add", { name: player.name })
 							}
 							title={player.injured ? t("coach.callUp.injuredBlocked") : undefined}
-							className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3 text-left transition hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-60"
+							className="flex min-h-12 w-full cursor-pointer items-center gap-3 rounded-lg border border-border bg-surface px-3 text-justify transition hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-60"
 						>
 							<span className="w-8 shrink-0 text-center font-display text-xl text-primary">
 								{player.jerseyNumber ?? "–"}

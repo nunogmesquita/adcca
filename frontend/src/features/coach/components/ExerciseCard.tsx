@@ -17,7 +17,7 @@ export function ExerciseCard({ exercise, actionLabel, onAction }: ExerciseCardPr
 				type="button"
 				onClick={() => onAction(exercise)}
 				aria-label={`${actionLabel}: ${exercise.name}`}
-				className="flex h-full w-full cursor-pointer gap-3 rounded-xl border border-border bg-surface p-3 text-left transition hover:border-primary/40 hover:bg-surface-dim"
+				className="flex h-full w-full cursor-pointer gap-3 rounded-xl border border-border bg-surface p-3 text-justify transition hover:border-primary/40 hover:bg-surface-dim"
 			>
 				{exercise.diagramUrl ? (
 					<img

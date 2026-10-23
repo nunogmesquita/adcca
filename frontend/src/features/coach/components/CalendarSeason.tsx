@@ -56,7 +56,7 @@ export function CalendarSeason({
 						<tr key={month}>
 							<th
 								scope="row"
-								className="sticky left-0 z-10 bg-surface pr-3 text-left font-medium capitalize text-on-surface"
+								className="sticky left-0 z-10 bg-surface pr-3 text-justify font-medium capitalize text-on-surface"
 							>
 								{monthFormat.format(new Date(`${monthStart(month)}T00:00:00Z`))}
 								<span className="ml-1 font-normal text-text-light">{month.slice(2, 4)}</span>

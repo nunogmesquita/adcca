@@ -330,7 +330,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 									type="button"
 									disabled={!isOpen}
 									onClick={() => edition && isOpen && onSelect(edition)}
-									className={`flex h-full w-full gap-4 border-2 p-5 text-left transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+									className={`flex h-full w-full gap-4 border-2 p-5 text-justify transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
 										isOpen
 											? "cursor-pointer border-outline bg-surface hover:border-primary"
 											: "cursor-not-allowed border-outline bg-surface-dim opacity-70"
