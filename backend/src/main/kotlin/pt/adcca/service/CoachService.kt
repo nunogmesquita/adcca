@@ -55,7 +55,7 @@ class CoachService(
         coach.applyFieldsFrom(request)
         val saved = coachRepository.save(coach)
         if (kind == CoachKind.STAFF) staffRoleService.replace(saved, request.staffRoles)
-        dropLicencesWithoutFutsal(saved)
+        dropLicencesUnlessEligible(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
         return saved.toResponse(documentService, staffRoleService.rolesOf(saved.id!!))
     }
@@ -75,7 +75,7 @@ class CoachService(
         if (coach.kind == CoachKind.STAFF && !kindChanged && request.staffRoles != null) {
             staffRoleService.replace(saved, request.staffRoles)
         }
-        dropLicencesWithoutFutsal(saved)
+        dropLicencesUnlessEligible(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
         return saved.toResponse(documentService, staffRoleService.rolesOf(saved.id!!))
     }
@@ -115,11 +115,11 @@ class CoachService(
     }
 
     /**
-     * Licences are for futsal coaches only. A coach without Futsal keeps no licence data, and the
-     * TPTD and UEFA documents are deleted (database and storage).
+     * Licences are for futsal coaches only. Staff, or a coach without Futsal, keeps no licence data,
+     * and the TPTD and UEFA documents are deleted (database and storage).
      */
-    fun dropLicencesWithoutFutsal(coach: Coach) {
-        if (SportRules.hasLicences(coach.sports)) return
+    fun dropLicencesUnlessEligible(coach: Coach) {
+        if (SportRules.hasLicences(coach.kind, coach.sports)) return
         coach.tptdNumber = null
         coach.tptdGrade = null
         coach.uefaGrade = null
