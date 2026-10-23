@@ -33,6 +33,9 @@ data class CreateActivityRequest(
 
     val coachId: String? = null,
 
+    /** Name of the equipment kit athletes of this activity buy; null for none. */
+    val kitName: String? = null,
+
     @field:NotNull(message = Messages.PRICE_REQUIRED)
     @field:Positive(message = Messages.PRICE_POSITIVE)
     var price: BigDecimal,
@@ -74,6 +77,9 @@ data class UpdateActivityRequest(
     var schedule: List<ScheduleSlotRequest>,
 
     val coachId: String? = null,
+
+    /** Name of the equipment kit athletes of this activity buy; null for none. */
+    val kitName: String? = null,
 
     @field:NotNull(message = Messages.PRICE_REQUIRED)
     @field:Positive(message = Messages.PRICE_POSITIVE)
@@ -352,6 +358,7 @@ data class ActivityResponse(
     val schedule: List<ScheduleSlotResponse>,
     val coach: String?,
     val coachId: String? = null,
+    val kitName: String? = null,
     val price: Double,
     val location: String,
     val program: String,
@@ -394,6 +401,7 @@ fun Activity.toAdminResponse(
     },
     coach = coach?.name,
     coachId = coach?.id?.toString(),
+    kitName = kit?.name,
     price = price.toDouble(),
     location = location,
     program = program,

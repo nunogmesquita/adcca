@@ -12,10 +12,12 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
 import pt.adcca.model.CoachKind
+import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
@@ -32,6 +34,7 @@ class ActivityService(
     private val feeSuspensionRepository: FeeSuspensionRepository,
     private val seasonRepository: SeasonRepository,
     private val coachRepository: CoachRepository,
+    private val kitGroupRepository: EquipmentKitGroupRepository,
     private val teamService: TeamService,
     private val waitlistPromotionService: WaitlistPromotionService,
     private val feeSuspensionService: FeeSuspensionService,
@@ -128,6 +131,12 @@ class ActivityService(
         return coach
     }
 
+    private fun resolveKit(kitName: String?): EquipmentKitGroup? {
+        if (kitName.isNullOrBlank()) return null
+        return kitGroupRepository.findById(kitName)
+            .orElseThrow { NotFoundException(Messages.EQUIPMENT_KIT_NOT_FOUND.format(kitName)) }
+    }
+
     @Transactional
     fun createActivity(
         season: String,
@@ -157,6 +166,7 @@ class ActivityService(
             season = season,
             schedule = schedule,
             coach = resolveCoach(coachId, sport, assignedId = null),
+            kit = resolveKit(extras.kitName),
             price = price,
             location = location,
             program = program,
@@ -214,6 +224,7 @@ class ActivityService(
         activity.level = level
         activity.schedule = schedule
         activity.coach = resolveCoach(coachId, activity.sport, assignedId = activity.coach?.id)
+        activity.kit = resolveKit(extras.kitName)
         activity.price = price
         activity.location = location
         activity.program = program
@@ -343,6 +354,8 @@ data class ActivityExtras(
     val whatsappGroupLink: String? = null,
     val maxAthletes: Int? = null,
     val waitlistEnabled: Boolean = false,
+    /** The equipment kit the activity's athletes buy (by name); null for none. */
+    val kitName: String? = null,
 )
 
 data class ActivityEnrollmentCounts(val enrolled: Int, val suspended: Int)

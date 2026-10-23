@@ -114,6 +114,7 @@ class AdminActivityController(
                 whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
                 maxAthletes = request.maxAthletes,
                 waitlistEnabled = request.waitlistEnabled,
+                kitName = request.kitName,
             ),
         )
         return activity.toAdminResponse(enrolledAthleteCount = 0)
@@ -149,6 +150,7 @@ class AdminActivityController(
                 whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
                 maxAthletes = request.maxAthletes,
                 waitlistEnabled = request.waitlistEnabled,
+                kitName = request.kitName,
             ),
         )
         val activeEnrollments = enrollmentRepository.findByActivityId(id)
