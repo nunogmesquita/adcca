@@ -1,0 +1,92 @@
+import type { InvoiceAdjustment, InvoiceToSettle } from "./adminNotifications";
+import { authFetch } from "./authFetch";
+import { API_BASE_URL } from "./http";
+
+const BASE = `${API_BASE_URL}/api/v1/admin/athletes`;
+
+export type ArchivedReason = "ADMIN_ARCHIVED" | "PARENT_REMOVED_ACTIVITIES" | "NO_LIVE_ENROLLMENTS";
+
+/** A live enrollment the archive cancels, with the issued invoices to decide on. */
+export interface ArchivedEnrollmentPreview {
+	enrollmentId: string;
+	label: string;
+	status: string;
+	invoices: InvoiceToSettle[];
+}
+
+export interface AthleteArchivePreview {
+	athleteName: string;
+	enrollments: ArchivedEnrollmentPreview[];
+	/** Camp enrollments and equipment orders still in progress: listed, not cancelled. */
+	pendingPurchases: string[];
+	/** True when this is the parent's last active athlete. */
+	parentArchived: boolean;
+}
+
+export interface EnrollmentInvoiceAdjustments {
+	enrollmentId: string;
+	adjustments: InvoiceAdjustment[];
+}
+
+export type AthleteEventType =
+	| "ARCHIVED"
+	| "RESTORED"
+	| "PARENT_CHANGED"
+	| "ANONYMIZED"
+	| "HARD_DELETED";
+
+export interface AthleteEvent {
+	type: AthleteEventType;
+	reason: ArchivedReason | null;
+	/** "admin:<email>", "parent:<email>" or "system". */
+	actor: string;
+	details: Record<string, string | null> | null;
+	createdAt: string;
+}
+
+/** An active athlete with nothing live in the active season (did not renew). */
+export interface InactiveAthlete {
+	id: string;
+	name: string;
+	parentName: string;
+	lastSeason: string | null;
+}
+
+export async function fetchArchivePreview(athleteId: string): Promise<AthleteArchivePreview> {
+	const response = await authFetch(`${BASE}/${athleteId}/archive-preview`);
+	return response.json();
+}
+
+/** Cancels the live enrollments with the given invoice decisions (others kept), then archives. */
+export async function archiveAthlete(
+	athleteId: string,
+	enrollments: EnrollmentInvoiceAdjustments[] = [],
+): Promise<void> {
+	await authFetch(`${BASE}/${athleteId}/archive`, {
+		method: "POST",
+		body: JSON.stringify({ enrollments }),
+	});
+}
+
+export async function restoreAthlete(athleteId: string): Promise<void> {
+	await authFetch(`${BASE}/${athleteId}/restore`, { method: "PUT" });
+}
+
+export async function fetchAthleteHistory(athleteId: string): Promise<AthleteEvent[]> {
+	const response = await authFetch(`${BASE}/${athleteId}/history`);
+	return response.json();
+}
+
+export async function fetchInactiveAthletes(): Promise<InactiveAthlete[]> {
+	const response = await authFetch(`${BASE}/inactive`);
+	return response.json();
+}
+
+/** Archives the picked athletes; returns how many were archived (renewed ones are skipped). */
+export async function archiveInactiveAthletes(athleteIds: string[]): Promise<number> {
+	const response = await authFetch(`${BASE}/archive-inactive`, {
+		method: "POST",
+		body: JSON.stringify({ athleteIds }),
+	});
+	return ((await response.json()) as { archived: number }).archived;
+}

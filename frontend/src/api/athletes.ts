@@ -1,3 +1,4 @@
+import type { ArchivedReason } from "./athleteLifecycle";
 import { authFetch } from "./authFetch";
 import type { AthleteSearchResult } from "./client";
 import { API_BASE_URL } from "./http";
@@ -20,6 +21,9 @@ export interface AthleteListItem {
 	siblingCount: number;
 	futsalLevel: string | null;
 	totalMonthlyFee: number | null;
+	/** "ARCHIVED" for an archived athlete (listed only with includeArchived). */
+	status: string;
+	deletedAt?: string | null;
 	/** Set when the athlete is in the CC-expiry alert. */
 	ccStatus?: CcExpiryStatus | null;
 }
@@ -98,6 +102,9 @@ export interface AthleteDetail {
 	/** Whether the guardian lets the club record physical tests and the training-load report. */
 	physicalConsent: boolean;
 	createdAt: string;
+	/** Set while the athlete is archived. */
+	deletedAt: string | null;
+	archivedReason: ArchivedReason | null;
 }
 
 export interface UpdateAthleteRequest {
@@ -131,9 +138,15 @@ export interface UpdateAthleteRequest {
 
 // --- API functions ---
 
-export async function fetchAthletes(season?: string): Promise<AthleteListItem[]> {
-	const params = season ? `?season=${encodeURIComponent(season)}` : "";
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes${params}`);
+export async function fetchAthletes(
+	season?: string,
+	includeArchived = false,
+): Promise<AthleteListItem[]> {
+	const params = new URLSearchParams();
+	if (season) params.set("season", season);
+	if (includeArchived) params.set("includeArchived", "true");
+	const query = params.toString() ? `?${params}` : "";
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes${query}`);
 	return response.json();
 }
 

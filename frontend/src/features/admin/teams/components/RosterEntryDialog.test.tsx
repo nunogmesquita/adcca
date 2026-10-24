@@ -12,6 +12,7 @@ const athlete = (id: string, name: string, jerseyNumber: number | null): TeamAth
 	jerseyNumber,
 	position: null,
 	suspended: false,
+	archived: false,
 });
 
 const ana = athlete("a", "Ana", 7);

@@ -31,7 +31,10 @@ export interface ParentDetail {
 	coachChildDiscount: boolean;
 	/** Whether the discount applies: the admin flag, or the parent is an active coach. */
 	isCoachChild: boolean;
+	/** Current (non-archived) athletes. */
 	athletes: ParentAthlete[];
+	/** Archived athletes, shown apart. */
+	archivedAthletes: ParentAthlete[];
 	documents: DocumentInfo[];
 	createdAt: string;
 	deletedAt: string | null;
