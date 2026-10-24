@@ -99,6 +99,21 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     @Query("SELECT a FROM Athlete a WHERE a.deletedAt IS NULL")
     fun findAllActive(): List<Athlete>
 
+    /** Active athletes with no ACTIVE or WAITLISTED enrollment in [season]: the ones that did not renew. */
+    @Query(
+        """
+        SELECT a FROM Athlete a JOIN FETCH a.parent
+        WHERE a.deletedAt IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM Enrollment e
+            WHERE e.athlete = a AND e.activity.season = :season
+              AND e.status IN (pt.adcca.model.EnrollmentStatus.ACTIVE, pt.adcca.model.EnrollmentStatus.WAITLISTED)
+          )
+        ORDER BY a.name
+        """,
+    )
+    fun findActiveWithoutLiveEnrollmentIn(season: String): List<Athlete>
+
     /** True while the parent still has an athlete that is not archived. */
     fun existsByParentIdAndDeletedAtIsNull(parentId: UUID): Boolean
 

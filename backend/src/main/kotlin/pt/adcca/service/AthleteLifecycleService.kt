@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.ArchiveAthleteRequest
 import pt.adcca.controller.dto.ArchivedEnrollmentPreview
 import pt.adcca.controller.dto.AthleteArchivePreview
+import pt.adcca.controller.dto.InactiveAthleteResponse
 import pt.adcca.controller.dto.InvoiceToSettle
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
@@ -81,6 +82,41 @@ class AthleteLifecycleService(
                 live.first().activity.season,
             )
         }
+    }
+
+    /** Active athletes with no live enrollment in the active season (they did not renew). */
+    @Transactional(readOnly = true)
+    fun inactiveInActiveSeason(): List<InactiveAthleteResponse> {
+        val athletes = inactiveAthletes()
+        val lastSeasonByAthlete = enrollmentRepository.findByAthleteIdIn(athletes.map { it.id!! })
+            .groupBy { it.athlete.id }
+            .mapValues { (_, enrollments) -> enrollments.maxOf { it.activity.season } }
+        return athletes.map { athlete ->
+            InactiveAthleteResponse(
+                id = athlete.id.toString(),
+                name = athlete.name,
+                parentName = athlete.parent.name,
+                lastSeason = lastSeasonByAthlete[athlete.id],
+            )
+        }
+    }
+
+    /**
+     * Archives [athleteIds] (the admin's pick from [inactiveInActiveSeason]) with NO_LIVE_ENROLLMENTS.
+     * An athlete that gained a live enrollment or was archived meanwhile is skipped; returns how many
+     * were archived.
+     */
+    @Transactional
+    fun archiveInactive(athleteIds: List<UUID>): Int {
+        val eligible = inactiveAthletes().map { it.id!! }.toSet()
+        val toArchive = athleteIds.distinct().filter { it in eligible }
+        toArchive.forEach { athleteArchivingService.archive(it, ArchivedReason.NO_LIVE_ENROLLMENTS) }
+        return toArchive.size
+    }
+
+    private fun inactiveAthletes(): List<Athlete> {
+        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
+        return athleteRepository.findActiveWithoutLiveEnrollmentIn(season.name)
     }
 
     @Transactional

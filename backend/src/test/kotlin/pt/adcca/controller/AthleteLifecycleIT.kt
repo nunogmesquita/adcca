@@ -218,6 +218,33 @@ class AthleteLifecycleIT : IntegrationTestBase() {
         mockMvc.put("/api/v1/admin/athletes/${athlete.id}/restore").andExpect { status { isBadRequest() } }
     }
 
+    @Test
+    fun `bulk archive lists athletes that did not renew and archives the admin's pick`() {
+        val parent = parent()
+        val renewed = athlete(parent)
+        enroll(renewed, activity("Futsal"), EnrollmentStatus.ACTIVE)
+        val lapsed = athlete(parent)
+        val alsoLapsed = athlete(parent())
+
+        mockMvc.get("/api/v1/admin/athletes/inactive").andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+        }
+
+        mockMvc.post("/api/v1/admin/athletes/archive-inactive") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"athleteIds":["${lapsed.id}","${renewed.id}"]}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.archived") { value(1) }
+        }
+
+        assertEquals(ArchivedReason.NO_LIVE_ENROLLMENTS, athleteRepository.findById(lapsed.id!!).get().archivedReason)
+        assertNull(athleteRepository.findById(renewed.id!!).get().deletedAt)
+        assertNull(athleteRepository.findById(alsoLapsed.id!!).get().deletedAt)
+        assertNull(parentRepository.findById(parent.id!!).get().deletedAt)
+    }
+
     private fun parent(): Parent = parentRepository.saveAndFlush(
         Parent(name = "P", email = "life-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
     )

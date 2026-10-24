@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import java.util.UUID
 
 /** What archiving the athlete would do: the live enrollments it cancels and what to warn about. */
@@ -32,3 +33,21 @@ data class EnrollmentInvoiceAdjustments(
     val enrollmentId: UUID,
     val adjustments: List<@Valid InvoiceAdjustment> = emptyList(),
 )
+
+/** An active athlete with nothing live in the active season, listed before a bulk archive. */
+data class InactiveAthleteResponse(
+    val id: String,
+    val name: String,
+    val parentName: String,
+    /** The last season the athlete had an enrollment in, if any. */
+    val lastSeason: String?,
+)
+
+data class ArchiveInactiveRequest(
+    @field:Size(min = 1, max = MAX_BULK_ARCHIVE)
+    val athleteIds: List<UUID>,
+)
+
+data class ArchiveInactiveResponse(val archived: Int)
+
+const val MAX_BULK_ARCHIVE = 1000

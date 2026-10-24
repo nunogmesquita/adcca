@@ -13,7 +13,10 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ArchiveAthleteRequest
+import pt.adcca.controller.dto.ArchiveInactiveRequest
+import pt.adcca.controller.dto.ArchiveInactiveResponse
 import pt.adcca.controller.dto.AthleteArchivePreview
+import pt.adcca.controller.dto.InactiveAthleteResponse
 import pt.adcca.controller.dto.AthleteEventResponse
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.service.AthleteEventService
@@ -27,6 +30,14 @@ class AthleteLifecycleController(
     private val athleteEventService: AthleteEventService,
     private val athleteLifecycleService: AthleteLifecycleService,
 ) {
+
+    /** Active athletes with nothing live in the active season, for the bulk archive. */
+    @GetMapping("/inactive")
+    fun inactive(): List<InactiveAthleteResponse> = athleteLifecycleService.inactiveInActiveSeason()
+
+    @PostMapping("/archive-inactive")
+    fun archiveInactive(@Valid @RequestBody request: ArchiveInactiveRequest): ArchiveInactiveResponse =
+        ArchiveInactiveResponse(archived = athleteLifecycleService.archiveInactive(request.athleteIds))
 
     @GetMapping("/{id}/archive-preview")
     fun archivePreview(@PathVariable id: UUID): AthleteArchivePreview = athleteLifecycleService.archivePreview(id)
