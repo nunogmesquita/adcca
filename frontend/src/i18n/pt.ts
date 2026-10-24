@@ -1164,14 +1164,6 @@ export const pt = {
 					"A inscrição {{activity}} foi cancelada, mas estas faturas já emitidas ainda a incluem. Escolha o que fazer a cada uma.",
 				loading: "A carregar faturas...",
 				none: "Não há faturas por acertar.",
-				invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} € desta inscrição",
-				action: {
-					KEEP: "Manter como está",
-					DISABLE: "Retirar a inscrição da fatura",
-					CHANGE_VALUE: "Alterar o valor",
-					CREDIT: "Dar crédito ao encarregado",
-				},
-				amountLabel: "Valor (€)",
 				confirm: "Confirmar",
 				error: "Não foi possível acertar as faturas.",
 			},
@@ -2882,6 +2874,16 @@ export const pt = {
 		},
 	},
 
+	invoiceDecision: {
+		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} € desta inscrição",
+		action: {
+			KEEP: "Manter como está",
+			DISABLE: "Retirar a inscrição da fatura",
+			CHANGE_VALUE: "Alterar o valor",
+			CREDIT: "Dar crédito ao encarregado",
+		},
+		amountLabel: "Valor (€)",
+	},
 	table: {
 		loadMore: "Carregar mais ({{count}})",
 		entriesPerPage: "Entradas por página",
