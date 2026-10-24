@@ -33,7 +33,8 @@ export function ArchiveAthleteDialog({
 	onArchived,
 }: Readonly<ArchiveAthleteDialogProps>) {
 	const [preview, setPreview] = useState<AthleteArchivePreview | null>(null);
-	const [choices, setChoices] = useState<InvoiceChoices>({});
+	// Per enrollment: two enrollments are often billed on the same invoice, each with its own decision.
+	const [choices, setChoices] = useState<Record<string, InvoiceChoices>>({});
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -41,7 +42,11 @@ export function ArchiveAthleteDialog({
 		fetchArchivePreview(athleteId)
 			.then((p) => {
 				setPreview(p);
-				setChoices(initialInvoiceChoices(p.enrollments.flatMap((e) => e.invoices)));
+				setChoices(
+					Object.fromEntries(
+						p.enrollments.map((e) => [e.enrollmentId, initialInvoiceChoices(e.invoices)]),
+					),
+				);
 			})
 			.catch((e) => setError(e instanceof Error ? e.message : t("admin.athletes.archive.error")));
 	}, [athleteId]);
@@ -57,7 +62,7 @@ export function ArchiveAthleteDialog({
 					.filter((e) => e.invoices.length > 0)
 					.map((e) => ({
 						enrollmentId: e.enrollmentId,
-						adjustments: toInvoiceAdjustments(e.invoices, choices),
+						adjustments: toInvoiceAdjustments(e.invoices, choices[e.enrollmentId] ?? {}),
 					})),
 			);
 			onArchived();
@@ -92,8 +97,10 @@ export function ArchiveAthleteDialog({
 												<p>{t("admin.athletes.archive.invoicesIntro")}</p>
 												<InvoiceDecisionFields
 													invoices={e.invoices}
-													choices={choices}
-													onChange={setChoices}
+													choices={choices[e.enrollmentId] ?? {}}
+													onChange={(next) =>
+														setChoices((prev) => ({ ...prev, [e.enrollmentId]: next }))
+													}
 												/>
 											</>
 										)}
@@ -129,7 +136,7 @@ export function ArchiveAthleteDialog({
 					onClick={handleConfirm}
 					loading={saving}
 					loadingText={t("common.archiving")}
-					disabled={!preview || !invoiceChoicesValid(choices)}
+					disabled={!preview || !Object.values(choices).every(invoiceChoicesValid)}
 				>
 					{t("admin.athletes.archive.confirm")}
 				</Button>

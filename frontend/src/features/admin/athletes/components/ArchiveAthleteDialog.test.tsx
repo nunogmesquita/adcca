@@ -81,6 +81,48 @@ describe("ArchiveAthleteDialog", () => {
 		]);
 	});
 
+	it("keeps a separate decision per enrollment when both are on the same invoice", async () => {
+		const shared = {
+			invoiceId: "inv-9",
+			referenceMonth: "2026-10",
+			status: "SENT",
+			enrollmentAmount: 28,
+			allowedActions: ["KEEP", "DISABLE", "CHANGE_VALUE"] as const,
+		};
+		const onArchived = show({
+			...preview,
+			enrollments: [
+				{
+					enrollmentId: "enr-1",
+					label: "Futsal",
+					status: "ACTIVE",
+					invoices: [{ ...shared, allowedActions: [...shared.allowedActions] }],
+				},
+				{
+					enrollmentId: "enr-2",
+					label: "Xadrez",
+					status: "ACTIVE",
+					invoices: [
+						{ ...shared, enrollmentAmount: 24.3, allowedActions: [...shared.allowedActions] },
+					],
+				},
+			],
+		});
+
+		const [futsal] = await screen.findAllByLabelText("2026-10 · SENT");
+		await userEvent.selectOptions(futsal as HTMLElement, "DISABLE");
+		expect(
+			screen.getAllByLabelText("2026-10 · SENT").map((s) => (s as HTMLSelectElement).value),
+		).toEqual(["DISABLE", "KEEP"]);
+		await userEvent.click(screen.getByRole("button", { name: "Arquivar" }));
+
+		await waitFor(() => expect(onArchived).toHaveBeenCalled());
+		expect(archiveAthlete).toHaveBeenCalledWith("a-1", [
+			{ enrollmentId: "enr-1", adjustments: [{ invoiceId: "inv-9", action: "DISABLE" }] },
+			{ enrollmentId: "enr-2", adjustments: [{ invoiceId: "inv-9", action: "KEEP" }] },
+		]);
+	});
+
 	it("says when nothing is live", async () => {
 		show({ ...preview, enrollments: [], pendingPurchases: [], parentArchived: false });
 
