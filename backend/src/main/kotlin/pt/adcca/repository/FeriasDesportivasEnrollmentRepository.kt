@@ -8,6 +8,7 @@ import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 interface FeriasDesportivasEnrollmentRepository : JpaRepository<FeriasDesportivasEnrollment, UUID> {
     fun findByEditionId(editionId: UUID): List<FeriasDesportivasEnrollment>
     fun findByParentId(parentId: UUID): List<FeriasDesportivasEnrollment>
+    fun findByAthleteId(athleteId: UUID): List<FeriasDesportivasEnrollment>
     fun findByParentIdAndBillingMonth(parentId: UUID, billingMonth: String): List<FeriasDesportivasEnrollment>
     fun countByEditionId(editionId: UUID): Long
 

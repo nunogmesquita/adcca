@@ -77,6 +77,9 @@ object Messages {
     // Athlete
     const val ATHLETE_NOT_FOUND = "Atleta não encontrado: %s"
     const val ATHLETE_SELF_SIBLING = "Um atleta não pode ser irmão de si próprio"
+    const val ATHLETE_ALREADY_ARCHIVED = "O/A atleta já está arquivado/a"
+    const val ATHLETE_NOT_ARCHIVED = "O/A atleta não está arquivado/a"
+    const val ATHLETE_ARCHIVE_ENROLLMENT_MISMATCH = "A inscrição %s não é uma inscrição ativa deste/a atleta"
 
     // Parent
     const val PARENT_NOT_FOUND = "Encarregado de educação não encontrado: %s"

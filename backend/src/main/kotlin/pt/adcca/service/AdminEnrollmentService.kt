@@ -305,32 +305,47 @@ class AdminEnrollmentService(
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
 
+        // Capture details for the change email before cancelling.
+        val athlete = enrollment.athlete
+        val season = enrollment.activity.season
+
+        val adjustmentResults = cancelSettled(enrollment, invoiceAdjustments)
+
+        emailService.sendEnrollmentChanges(
+            athlete.parent,
+            athlete.name,
+            emptyList(),
+            listOf(activityLabel(enrollment)),
+            season,
+        )
+        athleteArchivingService.syncArchiveState(athlete.id!!, season)
+
+        return adjustmentResults
+    }
+
+    /**
+     * Cancels [enrollment] applying the admin's per-invoice decision (keep / disable / change-value /
+     * credit) for every invoice that already carried its charges, and marks its billing settled. No
+     * email and no archive reconciliation: callers cancelling several at once do those once.
+     */
+    @Transactional
+    fun cancelSettled(
+        enrollment: Enrollment,
+        invoiceAdjustments: List<pt.adcca.controller.dto.InvoiceAdjustment>,
+    ): List<pt.adcca.controller.dto.InvoiceAdjustmentResult> {
         if (enrollment.status == EnrollmentStatus.CANCELLED) {
             throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
-
-        // Capture details for the change email before cancelling.
-        val parent = enrollment.submission.parent
-        val athlete = enrollment.athlete
-        val season = enrollment.activity.season
-        val removedLabel = activityLabel(enrollment)
-
-        // Apply the admin's per-invoice decision (keep / disable / change-value / credit) for any
-        // invoice that already carried this enrollment's charges, then cancel.
         val adjustmentResults = invoiceAdjustmentService.applyForCancelledEnrollment(enrollment, invoiceAdjustments)
 
         enrollmentCancellationService.cancel(enrollment)
         // The admin has just decided what happens to the issued invoices, so nothing is left to settle.
         enrollment.billingSettledAt = Instant.now()
         enrollmentRepository.save(enrollment)
-
-        emailService.sendEnrollmentChanges(parent, athlete.name, emptyList(), listOf(removedLabel), season)
-        athleteArchivingService.syncArchiveState(athlete.id!!, season)
-
         return adjustmentResults
     }
 
-    private fun activityLabel(enrollment: Enrollment): String =
+    fun activityLabel(enrollment: Enrollment): String =
         "${enrollment.activity.sport} - ${enrollment.activity.level}"
 
     @Transactional

@@ -17,7 +17,6 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.DuplicateReviewRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.AthleteArchivingService
-import pt.adcca.service.AthleteService
 
 class DuplicateReviewServiceIT : IntegrationTestBase() {
 
@@ -25,7 +24,7 @@ class DuplicateReviewServiceIT : IntegrationTestBase() {
     @Autowired private lateinit var duplicateReviewRepository: DuplicateReviewRepository
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var parentRepository: ParentRepository
-    @Autowired private lateinit var athleteService: AthleteService
+    @Autowired private lateinit var athleteLifecycleService: pt.adcca.service.AthleteLifecycleService
     @Autowired private lateinit var athleteArchivingService: AthleteArchivingService
 
     private fun athlete(name: String): Athlete {
@@ -84,12 +83,12 @@ class DuplicateReviewServiceIT : IntegrationTestBase() {
     private fun statusOf(review: DuplicateReview) = duplicateReviewRepository.findById(review.id!!).get().status
 
     @Test
-    fun `deleting an athlete resolves its pending reviews`() {
+    fun `an admin archive resolves its pending reviews`() {
         val keep = athlete("Fica${System.nanoTime()}")
         val duplicate = athlete("Apagado${System.nanoTime()}")
         val review = pendingReview(duplicate, keep)
 
-        athleteService.deleteAthlete(duplicate.id!!)
+        athleteLifecycleService.archive(duplicate.id!!)
 
         assertEquals(DuplicateReviewStatus.RESOLVED, statusOf(review))
     }

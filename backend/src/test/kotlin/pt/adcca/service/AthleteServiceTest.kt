@@ -43,8 +43,6 @@ class AthleteServiceTest {
     @Mock
     private lateinit var duplicateCheck: pt.adcca.service.identity.DuplicateCheck
 
-    @Mock
-    private lateinit var duplicateReviewService: pt.adcca.service.identity.DuplicateReviewService
 
     @Mock
     private lateinit var ccExpiryService: pt.adcca.service.cc.CcExpiryService
@@ -953,35 +951,6 @@ class AthleteServiceTest {
         assertEquals("Parent Trimmed", result.parent.name)
         assertEquals("test@email.com", result.parent.email) // lowercased + trimmed
         assertEquals(null, result.parent.nif)
-    }
-
-    @Test
-    fun `Should soft-delete athlete when exists`() {
-        val id = UUID.randomUUID()
-        val athlete = Athlete(
-            name = "To Archive",
-            birthDate = LocalDate.of(2015, 1, 1),
-            gender = Gender.M,
-            parent = createParent(id = UUID.randomUUID(), name = "P"),
-        )
-        athlete.id = id
-        whenever(athleteRepository.findById(id)).thenReturn(Optional.of(athlete))
-
-        athleteService.deleteAthlete(id)
-
-        assertNotNull(athlete.deletedAt)
-        verify(athleteRepository).save(athlete)
-        verify(athleteRepository, Mockito.never()).deleteById(id)
-    }
-
-    @Test
-    fun `Should throw NotFoundException when deleting non-existent athlete`() {
-        val id = UUID.randomUUID()
-        whenever(athleteRepository.findById(id)).thenReturn(Optional.empty())
-
-        assertThrows(NotFoundException::class.java) {
-            athleteService.deleteAthlete(id)
-        }
     }
 
     @Test

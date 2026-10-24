@@ -30,7 +30,6 @@ import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.identity.DuplicateCheck
-import pt.adcca.service.identity.DuplicateReviewService
 import pt.adcca.service.identity.toIdentity
 
 @Service
@@ -44,7 +43,6 @@ class AthleteService(
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
     private val duplicateCheck: DuplicateCheck,
-    private val duplicateReviewService: DuplicateReviewService,
     private val ccExpiryService: CcExpiryService,
     private val measurementService: AthleteMeasurementService,
 ) {
@@ -197,21 +195,6 @@ class AthleteService(
                 schoolYear = sibling.schoolYear,
             )
         }
-    }
-
-    /**
-     * Soft-deletes (archives) an athlete, mirroring [ParentService.softDeleteParent]. Sets
-     * [Athlete.deletedAt] rather than removing the row, so enrollments/history/team memberships and
-     * FK references stay intact and the action is reversible. A hard delete would fail on any
-     * athlete that has enrollments.
-     */
-    @Transactional
-    fun deleteAthlete(id: UUID) {
-        val athlete = athleteRepository.findById(id)
-            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
-        athlete.deletedAt = java.time.Instant.now()
-        athleteRepository.save(athlete)
-        duplicateReviewService.closeForAthlete(id)
     }
 
     @Transactional
