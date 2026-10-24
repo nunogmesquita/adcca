@@ -1,0 +1,45 @@
+import { useEffect, useState } from "react";
+import { type AthleteEvent, fetchAthleteHistory } from "@/api/athleteLifecycle";
+import { Timeline, type TimelineItem } from "@/components/ui";
+import { t } from "@/i18n";
+
+/** "admin:<email>" → "Secretaria (email)", "parent:<email>" → "Encarregado (email)". */
+function actorLabel(actor: string): string {
+	const [kind, ...rest] = actor.split(":");
+	const who = rest.join(":");
+	if (kind === "admin") return t("admin.athletes.lifecycle.actor.admin", { who });
+	if (kind === "parent") return t("admin.athletes.lifecycle.actor.parent", { who });
+	return t("admin.athletes.lifecycle.actor.system");
+}
+
+function toItem(event: AthleteEvent, index: number): TimelineItem {
+	const type = t(`admin.athletes.lifecycle.type.${event.type}`);
+	const reason = event.reason ? ` · ${t(`admin.athletes.lifecycle.reason.${event.reason}`)}` : "";
+	const from = event.details?.fromParentName;
+	const to = event.details?.toParentName;
+	const change = from && to ? ` · ${from} → ${to}` : "";
+	return {
+		id: `${event.createdAt}-${index}`,
+		title: `${type}${reason}${change}`,
+		detail: actorLabel(event.actor),
+		when: new Date(event.createdAt).toLocaleString("pt-PT"),
+	};
+}
+
+/** The athlete's lifecycle history: archived, restored, guardian changed. */
+export function AthleteHistorySection({
+	athleteId,
+	refreshKey,
+}: Readonly<{ athleteId: string; refreshKey?: unknown }>) {
+	const [events, setEvents] = useState<AthleteEvent[] | null>(null);
+
+	useEffect(() => {
+		void refreshKey;
+		fetchAthleteHistory(athleteId)
+			.then(setEvents)
+			.catch(() => setEvents([]));
+	}, [athleteId, refreshKey]);
+
+	if (events === null) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	return <Timeline items={events.map(toItem)} emptyMessage={t("admin.athletes.lifecycle.empty")} />;
+}

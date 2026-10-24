@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { restoreAthlete } from "@/api/athleteLifecycle";
 import {
 	type AthleteDetail,
 	type AthleteTeamMembership,
-	deleteAthlete,
 	fetchAthleteById,
 	fetchAthleteTeams,
 	setPhysicalConsent,
@@ -13,7 +13,7 @@ import {
 import type { DocumentInfo } from "@/api/documents";
 import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Button, ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { Alert, Button, PhotoAvatar } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
@@ -37,7 +37,9 @@ import {
 	validatePhone,
 	validateZipCode,
 } from "@/utils/validation";
+import { ArchiveAthleteDialog } from "./components/ArchiveAthleteDialog";
 import { AthleteForm } from "./components/AthleteForm";
+import { AthleteHistorySection } from "./components/AthleteHistorySection";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
 import { PdfPickerDialog } from "./components/PdfActions";
@@ -113,8 +115,8 @@ export function AthleteDetailPage() {
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const [deleting, setDeleting] = useState(false);
-	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [restoring, setRestoring] = useState(false);
+	const [showArchiveDialog, setShowArchiveDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
 
@@ -235,20 +237,17 @@ export function AthleteDetailPage() {
 		setError(null);
 	}
 
-	async function handleDelete() {
+	async function handleRestore() {
 		if (!id) return;
-		setDeleting(true);
+		setRestoring(true);
+		setError(null);
 		try {
-			await deleteAthlete(id);
-			navigate(`${panelBase}/atletas`);
+			await restoreAthlete(id);
+			refreshAthlete();
 		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
-			);
-			setDeleting(false);
-			setShowDeleteDialog(false);
+			setError(err instanceof Error ? err.message : t("common.requestError"));
+		} finally {
+			setRestoring(false);
 		}
 	}
 
@@ -331,8 +330,14 @@ export function AthleteDetailPage() {
 	if (!athlete || !form) return null;
 
 	const athleteId = id as string;
+	const isArchived = !!athlete.deletedAt;
 
-	const extraActions = (
+	// An archived athlete is history: no enrolling, editing or team changes until restored.
+	const extraActions = isArchived ? (
+		<Button onClick={handleRestore} loading={restoring} loadingText={t("common.saving")}>
+			{t("common.restore")}
+		</Button>
+	) : (
 		<>
 			<Button
 				variant="outline"
@@ -392,17 +397,25 @@ export function AthleteDetailPage() {
 				)
 			}
 			editing={editing}
-			onEdit={() => setEditing(true)}
+			onEdit={isArchived ? undefined : () => setEditing(true)}
 			onCancelEdit={handleCancel}
 			onSave={handleSave}
-			onDelete={() => setShowDeleteDialog(true)}
+			onDelete={isArchived ? undefined : () => setShowArchiveDialog(true)}
+			deleteLabel={t("common.archive")}
 			saving={saving}
 			error={error}
 			extraActions={extraActions}
 		>
+			{isArchived && (
+				<Alert tone="warning" className="mb-6">
+					<p>{t(`admin.athletes.archivedBanner.${athlete.archivedReason ?? "unknown"}`)}</p>
+					<p className="mt-1 text-xs">{t("admin.athletes.restoreHint")}</p>
+				</Alert>
+			)}
+
 			<AthleteForm form={form} editing={editing} onChange={setForm} />
 
-			{!readOnly && (
+			{!readOnly && !isArchived && (
 				<>
 					<DetailSection title={t("admin.athletes.sections.siblings")}>
 						<SiblingsSection
@@ -431,6 +444,12 @@ export function AthleteDetailPage() {
 			<DetailSection title={t("admin.athletes.sections.enrollmentHistory")}>
 				<EnrollmentHistorySection history={athlete.enrollmentHistory} />
 			</DetailSection>
+
+			{!readOnly && (
+				<DetailSection title={t("admin.athletes.sections.history")}>
+					<AthleteHistorySection athleteId={athleteId} refreshKey={athlete.deletedAt} />
+				</DetailSection>
+			)}
 
 			{!readOnly && (
 				<DetailSection title={t("admin.athletes.sections.physical")}>
@@ -482,15 +501,18 @@ export function AthleteDetailPage() {
 				</>
 			)}
 
-			<ConfirmDialog
-				open={showDeleteDialog}
-				title={t("admin.athletes.deleteTitle")}
-				message={t("admin.athletes.deleteMessage", { name: athlete.name })}
-				loading={deleting}
-				loadingText={t("common.deleting")}
-				onConfirm={handleDelete}
-				onCancel={() => setShowDeleteDialog(false)}
-			/>
+			{showArchiveDialog && (
+				<ArchiveAthleteDialog
+					athleteId={athleteId}
+					athleteName={athlete.name}
+					onClose={() => setShowArchiveDialog(false)}
+					onArchived={() => {
+						setShowArchiveDialog(false);
+						refreshAthlete();
+						refreshAthleteTeams();
+					}}
+				/>
+			)}
 			{showModelo2Picker && (
 				<PdfPickerDialog
 					title={t("admin.athletes.modelo2")}

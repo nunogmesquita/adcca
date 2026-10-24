@@ -1,6 +1,6 @@
 import type { AthleteListItem } from "@/api/athletes";
 import { fetchAthletes } from "@/api/athletes";
-import { Badge } from "@/components/ui";
+import { ArchivedBadge, Badge } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
@@ -164,7 +164,12 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 	switch (field) {
 		case "name":
-			return <span className="font-medium text-on-surface">{a.name}</span>;
+			return (
+				<span className={`font-medium ${a.deletedAt ? "text-text-light" : "text-on-surface"}`}>
+					{a.name}
+					{a.deletedAt && <ArchivedBadge className="ml-2" />}
+				</span>
+			);
 		case "birthDate":
 			return <span className="text-text-light">{formatDate(a.birthDate)}</span>;
 		case "gender":

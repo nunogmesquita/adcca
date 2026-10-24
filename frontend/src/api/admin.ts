@@ -40,7 +40,6 @@ export type {
 export {
 	clearAthleteFeeOverride,
 	createAthlete,
-	deleteAthlete,
 	fetchAthleteById,
 	fetchAthletePayments,
 	fetchAthletes,
