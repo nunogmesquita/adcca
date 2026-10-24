@@ -98,6 +98,10 @@ class AthleteLifecycleIT : IntegrationTestBase() {
         assertEquals(ArchivedReason.ADMIN_ARCHIVED, archived.archivedReason)
         assertTrue(teamAthleteRepository.findByIdAthleteId(athlete.id!!).isEmpty())
         assertNotNull(parentRepository.findById(parent.id!!).get().deletedAt)
+        mockMvc.get("/api/v1/admin/athletes/${athlete.id}").andExpect {
+            jsonPath("$.deletedAt") { exists() }
+            jsonPath("$.archivedReason") { value("ADMIN_ARCHIVED") }
+        }
         val events = athleteEventRepository.findByAthleteIdOrderByCreatedAtDesc(athlete.id!!)
         assertEquals(listOf(AthleteEventType.ARCHIVED), events.map { it.type })
     }

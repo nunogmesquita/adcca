@@ -150,6 +150,8 @@ class AthleteService(
             photoUrl = getPhotoUrl(athleteId),
             physicalConsent = PhysicalConsent.granted(submissions),
             createdAt = athlete.createdAt.toString(),
+            deletedAt = athlete.deletedAt?.toString(),
+            archivedReason = athlete.archivedReason?.name,
         )
     }
 
