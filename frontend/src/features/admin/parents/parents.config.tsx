@@ -1,6 +1,6 @@
 import type { ParentListItem } from "@/api/parents";
 import { fetchParents } from "@/api/parents";
-import { Badge } from "@/components/ui";
+import { ArchivedBadge } from "@/components/ui";
 import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -71,11 +71,7 @@ export function renderParentCell(row: ParentListItem, key: ParentSortField) {
 			return (
 				<span className={`font-medium ${row.deletedAt ? "text-text-light" : "text-on-surface"}`}>
 					{row.name}
-					{row.deletedAt && (
-						<Badge variant="gray" className="ml-2">
-							{t("admin.parents.archived")}
-						</Badge>
-					)}
+					{row.deletedAt && <ArchivedBadge className="ml-2" />}
 				</span>
 			);
 		case "email":
