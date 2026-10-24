@@ -40,8 +40,7 @@ data class InvoiceAdjustment(
  * happens to that invoice. Invoices not listed are left unchanged (KEEP).
  */
 data class CancelEnrollmentRequest(
-    @field:Valid
-    val adjustments: List<InvoiceAdjustment> = emptyList(),
+    val adjustments: List<@Valid InvoiceAdjustment> = emptyList(),
 )
 
 data class InvoiceAdjustmentResult(

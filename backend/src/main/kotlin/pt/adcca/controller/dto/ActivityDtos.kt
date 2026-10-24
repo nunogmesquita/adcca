@@ -28,8 +28,7 @@ data class CreateActivityRequest(
     val level: String,
 
     @field:NotNull(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
-    @field:Valid
-    var schedule: List<ScheduleSlotRequest>,
+    var schedule: List<@Valid ScheduleSlotRequest>,
 
     val coachId: String? = null,
 
@@ -73,8 +72,7 @@ data class UpdateActivityRequest(
     val level: String,
 
     @field:NotNull(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
-    @field:Valid
-    var schedule: List<ScheduleSlotRequest>,
+    var schedule: List<@Valid ScheduleSlotRequest>,
 
     val coachId: String? = null,
 
@@ -212,8 +210,7 @@ data class CreateAdminEnrollmentRequest(
     var parent: AdminParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    @field:Valid
-    val selections: List<AdminEnrollmentSelectionRequest>,
+    val selections: List<@Valid AdminEnrollmentSelectionRequest>,
 
     @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
     var isCoachChild: Boolean,
@@ -234,8 +231,7 @@ data class UpdateAdminEnrollmentRequest(
     var parent: AdminParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    @field:Valid
-    val selections: List<AdminEnrollmentSelectionRequest>,
+    val selections: List<@Valid AdminEnrollmentSelectionRequest>,
 
     @field:NotNull(message = Messages.ENROLLMENT_COACH_CHILD_INFO_REQUIRED)
     var isCoachChild: Boolean,

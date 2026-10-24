@@ -42,12 +42,10 @@ data class CreateEquipmentOrderRequest(
     val recipientName: String? = null,
 
     /** Whole kits bought, each with the size chosen for its sized items. */
-    @field:Valid
-    val kits: List<OrderKitDto>? = null,
+    val kits: List<@Valid OrderKitDto>? = null,
 
     /** Items bought on their own. */
-    @field:Valid
-    val items: List<OrderItemDto>? = null,
+    val items: List<@Valid OrderItemDto>? = null,
 )
 
 data class OrderKitDto(
