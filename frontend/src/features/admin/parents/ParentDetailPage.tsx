@@ -23,6 +23,7 @@ import {
 	validateNif,
 	validatePhone,
 } from "@/utils/validation";
+import { ArchivedAthletesList } from "./components/ArchivedAthletesList";
 import { ParentCreditSection } from "./ParentCreditSection";
 import { ParentForm } from "./ParentForm";
 import { ParentInvoiceSection } from "./ParentInvoiceSection";
@@ -187,6 +188,7 @@ export function ParentDetailPage() {
 			onCancelEdit={handleCancelEdit}
 			onSave={handleSave}
 			onDelete={isArchived ? undefined : () => setShowDeleteDialog(true)}
+			deleteLabel={t("common.archive")}
 			saving={saving}
 			error={error}
 			extraActions={
@@ -336,6 +338,10 @@ export function ParentDetailPage() {
 						))}
 					</div>
 				)}
+				<ArchivedAthletesList
+					athletes={detail.archivedAthletes ?? []}
+					onOpen={(athleteId) => navigate(`${panelBase}/atletas/${athleteId}`)}
+				/>
 			</DetailSection>
 
 			{!readOnly && (
@@ -385,8 +391,9 @@ export function ParentDetailPage() {
 				open={showDeleteDialog}
 				title={t("admin.parents.deleteTitle")}
 				message={t("admin.parents.deleteMessage", { name: detail.name })}
+				confirmLabel={t("common.archive")}
 				loading={deleting}
-				loadingText={t("common.deleting")}
+				loadingText={t("common.archiving")}
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}
 			/>

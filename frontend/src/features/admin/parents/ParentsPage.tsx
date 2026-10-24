@@ -123,7 +123,8 @@ export function ParentsPage() {
 					exportData={list.exportData}
 					entityLabel={t("admin.parents.countLabel")}
 					readOnly={readOnly}
-					onBulkDelete={bulk.onBulkDelete}
+					onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
+					bulkRemoveKind="archive"
 				/>
 				{bulk.resultDialog}
 			</>

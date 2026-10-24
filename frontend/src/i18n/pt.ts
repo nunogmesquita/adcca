@@ -1697,9 +1697,10 @@ export const pt = {
 			searchPlaceholder: "Nome, email ou atleta...",
 			notFound: "Enc. de educação não encontrado.",
 			backToList: "Voltar à lista",
-			deleteTitle: "Eliminar enc. de educação",
-			deleteMessage: "Tem a certeza que pretende eliminar o enc. de educação {{name}}?",
-			archived: "Arquivado",
+			deleteTitle: "Arquivar enc. de educação",
+			deleteMessage:
+				"Arquivar o enc. de educação {{name}}? Só é possível quando não tem atletas ativos nem compras por concluir. Pode repor mais tarde.",
+			archivedAthletes: "Atletas arquivados ({{count}})",
 			restore: "Restaurar",
 			restoreSuccess: "Enc. de educação restaurado com sucesso.",
 			archivedBanner: "Este encarregado de educação foi arquivado.",
