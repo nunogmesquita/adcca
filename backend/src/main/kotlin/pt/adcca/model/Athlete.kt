@@ -86,7 +86,7 @@ class Athlete(
     @Column(name = "deleted_at")
     var deletedAt: java.time.Instant? = null,
 
-    /** Why the athlete was archived, when it was not an admin's doing; cleared on restore. */
+    /** Why the athlete was archived; cleared on restore. */
     @Enumerated(EnumType.STRING)
     @Column(name = "archived_reason", length = 40)
     var archivedReason: ArchivedReason? = null,
@@ -98,6 +98,12 @@ class Athlete(
 ) : BaseEntity()
 
 enum class ArchivedReason {
+    /** An admin archived the athlete (cancelling whatever was still live). */
+    ADMIN_ARCHIVED,
+
     /** The parent removed the athlete's last activity. */
     PARENT_REMOVED_ACTIVITIES,
+
+    /** The athlete's last live enrollment ended some other way (admin cancel, reassignment, bulk archive). */
+    NO_LIVE_ENROLLMENTS,
 }
