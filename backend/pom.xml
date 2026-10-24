@@ -271,6 +271,8 @@
                 <configuration>
                     <args>
                         <arg>-Xjsr305=strict</arg>
+                        <!-- Keep @Valid on List<@Valid X> in the bytecode, where Hibernate Validator reads it. -->
+                        <arg>-Xemit-jvm-type-annotations</arg>
                     </args>
                     <compilerPlugins>
                         <plugin>spring</plugin>

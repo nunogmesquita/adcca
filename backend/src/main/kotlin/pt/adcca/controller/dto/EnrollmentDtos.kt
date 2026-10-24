@@ -24,8 +24,7 @@ data class CreateEnrollmentRequest(
     var parent: ParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    @field:Valid
-    override val selections: List<ActivitySelectionRequest>,
+    override val selections: List<@Valid ActivitySelectionRequest>,
 
     override var hasSibling: Boolean? = null,
 
@@ -184,12 +183,10 @@ data class AddActivityRequest(
     val athleteId: UUID,
 
     // Activities to add. May be empty when the request only removes activities.
-    @field:Valid
-    val selections: List<ActivitySelectionRequest> = emptyList(),
+    val selections: List<@Valid ActivitySelectionRequest> = emptyList(),
 
     // Activities to remove (cancel). May be empty when the request only adds activities.
-    @field:Valid
-    val removals: List<ActivitySelectionRequest> = emptyList(),
+    val removals: List<@Valid ActivitySelectionRequest> = emptyList(),
 )
 
 data class RenewEnrollmentRequest(
@@ -206,8 +203,7 @@ data class RenewEnrollmentRequest(
     var parent: ParentRequest,
 
     @field:NotEmpty(message = Messages.ENROLLMENT_SELECTIONS_REQUIRED)
-    @field:Valid
-    override val selections: List<ActivitySelectionRequest>,
+    override val selections: List<@Valid ActivitySelectionRequest>,
 
     override var hasSibling: Boolean? = null,
 
