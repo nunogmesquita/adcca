@@ -68,6 +68,9 @@ class ParentServiceTest {
     @Mock
     private lateinit var documentService: DocumentService
 
+    @Mock
+    private lateinit var pendingPurchases: PendingPurchases
+
     @BeforeEach
     fun setUp() {
         Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
@@ -532,7 +535,7 @@ class ParentServiceTest {
     fun `Should soft delete parent`() {
         val parent = createParent("Maria", "maria@example.com")
         val parentId = parent.id!!
-        whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
+        whenever(parentRepository.findByIdIncludingDeleted(parentId)).thenReturn(Optional.of(parent))
         whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
 
         parentService.softDeleteParent(parentId)
@@ -543,7 +546,7 @@ class ParentServiceTest {
     @Test
     fun `Should throw when soft deleting non-existent parent`() {
         val id = UUID.randomUUID()
-        whenever(parentRepository.findActiveById(id)).thenReturn(Optional.empty())
+        whenever(parentRepository.findByIdIncludingDeleted(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
             parentService.softDeleteParent(id)

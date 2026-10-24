@@ -84,7 +84,11 @@ object Messages {
     // Parent
     const val PARENT_NOT_FOUND = "Encarregado de educação não encontrado: %s"
     const val PARENT_EMAIL_EXISTS = "Já existe um encarregado de educação com o email '%s'"
-    const val PARENT_ALREADY_DELETED = "Encarregado de educação já foi eliminado: %s"
+    const val PARENT_ALREADY_DELETED = "O encarregado de educação já está arquivado"
+    const val PARENT_HAS_ACTIVE_ATHLETES =
+        "Não é possível arquivar: o encarregado de educação ainda tem atletas ativos (%s). Arquive-os primeiro."
+    const val PARENT_HAS_PENDING_PURCHASES =
+        "Não é possível arquivar: há compras por concluir (%s)."
     const val PARENT_NOT_DELETED = "Encarregado de educação não está arquivado: %s"
 
     // Coach

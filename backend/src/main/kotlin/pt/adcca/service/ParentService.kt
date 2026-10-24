@@ -14,6 +14,7 @@ import pt.adcca.controller.dto.ParentSearchAthleteResponse
 import pt.adcca.controller.dto.ParentSearchResponse
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
@@ -37,6 +38,7 @@ class ParentService(
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
+    private val pendingPurchases: PendingPurchases,
 ) {
 
     @Transactional
@@ -255,10 +257,29 @@ class ParentService(
         return mapToDetailResponse(saved)
     }
 
+    /**
+     * Archives a parent by hand. The parent follows its athletes (archived with the last one, see
+     * [AthleteArchivingService]), so this is only allowed once none is active, and not while a camp
+     * enrollment or equipment order is still in progress.
+     */
     @Transactional
     fun softDeleteParent(id: UUID) {
-        val parent = parentRepository.findActiveById(id)
+        val parent = parentRepository.findByIdIncludingDeleted(id)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
+        if (parent.deletedAt != null) throw BadRequestException(Messages.PARENT_ALREADY_DELETED)
+
+        val activeAthletes = athleteRepository.findByParentId(id).filter { it.deletedAt == null }
+        if (activeAthletes.isNotEmpty()) {
+            throw ConflictException(
+                Messages.PARENT_HAS_ACTIVE_ATHLETES.format(activeAthletes.joinToString { it.name }),
+            )
+        }
+        val pending = pendingPurchases.ofParent(id)
+        if (pending.isNotEmpty()) {
+            throw ConflictException(
+                Messages.PARENT_HAS_PENDING_PURCHASES.format(pending.joinToString()),
+            )
+        }
         parent.deletedAt = java.time.Instant.now()
         parentRepository.save(parent)
     }

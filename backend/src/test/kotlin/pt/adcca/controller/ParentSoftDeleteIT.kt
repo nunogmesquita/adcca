@@ -42,6 +42,9 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
     @Autowired
     private lateinit var parentService: ParentService
 
+    @Autowired
+    private lateinit var equipmentOrderRepository: pt.adcca.repository.EquipmentOrderRepository
+
     private lateinit var activeSeason: Season
 
     @BeforeEach
@@ -71,16 +74,17 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `should return 404 when soft-deleting already-deleted parent`() {
+    fun `archiving an already archived parent says so instead of not found`() {
         val parent = createParent()
 
-        // First delete
         mockMvc.delete("/api/v1/admin/parents/${parent.id}")
             .andExpect { status { isNoContent() } }
 
-        // Second delete should return 404 (already filtered out by @SQLRestriction)
         mockMvc.delete("/api/v1/admin/parents/${parent.id}")
-            .andExpect { status { isNotFound() } }
+            .andExpect {
+                status { isBadRequest() }
+                jsonPath("$.detail") { value("O encarregado de educação já está arquivado") }
+            }
     }
 
     @Test
@@ -151,14 +155,14 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
             .andExpect { status { isBadRequest() } }
     }
 
-    // --- Athletes remain active ---
+    // --- The parent follows its athletes ---
 
     @Test
-    fun `should keep athletes active after parent soft-delete`() {
+    fun `a parent with an active athlete can't be archived`() {
         val parent = createParent()
-        val athlete = athleteRepository.save(
+        athleteRepository.save(
             Athlete(
-                name = "Child of Deleted Parent",
+                name = "Still Training",
                 birthDate = LocalDate.of(2015, 5, 10),
                 gender = Gender.M,
                 isCaldinhasStudent = false,
@@ -167,14 +171,22 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
         )
 
         mockMvc.delete("/api/v1/admin/parents/${parent.id}")
-            .andExpect { status { isNoContent() } }
-
-        // Athlete should still be accessible
-        mockMvc.get("/api/v1/admin/athletes/${athlete.id}")
             .andExpect {
-                status { isOk() }
-                jsonPath("$.name") { value("Child of Deleted Parent") }
+                status { isConflict() }
+                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Still Training")) }
             }
+        assert(parentRepository.findById(parent.id!!).get().deletedAt == null)
+    }
+
+    @Test
+    fun `a parent with a pending equipment order can't be archived`() {
+        val parent = createParent()
+        equipmentOrderRepository.save(
+            pt.adcca.model.EquipmentOrder(parent = parent, recipientName = "Kit", totalAmount = java.math.BigDecimal.TEN, billingMonth = "2026-10"),
+        )
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}")
+            .andExpect { status { isConflict() } }
     }
 
     // --- List includes deleted when requested ---
@@ -288,7 +300,7 @@ class ParentSoftDeleteIT : IntegrationTestBase() {
                 gender = Gender.M,
                 isCaldinhasStudent = false,
                 parent = parent,
-            ),
+            ).apply { deletedAt = java.time.Instant.now() },
         )
         enrollmentSubmissionRepository.save(
             EnrollmentSubmission(
