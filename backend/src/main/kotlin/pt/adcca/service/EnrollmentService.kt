@@ -282,6 +282,26 @@ class EnrollmentService(
     }
 
     /**
+     * A verified parent cancels one of their athlete's enrollments; when it was the last live one the
+     * athlete is archived, exactly as when the parent removes the last activity.
+     */
+    @Transactional
+    fun parentCancel(enrollmentId: UUID, verifiedEmail: String) {
+        val enrollment = enrollmentRepository.findById(enrollmentId)
+            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        if (enrollment.status == EnrollmentStatus.CANCELLED) {
+            throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
+        }
+        enrollmentCancellationService.cancel(enrollment)
+        athleteArchivingService.syncArchiveState(
+            enrollment.athlete.id!!,
+            enrollment.activity.season,
+            ArchivedReason.PARENT_REMOVED_ACTIVITIES,
+            actor = AthleteEventService.parent(verifiedEmail),
+        )
+    }
+
+    /**
      * Cancels the athlete's ACTIVE/WAITLISTED enrollments matching [removals] for [season]. Each
      * cancellation runs the shared side effects (free spot, waitlist promotion).
      * Removals with no matching live enrollment are ignored (idempotent).

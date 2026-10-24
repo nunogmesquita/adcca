@@ -471,6 +471,18 @@ class AdminEnrollmentServiceTest {
     }
 
     @Test
+    fun `deleteAdminEnrollment reconciles the athlete's archive state`() {
+        val submission = createSubmissionWithEnrollment().apply { id = UUID.randomUUID() }
+        whenever(enrollmentSubmissionRepository.findById(submission.id!!)).thenReturn(Optional.of(submission))
+
+        service.deleteAdminEnrollment(submission.id!!)
+
+        verify(athleteArchivingService).syncArchiveState(
+            eq(submission.athlete.id!!), eq(submission.season), eq(pt.adcca.model.ArchivedReason.NO_LIVE_ENROLLMENTS), isNull(),
+        )
+    }
+
+    @Test
     fun `deleteAdminEnrollment settles what points at its enrollments before deleting`() {
         val submissionId = UUID.randomUUID()
         val submission = createSubmissionWithEnrollment().apply { id = submissionId }

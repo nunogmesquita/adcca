@@ -354,6 +354,9 @@ class AdminEnrollmentService(
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId)) }
         enrollmentDeletionCleanup.settle(submission.enrollments.mapNotNull { it.id })
         enrollmentSubmissionRepository.delete(submission)
+        enrollmentSubmissionRepository.flush()
+        // The deleted enrollments may have been the athlete's last live ones (or its only ones).
+        athleteArchivingService.syncArchiveState(submission.athlete.id!!, submission.season)
     }
 
     private fun buildEnrollment(
