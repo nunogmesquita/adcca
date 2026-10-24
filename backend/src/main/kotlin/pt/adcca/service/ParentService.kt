@@ -18,6 +18,7 @@ import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
+import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.DocumentType
@@ -136,7 +137,7 @@ class ParentService(
         val athletesByParent = athleteRepository.findByParentIdIn(parents.map { it.id!! }).groupBy { it.parent.id }
 
         return parents.map { parent ->
-            val parentAthletes = athletesByParent[parent.id] ?: emptyList()
+            val parentAthletes = currentAthletes(parent, athletesByParent[parent.id] ?: emptyList())
             ParentSearchResponse(
                 id = parent.id.toString(),
                 name = parent.name,
@@ -168,7 +169,7 @@ class ParentService(
         val settings = settingsService.getSettings()
 
         return parents.map { parent ->
-            val parentAthletes = athletesByParent[parent.id] ?: emptyList()
+            val parentAthletes = currentAthletes(parent, athletesByParent[parent.id] ?: emptyList())
 
             val totalMonthlyFee = if (parentAthletes.isEmpty()) {
                 null
@@ -316,12 +317,19 @@ class ParentService(
         return parentRepository.save(parent)
     }
 
+    /**
+     * The athletes that describe the family now: the active ones. An archived parent has none left,
+     * so its (archived) athletes are shown instead, to keep the archived list readable.
+     */
+    private fun currentAthletes(parent: Parent, athletes: List<Athlete>): List<Athlete> =
+        if (parent.deletedAt != null) athletes else athletes.filter { it.deletedAt == null }
+
     private fun mapToDetailResponse(parent: Parent): ParentDetailResponse {
-        val athletes = athleteRepository.findByParentId(parent.id!!)
+        val (active, archived) = athleteRepository.findByParentId(parent.id!!).partition { it.deletedAt == null }
 
         val settings = settingsService.getSettings()
 
-        val athleteResponses = athletes.map { athlete ->
+        val athleteResponses = active.map { athlete ->
             mapAthleteToDetailResponse(athlete = athlete, settings = settings)
         }
 
@@ -341,6 +349,7 @@ class ParentService(
             coachChildDiscount = parent.coachChildDiscount,
             isCoachChild = coachChildRule.applies(parent),
             athletes = athleteResponses,
+            archivedAthletes = archived.map { mapAthleteToDetailResponse(athlete = it, settings = settings) },
             documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),
             deletedAt = parent.deletedAt?.toString(),

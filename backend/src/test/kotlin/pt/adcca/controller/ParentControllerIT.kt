@@ -115,6 +115,34 @@ class ParentControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the parent page lists archived athletes apart`() {
+        val parent = parentRepository.save(
+            Parent(name = "Família", email = "familia-it@test.com", relation = ParentRelation.PAI),
+        )
+        athleteRepository.save(
+            pt.adcca.model.Athlete(
+                name = "Ativo", birthDate = java.time.LocalDate.of(2015, 1, 1),
+                gender = pt.adcca.model.enums.Gender.M, parent = parent,
+            ),
+        )
+        athleteRepository.save(
+            pt.adcca.model.Athlete(
+                name = "Arquivado", birthDate = java.time.LocalDate.of(2013, 1, 1),
+                gender = pt.adcca.model.enums.Gender.F, parent = parent,
+            ).apply { deletedAt = java.time.Instant.now() },
+        )
+
+        mockMvc.get("/api/v1/admin/parents/${parent.id}")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.athletes.length()") { value(1) }
+                jsonPath("$.athletes[0].name") { value("Ativo") }
+                jsonPath("$.archivedAthletes.length()") { value(1) }
+                jsonPath("$.archivedAthletes[0].name") { value("Arquivado") }
+            }
+    }
+
+    @Test
     fun `Should update a parent`() {
         val parent = parentRepository.save(
             Parent(

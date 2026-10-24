@@ -119,7 +119,7 @@ class InvoiceGenerationServiceTest {
         whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, month)).thenReturn(null)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(false)
-        whenever(athleteRepository.findByParentId(parent.id!!)).thenReturn(athletes)
+        whenever(athleteRepository.findByParentIdAndDeletedAtIsNull(parent.id!!)).thenReturn(athletes)
         whenever(settingsService.getSettings()).thenReturn(AssociationSettings())
         whenever(feeCalculationService.resolveDiscountContext(any(), any())).thenReturn(
             DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),

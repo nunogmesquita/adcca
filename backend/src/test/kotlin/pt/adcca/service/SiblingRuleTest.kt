@@ -32,4 +32,11 @@ class SiblingRuleTest {
         a.siblings.add(athlete("B"))
         assertTrue(SiblingRule.applies(a, athletesOfParent = 1))
     }
+
+    @Test
+    fun `an archived sibling no longer counts`() {
+        val a = athlete("A")
+        a.siblings.add(athlete("B").apply { deletedAt = java.time.Instant.now() })
+        assertFalse(SiblingRule.applies(a, athletesOfParent = 1))
+    }
 }

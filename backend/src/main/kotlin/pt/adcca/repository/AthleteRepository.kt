@@ -12,6 +12,9 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
 
     fun findByParentIdIn(parentIds: Collection<UUID>): List<Athlete>
 
+    /** The parent's athletes that are not archived. */
+    fun findByParentIdAndDeletedAtIsNull(parentId: UUID): List<Athlete>
+
     /** Active athletes belonging to the parent with the given (normalized) email. */
     @Query(
         "SELECT a FROM Athlete a WHERE a.deletedAt IS NULL AND LOWER(a.parent.email) = LOWER(:email)",
