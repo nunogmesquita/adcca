@@ -39,7 +39,7 @@ describe("useBulkDelete", () => {
 
 		expect(remove).toHaveBeenCalledTimes(3);
 		expect(refresh).toHaveBeenCalledTimes(1);
-		expect(await screen.findByText(/2 eliminado\(s\), 1 não eliminado\(s\)/)).toBeInTheDocument();
+		expect(await screen.findByText(/2 concluído\(s\), 1 com erro/)).toBeInTheDocument();
 		expect(screen.getByText("Linha 2")).toBeInTheDocument();
 		expect(screen.getByText(/tem inscrições/)).toBeInTheDocument();
 	});

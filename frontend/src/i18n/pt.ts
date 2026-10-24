@@ -2909,8 +2909,12 @@ export const pt = {
 		bulkDeleteTitle: "Eliminar {{entity}}",
 		bulkDeleteMessage:
 			"Tem a certeza que pretende eliminar {{count}} {{entity}}? Esta ação não pode ser desfeita.",
-		bulkResultTitle: "Eliminação concluída com erros",
-		bulkResultSummary: "{{ok}} eliminado(s), {{failed}} não eliminado(s):",
+		archiveSelected: "Arquivar selecionados",
+		bulkArchiveTitle: "Arquivar {{entity}}",
+		bulkArchiveMessage:
+			"Arquivar {{count}} {{entity}}? As inscrições ativas são canceladas e as faturas emitidas ficam como estão. Pode repor mais tarde.",
+		bulkResultTitle: "Concluído com erros",
+		bulkResultSummary: "{{ok}} concluído(s), {{failed}} com erro:",
 		exportTitle: "Exportar dados",
 		exportFieldsLabel: "Campos a exportar:",
 		exportAll: "Todos",

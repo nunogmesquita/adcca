@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
-import { BulkDeleteDialog } from "./BulkDeleteDialog";
+import { BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
 import { DataCardList } from "./DataCardList";
 import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
@@ -28,6 +28,8 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 	exportData: Record<string, string>[];
 	entityLabel: string;
 	onBulkDelete?: (ids: Set<string>) => void | Promise<void>;
+	/** Whether [onBulkDelete] deletes or archives the rows; only changes the wording. */
+	bulkRemoveKind?: BulkRemoveKind;
 	renderBulkActions?: (selectedIds: Set<string>, clearSelection: () => void) => React.ReactNode;
 	readOnly?: boolean;
 }
@@ -52,6 +54,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	exportData,
 	entityLabel,
 	onBulkDelete,
+	bulkRemoveKind = "delete",
 	renderBulkActions,
 	readOnly = false,
 }: Readonly<DataTableProps<K, R>>) {
@@ -277,9 +280,11 @@ export function DataTable<K extends string, R extends { id: string }>({
 							{onBulkDelete && (
 								<Button variant="danger" size="sm" onClick={() => setShowBulkDelete(true)}>
 									<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-										delete
+										{bulkRemoveKind === "archive" ? "archive" : "delete"}
 									</span>
-									{t("table.deleteSelected")}
+									{t(
+										bulkRemoveKind === "archive" ? "table.archiveSelected" : "table.deleteSelected",
+									)}
 								</Button>
 							)}
 						</div>
@@ -438,6 +443,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 				<BulkDeleteDialog
 					count={selectedIds.size}
 					entityLabel={entityLabel}
+					kind={bulkRemoveKind}
 					onConfirm={handleBulkDelete}
 					onCancel={() => setShowBulkDelete(false)}
 				/>
