@@ -781,7 +781,9 @@ class EnrollmentServiceTest {
         assertEquals(1, response.enrollmentCount)
         assertEquals("ANO_7", athlete.schoolYear)
         verify(athleteRepository).save(athlete)
-        verify(athleteArchivingService).syncArchiveState(eq(athlete.id!!), any(), isNull())
+        verify(athleteArchivingService).syncArchiveState(
+            eq(athlete.id!!), any(), eq(pt.adcca.model.ArchivedReason.NO_LIVE_ENROLLMENTS), any(),
+        )
     }
 
     @Test
@@ -1011,7 +1013,7 @@ class EnrollmentServiceTest {
 
         verify(enrollmentCancellationService).cancel(live)
         verify(athleteArchivingService).syncArchiveState(
-            eq(athlete.id!!), any(), eq(pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES),
+            eq(athlete.id!!), any(), eq(pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES), any(),
         )
         verify(emailService).sendEnrollmentChanges(
             eq(parent),
@@ -1073,7 +1075,7 @@ class EnrollmentServiceTest {
 
         verify(enrollmentCancellationService).cancel(live)
         verify(athleteArchivingService).syncArchiveState(
-            eq(athlete.id!!), any(), eq(pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES),
+            eq(athlete.id!!), any(), eq(pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES), any(),
         )
         verify(emailService).sendEnrollmentChanges(
             eq(parent),

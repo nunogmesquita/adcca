@@ -16,10 +16,18 @@ import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.isNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import pt.adcca.model.Activity
+import pt.adcca.model.ArchivedReason
+import pt.adcca.model.AthleteEventType
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
+import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
@@ -29,6 +37,9 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamAthleteRepository
 
 @ExtendWith(MockitoExtension::class)
 class AthleteArchivingServiceTest {
@@ -47,6 +58,18 @@ class AthleteArchivingServiceTest {
 
     @Mock
     private lateinit var enrollmentRepository: EnrollmentRepository
+
+    @Mock
+    private lateinit var parentRepository: ParentRepository
+
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
+
+    @Mock
+    private lateinit var teamAthleteRepository: TeamAthleteRepository
+
+    @Mock
+    private lateinit var athleteEventService: AthleteEventService
 
     private val season = "2026/2027"
 
@@ -93,14 +116,75 @@ class AthleteArchivingServiceTest {
     }
 
     @Test
-    fun `an archive without a reason leaves none`() {
+    fun `an archive without a reason records that no live enrollment is left`() {
         val athlete = athlete()
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
 
         service.syncArchiveState(athlete.id!!, season)
 
-        assertNull(athlete.archivedReason)
+        assertEquals(ArchivedReason.NO_LIVE_ENROLLMENTS, athlete.archivedReason)
+        verify(athleteEventService).record(
+            eq(athlete.id!!), eq(AthleteEventType.ARCHIVED), eq(ArchivedReason.NO_LIVE_ENROLLMENTS), isNull(), isNull(),
+        )
+    }
+
+    @Test
+    fun `archiving the parent's last active athlete archives the parent`() {
+        val athlete = athlete()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.existsByParentIdAndDeletedAtIsNull(athlete.parent.id!!)).thenReturn(false)
+
+        service.archive(athlete.id!!, ArchivedReason.ADMIN_ARCHIVED)
+
+        assertNotNull(athlete.parent.deletedAt)
+        verify(parentRepository).save(athlete.parent)
+    }
+
+    @Test
+    fun `the parent stays active while another athlete is active`() {
+        val athlete = athlete()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(athleteRepository.existsByParentIdAndDeletedAtIsNull(athlete.parent.id!!)).thenReturn(true)
+
+        service.archive(athlete.id!!, ArchivedReason.ADMIN_ARCHIVED)
+
+        assertNull(athlete.parent.deletedAt)
+        verify(parentRepository, never()).save(any())
+    }
+
+    @Test
+    fun `restoring an athlete restores its archived parent and logs it`() {
+        val athlete = athlete().apply { deletedAt = Instant.now() }
+        athlete.parent.deletedAt = Instant.now()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+
+        service.restore(athlete.id!!, actor = "parent:p@x.com")
+
+        assertNull(athlete.parent.deletedAt)
+        verify(athleteEventService).record(
+            eq(athlete.id!!), eq(AthleteEventType.RESTORED), isNull(), isNull(), eq("parent:p@x.com"),
+        )
+    }
+
+    @Test
+    fun `archive takes the athlete off the active season's teams`() {
+        val athlete = athlete()
+        val team = Team(name = "A", activity = Activity(sport = "Futsal", level = "B", season = season, price = BigDecimal.TEN, location = "Pav"))
+        val seat = TeamAthlete(id = TeamAthleteId(UUID.randomUUID(), athlete.id!!), team = team, athlete = athlete)
+        team.teamAthletes.add(seat)
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(seasonRepository.findByIsActiveTrue()).thenReturn(Optional.of(Season(name = season, isActive = true)))
+        whenever(teamAthleteRepository.findByAthleteIdAndSeason(athlete.id!!, season)).thenReturn(listOf(seat))
+
+        service.archive(athlete.id!!, ArchivedReason.ADMIN_ARCHIVED)
+
+        verify(teamAthleteRepository).deleteAll(listOf(seat))
+        assertTrue(team.teamAthletes.isEmpty())
     }
 
     @Test

@@ -151,8 +151,12 @@ class EnrollmentService(
         autoLinkSiblings(athlete, parent)
         if (request.isCoachChild) coachChildClaimService.record(parent)
 
-        // Renewing an archived athlete brings them back.
-        athleteArchivingService.syncArchiveState(athlete.id!!, activeSeason.name)
+        // Renewing an archived athlete brings them back (and their parent).
+        athleteArchivingService.syncArchiveState(
+            athlete.id!!,
+            activeSeason.name,
+            actor = AthleteEventService.parent(verifiedEmail),
+        )
 
         // The verified parent may upload for their athlete and for themselves.
         return buildResponse(savedSubmission, athlete, parent, setOfNotNull(athlete.id, parent.id))
@@ -268,6 +272,7 @@ class EnrollmentService(
             athlete.id!!,
             activeSeason.name,
             ArchivedReason.PARENT_REMOVED_ACTIVITIES,
+            actor = AthleteEventService.parent(parent.email),
         )
 
         // One summary email for the whole change (suppressed internally when nothing changed).

@@ -96,6 +96,9 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     @Query("SELECT a FROM Athlete a WHERE a.deletedAt IS NULL")
     fun findAllActive(): List<Athlete>
 
+    /** True while the parent still has an athlete that is not archived. */
+    fun existsByParentIdAndDeletedAtIsNull(parentId: UUID): Boolean
+
     /**
      * Athletes that have at least one enrollment submission in the given season. Scopes admin list
      * views to a single season; an athlete appears in every season they submitted an enrollment for,

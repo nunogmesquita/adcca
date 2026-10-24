@@ -140,6 +140,9 @@ class AthleteMergeService(
         }
         repointSiblings(keepId, otherId)
         move("UPDATE documents SET entity_id = ? WHERE entity_type = 'ATHLETE' AND entity_id = ?", keepId, otherId)
+        // No FK (the history outlives a deleted athlete), so not in HANDLED_TABLES; the kept athlete
+        // inherits the merged one's history.
+        move("UPDATE athlete_events SET athlete_id = ? WHERE athlete_id = ?", keepId, otherId)
     }
 
     private fun move(sql: String, keepId: UUID, otherId: UUID) {

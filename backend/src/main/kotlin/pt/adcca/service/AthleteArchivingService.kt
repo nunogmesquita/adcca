@@ -5,24 +5,37 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.ArchivedReason
+import pt.adcca.model.Athlete
+import pt.adcca.model.AthleteEventType
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.ParentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.service.identity.DuplicateCheck
 import pt.adcca.service.identity.DuplicateReviewService
 
 /**
- * Soft-delete lifecycle for athletes, mirroring the parent soft-delete pattern. An athlete is
- * "archived" ([pt.adcca.model.Athlete.deletedAt] set) when they have no ACTIVE or WAITLISTED
- * enrollment left in the active season, and "restored" (deletedAt cleared) as soon as they gain
- * one again.
+ * Archive/restore lifecycle of an athlete, the single path every flow goes through (admin archive,
+ * parent removing the last activity, admin cancel, renewal, merge). The athlete is the source of
+ * truth and its parent follows it:
  *
- * Kept separate from the enrollment services so both the public flow ([EnrollmentService]) and the
- * admin flow ([AdminEnrollmentService]) can drive the same archive/restore decision.
+ * - archiving takes the athlete off its active-season teams, records why, and archives the parent
+ *   once none of its athletes is left active;
+ * - restoring brings the athlete (and an archived parent) back, without touching enrollments or
+ *   teams: those stay as the log of what happened.
+ *
+ * Cancelling live enrollments is the caller's job (see [AthleteLifecycleService]); this service only
+ * reconciles the athlete's own state.
  */
 @Service
 class AthleteArchivingService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
+    private val parentRepository: ParentRepository,
+    private val seasonRepository: SeasonRepository,
+    private val teamAthleteRepository: TeamAthleteRepository,
+    private val athleteEventService: AthleteEventService,
     private val duplicateCheck: DuplicateCheck,
     private val duplicateReviewService: DuplicateReviewService,
 ) {
@@ -33,33 +46,39 @@ class AthleteArchivingService(
         enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season).isNotEmpty()
 
     /**
-     * Archives the athlete (sets deletedAt) if not already archived, closing its duplicate reviews.
-     * [reason] records why when it was not an admin's doing.
+     * Archives the athlete if not already archived: records [reason], leaves the active season's teams,
+     * closes duplicate reviews, logs the event and archives the parent if it has no active athlete left.
+     * [actor] defaults to the signed-in admin, or "system".
      */
     @Transactional
-    fun archive(athleteId: UUID, reason: ArchivedReason? = null) {
+    fun archive(athleteId: UUID, reason: ArchivedReason = ArchivedReason.NO_LIVE_ENROLLMENTS, actor: String? = null) {
         val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
-        if (athlete.deletedAt == null) {
-            athlete.deletedAt = Instant.now()
-            athlete.archivedReason = reason
-            athleteRepository.save(athlete)
-            duplicateReviewService.closeForAthlete(athleteId)
-        }
+        if (athlete.deletedAt != null) return
+
+        athlete.deletedAt = Instant.now()
+        athlete.archivedReason = reason
+        athleteRepository.save(athlete)
+        leaveActiveSeasonTeams(athleteId)
+        duplicateReviewService.closeForAthlete(athleteId)
+        athleteEventService.record(athleteId, AthleteEventType.ARCHIVED, reason = reason, actor = actor)
+        archiveParentIfNoActiveAthletes(athlete)
     }
 
     /**
-     * Restores the athlete (clears deletedAt) if currently archived. Re-runs the duplicate check:
+     * Restores the athlete (and its parent) if currently archived. Re-runs the duplicate check:
      * reviews are closed when an athlete is archived, so a returning duplicate must surface again.
      */
     @Transactional
-    fun restore(athleteId: UUID) {
+    fun restore(athleteId: UUID, actor: String? = null) {
         val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
-        if (athlete.deletedAt != null) {
-            athlete.deletedAt = null
-            athlete.archivedReason = null
-            athleteRepository.save(athlete)
-            duplicateCheck.afterCommit(athleteId)
-        }
+        if (athlete.deletedAt == null) return
+
+        athlete.deletedAt = null
+        athlete.archivedReason = null
+        athleteRepository.save(athlete)
+        restoreParent(athlete)
+        athleteEventService.record(athleteId, AthleteEventType.RESTORED, actor = actor)
+        duplicateCheck.afterCommit(athleteId)
     }
 
     /**
@@ -68,11 +87,40 @@ class AthleteArchivingService(
      * add/remove operations. [archiveReason] is recorded if this archives the athlete.
      */
     @Transactional
-    fun syncArchiveState(athleteId: UUID, season: String, archiveReason: ArchivedReason? = null) {
+    fun syncArchiveState(
+        athleteId: UUID,
+        season: String,
+        archiveReason: ArchivedReason = ArchivedReason.NO_LIVE_ENROLLMENTS,
+        actor: String? = null,
+    ) {
         if (hasLiveEnrollment(athleteId, season)) {
-            restore(athleteId)
+            restore(athleteId, actor)
         } else {
-            archive(athleteId, archiveReason)
+            archive(athleteId, archiveReason, actor)
+        }
+    }
+
+    /** Current rosters only: past seasons' teams keep the athlete as history. */
+    private fun leaveActiveSeasonTeams(athleteId: UUID) {
+        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return
+        val seats = teamAthleteRepository.findByAthleteIdAndSeason(athleteId, season.name)
+        seats.forEach { it.team.teamAthletes.remove(it) }
+        teamAthleteRepository.deleteAll(seats)
+    }
+
+    private fun archiveParentIfNoActiveAthletes(athlete: Athlete) {
+        val parent = athlete.parent
+        if (parent.deletedAt == null && !athleteRepository.existsByParentIdAndDeletedAtIsNull(parent.id!!)) {
+            parent.deletedAt = Instant.now()
+            parentRepository.save(parent)
+        }
+    }
+
+    private fun restoreParent(athlete: Athlete) {
+        val parent = athlete.parent
+        if (parent.deletedAt != null) {
+            parent.deletedAt = null
+            parentRepository.save(parent)
         }
     }
 }
