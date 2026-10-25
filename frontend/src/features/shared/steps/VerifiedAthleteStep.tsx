@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { AthleteSearchResult } from "@/api/client";
 import { Button } from "@/components/ui";
-import { AthletePicker } from "@/features/enrollment/components/AthletePicker";
+import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { t } from "@/i18n";
 
@@ -29,7 +29,7 @@ export function VerifiedAthleteStep({ onSelect, onBack }: Readonly<VerifiedAthle
 				<p className="text-body-md mt-2 text-on-surface-variant">{t("athleteSearch.subtitle")}</p>
 			</header>
 			{athletes === null ? (
-				<ParentVerificationGate onVerified={(_token, list) => setAthletes(list)} />
+				<ParentVerificationGate onVerified={(_token, list) => setAthletes(activeAthletes(list))} />
 			) : (
 				<AthletePicker athletes={athletes} onSelect={handlePick} />
 			)}

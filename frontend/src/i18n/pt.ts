@@ -970,6 +970,9 @@ export const pt = {
 			confirm: "Confirmar",
 			invalidCode: "Código inválido ou expirado",
 			noAthletes: "Não encontrámos atletas associados a este email.",
+			archivedTag: "Inativo/a",
+			otherEmailHint:
+				"Não encontra o/a atleta? Se foi registado/a com outro email, contacte o clube.",
 		},
 
 		addActivity: {

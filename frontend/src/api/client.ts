@@ -258,6 +258,8 @@ export interface AthleteSearchResult {
 	id: string;
 	name: string;
 	birthDate: string;
+	/** Archived: listed for renewal (which brings it back), not for other flows. */
+	archived?: boolean;
 }
 
 export interface ParentRenewalData {
