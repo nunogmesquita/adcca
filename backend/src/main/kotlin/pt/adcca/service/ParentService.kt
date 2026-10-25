@@ -213,10 +213,15 @@ class ParentService(
     }
 
     @Transactional
-    fun createParent(request: CreateParentRequest): ParentDetailResponse {
+    fun createParent(request: CreateParentRequest): ParentDetailResponse =
+        mapToDetailResponse(createParentEntity(request))
+
+    /** Creates a parent; refuses an email any parent already uses, archived ones included (it is unique). */
+    @Transactional
+    fun createParentEntity(request: CreateParentRequest): Parent {
         val normalizedEmail = request.email.trim().lowercase()
 
-        if (parentRepository.findByEmail(normalizedEmail).isPresent) {
+        if (parentRepository.findByEmailIncludingDeleted(normalizedEmail).isPresent) {
             throw BadRequestException(Messages.PARENT_EMAIL_EXISTS.format(normalizedEmail))
         }
 
@@ -235,8 +240,7 @@ class ParentService(
             coachChildDiscount = request.coachChildDiscount == true,
         )
 
-        val saved = parentRepository.save(parent)
-        return mapToDetailResponse(saved)
+        return parentRepository.save(parent)
     }
 
     @Transactional

@@ -317,7 +317,7 @@ class ParentServiceTest {
             whatsAppConsent = true,
         )
 
-        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
+        whenever(parentRepository.findByEmailIncludingDeleted("ana@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.save(any<Parent>())).thenAnswer { invocation ->
             (invocation.arguments[0] as Parent).also {
                 it.id = UUID.randomUUID()
@@ -349,7 +349,7 @@ class ParentServiceTest {
             relation = "MAE",
         )
 
-        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.of(existingParent))
+        whenever(parentRepository.findByEmailIncludingDeleted("ana@example.com")).thenReturn(Optional.of(existingParent))
 
         // When / Then
         assertThrows(BadRequestException::class.java) {
@@ -467,7 +467,7 @@ class ParentServiceTest {
             whatsAppConsent = true,
         )
 
-        whenever(parentRepository.findByEmail("ana@example.com")).thenReturn(Optional.empty())
+        whenever(parentRepository.findByEmailIncludingDeleted("ana@example.com")).thenReturn(Optional.empty())
         whenever(parentRepository.save(any<Parent>())).thenAnswer { invocation ->
             (invocation.arguments[0] as Parent).also {
                 it.id = UUID.randomUUID()
