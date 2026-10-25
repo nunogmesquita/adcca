@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Encarregado de educação de ${athleteName}|">ADCCA - Encarregado de educação</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <th:block th:if="${isNewGuardian}">
+        <p>Passou a ser o/a encarregado/a de educação de <strong th:text="${athleteName}">Tomás</strong> na ADCCA.</p>
+        <p>A partir de agora as faturas mensais das atividades de <span th:text="${athleteName}">Tomás</span> são-lhe enviadas,
+            e pode gerir as inscrições com este email. As faturas já emitidas continuam com o encarregado anterior.</p>
+    </th:block>
+    <th:block th:unless="${isNewGuardian}">
+        <p>Deixou de ser o/a encarregado/a de educação de <strong th:text="${athleteName}">Tomás</strong> na ADCCA.</p>
+        <p>As faturas já emitidas em seu nome mantêm-se; as próximas deixam de lhe ser enviadas.
+            Se não reconhece esta alteração, contacte o clube.</p>
+    </th:block>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

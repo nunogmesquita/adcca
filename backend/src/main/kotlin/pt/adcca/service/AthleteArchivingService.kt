@@ -7,6 +7,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.ArchivedReason
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteEventType
+import pt.adcca.model.Parent
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.ParentRepository
@@ -108,10 +109,20 @@ class AthleteArchivingService(
         teamAthleteRepository.deleteAll(seats)
     }
 
-    private fun archiveParentIfNoActiveAthletes(athlete: Athlete) {
-        val parent = athlete.parent
-        if (parent.deletedAt == null && !athleteRepository.existsByParentIdAndDeletedAtIsNull(parent.id!!)) {
+    private fun archiveParentIfNoActiveAthletes(athlete: Athlete) = syncParent(athlete.parent)
+
+    /**
+     * Puts [parent] in line with its athletes after an athlete event: archived when none is active
+     * (including when its last athlete moved to another guardian), restored when one is.
+     */
+    @Transactional
+    fun syncParent(parent: Parent) {
+        val hasActive = athleteRepository.existsByParentIdAndDeletedAtIsNull(parent.id!!)
+        if (parent.deletedAt == null && !hasActive) {
             parent.deletedAt = Instant.now()
+            parentRepository.save(parent)
+        } else if (parent.deletedAt != null && hasActive) {
+            parent.deletedAt = null
             parentRepository.save(parent)
         }
     }

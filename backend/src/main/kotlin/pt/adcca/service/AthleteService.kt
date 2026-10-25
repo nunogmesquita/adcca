@@ -152,8 +152,19 @@ class AthleteService(
             createdAt = athlete.createdAt.toString(),
             deletedAt = athlete.deletedAt?.toString(),
             archivedReason = athlete.archivedReason?.name,
+            consentsGivenBy = consentsGivenByPreviousGuardian(submissions, parent),
         )
     }
+
+    /**
+     * The consents come from the latest submission. After a change of guardian they were given by the
+     * previous one and stay valid until the next renewal; returns that parent's name, else null.
+     */
+    private fun consentsGivenByPreviousGuardian(submissions: List<EnrollmentSubmission>, current: Parent): String? =
+        submissions.maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }
+            ?.parent
+            ?.takeIf { it.id != current.id }
+            ?.name
 
     private fun computeSiblingCounts(allAthletes: List<Athlete>): Map<UUID, Int> {
         val athletesByParent = allAthletes.groupBy { it.parent.id }

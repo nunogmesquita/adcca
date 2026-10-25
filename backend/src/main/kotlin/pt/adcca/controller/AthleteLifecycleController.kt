@@ -16,19 +16,22 @@ import pt.adcca.controller.dto.ArchiveAthleteRequest
 import pt.adcca.controller.dto.ArchiveInactiveRequest
 import pt.adcca.controller.dto.ArchiveInactiveResponse
 import pt.adcca.controller.dto.AthleteArchivePreview
+import pt.adcca.controller.dto.ChangeGuardianRequest
 import pt.adcca.controller.dto.InactiveAthleteResponse
 import pt.adcca.controller.dto.AthleteEventResponse
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.service.AthleteEventService
 import pt.adcca.service.AthleteLifecycleService
+import pt.adcca.service.GuardianChangeService
 
-/** An athlete's lifecycle: history, archive, restore. */
+/** An athlete's lifecycle: history, archive, restore, change of guardian. */
 @RestController
 @RequestMapping("/api/v1/admin/athletes")
 @PreAuthorize("hasRole('ADMIN')")
 class AthleteLifecycleController(
     private val athleteEventService: AthleteEventService,
     private val athleteLifecycleService: AthleteLifecycleService,
+    private val guardianChangeService: GuardianChangeService,
 ) {
 
     /** Active athletes with nothing live in the active season, for the bulk archive. */
@@ -47,6 +50,12 @@ class AthleteLifecycleController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun archive(@PathVariable id: UUID, @Valid @RequestBody(required = false) request: ArchiveAthleteRequest?) =
         athleteLifecycleService.archive(id, request ?: ArchiveAthleteRequest())
+
+    /** Moves the athlete to another guardian, existing or created on the spot. */
+    @PutMapping("/{id}/parent")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun changeGuardian(@PathVariable id: UUID, @Valid @RequestBody request: ChangeGuardianRequest) =
+        guardianChangeService.changeGuardian(id, request)
 
     @PutMapping("/{id}/restore")
     @ResponseStatus(HttpStatus.NO_CONTENT)

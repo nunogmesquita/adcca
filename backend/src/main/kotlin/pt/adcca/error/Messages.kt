@@ -79,6 +79,8 @@ object Messages {
     const val ATHLETE_SELF_SIBLING = "Um atleta não pode ser irmão de si próprio"
     const val ATHLETE_ALREADY_ARCHIVED = "O/A atleta já está arquivado/a"
     const val ATHLETE_NOT_ARCHIVED = "O/A atleta não está arquivado/a"
+    const val ATHLETE_SAME_GUARDIAN = "Este já é o encarregado de educação do/a atleta"
+    const val ATHLETE_GUARDIAN_REQUIRED = "Indique o novo encarregado de educação (existente ou novo)"
     const val ATHLETE_ARCHIVE_ENROLLMENT_MISMATCH = "A inscrição %s não é uma inscrição ativa deste/a atleta"
 
     // Parent

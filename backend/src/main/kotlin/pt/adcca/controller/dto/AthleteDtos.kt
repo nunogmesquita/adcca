@@ -64,6 +64,8 @@ data class AthleteDetailResponse(
     /** Set while the athlete is archived, with why. */
     val deletedAt: String? = null,
     val archivedReason: String? = null,
+    /** Set when the consents were given by a previous guardian (valid until the next renewal). */
+    val consentsGivenBy: String? = null,
 )
 
 data class SetPhysicalConsentRequest(
