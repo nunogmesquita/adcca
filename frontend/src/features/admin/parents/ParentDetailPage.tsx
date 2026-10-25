@@ -8,9 +8,10 @@ import {
 	type UpdateParentRequest,
 	updateParent,
 } from "@/api/admin.ts";
+import { deleteParentPermanently } from "@/api/athleteLifecycle";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Badge, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, Badge, Button, ConfirmDialog, TypedConfirmDialog } from "@/components/ui";
 
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
@@ -58,6 +59,9 @@ export function ParentDetailPage() {
 	const [form, setForm] = useState<UpdateParentRequest | null>(null);
 	const [expandedAthlete, setExpandedAthlete] = useState<string | null>(null);
 	const [restoring, setRestoring] = useState(false);
+	const [showEraseDialog, setShowEraseDialog] = useState(false);
+	const [erasing, setErasing] = useState(false);
+	const [eraseError, setEraseError] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!id) return;
@@ -138,6 +142,25 @@ export function ParentDetailPage() {
 		}
 	}
 
+	async function handleErase() {
+		if (!id) return;
+		setErasing(true);
+		setEraseError(null);
+		try {
+			const outcome = await deleteParentPermanently(id);
+			if (outcome === "HARD_DELETED") {
+				navigate(`${panelBase}/encarregados-educacao`);
+			} else {
+				setShowEraseDialog(false);
+				refreshParent();
+			}
+		} catch (err) {
+			setEraseError(err instanceof Error ? err.message : t("admin.parents.permanentDelete.error"));
+		} finally {
+			setErasing(false);
+		}
+	}
+
 	async function handleRestore() {
 		if (!id) return;
 		setRestoring(true);
@@ -175,6 +198,7 @@ export function ParentDetailPage() {
 	}
 
 	const isArchived = !!detail.deletedAt;
+	const isErased = !!detail.anonymizedAt;
 
 	return (
 		<AdminDetailPage
@@ -192,17 +216,38 @@ export function ParentDetailPage() {
 			saving={saving}
 			error={error}
 			extraActions={
-				isArchived ? (
-					<Button onClick={handleRestore} loading={restoring} loadingText={t("common.saving")}>
-						{t("admin.parents.restore")}
-					</Button>
+				isArchived && !isErased ? (
+					<>
+						<Button variant="danger" onClick={() => setShowEraseDialog(true)}>
+							{t("admin.parents.permanentDelete.open")}
+						</Button>
+						<Button onClick={handleRestore} loading={restoring} loadingText={t("common.saving")}>
+							{t("admin.parents.restore")}
+						</Button>
+					</>
 				) : undefined
 			}
 		>
 			{isArchived && (
-				<div className="mb-6 rounded-lg border border-status-warning-text/20 bg-status-warning-bg px-4 py-3 text-sm text-status-warning-text">
-					{t("admin.parents.archivedBanner")}
-				</div>
+				<Alert tone={isErased ? "info" : "warning"} className="mb-6">
+					{t(isErased ? "admin.parents.erasedBanner" : "admin.parents.archivedBanner")}
+				</Alert>
+			)}
+			{showEraseDialog && (
+				<TypedConfirmDialog
+					title={t("admin.parents.permanentDelete.title", { name: detail.name })}
+					confirmText={detail.name}
+					confirmLabel={t("admin.parents.permanentDelete.confirm")}
+					loading={erasing}
+					error={eraseError}
+					onConfirm={handleErase}
+					onCancel={() => setShowEraseDialog(false)}
+				>
+					<p>{t("admin.parents.permanentDelete.body")}</p>
+					<p className="font-medium text-status-danger-text">
+						{t("admin.parents.permanentDelete.irreversible")}
+					</p>
+				</TypedConfirmDialog>
 			)}
 
 			{/* Personal Info - inline editable */}

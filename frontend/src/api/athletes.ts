@@ -107,6 +107,8 @@ export interface AthleteDetail {
 	archivedReason: ArchivedReason | null;
 	/** The previous guardian, while the consents are still the ones they gave. */
 	consentsGivenBy?: string | null;
+	/** Set once the athlete was erased (terminal). */
+	anonymizedAt?: string | null;
 }
 
 export interface UpdateAthleteRequest {

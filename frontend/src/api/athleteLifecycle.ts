@@ -1,7 +1,7 @@
 import type { InvoiceAdjustment, InvoiceToSettle } from "./adminNotifications";
-import type { CreateParentRequest } from "./parents";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
+import type { CreateParentRequest } from "./parents";
 
 const BASE = `${API_BASE_URL}/api/v1/admin/athletes`;
 
@@ -74,6 +74,21 @@ export type GuardianTarget = { parentId: string } | { newParent: CreateParentReq
 
 export async function changeGuardian(athleteId: string, target: GuardianTarget): Promise<void> {
 	await authFetch(`${BASE}/${athleteId}/parent`, { method: "PUT", body: JSON.stringify(target) });
+}
+
+/** HARD_DELETED: the record is gone. ANONYMIZED: kept for the records, personal data stripped. */
+export type ErasureOutcome = "HARD_DELETED" | "ANONYMIZED";
+
+export async function deleteAthletePermanently(athleteId: string): Promise<ErasureOutcome> {
+	const response = await authFetch(`${BASE}/${athleteId}/permanent`, { method: "DELETE" });
+	return ((await response.json()) as { outcome: ErasureOutcome }).outcome;
+}
+
+export async function deleteParentPermanently(parentId: string): Promise<ErasureOutcome> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${parentId}/permanent`, {
+		method: "DELETE",
+	});
+	return ((await response.json()) as { outcome: ErasureOutcome }).outcome;
 }
 
 export async function restoreAthlete(athleteId: string): Promise<void> {
