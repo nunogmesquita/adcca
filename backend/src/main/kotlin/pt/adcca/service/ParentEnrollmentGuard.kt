@@ -75,11 +75,15 @@ class ParentEnrollmentGuard(
         return email
     }
 
-    /** Lists the active athletes owned by the verified email (for the "your children" selector). */
+    /**
+     * Lists the athletes owned by the verified email, archived ones included (for the "your children"
+     * selector): an archived child can be renewed, and hiding it left the parent at a dead end after the
+     * duplicate check had sent them to renewal.
+     */
     @Transactional(readOnly = true)
     fun listOwnedAthletes(token: String?): List<Athlete> {
         val email = requireVerifiedEmail(token)
-        return athleteRepository.findActiveByParentEmail(email)
+        return athleteRepository.findByParentEmail(email)
     }
 
     private fun ownsAthlete(email: String, athlete: Athlete): Boolean =

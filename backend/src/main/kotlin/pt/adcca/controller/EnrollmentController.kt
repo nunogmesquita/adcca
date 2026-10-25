@@ -67,13 +67,21 @@ class EnrollmentController(
         return OtpTokenResponse(token = token, expiresInMinutes = otpProperties.tokenTtlMinutes)
     }
 
-    /** Lists the verified parent's own athletes (replaces public search for gated flows). */
+    /**
+     * Lists the verified parent's own athletes (replaces public search for gated flows), archived ones
+     * included and flagged: renewing one brings it back.
+     */
     @GetMapping("/my-athletes")
     fun myAthletes(
         @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
     ): List<AthleteSearchResult> {
         return parentEnrollmentGuard.listOwnedAthletes(token).map {
-            AthleteSearchResult(id = it.id.toString(), name = it.name, birthDate = it.birthDate)
+            AthleteSearchResult(
+                id = it.id.toString(),
+                name = it.name,
+                birthDate = it.birthDate,
+                archived = it.deletedAt != null,
+            )
         }
     }
 
