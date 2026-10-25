@@ -72,7 +72,8 @@ class AthleteArchivingService(
     @Transactional
     fun restore(athleteId: UUID, actor: String? = null) {
         val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
-        if (athlete.deletedAt == null) return
+        // An erased athlete is terminal: nothing brings it back.
+        if (athlete.deletedAt == null || athlete.anonymizedAt != null) return
 
         athlete.deletedAt = null
         athlete.archivedReason = null
@@ -121,7 +122,7 @@ class AthleteArchivingService(
         if (parent.deletedAt == null && !hasActive) {
             parent.deletedAt = Instant.now()
             parentRepository.save(parent)
-        } else if (parent.deletedAt != null && hasActive) {
+        } else if (parent.deletedAt != null && parent.anonymizedAt == null && hasActive) {
             parent.deletedAt = null
             parentRepository.save(parent)
         }

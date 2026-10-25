@@ -122,6 +122,7 @@ class AthleteLifecycleService(
     @Transactional
     fun restore(athleteId: UUID) {
         val athlete = findAthlete(athleteId)
+        if (athlete.anonymizedAt != null) throw BadRequestException(Messages.ATHLETE_ERASED)
         if (athlete.deletedAt == null) throw BadRequestException(Messages.ATHLETE_NOT_ARCHIVED)
         athleteArchivingService.restore(athleteId)
     }

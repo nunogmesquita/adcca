@@ -31,6 +31,7 @@ class GuardianChangeService(
     fun changeGuardian(athleteId: UUID, request: ChangeGuardianRequest) {
         val athlete = athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
+        if (athlete.anonymizedAt != null) throw BadRequestException(Messages.ATHLETE_ERASED)
         val previous = athlete.parent
         val next = when {
             request.parentId != null -> parentRepository.findByIdIncludingDeleted(request.parentId)
@@ -39,6 +40,7 @@ class GuardianChangeService(
             else -> throw BadRequestException(Messages.ATHLETE_GUARDIAN_REQUIRED)
         }
         if (next.id == previous.id) throw BadRequestException(Messages.ATHLETE_SAME_GUARDIAN)
+        if (next.anonymizedAt != null) throw BadRequestException(Messages.PARENT_ERASED)
 
         athlete.parent = next
         athleteRepository.saveAndFlush(athlete)

@@ -56,6 +56,10 @@ class Parent(
     @Column(name = "deleted_at")
     var deletedAt: Instant? = null,
 
+    /** Set when the parent was erased: personal data stripped, kept only for the records that need it. */
+    @Column(name = "anonymized_at")
+    var anonymizedAt: Instant? = null,
+
     @OneToMany(mappedBy = "parent", cascade = [CascadeType.PERSIST, CascadeType.MERGE])
     var athletes: MutableList<Athlete> = mutableListOf(),
 

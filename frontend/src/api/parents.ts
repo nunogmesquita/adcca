@@ -35,6 +35,8 @@ export interface ParentDetail {
 	athletes: ParentAthlete[];
 	/** Archived athletes, shown apart. */
 	archivedAthletes: ParentAthlete[];
+	/** Set once the parent was erased (terminal). */
+	anonymizedAt?: string | null;
 	documents: DocumentInfo[];
 	createdAt: string;
 	deletedAt: string | null;

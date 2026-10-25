@@ -61,6 +61,8 @@ data class ParentDetailResponse(
     val documents: List<ParentDocumentResponse>,
     val createdAt: String,
     val deletedAt: String? = null,
+    /** Set once the parent was erased (terminal). */
+    val anonymizedAt: String? = null,
 )
 
 data class ParentDocumentResponse(

@@ -1322,6 +1322,20 @@ export const pt = {
 			restoreHint:
 				"Repor volta a mostrar o/a atleta (e o encarregado), mas as inscrições canceladas não são reativadas: inscreva-o/a de novo se voltar.",
 			restoreSuccess: "Atleta reposto/a.",
+			erasedBanner:
+				"Os dados pessoais deste/a atleta foram apagados. O registo fica apenas para as inscrições e faturas que o referem.",
+			permanentDelete: {
+				open: "Eliminar definitivamente",
+				title: "Eliminar {{name}} definitivamente",
+				body: "Os documentos e os dados físicos são apagados. Se o/a atleta não tiver inscrições nem compras, o registo desaparece; caso contrário os dados pessoais são apagados e o registo fica apenas para as inscrições e faturas (as faturas emitidas não mudam).",
+				irreversible: "Esta ação não pode ser desfeita.",
+				confirm: "Eliminar definitivamente",
+				error: "Não foi possível eliminar.",
+				done: {
+					HARD_DELETED: "Atleta eliminado/a.",
+					ANONYMIZED: "Dados pessoais do/a atleta apagados.",
+				},
+			},
 			consentsGivenBy:
 				"Os consentimentos em vigor foram dados por {{name}} (encarregado anterior) e valem até à próxima renovação.",
 			guardian: {
@@ -1718,6 +1732,16 @@ export const pt = {
 			deleteMessage:
 				"Arquivar o enc. de educação {{name}}? Só é possível quando não tem atletas ativos nem compras por concluir. Pode repor mais tarde.",
 			archivedAthletes: "Atletas arquivados ({{count}})",
+			erasedBanner:
+				"Os dados pessoais deste encarregado de educação foram apagados. O registo fica apenas para as faturas e inscrições que o referem.",
+			permanentDelete: {
+				open: "Eliminar definitivamente",
+				title: "Eliminar {{name}} definitivamente",
+				body: "Os atletas deste encarregado (todos arquivados) e os documentos são eliminados também. O que não tiver faturas, inscrições ou compras desaparece; o resto fica com os dados pessoais apagados (as faturas emitidas não mudam).",
+				irreversible: "Esta ação não pode ser desfeita.",
+				confirm: "Eliminar definitivamente",
+				error: "Não foi possível eliminar.",
+			},
 			restore: "Restaurar",
 			restoreSuccess: "Enc. de educação restaurado com sucesso.",
 			archivedBanner: "Este encarregado de educação foi arquivado.",
@@ -3028,6 +3052,7 @@ export const pt = {
 		delete: "Eliminar",
 		confirm: "Confirmar",
 		processing: "A processar...",
+		typeToConfirm: "Para confirmar, escreva «{{text}}»:",
 	},
 
 	colonias: {

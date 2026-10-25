@@ -18,9 +18,11 @@ import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.ParentListResponse
 import pt.adcca.controller.dto.ParentSearchResponse
+import pt.adcca.controller.dto.PermanentDeletionResponse
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.ParentService
+import pt.adcca.service.PermanentDeletionService
 import pt.adcca.service.SeasonService
 
 @RestController
@@ -29,6 +31,7 @@ class ParentController(
     private val coachScopeService: CoachScopeService,
     private val parentService: ParentService,
     private val seasonService: SeasonService,
+    private val permanentDeletionService: PermanentDeletionService,
 ) {
 
     @GetMapping
@@ -82,6 +85,12 @@ class ParentController(
     fun deleteParent(@PathVariable id: UUID) {
         parentService.softDeleteParent(id)
     }
+
+    /** Removes an archived parent (and its athletes) for good, or anonymizes what records still need. */
+    @DeleteMapping("/{id}/permanent")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun deleteParentPermanently(@PathVariable id: UUID): PermanentDeletionResponse =
+        PermanentDeletionResponse(permanentDeletionService.deleteParent(id).name)
 
     @PutMapping("/{id}/restore")
     @PreAuthorize("hasRole('ADMIN')")

@@ -91,6 +91,10 @@ class Athlete(
     @Column(name = "archived_reason", length = 40)
     var archivedReason: ArchivedReason? = null,
 
+    /** Set when the athlete was erased: personal data stripped, kept only for the records that need it. */
+    @Column(name = "anonymized_at")
+    var anonymizedAt: java.time.Instant? = null,
+
     /** When an admin last asked the parent for a new CC; cleared when [ccValidity] changes. */
     @Column(name = "cc_renewal_requested_at")
     var ccRenewalRequestedAt: java.time.Instant? = null,

@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { restoreAthlete } from "@/api/athleteLifecycle";
+import { deleteAthletePermanently, restoreAthlete } from "@/api/athleteLifecycle";
 import {
 	type AthleteDetail,
 	type AthleteTeamMembership,
@@ -13,7 +13,7 @@ import {
 import type { DocumentInfo } from "@/api/documents";
 import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Alert, Button, PhotoAvatar } from "@/components/ui";
+import { Alert, Button, PhotoAvatar, TypedConfirmDialog } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
@@ -119,6 +119,9 @@ export function AthleteDetailPage() {
 	const [restoring, setRestoring] = useState(false);
 	const [showArchiveDialog, setShowArchiveDialog] = useState(false);
 	const [showGuardianDialog, setShowGuardianDialog] = useState(false);
+	const [showEraseDialog, setShowEraseDialog] = useState(false);
+	const [erasing, setErasing] = useState(false);
+	const [eraseError, setEraseError] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
 
@@ -253,6 +256,25 @@ export function AthleteDetailPage() {
 		}
 	}
 
+	async function handleErase() {
+		if (!id) return;
+		setErasing(true);
+		setEraseError(null);
+		try {
+			const outcome = await deleteAthletePermanently(id);
+			if (outcome === "HARD_DELETED") {
+				navigate(`${panelBase}/atletas`);
+			} else {
+				setShowEraseDialog(false);
+				refreshAthlete();
+			}
+		} catch (err) {
+			setEraseError(err instanceof Error ? err.message : t("admin.athletes.permanentDelete.error"));
+		} finally {
+			setErasing(false);
+		}
+	}
+
 	// --- PDF handlers ---
 	const hasFutsalEnrollment = athlete?.enrollmentHistory.some((e) =>
 		e.selections.some((s) => s.sport === "Futsal"),
@@ -333,12 +355,19 @@ export function AthleteDetailPage() {
 
 	const athleteId = id as string;
 	const isArchived = !!athlete.deletedAt;
+	const isErased = !!athlete.anonymizedAt;
 
-	// An archived athlete is history: no enrolling, editing or team changes until restored.
-	const extraActions = isArchived ? (
-		<Button onClick={handleRestore} loading={restoring} loadingText={t("common.saving")}>
-			{t("common.restore")}
-		</Button>
+	// An archived athlete is history: no enrolling, editing or team changes until restored. An erased
+	// one is final.
+	const extraActions = isErased ? undefined : isArchived ? (
+		<>
+			<Button variant="danger" onClick={() => setShowEraseDialog(true)}>
+				{t("admin.athletes.permanentDelete.open")}
+			</Button>
+			<Button onClick={handleRestore} loading={restoring} loadingText={t("common.saving")}>
+				{t("common.restore")}
+			</Button>
+		</>
 	) : (
 		<>
 			<Button
@@ -411,7 +440,12 @@ export function AthleteDetailPage() {
 			error={error}
 			extraActions={extraActions}
 		>
-			{isArchived && (
+			{isErased && (
+				<Alert tone="info" className="mb-6">
+					{t("admin.athletes.erasedBanner")}
+				</Alert>
+			)}
+			{isArchived && !isErased && (
 				<Alert tone="warning" className="mb-6">
 					<p>{t(`admin.athletes.archivedBanner.${athlete.archivedReason ?? "unknown"}`)}</p>
 					<p className="mt-1 text-xs">{t("admin.athletes.restoreHint")}</p>
@@ -523,6 +557,22 @@ export function AthleteDetailPage() {
 						refreshAthleteTeams();
 					}}
 				/>
+			)}
+			{showEraseDialog && (
+				<TypedConfirmDialog
+					title={t("admin.athletes.permanentDelete.title", { name: athlete.name })}
+					confirmText={athlete.name}
+					confirmLabel={t("admin.athletes.permanentDelete.confirm")}
+					loading={erasing}
+					error={eraseError}
+					onConfirm={handleErase}
+					onCancel={() => setShowEraseDialog(false)}
+				>
+					<p>{t("admin.athletes.permanentDelete.body")}</p>
+					<p className="font-medium text-status-danger-text">
+						{t("admin.athletes.permanentDelete.irreversible")}
+					</p>
+				</TypedConfirmDialog>
 			)}
 			{showGuardianDialog && (
 				<ChangeGuardianDialog

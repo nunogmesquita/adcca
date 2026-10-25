@@ -153,6 +153,7 @@ class AthleteService(
             deletedAt = athlete.deletedAt?.toString(),
             archivedReason = athlete.archivedReason?.name,
             consentsGivenBy = consentsGivenByPreviousGuardian(submissions, parent),
+            anonymizedAt = athlete.anonymizedAt?.toString(),
         )
     }
 

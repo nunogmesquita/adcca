@@ -47,7 +47,7 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
      * indexes use), so callers pass already-normalized values. name_key is the trigger-maintained
      * "first::last" column (see [pt.adcca.service.identity.IdentityNormalizer.nameKey]), so middle-name
      * differences still surface as candidates. Archived (soft-deleted) athletes ARE included: a returning family
-     * may have an archived record from a prior season.
+     * may have an archived record from a prior season. Anonymized (erased) athletes are not.
      *
      * Any of the id params may be null (no match on that field); pass null when the incoming
      * enrollment did not provide that ID.
@@ -55,10 +55,11 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     @Query(
         value = """
             SELECT * FROM athletes a
-            WHERE (CAST(:cc AS text) IS NOT NULL AND athlete_normalize_id(a.cc) = CAST(:cc AS text))
+            WHERE a.anonymized_at IS NULL
+              AND ((CAST(:cc AS text) IS NOT NULL AND athlete_normalize_id(a.cc) = CAST(:cc AS text))
                OR (CAST(:nif AS text) IS NOT NULL AND athlete_normalize_id(a.nif) = CAST(:nif AS text))
                OR (CAST(:nameKey AS text) IS NOT NULL AND a.name_key = CAST(:nameKey AS text)
-                   AND CAST(:birthDate AS date) IS NOT NULL AND a.birth_date = CAST(:birthDate AS date))
+                   AND CAST(:birthDate AS date) IS NOT NULL AND a.birth_date = CAST(:birthDate AS date)))
         """,
         nativeQuery = true,
     )
