@@ -10,11 +10,9 @@ import {
 import { PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
-import { BlackoutsSection } from "./components/BlackoutsSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
-import { SeasonEndSection } from "./components/SeasonEndSection";
 import { SeasonsSection } from "./components/SeasonsSection";
 import { SportsLocationsSection } from "./components/SportsLocationsSection";
 import { WhatsAppLinksSection } from "./components/WhatsAppLinksSection";
@@ -80,14 +78,6 @@ export function SettingsPage() {
 				/>
 				<div className="flex flex-col gap-6">
 					<SeasonsSection />
-					{activeSeason && <BlackoutsSection season={activeSeason.name} />}
-					<SeasonEndSection
-						form={form}
-						onChange={setForm}
-						onSave={createSaveHandler("seasonEnd")}
-						loading={savingSource === "seasonEnd"}
-						message={settingsMsg?.source === "seasonEnd" ? settingsMsg : null}
-					/>
 					<BirthdayEmailSection
 						form={form}
 						onChange={setForm}
