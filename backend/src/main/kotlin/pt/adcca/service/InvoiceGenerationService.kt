@@ -223,7 +223,8 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        val athletes = athleteRepository.findByParentId(parentId)
+        // Archived athletes have nothing live to bill.
+        val athletes = athleteRepository.findByParentIdAndDeletedAtIsNull(parentId)
         val settings = settingsService.getSettings()
         athletes
             .filter { !feeSuspensionService.isAthleteSuspended(it.id!!) }

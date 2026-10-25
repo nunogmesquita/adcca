@@ -8,6 +8,7 @@ import pt.adcca.model.ColoniasEnrollmentStatus
 interface ColoniasEnrollmentRepository : JpaRepository<ColoniasEnrollment, UUID> {
     fun findByEditionId(editionId: UUID): List<ColoniasEnrollment>
     fun findByParentId(parentId: UUID): List<ColoniasEnrollment>
+    fun findByAthleteId(athleteId: UUID): List<ColoniasEnrollment>
     fun findByParentIdAndBillingMonth(parentId: UUID, billingMonth: String): List<ColoniasEnrollment>
     fun countByEditionId(editionId: UUID): Long
 

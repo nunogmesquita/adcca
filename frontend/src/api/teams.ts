@@ -17,6 +17,8 @@ export interface TeamAthlete {
 	jerseyNumber: number | null;
 	position: PlayerPosition | null;
 	suspended: boolean;
+	/** Archived athletes only remain on past seasons' teams. */
+	archived: boolean;
 }
 
 export interface TeamScheduleSlot {

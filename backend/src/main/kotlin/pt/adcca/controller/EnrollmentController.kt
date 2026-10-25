@@ -25,7 +25,6 @@ import pt.adcca.controller.dto.OtpRequestRequest
 import pt.adcca.controller.dto.OtpTokenResponse
 import pt.adcca.controller.dto.ParentCancelEnrollmentRequest
 import pt.adcca.controller.dto.RenewEnrollmentRequest
-import pt.adcca.service.EnrollmentCancellationService
 import pt.adcca.service.EnrollmentService
 import pt.adcca.service.OtpService
 import pt.adcca.service.ParentEnrollmentGuard
@@ -39,7 +38,6 @@ class EnrollmentController(
     private val enrollmentMatchService: EnrollmentMatchService,
     private val otpService: OtpService,
     private val parentEnrollmentGuard: ParentEnrollmentGuard,
-    private val enrollmentCancellationService: EnrollmentCancellationService,
     private val otpProperties: OtpProperties,
 ) {
 
@@ -69,13 +67,21 @@ class EnrollmentController(
         return OtpTokenResponse(token = token, expiresInMinutes = otpProperties.tokenTtlMinutes)
     }
 
-    /** Lists the verified parent's own athletes (replaces public search for gated flows). */
+    /**
+     * Lists the verified parent's own athletes (replaces public search for gated flows), archived ones
+     * included and flagged: renewing one brings it back.
+     */
     @GetMapping("/my-athletes")
     fun myAthletes(
         @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
     ): List<AthleteSearchResult> {
         return parentEnrollmentGuard.listOwnedAthletes(token).map {
-            AthleteSearchResult(id = it.id.toString(), name = it.name, birthDate = it.birthDate)
+            AthleteSearchResult(
+                id = it.id.toString(),
+                name = it.name,
+                birthDate = it.birthDate,
+                archived = it.deletedAt != null,
+            )
         }
     }
 
@@ -87,8 +93,8 @@ class EnrollmentController(
         @Valid @RequestBody request: ParentCancelEnrollmentRequest,
     ) {
         val enrollmentId = UUID.fromString(request.enrollmentId)
-        parentEnrollmentGuard.requireEnrollmentOwnership(token, enrollmentId)
-        enrollmentCancellationService.cancelById(enrollmentId)
+        val email = parentEnrollmentGuard.requireEnrollmentOwnership(token, enrollmentId)
+        enrollmentService.parentCancel(enrollmentId, email)
     }
 
     @PostMapping

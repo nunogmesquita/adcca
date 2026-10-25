@@ -30,7 +30,6 @@ import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.identity.DuplicateCheck
-import pt.adcca.service.identity.DuplicateReviewService
 import pt.adcca.service.identity.toIdentity
 
 @Service
@@ -44,7 +43,6 @@ class AthleteService(
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
     private val duplicateCheck: DuplicateCheck,
-    private val duplicateReviewService: DuplicateReviewService,
     private val ccExpiryService: CcExpiryService,
     private val measurementService: AthleteMeasurementService,
 ) {
@@ -152,8 +150,22 @@ class AthleteService(
             photoUrl = getPhotoUrl(athleteId),
             physicalConsent = PhysicalConsent.granted(submissions),
             createdAt = athlete.createdAt.toString(),
+            deletedAt = athlete.deletedAt?.toString(),
+            archivedReason = athlete.archivedReason?.name,
+            consentsGivenBy = consentsGivenByPreviousGuardian(submissions, parent),
+            anonymizedAt = athlete.anonymizedAt?.toString(),
         )
     }
+
+    /**
+     * The consents come from the latest submission. After a change of guardian they were given by the
+     * previous one and stay valid until the next renewal; returns that parent's name, else null.
+     */
+    private fun consentsGivenByPreviousGuardian(submissions: List<EnrollmentSubmission>, current: Parent): String? =
+        submissions.maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }
+            ?.parent
+            ?.takeIf { it.id != current.id }
+            ?.name
 
     private fun computeSiblingCounts(allAthletes: List<Athlete>): Map<UUID, Int> {
         val athletesByParent = allAthletes.groupBy { it.parent.id }
@@ -197,21 +209,6 @@ class AthleteService(
                 schoolYear = sibling.schoolYear,
             )
         }
-    }
-
-    /**
-     * Soft-deletes (archives) an athlete, mirroring [ParentService.softDeleteParent]. Sets
-     * [Athlete.deletedAt] rather than removing the row, so enrollments/history/team memberships and
-     * FK references stay intact and the action is reversible. A hard delete would fail on any
-     * athlete that has enrollments.
-     */
-    @Transactional
-    fun deleteAthlete(id: UUID) {
-        val athlete = athleteRepository.findById(id)
-            .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
-        athlete.deletedAt = java.time.Instant.now()
-        athleteRepository.save(athlete)
-        duplicateReviewService.closeForAthlete(id)
     }
 
     @Transactional

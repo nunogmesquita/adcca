@@ -436,7 +436,9 @@ class AdminEnrollmentServiceTest {
             eq(listOf("Futsal - PETIZES")),
             eq("2025/2026"),
         )
-        verify(athleteArchivingService).syncArchiveState(eq(enrollment.athlete.id!!), eq("2025/2026"), isNull())
+        verify(athleteArchivingService).syncArchiveState(
+            eq(enrollment.athlete.id!!), eq("2025/2026"), eq(pt.adcca.model.ArchivedReason.NO_LIVE_ENROLLMENTS), isNull(),
+        )
         // The admin decided about the issued invoices in the same step, so none is left to settle.
         org.junit.jupiter.api.Assertions.assertNotNull(enrollment.billingSettledAt)
     }
@@ -466,6 +468,18 @@ class AdminEnrollmentServiceTest {
         service.deleteAdminEnrollment(submissionId)
 
         verify(enrollmentSubmissionRepository).delete(submission)
+    }
+
+    @Test
+    fun `deleteAdminEnrollment reconciles the athlete's archive state`() {
+        val submission = createSubmissionWithEnrollment().apply { id = UUID.randomUUID() }
+        whenever(enrollmentSubmissionRepository.findById(submission.id!!)).thenReturn(Optional.of(submission))
+
+        service.deleteAdminEnrollment(submission.id!!)
+
+        verify(athleteArchivingService).syncArchiveState(
+            eq(submission.athlete.id!!), eq(submission.season), eq(pt.adcca.model.ArchivedReason.NO_LIVE_ENROLLMENTS), isNull(),
+        )
     }
 
     @Test

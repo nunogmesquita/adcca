@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
+import { deleteAthletePermanently, restoreAthlete } from "@/api/athleteLifecycle";
 import {
 	type AthleteDetail,
 	type AthleteTeamMembership,
-	deleteAthlete,
 	fetchAthleteById,
 	fetchAthleteTeams,
 	setPhysicalConsent,
@@ -13,7 +13,7 @@ import {
 import type { DocumentInfo } from "@/api/documents";
 import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Button, ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { Alert, Button, PhotoAvatar, TypedConfirmDialog } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
@@ -37,8 +37,11 @@ import {
 	validatePhone,
 	validateZipCode,
 } from "@/utils/validation";
+import { ArchiveAthleteDialog } from "./components/ArchiveAthleteDialog";
 import { AthleteForm } from "./components/AthleteForm";
+import { AthleteHistorySection } from "./components/AthleteHistorySection";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
+import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
 import { PdfPickerDialog } from "./components/PdfActions";
 import { PhysicalConsentSection } from "./components/PhysicalConsentSection";
@@ -113,8 +116,12 @@ export function AthleteDetailPage() {
 	const [loading, setLoading] = useState(true);
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
-	const [deleting, setDeleting] = useState(false);
-	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+	const [restoring, setRestoring] = useState(false);
+	const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+	const [showGuardianDialog, setShowGuardianDialog] = useState(false);
+	const [showEraseDialog, setShowEraseDialog] = useState(false);
+	const [erasing, setErasing] = useState(false);
+	const [eraseError, setEraseError] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
 
@@ -235,20 +242,36 @@ export function AthleteDetailPage() {
 		setError(null);
 	}
 
-	async function handleDelete() {
+	async function handleRestore() {
 		if (!id) return;
-		setDeleting(true);
+		setRestoring(true);
+		setError(null);
 		try {
-			await deleteAthlete(id);
-			navigate(`${panelBase}/atletas`);
+			await restoreAthlete(id);
+			refreshAthlete();
 		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
-			);
-			setDeleting(false);
-			setShowDeleteDialog(false);
+			setError(err instanceof Error ? err.message : t("common.requestError"));
+		} finally {
+			setRestoring(false);
+		}
+	}
+
+	async function handleErase() {
+		if (!id) return;
+		setErasing(true);
+		setEraseError(null);
+		try {
+			const outcome = await deleteAthletePermanently(id);
+			if (outcome === "HARD_DELETED") {
+				navigate(`${panelBase}/atletas`);
+			} else {
+				setShowEraseDialog(false);
+				refreshAthlete();
+			}
+		} catch (err) {
+			setEraseError(err instanceof Error ? err.message : t("admin.athletes.permanentDelete.error"));
+		} finally {
+			setErasing(false);
 		}
 	}
 
@@ -331,8 +354,21 @@ export function AthleteDetailPage() {
 	if (!athlete || !form) return null;
 
 	const athleteId = id as string;
+	const isArchived = !!athlete.deletedAt;
+	const isErased = !!athlete.anonymizedAt;
 
-	const extraActions = (
+	// An archived athlete is history: no enrolling, editing or team changes until restored. An erased
+	// one is final.
+	const extraActions = isErased ? undefined : isArchived ? (
+		<>
+			<Button variant="danger" onClick={() => setShowEraseDialog(true)}>
+				{t("admin.athletes.permanentDelete.open")}
+			</Button>
+			<Button onClick={handleRestore} loading={restoring} loadingText={t("common.saving")}>
+				{t("common.restore")}
+			</Button>
+		</>
+	) : (
 		<>
 			<Button
 				variant="outline"
@@ -345,6 +381,9 @@ export function AthleteDetailPage() {
 				onClick={() => navigate(`${panelBase}/inscricoes?athleteId=${athleteId}`)}
 			>
 				{t("admin.athletes.enroll")}
+			</Button>
+			<Button variant="outline" onClick={() => setShowGuardianDialog(true)}>
+				{t("admin.athletes.guardian.open")}
 			</Button>
 			{hasFutsalEnrollment && (
 				<Button
@@ -392,17 +431,36 @@ export function AthleteDetailPage() {
 				)
 			}
 			editing={editing}
-			onEdit={() => setEditing(true)}
+			onEdit={isArchived ? undefined : () => setEditing(true)}
 			onCancelEdit={handleCancel}
 			onSave={handleSave}
-			onDelete={() => setShowDeleteDialog(true)}
+			onDelete={isArchived ? undefined : () => setShowArchiveDialog(true)}
+			deleteLabel={t("common.archive")}
 			saving={saving}
 			error={error}
 			extraActions={extraActions}
 		>
+			{isErased && (
+				<Alert tone="info" className="mb-6">
+					{t("admin.athletes.erasedBanner")}
+				</Alert>
+			)}
+			{isArchived && !isErased && (
+				<Alert tone="warning" className="mb-6">
+					<p>{t(`admin.athletes.archivedBanner.${athlete.archivedReason ?? "unknown"}`)}</p>
+					<p className="mt-1 text-xs">{t("admin.athletes.restoreHint")}</p>
+				</Alert>
+			)}
+
+			{athlete.consentsGivenBy && (
+				<Alert tone="info" className="mb-6">
+					{t("admin.athletes.consentsGivenBy", { name: athlete.consentsGivenBy })}
+				</Alert>
+			)}
+
 			<AthleteForm form={form} editing={editing} onChange={setForm} />
 
-			{!readOnly && (
+			{!readOnly && !isArchived && (
 				<>
 					<DetailSection title={t("admin.athletes.sections.siblings")}>
 						<SiblingsSection
@@ -431,6 +489,12 @@ export function AthleteDetailPage() {
 			<DetailSection title={t("admin.athletes.sections.enrollmentHistory")}>
 				<EnrollmentHistorySection history={athlete.enrollmentHistory} />
 			</DetailSection>
+
+			{!readOnly && (
+				<DetailSection title={t("admin.athletes.sections.history")}>
+					<AthleteHistorySection athleteId={athleteId} refreshKey={athlete.deletedAt} />
+				</DetailSection>
+			)}
 
 			{!readOnly && (
 				<DetailSection title={t("admin.athletes.sections.physical")}>
@@ -482,15 +546,46 @@ export function AthleteDetailPage() {
 				</>
 			)}
 
-			<ConfirmDialog
-				open={showDeleteDialog}
-				title={t("admin.athletes.deleteTitle")}
-				message={t("admin.athletes.deleteMessage", { name: athlete.name })}
-				loading={deleting}
-				loadingText={t("common.deleting")}
-				onConfirm={handleDelete}
-				onCancel={() => setShowDeleteDialog(false)}
-			/>
+			{showArchiveDialog && (
+				<ArchiveAthleteDialog
+					athleteId={athleteId}
+					athleteName={athlete.name}
+					onClose={() => setShowArchiveDialog(false)}
+					onArchived={() => {
+						setShowArchiveDialog(false);
+						refreshAthlete();
+						refreshAthleteTeams();
+					}}
+				/>
+			)}
+			{showEraseDialog && (
+				<TypedConfirmDialog
+					title={t("admin.athletes.permanentDelete.title", { name: athlete.name })}
+					confirmText={athlete.name}
+					confirmLabel={t("admin.athletes.permanentDelete.confirm")}
+					loading={erasing}
+					error={eraseError}
+					onConfirm={handleErase}
+					onCancel={() => setShowEraseDialog(false)}
+				>
+					<p>{t("admin.athletes.permanentDelete.body")}</p>
+					<p className="font-medium text-status-danger-text">
+						{t("admin.athletes.permanentDelete.irreversible")}
+					</p>
+				</TypedConfirmDialog>
+			)}
+			{showGuardianDialog && (
+				<ChangeGuardianDialog
+					athleteId={athleteId}
+					currentParentId={athlete.parent.id}
+					currentParentName={athlete.parent.name}
+					onClose={() => setShowGuardianDialog(false)}
+					onChanged={() => {
+						setShowGuardianDialog(false);
+						refreshAthlete();
+					}}
+				/>
+			)}
 			{showModelo2Picker && (
 				<PdfPickerDialog
 					title={t("admin.athletes.modelo2")}

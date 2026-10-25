@@ -1,4 +1,5 @@
 export { Alert } from "./Alert";
+export { ArchivedBadge } from "./ArchivedBadge";
 export { Avatar } from "./Avatar";
 export { Badge } from "./Badge";
 export { Button } from "./Button";
@@ -37,6 +38,9 @@ export { RichTextEditor } from "./RichTextEditor";
 export { Section, SectionHeader } from "./Section";
 export { StatCard } from "./StatCard";
 export { ThemeToggle } from "./ThemeToggle";
+export type { TimelineItem } from "./Timeline";
+export { Timeline } from "./Timeline";
 export { ToggleSwitch } from "./ToggleSwitch";
 export type { TypeaheadItem } from "./Typeahead";
 export { Typeahead } from "./Typeahead";
+export { TypedConfirmDialog } from "./TypedConfirmDialog";

@@ -391,6 +391,20 @@ class EmailService(
         log.info("Enrollment changes email sent to {}", maskEmail(parent.email))
     }
 
+    /** Tells a parent they became ([isNewGuardian]) or stopped being the athlete's guardian. */
+    fun sendGuardianChanged(parent: Parent, athleteName: String, isNewGuardian: Boolean) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping guardian change for {}", parent.email)
+            return
+        }
+        val email = emailRenderer.render(
+            TEMPLATE_GUARDIAN_CHANGED,
+            mapOf("parentName" to parent.name, "athleteName" to athleteName, "isNewGuardian" to isNewGuardian),
+        ) ?: return
+        sendEmail(parent.email, email.subject, email.html)
+        log.info("Guardian change email sent to {}", maskEmail(parent.email))
+    }
+
     /**
      * Notifies a parent that a spot opened in an activity and their child was promoted from the
      * waiting list to a confirmed enrollment.
@@ -713,6 +727,7 @@ class EmailService(
         const val TEMPLATE_OTP_VERIFICATION = "otp-verification"
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "birthday-congratulations"
         const val TEMPLATE_WAITLIST_OPENING = "waitlist-opening"
+        const val TEMPLATE_GUARDIAN_CHANGED = "guardian-changed"
         const val TEMPLATE_WAITLIST_RECEIVED = "waitlist-received"
         const val TEMPLATE_CC_RENEWAL_REQUEST = "cc-renewal-request"
 

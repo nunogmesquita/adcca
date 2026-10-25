@@ -61,6 +61,13 @@ data class AthleteDetailResponse(
     /** Whether the guardian lets the club record physical tests and the training-load report. */
     val physicalConsent: Boolean,
     val createdAt: String,
+    /** Set while the athlete is archived, with why. */
+    val deletedAt: String? = null,
+    val archivedReason: String? = null,
+    /** Set when the consents were given by a previous guardian (valid until the next renewal). */
+    val consentsGivenBy: String? = null,
+    /** Set once the athlete was erased (terminal). */
+    val anonymizedAt: String? = null,
 )
 
 data class SetPhysicalConsentRequest(

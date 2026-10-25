@@ -77,11 +77,25 @@ object Messages {
     // Athlete
     const val ATHLETE_NOT_FOUND = "Atleta não encontrado: %s"
     const val ATHLETE_SELF_SIBLING = "Um atleta não pode ser irmão de si próprio"
+    const val ATHLETE_ALREADY_ARCHIVED = "O/A atleta já está arquivado/a"
+    const val ATHLETE_NOT_ARCHIVED = "O/A atleta não está arquivado/a"
+    const val ATHLETE_ERASED = "Os dados deste/a atleta foram apagados; não pode ser reposto/a nem alterado/a"
+    const val ATHLETE_DELETE_NOT_ARCHIVED = "Arquive o/a atleta antes de o/a eliminar definitivamente"
+    const val ATHLETE_HAS_PENDING_PURCHASES = "Não é possível eliminar: há compras por concluir (%s)."
+    const val PARENT_ERASED = "Os dados deste encarregado de educação foram apagados"
+    const val PARENT_DELETE_NOT_ARCHIVED = "Arquive o encarregado de educação antes de o eliminar definitivamente"
+    const val ATHLETE_SAME_GUARDIAN = "Este já é o encarregado de educação do/a atleta"
+    const val ATHLETE_GUARDIAN_REQUIRED = "Indique o novo encarregado de educação (existente ou novo)"
+    const val ATHLETE_ARCHIVE_ENROLLMENT_MISMATCH = "A inscrição %s não é uma inscrição ativa deste/a atleta"
 
     // Parent
     const val PARENT_NOT_FOUND = "Encarregado de educação não encontrado: %s"
     const val PARENT_EMAIL_EXISTS = "Já existe um encarregado de educação com o email '%s'"
-    const val PARENT_ALREADY_DELETED = "Encarregado de educação já foi eliminado: %s"
+    const val PARENT_ALREADY_DELETED = "O encarregado de educação já está arquivado"
+    const val PARENT_HAS_ACTIVE_ATHLETES =
+        "Não é possível arquivar: o encarregado de educação ainda tem atletas ativos (%s). Arquive-os primeiro."
+    const val PARENT_HAS_PENDING_PURCHASES =
+        "Não é possível arquivar: há compras por concluir (%s)."
     const val PARENT_NOT_DELETED = "Encarregado de educação não está arquivado: %s"
 
     // Coach

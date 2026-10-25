@@ -3,6 +3,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { fetchAthleteById } from "@/api/admin.ts";
 import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
+import { ArchivedBadge } from "@/components/ui";
 import { t } from "@/i18n";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
@@ -157,6 +158,9 @@ export function AthleteChip({
 					{t("admin.shared.statusSuspended")}
 				</span>
 			)}
+
+			{/* Archived: only past seasons' teams keep archived athletes */}
+			{athlete.archived && <ArchivedBadge className="shrink-0 text-[9px]" />}
 
 			{/* Modelo 2 download */}
 			{showModelo2 && (

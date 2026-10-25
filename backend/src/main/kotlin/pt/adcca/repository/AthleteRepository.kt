@@ -12,11 +12,15 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
 
     fun findByParentIdIn(parentIds: Collection<UUID>): List<Athlete>
 
-    /** Active athletes belonging to the parent with the given (normalized) email. */
+    /** The parent's athletes that are not archived. */
+    fun findByParentIdAndDeletedAtIsNull(parentId: UUID): List<Athlete>
+
+    /** Every athlete of the parent with the given email, archived ones included, active first. */
     @Query(
-        "SELECT a FROM Athlete a WHERE a.deletedAt IS NULL AND LOWER(a.parent.email) = LOWER(:email)",
+        "SELECT a FROM Athlete a WHERE LOWER(a.parent.email) = LOWER(:email) " +
+            "ORDER BY CASE WHEN a.deletedAt IS NULL THEN 0 ELSE 1 END, a.name",
     )
-    fun findActiveByParentEmail(email: String): List<Athlete>
+    fun findByParentEmail(email: String): List<Athlete>
 
     @Query(
         """
@@ -43,7 +47,7 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
      * indexes use), so callers pass already-normalized values. name_key is the trigger-maintained
      * "first::last" column (see [pt.adcca.service.identity.IdentityNormalizer.nameKey]), so middle-name
      * differences still surface as candidates. Archived (soft-deleted) athletes ARE included: a returning family
-     * may have an archived record from a prior season.
+     * may have an archived record from a prior season. Anonymized (erased) athletes are not.
      *
      * Any of the id params may be null (no match on that field); pass null when the incoming
      * enrollment did not provide that ID.
@@ -51,10 +55,11 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     @Query(
         value = """
             SELECT * FROM athletes a
-            WHERE (CAST(:cc AS text) IS NOT NULL AND athlete_normalize_id(a.cc) = CAST(:cc AS text))
+            WHERE a.anonymized_at IS NULL
+              AND ((CAST(:cc AS text) IS NOT NULL AND athlete_normalize_id(a.cc) = CAST(:cc AS text))
                OR (CAST(:nif AS text) IS NOT NULL AND athlete_normalize_id(a.nif) = CAST(:nif AS text))
                OR (CAST(:nameKey AS text) IS NOT NULL AND a.name_key = CAST(:nameKey AS text)
-                   AND CAST(:birthDate AS date) IS NOT NULL AND a.birth_date = CAST(:birthDate AS date))
+                   AND CAST(:birthDate AS date) IS NOT NULL AND a.birth_date = CAST(:birthDate AS date)))
         """,
         nativeQuery = true,
     )
@@ -95,6 +100,24 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
 
     @Query("SELECT a FROM Athlete a WHERE a.deletedAt IS NULL")
     fun findAllActive(): List<Athlete>
+
+    /** Active athletes with no ACTIVE or WAITLISTED enrollment in [season]: the ones that did not renew. */
+    @Query(
+        """
+        SELECT a FROM Athlete a JOIN FETCH a.parent
+        WHERE a.deletedAt IS NULL
+          AND NOT EXISTS (
+            SELECT 1 FROM Enrollment e
+            WHERE e.athlete = a AND e.activity.season = :season
+              AND e.status IN (pt.adcca.model.EnrollmentStatus.ACTIVE, pt.adcca.model.EnrollmentStatus.WAITLISTED)
+          )
+        ORDER BY a.name
+        """,
+    )
+    fun findActiveWithoutLiveEnrollmentIn(season: String): List<Athlete>
+
+    /** True while the parent still has an athlete that is not archived. */
+    fun existsByParentIdAndDeletedAtIsNull(parentId: UUID): Boolean
 
     /**
      * Athletes that have at least one enrollment submission in the given season. Scopes admin list

@@ -6,6 +6,8 @@ data class AthleteSearchResult(
     val id: String,
     val name: String,
     val birthDate: LocalDate,
+    /** An archived athlete; the parent can renew it, which brings it back. */
+    val archived: Boolean = false,
 )
 
 data class AthleteRenewalResponse(

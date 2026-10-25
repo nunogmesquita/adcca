@@ -38,11 +38,15 @@ class CancelledEnrollmentSettlementService(
     @Transactional(readOnly = true)
     fun invoicesToSettle(enrollment: Enrollment): List<Invoice> {
         val cancelledAt = enrollment.cancelledAt ?: return emptyList()
-        val fromMonth = YearMonth.from(cancelledAt.atZone(CalendarRules.LISBON)).toString()
-        return invoiceLineItemRepository.findInvoicesForEnrollment(enrollment.id!!)
+        return invoicesFrom(enrollment, YearMonth.from(cancelledAt.atZone(CalendarRules.LISBON)).toString())
+    }
+
+    /** The not-cancelled invoices of [enrollment] for [fromMonth] (yyyy-MM) or later, oldest first. */
+    @Transactional(readOnly = true)
+    fun invoicesFrom(enrollment: Enrollment, fromMonth: String): List<Invoice> =
+        invoiceLineItemRepository.findInvoicesForEnrollment(enrollment.id!!)
             .filter { it.status != InvoiceStatus.CANCELLED && it.referenceMonth >= fromMonth }
             .sortedBy { it.referenceMonth }
-    }
 
     /** Cancelled enrollments of [season] that still have invoices to settle. */
     @Transactional(readOnly = true)
@@ -52,7 +56,12 @@ class CancelledEnrollmentSettlementService(
     @Transactional(readOnly = true)
     fun pending(enrollmentId: UUID): List<InvoiceToSettle> {
         val enrollment = cancelledEnrollment(enrollmentId)
-        return invoicesToSettle(enrollment).map { invoice ->
+        return describe(enrollment, invoicesToSettle(enrollment))
+    }
+
+    /** What [enrollment] is billed on each of [invoices], and the decisions the admin may take. */
+    fun describe(enrollment: Enrollment, invoices: List<Invoice>): List<InvoiceToSettle> =
+        invoices.map { invoice ->
             val paid = invoice.status == InvoiceStatus.PAID
             InvoiceToSettle(
                 invoiceId = invoice.id.toString(),
@@ -64,7 +73,6 @@ class CancelledEnrollmentSettlementService(
                 allowedActions = if (paid) PAID_ACTIONS else UNPAID_ACTIONS,
             )
         }
-    }
 
     /** Applies [adjustments] (invoices not named stay as they are) and closes the settlement. */
     @Transactional

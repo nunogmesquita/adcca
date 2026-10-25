@@ -92,6 +92,40 @@ describe("AdminAthletes", () => {
 		mockSearchParams = new URLSearchParams();
 	});
 
+	it("switches to the archived athletes, listed with a badge", async () => {
+		const { fetchAthletes } = await import("@/api/athletes");
+		vi.mocked(fetchAthletes)
+			.mockResolvedValueOnce([])
+			.mockResolvedValueOnce([
+				{
+					id: "ath-9",
+					name: "Rui Arquivado",
+					birthDate: "2014-01-01",
+					gender: "M",
+					schoolYear: null,
+					phone: null,
+					isCaldinhasStudent: false,
+					parentName: "Rosa",
+					parentEmail: "rosa@email.com",
+					enrollmentCount: 0,
+					activeSports: [],
+					siblingCount: 0,
+					futsalLevel: null,
+					totalMonthlyFee: null,
+					status: "ARCHIVED",
+					deletedAt: "2026-10-01T00:00:00Z",
+				},
+			]);
+		const user = userEvent.setup();
+		render(<AthletesPage />);
+
+		await user.click(await screen.findByRole("button", { name: "Mostrar arquivados" }));
+
+		expect(await screen.findByText("Rui Arquivado")).toBeInTheDocument();
+		expect(screen.getAllByText("Arquivado").length).toBeGreaterThanOrEqual(1);
+		expect(fetchAthletes).toHaveBeenLastCalledWith("2026/2027", true);
+	});
+
 	it("should render athlete names and parent names", async () => {
 		render(<AthletesPage />);
 

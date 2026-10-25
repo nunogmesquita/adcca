@@ -5,7 +5,7 @@ import { FormPageHeader } from "@/components/form";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 import { useForwardPreselection } from "./activityPreselection";
-import { AthletePicker } from "./components/AthletePicker";
+import { AthletePicker, activeAthletes } from "./components/AthletePicker";
 import { ParentVerificationGate } from "./components/ParentVerificationGate";
 
 export function AddActivitySearchPage() {
@@ -35,7 +35,9 @@ export function AddActivitySearchPage() {
 					</p>
 
 					{athletes === null ? (
-						<ParentVerificationGate onVerified={(_token, list) => setAthletes(list)} />
+						<ParentVerificationGate
+							onVerified={(_token, list) => setAthletes(activeAthletes(list))}
+						/>
 					) : (
 						<AthletePicker athletes={athletes} onSelect={handleSelect} />
 					)}

@@ -42,6 +42,8 @@ data class TeamAthleteResponse(
     val jerseyNumber: Int?,
     val position: PlayerPosition? = null,
     val suspended: Boolean = false,
+    /** Archived athletes only stay on past seasons' teams (archiving leaves the current ones). */
+    val archived: Boolean = false,
 )
 
 // --- Requests ---
@@ -134,5 +136,6 @@ fun TeamAthlete.toResponse(suspended: Boolean = false): TeamAthleteResponse {
         jerseyNumber = this.jerseyNumber,
         position = this.position,
         suspended = suspended,
+        archived = this.athlete.deletedAt != null,
     )
 }

@@ -14,6 +14,7 @@ function athlete(overrides: Partial<ActivityEnrolledAthlete>): ActivityEnrolledA
 		enrollmentId: "e1",
 		enrollmentStatus: "ACTIVE",
 		suspended: false,
+		archived: false,
 		...overrides,
 	};
 }

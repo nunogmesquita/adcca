@@ -38,7 +38,8 @@ class EnrollmentMatchService(
 
         val athleteId = best.athlete.id!!
         val hasPriorEnrollment = enrollmentRepository.findByAthleteId(athleteId).isNotEmpty()
-        val alreadyEnrolledThisSeason = seasonRepository.findByIsActiveTrue()
+        // An archived athlete has nothing live, but say so explicitly: the parent must be sent to renew.
+        val alreadyEnrolledThisSeason = best.athlete.deletedAt == null && seasonRepository.findByIsActiveTrue()
             .map { enrollmentRepository.findActiveByAthleteIdAndSeason(athleteId, it.name).isNotEmpty() }
             .orElse(false)
 

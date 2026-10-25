@@ -1,9 +1,10 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
+import { archiveAthlete } from "@/api/athleteLifecycle";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
-import { deleteAthlete, fetchAthleteById } from "@/api/athletes";
+import { fetchAthleteById, fetchAthletes } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
-import { EmptyState } from "@/components/ui";
+import { Alert, Button, EmptyState } from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -40,6 +41,7 @@ import {
 	renderAthleteCell,
 } from "./athletes.config";
 import { CreateAthleteForm } from "./components/CreateAthleteForm";
+import { InactiveAthletesDialog } from "./components/InactiveAthletesDialog";
 
 // --- Futsal level helpers ---
 const LEVEL_ORDER = [
@@ -75,11 +77,26 @@ export function AthletesPage() {
 	const [showExameMedicoDialog, setShowExameMedicoDialog] = useState(false);
 	const [showFotosDialog, setShowFotosDialog] = useState(false);
 	const [showCcDialog, setShowCcDialog] = useState(false);
+	const [showArchived, setShowArchived] = useState(false);
+	const [showInactiveDialog, setShowInactiveDialog] = useState(false);
+	const [archivedNotice, setArchivedNotice] = useState<string | null>(null);
 
-	const list = useAdminList<AthleteListItem, AthleteSortField>(athletesConfig);
+	const archivedConfig = useMemo(
+		() => ({
+			...athletesConfig,
+			fetchFn: (season?: string) =>
+				fetchAthletes(season, true).then((items) => items.filter((a) => a.deletedAt != null)),
+		}),
+		[],
+	);
 
+	const list = useAdminList<AthleteListItem, AthleteSortField>(
+		showArchived ? archivedConfig : athletesConfig,
+	);
+
+	// Archiving from the list keeps every issued invoice; the athlete page offers the per-invoice choice.
 	const bulk = useBulkDelete({
-		remove: deleteAthlete,
+		remove: (id) => archiveAthlete(id),
 		labelOf: (id) => {
 			const item = list.items.find((i) => i.id === id);
 			return item ? item.name : id;
@@ -199,34 +216,47 @@ export function AthletesPage() {
 	}
 
 	const actions = (
-		<DocumentsDropdown
-			items={[
-				{
-					key: "modelo2",
-					label: t("admin.athletes.modelo2Futsal"),
-					count: futsalAthletes.length,
-					onClick: () => setShowModelo2Dialog(true),
-				},
-				{
-					key: "exameMedico",
-					label: t("admin.athletes.exameMedico"),
-					count: athletesForExameMedico.length,
-					onClick: () => setShowExameMedicoDialog(true),
-				},
-				{
-					key: "fotos",
-					label: t("admin.documentsDropdown.fotos"),
-					count: list.filtered.length,
-					onClick: () => setShowFotosDialog(true),
-				},
-				{
-					key: "cc",
-					label: t("admin.documentsDropdown.citizenCard"),
-					count: list.filtered.length,
-					onClick: () => setShowCcDialog(true),
-				},
-			]}
-		/>
+		<>
+			<Button
+				variant={showArchived ? "primary" : "outline"}
+				onClick={() => setShowArchived(!showArchived)}
+			>
+				{showArchived ? t("admin.athletes.showActive") : t("admin.athletes.showArchived")}
+			</Button>
+			{!readOnly && !showArchived && (
+				<Button variant="outline" onClick={() => setShowInactiveDialog(true)}>
+					{t("admin.athletes.inactive.open")}
+				</Button>
+			)}
+			<DocumentsDropdown
+				items={[
+					{
+						key: "modelo2",
+						label: t("admin.athletes.modelo2Futsal"),
+						count: futsalAthletes.length,
+						onClick: () => setShowModelo2Dialog(true),
+					},
+					{
+						key: "exameMedico",
+						label: t("admin.athletes.exameMedico"),
+						count: athletesForExameMedico.length,
+						onClick: () => setShowExameMedicoDialog(true),
+					},
+					{
+						key: "fotos",
+						label: t("admin.documentsDropdown.fotos"),
+						count: list.filtered.length,
+						onClick: () => setShowFotosDialog(true),
+					},
+					{
+						key: "cc",
+						label: t("admin.documentsDropdown.citizenCard"),
+						count: list.filtered.length,
+						onClick: () => setShowCcDialog(true),
+					},
+				]}
+			/>
+		</>
 	);
 
 	const filters = athletesConfig.filters ?? [];
@@ -278,7 +308,8 @@ export function AthletesPage() {
 					exportData={list.exportData}
 					entityLabel={t("admin.athletes.countLabel")}
 					readOnly={readOnly}
-					onBulkDelete={bulk.onBulkDelete}
+					onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
+					bulkRemoveKind="archive"
 				/>
 				{bulk.resultDialog}
 			</>
@@ -297,7 +328,23 @@ export function AthletesPage() {
 				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 			}
 		>
+			{archivedNotice && (
+				<Alert tone="success" className="mb-4">
+					{archivedNotice}
+				</Alert>
+			)}
 			{tableContent}
+
+			{showInactiveDialog && (
+				<InactiveAthletesDialog
+					onClose={() => setShowInactiveDialog(false)}
+					onArchived={(count) => {
+						setShowInactiveDialog(false);
+						setArchivedNotice(t("admin.athletes.inactive.done", { count: String(count) }));
+						list.refresh();
+					}}
+				/>
+			)}
 
 			{showModelo2Dialog && (
 				<BulkPdfDialog<Modelo2Data>

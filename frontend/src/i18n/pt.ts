@@ -35,6 +35,10 @@ export const pt = {
 		cancel: "Cancelar",
 		cancelEdit: "Cancelar edição",
 		delete: "Eliminar",
+		archive: "Arquivar",
+		archiving: "A arquivar...",
+		restore: "Repor",
+		archived: "Arquivado",
 		back: "← Voltar",
 		continue: "Continuar →",
 		confirm: "Confirmar",
@@ -966,6 +970,9 @@ export const pt = {
 			confirm: "Confirmar",
 			invalidCode: "Código inválido ou expirado",
 			noAthletes: "Não encontrámos atletas associados a este email.",
+			archivedTag: "Inativo/a",
+			otherEmailHint:
+				"Não encontra o/a atleta? Se foi registado/a com outro email, contacte o clube.",
 		},
 
 		addActivity: {
@@ -1164,14 +1171,6 @@ export const pt = {
 					"A inscrição {{activity}} foi cancelada, mas estas faturas já emitidas ainda a incluem. Escolha o que fazer a cada uma.",
 				loading: "A carregar faturas...",
 				none: "Não há faturas por acertar.",
-				invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} € desta inscrição",
-				action: {
-					KEEP: "Manter como está",
-					DISABLE: "Retirar a inscrição da fatura",
-					CHANGE_VALUE: "Alterar o valor",
-					CREDIT: "Dar crédito ao encarregado",
-				},
-				amountLabel: "Valor (€)",
 				confirm: "Confirmar",
 				error: "Não foi possível acertar as faturas.",
 			},
@@ -1311,8 +1310,93 @@ export const pt = {
 			},
 			notFound: "Atleta não encontrado.",
 			backToList: "Voltar aos atletas",
-			deleteTitle: "Eliminar atleta",
-			deleteMessage: "Tem a certeza que pretende eliminar o atleta {{name}}?",
+			showArchived: "Mostrar arquivados",
+			showActive: "Mostrar ativos",
+			archivedBanner: {
+				ADMIN_ARCHIVED: "Este/a atleta foi arquivado/a pela secretaria.",
+				PARENT_REMOVED_ACTIVITIES:
+					"Este/a atleta foi arquivado/a: o encarregado removeu todas as atividades.",
+				NO_LIVE_ENROLLMENTS: "Este/a atleta foi arquivado/a: já não tem inscrições ativas.",
+				unknown: "Este/a atleta está arquivado/a.",
+			},
+			restoreHint:
+				"Repor volta a mostrar o/a atleta (e o encarregado), mas as inscrições canceladas não são reativadas: inscreva-o/a de novo se voltar.",
+			restoreSuccess: "Atleta reposto/a.",
+			erasedBanner:
+				"Os dados pessoais deste/a atleta foram apagados. O registo fica apenas para as inscrições e faturas que o referem.",
+			permanentDelete: {
+				open: "Eliminar definitivamente",
+				title: "Eliminar {{name}} definitivamente",
+				body: "Os documentos e os dados físicos são apagados. Se o/a atleta não tiver inscrições nem compras, o registo desaparece; caso contrário os dados pessoais são apagados e o registo fica apenas para as inscrições e faturas (as faturas emitidas não mudam).",
+				irreversible: "Esta ação não pode ser desfeita.",
+				confirm: "Eliminar definitivamente",
+				error: "Não foi possível eliminar.",
+				done: {
+					HARD_DELETED: "Atleta eliminado/a.",
+					ANONYMIZED: "Dados pessoais do/a atleta apagados.",
+				},
+			},
+			consentsGivenBy:
+				"Os consentimentos em vigor foram dados por {{name}} (encarregado anterior) e valem até à próxima renovação.",
+			guardian: {
+				open: "Mudar encarregado",
+				title: "Mudar encarregado de educação",
+				current: "Encarregado atual: {{name}}",
+				existing: "Encarregado existente",
+				create: "Novo encarregado",
+				explain:
+					"As inscrições, os consentimentos e as faturas já emitidas ficam com {{from}}; as próximas faturas e a gestão das inscrições passam para o novo encarregado. Ambos recebem um email.",
+				leftWithout: "{{from}} fica sem atletas ativos e será arquivado/a.",
+				confirm: "Mudar",
+				error: "Não foi possível mudar o encarregado.",
+			},
+			archive: {
+				title: "Arquivar {{name}}",
+				loading: "A preparar...",
+				intro: "Arquivar termina a participação deste/a atleta na época ativa:",
+				cancels: "Estas inscrições são canceladas:",
+				noLive: "Não tem inscrições ativas na época ativa.",
+				leavesTeams: "Sai das equipas da época ativa (as épocas anteriores ficam como histórico).",
+				parentToo: "É o último atleta ativo do encarregado de educação, que também fica arquivado.",
+				pending: "Compras por concluir (não são canceladas):",
+				invoicesIntro: "Faturas já emitidas com esta inscrição:",
+				undo: "Pode repor o/a atleta mais tarde; as inscrições canceladas ficam no histórico.",
+				confirm: "Arquivar",
+				error: "Não foi possível arquivar o/a atleta.",
+			},
+			inactive: {
+				open: "Arquivar sem inscrição",
+				title: "Atletas sem inscrição na época ativa",
+				intro:
+					"Estes atletas não têm nenhuma inscrição ativa ou em lista de espera na época ativa. Os selecionados são arquivados (e os encarregados que fiquem sem atletas ativos). Quem renovar mais tarde volta automaticamente.",
+				loading: "A procurar...",
+				none: "Todos os atletas ativos têm inscrição na época ativa.",
+				lastSeason: "Última época: {{season}}",
+				neverEnrolled: "Nunca inscrito/a",
+				confirm: "Arquivar {{count}}",
+				done: "{{count}} atleta(s) arquivado(s).",
+				error: "Não foi possível arquivar.",
+			},
+			lifecycle: {
+				empty: "Sem alterações registadas.",
+				type: {
+					ARCHIVED: "Arquivado/a",
+					RESTORED: "Reposto/a",
+					PARENT_CHANGED: "Encarregado de educação alterado",
+					ANONYMIZED: "Dados pessoais apagados",
+					HARD_DELETED: "Eliminado/a definitivamente",
+				},
+				reason: {
+					ADMIN_ARCHIVED: "pela secretaria",
+					PARENT_REMOVED_ACTIVITIES: "o encarregado removeu todas as atividades",
+					NO_LIVE_ENROLLMENTS: "sem inscrições ativas",
+				},
+				actor: {
+					admin: "Secretaria ({{who}})",
+					parent: "Encarregado ({{who}})",
+					system: "Automático",
+				},
+			},
 			noSchoolYear: "Sem ano escolar",
 			enroll: "Inscrever",
 			modelo2: "Modelo 2",
@@ -1329,6 +1413,7 @@ export const pt = {
 				siblings: "Irmãos",
 				teams: "Equipas",
 				enrollmentHistory: "Histórico de inscrições",
+				history: "Histórico",
 				suspensions: "Suspensões",
 				documents: "Documentos",
 				payments: "Pagamentos",
@@ -1643,9 +1728,20 @@ export const pt = {
 			searchPlaceholder: "Nome, email ou atleta...",
 			notFound: "Enc. de educação não encontrado.",
 			backToList: "Voltar à lista",
-			deleteTitle: "Eliminar enc. de educação",
-			deleteMessage: "Tem a certeza que pretende eliminar o enc. de educação {{name}}?",
-			archived: "Arquivado",
+			deleteTitle: "Arquivar enc. de educação",
+			deleteMessage:
+				"Arquivar o enc. de educação {{name}}? Só é possível quando não tem atletas ativos nem compras por concluir. Pode repor mais tarde.",
+			archivedAthletes: "Atletas arquivados ({{count}})",
+			erasedBanner:
+				"Os dados pessoais deste encarregado de educação foram apagados. O registo fica apenas para as faturas e inscrições que o referem.",
+			permanentDelete: {
+				open: "Eliminar definitivamente",
+				title: "Eliminar {{name}} definitivamente",
+				body: "Os atletas deste encarregado (todos arquivados) e os documentos são eliminados também. O que não tiver faturas, inscrições ou compras desaparece; o resto fica com os dados pessoais apagados (as faturas emitidas não mudam).",
+				irreversible: "Esta ação não pode ser desfeita.",
+				confirm: "Eliminar definitivamente",
+				error: "Não foi possível eliminar.",
+			},
 			restore: "Restaurar",
 			restoreSuccess: "Enc. de educação restaurado com sucesso.",
 			archivedBanner: "Este encarregado de educação foi arquivado.",
@@ -2882,6 +2978,16 @@ export const pt = {
 		},
 	},
 
+	invoiceDecision: {
+		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} € desta inscrição",
+		action: {
+			KEEP: "Manter como está",
+			DISABLE: "Retirar a inscrição da fatura",
+			CHANGE_VALUE: "Alterar o valor",
+			CREDIT: "Dar crédito ao encarregado",
+		},
+		amountLabel: "Valor (€)",
+	},
 	table: {
 		loadMore: "Carregar mais ({{count}})",
 		entriesPerPage: "Entradas por página",
@@ -2903,8 +3009,12 @@ export const pt = {
 		bulkDeleteTitle: "Eliminar {{entity}}",
 		bulkDeleteMessage:
 			"Tem a certeza que pretende eliminar {{count}} {{entity}}? Esta ação não pode ser desfeita.",
-		bulkResultTitle: "Eliminação concluída com erros",
-		bulkResultSummary: "{{ok}} eliminado(s), {{failed}} não eliminado(s):",
+		archiveSelected: "Arquivar selecionados",
+		bulkArchiveTitle: "Arquivar {{entity}}",
+		bulkArchiveMessage:
+			"Arquivar {{count}} {{entity}}? As inscrições ativas são canceladas e as faturas emitidas ficam como estão. Pode repor mais tarde.",
+		bulkResultTitle: "Concluído com erros",
+		bulkResultSummary: "{{ok}} concluído(s), {{failed}} com erro:",
 		exportTitle: "Exportar dados",
 		exportFieldsLabel: "Campos a exportar:",
 		exportAll: "Todos",
@@ -2942,6 +3052,7 @@ export const pt = {
 		delete: "Eliminar",
 		confirm: "Confirmar",
 		processing: "A processar...",
+		typeToConfirm: "Para confirmar, escreva «{{text}}»:",
 	},
 
 	colonias: {

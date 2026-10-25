@@ -54,10 +54,15 @@ data class ParentDetailResponse(
     val coachChildDiscount: Boolean,
     /** Whether the discount applies: the admin flag, or the parent is an active coach. */
     val isCoachChild: Boolean,
+    /** The parent's current (non-archived) athletes. */
     val athletes: List<ParentAthleteResponse>,
+    /** Archived athletes, shown apart as history. */
+    val archivedAthletes: List<ParentAthleteResponse> = emptyList(),
     val documents: List<ParentDocumentResponse>,
     val createdAt: String,
     val deletedAt: String? = null,
+    /** Set once the parent was erased (terminal). */
+    val anonymizedAt: String? = null,
 )
 
 data class ParentDocumentResponse(

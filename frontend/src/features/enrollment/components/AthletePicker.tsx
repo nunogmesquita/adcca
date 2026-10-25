@@ -1,28 +1,49 @@
 import type { AthleteSearchResult } from "@/api/client";
+import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 
+/** The parent's athletes that are not archived: the only ones that can order kit or join camps. */
+export function activeAthletes(athletes: AthleteSearchResult[]): AthleteSearchResult[] {
+	return athletes.filter((a) => !a.archived);
+}
+
+/**
+ * The verified parent's athletes to pick from. Archived ones (only listed for renewal, which brings
+ * them back) are tagged; the hint covers a child registered under another email.
+ */
 export function AthletePicker({
 	athletes,
 	onSelect,
 }: Readonly<{ athletes: AthleteSearchResult[]; onSelect: (id: string) => void }>) {
-	if (athletes.length === 0) {
-		return <p className="text-sm text-text-light">{t("enrollment.verification.noAthletes")}</p>;
-	}
 	return (
-		<ul className="space-y-2">
-			{athletes.map((a) => (
-				<li key={a.id}>
-					<button
-						type="button"
-						onClick={() => onSelect(a.id)}
-						className="flex w-full items-center justify-between rounded-lg border border-border px-4 py-3 text-justify hover:bg-bg-light"
-					>
-						<span className="font-medium text-on-surface">{a.name}</span>
-						<span className="text-sm text-text-light">{formatDate(a.birthDate)}</span>
-					</button>
-				</li>
-			))}
-		</ul>
+		<div className="space-y-3">
+			{athletes.length === 0 ? (
+				<p className="text-sm text-text-light">{t("enrollment.verification.noAthletes")}</p>
+			) : (
+				<ul className="space-y-2">
+					{athletes.map((a) => (
+						<li key={a.id}>
+							<button
+								type="button"
+								onClick={() => onSelect(a.id)}
+								className="flex w-full items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-justify hover:bg-bg-light"
+							>
+								<span className="font-medium text-on-surface">
+									{a.name}
+									{a.archived && (
+										<Badge variant="gray" className="ml-2">
+											{t("enrollment.verification.archivedTag")}
+										</Badge>
+									)}
+								</span>
+								<span className="text-sm text-text-light">{formatDate(a.birthDate)}</span>
+							</button>
+						</li>
+					))}
+				</ul>
+			)}
+			<p className="text-xs text-text-light">{t("enrollment.verification.otherEmailHint")}</p>
+		</div>
 	);
 }

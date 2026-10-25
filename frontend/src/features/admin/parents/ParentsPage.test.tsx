@@ -58,15 +58,15 @@ describe("ParentsPage", () => {
 		expect(mockedFetchParents).toHaveBeenCalledWith(false, "2026/2027");
 	});
 
-	it("deletes the selected parents and reports the ones that could not be deleted", async () => {
+	it("archives the selected parents and reports the ones that could not be archived", async () => {
 		vi.mocked(deleteParent).mockRejectedValue(new Error("Tem atletas associados"));
 		render(<ParentsPage />);
 		await screen.findByText("Ana Ferreira");
 
 		await userEvent.click(screen.getAllByRole("checkbox")[1] as HTMLElement);
-		await userEvent.click(screen.getByRole("button", { name: /Eliminar selecionados/ }));
+		await userEvent.click(screen.getByRole("button", { name: /Arquivar selecionados/ }));
 		const confirm = await screen.findByRole("dialog");
-		await userEvent.click(within(confirm).getByRole("button", { name: "Eliminar" }));
+		await userEvent.click(within(confirm).getByRole("button", { name: "Arquivar" }));
 
 		expect(deleteParent).toHaveBeenCalledWith("par-1");
 		expect(await screen.findByText(/Tem atletas associados/)).toBeInTheDocument();

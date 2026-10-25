@@ -278,7 +278,7 @@ class FeeCalculationService(
             activeEnrollmentCount = enrollments.size,
             hasSibling = SiblingRule.applies(
                 athlete,
-                athletesOfParent = athleteRepository.findByParentId(athlete.parent.id!!).size,
+                athletesOfParent = athleteRepository.findByParentIdAndDeletedAtIsNull(athlete.parent.id!!).size,
             ),
             isCoachChild = coachChildRule.applies(athlete.parent),
         )

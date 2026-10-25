@@ -8,7 +8,7 @@ import {
 } from "@/api/equipment";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess, FormPageHeader, Stepper, type StepperStep } from "@/components/form";
-import { AthletePicker } from "@/features/enrollment/components/AthletePicker";
+import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
@@ -98,7 +98,8 @@ export function EquipmentOrderPage() {
 			});
 	}
 
-	function handleVerified(_token: string, owned: AthleteSearchResult[]) {
+	function handleVerified(_token: string, all: AthleteSearchResult[]) {
+		const owned = activeAthletes(all);
 		setAthletes(owned);
 		// If the deep-link athleteId belongs to the verified parent, skip the picker.
 		const match = urlAthleteId ? owned.find((a) => a.id === urlAthleteId) : undefined;

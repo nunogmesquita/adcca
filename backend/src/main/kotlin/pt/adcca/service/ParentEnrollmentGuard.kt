@@ -58,23 +58,32 @@ class ParentEnrollmentGuard(
         return email
     }
 
-    /** Verifies the token and that the verified email owns the athlete of [enrollmentId]. */
+    /**
+     * Verifies the token and that the verified email owns the athlete of [enrollmentId]. Ownership is
+     * the athlete's current parent, not whoever submitted the enrollment: after a change of guardian
+     * the new parent manages every enrollment and the old one none.
+     * @return the verified email
+     */
     @Transactional(readOnly = true)
-    fun requireEnrollmentOwnership(token: String?, enrollmentId: UUID) {
+    fun requireEnrollmentOwnership(token: String?, enrollmentId: UUID): String {
         val email = requireVerifiedEmail(token)
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
-        val ownerEmail = enrollment.submission.parent.email
-        if (!ownerEmail.equals(email, ignoreCase = true)) {
+        if (!ownsAthlete(email, enrollment.athlete)) {
             throw ForbiddenException(Messages.PARENT_NOT_OWNER)
         }
+        return email
     }
 
-    /** Lists the active athletes owned by the verified email (for the "your children" selector). */
+    /**
+     * Lists the athletes owned by the verified email, archived ones included (for the "your children"
+     * selector): an archived child can be renewed, and hiding it left the parent at a dead end after the
+     * duplicate check had sent them to renewal.
+     */
     @Transactional(readOnly = true)
     fun listOwnedAthletes(token: String?): List<Athlete> {
         val email = requireVerifiedEmail(token)
-        return athleteRepository.findActiveByParentEmail(email)
+        return athleteRepository.findByParentEmail(email)
     }
 
     private fun ownsAthlete(email: String, athlete: Athlete): Boolean =

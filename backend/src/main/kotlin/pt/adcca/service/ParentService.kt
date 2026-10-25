@@ -14,9 +14,11 @@ import pt.adcca.controller.dto.ParentSearchAthleteResponse
 import pt.adcca.controller.dto.ParentSearchResponse
 import pt.adcca.controller.dto.UpdateParentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AssociationSettings
+import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.DocumentType
@@ -37,6 +39,7 @@ class ParentService(
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
+    private val pendingPurchases: PendingPurchases,
 ) {
 
     @Transactional
@@ -134,7 +137,7 @@ class ParentService(
         val athletesByParent = athleteRepository.findByParentIdIn(parents.map { it.id!! }).groupBy { it.parent.id }
 
         return parents.map { parent ->
-            val parentAthletes = athletesByParent[parent.id] ?: emptyList()
+            val parentAthletes = currentAthletes(parent, athletesByParent[parent.id] ?: emptyList())
             ParentSearchResponse(
                 id = parent.id.toString(),
                 name = parent.name,
@@ -166,7 +169,7 @@ class ParentService(
         val settings = settingsService.getSettings()
 
         return parents.map { parent ->
-            val parentAthletes = athletesByParent[parent.id] ?: emptyList()
+            val parentAthletes = currentAthletes(parent, athletesByParent[parent.id] ?: emptyList())
 
             val totalMonthlyFee = if (parentAthletes.isEmpty()) {
                 null
@@ -210,10 +213,15 @@ class ParentService(
     }
 
     @Transactional
-    fun createParent(request: CreateParentRequest): ParentDetailResponse {
+    fun createParent(request: CreateParentRequest): ParentDetailResponse =
+        mapToDetailResponse(createParentEntity(request))
+
+    /** Creates a parent; refuses an email any parent already uses, archived ones included (it is unique). */
+    @Transactional
+    fun createParentEntity(request: CreateParentRequest): Parent {
         val normalizedEmail = request.email.trim().lowercase()
 
-        if (parentRepository.findByEmail(normalizedEmail).isPresent) {
+        if (parentRepository.findByEmailIncludingDeleted(normalizedEmail).isPresent) {
             throw BadRequestException(Messages.PARENT_EMAIL_EXISTS.format(normalizedEmail))
         }
 
@@ -232,8 +240,7 @@ class ParentService(
             coachChildDiscount = request.coachChildDiscount == true,
         )
 
-        val saved = parentRepository.save(parent)
-        return mapToDetailResponse(saved)
+        return parentRepository.save(parent)
     }
 
     @Transactional
@@ -255,10 +262,29 @@ class ParentService(
         return mapToDetailResponse(saved)
     }
 
+    /**
+     * Archives a parent by hand. The parent follows its athletes (archived with the last one, see
+     * [AthleteArchivingService]), so this is only allowed once none is active, and not while a camp
+     * enrollment or equipment order is still in progress.
+     */
     @Transactional
     fun softDeleteParent(id: UUID) {
-        val parent = parentRepository.findActiveById(id)
+        val parent = parentRepository.findByIdIncludingDeleted(id)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
+        if (parent.deletedAt != null) throw BadRequestException(Messages.PARENT_ALREADY_DELETED)
+
+        val activeAthletes = athleteRepository.findByParentId(id).filter { it.deletedAt == null }
+        if (activeAthletes.isNotEmpty()) {
+            throw ConflictException(
+                Messages.PARENT_HAS_ACTIVE_ATHLETES.format(activeAthletes.joinToString { it.name }),
+            )
+        }
+        val pending = pendingPurchases.ofParent(id)
+        if (pending.isNotEmpty()) {
+            throw ConflictException(
+                Messages.PARENT_HAS_PENDING_PURCHASES.format(pending.joinToString()),
+            )
+        }
         parent.deletedAt = java.time.Instant.now()
         parentRepository.save(parent)
     }
@@ -267,6 +293,7 @@ class ParentService(
     fun restoreParent(id: UUID): ParentDetailResponse {
         val parent = parentRepository.findByIdIncludingDeleted(id)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
+        if (parent.anonymizedAt != null) throw BadRequestException(Messages.PARENT_ERASED)
         if (parent.deletedAt == null) {
             throw BadRequestException(Messages.PARENT_NOT_DELETED.format(id))
         }
@@ -295,12 +322,19 @@ class ParentService(
         return parentRepository.save(parent)
     }
 
+    /**
+     * The athletes that describe the family now: the active ones. An archived parent has none left,
+     * so its (archived) athletes are shown instead, to keep the archived list readable.
+     */
+    private fun currentAthletes(parent: Parent, athletes: List<Athlete>): List<Athlete> =
+        if (parent.deletedAt != null) athletes else athletes.filter { it.deletedAt == null }
+
     private fun mapToDetailResponse(parent: Parent): ParentDetailResponse {
-        val athletes = athleteRepository.findByParentId(parent.id!!)
+        val (active, archived) = athleteRepository.findByParentId(parent.id!!).partition { it.deletedAt == null }
 
         val settings = settingsService.getSettings()
 
-        val athleteResponses = athletes.map { athlete ->
+        val athleteResponses = active.map { athlete ->
             mapAthleteToDetailResponse(athlete = athlete, settings = settings)
         }
 
@@ -320,9 +354,11 @@ class ParentService(
             coachChildDiscount = parent.coachChildDiscount,
             isCoachChild = coachChildRule.applies(parent),
             athletes = athleteResponses,
+            archivedAthletes = archived.map { mapAthleteToDetailResponse(athlete = it, settings = settings) },
             documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),
             deletedAt = parent.deletedAt?.toString(),
+            anonymizedAt = parent.anonymizedAt?.toString(),
         )
     }
 

@@ -17,6 +17,13 @@ export { FormPageHeader } from "./FormPageHeader";
 export { FormSection } from "./FormSection";
 export { FormStep } from "./FormStep";
 export { useFormStep } from "./FormStepContext";
+export type { InvoiceChoice, InvoiceChoices } from "./InvoiceDecisionFields";
+export {
+	InvoiceDecisionFields,
+	initialInvoiceChoices,
+	invoiceChoicesValid,
+	toInvoiceAdjustments,
+} from "./InvoiceDecisionFields";
 export { NavButtons } from "./NavButtons";
 export { ParentTypeahead } from "./ParentTypeahead";
 export { QuantityStepper } from "./QuantityStepper";

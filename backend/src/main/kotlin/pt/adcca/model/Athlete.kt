@@ -86,10 +86,14 @@ class Athlete(
     @Column(name = "deleted_at")
     var deletedAt: java.time.Instant? = null,
 
-    /** Why the athlete was archived, when it was not an admin's doing; cleared on restore. */
+    /** Why the athlete was archived; cleared on restore. */
     @Enumerated(EnumType.STRING)
     @Column(name = "archived_reason", length = 40)
     var archivedReason: ArchivedReason? = null,
+
+    /** Set when the athlete was erased: personal data stripped, kept only for the records that need it. */
+    @Column(name = "anonymized_at")
+    var anonymizedAt: java.time.Instant? = null,
 
     /** When an admin last asked the parent for a new CC; cleared when [ccValidity] changes. */
     @Column(name = "cc_renewal_requested_at")
@@ -98,6 +102,12 @@ class Athlete(
 ) : BaseEntity()
 
 enum class ArchivedReason {
+    /** An admin archived the athlete (cancelling whatever was still live). */
+    ADMIN_ARCHIVED,
+
     /** The parent removed the athlete's last activity. */
     PARENT_REMOVED_ACTIVITIES,
+
+    /** The athlete's last live enrollment ended some other way (admin cancel, reassignment, bulk archive). */
+    NO_LIVE_ENROLLMENTS,
 }

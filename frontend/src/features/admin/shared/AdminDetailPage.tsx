@@ -15,6 +15,8 @@ interface AdminDetailPageProps {
 	onCancelEdit?: () => void;
 	onSave?: () => void;
 	onDelete?: () => void;
+	/** Label of the [onDelete] button; "Eliminar" by default, "Arquivar" for records that archive. */
+	deleteLabel?: string;
 	saving?: boolean;
 	extraActions?: ReactNode;
 	error?: string | null;
@@ -37,6 +39,7 @@ export function AdminDetailPage({
 	onCancelEdit,
 	onSave,
 	onDelete,
+	deleteLabel = t("common.delete"),
 	saving = false,
 	extraActions,
 	error,
@@ -63,7 +66,7 @@ export function AdminDetailPage({
 						{onEdit && <Button onClick={onEdit}>{t("common.edit")}</Button>}
 						{onDelete && (
 							<Button variant="danger" onClick={onDelete}>
-								{t("common.delete")}
+								{deleteLabel}
 							</Button>
 						)}
 					</div>
