@@ -4,6 +4,7 @@ import jakarta.validation.Valid
 import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -18,11 +19,13 @@ import pt.adcca.controller.dto.ArchiveInactiveResponse
 import pt.adcca.controller.dto.AthleteArchivePreview
 import pt.adcca.controller.dto.ChangeGuardianRequest
 import pt.adcca.controller.dto.InactiveAthleteResponse
+import pt.adcca.controller.dto.PermanentDeletionResponse
 import pt.adcca.controller.dto.AthleteEventResponse
 import pt.adcca.controller.dto.toResponse
 import pt.adcca.service.AthleteEventService
 import pt.adcca.service.AthleteLifecycleService
 import pt.adcca.service.GuardianChangeService
+import pt.adcca.service.PermanentDeletionService
 
 /** An athlete's lifecycle: history, archive, restore, change of guardian. */
 @RestController
@@ -32,6 +35,7 @@ class AthleteLifecycleController(
     private val athleteEventService: AthleteEventService,
     private val athleteLifecycleService: AthleteLifecycleService,
     private val guardianChangeService: GuardianChangeService,
+    private val permanentDeletionService: PermanentDeletionService,
 ) {
 
     /** Active athletes with nothing live in the active season, for the bulk archive. */
@@ -56,6 +60,11 @@ class AthleteLifecycleController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun changeGuardian(@PathVariable id: UUID, @Valid @RequestBody request: ChangeGuardianRequest) =
         guardianChangeService.changeGuardian(id, request)
+
+    /** Removes an archived athlete for good, or anonymizes it when records still need it. */
+    @DeleteMapping("/{id}/permanent")
+    fun deletePermanently(@PathVariable id: UUID): PermanentDeletionResponse =
+        PermanentDeletionResponse(permanentDeletionService.deleteAthlete(id).name)
 
     @PutMapping("/{id}/restore")
     @ResponseStatus(HttpStatus.NO_CONTENT)

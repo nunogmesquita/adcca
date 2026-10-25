@@ -1,0 +1,215 @@
+package pt.adcca.controller
+
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.time.YearMonth
+import java.util.UUID
+import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNotNull
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.Test
+import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
+import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
+import pt.adcca.IntegrationTestBase
+import pt.adcca.model.Activity
+import pt.adcca.model.Athlete
+import pt.adcca.model.AthleteEventType
+import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.EquipmentOrder
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceLineItem
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.LineItemType
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.Gender
+import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AthleteEventRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.EquipmentOrderRepository
+import pt.adcca.repository.InvoiceRepository
+import pt.adcca.repository.ParentRepository
+
+/** Permanent delete: gone when nothing needs the record, anonymized when records do. */
+class PermanentDeletionIT : IntegrationTestBase() {
+
+    @Autowired private lateinit var mockMvc: MockMvc
+    @Autowired private lateinit var jdbc: JdbcTemplate
+    @Autowired private lateinit var parentRepository: ParentRepository
+    @Autowired private lateinit var athleteRepository: AthleteRepository
+    @Autowired private lateinit var activityRepository: ActivityRepository
+    @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
+    @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
+    @Autowired private lateinit var invoiceRepository: InvoiceRepository
+    @Autowired private lateinit var equipmentOrderRepository: EquipmentOrderRepository
+    @Autowired private lateinit var athleteEventRepository: AthleteEventRepository
+
+    @Test
+    fun `only an archived athlete can be deleted`() {
+        val athlete = athlete(parent(), archived = false)
+        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/permanent").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `an athlete nothing refers to is removed, leaving only the event`() {
+        val athlete = athlete(parent())
+
+        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/permanent").andExpect {
+            status { isOk() }
+            jsonPath("$.outcome") { value("HARD_DELETED") }
+        }
+
+        assertFalse(athleteRepository.existsById(athlete.id!!))
+        val events = athleteEventRepository.findByAthleteIdOrderByCreatedAtDesc(athlete.id!!)
+        assertEquals(AthleteEventType.HARD_DELETED, events.first().type)
+    }
+
+    @Test
+    fun `an athlete with enrollments is anonymized, stops matching and can't be restored`() {
+        val athlete = athlete(parent(), cc = "123456789ZZ1")
+        enroll(athlete)
+        jdbc.update(
+            "INSERT INTO athlete_measurements (id, athlete_id, kind, value, measured_on, source, created_at, updated_at) " +
+                "VALUES (?, ?, 'HEIGHT', 150, CURRENT_DATE, 'COACH', now(), now())",
+            UUID.randomUUID(),
+            athlete.id,
+        )
+
+        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/permanent").andExpect {
+            jsonPath("$.outcome") { value("ANONYMIZED") }
+        }
+
+        val erased = athleteRepository.findById(athlete.id!!).get()
+        assertEquals("Atleta removido", erased.name)
+        assertNull(erased.cc)
+        assertEquals(LocalDate.of(2015, 1, 1), erased.birthDate)
+        assertNotNull(erased.anonymizedAt)
+        assertEquals(0, count("athlete_measurements", athlete.id!!))
+        mockMvc.post("/api/v1/enrollments/athletes/match") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Outro","birthDate":"2015-06-06","cc":"123456789ZZ1"}"""
+        }.andExpect { jsonPath("$.tier") { value("NONE") } }
+        mockMvc.put("/api/v1/admin/athletes/${athlete.id}/restore").andExpect { status { isBadRequest() } }
+        mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/permanent").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `deleting a parent with invoices anonymizes it and its athletes, invoices untouched`() {
+        val parent = parent()
+        val athlete = athlete(parent)
+        val enrollment = enroll(athlete)
+        val invoice = invoiceRepository.saveAndFlush(
+            Invoice(
+                parent = parent,
+                referenceMonth = YearMonth.now().toString(),
+                grossAmount = BigDecimal("30.00"),
+                netAmount = BigDecimal("30.00"),
+                status = InvoiceStatus.PAID,
+            ).apply {
+                lineItems.add(
+                    InvoiceLineItem(
+                        invoice = this,
+                        enrollment = enrollment,
+                        description = "Mensalidade ${athlete.name}",
+                        amount = BigDecimal("30.00"),
+                        type = LineItemType.MONTHLY_FEE,
+                    ),
+                )
+            },
+        )
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}/permanent").andExpect {
+            status { isOk() }
+            jsonPath("$.outcome") { value("ANONYMIZED") }
+        }
+
+        val erased = parentRepository.findByIdIncludingDeleted(parent.id!!).get()
+        assertEquals("EE removido", erased.name)
+        assertTrue(erased.email.endsWith("@anonimizado.invalid"))
+        assertNotNull(erased.anonymizedAt)
+        assertNotNull(athleteRepository.findById(athlete.id!!).get().anonymizedAt)
+        val description = jdbc.queryForObject(
+            "SELECT description FROM invoice_line_items WHERE invoice_id = ?",
+            String::class.java,
+            invoice.id,
+        )
+        assertEquals("Mensalidade ${athlete.name}", description)
+        mockMvc.put("/api/v1/admin/parents/${parent.id}/restore").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a parent and athletes nothing refers to are removed`() {
+        val parent = parent()
+        val athlete = athlete(parent)
+
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}/permanent").andExpect {
+            jsonPath("$.outcome") { value("HARD_DELETED") }
+        }
+
+        assertFalse(parentRepository.existsById(parent.id!!))
+        assertFalse(athleteRepository.existsById(athlete.id!!))
+    }
+
+    @Test
+    fun `refused while archived athletes are not, or a purchase is pending`() {
+        val parent = parent()
+        athlete(parent, archived = false)
+        mockMvc.delete("/api/v1/admin/parents/${parent.id}/permanent").andExpect { status { isBadRequest() } }
+
+        val other = parent()
+        athlete(other)
+        equipmentOrderRepository.saveAndFlush(
+            EquipmentOrder(parent = other, recipientName = "Kit", totalAmount = BigDecimal.TEN, billingMonth = "2026-10"),
+        )
+        mockMvc.delete("/api/v1/admin/parents/${other.id}/permanent").andExpect { status { isConflict() } }
+    }
+
+    private fun count(table: String, athleteId: UUID): Int =
+        jdbc.queryForObject("SELECT count(*) FROM $table WHERE athlete_id = ?", Int::class.java, athleteId)!!
+
+    /** Archived parents only, unless the test says otherwise (they follow their archived athletes). */
+    private fun parent(): Parent = parentRepository.saveAndFlush(
+        Parent(name = "EE", email = "erase-${System.nanoTime()}@test.com", relation = ParentRelation.MAE)
+            .apply { deletedAt = Instant.now() },
+    )
+
+    private fun athlete(parent: Parent, archived: Boolean = true, cc: String? = null): Athlete {
+        if (!archived) {
+            parent.deletedAt = null
+            parentRepository.saveAndFlush(parent)
+        }
+        return athleteRepository.saveAndFlush(
+            Athlete(
+                name = "Apagar ${System.nanoTime()}",
+                birthDate = LocalDate.of(2015, 6, 6),
+                gender = Gender.F,
+                parent = parent,
+                cc = cc,
+            ).apply { if (archived) deletedAt = Instant.now() },
+        )
+    }
+
+    private fun enroll(athlete: Athlete): Enrollment {
+        val activity = activityRepository.saveAndFlush(
+            Activity(sport = "Futsal", level = "L${System.nanoTime()}", season = "2025/2026", price = BigDecimal.TEN, location = "Pav"),
+        )
+        val submission = submissionRepository.saveAndFlush(
+            EnrollmentSubmission(athlete = athlete, parent = athlete.parent, season = "2025/2026", consentCancel = true, consentData = true),
+        )
+        return enrollmentRepository.saveAndFlush(
+            Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.CANCELLED),
+        )
+    }
+}
