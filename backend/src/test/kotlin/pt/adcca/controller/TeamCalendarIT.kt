@@ -106,6 +106,27 @@ class TeamCalendarIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `national holidays show on the calendar and are skipped without any admin setup`() {
+        put("${base(team)}/settings", """{"trainingStart":"2026-11-30","trainingEnd":"2026-12-11"}""")
+
+        post("${base(team)}/generate", "").andExpect {
+            status { isOk() }
+            // Tue/Thu: 1 Dec and 8 Dec are holidays, so only 3 and 10 Dec.
+            jsonPath("$.created") { value(2) }
+        }
+
+        mvc.get("${base(team)}?from=2026-12-01&to=2026-12-31") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            // 1, 8 and 25 December, club-wide.
+            jsonPath("$.blackouts.length()") { value(3) }
+            jsonPath("$.blackouts[0].kind") { value("HOLIDAY") }
+            jsonPath("$.blackouts[1].name") { value("Imaculada Conceição") }
+            jsonPath("$.blackouts[2].startDate") { value("2026-12-25") }
+            jsonPath("$.blackouts[2].teamId") { value(null) }
+        }
+    }
+
+    @Test
     fun `a later schedule change never rewrites the calendar`() {
         put("${base(team)}/settings", """{"trainingStart":"2026-10-12","trainingEnd":"2026-10-18"}""")
         post("${base(team)}/generate", "").andExpect { jsonPath("$.created") { value(2) } }
