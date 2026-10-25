@@ -124,7 +124,7 @@ class FinancialCategoryServiceTest {
         ).thenReturn(false)
         whenever(categoryRepository.save(any<FinancialCategory>())).thenAnswer { it.arguments[0] }
 
-        val result = service.update(category.id!!, "New Name")
+        val result = service.update(category.id!!, "New Name", category.type)
 
         assertEquals("New Name", result.name)
     }
@@ -138,7 +138,7 @@ class FinancialCategoryServiceTest {
         ).thenReturn(true)
 
         assertThrows(ConflictException::class.java) {
-            service.update(category.id!!, "Duplicate")
+            service.update(category.id!!, "Duplicate", category.type)
         }
     }
 
@@ -148,7 +148,7 @@ class FinancialCategoryServiceTest {
         whenever(categoryRepository.findById(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
-            service.update(id, "Any Name")
+            service.update(id, "Any Name", FinancialCategoryType.COST)
         }
     }
 
@@ -194,10 +194,48 @@ class FinancialCategoryServiceTest {
         ).thenReturn(false)
         whenever(categoryRepository.save(any<FinancialCategory>())).thenAnswer { it.arguments[0] }
 
-        val result = service.update(category.id!!, "Quotas")
+        val result = service.update(category.id!!, "Quotas", category.type)
 
         assertEquals("Quotas", result.name)
         assertEquals(FinancialSystemKey.MONTHLY_FEE, result.systemKey)
+    }
+
+    @Test
+    fun `update moves a category to the other type`() {
+        val category = createCategory("Patrocínios", FinancialCategoryType.COST)
+        whenever(categoryRepository.findById(category.id!!)).thenReturn(Optional.of(category))
+        whenever(
+            categoryRepository.existsByNameAndTypeAndIdNot("Patrocínios", FinancialCategoryType.REVENUE, category.id!!),
+        ).thenReturn(false)
+        whenever(categoryRepository.save(any<FinancialCategory>())).thenAnswer { it.arguments[0] }
+
+        val result = service.update(category.id!!, "Patrocínios", FinancialCategoryType.REVENUE)
+
+        assertEquals(FinancialCategoryType.REVENUE, result.type)
+    }
+
+    @Test
+    fun `update throws ConflictException when the new type already has the name`() {
+        val category = createCategory("Patrocínios", FinancialCategoryType.COST)
+        whenever(categoryRepository.findById(category.id!!)).thenReturn(Optional.of(category))
+        whenever(
+            categoryRepository.existsByNameAndTypeAndIdNot("Patrocínios", FinancialCategoryType.REVENUE, category.id!!),
+        ).thenReturn(true)
+
+        assertThrows(ConflictException::class.java) {
+            service.update(category.id!!, "Patrocínios", FinancialCategoryType.REVENUE)
+        }
+    }
+
+    @Test
+    fun `update throws ConflictException when retyping a system category`() {
+        val category = createCategory("Honorários", FinancialCategoryType.COST, FinancialSystemKey.HONORARIOS)
+        whenever(categoryRepository.findById(category.id!!)).thenReturn(Optional.of(category))
+
+        assertThrows(ConflictException::class.java) {
+            service.update(category.id!!, "Honorários", FinancialCategoryType.REVENUE)
+        }
+        verify(categoryRepository, never()).save(any<FinancialCategory>())
     }
 
     @Test

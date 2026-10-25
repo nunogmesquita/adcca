@@ -32,9 +32,9 @@ export function FinancialCategoriesPage() {
 		list.setItems((prev) => [...prev, created]);
 	}
 
-	async function handleUpdate(name: string) {
+	async function handleUpdate(name: string, type: "REVENUE" | "COST") {
 		if (!editingCategory) return;
-		const updated = await updateCategory(editingCategory.id, { name });
+		const updated = await updateCategory(editingCategory.id, { name, type });
 		list.setItems((prev) => prev.map((c) => (c.id === updated.id ? updated : c)));
 	}
 
@@ -97,7 +97,7 @@ export function FinancialCategoriesPage() {
 			<CategoryFormDialog
 				open={!!editingCategory}
 				onClose={() => setEditingCategory(null)}
-				onSave={(name) => handleUpdate(name)}
+				onSave={handleUpdate}
 				category={editingCategory}
 			/>
 		</AdminListPage>

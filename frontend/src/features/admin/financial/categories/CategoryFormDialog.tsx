@@ -23,6 +23,8 @@ export function CategoryFormDialog({
 	const [error, setError] = useState<string | null>(null);
 
 	const isEditing = !!category;
+	const typeLocked = !!category?.systemKey;
+	const typeChanged = isEditing && type !== category.type;
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: open triggers form reset on dialog open
 	useEffect(() => {
@@ -82,25 +84,34 @@ export function CategoryFormDialog({
 					/>
 				</div>
 
-				{!isEditing && (
-					<div>
-						<label
-							htmlFor="category-type"
-							className="block text-sm font-medium text-on-surface-variant"
-						>
-							{t("admin.financial.categories.type")}
-						</label>
-						<select
-							id="category-type"
-							value={type}
-							onChange={(e) => setType(e.target.value as "REVENUE" | "COST")}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
-						>
-							<option value="REVENUE">{t("admin.financial.categories.revenue")}</option>
-							<option value="COST">{t("admin.financial.categories.cost")}</option>
-						</select>
-					</div>
-				)}
+				<div>
+					<label
+						htmlFor="category-type"
+						className="block text-sm font-medium text-on-surface-variant"
+					>
+						{t("admin.financial.categories.type")}
+					</label>
+					<select
+						id="category-type"
+						value={type}
+						onChange={(e) => setType(e.target.value as "REVENUE" | "COST")}
+						disabled={typeLocked}
+						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none disabled:opacity-60"
+					>
+						<option value="REVENUE">{t("admin.financial.categories.revenue")}</option>
+						<option value="COST">{t("admin.financial.categories.cost")}</option>
+					</select>
+					{typeLocked && (
+						<p className="mt-1 text-xs text-on-surface-variant">
+							{t("admin.financial.categories.systemTypeLocked")}
+						</p>
+					)}
+					{typeChanged && (
+						<p className="mt-1 text-xs text-on-surface-variant">
+							{t("admin.financial.categories.typeChangeHint")}
+						</p>
+					)}
+				</div>
 
 				{error && <p className="text-sm text-primary">{error}</p>}
 

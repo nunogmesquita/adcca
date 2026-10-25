@@ -2,7 +2,7 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { createCategory, deleteCategory, fetchCategories } from "@/api/financial";
+import { createCategory, deleteCategory, fetchCategories, updateCategory } from "@/api/financial";
 import { FinancialCategoriesPage } from "./FinancialCategoriesPage";
 
 // Mock the API module
@@ -15,6 +15,7 @@ vi.mock("@/api/financial", () => ({
 
 const mockFetchCategories = fetchCategories as ReturnType<typeof vi.fn>;
 const mockCreateCategory = createCategory as ReturnType<typeof vi.fn>;
+const mockUpdateCategory = updateCategory as ReturnType<typeof vi.fn>;
 
 const mockCategories = [
 	{
@@ -124,6 +125,38 @@ describe("FinancialCategoriesPage", () => {
 		await waitFor(() => {
 			expect(mockCreateCategory).toHaveBeenCalledWith({ name: "Novo", type: "COST" });
 		});
+	});
+
+	it("changes the type of a category from the edit dialog", async () => {
+		const user = userEvent.setup();
+		mockUpdateCategory.mockResolvedValue({ ...mockCategories[2], type: "COST" });
+
+		renderPage();
+		await user.click(await screen.findByText("Patrocínios"));
+
+		const typeSelect = document.getElementById("category-type") as HTMLSelectElement;
+		expect(typeSelect).toBeEnabled();
+		await user.selectOptions(typeSelect, "COST");
+		expect(
+			screen.getByText("Todos os registos desta categoria passam a contar com o novo tipo."),
+		).toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() => {
+			expect(mockUpdateCategory).toHaveBeenCalledWith("3", { name: "Patrocínios", type: "COST" });
+		});
+	});
+
+	it("locks the type of a system category", async () => {
+		const user = userEvent.setup();
+
+		renderPage();
+		await user.click(await screen.findByText("Manutenção"));
+
+		expect(document.getElementById("category-type")).toBeDisabled();
+		expect(
+			screen.getByText("O tipo de uma categoria do sistema não pode ser alterado."),
+		).toBeInTheDocument();
 	});
 
 	it("should filter by type", async () => {

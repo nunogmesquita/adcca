@@ -21,6 +21,8 @@ export interface CreateCategoryRequest {
 
 export interface UpdateCategoryRequest {
 	name: string;
+	/** Changing it moves every entry of the category to the other type. Locked on system categories. */
+	type: "REVENUE" | "COST";
 }
 
 export interface FinancialEntry {

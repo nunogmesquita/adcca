@@ -38,14 +38,23 @@ class FinancialCategoryService(
         return categoryRepository.save(category)
     }
 
+    /**
+     * Renames and/or retypes a category. Entries take their type from their category, so a retype
+     * moves every entry of the category to the other side of the report. System categories keep
+     * the type the application depends on.
+     */
     @Transactional
-    fun update(id: UUID, name: String): FinancialCategory {
+    fun update(id: UUID, name: String, type: FinancialCategoryType): FinancialCategory {
         val category = findById(id)
+        if (category.isSystem && type != category.type) {
+            throw ConflictException(Messages.FINANCIAL_CATEGORY_SYSTEM_TYPE_LOCKED.format(category.name))
+        }
         val trimmedName = name.trim()
-        if (categoryRepository.existsByNameAndTypeAndIdNot(trimmedName, category.type, id)) {
-            throw ConflictException(Messages.FINANCIAL_CATEGORY_DUPLICATE.format(trimmedName, category.type.name))
+        if (categoryRepository.existsByNameAndTypeAndIdNot(trimmedName, type, id)) {
+            throw ConflictException(Messages.FINANCIAL_CATEGORY_DUPLICATE.format(trimmedName, type.name))
         }
         category.name = trimmedName
+        category.type = type
         return categoryRepository.save(category)
     }
 

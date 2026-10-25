@@ -16,6 +16,7 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.enums.FinancialCategoryType
+import pt.adcca.model.enums.FinancialSystemKey
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
 
@@ -141,7 +142,7 @@ class FinancialCategoryControllerIT : IntegrationTestBase() {
         val newName = "Updated ${System.nanoTime()}"
         mockMvc.put("/api/v1/admin/financial/categories/$id") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("name" to newName))
+            content = objectMapper.writeValueAsString(mapOf("name" to newName, "type" to "REVENUE"))
         }.andExpect {
             status { isOk() }
             jsonPath("$.name") { value(newName) }
@@ -157,9 +158,61 @@ class FinancialCategoryControllerIT : IntegrationTestBase() {
 
         mockMvc.put("/api/v1/admin/financial/categories/$idToUpdate") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("name" to existingName))
+            content = objectMapper.writeValueAsString(mapOf("name" to existingName, "type" to "REVENUE"))
         }.andExpect {
             status { isConflict() }
+        }
+    }
+
+    @Test
+    fun `PUT moves a category and its entries to the other type`() {
+        val name = "Mistyped ${System.nanoTime()}"
+        val id = createCategoryViaApi(name, "COST")
+        val category = categoryRepository.findById(UUID.fromString(id)).get()
+        entryRepository.save(
+            FinancialEntry(
+                category = category,
+                description = "Patrocínio",
+                amount = BigDecimal("100.00"),
+                date = LocalDate.now(),
+            ),
+        )
+
+        mockMvc.put("/api/v1/admin/financial/categories/$id") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to name, "type" to "REVENUE"))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.type") { value("REVENUE") }
+        }
+
+        mockMvc.get("/api/v1/admin/financial/entries?categoryId=$id").andExpect {
+            status { isOk() }
+            jsonPath("$[0].categoryType") { value("REVENUE") }
+        }
+    }
+
+    @Test
+    fun `PUT returns 409 when retyping a system category`() {
+        val honorarios = categoryRepository.findAll().first { it.systemKey == FinancialSystemKey.HONORARIOS }
+
+        mockMvc.put("/api/v1/admin/financial/categories/${honorarios.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to honorarios.name, "type" to "REVENUE"))
+        }.andExpect {
+            status { isConflict() }
+        }
+    }
+
+    @Test
+    fun `PUT returns 400 when type is missing`() {
+        val id = createCategoryViaApi()
+
+        mockMvc.put("/api/v1/admin/financial/categories/$id") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to "Any"))
+        }.andExpect {
+            status { isBadRequest() }
         }
     }
 
@@ -167,7 +220,7 @@ class FinancialCategoryControllerIT : IntegrationTestBase() {
     fun `PUT returns 404 for unknown id`() {
         mockMvc.put("/api/v1/admin/financial/categories/${UUID.randomUUID()}") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("name" to "Any"))
+            content = objectMapper.writeValueAsString(mapOf("name" to "Any", "type" to "REVENUE"))
         }.andExpect {
             status { isNotFound() }
         }
