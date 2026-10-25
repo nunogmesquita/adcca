@@ -2672,6 +2672,8 @@ export const pt = {
 				revenue: "Receita",
 				cost: "Custo",
 				default: "Sistema",
+				systemTypeLocked: "O tipo de uma categoria do sistema não pode ser alterado.",
+				typeChangeHint: "Todos os registos desta categoria passam a contar com o novo tipo.",
 				duplicateError: "Já existe uma categoria com este nome e tipo.",
 			},
 			// Entries management
