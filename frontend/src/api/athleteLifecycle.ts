@@ -1,4 +1,5 @@
 import type { InvoiceAdjustment, InvoiceToSettle } from "./adminNotifications";
+import type { CreateParentRequest } from "./parents";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
 
@@ -66,6 +67,13 @@ export async function archiveAthlete(
 		method: "POST",
 		body: JSON.stringify({ enrollments }),
 	});
+}
+
+/** The athlete's new guardian: an existing parent, or one created on the spot. */
+export type GuardianTarget = { parentId: string } | { newParent: CreateParentRequest };
+
+export async function changeGuardian(athleteId: string, target: GuardianTarget): Promise<void> {
+	await authFetch(`${BASE}/${athleteId}/parent`, { method: "PUT", body: JSON.stringify(target) });
 }
 
 export async function restoreAthlete(athleteId: string): Promise<void> {

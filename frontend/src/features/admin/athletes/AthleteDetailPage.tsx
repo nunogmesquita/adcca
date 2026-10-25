@@ -41,6 +41,7 @@ import { ArchiveAthleteDialog } from "./components/ArchiveAthleteDialog";
 import { AthleteForm } from "./components/AthleteForm";
 import { AthleteHistorySection } from "./components/AthleteHistorySection";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
+import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
 import { PdfPickerDialog } from "./components/PdfActions";
 import { PhysicalConsentSection } from "./components/PhysicalConsentSection";
@@ -117,6 +118,7 @@ export function AthleteDetailPage() {
 	const [saving, setSaving] = useState(false);
 	const [restoring, setRestoring] = useState(false);
 	const [showArchiveDialog, setShowArchiveDialog] = useState(false);
+	const [showGuardianDialog, setShowGuardianDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
 
@@ -351,6 +353,9 @@ export function AthleteDetailPage() {
 			>
 				{t("admin.athletes.enroll")}
 			</Button>
+			<Button variant="outline" onClick={() => setShowGuardianDialog(true)}>
+				{t("admin.athletes.guardian.open")}
+			</Button>
 			{hasFutsalEnrollment && (
 				<Button
 					variant="outline"
@@ -410,6 +415,12 @@ export function AthleteDetailPage() {
 				<Alert tone="warning" className="mb-6">
 					<p>{t(`admin.athletes.archivedBanner.${athlete.archivedReason ?? "unknown"}`)}</p>
 					<p className="mt-1 text-xs">{t("admin.athletes.restoreHint")}</p>
+				</Alert>
+			)}
+
+			{athlete.consentsGivenBy && (
+				<Alert tone="info" className="mb-6">
+					{t("admin.athletes.consentsGivenBy", { name: athlete.consentsGivenBy })}
 				</Alert>
 			)}
 
@@ -510,6 +521,18 @@ export function AthleteDetailPage() {
 						setShowArchiveDialog(false);
 						refreshAthlete();
 						refreshAthleteTeams();
+					}}
+				/>
+			)}
+			{showGuardianDialog && (
+				<ChangeGuardianDialog
+					athleteId={athleteId}
+					currentParentId={athlete.parent.id}
+					currentParentName={athlete.parent.name}
+					onClose={() => setShowGuardianDialog(false)}
+					onChanged={() => {
+						setShowGuardianDialog(false);
+						refreshAthlete();
 					}}
 				/>
 			)}

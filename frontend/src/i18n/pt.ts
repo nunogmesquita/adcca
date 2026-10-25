@@ -1322,6 +1322,20 @@ export const pt = {
 			restoreHint:
 				"Repor volta a mostrar o/a atleta (e o encarregado), mas as inscrições canceladas não são reativadas: inscreva-o/a de novo se voltar.",
 			restoreSuccess: "Atleta reposto/a.",
+			consentsGivenBy:
+				"Os consentimentos em vigor foram dados por {{name}} (encarregado anterior) e valem até à próxima renovação.",
+			guardian: {
+				open: "Mudar encarregado",
+				title: "Mudar encarregado de educação",
+				current: "Encarregado atual: {{name}}",
+				existing: "Encarregado existente",
+				create: "Novo encarregado",
+				explain:
+					"As inscrições, os consentimentos e as faturas já emitidas ficam com {{from}}; as próximas faturas e a gestão das inscrições passam para o novo encarregado. Ambos recebem um email.",
+				leftWithout: "{{from}} fica sem atletas ativos e será arquivado/a.",
+				confirm: "Mudar",
+				error: "Não foi possível mudar o encarregado.",
+			},
 			archive: {
 				title: "Arquivar {{name}}",
 				loading: "A preparar...",
