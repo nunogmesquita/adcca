@@ -117,7 +117,7 @@ class SettingsControllerIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/admin/settings").andExpect { jsonPath("$.birthdayEmailEnabled") { value(true) } }
     }
 
-    private fun settingsBody(paymentDay: Int, interval: Int, seasonEnd: String = "") = """
+    private fun settingsBody(paymentDay: Int, interval: Int) = """
         {
             "siblingDiscount": 15.00,
             "multiActivityDiscount": 20.00,
@@ -130,54 +130,12 @@ class SettingsControllerIT : IntegrationTestBase() {
             "paymentGraceDays": 30,
             "paymentReminderIntervalDays": $interval,
             "birthdayEmailEnabled": true,
-            "schedulesInfoItems": []$seasonEnd
+            "schedulesInfoItems": []
         }
     """.trimIndent()
 
     private fun putSettings(body: String) = mockMvc.put("/api/v1/admin/settings") {
         contentType = MediaType.APPLICATION_JSON
         content = body
-    }
-
-    @Test
-    fun `saves season end without touching payment settings`() {
-        putSettings(settingsBody(paymentDay = 12, interval = 22)).andExpect { status { isOk() } }
-
-        putSettings(settingsBody(12, 22, seasonEnd = """, "seasonEndMonth": 6, "seasonEndDay": 30""")).andExpect {
-            status { isOk() }
-            jsonPath("$.seasonEndMonth") { value(6) }
-            jsonPath("$.seasonEndDay") { value(30) }
-            jsonPath("$.paymentDayOfMonth") { value(12) }
-            jsonPath("$.paymentReminderIntervalDays") { value(22) }
-        }
-    }
-
-    @Test
-    fun `saving payment settings without season end keeps the stored season end`() {
-        putSettings(settingsBody(10, 20, seasonEnd = """, "seasonEndMonth": 8, "seasonEndDay": 15"""))
-            .andExpect { status { isOk() } }
-
-        putSettings(settingsBody(paymentDay = 9, interval = 21)).andExpect {
-            status { isOk() }
-            jsonPath("$.paymentDayOfMonth") { value(9) }
-            jsonPath("$.paymentReminderIntervalDays") { value(21) }
-            jsonPath("$.seasonEndMonth") { value(8) }
-            jsonPath("$.seasonEndDay") { value(15) }
-        }
-    }
-
-    @Test
-    fun `rejects an impossible season end date and saves nothing`() {
-        putSettings(settingsBody(11, 23, seasonEnd = """, "seasonEndMonth": 7, "seasonEndDay": 31"""))
-            .andExpect { status { isOk() } }
-
-        putSettings(settingsBody(5, 6, seasonEnd = """, "seasonEndMonth": 2, "seasonEndDay": 31"""))
-            .andExpect { status { isBadRequest() } }
-
-        mockMvc.get("/api/v1/admin/settings").andExpect {
-            jsonPath("$.paymentDayOfMonth") { value(11) }
-            jsonPath("$.seasonEndMonth") { value(7) }
-            jsonPath("$.seasonEndDay") { value(31) }
-        }
     }
 }

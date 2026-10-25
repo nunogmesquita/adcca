@@ -59,10 +59,11 @@ class AssociationSettings(
     @Column(name = "birthday_email_enabled", nullable = false)
     var birthdayEmailEnabled: Boolean = false,
 
-    /** Month (1-12) on which every season ends; with [seasonEndDay], drives the CC-expiry alert. */
+    /** No longer used: every season ends on 31 July (CcExpiryService.SEASON_END). Dropped later. */
     @Column(name = "season_end_month", nullable = false)
     var seasonEndMonth: Int = 7,
 
+    /** No longer used, like [seasonEndMonth]. Dropped later. */
     @Column(name = "season_end_day", nullable = false)
     var seasonEndDay: Int = 31,
 
