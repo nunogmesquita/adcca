@@ -3028,6 +3028,7 @@ export const pt = {
 		delete: "Eliminar",
 		confirm: "Confirmar",
 		processing: "A processar...",
+		typeToConfirm: "Para confirmar, escreva «{{text}}»:",
 	},
 
 	colonias: {

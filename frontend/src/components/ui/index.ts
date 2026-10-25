@@ -43,3 +43,4 @@ export { Timeline } from "./Timeline";
 export { ToggleSwitch } from "./ToggleSwitch";
 export type { TypeaheadItem } from "./Typeahead";
 export { Typeahead } from "./Typeahead";
+export { TypedConfirmDialog } from "./TypedConfirmDialog";
