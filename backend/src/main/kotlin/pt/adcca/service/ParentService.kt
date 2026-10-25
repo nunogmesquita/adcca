@@ -293,6 +293,7 @@ class ParentService(
     fun restoreParent(id: UUID): ParentDetailResponse {
         val parent = parentRepository.findByIdIncludingDeleted(id)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(id)) }
+        if (parent.anonymizedAt != null) throw BadRequestException(Messages.PARENT_ERASED)
         if (parent.deletedAt == null) {
             throw BadRequestException(Messages.PARENT_NOT_DELETED.format(id))
         }
@@ -357,6 +358,7 @@ class ParentService(
             documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),
             deletedAt = parent.deletedAt?.toString(),
+            anonymizedAt = parent.anonymizedAt?.toString(),
         )
     }
 
