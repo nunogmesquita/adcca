@@ -271,6 +271,7 @@ object Messages {
     const val FINANCIAL_CATEGORY_DUPLICATE = "Já existe uma categoria com o nome '%s' do tipo '%s'"
     const val FINANCIAL_CATEGORY_HAS_ENTRIES = "Não é possível eliminar a categoria '%s' porque tem entradas associadas"
     const val FINANCIAL_CATEGORY_SYSTEM_PROTECTED = "A categoria '%s' é do sistema e não pode ser eliminada"
+    const val FINANCIAL_CATEGORY_SYSTEM_TYPE_LOCKED = "A categoria '%s' é do sistema e o seu tipo não pode ser alterado"
     const val FINANCIAL_CATEGORY_NO_MANUAL_ENTRIES =
         "A categoria '%s' é preenchida pelas faturas e não aceita entradas manuais"
     const val FINANCIAL_ENTRY_NOT_FOUND = "Entrada financeira não encontrada: %s"

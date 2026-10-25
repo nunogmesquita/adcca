@@ -46,7 +46,7 @@ class FinancialCategoryController(
         @PathVariable id: UUID,
         @Valid @RequestBody request: UpdateFinancialCategoryRequest,
     ): FinancialCategoryResponse =
-        categoryService.update(id, request.name).toResponse()
+        categoryService.update(id, request.name, request.type).toResponse()
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

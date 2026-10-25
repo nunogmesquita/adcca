@@ -18,6 +18,9 @@ data class CreateFinancialCategoryRequest(
 data class UpdateFinancialCategoryRequest(
     @field:NotBlank(message = Messages.FINANCIAL_DESCRIPTION_REQUIRED)
     val name: String,
+
+    @field:NotNull(message = Messages.FINANCIAL_TYPE_REQUIRED)
+    val type: FinancialCategoryType,
 )
 
 data class FinancialCategoryResponse(
