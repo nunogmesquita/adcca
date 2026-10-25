@@ -8,38 +8,36 @@ import pt.adcca.config.BusinessTime
 import pt.adcca.model.Athlete
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.SeasonRepository
-import pt.adcca.service.SettingsService
 
 /**
  * Finds athletes whose CC (Cartão de Cidadão) has expired or will expire soon, so an admin can ask
  * the parent for a new one. Only live athletes with an ACTIVE or WAITLISTED enrollment in the
  * active season count; athletes with no CC validity on file are ignored.
  *
- * "Soon" means before the earlier of the active season's end ([seasonEndDate]) and
- * [WARNING_DAYS] from today.
+ * "Soon" means before the earlier of the active season's end ([seasonEndDate], always [SEASON_END])
+ * and [WARNING_DAYS] from today.
  */
 @Service
 class CcExpiryService(
     private val athleteRepository: AthleteRepository,
     private val seasonRepository: SeasonRepository,
-    private val settingsService: SettingsService,
 ) {
 
     /** Expired first, then soonest expiry. Empty when there is no active season. */
     @Transactional(readOnly = true)
     fun findExpiring(today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): List<CcExpiry> {
         val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        val cutoff = minOf(seasonEndDate(season.name, seasonEnd(), today), today.plusDays(WARNING_DAYS))
+        val cutoff = minOf(seasonEndDate(season.name, SEASON_END, today), today.plusDays(WARNING_DAYS))
         return athleteRepository.findEnrolledWithCcValidityBefore(cutoff, season.name)
             .map { CcExpiry(it, statusOf(it.ccValidity!!, today)) }
             .sortedWith(compareBy<CcExpiry> { it.status.ordinal }.thenBy { it.athlete.ccValidity })
     }
 
-    /** The configured day and month on which every season ends. */
-    fun seasonEnd(): MonthDay = settingsService.getSettings().let { MonthDay.of(it.seasonEndMonth, it.seasonEndDay) }
-
     companion object {
         const val WARNING_DAYS = 60L
+
+        /** Every season runs from 1 September to 31 July. */
+        val SEASON_END: MonthDay = MonthDay.of(7, 31)
 
         /** First season end on or after [today]. */
         fun nextSeasonEnd(today: LocalDate, seasonEnd: MonthDay): LocalDate {

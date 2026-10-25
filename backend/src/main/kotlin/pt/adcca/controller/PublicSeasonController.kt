@@ -13,7 +13,6 @@ import pt.adcca.service.cc.CcExpiryService
 @RequestMapping("/api/v1/seasons")
 class PublicSeasonController(
     private val seasonService: SeasonService,
-    private val ccExpiryService: CcExpiryService,
 ) {
 
     @GetMapping("/active")
@@ -21,7 +20,7 @@ class PublicSeasonController(
         val season = seasonService.getActiveSeason()
         val endDate = CcExpiryService.seasonEndDate(
             season.name,
-            ccExpiryService.seasonEnd(),
+            CcExpiryService.SEASON_END,
             LocalDate.now(BusinessTime.ZONE_ID),
         )
         return ActiveSeasonResponse(name = season.name, endDate = endDate.toString())

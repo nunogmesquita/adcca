@@ -48,7 +48,6 @@ class TeamCalendarService(
     private val eventRepository: TeamEventRepository,
     private val noteRepository: PeriodNoteRepository,
     private val blackoutRepository: SeasonBlackoutRepository,
-    private val seasonBlackoutService: SeasonBlackoutService,
     private val gameDetailsService: GameDetailsService,
 ) {
 
@@ -75,7 +74,7 @@ class TeamCalendarService(
         return TeamCalendarResponse(
             settings = settings(team),
             events = events,
-            blackouts = blackouts.map { it.toResponse() },
+            blackouts = blackouts,
             notes = noteRepository.findByTeamId(teamId).map { PeriodNoteResponse(it.kind, it.periodKey, it.note) },
         )
     }
@@ -116,7 +115,7 @@ class TeamCalendarService(
         }
         val blackouts = blackoutsOf(team)
         val planned = CalendarRules.plannedTrainings(season.trainingStart, season.trainingEnd, schedule) { day ->
-            blackouts.any { it.covers(day) }
+            blackouts.any { !day.isBefore(it.startDate) && !day.isAfter(it.endDate) }
         }
         val missing = planned.filter {
             !eventRepository.existsByTeamIdAndTypeAndStartsAt(teamId, TeamEventType.TRAINING, it.startsAt)
@@ -267,11 +266,10 @@ class TeamCalendarService(
         )
     }
 
-    private fun blackoutsOf(team: Team): List<SeasonBlackout> {
-        seasonBlackoutService.list(team.activity.season) // writes the national holidays the first time
-        return blackoutRepository.findBySeasonAndTeamIdIsNullOrderByStartDate(team.activity.season) +
-            blackoutRepository.findByTeamIdOrderByStartDate(team.id!!)
-    }
+    /** The national holidays of the team's season, then the days the team itself skips. */
+    private fun blackoutsOf(team: Team): List<BlackoutResponse> =
+        SeasonHolidays.of(team.activity.season) +
+            blackoutRepository.findByTeamIdOrderByStartDate(team.id!!).map { it.toResponse() }
 
     private fun startOf(day: LocalDate): Instant = day.atStartOfDay(CalendarRules.LISBON).toInstant()
 

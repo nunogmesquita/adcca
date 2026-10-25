@@ -41,7 +41,7 @@ class CcExpiryServiceIT : IntegrationTestBase() {
     @Autowired private lateinit var athleteService: AthleteService
 
     // Payment day 31 keeps the after-commit catch-up billing from generating invoices (see
-    // DuplicateReviewRecordingIT); the season end stays at the 31 July default.
+    // DuplicateReviewRecordingIT).
     @MockitoBean private lateinit var settingsService: SettingsService
 
     /** Mid-season: the cutoff is today + 60 days (13 December 2026). */

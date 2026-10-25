@@ -30,6 +30,4 @@ data class BlackoutRequest(
     val startDate: LocalDate? = null,
     @field:NotNull
     val endDate: LocalDate? = null,
-    /** HOLIDAY or SCHOOL_BREAK; defaults to SCHOOL_BREAK. */
-    val kind: BlackoutKind? = null,
 )

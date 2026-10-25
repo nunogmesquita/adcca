@@ -6,6 +6,8 @@ import java.time.LocalDate
 import java.time.LocalTime
 import java.time.ZoneId
 import java.util.UUID
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.TeamEvent
 
@@ -20,10 +22,21 @@ object CalendarRules {
     private const val SEPTEMBER = 9
     private const val JULY = 7
     private const val LAST_DAY_OF_JULY = 31
+    private val SEASON_NAME = Regex("^(\\d{4})/(\\d{4})$")
+
+    /** 2026 for "2026/2027". */
+    fun seasonStartYear(season: String): Int {
+        val match = SEASON_NAME.matchEntire(season)
+        val years = match?.destructured?.toList()?.map { it.toInt() }
+        if (years == null || years[1] != years[0] + 1) {
+            throw BadRequestException(Messages.SEASON_NAME_INVALID.format(season))
+        }
+        return years[0]
+    }
 
     /** From the first weekday of September to 31 July, for a season like "2026/2027". */
     fun defaultTrainingPeriod(season: String): Pair<LocalDate, LocalDate> {
-        val year = SeasonBlackoutService.seasonStartYear(season)
+        val year = seasonStartYear(season)
         var start = LocalDate.of(year, SEPTEMBER, 1)
         while (start.dayOfWeek == DayOfWeek.SATURDAY || start.dayOfWeek == DayOfWeek.SUNDAY) {
             start = start.plusDays(1)

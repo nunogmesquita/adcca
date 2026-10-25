@@ -166,7 +166,6 @@ object Messages {
     const val NOTE_KEY_INVALID = "Período inválido para a nota."
     const val BLACKOUT_NOT_FOUND = "Período não encontrado"
     const val BLACKOUT_DATES = "A data de fim não pode ser anterior à de início."
-    const val BLACKOUT_KIND = "Indique feriado ou pausa letiva."
     const val SEASON_NAME_INVALID = "Época inválida: %s"
     const val FUNCTION_DOC_NOT_FOUND = "A equipa de origem ainda não tem este documento"
     const val FUNCTION_DOC_STALE =
@@ -321,7 +320,6 @@ object Messages {
 
     // DTO validation — schedules content
     const val SCHEDULES_INFO_ITEM_TOO_LONG = "Cada nota deve ter no máximo %d caracteres"
-    const val SEASON_END_INVALID = "Data de fim de época inválida"
     const val CC_VALIDITY_MISSING = "O atleta não tem validade do CC registada"
 
     // DTO validation — document

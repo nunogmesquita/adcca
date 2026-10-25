@@ -2746,31 +2746,6 @@ export const pt = {
 				reminderIntervalHint:
 					"Um lembrete segue no dia em que a fatura fica em atraso e depois a cada estes dias.",
 			},
-			blackouts: {
-				title: "Feriados e pausas letivas",
-				description:
-					"Dias em que nenhuma equipa treina. Os feriados nacionais são criados para a época; pode remover ou acrescentar dias. Ao gerar os treinos, estes dias são saltados.",
-				loading: "A carregar...",
-				errorLoad: "Não foi possível carregar os dias sem treino.",
-				errorSave: "Não foi possível guardar.",
-				empty: "Ainda não há dias sem treino nesta época.",
-				kindHoliday: "Feriado",
-				kindBreak: "Pausa letiva",
-				name: "Nome",
-				namePlaceholder: "Ex: Pausa do Natal",
-				from: "De",
-				to: "Até",
-				kind: "Tipo",
-				add: "Adicionar",
-				remove: "Remover",
-				removeLabel: "Remover {{name}}",
-			},
-			seasonEnd: {
-				title: "Fim de época",
-				description: "Usado para avisar quando o CC de um atleta expira antes do fim da época.",
-				day: "Dia",
-				month: "Mês",
-			},
 			birthdayEmail: {
 				title: "Email de aniversário",
 				toggle: "Enviar email de felicitações de aniversário",
@@ -3754,7 +3729,7 @@ export const pt = {
 			},
 			setupTitle: "Período de treinos",
 			setupBody:
-				"Confirme quando a equipa treina esta época. Criamos todos os treinos do horário, sem feriados nem pausas letivas.",
+				"Confirme quando a equipa treina esta época. Criamos todos os treinos do horário, sem os feriados nacionais nem os dias sem treino da equipa (ex: pausas letivas).",
 			setupStart: "Primeiro treino",
 			setupEnd: "Último treino",
 			setupSchedule: "Horário: {{schedule}}",

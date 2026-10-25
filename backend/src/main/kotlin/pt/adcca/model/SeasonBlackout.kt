@@ -9,7 +9,7 @@ import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.enums.BlackoutKind
 
-/** One or more consecutive days without training. [teamId] is null when it applies to the whole club. */
+/** One or more consecutive days one team does not train. Holidays are computed, see SeasonHolidays. */
 @Entity
 @Table(name = "season_blackouts")
 class SeasonBlackout(
@@ -33,6 +33,4 @@ class SeasonBlackout(
     @Column(name = "end_date", nullable = false)
     var endDate: LocalDate,
 
-) : BaseEntity() {
-    fun covers(date: LocalDate) = !date.isBefore(startDate) && !date.isAfter(endDate)
-}
+) : BaseEntity()

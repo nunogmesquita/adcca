@@ -89,7 +89,7 @@ export interface TeamSeasonSettings {
 export interface Blackout {
 	id: string;
 	season: string;
-	kind: "HOLIDAY" | "SCHOOL_BREAK" | "TEAM";
+	kind: "HOLIDAY" | "TEAM";
 	name: string;
 	startDate: string;
 	endDate: string;
