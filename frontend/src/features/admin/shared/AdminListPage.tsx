@@ -1,4 +1,5 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useMemo, useState } from "react";
+import { type ListTools, ListToolsContext } from "@/components/table/ListTools";
 import { ActionMenu, Button, type MenuAction, PageHeader } from "@/components/ui";
 import { useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
@@ -25,8 +26,9 @@ interface AdminListPageProps {
 /**
  * Shared layout wrapper for all admin list pages.
  * Provides consistent header with title, subtitle, and optional create button. Below laptop
- * width the other actions fold into a menu; on phones the create button also floats at the
- * bottom right, within thumb reach.
+ * width the other actions fold into a menu. On phones the header is all the chrome there is: a
+ * compact create button and one menu that also holds the list's tools (sort, fields, select,
+ * print, export), with the result count in place of the subtitle.
  */
 export function AdminListPage({
 	title,
@@ -42,16 +44,36 @@ export function AdminListPage({
 	const isPhone = useIsPhone();
 	const isNarrow = useMediaQuery("(max-width: 1023px)");
 	const canCreate = !readOnly && onCreate !== undefined && createLabel !== undefined;
+	const [listTools, setListTools] = useState<ListTools | null>(null);
+	const registry = useMemo(() => ({ register: setListTools }), []);
 
 	let headerActions: ReactNode;
-	if (readOnly) {
-		headerActions = undefined;
-	} else if (isPhone) {
-		headerActions = menuActions ? (
-			<ActionMenu label={t("table.moreActions")} actions={menuActions} />
-		) : (
-			actions
+	if (isPhone) {
+		const pageActions = readOnly ? [] : (menuActions ?? []);
+		headerActions = (
+			<>
+				{canCreate && (
+					<button
+						type="button"
+						onClick={onCreate}
+						aria-label={createLabel}
+						title={createLabel}
+						className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg bg-primary text-white transition hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+					>
+						<span className="material-symbols-outlined text-[24px]" aria-hidden="true">
+							add
+						</span>
+					</button>
+				)}
+				<ActionMenu
+					label={t("table.moreActions")}
+					actions={() => [...pageActions, ...(listTools?.actions() ?? [])]}
+				/>
+				{!readOnly && !menuActions && actions}
+			</>
 		);
+	} else if (readOnly) {
+		headerActions = undefined;
 	} else if (actions || canCreate) {
 		headerActions = (
 			<>
@@ -73,27 +95,17 @@ export function AdminListPage({
 	}
 
 	return (
-		<div className={isPhone && canCreate ? "pb-20" : undefined}>
+		<div>
 			<PageHeader
 				title={title}
-				subtitle={subtitle}
+				subtitle={isPhone && listTools ? listTools.summary : subtitle}
 				titleAside={seasonSelector}
 				actions={headerActions}
+				compact={isPhone}
 			/>
-			<div className="mt-6">{children}</div>
-			{isPhone && canCreate && (
-				<button
-					type="button"
-					onClick={onCreate}
-					aria-label={createLabel}
-					title={createLabel}
-					className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-30 flex h-14 w-14 cursor-pointer items-center justify-center rounded-full bg-primary text-white shadow-lg shadow-primary/30 transition hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary active:scale-95 motion-reduce:transition-none"
-				>
-					<span className="material-symbols-outlined text-[28px]" aria-hidden="true">
-						add
-					</span>
-				</button>
-			)}
+			<div className={isPhone ? "mt-4" : "mt-6"}>
+				<ListToolsContext.Provider value={registry}>{children}</ListToolsContext.Provider>
+			</div>
 		</div>
 	);
 }

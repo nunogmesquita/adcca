@@ -15,7 +15,8 @@ export interface MenuAction {
 interface ActionMenuProps {
 	/** Accessible name of the trigger, and the sheet's title on phones. */
 	label: string;
-	actions: MenuAction[];
+	/** The items, or a function read on each render, for items owned by another component. */
+	actions: MenuAction[] | (() => MenuAction[]);
 	/** Trigger icon; defaults to a vertical ellipsis. */
 	icon?: string;
 	/** Shows the label next to the icon instead of only as its accessible name. */
@@ -37,7 +38,7 @@ const TRIGGER_TONES = {
  */
 export function ActionMenu({
 	label,
-	actions,
+	actions: actionsProp,
 	icon = "more_vert",
 	showLabel = false,
 	tone = "default",
@@ -46,6 +47,7 @@ export function ActionMenu({
 	const [open, setOpen] = useState(false);
 	const isPhone = useIsPhone();
 	const menuId = useId();
+	const actions = typeof actionsProp === "function" ? actionsProp() : actionsProp;
 	if (actions.length === 0) return null;
 
 	function choose(action: MenuAction) {

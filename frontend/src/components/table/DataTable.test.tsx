@@ -298,6 +298,7 @@ describe("DataTable on a phone", () => {
 		);
 
 		// When
+		await user.click(screen.getByRole("button", { name: t("table.listTools") }));
 		await user.click(screen.getByRole("button", { name: t("table.sortBy") }));
 		const sheet = screen.getByRole("dialog", { name: t("table.sortBy") });
 		await user.click(within(sheet).getByRole("radio", { name: "Modalidade" }));

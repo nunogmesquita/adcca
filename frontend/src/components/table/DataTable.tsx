@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
 import { DataRowList, type RowGrouping } from "./DataRowList";
 import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
+import { useListToolsRegistry } from "./ListTools";
 import { SelectionBar } from "./SelectionBar";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
 
@@ -104,6 +105,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	const selectable = !readOnly && (onBulkDelete !== undefined || bulkActions !== undefined);
 	const deletable = !readOnly && onBulkDelete !== undefined;
 	const isPhone = useIsPhone();
+	const registry = useListToolsRegistry();
 	const toggleableColumns = columns.filter((c) => c.toggleable !== false);
 	const pinnedColumns = columns.filter((c) => c.toggleable === false);
 
@@ -282,6 +284,35 @@ export function DataTable<K extends string, R extends { id: string }>({
 		resultLabel = t("table.resultCount", { count: String(rows.length), entity: entityLabel });
 	}
 
+	const phoneTools: MenuAction[] = [
+		{ key: "sort", label: t("table.sortBy"), icon: "swap_vert", onSelect: () => setShowSort(true) },
+		{
+			key: "columns",
+			label: t("table.columns"),
+			icon: "view_column",
+			onSelect: () => setShowColFilter(true),
+		},
+		...(selectable && !selecting
+			? [
+					{
+						key: "select",
+						label: t("table.select"),
+						icon: "checklist",
+						onSelect: () => startSelecting(),
+					},
+				]
+			: []),
+		{ key: "print", label: printLabel, icon: "print", onSelect: handlePrint },
+		{ key: "export", label: exportLabel, icon: "download", onSelect: () => setShowExport(true) },
+	];
+	const phoneToolsRef = useRef(phoneTools);
+	phoneToolsRef.current = phoneTools;
+	useEffect(() => {
+		if (!registry || !isPhone) return;
+		registry.register({ actions: () => phoneToolsRef.current, summary: resultLabel });
+		return () => registry.register(null);
+	}, [registry, isPhone, resultLabel]);
+
 	const selectionActions: MenuAction[] = [
 		...(bulkActions?.(selectedIds, clearSelection) ?? []),
 		{ key: "print", label: t("table.print"), icon: "print", onSelect: handlePrint },
@@ -338,87 +369,66 @@ export function DataTable<K extends string, R extends { id: string }>({
 
 	return (
 		<div>
-			{/* Results bar: the count, then the list tools. */}
-			<div className="relative mb-3 flex items-center gap-2">
-				<p className="min-w-0 flex-1 truncate text-sm text-text-light" aria-live="polite">
-					{resultLabel}
-				</p>
-				{isPhone ? (
-					<>
-						<IconButton
-							icon="swap_vert"
-							label={t("table.sortBy")}
-							onClick={() => setShowSort(true)}
-						/>
-						<IconButton
-							icon="view_column"
-							label={t("table.columns")}
-							onClick={() => setShowColFilter(true)}
-						/>
-						<ActionMenu
-							label={t("table.printOrExport")}
-							icon="download"
-							actions={[
-								{ key: "print", label: printLabel, icon: "print", onSelect: handlePrint },
-								{
-									key: "export",
-									label: exportLabel,
-									icon: "download",
-									onSelect: () => setShowExport(true),
-								},
-							]}
-						/>
-					</>
-				) : (
-					<>
-						<button
-							type="button"
-							onClick={() => setShowColFilter(!showColFilter)}
-							aria-expanded={showColFilter}
-							className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition hover:border-primary/50 pointer-coarse:min-h-11"
-						>
-							<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-								view_column
-							</span>
-							{t("table.columns")}
-						</button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => {
-								setShowColFilter(false);
-								handlePrint();
-							}}
-						>
-							{printLabel}
-						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => {
-								setShowColFilter(false);
-								setShowExport(true);
-							}}
-						>
-							{exportLabel}
-						</Button>
-					</>
-				)}
-				{showColFilter && !isPhone && (
-					<>
-						<button
-							type="button"
-							className="fixed inset-0 z-0 cursor-default"
-							onClick={() => setShowColFilter(false)}
-							aria-label={t("table.closeMenu")}
-							tabIndex={-1}
-						/>
-						<div className="absolute right-0 top-full z-10 mt-1 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-2 shadow-lg">
-							{columnPicker}
-						</div>
-					</>
-				)}
-			</div>
+			{/* Results bar: the count, then the list tools. On a phone inside a list page, the page
+			    header shows both instead. */}
+			{!(isPhone && registry) && (
+				<div className="relative mb-3 flex items-center gap-2">
+					<p className="min-w-0 flex-1 truncate text-sm text-text-light" aria-live="polite">
+						{resultLabel}
+					</p>
+					{isPhone ? (
+						<ActionMenu label={t("table.listTools")} actions={phoneTools} />
+					) : (
+						<>
+							<button
+								type="button"
+								onClick={() => setShowColFilter(!showColFilter)}
+								aria-expanded={showColFilter}
+								className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition hover:border-primary/50 pointer-coarse:min-h-11"
+							>
+								<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+									view_column
+								</span>
+								{t("table.columns")}
+							</button>
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => {
+									setShowColFilter(false);
+									handlePrint();
+								}}
+							>
+								{printLabel}
+							</Button>
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => {
+									setShowColFilter(false);
+									setShowExport(true);
+								}}
+							>
+								{exportLabel}
+							</Button>
+						</>
+					)}
+					{showColFilter && !isPhone && (
+						<>
+							<button
+								type="button"
+								className="fixed inset-0 z-0 cursor-default"
+								onClick={() => setShowColFilter(false)}
+								aria-label={t("table.closeMenu")}
+								tabIndex={-1}
+							/>
+							<div className="absolute right-0 top-full z-10 mt-1 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-2 shadow-lg">
+								{columnPicker}
+							</div>
+						</>
+					)}
+				</div>
+			)}
 			{isPhone && (
 				<>
 					<Dialog
@@ -596,6 +606,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 				pageSize={pageSize}
 				onLoadMore={loadMore}
 				onPageSizeChange={onPageSizeChange}
+				compact={isPhone}
 			/>
 
 			{showBulkDelete && (
@@ -618,25 +629,6 @@ export function DataTable<K extends string, R extends { id: string }>({
 				/>
 			)}
 		</div>
-	);
-}
-
-function IconButton({
-	icon,
-	label,
-	onClick,
-}: Readonly<{ icon: string; label: string; onClick: () => void }>) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			aria-label={label}
-			className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-on-surface transition hover:border-primary/50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-		>
-			<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-				{icon}
-			</span>
-		</button>
 	);
 }
 
