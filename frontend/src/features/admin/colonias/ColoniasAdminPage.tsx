@@ -123,6 +123,7 @@ export function ColoniasAdminPage() {
 
 				<DataTable
 					columns={config.columns}
+					grouping={config.grouping}
 					rows={list.sorted}
 					renderCell={renderColoniasEnrollmentCell}
 					sortField={list.sortField}

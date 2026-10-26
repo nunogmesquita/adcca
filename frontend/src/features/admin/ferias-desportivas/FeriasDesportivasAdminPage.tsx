@@ -141,6 +141,7 @@ export function FeriasDesportivasAdminPage() {
 
 				<DataTable
 					columns={config.columns}
+					grouping={config.grouping}
 					rows={list.sorted}
 					renderCell={renderFeriasEnrollmentCell}
 					sortField={list.sortField}

@@ -48,6 +48,20 @@ export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
 		{ key: "status", card: "badge", label: t("admin.users.columns.status") },
 		{ key: "createdAt", card: "meta", label: t("admin.users.columns.createdAt") },
 	],
+	grouping: {
+		of: (user) => user.status,
+		column: "status",
+		groups: [
+			{ key: "PENDING", label: t("admin.users.status.PENDING"), tone: "warning" },
+			{ key: "ACTIVE", label: t("admin.users.status.ACTIVE"), tone: "success" },
+			{
+				key: "DISABLED",
+				label: t("admin.users.status.DISABLED"),
+				tone: "neutral",
+				collapsed: true,
+			},
+		],
+	},
 	defaultSortField: "email",
 	searchPlaceholder: t("admin.users.searchPlaceholder"),
 	filters: [

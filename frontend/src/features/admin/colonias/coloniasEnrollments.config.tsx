@@ -39,6 +39,29 @@ export function createColoniasEnrollmentsConfig(
 			return fetchColoniasEnrollmentsByEdition(editionId);
 		},
 		columns: COLONIAS_ENROLLMENT_COLUMNS,
+		grouping: {
+			of: (e) => e.status,
+			column: "status",
+			groups: [
+				{ key: "PENDING", label: t("admin.colonias.filters.statusPending"), tone: "warning" },
+				{
+					key: "INVOICED",
+					label: t("admin.colonias.filters.statusInvoiced"),
+					tone: "success",
+					collapsed: true,
+				},
+				{
+					key: "CANCELLED",
+					label: t("admin.colonias.filters.statusCancelled"),
+					tone: "neutral",
+					collapsed: true,
+				},
+			],
+			summary: (enrollments) =>
+				t("common.currency.eur", {
+					amount: enrollments.reduce((sum, e) => sum + (e.amount ?? 0), 0).toFixed(2),
+				}),
+		},
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
 		searchPlaceholder: t("admin.feriasDesportivas.searchPlaceholder"),

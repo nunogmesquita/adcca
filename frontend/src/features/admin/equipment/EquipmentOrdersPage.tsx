@@ -214,6 +214,7 @@ export function EquipmentOrdersPage() {
 
 				<DataTable
 					columns={equipmentOrdersConfig.columns}
+					grouping={equipmentOrdersConfig.grouping}
 					rows={list.sorted}
 					renderCell={renderEquipmentOrderCell}
 					sortField={list.sortField}

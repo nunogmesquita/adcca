@@ -54,6 +54,7 @@ export function UsersPage() {
 
 				<DataTable
 					columns={usersConfig.columns}
+					grouping={usersConfig.grouping}
 					rows={list.sorted}
 					renderCell={renderUserCell}
 					sortField={list.sortField}

@@ -51,6 +51,33 @@ export function createFeriasEnrollmentsConfig(
 			return fetchFeriasEnrollmentsByEdition(editionId);
 		},
 		columns: FERIAS_ENROLLMENT_COLUMNS,
+		grouping: {
+			of: (e) => e.status,
+			column: "status",
+			groups: [
+				{
+					key: "PENDING",
+					label: t("admin.feriasDesportivas.filters.statusPending"),
+					tone: "warning",
+				},
+				{
+					key: "INVOICED",
+					label: t("admin.feriasDesportivas.filters.statusInvoiced"),
+					tone: "success",
+					collapsed: true,
+				},
+				{
+					key: "CANCELLED",
+					label: t("admin.feriasDesportivas.filters.statusCancelled"),
+					tone: "neutral",
+					collapsed: true,
+				},
+			],
+			summary: (enrollments) =>
+				t("common.currency.eur", {
+					amount: enrollments.reduce((sum, e) => sum + (e.totalAmount ?? 0), 0).toFixed(2),
+				}),
+		},
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
 		searchPlaceholder: t("admin.feriasDesportivas.searchPlaceholder"),
