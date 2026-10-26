@@ -198,8 +198,8 @@ export function FeriasDesportivasAdminPage() {
 				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 			}
 		>
-			{/* Tab bar */}
-			<div className="flex items-center gap-1 border-b border-border">
+			{/* Tab bar: one line that scrolls sideways on narrow phones rather than breaking words. */}
+			<div className="-mx-4 flex items-center gap-1 overflow-x-auto border-b border-border px-4 [scrollbar-width:none] sm:mx-0 sm:px-0">
 				{FERIAS_TYPES.map((type) => {
 					const edition = editions.find((e) => e.type === type);
 					const isActive = activeTab === type;
@@ -208,7 +208,8 @@ export function FeriasDesportivasAdminPage() {
 							key={type}
 							type="button"
 							onClick={() => setActiveTab(type)}
-							className={`relative cursor-pointer px-4 py-2.5 text-sm font-medium transition ${
+							aria-pressed={isActive}
+							className={`relative flex min-h-11 shrink-0 cursor-pointer items-center whitespace-nowrap px-3 text-sm font-medium transition sm:px-4 ${
 								isActive ? "text-primary" : "text-text-light hover:text-on-surface"
 							}`}
 						>
@@ -216,7 +217,7 @@ export function FeriasDesportivasAdminPage() {
 							{edition && (
 								<span
 									className={`ml-1.5 inline-block h-2 w-2 rounded-full ${
-										edition.isOpen ? "bg-status-success-bg0" : "bg-red-400"
+										edition.isOpen ? "bg-status-success-text" : "bg-status-danger-text"
 									}`}
 									title={
 										edition.isOpen

@@ -1,6 +1,9 @@
 import { render, screen } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { t } from "@/i18n";
 import { PageHeader } from "./PageHeader";
+
+afterEach(() => vi.unstubAllGlobals());
 
 describe("PageHeader", () => {
 	it("shows the title as the page heading, with subtitle, aside and actions", () => {
@@ -27,5 +30,27 @@ describe("PageHeader", () => {
 
 		// Then: only the title block
 		expect(container.querySelector("header")?.children).toHaveLength(1);
+	});
+
+	it("folds the actions into a menu below laptop width", () => {
+		// Given
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: query === "(max-width: 1023px)",
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+
+		// When
+		render(
+			<PageHeader
+				title="Financeiro"
+				actions={<button type="button">Imprimir</button>}
+				menuActions={[{ key: "print", label: "Imprimir", onSelect: vi.fn() }]}
+			/>,
+		);
+
+		// Then
+		expect(screen.getByRole("button", { name: t("table.moreActions") })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Imprimir" })).toBeNull();
 	});
 });

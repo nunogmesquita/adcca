@@ -120,6 +120,34 @@ export function FinancialDashboardPage() {
 		<div className="space-y-6">
 			<PageHeader
 				title={t("admin.financial.title")}
+				menuActions={[
+					{
+						key: "print",
+						label:
+							reportBusy === "print"
+								? t("admin.financial.report.generating")
+								: t("admin.financial.report.print"),
+						icon: "print",
+						disabled: reportBusy !== null,
+						onSelect: () => handleReport("print"),
+					},
+					{
+						key: "pdf",
+						label:
+							reportBusy === "download"
+								? t("admin.financial.report.generating")
+								: t("admin.financial.report.downloadPdf"),
+						icon: "picture_as_pdf",
+						disabled: reportBusy !== null,
+						onSelect: () => handleReport("download"),
+					},
+					{
+						key: "export",
+						label: t("admin.financial.export.title"),
+						icon: "download",
+						onSelect: () => setShowExportDialog(true),
+					},
+				]}
 				actions={
 					<>
 						<Button

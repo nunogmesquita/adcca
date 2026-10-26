@@ -1,4 +1,7 @@
 import type { ReactNode } from "react";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
+import { t } from "@/i18n";
+import { ActionMenu, type MenuAction } from "./ActionMenu";
 
 interface PageHeaderProps {
 	title: string;
@@ -7,6 +10,8 @@ interface PageHeaderProps {
 	titleAside?: ReactNode;
 	/** Page actions. They sit to the right of the title and wrap below it when space runs out. */
 	actions?: ReactNode;
+	/** The same actions as menu items; below laptop width they replace `actions` with one button. */
+	menuActions?: MenuAction[];
 	/**
 	 * Phone list pages: the title and actions share one line, with the aside and subtitle on a
 	 * single small line under them.
@@ -27,9 +32,17 @@ export function PageHeader({
 	subtitle,
 	titleAside,
 	actions,
+	menuActions,
 	compact = false,
 	className = "",
 }: Readonly<PageHeaderProps>) {
+	const isNarrow = useMediaQuery("(max-width: 1023px)");
+	const shownActions =
+		isNarrow && menuActions ? (
+			<ActionMenu label={t("table.moreActions")} actions={menuActions} />
+		) : (
+			actions
+		);
 	if (compact) {
 		return (
 			<header className={className}>
@@ -37,7 +50,7 @@ export function PageHeader({
 					<h1 className="min-w-0 flex-1 truncate font-display text-3xl font-extrabold uppercase leading-none tracking-wide text-on-surface">
 						{title}
 					</h1>
-					{actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
+					{shownActions && <div className="flex shrink-0 items-center gap-2">{shownActions}</div>}
 				</div>
 				{(titleAside || subtitle) && (
 					<div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-text-light">
@@ -59,7 +72,7 @@ export function PageHeader({
 				</div>
 				{subtitle && <p className="mt-2 text-sm text-text-light">{subtitle}</p>}
 			</div>
-			{actions && <div className="flex flex-wrap items-center gap-2">{actions}</div>}
+			{shownActions && <div className="flex flex-wrap items-center gap-2">{shownActions}</div>}
 		</header>
 	);
 }

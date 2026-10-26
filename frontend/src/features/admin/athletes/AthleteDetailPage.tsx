@@ -13,7 +13,7 @@ import {
 import type { DocumentInfo } from "@/api/documents";
 import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Alert, Button, PhotoAvatar, TypedConfirmDialog } from "@/components/ui";
+import { Alert, Button, type MenuAction, PhotoAvatar, TypedConfirmDialog } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
@@ -359,6 +359,72 @@ export function AthleteDetailPage() {
 
 	// An archived athlete is history: no enrolling, editing or team changes until restored. An erased
 	// one is final.
+	let menuActions: MenuAction[] | undefined;
+	if (isErased) {
+		menuActions = undefined;
+	} else if (isArchived) {
+		menuActions = [
+			{
+				key: "restore",
+				label: t("common.restore"),
+				icon: "unarchive",
+				disabled: restoring,
+				onSelect: handleRestore,
+			},
+			{
+				key: "erase",
+				label: t("admin.athletes.permanentDelete.open"),
+				icon: "delete_forever",
+				variant: "danger",
+				onSelect: () => setShowEraseDialog(true),
+			},
+		];
+	} else {
+		const pdfBusy = pdfAction !== null;
+		menuActions = [
+			{
+				key: "physical",
+				label: t("admin.athletes.physicalReport"),
+				icon: "monitor_weight",
+				onSelect: () => navigate(`${panelBase}/atletas/${athleteId}/fisico`),
+			},
+			{
+				key: "enroll",
+				label: t("admin.athletes.enroll"),
+				icon: "how_to_reg",
+				onSelect: () => navigate(`${panelBase}/inscricoes?athleteId=${athleteId}`),
+			},
+			{
+				key: "guardian",
+				label: t("admin.athletes.guardian.open"),
+				icon: "family_restroom",
+				onSelect: () => setShowGuardianDialog(true),
+			},
+			...(hasFutsalEnrollment
+				? [
+						{
+							key: "modelo2",
+							label: pdfBusy ? t("admin.athletes.processing") : t("admin.athletes.modelo2"),
+							icon: "description",
+							disabled: pdfBusy,
+							onSelect: () => setShowModelo2Picker(true),
+						},
+					]
+				: []),
+			...(hasExameMedicoEligibility
+				? [
+						{
+							key: "exameMedico",
+							label: pdfBusy ? t("admin.athletes.processing") : t("admin.athletes.exameMedico"),
+							icon: "medical_information",
+							disabled: pdfBusy,
+							onSelect: () => setShowExameMedicoPicker(true),
+						},
+					]
+				: []),
+		];
+	}
+
 	const extraActions = isErased ? undefined : isArchived ? (
 		<>
 			<Button variant="danger" onClick={() => setShowEraseDialog(true)}>
@@ -436,9 +502,11 @@ export function AthleteDetailPage() {
 			onSave={handleSave}
 			onDelete={isArchived ? undefined : () => setShowArchiveDialog(true)}
 			deleteLabel={t("common.archive")}
+			deleteIcon="archive"
 			saving={saving}
 			error={error}
 			extraActions={extraActions}
+			menuActions={menuActions}
 		>
 			{isErased && (
 				<Alert tone="info" className="mb-6">

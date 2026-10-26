@@ -166,63 +166,63 @@ export function EquipmentOrderDetailPage() {
 
 			{/* Info */}
 			<DetailSection title={t("admin.equipment.sectionInfo")}>
-				<div className="grid grid-cols-2 gap-4 text-sm">
+				<dl className="grid grid-cols-2 gap-4 text-sm">
 					{order.athleteId && (
 						<div>
-							<span className="text-text-light">{t("admin.equipment.athlete")}</span>
-							<p className="font-medium">
+							<dt className="text-text-light">{t("admin.equipment.athlete")}</dt>
+							<dd className="font-medium">
 								<Link
 									to={`/admin/atletas/${order.athleteId}`}
 									className="text-primary hover:underline"
 								>
 									{order.athleteName ?? "—"}
 								</Link>
-							</p>
+							</dd>
 						</div>
 					)}
 					{order.coachId && (
 						<div>
-							<span className="text-text-light">{t("admin.equipment.coach")}</span>
-							<p className="font-medium">
+							<dt className="text-text-light">{t("admin.equipment.coach")}</dt>
+							<dd className="font-medium">
 								<Link
 									to={`/admin/equipa-tecnica/${order.coachId}`}
 									className="text-primary hover:underline"
 								>
 									{order.coachName ?? "—"}
 								</Link>
-							</p>
+							</dd>
 						</div>
 					)}
 					{order.recipientName && !order.athleteId && !order.coachId && (
 						<div>
-							<span className="text-text-light">{t("admin.equipment.recipient")}</span>
-							<p className="font-medium">{order.recipientName}</p>
+							<dt className="text-text-light">{t("admin.equipment.recipient")}</dt>
+							<dd className="font-medium">{order.recipientName}</dd>
 						</div>
 					)}
 					{order.parentId && (
 						<div>
-							<span className="text-text-light">{t("admin.equipment.parent")}</span>
-							<p className="font-medium">
+							<dt className="text-text-light">{t("admin.equipment.parent")}</dt>
+							<dd className="font-medium">
 								<Link
 									to={`/admin/encarregados-educacao/${order.parentId}`}
 									className="text-primary hover:underline"
 								>
 									{order.parentName ?? "—"}
 								</Link>
-							</p>
+							</dd>
 						</div>
 					)}
 					<div>
-						<span className="text-text-light">{t("admin.equipment.billingMonth")}</span>
-						<p className="font-medium">{order.billingMonth}</p>
+						<dt className="text-text-light">{t("admin.equipment.billingMonth")}</dt>
+						<dd className="font-medium">{order.billingMonth}</dd>
 					</div>
 					<div>
-						<span className="text-text-light">{t("common.total")}</span>
-						<p className="font-medium">
+						<dt className="text-text-light">{t("common.total")}</dt>
+						<dd className="font-medium">
 							{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
-						</p>
+						</dd>
 					</div>
-				</div>
+				</dl>
 			</DetailSection>
 
 			{/* Items table */}

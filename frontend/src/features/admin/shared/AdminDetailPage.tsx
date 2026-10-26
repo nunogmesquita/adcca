@@ -1,6 +1,7 @@
 import type { ReactNode } from "react";
-import { Avatar, Button } from "@/components/ui";
+import { ActionMenu, Avatar, Button, type MenuAction } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 
 interface AdminDetailPageProps {
@@ -17,8 +18,15 @@ interface AdminDetailPageProps {
 	onDelete?: () => void;
 	/** Label of the [onDelete] button; "Eliminar" by default, "Arquivar" for records that archive. */
 	deleteLabel?: string;
+	/** Menu icon for [onDelete]; "archive" for records that archive. */
+	deleteIcon?: string;
 	saving?: boolean;
 	extraActions?: ReactNode;
+	/**
+	 * The same extra actions as menu items. Below laptop width they and delete fold into one
+	 * "more" button next to Edit, so the actions never crowd the title.
+	 */
+	menuActions?: MenuAction[];
 	error?: string | null;
 	children: ReactNode;
 }
@@ -40,13 +48,31 @@ export function AdminDetailPage({
 	onSave,
 	onDelete,
 	deleteLabel = t("common.delete"),
+	deleteIcon = "delete",
 	saving = false,
 	extraActions,
+	menuActions,
 	error,
 	children,
 }: Readonly<AdminDetailPageProps>) {
 	// In the coach panel these pages are read-only: never offer actions the API would refuse.
 	const readOnly = useReadOnly();
+	const isNarrow = useMediaQuery("(max-width: 1023px)");
+	const folded = isNarrow && menuActions !== undefined;
+	const foldedActions: MenuAction[] = [
+		...(menuActions ?? []),
+		...(onDelete
+			? [
+					{
+						key: "delete",
+						label: deleteLabel,
+						icon: deleteIcon,
+						variant: "danger" as const,
+						onSelect: onDelete,
+					},
+				]
+			: []),
+	];
 	return (
 		<div className="max-w-4xl">
 			{/* Back + Actions */}
@@ -60,7 +86,13 @@ export function AdminDetailPage({
 						← {t("common.cancelEdit")}
 					</Button>
 				)}
-				{!readOnly && !editing && (
+				{!readOnly && !editing && folded && (
+					<div className="flex gap-2">
+						{onEdit && <Button onClick={onEdit}>{t("common.edit")}</Button>}
+						<ActionMenu label={t("table.moreActions")} actions={foldedActions} />
+					</div>
+				)}
+				{!readOnly && !editing && !folded && (
 					<div className="flex flex-wrap gap-2">
 						{extraActions}
 						{onEdit && <Button onClick={onEdit}>{t("common.edit")}</Button>}

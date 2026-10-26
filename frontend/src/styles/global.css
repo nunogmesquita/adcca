@@ -89,10 +89,10 @@ layer(base);
 		hyphens: auto;
 	}
 
-	/* Headings and field labels are short: justified, a wrapped heading or a label followed by
-	 * its input on the next line only gains wide gaps between its words. An inline label sits on
+	/* Headings and field labels (dt, th) are short: justified, a wrapped heading or a label followed
+	 * by its input on the next line only gains wide gaps between its words. An inline label sits on
 	 * its container's line, so a field's wrapper (anything holding a label) is not justified either. */
-	:is(h1, h2, h3, h4, h5, h6, label, legend),
+	:is(h1, h2, h3, h4, h5, h6, label, legend, dt, th),
 	:has(> label, > legend) {
 		text-align: start;
 		hyphens: manual;
