@@ -36,7 +36,7 @@ export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField
 	},
 	{ key: "parentName", label: t("admin.athletes.columns.parentName") },
 	{ key: "parentEmail", label: t("admin.athletes.columns.parentEmail"), defaultVisible: false },
-	{ key: "activeSports", card: "subtitle", label: t("admin.athletes.columns.activeSports") },
+	{ key: "activeSports", card: "badge", label: t("admin.athletes.columns.activeSports") },
 	{ key: "enrollmentCount", priority: "low", label: t("admin.athletes.columns.enrollmentCount") },
 	{ key: "siblingCount", priority: "low", label: t("admin.athletes.columns.siblingCount") },
 	{ key: "totalMonthlyFee", card: "amount", label: t("admin.athletes.columns.totalMonthlyFee") },
