@@ -56,6 +56,7 @@ export function Footer() {
 							{item.label}
 						</FooterLink>
 					))}
+					<FooterLink to="/trabalhar-connosco">{t("footer.recruitment")}</FooterLink>
 				</FooterColumn>
 
 				{groups.map((group) => (

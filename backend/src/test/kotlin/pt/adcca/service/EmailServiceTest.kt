@@ -386,6 +386,26 @@ class EmailServiceTest {
         assertEquals("[Inscrições] Mensagem de João", email.subject)
         assertTrue(email.html.contains("&lt;img src=x onerror=alert(1)&gt;"))
         assertTrue(email.html.contains("—"))
+        assertTrue(email.replyToAddresses().isEmpty())
+    }
+
+    @Test
+    fun `sendContactFormEmail replies to the visitor when they left an email`() {
+        val sent = captureSent()
+        val request = ContactRequest(
+            name = "Ana",
+            email = "ana@example.com",
+            phone = "912345678",
+            subject = "Candidatura: Treinador",
+            message = "Treino voleibol há 3 anos.",
+        )
+
+        createService().sendContactFormEmail(request)
+
+        val email = sent.firstValue
+        assertEquals("info@adcca.pt", email.destination().toAddresses().single())
+        assertEquals("[Candidatura: Treinador] Mensagem de Ana", email.subject)
+        assertEquals(listOf("ana@example.com"), email.replyToAddresses())
     }
 
     // --- Layout ---

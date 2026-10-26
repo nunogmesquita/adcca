@@ -1,5 +1,7 @@
 export { CcValidityWarning } from "./CcValidityWarning";
 export { CheckboxField } from "./CheckboxField";
+export type { ChoiceCardOption } from "./ChoiceCards";
+export { ChoiceCards } from "./ChoiceCards";
 export { CoachKindField, coachKindLabel } from "./CoachKindField";
 export type { CoachLicenseValue } from "./CoachLicenseFields";
 export { CoachLicenseFields, uefaGradeLabel } from "./CoachLicenseFields";

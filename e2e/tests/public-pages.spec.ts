@@ -26,6 +26,24 @@ test("schedules list the seeded activities and filter by sport", async ({ page }
 	for (const text of await cards.allTextContents()) expect(text).toMatch(/^Xadrez/);
 });
 
+test("a coach applies from the footer's recruitment link", async ({ page }) => {
+	await page.goto("/");
+	await page
+		.getByRole("navigation", { name: "O clube" })
+		.getByRole("link", { name: "Trabalhe connosco" })
+		.click();
+	await expect(page).toHaveURL(/\/trabalhar-connosco$/);
+	await expect(page.getByRole("heading", { name: "Trabalhe connosco", level: 1 })).toBeVisible();
+
+	await page.getByText("Treinador", { exact: true }).click();
+	await page.getByLabel("Nome").fill("Ana Silva");
+	await page.getByLabel("Telemóvel").fill("912345678");
+	await page.getByRole("checkbox").check();
+	await page.getByRole("button", { name: "Enviar candidatura" }).click();
+
+	await expect(page.getByRole("status")).toContainText("Candidatura enviada");
+});
+
 test("unknown routes show the not-found page", async ({ page }) => {
 	await page.goto("/pagina-que-nao-existe");
 	await expect(page.getByRole("heading", { name: "Fora de jogo" })).toBeVisible();
