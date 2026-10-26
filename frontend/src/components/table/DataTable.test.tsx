@@ -308,3 +308,47 @@ describe("DataTable on a phone", () => {
 		expect(onSort).toHaveBeenNthCalledWith(2, "name");
 	});
 });
+
+describe("DataTable on a tablet", () => {
+	const original = window.matchMedia;
+	afterEach(() => {
+		window.matchMedia = original;
+	});
+
+	it("starts with low-priority columns hidden", () => {
+		// Given: below laptop width, above phone width
+		window.matchMedia = vi.fn(
+			(query: string) =>
+				({
+					matches: query === "(max-width: 1023px)",
+					media: query,
+					addEventListener: vi.fn(),
+					removeEventListener: vi.fn(),
+				}) as unknown as MediaQueryList,
+		);
+
+		// When
+		render(
+			<DataTable
+				columns={[
+					{ key: "name", label: "Nome" },
+					{ key: "id" as "name", label: "Código", priority: "low" },
+				]}
+				rows={rows}
+				renderCell={(row, key) => row[key]}
+				sortField="name"
+				sortDir="asc"
+				onSort={vi.fn()}
+				onRowClick={vi.fn()}
+				exportTitle="Test"
+				exportColumns={[{ key: "name", label: "Nome" }]}
+				exportData={exportData}
+				entityLabel="linhas"
+			/>,
+		);
+
+		// Then
+		expect(screen.getByRole("columnheader", { name: /^Nome/ })).toBeInTheDocument();
+		expect(screen.queryByRole("columnheader", { name: /^Código/ })).toBeNull();
+	});
+});

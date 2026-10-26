@@ -21,10 +21,10 @@ export const COLONIAS_ENROLLMENT_COLUMNS: AdminListConfig<
 	ColoniasEnrollmentSortField
 >["columns"] = [
 	{ key: "childName", label: t("admin.colonias.columns.childName"), toggleable: false },
-	{ key: "childBirthDate", label: t("admin.colonias.columns.childBirthDate") },
+	{ key: "childBirthDate", priority: "low", label: t("admin.colonias.columns.childBirthDate") },
 	{ key: "parentName", card: "subtitle", label: t("admin.colonias.columns.parentName") },
 	{ key: "parentEmail", label: t("admin.colonias.columns.parentEmail"), defaultVisible: false },
-	{ key: "schoolYear", label: t("admin.colonias.columns.schoolYear") },
+	{ key: "schoolYear", priority: "low", label: t("admin.colonias.columns.schoolYear") },
 	{ key: "amount", card: "amount", label: t("admin.colonias.columns.amount") },
 	{ key: "status", card: "badge", label: t("admin.colonias.columns.status") },
 	{ key: "createdAt", card: "meta", label: t("admin.colonias.columns.createdAt") },

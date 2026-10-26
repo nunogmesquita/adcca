@@ -21,9 +21,9 @@ export const ACTIVITIES_COLUMNS: AdminListConfig<AdminActivity, ActivitySortFiel
 	{ key: "schedule", label: t("admin.activities.config.colSchedule") },
 	{ key: "coach", label: t("admin.activities.config.colCoach") },
 	{ key: "price", card: "amount", label: t("admin.activities.config.colPrice") },
-	{ key: "program", label: t("admin.activities.config.colProgram") },
-	{ key: "location", label: t("admin.activities.config.colLocation") },
-	{ key: "enrolledAthleteCount", label: t("admin.activities.config.colAthletes") },
+	{ key: "program", priority: "low", label: t("admin.activities.config.colProgram") },
+	{ key: "location", priority: "low", label: t("admin.activities.config.colLocation") },
+	{ key: "enrolledAthleteCount", priority: "low", label: t("admin.activities.config.colAthletes") },
 ];
 
 export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField> = {

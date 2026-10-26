@@ -31,7 +31,7 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 	EnrollmentSortField
 >["columns"] = [
 	{ key: "athleteName", label: t("admin.enrollments.config.colAthlete"), toggleable: false },
-	{ key: "birthDate", label: t("admin.enrollments.config.colBirth") },
+	{ key: "birthDate", priority: "low", label: t("admin.enrollments.config.colBirth") },
 	{ key: "gender", label: t("admin.enrollments.config.colGender"), defaultVisible: false },
 	{ key: "schoolYear", label: t("admin.enrollments.config.colSchoolYear") },
 	{ key: "phone", label: t("admin.enrollments.config.colPhone"), defaultVisible: false },
@@ -48,7 +48,7 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 		defaultVisible: false,
 	},
 	{ key: "parentName", label: t("admin.enrollments.config.colParent") },
-	{ key: "parentEmail", label: t("admin.enrollments.config.colEmail") },
+	{ key: "parentEmail", priority: "low", label: t("admin.enrollments.config.colEmail") },
 	{ key: "selections", card: "subtitle", label: t("admin.enrollments.config.colSelections") },
 	{
 		key: "isCoachChild",

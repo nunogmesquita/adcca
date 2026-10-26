@@ -26,6 +26,26 @@ export interface ColumnDef<K extends string> {
 	toggleable?: boolean; // false = always visible (pinned)
 	defaultVisible?: boolean;
 	card?: CardRole;
+	/** Low-priority columns start hidden below laptop width; the column picker brings them back. */
+	priority?: "low";
+}
+
+const STICKY = "max-lg:sticky max-lg:z-[1]";
+
+/** Opaque cell backgrounds for sticky cells, matching the row's selected and hover tints. */
+function stickyBg(selected: boolean): string {
+	return selected
+		? "bg-[color-mix(in_srgb,var(--color-primary)_5%,var(--color-surface))]"
+		: "bg-surface group-hover:bg-bg-light";
+}
+
+/** Below Tailwind's `lg`: tablets and phones, where low-priority columns start hidden. */
+const NARROW_QUERY = "(max-width: 1023px)";
+
+function startsNarrow(): boolean {
+	return typeof window !== "undefined" && typeof window.matchMedia === "function"
+		? window.matchMedia(NARROW_QUERY).matches
+		: false;
 }
 
 interface DataTableProps<K extends string, R extends { id: string }> {
@@ -84,9 +104,14 @@ export function DataTable<K extends string, R extends { id: string }>({
 	const toggleableColumns = columns.filter((c) => c.toggleable !== false);
 	const pinnedColumns = columns.filter((c) => c.toggleable === false);
 
-	const [visibleCols, setVisibleCols] = useState<Set<K>>(
-		new Set(toggleableColumns.filter((c) => c.defaultVisible !== false).map((c) => c.key)),
-	);
+	const [visibleCols, setVisibleCols] = useState<Set<K>>(() => {
+		const narrow = startsNarrow();
+		return new Set(
+			toggleableColumns
+				.filter((c) => c.defaultVisible !== false && !(narrow && c.priority === "low"))
+				.map((c) => c.key),
+		);
+	});
 	const [showColFilter, setShowColFilter] = useState(false);
 	const [colWidths, setColWidths] = useState<Record<string, number>>({});
 	const resizingRef = useRef<{
@@ -259,6 +284,10 @@ export function DataTable<K extends string, R extends { id: string }>({
 			: []),
 	];
 
+	// Tablets scroll the table sideways; the checkbox and first column stay put so a row stays
+	// recognisable. The first column's edge gets a hairline so scrolled cells pass under it.
+	const stickyFirst = `${STICKY} ${selectable ? "max-lg:left-10" : "max-lg:left-0"} max-lg:shadow-[1px_0_0_var(--color-border)]`;
+
 	const columnPicker = (
 		<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
 			{toggleableColumns.map((col) => (
@@ -414,7 +443,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 						<thead className="border-b border-border bg-bg-light">
 							<tr>
 								{selectable && (
-									<th className="w-10 px-3 py-3">
+									<th className={`w-10 px-3 py-3 ${STICKY} bg-bg-light max-lg:left-0`}>
 										<input
 											type="checkbox"
 											checked={
@@ -422,11 +451,12 @@ export function DataTable<K extends string, R extends { id: string }>({
 												rows.slice(0, visibleCount).every((r) => selectedIds.has(r.id))
 											}
 											onChange={toggleSelectAll}
-											className="cursor-pointer"
+											aria-label={t("table.selectAll")}
+											className="cursor-pointer pointer-coarse:h-5 pointer-coarse:w-5"
 										/>
 									</th>
 								)}
-								{visibleColumns.map((col) => (
+								{visibleColumns.map((col, i) => (
 									<th
 										key={col.key}
 										style={
@@ -434,7 +464,9 @@ export function DataTable<K extends string, R extends { id: string }>({
 												? { width: colWidths[col.key], minWidth: colWidths[col.key] }
 												: undefined
 										}
-										className="relative select-none px-4 py-3 font-medium text-text-light"
+										className={`relative select-none px-4 py-3 font-medium text-text-light ${
+											i === 0 ? `${stickyFirst} bg-bg-light` : ""
+										}`}
 									>
 										<button
 											type="button"
@@ -462,7 +494,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							{rows.slice(0, visibleCount).map((row) => (
 								<tr
 									key={row.id}
-									className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-primary/5" : ""}`}
+									className={`group cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-primary/5" : ""}`}
 									onClick={() => onRowClick(row)}
 									onKeyDown={(e) => e.key === "Enter" && onRowClick(row)}
 									onMouseEnter={() => setHoveredId(row.id)}
@@ -471,7 +503,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 								>
 									{selectable && (
 										<td
-											className="px-3 py-3"
+											className={`w-10 px-3 py-3 ${STICKY} max-lg:left-0 ${stickyBg(selectedIds.has(row.id))}`}
 											onClick={(e) => e.stopPropagation()}
 											onKeyDown={(e) => {
 												if (e.key === "Enter") e.stopPropagation();
@@ -481,14 +513,17 @@ export function DataTable<K extends string, R extends { id: string }>({
 												type="checkbox"
 												checked={selectedIds.has(row.id)}
 												onChange={() => toggleSelect(row.id)}
-												className="cursor-pointer"
+												aria-label={t("table.selectRow")}
+												className="cursor-pointer pointer-coarse:h-5 pointer-coarse:w-5"
 											/>
 										</td>
 									)}
-									{visibleColumns.map((col) => (
+									{visibleColumns.map((col, i) => (
 										<td
 											key={col.key}
-											className="max-w-80 truncate px-4 py-3 text-on-surface lg:max-w-none"
+											className={`max-w-80 truncate px-4 py-3 text-on-surface lg:max-w-none ${
+												i === 0 ? `${stickyFirst} ${stickyBg(selectedIds.has(row.id))}` : ""
+											}`}
 										>
 											{renderCell(row, col.key)}
 										</td>
