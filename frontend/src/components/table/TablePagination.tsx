@@ -27,6 +27,8 @@ interface TablePaginationFooterProps {
 	pageSize: PageSize;
 	onLoadMore: () => void;
 	onPageSizeChange: (size: PageSize) => void;
+	/** Phones: only a full-width "load more" button, and nothing once every row is shown. */
+	compact?: boolean;
 }
 
 export function TablePaginationFooter({
@@ -35,8 +37,17 @@ export function TablePaginationFooter({
 	pageSize,
 	onLoadMore,
 	onPageSizeChange,
+	compact = false,
 }: Readonly<TablePaginationFooterProps>) {
 	const hasMore = visibleCount < total;
+
+	if (compact) {
+		return hasMore ? (
+			<Button variant="outline" onClick={onLoadMore} className="mt-3 w-full">
+				{t("table.loadMore", { count: String(Math.min(pageSize, total - visibleCount)) })}
+			</Button>
+		) : null;
+	}
 
 	return (
 		<div className="mt-3 flex flex-wrap items-center justify-between gap-2">

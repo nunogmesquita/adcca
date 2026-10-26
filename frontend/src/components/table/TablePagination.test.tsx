@@ -128,3 +128,42 @@ describe("useTablePagination + TablePaginationFooter", () => {
 		expect(options).toEqual(["20", "50", "100"]);
 	});
 });
+
+describe("TablePaginationFooter compact", () => {
+	const noop = () => {};
+
+	it("shows only a load-more button while rows remain", () => {
+		// When
+		render(
+			<TablePaginationFooter
+				compact
+				visibleCount={20}
+				total={30}
+				pageSize={20}
+				onLoadMore={noop}
+				onPageSizeChange={noop}
+			/>,
+		);
+
+		// Then
+		expect(screen.getByRole("button")).toBeInTheDocument();
+		expect(screen.queryByRole("combobox")).toBeNull();
+	});
+
+	it("shows nothing once every row is listed", () => {
+		// When
+		const { container } = render(
+			<TablePaginationFooter
+				compact
+				visibleCount={5}
+				total={5}
+				pageSize={20}
+				onLoadMore={noop}
+				onPageSizeChange={noop}
+			/>,
+		);
+
+		// Then
+		expect(container).toBeEmptyDOMElement();
+	});
+});
