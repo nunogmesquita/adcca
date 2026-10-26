@@ -93,7 +93,7 @@ export function FilterBar({
 				)}
 				{children && (
 					<Dialog open={open} onClose={() => setOpen(false)} title={t("filter.toggle")}>
-						<div className="flex flex-col gap-4">{children}</div>
+						<div className="grid gap-4">{children}</div>
 						<DialogFooter>
 							<Button onClick={() => setOpen(false)}>
 								{resultCount === undefined
