@@ -4,6 +4,7 @@ import jakarta.validation.Valid
 import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
@@ -15,6 +16,8 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.BulkDeleteRequest
+import pt.adcca.controller.dto.BulkDeleteResponse
 import pt.adcca.controller.dto.BulkPickupEmailRequest
 import pt.adcca.controller.dto.BulkUpdateEquipmentOrdersRequest
 import pt.adcca.controller.dto.CreateEquipmentItemRequest
@@ -42,6 +45,7 @@ import pt.adcca.model.EquipmentItem
 import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
+import pt.adcca.service.BulkDeleter
 import pt.adcca.service.EquipmentOrderService
 import pt.adcca.service.EquipmentService
 import pt.adcca.service.SeasonService
@@ -55,6 +59,7 @@ class EquipmentController(
     private val equipmentService: EquipmentService,
     private val equipmentOrderService: EquipmentOrderService,
     private val seasonService: SeasonService,
+    private val bulkDeleter: BulkDeleter,
 ) {
 
     private fun buildImageUrlMap(orders: List<EquipmentOrder>): Map<String, String?> {
@@ -244,6 +249,19 @@ class EquipmentController(
         val order = equipmentOrderService.updateStatus(id, newStatus)
         return order.toResponseWithImages()
     }
+
+    @DeleteMapping("/orders/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
+    fun deleteOrder(@PathVariable id: UUID) {
+        equipmentOrderService.deleteOrder(id)
+    }
+
+    /** Deletes each order in its own transaction; each parent gets one email for what it cancelled. */
+    @PostMapping("/orders/bulk-delete")
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    fun bulkDeleteOrders(@Valid @RequestBody request: BulkDeleteRequest): BulkDeleteResponse =
+        bulkDeleter.deleteAll(request.ids, equipmentOrderService::deleteOrder)
 
     @PutMapping("/orders/bulk-update")
     @Transactional

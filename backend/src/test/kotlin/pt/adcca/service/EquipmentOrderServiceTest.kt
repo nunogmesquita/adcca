@@ -55,6 +55,12 @@ class EquipmentOrderServiceTest {
     @Mock
     private lateinit var emailService: EmailService
 
+    @Mock
+    private lateinit var invoiceLineItemRepository: pt.adcca.repository.InvoiceLineItemRepository
+
+    @Mock
+    private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
+
     @BeforeEach
     fun setUp() {
         service = EquipmentOrderService(
@@ -63,6 +69,8 @@ class EquipmentOrderServiceTest {
             coachRepository,
             EquipmentOrderLineBuilder(equipmentItemRepository, kitGroupRepository),
             emailService,
+            invoiceLineItemRepository,
+            invoiceAdjustmentService,
         )
     }
 

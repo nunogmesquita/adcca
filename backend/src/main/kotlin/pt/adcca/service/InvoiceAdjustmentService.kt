@@ -71,11 +71,14 @@ class InvoiceAdjustmentService(
      * invoice the lines are kept for the record but let go of the place.
      */
     @Transactional
-    fun removeChargesBeforeDeletion(lines: List<InvoiceLineItem>) {
+    fun removeChargesBeforeDeletion(
+        lines: List<InvoiceLineItem>,
+        paidMessage: String = Messages.ENROLLMENT_PAID_CANCEL_FIRST,
+    ) {
         if (lines.isEmpty()) return
         val byInvoice = lines.groupBy { it.invoice }
         if (byInvoice.keys.any { it.status == InvoiceStatus.PAID }) {
-            throw ConflictException(Messages.ENROLLMENT_PAID_CANCEL_FIRST)
+            throw ConflictException(paidMessage)
         }
         byInvoice.forEach { (invoice, owned) ->
             if (invoice.status == InvoiceStatus.CANCELLED) {
@@ -83,6 +86,7 @@ class InvoiceAdjustmentService(
                     it.enrollment = null
                     it.coloniasEnrollment = null
                     it.feriasDesportivasEnrollment = null
+                    it.equipmentOrder = null
                 }
                 invoiceLineItemRepository.saveAll(owned)
                 return@forEach
