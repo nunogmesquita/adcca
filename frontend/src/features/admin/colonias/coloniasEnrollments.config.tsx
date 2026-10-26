@@ -22,12 +22,12 @@ export const COLONIAS_ENROLLMENT_COLUMNS: AdminListConfig<
 >["columns"] = [
 	{ key: "childName", label: t("admin.colonias.columns.childName"), toggleable: false },
 	{ key: "childBirthDate", label: t("admin.colonias.columns.childBirthDate") },
-	{ key: "parentName", label: t("admin.colonias.columns.parentName") },
+	{ key: "parentName", card: "subtitle", label: t("admin.colonias.columns.parentName") },
 	{ key: "parentEmail", label: t("admin.colonias.columns.parentEmail"), defaultVisible: false },
 	{ key: "schoolYear", label: t("admin.colonias.columns.schoolYear") },
-	{ key: "amount", label: t("admin.colonias.columns.amount") },
-	{ key: "status", label: t("admin.colonias.columns.status") },
-	{ key: "createdAt", label: t("admin.colonias.columns.createdAt") },
+	{ key: "amount", card: "amount", label: t("admin.colonias.columns.amount") },
+	{ key: "status", card: "badge", label: t("admin.colonias.columns.status") },
+	{ key: "createdAt", card: "meta", label: t("admin.colonias.columns.createdAt") },
 ];
 
 export function createColoniasEnrollmentsConfig(

@@ -49,13 +49,13 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 	},
 	{ key: "parentName", label: t("admin.enrollments.config.colParent") },
 	{ key: "parentEmail", label: t("admin.enrollments.config.colEmail") },
-	{ key: "selections", label: t("admin.enrollments.config.colSelections") },
+	{ key: "selections", card: "subtitle", label: t("admin.enrollments.config.colSelections") },
 	{
 		key: "isCoachChild",
 		label: t("admin.enrollments.config.colCoachChild"),
 		defaultVisible: false,
 	},
-	{ key: "createdAt", label: t("admin.enrollments.config.colCreatedAt") },
+	{ key: "createdAt", card: "meta", label: t("admin.enrollments.config.colCreatedAt") },
 ];
 
 export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, EnrollmentSortField> = {

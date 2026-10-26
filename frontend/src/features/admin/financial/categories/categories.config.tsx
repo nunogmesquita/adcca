@@ -9,7 +9,7 @@ export const categoriesConfig: AdminListConfig<FinancialCategory, CategorySortFi
 	fetchFn: () => fetchCategories(),
 	columns: [
 		{ key: "name", label: t("admin.financial.categories.name"), toggleable: false },
-		{ key: "type", label: t("admin.financial.categories.type") },
+		{ key: "type", card: "badge", label: t("admin.financial.categories.type") },
 	],
 	defaultSortField: "name",
 	searchPlaceholder: `${t("admin.financial.categories.name")}...`,

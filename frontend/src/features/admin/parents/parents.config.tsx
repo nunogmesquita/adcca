@@ -22,8 +22,8 @@ export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["
 	{ key: "phone", label: t("admin.parents.columns.phone") },
 	{ key: "relation", label: t("admin.parents.columns.relation") },
 	{ key: "athleteCount", label: t("admin.parents.columns.athleteCount") },
-	{ key: "athleteNames", label: t("admin.parents.columns.athleteNames") },
-	{ key: "totalMonthlyFee", label: t("admin.parents.columns.totalMonthlyFee") },
+	{ key: "athleteNames", card: "subtitle", label: t("admin.parents.columns.athleteNames") },
+	{ key: "totalMonthlyFee", card: "amount", label: t("admin.parents.columns.totalMonthlyFee") },
 ];
 
 export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {

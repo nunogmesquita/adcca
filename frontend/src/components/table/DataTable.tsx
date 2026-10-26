@@ -9,11 +9,23 @@ import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
 import { SelectionBar } from "./SelectionBar";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
 
+/**
+ * Where a column sits on a phone card. Without one it is a labelled value in the card's grid.
+ * - title: the card's heading (defaults to the first column)
+ * - badge: next to the title, e.g. a status
+ * - subtitle: muted line under the title, e.g. the guardian
+ * - amount: right of the subtitle, emphasised, e.g. a total
+ * - meta: small values on the last line, for self-explanatory ones such as a date
+ * - hidden: left off the card
+ */
+export type CardRole = "title" | "badge" | "subtitle" | "amount" | "meta" | "hidden";
+
 export interface ColumnDef<K extends string> {
 	key: K;
 	label: string;
 	toggleable?: boolean; // false = always visible (pinned)
 	defaultVisible?: boolean;
+	card?: CardRole;
 }
 
 interface DataTableProps<K extends string, R extends { id: string }> {
@@ -44,7 +56,7 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 /**
  * Sortable, selectable list with column picking, print and export.
  *
- * - Phones: stacked cards (see DataCardList), sorted from a select.
+ * - Phones: stacked cards (see DataCardList), sorted from a sheet.
  * - Tablets: a real table that keeps every column readable and scrolls sideways in its frame.
  * - Laptops: a fixed-layout table that fits the width, with resizable columns.
  */
@@ -395,14 +407,6 @@ export function DataTable<K extends string, R extends { id: string }>({
 					selectable={selectable}
 					selectedIds={selectedIds}
 					onToggleSelect={toggleSelect}
-					onDeleteRow={
-						deletable
-							? (id) => {
-									setSelectedIds(new Set([id]));
-									setShowBulkDelete(true);
-								}
-							: undefined
-					}
 				/>
 			) : (
 				<div className="overflow-x-auto rounded-xl border border-border bg-surface">
@@ -458,7 +462,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							{rows.slice(0, visibleCount).map((row) => (
 								<tr
 									key={row.id}
-									className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-status-danger-bg" : ""}`}
+									className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-primary/5" : ""}`}
 									onClick={() => onRowClick(row)}
 									onKeyDown={(e) => e.key === "Enter" && onRowClick(row)}
 									onMouseEnter={() => setHoveredId(row.id)}

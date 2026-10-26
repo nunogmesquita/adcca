@@ -42,11 +42,11 @@ export function UserStatusBadge({ status }: Readonly<{ status: UserStatus }>) {
 export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
 	fetchFn: () => fetchUsers(),
 	columns: [
-		{ key: "email", label: t("admin.users.columns.email"), toggleable: false },
-		{ key: "name", label: t("admin.users.columns.name") },
-		{ key: "type", label: t("admin.users.columns.type") },
-		{ key: "status", label: t("admin.users.columns.status") },
-		{ key: "createdAt", label: t("admin.users.columns.createdAt") },
+		{ key: "email", card: "subtitle", label: t("admin.users.columns.email"), toggleable: false },
+		{ key: "name", card: "title", label: t("admin.users.columns.name") },
+		{ key: "type", card: "meta", label: t("admin.users.columns.type") },
+		{ key: "status", card: "badge", label: t("admin.users.columns.status") },
+		{ key: "createdAt", card: "meta", label: t("admin.users.columns.createdAt") },
 	],
 	defaultSortField: "email",
 	searchPlaceholder: t("admin.users.searchPlaceholder"),

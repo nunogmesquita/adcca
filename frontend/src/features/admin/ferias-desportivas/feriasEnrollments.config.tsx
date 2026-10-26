@@ -22,16 +22,16 @@ export const FERIAS_ENROLLMENT_COLUMNS: AdminListConfig<
 >["columns"] = [
 	{ key: "childName", label: t("admin.feriasDesportivas.columns.childName"), toggleable: false },
 	{ key: "childBirthDate", label: t("admin.feriasDesportivas.columns.childBirthDate") },
-	{ key: "parentName", label: t("admin.feriasDesportivas.columns.parentName") },
+	{ key: "parentName", card: "subtitle", label: t("admin.feriasDesportivas.columns.parentName") },
 	{
 		key: "parentEmail",
 		label: t("admin.feriasDesportivas.columns.parentEmail"),
 		defaultVisible: false,
 	},
 	{ key: "isAdccaAthlete", label: t("admin.feriasDesportivas.columns.isAdccaAthlete") },
-	{ key: "totalAmount", label: t("admin.feriasDesportivas.columns.totalAmount") },
-	{ key: "status", label: t("admin.feriasDesportivas.columns.status") },
-	{ key: "createdAt", label: t("admin.feriasDesportivas.columns.createdAt") },
+	{ key: "totalAmount", card: "amount", label: t("admin.feriasDesportivas.columns.totalAmount") },
+	{ key: "status", card: "badge", label: t("admin.feriasDesportivas.columns.status") },
+	{ key: "createdAt", card: "meta", label: t("admin.feriasDesportivas.columns.createdAt") },
 ];
 
 export function createFeriasEnrollmentsConfig(

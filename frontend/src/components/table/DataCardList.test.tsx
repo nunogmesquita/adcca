@@ -5,11 +5,15 @@ import { t } from "@/i18n";
 import { DataCardList } from "./DataCardList";
 import type { ColumnDef } from "./DataTable";
 
-type Key = "name" | "sport";
+type Key = "name" | "sport" | "status" | "parent" | "total" | "date";
 interface Row {
 	id: string;
 	name: string;
 	sport: string;
+	status?: string;
+	parent?: string;
+	total?: string;
+	date?: string;
 }
 
 afterEach(() => cleanup());
@@ -32,7 +36,6 @@ function renderList(overrides: Partial<Parameters<typeof DataCardList<Key, Row>>
 		selectable: true,
 		selectedIds: new Set<string>(),
 		onToggleSelect: vi.fn(),
-		onDeleteRow: vi.fn(),
 		...overrides,
 	};
 	render(<DataCardList {...props} />);
@@ -77,25 +80,44 @@ describe("DataCardList", () => {
 		expect(props.onRowClick).not.toHaveBeenCalled();
 	});
 
-	it("deletes a single row without opening it", async () => {
-		// Given
-		const user = userEvent.setup();
-		const props = renderList();
-
+	it("offers no selection when the list is read-only", () => {
 		// When
-		await user.click(screen.getAllByRole("button", { name: t("table.deleteTitle") })[1]);
-
-		// Then
-		expect(props.onDeleteRow).toHaveBeenCalledWith("b");
-		expect(props.onRowClick).not.toHaveBeenCalled();
-	});
-
-	it("offers no selection or delete when the list is read-only", () => {
-		// When
-		renderList({ selectable: false, onDeleteRow: undefined });
+		renderList({ selectable: false });
 
 		// Then
 		expect(screen.queryByRole("checkbox")).toBeNull();
-		expect(screen.queryByRole("button", { name: t("table.deleteTitle") })).toBeNull();
+	});
+
+	it("places columns by their card role", () => {
+		// When
+		renderList({
+			columns: [
+				{ key: "name", label: "Nome" },
+				{ key: "status", label: "Estado", card: "badge" },
+				{ key: "parent", label: "EE", card: "subtitle" },
+				{ key: "total", label: "Total", card: "amount" },
+				{ key: "date", label: "Data", card: "meta" },
+				{ key: "sport", label: "Modalidade", card: "hidden" },
+			],
+			rows: [
+				{
+					id: "a",
+					name: "Ana",
+					sport: "Futsal",
+					status: "Pendente",
+					parent: "Rita",
+					total: "65,00 EUR",
+					date: "23/10/2026",
+				},
+			],
+		});
+
+		// Then: no labelled grid; every value present, the hidden one left out
+		const card = screen.getByRole("listitem");
+		expect(within(card).queryByRole("term")).toBeNull();
+		for (const value of ["Ana", "Pendente", "Rita", "65,00 EUR", "23/10/2026"]) {
+			expect(within(card).getByText(value)).toBeInTheDocument();
+		}
+		expect(within(card).queryByText("Futsal")).toBeNull();
 	});
 });

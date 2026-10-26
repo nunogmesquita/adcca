@@ -13,11 +13,11 @@ export type CoachSortField = "name" | "birthDate" | "phone" | "email" | "sports"
 
 export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] = [
 	{ key: "name", label: t("admin.coaches.columns.name"), toggleable: false },
-	{ key: "sports", label: t("admin.coaches.columns.sports") },
+	{ key: "sports", card: "subtitle", label: t("admin.coaches.columns.sports") },
 	{ key: "birthDate", label: t("admin.coaches.columns.birthDate") },
 	{ key: "phone", label: t("admin.coaches.columns.phone") },
 	{ key: "email", label: t("admin.coaches.columns.email") },
-	{ key: "hasAccount", label: t("admin.coaches.columns.hasAccount") },
+	{ key: "hasAccount", card: "badge", label: t("admin.coaches.columns.hasAccount") },
 ];
 
 export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
