@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, type MenuAction } from "@/components/ui";
 import { t } from "@/i18n";
 
 export interface DocumentsDropdownItem {
@@ -7,6 +7,18 @@ export interface DocumentsDropdownItem {
 	label: string;
 	count: number;
 	onClick: () => void;
+}
+
+/** The same documents as menu items, for the phone "more" menu. */
+export function documentMenuActions(items: DocumentsDropdownItem[]): MenuAction[] {
+	return items
+		.filter((item) => item.count > 0)
+		.map((item) => ({
+			key: `documents-${item.key}`,
+			label: `${item.label} (${item.count})`,
+			icon: "folder_zip",
+			onSelect: item.onClick,
+		}));
 }
 
 interface DocumentsDropdownProps {

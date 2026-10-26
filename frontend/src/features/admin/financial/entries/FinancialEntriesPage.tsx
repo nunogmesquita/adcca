@@ -157,6 +157,17 @@ export function FinancialEntriesPage() {
 			createLabel={t("admin.financial.entries.create")}
 			onCreate={() => setShowCreateDialog(true)}
 			actions={generateButton}
+			menuActions={[
+				{
+					key: "recurring",
+					label: generatingRecurring
+						? t("common.processing")
+						: t("admin.financial.entries.generateRecurring"),
+					icon: "event_repeat",
+					disabled: generatingRecurring,
+					onSelect: handleGenerateRecurring,
+				},
+			]}
 		>
 			{recurringMessage && (
 				<p className="mb-4 text-sm text-status-success-text">{recurringMessage}</p>

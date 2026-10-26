@@ -8,7 +8,7 @@ import { EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
-import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
+import { DocumentsDropdown, documentMenuActions } from "@/features/admin/shared/DocumentsDropdown";
 import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
@@ -174,16 +174,13 @@ export function CoachesPage() {
 		);
 	}
 
-	const actions = (
-		<DocumentsDropdown
-			items={COACH_DOWNLOADS.map((download) => ({
-				key: download.key,
-				label: download.label(),
-				count: coachesFor(download).length,
-				onClick: () => setDownloadKey(download.key),
-			}))}
-		/>
-	);
+	const documentItems = COACH_DOWNLOADS.map((download) => ({
+		key: download.key,
+		label: download.label(),
+		count: coachesFor(download).length,
+		onClick: () => setDownloadKey(download.key),
+	}));
+	const actions = <DocumentsDropdown items={documentItems} />;
 
 	return (
 		<AdminListPage
@@ -192,6 +189,7 @@ export function CoachesPage() {
 			createLabel={t("admin.coaches.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
+			menuActions={documentMenuActions(documentItems)}
 		>
 			{content}
 

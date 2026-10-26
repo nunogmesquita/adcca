@@ -2472,7 +2472,7 @@ export const pt = {
 			overrideAmountLabel: "Valor (EUR)",
 			overrideReasonInput: "Motivo (opcional)",
 			overrideReasonPlaceholder: "Ex: Oferta, desconto...",
-			exportAdvanced: "Exportar",
+			exportAdvanced: "Exportar detalhado",
 			configBtn: "Configurar",
 			exportTitle: "Exportar equipamentos",
 			exportMode: "Modo de exportação",

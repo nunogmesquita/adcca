@@ -248,6 +248,20 @@ export function EquipmentOrdersPage() {
 			seasonSelector={
 				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 			}
+			menuActions={[
+				{
+					key: "config",
+					label: t("admin.equipment.configBtn"),
+					icon: "settings",
+					onSelect: () => setShowConfigDialog(true),
+				},
+				{
+					key: "export",
+					label: t("admin.equipment.exportAdvanced"),
+					icon: "download",
+					onSelect: () => setShowExportDialog(true),
+				},
+			]}
 			actions={
 				<>
 					<Button variant="outline" onClick={() => setShowConfigDialog(true)}>
