@@ -1,6 +1,6 @@
 import type React from "react";
-import { useState } from "react";
-import { createCoach } from "@/api/admin.ts";
+import { useEffect, useState } from "react";
+import { createCoach, fetchSports } from "@/api/admin.ts";
 import type { CoachKind } from "@/api/coaches";
 import { STAFF_ROLES, type StaffFunctionEntry } from "@/api/coachTeams";
 import type { DocumentType } from "@/api/documents";
@@ -10,6 +10,7 @@ import {
 	type CoachLicenseValue,
 	Field,
 	FormSection,
+	SportChips,
 } from "@/components/form";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { Alert } from "@/components/ui";
@@ -25,15 +26,6 @@ import {
 	validateNif,
 	validatePhone,
 } from "@/utils/validation";
-
-const SPORTS = [
-	{ key: "futsal", label: t("common.sports.futsal") },
-	{ key: "volleyball", label: t("common.sports.volleyball") },
-	{ key: "chess", label: t("common.sports.chess") },
-	{ key: "dance", label: t("common.sports.dance") },
-	{ key: "hoopi", label: t("common.sports.hoopi") },
-	{ key: "prolongamento", label: t("common.sports.prolongamento") },
-];
 
 import {
 	COACH_DOCUMENT_SLOTS,
@@ -81,6 +73,14 @@ export function CreateCoachForm({
 	const licences = hasLicences(kind, selectedSports);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [allSports, setAllSports] = useState<string[]>([]);
+
+	// The server only accepts sports from its own list, so offer exactly that list.
+	useEffect(() => {
+		fetchSports()
+			.then((sports) => setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))))
+			.catch(() => setError(t("common.loadError")));
+	}, []);
 
 	function forgetLicences() {
 		// Nothing is saved yet, so dropping eligibility simply forgets the licence data.
@@ -271,22 +271,7 @@ export function CreateCoachForm({
 				</FormSection>
 
 				<FormSection title={t("admin.coaches.form.sportsLabel")}>
-					<div className="flex flex-wrap gap-2">
-						{SPORTS.map((s) => (
-							<button
-								key={s.key}
-								type="button"
-								onClick={() => toggleSport(s.label)}
-								className={`rounded-full border px-3 py-1 text-xs font-medium cursor-pointer transition ${
-									selectedSports.includes(s.label)
-										? "border-primary bg-primary/10 text-primary"
-										: "border-border text-text-light hover:bg-bg-light"
-								}`}
-							>
-								{s.label}
-							</button>
-						))}
-					</div>
+					<SportChips sports={allSports} selected={selectedSports} onToggle={toggleSport} />
 				</FormSection>
 			</fieldset>
 		</AdminEntityForm>

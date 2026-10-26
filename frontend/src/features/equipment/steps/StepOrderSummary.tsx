@@ -1,7 +1,13 @@
 import type { AthleteKit, EquipmentItem } from "@/api/equipment";
 import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
-import { isKitSelected, type OrderSelection, orderTotal, selectedExtras } from "../orderSelection";
+import {
+	hasSelection,
+	isKitSelected,
+	type OrderSelection,
+	orderTotal,
+	selectedExtras,
+} from "../orderSelection";
 
 interface StepOrderSummaryProps {
 	athleteName: string;
@@ -105,7 +111,7 @@ export function StepOrderSummary({
 			<NavButtons
 				onBack={onBack}
 				onNext={onSubmit}
-				canProceed
+				canProceed={hasSelection(selection)}
 				nextLabel={t("equipment.stepSummary.submitButton")}
 				loading={submitting}
 				loadingText={t("equipment.stepSummary.submitting")}

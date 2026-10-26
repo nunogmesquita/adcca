@@ -7,6 +7,7 @@ import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import java.util.UUID
 import pt.adcca.error.Messages
@@ -217,6 +218,9 @@ data class CreateKitGroupRequest(
 )
 
 data class UpdateKitGroupRequest(
+    /** A new name renames the kit; omitted or unchanged keeps it. */
+    @field:Size(max = 100)
+    val name: String? = null,
     val price: BigDecimal? = null,
     val itemIds: List<String>? = null,
 )

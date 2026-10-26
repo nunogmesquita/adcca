@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import type { EquipmentItem, KitGroupResponse } from "@/api/equipment";
 import { Button } from "@/components/ui";
+import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
 
 export interface KitFormData {
@@ -14,6 +15,8 @@ interface EquipmentKitFormProps {
 	kit: KitGroupResponse | null;
 	items: EquipmentItem[];
 	saving: boolean;
+	/** Why the last save failed (a name already taken, say). */
+	error?: string | null;
 	onSave: (data: KitFormData) => void;
 	onCancel: () => void;
 }
@@ -22,6 +25,7 @@ export function EquipmentKitForm({
 	kit,
 	items,
 	saving,
+	error,
 	onSave,
 	onCancel,
 }: Readonly<EquipmentKitFormProps>) {
@@ -62,7 +66,9 @@ export function EquipmentKitForm({
 				{kit ? t("admin.equipment.config.editKit") : t("admin.equipment.config.newKit")}
 			</h3>
 
-			{/* Kit name */}
+			<FormError message={error} />
+
+			{/* Kit name; renaming an existing kit also renames it on its activities and orders */}
 			<div>
 				<label htmlFor="kit-name" className="text-xs font-medium text-text-light">
 					{t("admin.equipment.config.kitNameLabel")}
@@ -72,8 +78,7 @@ export function EquipmentKitForm({
 					type="text"
 					value={name}
 					onChange={(e) => setName(e.target.value)}
-					disabled={!!kit}
-					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm disabled:opacity-60"
+					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm"
 					placeholder={t("admin.equipment.config.kitNamePlaceholder")}
 				/>
 			</div>

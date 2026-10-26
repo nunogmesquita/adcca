@@ -13,14 +13,15 @@ import pt.adcca.repository.InvoiceRepository
 
 /**
  * Cancels/voids non-paid invoices. A DRAFT / SENT / OVERDUE invoice becomes CANCELLED; any parent
- * credit that had been applied to it is restored, and the parent is notified. PAID invoices are
+ * credit that had been applied to it is restored, and the parent is notified (once per action, see
+ * [CancelledInvoiceNotices]). PAID invoices are
  * rejected here — reversing a settled payment is a separate refund flow, out of scope.
  */
 @Service
 class InvoiceCancellationService(
     private val invoiceRepository: InvoiceRepository,
     private val parentCreditService: ParentCreditService,
-    private val emailService: EmailService,
+    private val cancelledInvoiceNotices: CancelledInvoiceNotices,
     private val paymentInstrumentService: PaymentInstrumentService,
 ) {
 
@@ -47,7 +48,7 @@ class InvoiceCancellationService(
         paymentInstrumentService.supersedePending(invoice)
         log.info("Invoice {} cancelled; restored {} credit", id, restored)
 
-        emailService.sendInvoiceCancelled(invoice, invoice.parent)
+        cancelledInvoiceNotices.cancelled(invoice)
         return invoice
     }
 }

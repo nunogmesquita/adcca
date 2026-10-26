@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AthleteKit, EquipmentItem, OrderItemDto } from "@/api/equipment";
-import { FormStep, NavButtons, QuantityStepper } from "@/components/form";
+import { FormStep, NavButtons, QuantityStepper, useFormStep } from "@/components/form";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { t } from "@/i18n";
 import {
@@ -20,6 +20,22 @@ interface StepItemSelectProps {
 	setSelection: (v: OrderSelection) => void;
 	onBack: () => void;
 	onNext: () => void;
+}
+
+/** Says that the order needs at least one kit or item, once "Continuar" was pressed without one. */
+function NothingChosenNotice({ selection }: Readonly<{ selection: OrderSelection }>) {
+	const step = useFormStep();
+	if (!step?.showErrors || hasSelection(selection)) return null;
+	return (
+		<p
+			role="alert"
+			tabIndex={-1}
+			data-required-missing="true"
+			className="text-body-sm text-status-danger-text"
+		>
+			{t("equipment.stepItems.nothingChosen")}
+		</p>
+	);
 }
 
 export function StepItemSelect({
@@ -123,6 +139,8 @@ export function StepItemSelect({
 				</div>
 			)}
 
+			<NothingChosenNotice selection={selection} />
+
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
 
 			{lightboxImage && (
@@ -176,9 +194,9 @@ function KitItemGrid({
 								/>
 							</button>
 						)}
-						<div className="flex flex-1 flex-col justify-between">
+						<div className="flex min-w-0 flex-1 flex-col justify-between">
 							<span className="text-sm font-medium text-on-surface">{item.name}</span>
-							<div className="mt-1 flex items-center gap-2">
+							<div className="mt-1 flex flex-wrap items-center gap-2">
 								{hasSizes && (
 									<select
 										value={size}
@@ -253,14 +271,14 @@ function ExtraItemGrid({
 								/>
 							</button>
 						)}
-						<div className="flex flex-1 flex-col justify-between">
+						<div className="flex min-w-0 flex-1 flex-col justify-between">
 							<div>
 								<span className="text-sm font-medium text-on-surface">{item.name}</span>
 								<div className="text-xs font-medium text-secondary-ink">
 									{t("common.currency.eur", { amount: item.price.toFixed(2) })}
 								</div>
 							</div>
-							<div className="mt-1 flex items-center gap-2">
+							<div className="mt-1 flex flex-wrap items-center gap-2">
 								{hasSizes && (
 									<select
 										value={size}

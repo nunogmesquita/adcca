@@ -381,6 +381,9 @@ object Messages {
     const val DATA_CONFLICT = "O pedido entra em conflito com dados existentes"
     const val CONCURRENT_MODIFICATION = "O registo foi alterado entretanto; recarregue e tente novamente"
     const val ENROLLMENT_PAID_CANCEL_FIRST = "Já paga — cancele a inscrição em vez de a eliminar"
+    const val EQUIPMENT_ORDER_PAID_CANCEL_FIRST = "Já paga — cancele a encomenda em vez de a eliminar"
+    const val BULK_IDS_REQUIRED = "Selecione pelo menos um registo"
+    const val BULK_DELETE_FAILED = "Não foi possível eliminar este registo"
 
     // User management (Cognito accounts)
     const val USER_NOT_FOUND = "Utilizador não encontrado"

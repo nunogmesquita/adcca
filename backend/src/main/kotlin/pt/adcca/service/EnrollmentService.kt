@@ -283,7 +283,8 @@ class EnrollmentService(
 
     /**
      * A verified parent cancels one of their athlete's enrollments; when it was the last live one the
-     * athlete is archived, exactly as when the parent removes the last activity.
+     * athlete is archived, exactly as when the parent removes the last activity. The parent gets the
+     * same change-summary email as for removing it in the add-activity flow.
      */
     @Transactional
     fun parentCancel(enrollmentId: UUID, verifiedEmail: String) {
@@ -298,6 +299,14 @@ class EnrollmentService(
             enrollment.activity.season,
             ArchivedReason.PARENT_REMOVED_ACTIVITIES,
             actor = AthleteEventService.parent(verifiedEmail),
+        )
+        val athlete = enrollment.athlete
+        emailService.sendEnrollmentChanges(
+            athlete.parent,
+            athlete.name,
+            emptyList(),
+            listOf("${enrollment.activity.sport} - ${enrollment.activity.level}"),
+            enrollment.activity.season,
         )
     }
 

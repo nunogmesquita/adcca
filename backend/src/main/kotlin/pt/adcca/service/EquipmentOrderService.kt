@@ -17,6 +17,7 @@ import pt.adcca.model.PaymentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EquipmentOrderRepository
+import pt.adcca.repository.InvoiceLineItemRepository
 
 @Service
 class EquipmentOrderService(
@@ -25,6 +26,8 @@ class EquipmentOrderService(
     private val coachRepository: CoachRepository,
     private val orderLineBuilder: EquipmentOrderLineBuilder,
     private val emailService: EmailService,
+    private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val invoiceAdjustmentService: InvoiceAdjustmentService,
 ) {
 
     /** Delay between consecutive bulk sends to stay within the SES send rate. Field-injected so tests default to 0. */
@@ -131,6 +134,20 @@ class EquipmentOrderService(
     fun findById(orderId: UUID): EquipmentOrder =
         equipmentOrderRepository.findById(orderId)
             .orElseThrow { NotFoundException(Messages.EQUIPMENT_ORDER_NOT_FOUND.format(orderId)) }
+
+    /**
+     * Deletes the order, whatever its status. Its charges come off unpaid invoices (an invoice left
+     * with nothing to pay is cancelled); an order on a paid invoice has to be cancelled instead.
+     */
+    @Transactional
+    fun deleteOrder(orderId: UUID) {
+        val order = findById(orderId)
+        invoiceAdjustmentService.removeChargesBeforeDeletion(
+            invoiceLineItemRepository.findByEquipmentOrderId(orderId),
+            paidMessage = Messages.EQUIPMENT_ORDER_PAID_CANCEL_FIRST,
+        )
+        equipmentOrderRepository.delete(order)
+    }
 
     @Transactional
     fun updateStatus(orderId: UUID, newStatus: EquipmentOrderStatus): EquipmentOrder {

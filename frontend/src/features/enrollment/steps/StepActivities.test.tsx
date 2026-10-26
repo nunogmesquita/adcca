@@ -92,6 +92,17 @@ describe("StepActivities full activities", () => {
 		showFull({ full: false });
 		expect(screen.queryByText(/Lotado/)).toBeNull();
 	});
+	it("shows the activity's note to the parent", () => {
+		showFull({ note: "Trazer sapatilhas de pavilhão" });
+		expect(screen.getByRole("button", { name: /Futsal/ })).toHaveTextContent(
+			"Trazer sapatilhas de pavilhão",
+		);
+	});
+
+	it("shows no note when it is blank", () => {
+		showFull({ note: "   " });
+		expect(screen.getByRole("button", { name: /Futsal/ }).querySelector("p")).toBeNull();
+	});
 });
 
 describe("StepActivities as the first step", () => {
@@ -100,7 +111,7 @@ describe("StepActivities as the first step", () => {
 		const onNext = vi.fn();
 		render(<Harness onNext={onNext} />);
 
-		expect(screen.getByText(/Indique a data de nascimento/)).toBeInTheDocument();
+		expect(screen.queryByText(/Indique a data de nascimento/)).toBeNull();
 		expect(screen.queryByRole("button", { name: /^Futsal/ })).toBeNull();
 		expect(screen.getAllByRole("option")).toHaveLength(SCHOOL_YEARS.length + 1);
 

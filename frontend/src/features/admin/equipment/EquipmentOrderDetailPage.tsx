@@ -1,6 +1,7 @@
 import { Fragment, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
+	deleteEquipmentOrder,
 	type EquipmentItem,
 	type EquipmentOrderResponse,
 	fetchEquipmentItems,
@@ -13,7 +14,7 @@ import {
 	updateEquipmentOrderItems,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
@@ -35,6 +36,9 @@ export function EquipmentOrderDetailPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [updating, setUpdating] = useState(false);
+	const [confirmingDelete, setConfirmingDelete] = useState(false);
+	const [deleting, setDeleting] = useState(false);
+	const [deleteError, setDeleteError] = useState<string | null>(null);
 
 	useEffect(() => {
 		if (!id) return;
@@ -59,6 +63,21 @@ export function EquipmentOrderDetailPage() {
 			);
 		} finally {
 			setUpdating(false);
+		}
+	}
+
+	async function handleDelete() {
+		if (!id) return;
+		setDeleting(true);
+		setDeleteError(null);
+		try {
+			await deleteEquipmentOrder(id);
+			navigate("/admin/equipamentos");
+		} catch (err) {
+			setDeleteError(err instanceof Error ? err.message : t("common.requestError"));
+			setConfirmingDelete(false);
+		} finally {
+			setDeleting(false);
 		}
 	}
 
@@ -89,7 +108,17 @@ export function EquipmentOrderDetailPage() {
 			onBack={() => navigate("/admin/equipamentos")}
 			title={t("admin.equipment.orderTitle", { name: recipientName })}
 			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt) })}
+			onDelete={() => setConfirmingDelete(true)}
+			error={deleteError}
 		>
+			<ConfirmDialog
+				open={confirmingDelete}
+				title={t("admin.equipment.deleteOrderTitle")}
+				message={t("admin.equipment.deleteOrderMessage", { name: recipientName })}
+				loading={deleting}
+				onConfirm={handleDelete}
+				onCancel={() => setConfirmingDelete(false)}
+			/>
 			{/* Status section with free dropdowns */}
 			<DetailSection title={t("admin.equipment.sectionStatus")}>
 				<div className="flex flex-wrap items-center gap-4">

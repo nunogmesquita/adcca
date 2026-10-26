@@ -120,6 +120,11 @@ function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGrou
 			<div className="mt-1 text-xs text-text-muted">
 				{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
 			</div>
+			{activity.note?.trim() && (
+				<p className="mt-2 whitespace-pre-line text-xs text-on-surface-variant">
+					{activity.note.trim()}
+				</p>
+			)}
 		</>
 	);
 }
@@ -408,9 +413,7 @@ export function StepActivities({
 				</p>
 			)}
 
-			{!ageKnown ? (
-				<p className="text-body-md text-text-muted">{t("enrollment.stepActivities.ageFirst")}</p>
-			) : (
+			{ageKnown && (
 				<>
 					{enrolledActivities && enrolledActivities.length > 0 && (
 						<div className="space-y-2">

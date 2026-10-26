@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
-import { deleteAdminEnrollment, type EnrollmentSubmissionAdmin } from "@/api/enrollments";
+import { bulkDeleteAdminEnrollments, type EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState } from "@/components/ui";
@@ -34,10 +34,7 @@ export function EnrollmentsPage() {
 	const list = useAdminList<EnrollmentSubmissionAdmin, EnrollmentSortField>(enrollmentsConfig);
 
 	const bulk = useBulkDelete({
-		remove: async (id) => {
-			const result = await deleteAdminEnrollment(id);
-			if (!result.deleted) throw new Error(result.message);
-		},
+		removeMany: bulkDeleteAdminEnrollments,
 		labelOf: (id) => {
 			const item = list.items.find((i) => i.id === id);
 			return item ? item.athlete.name : id;

@@ -140,14 +140,6 @@ export const pt = {
 			tptdEquipaTecnica: "tptd_equipa_tecnica.zip",
 			uefaEquipaTecnica: "uefa_equipa_tecnica.zip",
 		},
-		sports: {
-			futsal: "Futsal",
-			volleyball: "Voleibol",
-			chess: "Xadrez",
-			dance: "Dança",
-			hoopi: "Hoopi",
-			prolongamento: "Prolongamento",
-		},
 		theme: {
 			light: "Tema claro",
 			dark: "Tema escuro",
@@ -818,7 +810,6 @@ export const pt = {
 				"A atividade de {{sport}} que escolheu não está aberta para esta data de nascimento e ano escolar. Escolha outra da lista.",
 			subtitleNew: "Quem vai inscrever e em que atividades.",
 			ageLegend: "Para quem é a inscrição?",
-			ageFirst: "Indique a data de nascimento e o ano escolar para ver as atividades disponíveis.",
 			conflictTitle: "Conflito de horários",
 			conflictMessage:
 				"A atividade {{incoming}} tem horário sobreposto com {{existing}} ({{schedule}}).",
@@ -2375,6 +2366,9 @@ export const pt = {
 			entityLabel: "encomendas",
 			backLabel: "Equipamentos",
 			orderTitle: "Encomenda — {{name}}",
+			deleteOrderTitle: "Eliminar encomenda",
+			deleteOrderMessage:
+				"Eliminar a encomenda de {{name}}? Sai das faturas por pagar; uma fatura que fique a zero é anulada.",
 			createdAt: "Criada em {{date}}",
 			notFound: "Encomenda não encontrada",
 			sectionStatus: "Estado",
@@ -3112,6 +3106,7 @@ export const pt = {
 		stepItems: {
 			title: "Escolha os artigos",
 			subtitle: "Escolha os artigos, os tamanhos e as quantidades.",
+			nothingChosen: "Escolha pelo menos um kit ou um artigo para continuar.",
 			kitsTitle: "Kits",
 			extrasTitle: "Artigos extra",
 			sizePlaceholder: "Tamanho",

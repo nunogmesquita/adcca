@@ -1167,4 +1167,46 @@ class EnrollmentServiceTest {
     private companion object {
         const val VERIFIED_EMAIL = "maria@example.com"
     }
+
+    @Test
+    fun `parentCancel cancels the enrollment and tells the parent which activity was removed`() {
+        val parent = Parent(name = "Maria Silva", email = "maria@example.com", relation = ParentRelation.MAE)
+        val athlete = Athlete(
+            name = "João Silva",
+            birthDate = LocalDate.of(2015, 3, 10),
+            gender = Gender.M,
+            parent = parent,
+        ).apply { id = UUID.randomUUID() }
+        val activity = pt.adcca.model.Activity(
+            sport = "Futsal",
+            level = "PETIZES",
+            season = "2026/2027",
+            price = java.math.BigDecimal("30.00"),
+            location = "Pavilhão",
+        )
+        val enrollment = pt.adcca.model.Enrollment(
+            submission = EnrollmentSubmission(
+                athlete = athlete,
+                parent = parent,
+                season = "2026/2027",
+                consentCancel = true,
+                consentData = true,
+            ),
+            athlete = athlete,
+            activity = activity,
+            status = pt.adcca.model.EnrollmentStatus.ACTIVE,
+        ).apply { id = UUID.randomUUID() }
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+
+        enrollmentService.parentCancel(enrollment.id!!, "maria@example.com")
+
+        verify(enrollmentCancellationService).cancel(enrollment)
+        verify(emailService).sendEnrollmentChanges(
+            parent,
+            "João Silva",
+            emptyList(),
+            listOf("Futsal - PETIZES"),
+            "2026/2027",
+        )
+    }
 }

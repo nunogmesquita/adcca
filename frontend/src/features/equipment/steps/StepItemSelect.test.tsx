@@ -82,4 +82,15 @@ describe("StepItemSelect", () => {
 		// Both kits are charged in full although they share the shirt: 30 + 28.
 		expect(screen.getByText("Total: 58.00 EUR")).toBeInTheDocument();
 	});
+
+	it("says a kit or item is needed when continuing with nothing chosen", async () => {
+		render(<Harness />);
+
+		expect(screen.queryByText(/Escolha pelo menos um kit ou um artigo/)).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: /Continuar/ }));
+		expect(screen.getByText(/Escolha pelo menos um kit ou um artigo/)).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole("button", { name: /Selecionar kit Futsal/ }));
+		expect(screen.queryByText(/Escolha pelo menos um kit ou um artigo/)).toBeNull();
+	});
 });

@@ -38,6 +38,11 @@ class EmailTemplatesPreviewTest {
         EmailService.TEMPLATE_PAYMENT_REMINDER to invoiceVars,
         EmailService.TEMPLATE_PAYMENT_RECEIPT to invoiceVars,
         EmailService.TEMPLATE_INVOICE_CANCELLED to invoiceVars,
+        EmailService.TEMPLATE_INVOICES_CANCELLED to mapOf(
+            "parentName" to "Maria Silva",
+            "months" to listOf("Setembro 2026", "Outubro 2026"),
+            "creditRestored" to "5.00",
+        ),
         EmailService.TEMPLATE_PAYMENT_CREDITED to mapOf(
             "parentName" to "Maria Silva",
             "month" to "Outubro 2026",

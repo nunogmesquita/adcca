@@ -201,6 +201,26 @@ class EmailServiceTest {
     }
 
     @Test
+    fun `sendInvoicesCancelled lists every month in one email, with the credit restored`() {
+        val sent = captureSent()
+
+        createService().sendInvoicesCancelled(
+            "maria@test.com",
+            "Maria Silva",
+            listOf(
+                CancelledInvoice("2026-10", BigDecimal("2.00")),
+                CancelledInvoice("2026-09", BigDecimal("3.00")),
+            ),
+        )
+
+        assertEquals(1, sent.allValues.size)
+        assertEquals("ADCCA - Faturas anuladas", sent.firstValue.subject)
+        val html = sent.firstValue.html
+        assertTrue(html.indexOf("Setembro 2026") in 0 until html.indexOf("Outubro 2026"))
+        assertTrue(html.contains("<span>5.00</span> EUR) foi reposto"))
+    }
+
+    @Test
     fun `sendPaymentCredited emails the parent and the club`() {
         val sent = captureSent()
         val parent = createParent()

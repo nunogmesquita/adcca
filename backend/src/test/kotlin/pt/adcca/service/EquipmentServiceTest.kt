@@ -35,6 +35,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentKitGroupRepository
+import pt.adcca.repository.EquipmentOrderRepository
 
 @ExtendWith(MockitoExtension::class)
 class EquipmentServiceTest {
@@ -59,6 +60,9 @@ class EquipmentServiceTest {
 
     @Mock
     private lateinit var documentService: DocumentService
+
+    @Mock
+    private lateinit var equipmentOrderRepository: EquipmentOrderRepository
 
     private fun createItem(name: String, price: BigDecimal, sport: String? = "Futsal"): EquipmentItem {
         val item = EquipmentItem(name = name, category = "Kit", sport = sport, price = price, sortOrder = 1)
@@ -423,6 +427,37 @@ class EquipmentServiceTest {
 
         assertEquals(BigDecimal("50.00"), result.price)
         assertEquals(setOf(newItem), result.items)
+    }
+
+    @Test
+    fun `updateKitGroup with the same name does not rename the kit`() {
+        val group = EquipmentKitGroup("Futsal", BigDecimal("45.00"))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(group))
+        whenever(kitGroupRepository.save(any<EquipmentKitGroup>())).thenAnswer { it.arguments[0] }
+
+        service.updateKitGroup("Futsal", null, null, newName = " Futsal ")
+
+        verify(kitGroupRepository, never()).rename(any(), any())
+        verify(equipmentOrderRepository, never()).renameKit(any(), any())
+    }
+
+    @Test
+    fun `updateKitGroup refuses to rename to a name already taken`() {
+        val group = EquipmentKitGroup("Futsal", BigDecimal("45.00"))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(group))
+        whenever(kitGroupRepository.existsById("Voleibol")).thenReturn(true)
+
+        assertThrows(ConflictException::class.java) {
+            service.updateKitGroup("Futsal", null, null, newName = "Voleibol")
+        }
+        verify(kitGroupRepository, never()).rename(any(), any())
+    }
+
+    @Test
+    fun `updateKitGroup refuses a blank new name`() {
+        assertThrows(BadRequestException::class.java) {
+            service.updateKitGroup("Futsal", null, null, newName = "  ")
+        }
     }
 
     @Test
