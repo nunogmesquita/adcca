@@ -3103,6 +3103,7 @@ export const pt = {
 		stepItems: {
 			title: "Escolha os artigos",
 			subtitle: "Escolha os artigos, os tamanhos e as quantidades.",
+			nothingChosen: "Escolha pelo menos um kit ou um artigo para continuar.",
 			kitsTitle: "Kits",
 			extrasTitle: "Artigos extra",
 			sizePlaceholder: "Tamanho",

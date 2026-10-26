@@ -81,4 +81,12 @@ describe("StepOrderSummary", () => {
 		}
 		expect(screen.getByText("70.00 EUR")).toHaveClass("whitespace-nowrap");
 	});
+
+	it("will not confirm an order with nothing in it", () => {
+		renderSummary(emptySelection(extras));
+		expect(screen.getByRole("button", { name: /Confirmar/ })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
+	});
 });
