@@ -385,8 +385,9 @@ class EmailService(
     }
 
     /**
-     * Notifies a parent of a change to their child's enrollments: activities added and/or removed
-     * in a single summary. Suppressed when both lists are empty (no enrollment change to report).
+     * Notifies a parent of a change to their child's enrollments: activities added and/or removed,
+     * and the invoices the change cancelled, in a single summary. Suppressed when all are empty
+     * (no enrollment change to report).
      */
     fun sendEnrollmentChanges(
         parent: Parent,
@@ -394,8 +395,9 @@ class EmailService(
         added: List<String>,
         removed: List<String>,
         season: String,
+        cancelledInvoices: List<CancelledInvoice> = emptyList(),
     ) {
-        if (added.isEmpty() && removed.isEmpty()) {
+        if (added.isEmpty() && removed.isEmpty() && cancelledInvoices.isEmpty()) {
             log.debug("No enrollment changes for {}, skipping changes email", parent.email)
             return
         }
@@ -412,6 +414,9 @@ class EmailService(
                 "added" to added,
                 "removed" to removed,
                 "season" to season,
+                "cancelledMonths" to cancelledInvoices.map { it.referenceMonth }.sorted().map(::formatMonth),
+                "creditRestored" to cancelledInvoices.sumOf { it.creditApplied }
+                    .takeIf { it.signum() != 0 }?.toPlainString(),
             ),
         ) ?: return
 

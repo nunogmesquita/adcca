@@ -14,17 +14,27 @@ import pt.adcca.model.Invoice
  * Within a transaction the invoices are gathered and told once it is about to commit. Inside
  * [batch] they are gathered across the batch's transactions instead, once each one committed, and
  * told when the batch ends; a row whose transaction rolled back is never told.
+ *
+ * Inside [collect] a parent's cancelled invoices are handed back instead, for a caller that tells
+ * the parent about them in its own email.
  */
 @Component
 class CancelledInvoiceNotices(private val emailService: EmailService) {
 
     private data class Notice(val parentId: UUID, val email: String, val name: String, val invoice: CancelledInvoice)
 
+    private class Collected(val parentId: UUID, val invoices: MutableList<CancelledInvoice> = mutableListOf())
+
     private val batch = ThreadLocal<MutableList<Notice>?>()
+    private val collected = ThreadLocal<Collected?>()
 
     /** Records that [invoice] was cancelled; its parent is told as described above. */
     fun cancelled(invoice: Invoice) {
         val parent = invoice.parent
+        collected.get()?.takeIf { it.parentId == parent.id }?.let {
+            it.invoices += CancelledInvoice.of(invoice)
+            return
+        }
         val notice = Notice(parent.id!!, parent.email, parent.name, CancelledInvoice.of(invoice))
         val transactional = TransactionSynchronizationManager.isSynchronizationActive() &&
             !TransactionSynchronizationManager.isCurrentTransactionReadOnly()
@@ -41,6 +51,21 @@ class CancelledInvoiceNotices(private val emailService: EmailService) {
         } finally {
             batch.remove()
             send(gathered)
+        }
+    }
+
+    /**
+     * Runs [block] and returns, with its result, the invoices of [parentId] it cancelled; that
+     * parent is not told about them here. Other parents' invoices are told as usual.
+     */
+    fun <T> collect(parentId: UUID, block: () -> T): Pair<T, List<CancelledInvoice>> {
+        val outer = collected.get()
+        val own = Collected(parentId)
+        collected.set(own)
+        try {
+            return block() to own.invoices
+        } finally {
+            collected.set(outer)
         }
     }
 

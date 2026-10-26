@@ -515,6 +515,30 @@ class EmailServiceTest {
     }
 
     @Test
+    fun `sendEnrollmentChanges lists the invoices the change cancelled`() {
+        val sent = captureSent()
+
+        createService().sendEnrollmentChanges(
+            createParent(), "Tomás", emptyList(), listOf("Futsal"), "2026/2027",
+            listOf(CancelledInvoice("2026-11", BigDecimal.ZERO), CancelledInvoice("2026-10", BigDecimal("5.00"))),
+        )
+
+        val html = sent.firstValue.html
+        assertTrue(html.contains("Faturas anuladas"))
+        assertTrue(html.indexOf("Outubro 2026") in 0 until html.indexOf("Novembro 2026"))
+        assertTrue(html.contains("5.00"))
+    }
+
+    @Test
+    fun `sendEnrollmentChanges leaves out the cancelled invoices section when there are none`() {
+        val sent = captureSent()
+
+        createService().sendEnrollmentChanges(createParent(), "Tomás", emptyList(), listOf("Futsal"), "2026/2027")
+
+        assertFalse(sent.firstValue.html.contains("Faturas anuladas"))
+    }
+
+    @Test
     fun `sendEnrollmentChanges does nothing when nothing changed`() {
         createService().sendEnrollmentChanges(createParent(), "Tomás", emptyList(), emptyList(), "2026/2027")
 

@@ -15,6 +15,12 @@
         <h3>Atividades removidas:</h3>
         <th:block th:replace="~{email/fragments :: list(${removed})}"></th:block>
     </th:block>
+    <th:block th:unless="${#lists.isEmpty(cancelledMonths)}">
+        <h3>Faturas anuladas:</h3>
+        <p>As faturas dos meses seguintes ficaram sem valor a pagar e foram anuladas; não deverão ser pagas:</p>
+        <th:block th:replace="~{email/fragments :: list(${cancelledMonths})}"></th:block>
+        <p th:if="${creditRestored != null}">O crédito que havia sido aplicado nestas faturas (<span th:text="${creditRestored}">5.00</span> EUR) foi reposto na sua conta.</p>
+    </th:block>
     <p>Obrigado,<br>ADCCA</p>
 </th:block>
 </body>

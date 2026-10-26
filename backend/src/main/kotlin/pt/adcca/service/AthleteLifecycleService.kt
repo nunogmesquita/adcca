@@ -35,6 +35,7 @@ class AthleteLifecycleService(
     private val athleteArchivingService: AthleteArchivingService,
     private val pendingPurchases: PendingPurchases,
     private val emailService: EmailService,
+    private val cancelledInvoiceNotices: CancelledInvoiceNotices,
 ) {
 
     @Transactional(readOnly = true)
@@ -70,7 +71,10 @@ class AthleteLifecycleService(
         }
         val adjustmentsById = request.enrollments.associate { it.enrollmentId to it.adjustments }
 
-        live.forEach { adminEnrollmentService.cancelSettled(it, adjustmentsById[it.id] ?: emptyList()) }
+        // Invoices the decisions leave at zero are cancelled; the parent hears of them in the change email.
+        val (_, cancelledInvoices) = cancelledInvoiceNotices.collect(athlete.parent.id!!) {
+            live.forEach { adminEnrollmentService.cancelSettled(it, adjustmentsById[it.id] ?: emptyList()) }
+        }
         athleteArchivingService.archive(athleteId, ArchivedReason.ADMIN_ARCHIVED)
 
         if (live.isNotEmpty()) {
@@ -80,6 +84,7 @@ class AthleteLifecycleService(
                 emptyList(),
                 live.map { adminEnrollmentService.activityLabel(it) },
                 live.first().activity.season,
+                cancelledInvoices,
             )
         }
     }
