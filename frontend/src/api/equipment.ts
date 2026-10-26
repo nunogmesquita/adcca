@@ -187,6 +187,25 @@ export async function bulkUpdateEquipmentOrders(request: {
 	return response.json();
 }
 
+/** Delete an equipment order (admin); refused when it is on a paid invoice. */
+export async function deleteEquipmentOrder(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}`, { method: "DELETE" });
+}
+
+/** Delete several orders in one request (admin); reports the ones that could not be deleted. */
+export async function bulkDeleteEquipmentOrders(ids: string[]): Promise<{
+	succeeded: string[];
+	failed: { id: string; message: string }[];
+}> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/orders/bulk-delete`, {
+		method: "POST",
+		body: JSON.stringify({ ids }),
+	});
+	const data: { deleted: string[]; failed: { id: string; message: string }[] } =
+		await response.json();
+	return { succeeded: data.deleted, failed: data.failed };
+}
+
 /** Send a "ready for pickup" email for a single order (admin) */
 export async function sendEquipmentPickupEmail(id: string): Promise<PickupEmailResult> {
 	const response = await authFetch(

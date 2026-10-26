@@ -2366,6 +2366,9 @@ export const pt = {
 			entityLabel: "encomendas",
 			backLabel: "Equipamentos",
 			orderTitle: "Encomenda — {{name}}",
+			deleteOrderTitle: "Eliminar encomenda",
+			deleteOrderMessage:
+				"Eliminar a encomenda de {{name}}? Sai das faturas por pagar; uma fatura que fique a zero é anulada.",
 			createdAt: "Criada em {{date}}",
 			notFound: "Encomenda não encontrada",
 			sectionStatus: "Estado",

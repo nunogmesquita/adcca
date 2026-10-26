@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 import {
+	bulkDeleteEquipmentOrders,
 	bulkUpdateEquipmentOrders,
 	type EquipmentOrderResponse,
 	type PickupEmailResult,
@@ -14,6 +15,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
+import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
@@ -31,6 +33,14 @@ export function EquipmentOrdersPage() {
 	const list = useAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(equipmentOrdersConfig);
 	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
 	const [showCreateForm, setShowCreateForm] = useState(false);
+	const bulk = useBulkDelete({
+		removeMany: bulkDeleteEquipmentOrders,
+		labelOf: (id) => {
+			const order = list.items.find((o) => o.id === id);
+			return order?.athleteName ?? order?.coachName ?? order?.recipientName ?? id;
+		},
+		refresh: list.refresh,
+	});
 
 	// Drive the list's season (and its re-fetch) from the shared selector.
 	useEffect(() => {
@@ -150,7 +160,9 @@ export function EquipmentOrdersPage() {
 					exportData={detailedExportData}
 					entityLabel={t("admin.equipment.entityLabel")}
 					renderBulkActions={renderBulkActions}
+					onBulkDelete={bulk.onBulkDelete}
 				/>
+				{bulk.resultDialog}
 			</div>
 		);
 	}
