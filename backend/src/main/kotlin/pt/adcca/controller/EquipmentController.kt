@@ -174,11 +174,12 @@ class EquipmentController(
     @Transactional
     fun updateKitGroup(
         @PathVariable name: String,
-        @RequestBody request: UpdateKitGroupRequest,
+        @Valid @RequestBody request: UpdateKitGroupRequest,
     ): KitGroupResponse = equipmentService.updateKitGroup(
         name = name,
         price = request.price,
         itemIds = request.itemIds?.map { UUID.fromString(it) },
+        newName = request.name,
     ).toResponseWithActivities()
 
     @DeleteMapping("/kit-groups/{name}")

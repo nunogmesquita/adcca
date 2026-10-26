@@ -19,6 +19,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentKitGroupRepository
+import pt.adcca.repository.EquipmentOrderRepository
 
 @Service
 class EquipmentService(
@@ -28,6 +29,7 @@ class EquipmentService(
     private val kitGroupRepository: EquipmentKitGroupRepository,
     private val activityRepository: ActivityRepository,
     private val documentService: DocumentService,
+    private val equipmentOrderRepository: EquipmentOrderRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -226,15 +228,36 @@ class EquipmentService(
         )
     }
 
+    /**
+     * Updates the kit. A [newName] renames it everywhere: its items, the activities selling it and the
+     * kit name stored on past orders, so they still match the kit.
+     */
     @Transactional
-    fun updateKitGroup(name: String, price: BigDecimal?, itemIds: List<UUID>?): EquipmentKitGroup {
-        val group = findKitGroup(name)
+    fun updateKitGroup(
+        name: String,
+        price: BigDecimal?,
+        itemIds: List<UUID>?,
+        newName: String? = null,
+    ): EquipmentKitGroup {
+        val current = newName?.trim()?.takeIf { it != name }?.let { renameKitGroup(name, it) } ?: name
+        val group = findKitGroup(current)
         price?.let { group.price = it }
         if (itemIds != null) {
             group.items.clear()
             group.items.addAll(equipmentItemRepository.findAllById(itemIds))
         }
         return kitGroupRepository.save(group)
+    }
+
+    private fun renameKitGroup(name: String, newName: String): String {
+        if (newName.isEmpty()) throw BadRequestException(Messages.EQUIPMENT_KIT_NAME_REQUIRED)
+        findKitGroup(name)
+        if (kitGroupRepository.existsById(newName)) {
+            throw ConflictException(Messages.EQUIPMENT_KIT_EXISTS.format(newName))
+        }
+        kitGroupRepository.rename(name, newName)
+        equipmentOrderRepository.renameKit(name, newName)
+        return newName
     }
 
     /** Activities that sold the kit are left without one; stored orders keep the kit's name. */
