@@ -69,7 +69,8 @@ class EmailService(
             ),
         ) ?: return
 
-        sendEmail(contactRecipient, email.subject, email.html)
+        // Lets the club answer the visitor straight from its inbox.
+        sendEmail(contactRecipient, email.subject, email.html, replyTo = request.email)
         log.info("Contact form email sent")
     }
 
