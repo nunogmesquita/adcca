@@ -140,14 +140,6 @@ export const pt = {
 			tptdEquipaTecnica: "tptd_equipa_tecnica.zip",
 			uefaEquipaTecnica: "uefa_equipa_tecnica.zip",
 		},
-		sports: {
-			futsal: "Futsal",
-			volleyball: "Voleibol",
-			chess: "Xadrez",
-			dance: "Dança",
-			hoopi: "Hoopi",
-			prolongamento: "Prolongamento",
-		},
 		theme: {
 			light: "Tema claro",
 			dark: "Tema escuro",

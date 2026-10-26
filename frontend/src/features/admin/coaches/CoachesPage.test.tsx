@@ -11,6 +11,7 @@ vi.mock("react-router", () => ({
 
 vi.mock("@/api/admin", () => ({
 	deleteCoach: vi.fn(),
+	fetchSports: vi.fn().mockResolvedValue(["Futsal", "Voleibol"]),
 	createCoach: vi.fn().mockResolvedValue({
 		id: "new-coach-id",
 		name: "Novo Treinador",

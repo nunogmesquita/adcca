@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreateCoachForm } from "./CreateCoachForm";
 
-const api = vi.hoisted(() => ({ createCoach: vi.fn() }));
+const api = vi.hoisted(() => ({ createCoach: vi.fn(), fetchSports: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
 
 vi.mock("@/api/admin.ts", () => api);
@@ -18,6 +18,7 @@ function show() {
 
 beforeEach(() => {
 	api.createCoach.mockReset().mockResolvedValue({ id: "new-id" });
+	api.fetchSports.mockReset().mockResolvedValue(["Voleibol", "Futsal", "Prolongamento"]);
 	upload.uploadStagedDocuments.mockReset().mockResolvedValue([]);
 });
 
@@ -26,6 +27,20 @@ afterEach(() => {
 });
 
 describe("CreateCoachForm", () => {
+	it("offers the server's sports, sorted, and sends the chosen one by its name", async () => {
+		show();
+
+		const chips = await screen.findAllByRole("button", { pressed: false });
+		expect(chips.map((c) => c.textContent)).toEqual(["Futsal", "Prolongamento", "Voleibol"]);
+		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.click(screen.getByRole("button", { name: "Prolongamento" }));
+		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
+
+		expect(api.createCoach).toHaveBeenCalledWith(
+			expect.objectContaining({ sports: ["Prolongamento"] }),
+		);
+	});
+
 	it("creates a coach from the full name, with NIF and CC, which the form used to drop", async () => {
 		const { onCreated } = show();
 
@@ -102,9 +117,9 @@ describe("CreateCoachForm", () => {
 		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
 		expect(screen.queryByLabelText("Licença UEFA")).toBeNull();
 
-		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Futsal" }));
 		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
-		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Futsal" }));
 
 		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
@@ -114,7 +129,7 @@ describe("CreateCoachForm", () => {
 
 	it("hides and forgets the licence for staff, even with Futsal chosen", async () => {
 		show();
-		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Futsal" }));
 		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
 
 		await userEvent.click(screen.getByLabelText("Staff (sem acesso à plataforma)"));
@@ -128,7 +143,7 @@ describe("CreateCoachForm", () => {
 
 	it("sends the licence when it is filled in, and nothing when it is not", async () => {
 		show();
-		await userEvent.click(screen.getByRole("button", { name: "Futsal" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Futsal" }));
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
 		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
