@@ -80,7 +80,7 @@ export function SelectField({
 					{label}
 					{required && <span className="text-primary ml-0.5">*</span>}
 				</span>
-				<div className={`relative mt-1${action ? " flex gap-2" : ""}`}>
+				<div className={`relative mt-1${action ? " flex items-center gap-2" : ""}`}>
 					<div className="relative flex-1">
 						<select
 							value={value}
