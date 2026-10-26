@@ -125,6 +125,23 @@ export async function deleteAdminEnrollment(id: string): Promise<DeleteEnrollmen
 	return response.json();
 }
 
+/** What a bulk delete removed, and why each of the others was left. */
+export interface BulkDeleteResult {
+	succeeded: string[];
+	failed: { id: string; message: string }[];
+}
+
+/** Deletes several submissions in one request; each parent gets one email for what it cancelled. */
+export async function bulkDeleteAdminEnrollments(ids: string[]): Promise<BulkDeleteResult> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/enrollments/bulk-delete`, {
+		method: "POST",
+		body: JSON.stringify({ ids }),
+	});
+	const data: { deleted: string[]; failed: { id: string; message: string }[] } =
+		await response.json();
+	return { succeeded: data.deleted, failed: data.failed };
+}
+
 export async function setEnrollmentFeeOverride(
 	enrollmentId: string,
 	amount: number,
