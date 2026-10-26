@@ -297,8 +297,8 @@ export function TeamsPage() {
 			/>
 
 			{/* Filters */}
-			<div className="mt-5 flex flex-wrap items-center gap-4">
-				<div>
+			<div className="mt-5 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
+				<div className="min-w-0">
 					<label htmlFor="sport-filter" className="block text-xs font-medium text-text-light">
 						{t("admin.teams.filterSport")}
 					</label>
@@ -309,7 +309,7 @@ export function TeamsPage() {
 							setSport(e.target.value);
 							setLevelFilter("all");
 						}}
-						className="mt-1 rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
+						className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none sm:w-auto"
 					>
 						{sports.map((s) => (
 							<option key={s} value={s}>
@@ -319,7 +319,7 @@ export function TeamsPage() {
 					</select>
 				</div>
 
-				<div>
+				<div className="min-w-0">
 					<label htmlFor="level-filter" className="block text-xs font-medium text-text-light">
 						{t("admin.teams.filterLevel")}
 					</label>
@@ -327,7 +327,7 @@ export function TeamsPage() {
 						id="level-filter"
 						value={levelFilter}
 						onChange={(e) => setLevelFilter(e.target.value)}
-						className="mt-1 min-w-[180px] rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
+						className="mt-1 w-full rounded-lg sm:w-auto sm:min-w-[180px] border border-border bg-surface px-3 py-2 text-sm text-on-surface focus:border-primary focus:outline-none"
 					>
 						<option value="all">{t("admin.teams.filterLevelAll")}</option>
 						{sportLevels.map((level) => (
