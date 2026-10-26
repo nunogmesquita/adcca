@@ -194,9 +194,9 @@ function KitItemGrid({
 								/>
 							</button>
 						)}
-						<div className="flex flex-1 flex-col justify-between">
+						<div className="flex min-w-0 flex-1 flex-col justify-between">
 							<span className="text-sm font-medium text-on-surface">{item.name}</span>
-							<div className="mt-1 flex items-center gap-2">
+							<div className="mt-1 flex flex-wrap items-center gap-2">
 								{hasSizes && (
 									<select
 										value={size}
@@ -271,14 +271,14 @@ function ExtraItemGrid({
 								/>
 							</button>
 						)}
-						<div className="flex flex-1 flex-col justify-between">
+						<div className="flex min-w-0 flex-1 flex-col justify-between">
 							<div>
 								<span className="text-sm font-medium text-on-surface">{item.name}</span>
 								<div className="text-xs font-medium text-secondary-ink">
 									{t("common.currency.eur", { amount: item.price.toFixed(2) })}
 								</div>
 							</div>
-							<div className="mt-1 flex items-center gap-2">
+							<div className="mt-1 flex flex-wrap items-center gap-2">
 								{hasSizes && (
 									<select
 										value={size}
