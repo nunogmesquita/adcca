@@ -20,6 +20,7 @@ export function EquipmentKitsTab() {
 	const [editingKit, setEditingKit] = useState<KitGroupResponse | null>(null);
 	const [deletingKit, setDeletingKit] = useState<KitGroupResponse | null>(null);
 	const [saving, setSaving] = useState(false);
+	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		Promise.all([fetchKitGroups(), fetchEquipmentItems()])
@@ -32,6 +33,7 @@ export function EquipmentKitsTab() {
 
 	async function handleCreate(data: KitFormData) {
 		setSaving(true);
+		setError(null);
 		try {
 			const newKit = await createKitGroup({
 				name: data.name,
@@ -40,6 +42,8 @@ export function EquipmentKitsTab() {
 			});
 			setKits((prev) => [...prev, newKit]);
 			setShowForm(false);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("common.requestError"));
 		} finally {
 			setSaving(false);
 		}
@@ -48,13 +52,17 @@ export function EquipmentKitsTab() {
 	async function handleUpdate(data: KitFormData) {
 		if (!editingKit) return;
 		setSaving(true);
+		setError(null);
 		try {
 			const updated = await updateKitGroup(editingKit.name, {
+				name: data.name,
 				price: data.price,
 				itemIds: data.itemIds,
 			});
 			setKits((prev) => prev.map((k) => (k.name === editingKit.name ? updated : k)));
 			setEditingKit(null);
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("common.requestError"));
 		} finally {
 			setSaving(false);
 		}
@@ -82,8 +90,10 @@ export function EquipmentKitsTab() {
 				kit={editingKit}
 				items={items}
 				saving={saving}
+				error={error}
 				onSave={editingKit ? handleUpdate : handleCreate}
 				onCancel={() => {
+					setError(null);
 					setShowForm(false);
 					setEditingKit(null);
 				}}

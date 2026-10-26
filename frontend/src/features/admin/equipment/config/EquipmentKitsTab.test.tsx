@@ -6,6 +6,7 @@ import {
 	deleteKitGroup,
 	fetchEquipmentItems,
 	fetchKitGroups,
+	updateKitGroup,
 } from "@/api/equipment";
 import { EquipmentKitsTab } from "./EquipmentKitsTab";
 
@@ -21,6 +22,7 @@ const mockFetchKitGroups = fetchKitGroups as ReturnType<typeof vi.fn>;
 const mockFetchItems = fetchEquipmentItems as ReturnType<typeof vi.fn>;
 const mockCreateKit = createKitGroup as ReturnType<typeof vi.fn>;
 const mockDeleteKit = deleteKitGroup as ReturnType<typeof vi.fn>;
+const mockUpdateKit = updateKitGroup as ReturnType<typeof vi.fn>;
 
 afterEach(() => {
 	cleanup();
@@ -123,10 +125,49 @@ describe("EquipmentKitsTab", () => {
 		await user.click(screen.getAllByText("Editar")[0]);
 
 		expect(screen.getByText("Editar kit")).toBeInTheDocument();
-		// Kit name input should be pre-filled and disabled
+		// The name is pre-filled and can be changed to rename the kit.
 		const nameInput = screen.getByLabelText("Nome do kit") as HTMLInputElement;
 		expect(nameInput.value).toBe("Futsal");
-		expect(nameInput).toBeDisabled();
+		expect(nameInput).toBeEnabled();
+	});
+
+	it("renames a kit and lists it under its new name", async () => {
+		mockFetchKitGroups.mockResolvedValue(mockKits);
+		mockFetchItems.mockResolvedValue(mockItems);
+		mockUpdateKit.mockResolvedValue({ ...mockKits[0], name: "Futsal Sénior" });
+		const user = userEvent.setup();
+
+		render(<EquipmentKitsTab />);
+
+		await screen.findByText("Kit Futsal");
+		await user.click(screen.getAllByText("Editar")[0]);
+		await user.clear(screen.getByLabelText("Nome do kit"));
+		await user.type(screen.getByLabelText("Nome do kit"), "Futsal Sénior");
+		await user.click(screen.getByText("Guardar"));
+
+		expect(mockUpdateKit).toHaveBeenCalledWith(
+			"Futsal",
+			expect.objectContaining({ name: "Futsal Sénior" }),
+		);
+		expect(await screen.findByText("Kit Futsal Sénior")).toBeInTheDocument();
+	});
+
+	it("keeps the form open with the reason when the save fails", async () => {
+		mockFetchKitGroups.mockResolvedValue(mockKits);
+		mockFetchItems.mockResolvedValue(mockItems);
+		mockUpdateKit.mockRejectedValue(new Error("Já existe um kit com o nome Voleibol"));
+		const user = userEvent.setup();
+
+		render(<EquipmentKitsTab />);
+
+		await screen.findByText("Kit Futsal");
+		await user.click(screen.getAllByText("Editar")[0]);
+		await user.clear(screen.getByLabelText("Nome do kit"));
+		await user.type(screen.getByLabelText("Nome do kit"), "Voleibol");
+		await user.click(screen.getByText("Guardar"));
+
+		expect(await screen.findByText("Já existe um kit com o nome Voleibol")).toBeInTheDocument();
+		expect(screen.getByText("Editar kit")).toBeInTheDocument();
 	});
 
 	it("shows confirmation dialog when clicking delete", async () => {

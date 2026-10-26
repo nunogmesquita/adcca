@@ -358,6 +358,8 @@ export interface CreateKitGroupRequest {
 }
 
 export interface UpdateKitGroupRequest {
+	/** A new name renames the kit, on its activities and past orders too. */
+	name?: string;
 	price?: number;
 	itemIds?: string[];
 }
