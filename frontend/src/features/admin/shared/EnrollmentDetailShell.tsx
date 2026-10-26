@@ -183,6 +183,19 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 				onSave={handleSave}
 				onDelete={() => setShowDelete(true)}
 				saving={saving}
+				menuActions={
+					canCancel
+						? [
+								{
+									key: "cancel",
+									label: config.cancelButtonLabel,
+									icon: "event_busy",
+									variant: "danger",
+									onSelect: () => setShowCancel(true),
+								},
+							]
+						: []
+				}
 				extraActions={
 					canCancel && !editing ? (
 						<Button variant="danger" size="sm" onClick={() => setShowCancel(true)}>

@@ -213,8 +213,29 @@ export function ParentDetailPage() {
 			onSave={handleSave}
 			onDelete={isArchived ? undefined : () => setShowDeleteDialog(true)}
 			deleteLabel={t("common.archive")}
+			deleteIcon="archive"
 			saving={saving}
 			error={error}
+			menuActions={
+				isArchived && !isErased
+					? [
+							{
+								key: "restore",
+								label: t("admin.parents.restore"),
+								icon: "unarchive",
+								disabled: restoring,
+								onSelect: handleRestore,
+							},
+							{
+								key: "erase",
+								label: t("admin.parents.permanentDelete.open"),
+								icon: "delete_forever",
+								variant: "danger",
+								onSelect: () => setShowEraseDialog(true),
+							},
+						]
+					: []
+			}
 			extraActions={
 				isArchived && !isErased ? (
 					<>

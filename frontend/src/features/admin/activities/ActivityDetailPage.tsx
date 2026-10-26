@@ -269,6 +269,14 @@ export function ActivityDetailPage() {
 				onCancelEdit={handleCancelEdit}
 				onSave={handleSave}
 				onDelete={() => setShowDeleteDialog(true)}
+				menuActions={[
+					{
+						key: "duplicate",
+						label: t("admin.activities.form.duplicate"),
+						icon: "content_copy",
+						onSelect: () => setDuplicating(true),
+					},
+				]}
 				extraActions={
 					<Button variant="outline" onClick={() => setDuplicating(true)}>
 						{t("admin.activities.form.duplicate")}
