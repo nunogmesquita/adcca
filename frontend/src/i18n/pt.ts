@@ -463,6 +463,41 @@ export const pt = {
 			roleSecretary: "Secretário",
 			roleMember: "Vogal",
 		},
+		recruitment: {
+			title: "Trabalhe connosco",
+			subtitle:
+				"Procuramos treinadores e monitores de férias que queiram ensinar desporto com os valores do Colégio.",
+			introTitle: "Faça parte da equipa técnica",
+			intro:
+				"Na ADCCA, treinar é também educar. Se gosta de desporto e de trabalhar com crianças e jovens, deixe-nos os seus dados. Respondemos a todas as candidaturas.",
+			stepsTitle: "Como funciona",
+			steps: [
+				"Envie os seus dados neste formulário.",
+				"Ligamos-lhe para falar da função e da sua disponibilidade.",
+				"Marcamos uma conversa no pavilhão para nos conhecermos.",
+			],
+			formTitle: "A sua candidatura",
+			roleLegend: "A que função se candidata?",
+			roleCoach: "Treinador",
+			roleCoachDescription:
+				"Treinos e jogos ao longo da época, de setembro a junho, numa das nossas modalidades.",
+			roleMonitor: "Monitor de férias",
+			roleMonitorDescription:
+				"Férias Desportivas e Colónias, com crianças, nas interrupções letivas e no verão.",
+			name: "Nome",
+			phone: "Telemóvel",
+			email: "Email",
+			emailInvalid: "Escreva um email válido, por exemplo nome@exemplo.pt.",
+			aboutYou: "Fale-nos de si",
+			aboutYouHint:
+				"Experiência, modalidade, formação (por exemplo, a cédula de treinador) e disponibilidade.",
+			consent: "Autorizo a ADCCA a guardar estes dados para analisar a minha candidatura.",
+			submit: "Enviar candidatura",
+			success: "Candidatura enviada. Entramos em contacto consigo em breve.",
+			error: "Não foi possível enviar a candidatura. Tente de novo ou fale connosco por WhatsApp.",
+			subjectCoach: "Candidatura: Treinador",
+			subjectMonitor: "Candidatura: Monitor de férias",
+		},
 		modalidades: {
 			heroTitle: "Modalidades",
 			heroDescription: "Seis modalidades, para miúdos e graúdos.",

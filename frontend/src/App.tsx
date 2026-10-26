@@ -21,6 +21,7 @@ import { ContactsPage } from "./pages/ContactsPage";
 import { HomePage } from "./pages/HomePage";
 import { ModalidadesPage } from "./pages/ModalidadesPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { RecruitmentPage } from "./pages/RecruitmentPage";
 import { SchedulesPage } from "./pages/SchedulesPage";
 import { BirthdaysPage } from "./pages/sports/BirthdaysPage";
 import { ColoniasPage } from "./pages/sports/ColoniasPage";
@@ -74,6 +75,7 @@ function AppRoutes() {
 				<Route path="festas-de-aniversario" element={<BirthdaysPage />} />
 				<Route path="aluguer-do-pavilhao" element={<RentalPage />} />
 				<Route path="contactos" element={<ContactsPage />} />
+				<Route path="trabalhar-connosco" element={<RecruitmentPage />} />
 				<Route path="pagamento/sucesso" element={<PaymentResultPage variant="success" />} />
 				<Route path="pagamento/erro" element={<PaymentResultPage variant="error" />} />
 				<Route path="pagamento/cancelado" element={<PaymentResultPage variant="cancelled" />} />
