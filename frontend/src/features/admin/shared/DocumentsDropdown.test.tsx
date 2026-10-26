@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { DocumentsDropdown } from "./DocumentsDropdown";
+import { DocumentsDropdown, documentMenuActions } from "./DocumentsDropdown";
 
 afterEach(() => {
 	cleanup();
@@ -75,5 +75,23 @@ describe("DocumentsDropdown", () => {
 		expect(screen.getByText("Fotos")).toBeInTheDocument();
 		await user.click(screen.getByLabelText("Fechar"));
 		expect(screen.queryByText("Fotos")).not.toBeInTheDocument();
+	});
+});
+
+describe("documentMenuActions", () => {
+	it("turns the documents with a count into menu items", () => {
+		// Given
+		const onClick = vi.fn();
+
+		// When
+		const actions = documentMenuActions([
+			{ key: "cc", label: "Cartão de Cidadão", count: 3, onClick },
+			{ key: "fotos", label: "Fotos", count: 0, onClick: vi.fn() },
+		]);
+		actions[0]?.onSelect();
+
+		// Then
+		expect(actions.map((a) => a.label)).toEqual(["Cartão de Cidadão (3)"]);
+		expect(onClick).toHaveBeenCalled();
 	});
 });

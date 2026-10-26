@@ -26,9 +26,10 @@ const VARIANTS: Record<ButtonVariant, string> = {
 	ghost: "text-text-muted hover:text-primary hover:bg-surface-dim",
 };
 
-// md and lg keep a 44 px minimum height so they are comfortable touch targets.
+// md and lg keep a 44 px minimum height so they are comfortable touch targets; sm stays compact
+// for a mouse and grows to 44 px on touch screens.
 const SIZES: Record<ButtonSize, string> = {
-	sm: "px-3 py-1.5 text-xs",
+	sm: "px-3 py-1.5 text-xs pointer-coarse:min-h-11",
 	md: "min-h-11 px-5 py-2.5 text-sm",
 	lg: "min-h-12 px-7 py-3.5 text-base",
 };

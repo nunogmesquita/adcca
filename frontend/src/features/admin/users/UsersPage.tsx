@@ -49,14 +49,12 @@ export function UsersPage() {
 					filterValues={list.filterValues}
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
+					resultCount={list.filtered.length}
 				/>
-
-				<p className="mb-2 text-xs text-text-light">
-					{list.filtered.length} de {list.items.length} {t("admin.users.countLabel")}
-				</p>
 
 				<DataTable
 					columns={usersConfig.columns}
+					grouping={usersConfig.grouping}
 					rows={list.sorted}
 					renderCell={renderUserCell}
 					sortField={list.sortField}
@@ -67,6 +65,7 @@ export function UsersPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.users.countLabel")}
+					totalCount={list.items.length}
 				/>
 			</>
 		);

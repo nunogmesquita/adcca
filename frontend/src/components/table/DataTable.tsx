@@ -1,18 +1,52 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { Button } from "@/components/ui";
+import { ActionMenu, Button, Dialog, type MenuAction } from "@/components/ui";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
-import { DataCardList } from "./DataCardList";
+import { DataRowList, type RowGrouping } from "./DataRowList";
 import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
+import { useListToolsRegistry } from "./ListTools";
+import { SelectionBar } from "./SelectionBar";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
+
+/**
+ * Where a column sits on a phone card. Without one it is a labelled value in the card's grid.
+ * - title: the card's heading (defaults to the first column)
+ * - badge: next to the title, e.g. a status
+ * - subtitle: muted line under the title, e.g. the guardian
+ * - amount: right of the subtitle, emphasised, e.g. a total
+ * - meta: small values on the last line, for self-explanatory ones such as a date
+ * - hidden: left off the card
+ */
+export type CardRole = "title" | "badge" | "subtitle" | "amount" | "meta" | "hidden";
 
 export interface ColumnDef<K extends string> {
 	key: K;
 	label: string;
 	toggleable?: boolean; // false = always visible (pinned)
 	defaultVisible?: boolean;
+	card?: CardRole;
+	/** Low-priority columns start hidden below laptop width; the column picker brings them back. */
+	priority?: "low";
+}
+
+const STICKY = "max-lg:sticky max-lg:z-[1]";
+
+/** Opaque cell backgrounds for sticky cells, matching the row's selected and hover tints. */
+function stickyBg(selected: boolean): string {
+	return selected
+		? "bg-[color-mix(in_srgb,var(--color-primary)_5%,var(--color-surface))]"
+		: "bg-surface group-hover:bg-bg-light";
+}
+
+/** Below Tailwind's `lg`: tablets and phones, where low-priority columns start hidden. */
+const NARROW_QUERY = "(max-width: 1023px)";
+
+function startsNarrow(): boolean {
+	return typeof window !== "undefined" && typeof window.matchMedia === "function"
+		? window.matchMedia(NARROW_QUERY).matches
+		: false;
 }
 
 interface DataTableProps<K extends string, R extends { id: string }> {
@@ -26,18 +60,26 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 	exportTitle: string;
 	exportColumns: ExportColumn[];
 	exportData: Record<string, string>[];
+	/** Plural noun for the rows, e.g. "encomendas"; used in the result count and bulk dialogs. */
 	entityLabel: string;
+	/** Rows before filtering. When it differs from `rows.length` the count reads "N de T". */
+	totalCount?: number;
 	onBulkDelete?: (ids: Set<string>) => void | Promise<void>;
 	/** Whether [onBulkDelete] deletes or archives the rows; only changes the wording. */
 	bulkRemoveKind?: BulkRemoveKind;
-	renderBulkActions?: (selectedIds: Set<string>, clearSelection: () => void) => React.ReactNode;
+	/**
+	 * Page-specific bulk actions, most used first. Print, export and delete are added after them.
+	 */
+	bulkActions?: (selectedIds: Set<string>, clearSelection: () => void) => MenuAction[];
+	/** Phone only: groups the rows by status, with what needs action first. */
+	grouping?: RowGrouping<K, R>;
 	readOnly?: boolean;
 }
 
 /**
  * Sortable, selectable list with column picking, print and export.
  *
- * - Phones: stacked cards (see DataCardList), sorted from a select.
+ * - Phones: thin two-line rows, optionally grouped by status (see DataRowList).
  * - Tablets: a real table that keeps every column readable and scrolls sideways in its frame.
  * - Laptops: a fixed-layout table that fits the width, with resizable columns.
  */
@@ -53,20 +95,28 @@ export function DataTable<K extends string, R extends { id: string }>({
 	exportColumns,
 	exportData,
 	entityLabel,
+	totalCount,
 	onBulkDelete,
 	bulkRemoveKind = "delete",
-	renderBulkActions,
+	bulkActions,
 	readOnly = false,
+	grouping,
 }: Readonly<DataTableProps<K, R>>) {
-	const selectable = !readOnly && (onBulkDelete !== undefined || renderBulkActions !== undefined);
+	const selectable = !readOnly && (onBulkDelete !== undefined || bulkActions !== undefined);
 	const deletable = !readOnly && onBulkDelete !== undefined;
 	const isPhone = useIsPhone();
+	const registry = useListToolsRegistry();
 	const toggleableColumns = columns.filter((c) => c.toggleable !== false);
 	const pinnedColumns = columns.filter((c) => c.toggleable === false);
 
-	const [visibleCols, setVisibleCols] = useState<Set<K>>(
-		new Set(toggleableColumns.filter((c) => c.defaultVisible !== false).map((c) => c.key)),
-	);
+	const [visibleCols, setVisibleCols] = useState<Set<K>>(() => {
+		const narrow = startsNarrow();
+		return new Set(
+			toggleableColumns
+				.filter((c) => c.defaultVisible !== false && !(narrow && c.priority === "low"))
+				.map((c) => c.key),
+		);
+	});
 	const [showColFilter, setShowColFilter] = useState(false);
 	const [colWidths, setColWidths] = useState<Record<string, number>>({});
 	const resizingRef = useRef<{
@@ -76,9 +126,12 @@ export function DataTable<K extends string, R extends { id: string }>({
 		minWidth: number;
 	} | null>(null);
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	// Phones: checkboxes show only in selection mode, entered by a long press or the menu.
+	const [selecting, setSelecting] = useState(false);
 	const [showBulkDelete, setShowBulkDelete] = useState(false);
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
 	const [showExport, setShowExport] = useState(false);
+	const [showSort, setShowSort] = useState(false);
 
 	const { visibleCount, pageSize, onPageSizeChange, loadMore } = useTablePagination(rows.length);
 
@@ -164,7 +217,23 @@ export function DataTable<K extends string, R extends { id: string }>({
 		setShowBulkDelete(false);
 		// Clear the selection only once the deletion went through, so a failure leaves it in place.
 		await onBulkDelete?.(selectedIds);
-		setSelectedIds(new Set());
+		clearSelection();
+	}
+
+	function selectMany(ids: string[], selected: boolean) {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			for (const id of ids) {
+				if (selected) next.add(id);
+				else next.delete(id);
+			}
+			return next;
+		});
+	}
+
+	function startSelecting(id?: string) {
+		setSelecting(true);
+		if (id) setSelectedIds((prev) => new Set(prev).add(id));
 	}
 
 	// exportData[i] corresponds to rows[i]. Key each export row by its row id so a
@@ -191,6 +260,108 @@ export function DataTable<K extends string, R extends { id: string }>({
 		printTable(exportTitle, visibleExportCols, activeExportData);
 	}
 
+	function clearSelection() {
+		setSelecting(false);
+		setSelectedIds(new Set());
+	}
+
+	const listedIds = rows.slice(0, visibleCount).map((r) => r.id);
+	const allListedSelected = listedIds.length > 0 && listedIds.every((id) => selectedIds.has(id));
+	const selectionSuffix = selectedIds.size > 0 ? ` (${selectedIds.size})` : "";
+	const printLabel = `${t("table.print")}${selectionSuffix}`;
+	const exportLabel = `${t("table.export")}${selectionSuffix}`;
+
+	let resultLabel: string;
+	if (totalCount !== undefined && totalCount !== rows.length) {
+		resultLabel = t("table.resultCountFiltered", {
+			count: String(rows.length),
+			total: String(totalCount),
+			entity: entityLabel,
+		});
+	} else if (rows.length === 1) {
+		resultLabel = t("table.resultCountOne");
+	} else {
+		resultLabel = t("table.resultCount", { count: String(rows.length), entity: entityLabel });
+	}
+
+	const phoneTools: MenuAction[] = [
+		{ key: "sort", label: t("table.sortBy"), icon: "swap_vert", onSelect: () => setShowSort(true) },
+		{
+			key: "columns",
+			label: t("table.fields"),
+			icon: "view_column",
+			onSelect: () => setShowColFilter(true),
+		},
+		...(selectable && !selecting
+			? [
+					{
+						key: "select",
+						label: t("table.select"),
+						icon: "checklist",
+						onSelect: () => startSelecting(),
+					},
+				]
+			: []),
+		{ key: "print", label: printLabel, icon: "print", onSelect: handlePrint },
+		{ key: "export", label: exportLabel, icon: "download", onSelect: () => setShowExport(true) },
+	];
+	const phoneToolsRef = useRef(phoneTools);
+	phoneToolsRef.current = phoneTools;
+	useEffect(() => {
+		if (!registry || !isPhone) return;
+		registry.register({ actions: () => phoneToolsRef.current, summary: resultLabel });
+		return () => registry.register(null);
+	}, [registry, isPhone, resultLabel]);
+
+	const selectionActions: MenuAction[] = [
+		...(bulkActions?.(selectedIds, clearSelection) ?? []),
+		{ key: "print", label: t("table.print"), icon: "print", onSelect: handlePrint },
+		{
+			key: "export",
+			label: t("table.export"),
+			icon: "download",
+			onSelect: () => setShowExport(true),
+		},
+		...(deletable
+			? [
+					{
+						key: "delete",
+						label: t(
+							bulkRemoveKind === "archive" ? "table.archiveSelected" : "table.deleteSelected",
+						),
+						icon: bulkRemoveKind === "archive" ? "archive" : "delete",
+						variant: "danger" as const,
+						onSelect: () => setShowBulkDelete(true),
+					},
+				]
+			: []),
+	];
+
+	// Tablets scroll the table sideways; the checkbox and first column stay put so a row stays
+	// recognisable. The first column's edge gets a hairline so scrolled cells pass under it.
+	const stickyFirst = `${STICKY} ${selectable ? "max-lg:left-10" : "max-lg:left-0"} max-lg:shadow-[1px_0_0_var(--color-border)]`;
+
+	const columnPicker = (
+		<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
+			{toggleableColumns.map((col) => (
+				<button
+					key={col.key}
+					type="button"
+					onClick={() => toggleColumn(col.key)}
+					aria-pressed={visibleCols.has(col.key)}
+					className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-left text-xs transition pointer-coarse:min-h-11 pointer-coarse:text-sm ${
+						visibleCols.has(col.key)
+							? "bg-primary/10 font-medium text-primary"
+							: "text-text-light hover:bg-bg-light"
+					}`}
+				>
+					<span className="w-3.5 text-center">{visibleCols.has(col.key) ? "✓" : ""}</span>
+					{col.label}
+				</button>
+			))}
+		</div>
+	);
+
 	const defaultExportCols = [
 		...pinnedColumns.map((c) => c.key),
 		...toggleableColumns.filter((c) => c.defaultVisible !== false).map((c) => c.key),
@@ -198,237 +369,235 @@ export function DataTable<K extends string, R extends { id: string }>({
 
 	return (
 		<div>
-			{/* Toolbar */}
-			<div className="relative mb-3 flex items-center gap-2">
-				<button
-					type="button"
-					onClick={() => setShowColFilter(!showColFilter)}
-					aria-expanded={showColFilter}
-					className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition hover:border-primary/50"
-				>
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						view_column
-					</span>
-					{t("table.columns")}
-				</button>
-				<div className="ml-auto flex items-center gap-2">
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => {
-							setShowColFilter(false);
-							handlePrint();
-						}}
-					>
-						{t("table.print")}
-						{selectedIds.size > 0 && ` (${selectedIds.size})`}
-					</Button>
-					<Button
-						variant="outline"
-						size="sm"
-						onClick={() => {
-							setShowColFilter(false);
-							setShowExport(true);
-						}}
-					>
-						{t("table.export")}
-						{selectedIds.size > 0 && ` (${selectedIds.size})`}
-					</Button>
-				</div>
-				{showColFilter && (
-					<>
-						<button
-							type="button"
-							className="fixed inset-0 z-0 cursor-default"
-							onClick={() => setShowColFilter(false)}
-							aria-label={t("table.closeMenu")}
-							tabIndex={-1}
-						/>
-						<div className="absolute left-0 top-full z-10 mt-1 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-2 shadow-lg">
-							<div className="grid grid-cols-2 gap-1 sm:grid-cols-3">
-								{toggleableColumns.map((col) => (
-									<button
-										key={col.key}
-										type="button"
-										onClick={() => toggleColumn(col.key)}
-										className={`flex min-h-9 cursor-pointer items-center gap-1.5 rounded-md px-2.5 py-1.5 text-justify text-xs transition ${
-											visibleCols.has(col.key)
-												? "bg-primary/10 font-medium text-primary"
-												: "text-text-light hover:bg-bg-light"
-										}`}
-									>
-										<span className="w-3.5 text-center">{visibleCols.has(col.key) ? "✓" : ""}</span>
-										{col.label}
-									</button>
-								))}
-							</div>
-						</div>
-					</>
-				)}
-			</div>
-
-			{rows.length === 0 ? (
-				<p className="mt-4 text-sm text-text-light">{t("table.noResults")}</p>
-			) : (
-				<>
-					{selectable && selectedIds.size > 0 && (
-						<div className="mb-2 flex flex-wrap items-center gap-2">
-							<span className="text-xs text-text-light">
-								{t("table.selectedCount", { count: String(selectedIds.size) })}
-							</span>
-							{renderBulkActions?.(selectedIds, () => setSelectedIds(new Set()))}
-							{onBulkDelete && (
-								<Button variant="danger" size="sm" onClick={() => setShowBulkDelete(true)}>
-									<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-										{bulkRemoveKind === "archive" ? "archive" : "delete"}
-									</span>
-									{t(
-										bulkRemoveKind === "archive" ? "table.archiveSelected" : "table.deleteSelected",
-									)}
-								</Button>
-							)}
-						</div>
-					)}
+			{/* Results bar: the count, then the list tools. On a phone inside a list page, the page
+			    header shows both instead. */}
+			{!(isPhone && registry) && (
+				<div className="relative mb-3 flex items-center gap-2">
+					<p className="min-w-0 flex-1 truncate text-sm text-text-light" aria-live="polite">
+						{resultLabel}
+					</p>
 					{isPhone ? (
-						<DataCardList
+						<ActionMenu label={t("table.listTools")} actions={phoneTools} />
+					) : (
+						<>
+							<button
+								type="button"
+								onClick={() => setShowColFilter(!showColFilter)}
+								aria-expanded={showColFilter}
+								className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition hover:border-primary/50 pointer-coarse:min-h-11"
+							>
+								<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+									view_column
+								</span>
+								{t("table.columns")}
+							</button>
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => {
+									setShowColFilter(false);
+									handlePrint();
+								}}
+							>
+								{printLabel}
+							</Button>
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => {
+									setShowColFilter(false);
+									setShowExport(true);
+								}}
+							>
+								{exportLabel}
+							</Button>
+						</>
+					)}
+					{showColFilter && !isPhone && (
+						<>
+							<button
+								type="button"
+								className="fixed inset-0 z-0 cursor-default"
+								onClick={() => setShowColFilter(false)}
+								aria-label={t("table.closeMenu")}
+								tabIndex={-1}
+							/>
+							<div className="absolute right-0 top-full z-10 mt-1 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-2 shadow-lg">
+								{columnPicker}
+							</div>
+						</>
+					)}
+				</div>
+			)}
+			{isPhone && (
+				<>
+					<Dialog
+						open={showColFilter}
+						onClose={() => setShowColFilter(false)}
+						title={t("table.fields")}
+					>
+						{columnPicker}
+					</Dialog>
+					<Dialog open={showSort} onClose={() => setShowSort(false)} title={t("table.sortBy")}>
+						<SortOptions
 							columns={visibleColumns}
-							rows={rows.slice(0, visibleCount)}
-							renderCell={renderCell}
 							sortField={sortField}
 							sortDir={sortDir}
 							onSort={onSort}
-							onRowClick={onRowClick}
-							selectable={selectable}
-							selectedIds={selectedIds}
-							onToggleSelect={toggleSelect}
-							onToggleSelectAll={toggleSelectAll}
-							onDeleteRow={
-								deletable
-									? (id) => {
-											setSelectedIds(new Set([id]));
-											setShowBulkDelete(true);
-										}
-									: undefined
-							}
 						/>
-					) : (
-						<div className="overflow-x-auto rounded-xl border border-border bg-surface">
-							<table className="w-full min-w-max text-justify text-sm lg:min-w-0 lg:table-fixed">
-								<thead className="border-b border-border bg-bg-light">
-									<tr>
-										{selectable && (
-											<th className="w-10 px-3 py-3">
-												<input
-													type="checkbox"
-													checked={
-														rows.slice(0, visibleCount).length > 0 &&
-														rows.slice(0, visibleCount).every((r) => selectedIds.has(r.id))
-													}
-													onChange={toggleSelectAll}
-													className="cursor-pointer"
-												/>
-											</th>
-										)}
-										{visibleColumns.map((col) => (
-											<th
-												key={col.key}
-												style={
-													colWidths[col.key]
-														? { width: colWidths[col.key], minWidth: colWidths[col.key] }
-														: undefined
-												}
-												className="relative select-none px-4 py-3 font-medium text-text-light"
-											>
-												<button
-													type="button"
-													className="cursor-pointer hover:text-on-surface"
-													onClick={() => onSort(col.key)}
-												>
-													{col.label}
-													{sortField === col.key && (
-														<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
-													)}
-												</button>
-												<span
-													aria-hidden="true"
-													className="absolute right-0 top-0 hidden h-full w-1 cursor-col-resize hover:bg-primary/40 lg:block"
-													onMouseDown={(e) =>
-														onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
-													}
-												/>
-											</th>
-										))}
-										{deletable && <th className="w-10" />}
-									</tr>
-								</thead>
-								<tbody className="divide-y divide-border">
-									{rows.slice(0, visibleCount).map((row) => (
-										<tr
-											key={row.id}
-											className={`cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-status-danger-bg" : ""}`}
-											onClick={() => onRowClick(row)}
-											onKeyDown={(e) => e.key === "Enter" && onRowClick(row)}
-											onMouseEnter={() => setHoveredId(row.id)}
-											onMouseLeave={() => setHoveredId(null)}
-											tabIndex={0}
-										>
-											{selectable && (
-												<td
-													className="px-3 py-3"
-													onClick={(e) => e.stopPropagation()}
-													onKeyDown={(e) => {
-														if (e.key === "Enter") e.stopPropagation();
-													}}
-												>
-													<input
-														type="checkbox"
-														checked={selectedIds.has(row.id)}
-														onChange={() => toggleSelect(row.id)}
-														className="cursor-pointer"
-													/>
-												</td>
-											)}
-											{visibleColumns.map((col) => (
-												<td
-													key={col.key}
-													className="max-w-80 truncate px-4 py-3 text-on-surface lg:max-w-none"
-												>
-													{renderCell(row, col.key)}
-												</td>
-											))}
-											{deletable && (
-												<td className="w-10 px-2 py-3 text-center">
-													<button
-														type="button"
-														onClick={(e) => {
-															e.stopPropagation();
-															setSelectedIds(new Set([row.id]));
-															setShowBulkDelete(true);
-														}}
-														className={`flex cursor-pointer items-center text-text-light hover:text-status-danger-text hover:opacity-100 focus-visible:opacity-100 ${
-															hoveredId === row.id
-																? "opacity-80"
-																: "opacity-0 [@media(hover:none)]:opacity-80"
-														}`}
-														title={t("table.deleteTitle")}
-														aria-label={t("table.deleteTitle")}
-													>
-														<span
-															className="material-symbols-outlined text-[20px]"
-															aria-hidden="true"
-														>
-															delete
-														</span>
-													</button>
-												</td>
-											)}
-										</tr>
-									))}
-								</tbody>
-							</table>
-						</div>
-					)}
+					</Dialog>
 				</>
+			)}
+			{selectable && (selectedIds.size > 0 || (isPhone && selecting)) && (
+				<SelectionBar
+					count={selectedIds.size}
+					allSelected={allListedSelected}
+					onToggleAll={toggleSelectAll}
+					onClear={clearSelection}
+					actions={selectionActions}
+				/>
+			)}
+
+			{rows.length === 0 ? (
+				<p className="mt-4 text-sm text-text-light">{t("table.noResults")}</p>
+			) : isPhone ? (
+				<DataRowList
+					columns={visibleColumns}
+					rows={rows.slice(0, visibleCount)}
+					renderCell={renderCell}
+					onRowClick={onRowClick}
+					selectable={selectable}
+					selecting={selecting}
+					selectedIds={selectedIds}
+					onToggleSelect={toggleSelect}
+					onSelectMany={selectMany}
+					onStartSelecting={startSelecting}
+					grouping={grouping}
+				/>
+			) : (
+				<div className="overflow-x-auto rounded-xl border border-border bg-surface">
+					<table className="w-full min-w-max text-justify text-sm lg:min-w-0 lg:table-fixed">
+						<thead className="border-b border-border bg-bg-light">
+							<tr>
+								{selectable && (
+									<th className={`w-10 px-3 py-3 ${STICKY} bg-bg-light max-lg:left-0`}>
+										<input
+											type="checkbox"
+											checked={
+												rows.slice(0, visibleCount).length > 0 &&
+												rows.slice(0, visibleCount).every((r) => selectedIds.has(r.id))
+											}
+											onChange={toggleSelectAll}
+											aria-label={t("table.selectAll")}
+											className="cursor-pointer pointer-coarse:h-5 pointer-coarse:w-5"
+										/>
+									</th>
+								)}
+								{visibleColumns.map((col, i) => (
+									<th
+										key={col.key}
+										style={
+											colWidths[col.key]
+												? { width: colWidths[col.key], minWidth: colWidths[col.key] }
+												: undefined
+										}
+										className={`relative select-none px-4 py-3 font-medium text-text-light ${
+											i === 0 ? `${stickyFirst} bg-bg-light` : ""
+										}`}
+									>
+										<button
+											type="button"
+											className="cursor-pointer hover:text-on-surface"
+											onClick={() => onSort(col.key)}
+										>
+											{col.label}
+											{sortField === col.key && (
+												<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+											)}
+										</button>
+										<span
+											aria-hidden="true"
+											className="absolute right-0 top-0 hidden h-full w-1 cursor-col-resize hover:bg-primary/40 lg:block"
+											onMouseDown={(e) =>
+												onResizeStart(e, col.key, e.currentTarget.closest("th") as HTMLElement)
+											}
+										/>
+									</th>
+								))}
+								{deletable && <th className="w-10" />}
+							</tr>
+						</thead>
+						<tbody className="divide-y divide-border">
+							{rows.slice(0, visibleCount).map((row) => (
+								<tr
+									key={row.id}
+									className={`group cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-primary/5" : ""}`}
+									onClick={() => onRowClick(row)}
+									onKeyDown={(e) => e.key === "Enter" && onRowClick(row)}
+									onMouseEnter={() => setHoveredId(row.id)}
+									onMouseLeave={() => setHoveredId(null)}
+									tabIndex={0}
+								>
+									{selectable && (
+										<td
+											className={`w-10 px-3 py-3 ${STICKY} max-lg:left-0 ${stickyBg(selectedIds.has(row.id))}`}
+											onClick={(e) => e.stopPropagation()}
+											onKeyDown={(e) => {
+												if (e.key === "Enter") e.stopPropagation();
+											}}
+										>
+											<input
+												type="checkbox"
+												checked={selectedIds.has(row.id)}
+												onChange={() => toggleSelect(row.id)}
+												aria-label={t("table.selectRow")}
+												className="cursor-pointer pointer-coarse:h-5 pointer-coarse:w-5"
+											/>
+										</td>
+									)}
+									{visibleColumns.map((col, i) => (
+										<td
+											key={col.key}
+											className={`max-w-80 truncate px-4 py-3 text-on-surface lg:max-w-none ${
+												i === 0 ? `${stickyFirst} ${stickyBg(selectedIds.has(row.id))}` : ""
+											}`}
+										>
+											{renderCell(row, col.key)}
+										</td>
+									))}
+									{deletable && (
+										<td className="w-10 px-2 py-3 text-center">
+											<button
+												type="button"
+												onClick={(e) => {
+													e.stopPropagation();
+													setSelectedIds(new Set([row.id]));
+													setShowBulkDelete(true);
+												}}
+												className={`flex cursor-pointer items-center text-text-light hover:text-status-danger-text hover:opacity-100 focus-visible:opacity-100 ${
+													hoveredId === row.id
+														? "opacity-80"
+														: "opacity-0 [@media(hover:none)]:opacity-80"
+												}`}
+												title={t("table.deleteTitle")}
+												aria-label={t("table.deleteTitle")}
+											>
+												<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+													delete
+												</span>
+											</button>
+										</td>
+									)}
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
+			)}
+
+			{/* Room for the selection bar docked over the bottom of a phone screen. */}
+			{isPhone && selectable && (selectedIds.size > 0 || selecting) && (
+				<div aria-hidden="true" className="h-32" />
 			)}
 
 			<TablePaginationFooter
@@ -437,6 +606,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 				pageSize={pageSize}
 				onLoadMore={loadMore}
 				onPageSizeChange={onPageSizeChange}
+				compact={isPhone}
 			/>
 
 			{showBulkDelete && (
@@ -458,6 +628,65 @@ export function DataTable<K extends string, R extends { id: string }>({
 					onClose={() => setShowExport(false)}
 				/>
 			)}
+		</div>
+	);
+}
+
+/** The phone sort sheet: one row per column, then the direction. */
+function SortOptions<K extends string>({
+	columns,
+	sortField,
+	sortDir,
+	onSort,
+}: Readonly<{
+	columns: ColumnDef<K>[];
+	sortField: K;
+	sortDir: "asc" | "desc";
+	onSort: (key: K) => void;
+}>) {
+	return (
+		<div>
+			<fieldset>
+				<legend className="sr-only">{t("table.sortBy")}</legend>
+				<div className="-mx-2">
+					{columns.map((col) => (
+						<label
+							key={col.key}
+							className="flex min-h-12 cursor-pointer items-center gap-3 rounded-lg px-2 text-base text-on-surface hover:bg-bg-light"
+						>
+							<input
+								type="radio"
+								name="sort-field"
+								checked={sortField === col.key}
+								onChange={() => onSort(col.key)}
+								className="h-5 w-5 cursor-pointer accent-primary"
+							/>
+							{col.label}
+						</label>
+					))}
+				</div>
+			</fieldset>
+			<fieldset className="mt-4 grid grid-cols-2 gap-2">
+				<legend className="sr-only">{t("table.sortDirection")}</legend>
+				{(["asc", "desc"] as const).map((dir) => (
+					<button
+						key={dir}
+						type="button"
+						aria-pressed={sortDir === dir}
+						onClick={() => sortDir !== dir && onSort(sortField)}
+						className={`flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border text-sm font-semibold ${
+							sortDir === dir
+								? "border-primary bg-primary/5 text-primary"
+								: "border-border bg-surface text-on-surface"
+						}`}
+					>
+						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+							{dir === "asc" ? "arrow_upward" : "arrow_downward"}
+						</span>
+						{t(dir === "asc" ? "table.ascending" : "table.descending")}
+					</button>
+				))}
+			</fieldset>
 		</div>
 	);
 }

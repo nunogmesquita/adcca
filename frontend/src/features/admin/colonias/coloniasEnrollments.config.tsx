@@ -21,13 +21,13 @@ export const COLONIAS_ENROLLMENT_COLUMNS: AdminListConfig<
 	ColoniasEnrollmentSortField
 >["columns"] = [
 	{ key: "childName", label: t("admin.colonias.columns.childName"), toggleable: false },
-	{ key: "childBirthDate", label: t("admin.colonias.columns.childBirthDate") },
-	{ key: "parentName", label: t("admin.colonias.columns.parentName") },
+	{ key: "childBirthDate", priority: "low", label: t("admin.colonias.columns.childBirthDate") },
+	{ key: "parentName", card: "subtitle", label: t("admin.colonias.columns.parentName") },
 	{ key: "parentEmail", label: t("admin.colonias.columns.parentEmail"), defaultVisible: false },
-	{ key: "schoolYear", label: t("admin.colonias.columns.schoolYear") },
-	{ key: "amount", label: t("admin.colonias.columns.amount") },
-	{ key: "status", label: t("admin.colonias.columns.status") },
-	{ key: "createdAt", label: t("admin.colonias.columns.createdAt") },
+	{ key: "schoolYear", priority: "low", label: t("admin.colonias.columns.schoolYear") },
+	{ key: "amount", card: "amount", label: t("admin.colonias.columns.amount") },
+	{ key: "status", card: "badge", label: t("admin.colonias.columns.status") },
+	{ key: "createdAt", card: "meta", label: t("admin.colonias.columns.createdAt") },
 ];
 
 export function createColoniasEnrollmentsConfig(
@@ -39,6 +39,29 @@ export function createColoniasEnrollmentsConfig(
 			return fetchColoniasEnrollmentsByEdition(editionId);
 		},
 		columns: COLONIAS_ENROLLMENT_COLUMNS,
+		grouping: {
+			of: (e) => e.status,
+			column: "status",
+			groups: [
+				{ key: "PENDING", label: t("admin.colonias.filters.statusPending"), tone: "warning" },
+				{
+					key: "INVOICED",
+					label: t("admin.colonias.filters.statusInvoiced"),
+					tone: "success",
+					collapsed: true,
+				},
+				{
+					key: "CANCELLED",
+					label: t("admin.colonias.filters.statusCancelled"),
+					tone: "neutral",
+					collapsed: true,
+				},
+			],
+			summary: (enrollments) =>
+				t("common.currency.eur", {
+					amount: enrollments.reduce((sum, e) => sum + (e.amount ?? 0), 0).toFixed(2),
+				}),
+		},
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
 		searchPlaceholder: t("admin.feriasDesportivas.searchPlaceholder"),

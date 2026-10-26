@@ -21,17 +21,25 @@ export const FERIAS_ENROLLMENT_COLUMNS: AdminListConfig<
 	FeriasEnrollmentSortField
 >["columns"] = [
 	{ key: "childName", label: t("admin.feriasDesportivas.columns.childName"), toggleable: false },
-	{ key: "childBirthDate", label: t("admin.feriasDesportivas.columns.childBirthDate") },
-	{ key: "parentName", label: t("admin.feriasDesportivas.columns.parentName") },
+	{
+		key: "childBirthDate",
+		priority: "low",
+		label: t("admin.feriasDesportivas.columns.childBirthDate"),
+	},
+	{ key: "parentName", card: "subtitle", label: t("admin.feriasDesportivas.columns.parentName") },
 	{
 		key: "parentEmail",
 		label: t("admin.feriasDesportivas.columns.parentEmail"),
 		defaultVisible: false,
 	},
-	{ key: "isAdccaAthlete", label: t("admin.feriasDesportivas.columns.isAdccaAthlete") },
-	{ key: "totalAmount", label: t("admin.feriasDesportivas.columns.totalAmount") },
-	{ key: "status", label: t("admin.feriasDesportivas.columns.status") },
-	{ key: "createdAt", label: t("admin.feriasDesportivas.columns.createdAt") },
+	{
+		key: "isAdccaAthlete",
+		priority: "low",
+		label: t("admin.feriasDesportivas.columns.isAdccaAthlete"),
+	},
+	{ key: "totalAmount", card: "amount", label: t("admin.feriasDesportivas.columns.totalAmount") },
+	{ key: "status", card: "badge", label: t("admin.feriasDesportivas.columns.status") },
+	{ key: "createdAt", card: "meta", label: t("admin.feriasDesportivas.columns.createdAt") },
 ];
 
 export function createFeriasEnrollmentsConfig(
@@ -43,6 +51,33 @@ export function createFeriasEnrollmentsConfig(
 			return fetchFeriasEnrollmentsByEdition(editionId);
 		},
 		columns: FERIAS_ENROLLMENT_COLUMNS,
+		grouping: {
+			of: (e) => e.status,
+			column: "status",
+			groups: [
+				{
+					key: "PENDING",
+					label: t("admin.feriasDesportivas.filters.statusPending"),
+					tone: "warning",
+				},
+				{
+					key: "INVOICED",
+					label: t("admin.feriasDesportivas.filters.statusInvoiced"),
+					tone: "success",
+					collapsed: true,
+				},
+				{
+					key: "CANCELLED",
+					label: t("admin.feriasDesportivas.filters.statusCancelled"),
+					tone: "neutral",
+					collapsed: true,
+				},
+			],
+			summary: (enrollments) =>
+				t("common.currency.eur", {
+					amount: enrollments.reduce((sum, e) => sum + (e.totalAmount ?? 0), 0).toFixed(2),
+				}),
+		},
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
 		searchPlaceholder: t("admin.feriasDesportivas.searchPlaceholder"),

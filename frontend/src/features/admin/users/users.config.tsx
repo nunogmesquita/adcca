@@ -42,12 +42,26 @@ export function UserStatusBadge({ status }: Readonly<{ status: UserStatus }>) {
 export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
 	fetchFn: () => fetchUsers(),
 	columns: [
-		{ key: "email", label: t("admin.users.columns.email"), toggleable: false },
-		{ key: "name", label: t("admin.users.columns.name") },
-		{ key: "type", label: t("admin.users.columns.type") },
-		{ key: "status", label: t("admin.users.columns.status") },
-		{ key: "createdAt", label: t("admin.users.columns.createdAt") },
+		{ key: "email", card: "subtitle", label: t("admin.users.columns.email"), toggleable: false },
+		{ key: "name", card: "title", label: t("admin.users.columns.name") },
+		{ key: "type", card: "meta", label: t("admin.users.columns.type") },
+		{ key: "status", card: "badge", label: t("admin.users.columns.status") },
+		{ key: "createdAt", card: "meta", label: t("admin.users.columns.createdAt") },
 	],
+	grouping: {
+		of: (user) => user.status,
+		column: "status",
+		groups: [
+			{ key: "PENDING", label: t("admin.users.status.PENDING"), tone: "warning" },
+			{ key: "ACTIVE", label: t("admin.users.status.ACTIVE"), tone: "success" },
+			{
+				key: "DISABLED",
+				label: t("admin.users.status.DISABLED"),
+				tone: "neutral",
+				collapsed: true,
+			},
+		],
+	},
 	defaultSortField: "email",
 	searchPlaceholder: t("admin.users.searchPlaceholder"),
 	filters: [

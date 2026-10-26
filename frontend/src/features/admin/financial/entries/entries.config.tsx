@@ -11,10 +11,10 @@ export function buildEntriesConfig(
 	return {
 		fetchFn: () => fetchEntries(),
 		columns: [
-			{ key: "date", label: t("admin.financial.entries.date"), toggleable: false },
-			{ key: "category", label: t("admin.financial.entries.category") },
-			{ key: "description", label: t("admin.financial.entries.description") },
-			{ key: "amount", label: t("admin.financial.entries.amount") },
+			{ key: "date", card: "meta", label: t("admin.financial.entries.date"), toggleable: false },
+			{ key: "category", card: "subtitle", label: t("admin.financial.entries.category") },
+			{ key: "description", card: "title", label: t("admin.financial.entries.description") },
+			{ key: "amount", card: "amount", label: t("admin.financial.entries.amount") },
 		],
 		defaultSortField: "date",
 		defaultSortDir: "desc",

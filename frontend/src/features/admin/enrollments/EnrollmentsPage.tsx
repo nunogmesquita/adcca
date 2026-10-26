@@ -122,16 +122,8 @@ export function EnrollmentsPage() {
 					filterValues={list.filterValues}
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
+					resultCount={list.filtered.length}
 				/>
-
-				{list.hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{t("admin.enrollments.countFiltered", {
-							filtered: String(list.filtered.length),
-							total: String(list.items.length),
-						})}
-					</p>
-				)}
 
 				<DataTable
 					columns={enrollmentsConfig.columns}
@@ -145,6 +137,7 @@ export function EnrollmentsPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.enrollments.entityLabel")}
+					totalCount={list.items.length}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}

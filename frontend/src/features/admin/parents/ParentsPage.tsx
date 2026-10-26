@@ -3,7 +3,7 @@ import { useNavigate } from "react-router";
 import type { ParentListItem } from "@/api/parents";
 import { deleteParent, fetchParentById, fetchParents } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState, type MenuAction } from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -11,7 +11,7 @@ import {
 	BulkDocumentDownloadDialog,
 	type DocumentUrlResult,
 } from "@/features/admin/shared/BulkDocumentDownloadDialog";
-import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
+import { DocumentsDropdown, documentMenuActions } from "@/features/admin/shared/DocumentsDropdown";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -108,6 +108,7 @@ export function ParentsPage() {
 					filterValues={list.filterValues}
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
+					resultCount={list.filtered.length}
 				/>
 
 				<DataTable
@@ -122,6 +123,7 @@ export function ParentsPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.parents.countLabel")}
+					totalCount={list.items.length}
 					readOnly={readOnly}
 					onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
 					bulkRemoveKind="archive"
@@ -131,6 +133,23 @@ export function ParentsPage() {
 		);
 	}
 
+	const documentItems = [
+		{
+			key: "cc",
+			label: t("admin.documentsDropdown.citizenCard"),
+			count: alphabeticalParents.length,
+			onClick: () => setShowCcDialog(true),
+		},
+	];
+	const menuActions: MenuAction[] = [
+		{
+			key: "archived",
+			label: showArchived ? t("admin.parents.showActive") : t("admin.parents.showArchived"),
+			icon: showArchived ? "group" : "inventory_2",
+			onSelect: () => setShowArchived(!showArchived),
+		},
+		...documentMenuActions(documentItems),
+	];
 	const actions = (
 		<>
 			<Button
@@ -139,16 +158,7 @@ export function ParentsPage() {
 			>
 				{showArchived ? t("admin.parents.showActive") : t("admin.parents.showArchived")}
 			</Button>
-			<DocumentsDropdown
-				items={[
-					{
-						key: "cc",
-						label: t("admin.documentsDropdown.citizenCard"),
-						count: alphabeticalParents.length,
-						onClick: () => setShowCcDialog(true),
-					},
-				]}
-			/>
+			<DocumentsDropdown items={documentItems} />
 		</>
 	);
 
@@ -159,6 +169,7 @@ export function ParentsPage() {
 			createLabel={t("admin.parents.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
+			menuActions={menuActions}
 			readOnly={readOnly}
 			seasonSelector={
 				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />

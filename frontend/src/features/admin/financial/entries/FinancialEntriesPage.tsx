@@ -119,17 +119,8 @@ export function FinancialEntriesPage() {
 					filterValues={list.filterValues}
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
+					resultCount={list.filtered.length}
 				/>
-
-				{list.hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{t("common.filteredOf", {
-							filtered: String(list.filtered.length),
-							total: String(list.items.length),
-							entity: t("common.entityRecords"),
-						})}
-					</p>
-				)}
 
 				<DataTable
 					columns={config.columns}
@@ -142,7 +133,8 @@ export function FinancialEntriesPage() {
 					exportTitle={t("admin.financial.entries.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel={t("admin.financial.entries.title")}
+					entityLabel={t("common.entityRecords")}
+					totalCount={list.items.length}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}
@@ -165,6 +157,17 @@ export function FinancialEntriesPage() {
 			createLabel={t("admin.financial.entries.create")}
 			onCreate={() => setShowCreateDialog(true)}
 			actions={generateButton}
+			menuActions={[
+				{
+					key: "recurring",
+					label: generatingRecurring
+						? t("common.processing")
+						: t("admin.financial.entries.generateRecurring"),
+					icon: "event_repeat",
+					disabled: generatingRecurring,
+					onSelect: handleGenerateRecurring,
+				},
+			]}
 		>
 			{recurringMessage && (
 				<p className="mb-4 text-sm text-status-success-text">{recurringMessage}</p>

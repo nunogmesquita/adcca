@@ -25,9 +25,9 @@ export type AthleteSortField =
 
 export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField>["columns"] = [
 	{ key: "name", label: t("admin.athletes.columns.name"), toggleable: false },
-	{ key: "birthDate", label: t("admin.athletes.columns.birthDate") },
+	{ key: "birthDate", card: "meta", label: t("admin.athletes.columns.birthDate") },
 	{ key: "gender", label: t("admin.athletes.columns.gender"), defaultVisible: false },
-	{ key: "schoolYear", label: t("admin.athletes.columns.schoolYear") },
+	{ key: "schoolYear", card: "meta", label: t("admin.athletes.columns.schoolYear") },
 	{ key: "phone", label: t("admin.athletes.columns.phone"), defaultVisible: false },
 	{
 		key: "isCaldinhasStudent",
@@ -36,10 +36,10 @@ export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField
 	},
 	{ key: "parentName", label: t("admin.athletes.columns.parentName") },
 	{ key: "parentEmail", label: t("admin.athletes.columns.parentEmail"), defaultVisible: false },
-	{ key: "activeSports", label: t("admin.athletes.columns.activeSports") },
-	{ key: "enrollmentCount", label: t("admin.athletes.columns.enrollmentCount") },
-	{ key: "siblingCount", label: t("admin.athletes.columns.siblingCount") },
-	{ key: "totalMonthlyFee", label: t("admin.athletes.columns.totalMonthlyFee") },
+	{ key: "activeSports", card: "badge", label: t("admin.athletes.columns.activeSports") },
+	{ key: "enrollmentCount", priority: "low", label: t("admin.athletes.columns.enrollmentCount") },
+	{ key: "siblingCount", priority: "low", label: t("admin.athletes.columns.siblingCount") },
+	{ key: "totalMonthlyFee", card: "amount", label: t("admin.athletes.columns.totalMonthlyFee") },
 ];
 
 export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> = {

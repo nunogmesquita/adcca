@@ -11,6 +11,8 @@ interface AdminFilterBarProps {
 	filterValues: Record<string, string>;
 	onFilterChange: (key: string, value: string) => void;
 	filterOptions: Record<string, { value: string; label: string }[]>;
+	/** Rows the current filters leave; shown on the button that closes the phone filter sheet. */
+	resultCount?: number;
 }
 
 /**
@@ -28,13 +30,19 @@ export function AdminFilterBar({
 	filterValues,
 	onFilterChange,
 	filterOptions,
+	resultCount,
 }: Readonly<AdminFilterBarProps>) {
+	const activeFilterCount = filters.filter(
+		(f) => (filterValues[f.key] ?? "") !== (f.defaultValue ?? ""),
+	).length;
 	return (
 		<FilterBar
 			search={search}
 			onSearchChange={onSearchChange}
 			searchPlaceholder={searchPlaceholder}
 			hasActiveFilters={hasActiveFilters}
+			activeFilterCount={activeFilterCount}
+			resultCount={resultCount}
 			onClearFilters={onClearFilters}
 		>
 			{filters.map((f) => (

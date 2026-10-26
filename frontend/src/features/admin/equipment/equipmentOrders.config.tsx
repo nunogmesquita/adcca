@@ -31,12 +31,36 @@ export const equipmentOrdersConfig: AdminListConfig<
 	fetchFn: (season) => fetchAllEquipmentOrders({ season }),
 	columns: [
 		{ key: "athleteName", label: t("admin.equipment.ordersColumns.recipient"), toggleable: false },
-		{ key: "parentName", label: t("admin.equipment.ordersColumns.parent") },
-		{ key: "totalAmount", label: t("admin.equipment.ordersColumns.total") },
-		{ key: "status", label: t("admin.equipment.ordersColumns.status") },
-		{ key: "paymentStatus", label: t("admin.equipment.ordersColumns.payment") },
-		{ key: "createdAt", label: t("admin.equipment.ordersColumns.date") },
+		{ key: "parentName", card: "subtitle", label: t("admin.equipment.ordersColumns.parent") },
+		{ key: "totalAmount", card: "amount", label: t("admin.equipment.ordersColumns.total") },
+		{ key: "status", card: "badge", label: t("admin.equipment.ordersColumns.status") },
+		{ key: "paymentStatus", card: "badge", label: t("admin.equipment.ordersColumns.payment") },
+		{ key: "createdAt", card: "meta", label: t("admin.equipment.ordersColumns.date") },
 	],
+	grouping: {
+		of: (order) => order.status,
+		column: "status",
+		groups: [
+			{ key: "PENDING", label: t("admin.equipment.status.PENDING"), tone: "warning" },
+			{ key: "AWAITING", label: t("admin.equipment.status.AWAITING"), tone: "danger" },
+			{
+				key: "COMPLETED",
+				label: t("admin.equipment.status.COMPLETED"),
+				tone: "success",
+				collapsed: true,
+			},
+			{
+				key: "CANCELLED",
+				label: t("admin.equipment.status.CANCELLED"),
+				tone: "neutral",
+				collapsed: true,
+			},
+		],
+		summary: (orders) =>
+			t("common.currency.eur", {
+				amount: orders.reduce((sum, o) => sum + o.totalAmount, 0).toFixed(2),
+			}),
+	},
 	defaultSortField: "createdAt",
 	defaultSortDir: "desc",
 	searchPlaceholder: t("admin.equipment.config.searchPlaceholder"),

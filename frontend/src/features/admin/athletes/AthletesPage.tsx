@@ -4,7 +4,7 @@ import { archiveAthlete } from "@/api/athleteLifecycle";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { fetchAthleteById, fetchAthletes } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
-import { Alert, Button, EmptyState } from "@/components/ui";
+import { Alert, Button, EmptyState, type MenuAction } from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -14,7 +14,7 @@ import {
 	type BulkPdfEntry,
 	type BulkPdfGroup,
 } from "@/features/admin/shared/BulkPdfDialog";
-import { DocumentsDropdown } from "@/features/admin/shared/DocumentsDropdown";
+import { DocumentsDropdown, documentMenuActions } from "@/features/admin/shared/DocumentsDropdown";
 import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
@@ -215,6 +215,51 @@ export function AthletesPage() {
 		);
 	}
 
+	const documentItems = [
+		{
+			key: "modelo2",
+			label: t("admin.athletes.modelo2Futsal"),
+			count: futsalAthletes.length,
+			onClick: () => setShowModelo2Dialog(true),
+		},
+		{
+			key: "exameMedico",
+			label: t("admin.athletes.exameMedico"),
+			count: athletesForExameMedico.length,
+			onClick: () => setShowExameMedicoDialog(true),
+		},
+		{
+			key: "fotos",
+			label: t("admin.documentsDropdown.fotos"),
+			count: list.filtered.length,
+			onClick: () => setShowFotosDialog(true),
+		},
+		{
+			key: "cc",
+			label: t("admin.documentsDropdown.citizenCard"),
+			count: list.filtered.length,
+			onClick: () => setShowCcDialog(true),
+		},
+	];
+	const menuActions: MenuAction[] = [
+		{
+			key: "archived",
+			label: showArchived ? t("admin.athletes.showActive") : t("admin.athletes.showArchived"),
+			icon: showArchived ? "group" : "inventory_2",
+			onSelect: () => setShowArchived(!showArchived),
+		},
+		...(!readOnly && !showArchived
+			? [
+					{
+						key: "inactive",
+						label: t("admin.athletes.inactive.open"),
+						icon: "archive",
+						onSelect: () => setShowInactiveDialog(true),
+					},
+				]
+			: []),
+		...documentMenuActions(documentItems),
+	];
 	const actions = (
 		<>
 			<Button
@@ -228,34 +273,7 @@ export function AthletesPage() {
 					{t("admin.athletes.inactive.open")}
 				</Button>
 			)}
-			<DocumentsDropdown
-				items={[
-					{
-						key: "modelo2",
-						label: t("admin.athletes.modelo2Futsal"),
-						count: futsalAthletes.length,
-						onClick: () => setShowModelo2Dialog(true),
-					},
-					{
-						key: "exameMedico",
-						label: t("admin.athletes.exameMedico"),
-						count: athletesForExameMedico.length,
-						onClick: () => setShowExameMedicoDialog(true),
-					},
-					{
-						key: "fotos",
-						label: t("admin.documentsDropdown.fotos"),
-						count: list.filtered.length,
-						onClick: () => setShowFotosDialog(true),
-					},
-					{
-						key: "cc",
-						label: t("admin.documentsDropdown.citizenCard"),
-						count: list.filtered.length,
-						onClick: () => setShowCcDialog(true),
-					},
-				]}
-			/>
+			<DocumentsDropdown items={documentItems} />
 		</>
 	);
 
@@ -283,17 +301,8 @@ export function AthletesPage() {
 					filterValues={list.filterValues}
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
+					resultCount={list.filtered.length}
 				/>
-
-				{list.hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{t("common.filteredOf", {
-							filtered: String(list.filtered.length),
-							total: String(list.items.length),
-							entity: t("common.entityAthletes"),
-						})}
-					</p>
-				)}
 
 				<DataTable
 					columns={athletesConfig.columns}
@@ -307,6 +316,7 @@ export function AthletesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.athletes.countLabel")}
+					totalCount={list.items.length}
 					readOnly={readOnly}
 					onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
 					bulkRemoveKind="archive"
@@ -323,6 +333,7 @@ export function AthletesPage() {
 			createLabel={t("admin.athletes.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			actions={actions}
+			menuActions={menuActions}
 			readOnly={readOnly}
 			seasonSelector={
 				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />

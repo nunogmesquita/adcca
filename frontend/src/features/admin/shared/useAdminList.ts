@@ -1,5 +1,7 @@
 import type React from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import type { RowGrouping } from "@/components/table/DataRowList";
+import type { ColumnDef } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
@@ -24,7 +26,9 @@ export interface AdminListConfig<T, SortField extends string> {
 	/** Fetch items from API. Receives optional season string. */
 	fetchFn: (season?: string) => Promise<T[]>;
 	/** Column definitions for DataTable */
-	columns: { key: SortField; label: string; toggleable?: boolean; defaultVisible?: boolean }[];
+	columns: ColumnDef<SortField>[];
+	/** Phone lists: groups rows by status, with what needs action first. */
+	grouping?: RowGrouping<SortField, T>;
 	/** How to get a sortable string value for a field */
 	getSortValue: (item: T, field: SortField) => string;
 	/** Map an item to export row (all string values) */

@@ -8,8 +8,8 @@ export type NewsSortField = "title" | "publishedAt" | "visible";
 
 export const NEWS_COLUMNS: AdminListConfig<NewsArticle, NewsSortField>["columns"] = [
 	{ key: "title", label: t("admin.news.config.colTitle"), toggleable: false },
-	{ key: "publishedAt", label: t("admin.news.config.colPublishedAt") },
-	{ key: "visible", label: t("admin.news.config.colVisible") },
+	{ key: "publishedAt", card: "meta", label: t("admin.news.config.colPublishedAt") },
+	{ key: "visible", card: "badge", label: t("admin.news.config.colVisible") },
 ];
 
 export const newsConfig: AdminListConfig<NewsArticle, NewsSortField> = {
