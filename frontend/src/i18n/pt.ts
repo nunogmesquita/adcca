@@ -3014,6 +3014,7 @@ export const pt = {
 		clearSelection: "Limpar seleção",
 		selectionActions: "Ações sobre a seleção",
 		moreActions: "Mais ações",
+		printOrExport: "Imprimir ou exportar",
 		resultCount: "{{count}} {{entity}}",
 		resultCountOne: "1 resultado",
 		resultCountFiltered: "{{count}} de {{total}} {{entity}}",

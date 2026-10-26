@@ -334,7 +334,8 @@ export function DataTable<K extends string, R extends { id: string }>({
 							onClick={() => setShowColFilter(true)}
 						/>
 						<ActionMenu
-							label={t("table.moreActions")}
+							label={t("table.printOrExport")}
+							icon="download"
 							actions={[
 								{ key: "print", label: printLabel, icon: "print", onSelect: handlePrint },
 								{
