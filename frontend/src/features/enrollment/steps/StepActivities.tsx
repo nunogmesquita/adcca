@@ -120,6 +120,11 @@ function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGrou
 			<div className="mt-1 text-xs text-text-muted">
 				{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
 			</div>
+			{activity.note?.trim() && (
+				<p className="mt-2 whitespace-pre-line text-xs text-on-surface-variant">
+					{activity.note.trim()}
+				</p>
+			)}
 		</>
 	);
 }
