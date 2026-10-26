@@ -140,6 +140,9 @@ class ActivityServiceTest {
     @Mock
     private lateinit var coachChildRule: CoachChildRule
 
+    @Mock
+    private lateinit var cancelledInvoiceNotices: CancelledInvoiceNotices
+
     @org.junit.jupiter.api.BeforeEach
     fun defaultStatusResolution() {
         // New admin enrollments default to ACTIVE; capacity edge cases are covered elsewhere.

@@ -111,6 +111,9 @@ class AdminEnrollmentServiceTest {
     @Mock
     private lateinit var teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository
 
+    @Mock
+    private lateinit var cancelledInvoiceNotices: CancelledInvoiceNotices
+
     // --- getEnrollmentsBySeason ---
 
     @Test
@@ -420,21 +423,31 @@ class AdminEnrollmentServiceTest {
 
     // --- cancelEnrollment ---
 
+    /** Runs what is collected for real, handing back [cancelled] as the invoices it cancelled. */
+    private fun collectingCancelled(cancelled: List<CancelledInvoice> = emptyList()) {
+        whenever(cancelledInvoiceNotices.collect<Any?>(any(), any()))
+            .thenAnswer { it.getArgument<() -> Any?>(1)() to cancelled }
+    }
+
     @Test
     fun `cancelEnrollment cancels, emails the removed activity and reconciles archive state`() {
         val submission = createSubmissionWithEnrollment()
         val enrollment = submission.enrollments.first()
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        val zeroed = listOf(CancelledInvoice("2025-10", java.math.BigDecimal.ZERO))
+        collectingCancelled(zeroed)
 
         service.cancelEnrollment(enrollment.id!!)
 
         verify(enrollmentCancellationService).cancel(enrollment)
+        // The invoices the decisions cancelled are told in the same email, not a separate one.
         verify(emailService).sendEnrollmentChanges(
             eq(enrollment.submission.parent),
             eq(enrollment.athlete.name),
             eq(emptyList()),
             eq(listOf("Futsal - PETIZES")),
             eq("2025/2026"),
+            eq(zeroed),
         )
         verify(athleteArchivingService).syncArchiveState(
             eq(enrollment.athlete.id!!), eq("2025/2026"), eq(pt.adcca.model.ArchivedReason.NO_LIVE_ENROLLMENTS), isNull(),
@@ -448,6 +461,7 @@ class AdminEnrollmentServiceTest {
         val submission = createSubmissionWithEnrollment()
         val enrollment = submission.enrollments.first().apply { status = EnrollmentStatus.CANCELLED }
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        collectingCancelled()
 
         assertThrows(BadRequestException::class.java) {
             service.cancelEnrollment(enrollment.id!!)

@@ -26,6 +26,7 @@ import pt.adcca.repository.SportRepository
 import pt.adcca.service.identity.toIdentity
 
 @Service
+@Suppress("LongParameterList")
 class AdminEnrollmentService(
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val activityRepository: ActivityRepository,
@@ -46,6 +47,7 @@ class AdminEnrollmentService(
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val measurementService: AthleteMeasurementService,
     private val coachChildRule: CoachChildRule,
+    private val cancelledInvoiceNotices: CancelledInvoiceNotices,
 ) {
 
     /**
@@ -309,7 +311,10 @@ class AdminEnrollmentService(
         val athlete = enrollment.athlete
         val season = enrollment.activity.season
 
-        val adjustmentResults = cancelSettled(enrollment, invoiceAdjustments)
+        // Invoices the decisions leave at zero are cancelled; the parent hears of them in the change email.
+        val (adjustmentResults, cancelledInvoices) = cancelledInvoiceNotices.collect(athlete.parent.id!!) {
+            cancelSettled(enrollment, invoiceAdjustments)
+        }
 
         emailService.sendEnrollmentChanges(
             athlete.parent,
@@ -317,6 +322,7 @@ class AdminEnrollmentService(
             emptyList(),
             listOf(activityLabel(enrollment)),
             season,
+            cancelledInvoices,
         )
         athleteArchivingService.syncArchiveState(athlete.id!!, season)
 

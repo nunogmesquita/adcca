@@ -71,6 +71,7 @@ class EmailTemplatesPreviewTest {
         EmailService.TEMPLATE_ENROLLMENT_CHANGES to mapOf(
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "season" to "2026/2027",
             "added" to listOf("Xadrez"), "removed" to listOf("Futsal - Petizes"),
+            "cancelledMonths" to listOf("Novembro 2026"), "creditRestored" to "5.00",
         ),
         EmailService.TEMPLATE_COLONIAS_CONFIRMATION to mapOf(
             "parentName" to "Maria Silva", "childName" to "João Silva",

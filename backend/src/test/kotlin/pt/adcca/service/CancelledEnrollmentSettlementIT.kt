@@ -8,7 +8,11 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.argumentCaptor
+import org.mockito.kotlin.eq
+import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import pt.adcca.IntegrationTestBase
 import pt.adcca.controller.dto.InvoiceAdjustment
 import pt.adcca.controller.dto.InvoiceAdjustmentAction
@@ -44,6 +48,9 @@ class CancelledEnrollmentSettlementIT : IntegrationTestBase() {
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
     @Autowired private lateinit var invoiceRepository: InvoiceRepository
     @Autowired private lateinit var seasonRepository: SeasonRepository
+
+    @MockitoBean
+    private lateinit var emailService: EmailService
 
     private class Fixture(val enrollment: Enrollment, val invoice: Invoice)
 
@@ -129,6 +136,39 @@ class CancelledEnrollmentSettlementIT : IntegrationTestBase() {
         assertNotNull(enrollment.billingSettledAt)
         assertEquals(BigDecimal("0.00"), invoiceRepository.findById(fixture.invoice.id!!).get().netAmount)
         assertTrue(service.awaitingSettlement("2026/2027").none { it.id == enrollment.id })
+    }
+
+    @Test
+    fun `settling an invoice down to zero cancels it and tells the parent once`() {
+        val fixture = cancelledEnrollment()
+        val second = Invoice(
+            parent = fixture.invoice.parent, referenceMonth = java.time.YearMonth.now().plusMonths(1).toString(),
+            grossAmount = BigDecimal("30.00"), netAmount = BigDecimal("30.00"), status = InvoiceStatus.SENT,
+        )
+        second.lineItems.add(
+            InvoiceLineItem(
+                invoice = second, enrollment = fixture.enrollment, description = "Futsal",
+                amount = BigDecimal("30.00"), type = LineItemType.MONTHLY_FEE,
+            ),
+        )
+        invoiceRepository.saveAndFlush(second)
+
+        service.settle(
+            fixture.enrollment.id!!,
+            listOf(
+                InvoiceAdjustment(fixture.invoice.id!!, InvoiceAdjustmentAction.DISABLE),
+                InvoiceAdjustment(second.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal.ZERO),
+            ),
+        )
+
+        assertEquals(InvoiceStatus.CANCELLED, invoiceRepository.findById(fixture.invoice.id!!).get().status)
+        assertEquals(InvoiceStatus.CANCELLED, invoiceRepository.findById(second.id!!).get().status)
+        val cancelled = argumentCaptor<List<CancelledInvoice>>()
+        verify(emailService).sendInvoicesCancelled(eq(fixture.invoice.parent.email), eq("P"), cancelled.capture())
+        assertEquals(
+            listOf(fixture.invoice.referenceMonth, second.referenceMonth),
+            cancelled.firstValue.map { it.referenceMonth }.sorted(),
+        )
     }
 
     @Test

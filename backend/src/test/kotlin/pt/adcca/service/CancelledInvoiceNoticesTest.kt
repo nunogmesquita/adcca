@@ -3,6 +3,7 @@ package pt.adcca.service
 import java.math.BigDecimal
 import java.util.UUID
 import org.junit.jupiter.api.AfterEach
+import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
@@ -107,6 +108,35 @@ class CancelledInvoiceNoticesTest {
             "ana@example.com",
             "Ana",
             listOf(CancelledInvoice("2026-09", BigDecimal.ZERO), CancelledInvoice("2026-10", BigDecimal.ZERO)),
+        )
+        verifyNoMoreInteractions(emailService)
+    }
+
+    @Test
+    fun `collecting hands back the parent's invoices instead of telling them`() {
+        lateinit var collected: List<CancelledInvoice>
+        val finish = inTransaction {
+            collected = notices.collect(ana.id!!) {
+                notices.cancelled(invoice(ana, "2026-10"))
+                notices.cancelled(invoice(rui, "2026-10"))
+            }.second
+        }
+        finish(true)
+
+        assertEquals(listOf(CancelledInvoice("2026-10", BigDecimal.ZERO)), collected)
+        verify(emailService).sendInvoicesCancelled(eq("rui@example.com"), eq("Rui"), any())
+        verifyNoMoreInteractions(emailService)
+    }
+
+    @Test
+    fun `after collecting the parent is told again`() {
+        notices.collect(ana.id!!) { notices.cancelled(invoice(ana, "2026-09")) }
+        notices.cancelled(invoice(ana, "2026-10"))
+
+        verify(emailService).sendInvoicesCancelled(
+            "ana@example.com",
+            "Ana",
+            listOf(CancelledInvoice("2026-10", BigDecimal.ZERO)),
         )
         verifyNoMoreInteractions(emailService)
     }

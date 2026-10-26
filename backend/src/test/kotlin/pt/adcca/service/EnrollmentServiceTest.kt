@@ -1021,6 +1021,7 @@ class EnrollmentServiceTest {
             eq(emptyList()),
             eq(listOf("Futsal - PETIZES")),
             any(),
+            eq(emptyList()),
         )
         assertEquals(athlete.id.toString(), response.athleteId)
     }
@@ -1083,6 +1084,7 @@ class EnrollmentServiceTest {
             eq(listOf("Futsal - PETIZES")),
             eq(listOf("Voleibol - INFANTIS")),
             any(),
+            eq(emptyList()),
         )
         // No add-only confirmation email in the add/remove flow — the changes summary replaces it.
         verify(emailService, never()).sendEnrollmentConfirmation(any(), any(), any(), any())
