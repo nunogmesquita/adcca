@@ -288,7 +288,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 		{ key: "sort", label: t("table.sortBy"), icon: "swap_vert", onSelect: () => setShowSort(true) },
 		{
 			key: "columns",
-			label: t("table.columns"),
+			label: t("table.fields"),
 			icon: "view_column",
 			onSelect: () => setShowColFilter(true),
 		},
@@ -434,7 +434,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 					<Dialog
 						open={showColFilter}
 						onClose={() => setShowColFilter(false)}
-						title={t("table.columns")}
+						title={t("table.fields")}
 					>
 						{columnPicker}
 					</Dialog>
