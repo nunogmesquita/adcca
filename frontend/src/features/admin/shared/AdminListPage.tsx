@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { ActionMenu, Button, type MenuAction, PageHeader } from "@/components/ui";
-import { useIsPhone } from "@/hooks/useMediaQuery";
+import { useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 
 interface AdminListPageProps {
@@ -11,8 +11,8 @@ interface AdminListPageProps {
 	/** Extra buttons next to the create button */
 	actions?: ReactNode;
 	/**
-	 * The same extra actions as menu items. On phones they replace `actions` with one "more"
-	 * button, so the header stays a single row.
+	 * The same extra actions as menu items. Below laptop width they replace `actions` with one
+	 * "more" button, so the header stays a single row.
 	 */
 	menuActions?: MenuAction[];
 	/** Season selector rendered inline next to the title */
@@ -24,9 +24,9 @@ interface AdminListPageProps {
 
 /**
  * Shared layout wrapper for all admin list pages.
- * Provides consistent header with title, subtitle, and optional create button. On phones the
- * create button floats at the bottom right, within thumb reach, and the other actions fold into
- * a menu.
+ * Provides consistent header with title, subtitle, and optional create button. Below laptop
+ * width the other actions fold into a menu; on phones the create button also floats at the
+ * bottom right, within thumb reach.
  */
 export function AdminListPage({
 	title,
@@ -40,6 +40,7 @@ export function AdminListPage({
 	children,
 }: Readonly<AdminListPageProps>) {
 	const isPhone = useIsPhone();
+	const isNarrow = useMediaQuery("(max-width: 1023px)");
 	const canCreate = !readOnly && onCreate !== undefined && createLabel !== undefined;
 
 	let headerActions: ReactNode;
@@ -54,7 +55,11 @@ export function AdminListPage({
 	} else if (actions || canCreate) {
 		headerActions = (
 			<>
-				{actions}
+				{isNarrow && menuActions ? (
+					<ActionMenu label={t("table.moreActions")} actions={menuActions} />
+				) : (
+					actions
+				)}
 				{canCreate && (
 					<Button onClick={onCreate}>
 						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">

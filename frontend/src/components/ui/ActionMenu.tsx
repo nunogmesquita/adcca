@@ -89,7 +89,7 @@ export function ActionMenu({
 				aria-label={showLabel ? undefined : label}
 				aria-expanded={open}
 				aria-controls={open ? menuId : undefined}
-				className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:min-h-9 md:min-w-9 ${
+				className={`flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg text-sm font-medium transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary md:min-h-9 md:min-w-9 pointer-coarse:min-h-11 pointer-coarse:min-w-11 ${
 					showLabel ? "px-3" : ""
 				} ${TRIGGER_TONES[tone]}`}
 			>
