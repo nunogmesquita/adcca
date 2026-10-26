@@ -1,3 +1,5 @@
+export type { MenuAction } from "./ActionMenu";
+export { ActionMenu } from "./ActionMenu";
 export { Alert } from "./Alert";
 export { ArchivedBadge } from "./ArchivedBadge";
 export { Avatar } from "./Avatar";
