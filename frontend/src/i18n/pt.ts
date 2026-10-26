@@ -3040,6 +3040,8 @@ export const pt = {
 		clearFilters: "Limpar filtros",
 		toggle: "Filtros",
 		activeCount: "{{count}} ativo(s)",
+		showResults: "Ver resultados",
+		showResultsCount: "Ver {{count}} resultado(s)",
 	},
 
 	athleteSearch: {

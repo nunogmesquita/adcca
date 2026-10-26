@@ -58,6 +58,7 @@ export function FinancialCategoriesPage() {
 					filterValues={list.filterValues}
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
+					resultCount={list.filtered.length}
 				/>
 
 				<DataTable

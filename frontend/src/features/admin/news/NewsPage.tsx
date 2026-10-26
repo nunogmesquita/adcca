@@ -75,6 +75,7 @@ export function NewsPage() {
 					filterValues={list.filterValues}
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
+					resultCount={list.filtered.length}
 				/>
 
 				{deleteError && <p className="mb-3 text-sm text-primary">{deleteError}</p>}

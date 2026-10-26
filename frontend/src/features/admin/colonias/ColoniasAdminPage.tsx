@@ -118,6 +118,7 @@ export function ColoniasAdminPage() {
 					filterValues={list.filterValues}
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
+					resultCount={list.filtered.length}
 				/>
 
 				{list.hasActiveFilters && (
