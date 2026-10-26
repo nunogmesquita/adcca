@@ -408,9 +408,7 @@ export function StepActivities({
 				</p>
 			)}
 
-			{!ageKnown ? (
-				<p className="text-body-md text-text-muted">{t("enrollment.stepActivities.ageFirst")}</p>
-			) : (
+			{ageKnown && (
 				<>
 					{enrolledActivities && enrolledActivities.length > 0 && (
 						<div className="space-y-2">

@@ -810,7 +810,6 @@ export const pt = {
 				"A atividade de {{sport}} que escolheu não está aberta para esta data de nascimento e ano escolar. Escolha outra da lista.",
 			subtitleNew: "Quem vai inscrever e em que atividades.",
 			ageLegend: "Para quem é a inscrição?",
-			ageFirst: "Indique a data de nascimento e o ano escolar para ver as atividades disponíveis.",
 			conflictTitle: "Conflito de horários",
 			conflictMessage:
 				"A atividade {{incoming}} tem horário sobreposto com {{existing}} ({{schedule}}).",
