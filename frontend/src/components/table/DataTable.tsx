@@ -4,7 +4,7 @@ import { ActionMenu, Button, Dialog, type MenuAction } from "@/components/ui";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
-import { DataCardList } from "./DataCardList";
+import { DataRowList, type RowGrouping } from "./DataRowList";
 import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
 import { SelectionBar } from "./SelectionBar";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
@@ -70,13 +70,15 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 	 * Page-specific bulk actions, most used first. Print, export and delete are added after them.
 	 */
 	bulkActions?: (selectedIds: Set<string>, clearSelection: () => void) => MenuAction[];
+	/** Phone only: groups the rows by status, with what needs action first. */
+	grouping?: RowGrouping<K, R>;
 	readOnly?: boolean;
 }
 
 /**
  * Sortable, selectable list with column picking, print and export.
  *
- * - Phones: stacked cards (see DataCardList), sorted from a sheet.
+ * - Phones: thin two-line rows, optionally grouped by status (see DataRowList).
  * - Tablets: a real table that keeps every column readable and scrolls sideways in its frame.
  * - Laptops: a fixed-layout table that fits the width, with resizable columns.
  */
@@ -97,6 +99,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	bulkRemoveKind = "delete",
 	bulkActions,
 	readOnly = false,
+	grouping,
 }: Readonly<DataTableProps<K, R>>) {
 	const selectable = !readOnly && (onBulkDelete !== undefined || bulkActions !== undefined);
 	const deletable = !readOnly && onBulkDelete !== undefined;
@@ -121,6 +124,8 @@ export function DataTable<K extends string, R extends { id: string }>({
 		minWidth: number;
 	} | null>(null);
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
+	// Phones: checkboxes show only in selection mode, entered by a long press or the menu.
+	const [selecting, setSelecting] = useState(false);
 	const [showBulkDelete, setShowBulkDelete] = useState(false);
 	const [hoveredId, setHoveredId] = useState<string | null>(null);
 	const [showExport, setShowExport] = useState(false);
@@ -210,7 +215,23 @@ export function DataTable<K extends string, R extends { id: string }>({
 		setShowBulkDelete(false);
 		// Clear the selection only once the deletion went through, so a failure leaves it in place.
 		await onBulkDelete?.(selectedIds);
-		setSelectedIds(new Set());
+		clearSelection();
+	}
+
+	function selectMany(ids: string[], selected: boolean) {
+		setSelectedIds((prev) => {
+			const next = new Set(prev);
+			for (const id of ids) {
+				if (selected) next.add(id);
+				else next.delete(id);
+			}
+			return next;
+		});
+	}
+
+	function startSelecting(id?: string) {
+		setSelecting(true);
+		if (id) setSelectedIds((prev) => new Set(prev).add(id));
 	}
 
 	// exportData[i] corresponds to rows[i]. Key each export row by its row id so a
@@ -238,6 +259,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	}
 
 	function clearSelection() {
+		setSelecting(false);
 		setSelectedIds(new Set());
 	}
 
@@ -416,7 +438,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 					</Dialog>
 				</>
 			)}
-			{selectable && selectedIds.size > 0 && (
+			{selectable && (selectedIds.size > 0 || (isPhone && selecting)) && (
 				<SelectionBar
 					count={selectedIds.size}
 					allSelected={allListedSelected}
@@ -429,14 +451,18 @@ export function DataTable<K extends string, R extends { id: string }>({
 			{rows.length === 0 ? (
 				<p className="mt-4 text-sm text-text-light">{t("table.noResults")}</p>
 			) : isPhone ? (
-				<DataCardList
+				<DataRowList
 					columns={visibleColumns}
 					rows={rows.slice(0, visibleCount)}
 					renderCell={renderCell}
 					onRowClick={onRowClick}
 					selectable={selectable}
+					selecting={selecting}
 					selectedIds={selectedIds}
 					onToggleSelect={toggleSelect}
+					onSelectMany={selectMany}
+					onStartSelecting={startSelecting}
+					grouping={grouping}
 				/>
 			) : (
 				<div className="overflow-x-auto rounded-xl border border-border bg-surface">
@@ -560,7 +586,9 @@ export function DataTable<K extends string, R extends { id: string }>({
 			)}
 
 			{/* Room for the selection bar docked over the bottom of a phone screen. */}
-			{isPhone && selectable && selectedIds.size > 0 && <div aria-hidden="true" className="h-32" />}
+			{isPhone && selectable && (selectedIds.size > 0 || selecting) && (
+				<div aria-hidden="true" className="h-32" />
+			)}
 
 			<TablePaginationFooter
 				visibleCount={visibleCount}

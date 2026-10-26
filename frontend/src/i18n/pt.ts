@@ -3012,6 +3012,8 @@ export const pt = {
 		noResults: "Nenhum resultado com os filtros aplicados.",
 		selectedCount: "{{count}} selecionado(s)",
 		clearSelection: "Limpar seleção",
+		select: "Selecionar",
+		selectGroup: "Selecionar {{group}}",
 		selectionActions: "Ações sobre a seleção",
 		moreActions: "Mais ações",
 		printOrExport: "Imprimir ou exportar",
