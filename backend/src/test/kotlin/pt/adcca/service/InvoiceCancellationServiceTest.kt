@@ -35,7 +35,7 @@ class InvoiceCancellationServiceTest {
     private lateinit var parentCreditService: ParentCreditService
 
     @Mock
-    private lateinit var emailService: EmailService
+    private lateinit var cancelledInvoiceNotices: CancelledInvoiceNotices
 
     @Mock
     private lateinit var paymentInstrumentService: PaymentInstrumentService
@@ -65,7 +65,7 @@ class InvoiceCancellationServiceTest {
         assertEquals(InvoiceStatus.CANCELLED, result.status)
         verify(parentCreditService).restoreForInvoice(inv)
         verify(invoiceRepository).save(inv)
-        verify(emailService).sendInvoiceCancelled(inv, inv.parent)
+        verify(cancelledInvoiceNotices).cancelled(inv)
     }
 
     @Test
@@ -77,7 +77,7 @@ class InvoiceCancellationServiceTest {
 
         assertEquals(InvoiceStatus.PAID, inv.status)
         verify(parentCreditService, never()).restoreForInvoice(any())
-        verify(emailService, never()).sendInvoiceCancelled(any(), any())
+        verify(cancelledInvoiceNotices, never()).cancelled(any())
     }
 
     @Test
@@ -86,7 +86,7 @@ class InvoiceCancellationServiceTest {
         whenever(invoiceRepository.findById(eq(inv.id!!))).thenReturn(Optional.of(inv))
 
         assertThrows(BadRequestException::class.java) { service.cancel(inv.id!!) }
-        verify(emailService, never()).sendInvoiceCancelled(any(), any())
+        verify(cancelledInvoiceNotices, never()).cancelled(any())
     }
 
     @Test

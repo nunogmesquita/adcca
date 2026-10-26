@@ -113,16 +113,44 @@ class EmailService(
      * restored-credit note only when the invoice carried applied credit. Suppressed when email is
      * globally disabled.
      */
-    fun sendInvoiceCancelled(invoice: Invoice, parent: Parent) {
+    fun sendInvoiceCancelled(invoice: Invoice, parent: Parent) =
+        sendInvoicesCancelled(parent.email, parent.name, listOf(CancelledInvoice.of(invoice)))
+
+    /**
+     * Tells a parent about the invoices one action cancelled, in a single email: the one-invoice
+     * "Fatura anulada" email, or one listing every month when there are several.
+     */
+    fun sendInvoicesCancelled(parentEmail: String, parentName: String, invoices: List<CancelledInvoice>) {
+        if (invoices.isEmpty()) return
         if (!enabled) {
-            log.debug("Email disabled, skipping cancellation email for invoice {}", invoice.id)
+            log.debug("Email disabled, skipping cancellation email for {} invoice(s)", invoices.size)
             return
         }
 
-        val email = renderInvoiceEmail(TEMPLATE_INVOICE_CANCELLED, invoice, parent, null) ?: return
+        val sorted = invoices.sortedBy { it.referenceMonth }
+        val credit = sorted.sumOf { it.creditApplied }.takeIf { it.signum() != 0 }?.toPlainString()
+        val email = if (sorted.size == 1) {
+            emailRenderer.render(
+                TEMPLATE_INVOICE_CANCELLED,
+                mapOf(
+                    "parentName" to parentName,
+                    "month" to formatMonth(sorted[0].referenceMonth),
+                    "creditApplied" to credit,
+                ),
+            )
+        } else {
+            emailRenderer.render(
+                TEMPLATE_INVOICES_CANCELLED,
+                mapOf(
+                    "parentName" to parentName,
+                    "months" to sorted.map { formatMonth(it.referenceMonth) },
+                    "creditRestored" to credit,
+                ),
+            )
+        } ?: return
 
-        sendEmail(parent.email, email.subject, email.html)
-        log.info("Invoice cancellation email sent to {} for invoice {}", maskEmail(parent.email), invoice.id)
+        sendEmail(parentEmail, email.subject, email.html)
+        log.info("Invoice cancellation email sent to {} for {} invoice(s)", maskEmail(parentEmail), sorted.size)
     }
 
     /**
@@ -716,6 +744,7 @@ class EmailService(
         const val TEMPLATE_PAYMENT_RECEIPT = "payment-receipt"
         const val TEMPLATE_PAYMENT_REMINDER = "payment-reminder"
         const val TEMPLATE_INVOICE_CANCELLED = "invoice-cancelled"
+        const val TEMPLATE_INVOICES_CANCELLED = "invoices-cancelled"
         const val TEMPLATE_PAYMENT_CREDITED = "payment-credited"
         const val TEMPLATE_PAYMENT_CREDITED_CLUB = "payment-credited-club"
         const val TEMPLATE_ENROLLMENT_CONFIRMATION = "enrollment-confirmation"
@@ -734,5 +763,12 @@ class EmailService(
         private val DATE_PT: java.time.format.DateTimeFormatter =
             java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
         const val MIME_TYPE_PDF = "application/pdf"
+    }
+}
+
+/** What a parent is told about one cancelled invoice, taken while the invoice is still at hand. */
+data class CancelledInvoice(val referenceMonth: String, val creditApplied: BigDecimal) {
+    companion object {
+        fun of(invoice: Invoice) = CancelledInvoice(invoice.referenceMonth, invoice.creditApplied)
     }
 }
