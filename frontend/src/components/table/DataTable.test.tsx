@@ -1,7 +1,8 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PHONE_QUERY } from "@/hooks/useMediaQuery";
+import { t } from "@/i18n";
 import { type ColumnDef, DataTable } from "./DataTable";
 
 // Spy on printTable so we can inspect the export rows the table hands off.
@@ -63,7 +64,7 @@ describe("DataTable export mapping", () => {
 		// checkboxes[0] is the header select-all; rows start at index 1
 		await user.click(checkboxes[1]); // Ana
 		await user.click(checkboxes[3]); // Carla
-		await user.click(screen.getByText("Imprimir", { exact: false }));
+		await user.click(screen.getByRole("button", { name: "Imprimir (2)" }));
 
 		// Then: printTable receives exactly Ana and Carla, not Bruno
 		expect(printTableMock).toHaveBeenCalledTimes(1);
@@ -77,7 +78,7 @@ describe("DataTable export mapping", () => {
 		renderTable();
 
 		// When
-		await user.click(screen.getByText("Imprimir", { exact: false }));
+		await user.click(screen.getByRole("button", { name: "Imprimir" }));
 
 		// Then
 		const exportedRows = printTableMock.mock.calls[0][2] as Array<Record<string, string>>;
@@ -143,7 +144,9 @@ describe("DataTable without bulk handlers", () => {
 
 	it("shows checkboxes but no delete button with only bulk actions", async () => {
 		const user = userEvent.setup();
-		render(<DataTable {...props} renderBulkActions={() => <span>acao</span>} />);
+		render(
+			<DataTable {...props} bulkActions={() => [{ key: "a", label: "acao", onSelect: vi.fn() }]} />,
+		);
 
 		await user.hover(screen.getByText("Ana"));
 
@@ -175,6 +178,70 @@ describe("DataTable without bulk handlers", () => {
 	});
 });
 
+describe("DataTable results bar", () => {
+	it("counts the rows, and how many of the total when filtered", () => {
+		// When
+		const { rerender } = renderTable();
+
+		// Then
+		expect(screen.getByText("3 linhas")).toBeInTheDocument();
+
+		// When: a filter left 3 of 5
+		rerender(
+			<DataTable
+				columns={columns}
+				rows={rows}
+				renderCell={(row, key) => row[key]}
+				sortField="name"
+				sortDir="asc"
+				onSort={vi.fn()}
+				onRowClick={vi.fn()}
+				exportTitle="Test"
+				exportColumns={[{ key: "name", label: "Nome" }]}
+				exportData={exportData}
+				entityLabel="linhas"
+				totalCount={5}
+			/>,
+		);
+
+		// Then
+		expect(screen.getByText("3 de 5 linhas")).toBeInTheDocument();
+	});
+
+	it("shows page bulk actions before delete in the selection bar", async () => {
+		// Given
+		const user = userEvent.setup();
+		const onSelect = vi.fn();
+		render(
+			<DataTable
+				columns={columns}
+				rows={rows}
+				renderCell={(row, key) => row[key]}
+				sortField="name"
+				sortDir="asc"
+				onSort={vi.fn()}
+				onRowClick={vi.fn()}
+				exportTitle="Test"
+				exportColumns={[{ key: "name", label: "Nome" }]}
+				exportData={exportData}
+				entityLabel="linhas"
+				onBulkDelete={vi.fn()}
+				bulkActions={(ids) => [{ key: "x", label: "Estado", onSelect: () => onSelect(ids) }]}
+			/>,
+		);
+		expect(screen.queryByRole("region", { name: t("table.selectionActions") })).toBeNull();
+
+		// When
+		await user.click(screen.getAllByRole("checkbox")[2]); // Bruno
+		const bar = screen.getByRole("region", { name: t("table.selectionActions") });
+		await user.click(within(bar).getByRole("button", { name: "Estado" }));
+
+		// Then
+		expect(onSelect).toHaveBeenCalledWith(new Set(["b"]));
+		expect(within(bar).getByText(t("table.selectedCount", { count: "1" }))).toBeInTheDocument();
+	});
+});
+
 describe("DataTable on a phone", () => {
 	const original = window.matchMedia;
 	afterEach(() => {
@@ -199,5 +266,45 @@ describe("DataTable on a phone", () => {
 		// Then
 		expect(screen.queryByRole("table")).not.toBeInTheDocument();
 		expect(screen.getAllByRole("listitem")).toHaveLength(3);
+	});
+
+	it("sorts from a sheet: the column, then the direction", async () => {
+		// Given
+		window.matchMedia = vi.fn(
+			(query: string) =>
+				({
+					matches: query === PHONE_QUERY,
+					media: query,
+					addEventListener: vi.fn(),
+					removeEventListener: vi.fn(),
+				}) as unknown as MediaQueryList,
+		);
+		const user = userEvent.setup();
+		const onSort = vi.fn();
+		render(
+			<DataTable
+				columns={[...columns, { key: "sport" as "name", label: "Modalidade" }]}
+				rows={rows}
+				renderCell={(row, key) => row[key]}
+				sortField="name"
+				sortDir="asc"
+				onSort={onSort}
+				onRowClick={vi.fn()}
+				exportTitle="Test"
+				exportColumns={[{ key: "name", label: "Nome" }]}
+				exportData={exportData}
+				entityLabel="linhas"
+			/>,
+		);
+
+		// When
+		await user.click(screen.getByRole("button", { name: t("table.sortBy") }));
+		const sheet = screen.getByRole("dialog", { name: t("table.sortBy") });
+		await user.click(within(sheet).getByRole("radio", { name: "Modalidade" }));
+		await user.click(within(sheet).getByRole("button", { name: t("table.descending") }));
+
+		// Then
+		expect(onSort).toHaveBeenNthCalledWith(1, "sport");
+		expect(onSort).toHaveBeenNthCalledWith(2, "name");
 	});
 });

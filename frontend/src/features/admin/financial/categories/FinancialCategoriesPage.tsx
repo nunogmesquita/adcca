@@ -72,7 +72,8 @@ export function FinancialCategoriesPage() {
 					exportTitle={t("admin.financial.categories.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel={t("admin.financial.categories.title")}
+					entityLabel={t("admin.financial.categories.entityLabel")}
+					totalCount={list.items.length}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}

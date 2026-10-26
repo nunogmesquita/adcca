@@ -154,12 +154,6 @@ export function CoachesPage() {
 					resultCount={list.filtered.length}
 				/>
 
-				{list.hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{list.filtered.length} de {list.items.length} {t("admin.coaches.countLabel")}
-					</p>
-				)}
-
 				<DataTable
 					columns={coachesConfig.columns}
 					rows={list.sorted}
@@ -172,6 +166,7 @@ export function CoachesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.coaches.countLabel")}
+					totalCount={list.items.length}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}

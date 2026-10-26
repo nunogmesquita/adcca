@@ -122,16 +122,6 @@ export function FinancialEntriesPage() {
 					resultCount={list.filtered.length}
 				/>
 
-				{list.hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{t("common.filteredOf", {
-							filtered: String(list.filtered.length),
-							total: String(list.items.length),
-							entity: t("common.entityRecords"),
-						})}
-					</p>
-				)}
-
 				<DataTable
 					columns={config.columns}
 					rows={list.sorted}
@@ -143,7 +133,8 @@ export function FinancialEntriesPage() {
 					exportTitle={t("admin.financial.entries.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
-					entityLabel={t("admin.financial.entries.title")}
+					entityLabel={t("common.entityRecords")}
+					totalCount={list.items.length}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}

@@ -28,14 +28,10 @@ function renderList(overrides: Partial<Parameters<typeof DataCardList<Key, Row>>
 		columns,
 		rows,
 		renderCell: (row: Row, key: Key) => row[key],
-		sortField: "name" as Key,
-		sortDir: "asc" as const,
-		onSort: vi.fn(),
 		onRowClick: vi.fn(),
 		selectable: true,
 		selectedIds: new Set<string>(),
 		onToggleSelect: vi.fn(),
-		onToggleSelectAll: vi.fn(),
 		onDeleteRow: vi.fn(),
 		...overrides,
 	};
@@ -92,20 +88,6 @@ describe("DataCardList", () => {
 		// Then
 		expect(props.onDeleteRow).toHaveBeenCalledWith("b");
 		expect(props.onRowClick).not.toHaveBeenCalled();
-	});
-
-	it("sorts by the chosen column and flips the direction", async () => {
-		// Given
-		const user = userEvent.setup();
-		const props = renderList();
-
-		// When
-		await user.selectOptions(screen.getByRole("combobox"), "sport");
-		await user.click(screen.getByRole("button", { name: t("table.sortAscending") }));
-
-		// Then
-		expect(props.onSort).toHaveBeenNthCalledWith(1, "sport");
-		expect(props.onSort).toHaveBeenNthCalledWith(2, "name");
 	});
 
 	it("offers no selection or delete when the list is read-only", () => {

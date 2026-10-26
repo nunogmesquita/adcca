@@ -7,14 +7,10 @@ interface DataCardListProps<K extends string, R extends { id: string }> {
 	columns: ColumnDef<K>[];
 	rows: R[];
 	renderCell: (row: R, key: K) => React.ReactNode;
-	sortField: K;
-	sortDir: "asc" | "desc";
-	onSort: (key: K) => void;
 	onRowClick: (row: R) => void;
 	selectable: boolean;
 	selectedIds: Set<string>;
 	onToggleSelect: (id: string) => void;
-	onToggleSelectAll: () => void;
 	/** Shown on each card when rows can be deleted one by one. */
 	onDeleteRow?: (id: string) => void;
 }
@@ -23,66 +19,23 @@ const stop = (e: React.SyntheticEvent) => e.stopPropagation();
 
 /**
  * The phone layout of DataTable: one card per row, the first column as its title and the other
- * columns as labelled values, so nothing is squeezed into unreadable slivers. Sorting moves from
- * the column headers into a select above the list.
+ * columns as labelled values, so nothing is squeezed into unreadable slivers. Sorting and select
+ * all live in DataTable's results bar and selection bar.
  */
 export function DataCardList<K extends string, R extends { id: string }>({
 	columns,
 	rows,
 	renderCell,
-	sortField,
-	sortDir,
-	onSort,
 	onRowClick,
 	selectable,
 	selectedIds,
 	onToggleSelect,
-	onToggleSelectAll,
 	onDeleteRow,
 }: Readonly<DataCardListProps<K, R>>) {
 	const [titleColumn, ...detailColumns] = columns;
-	const allSelected = rows.length > 0 && rows.every((r) => selectedIds.has(r.id));
 
 	return (
 		<div>
-			<div className="mb-3 flex items-center gap-2">
-				{selectable && (
-					<label className="flex min-h-11 shrink-0 cursor-pointer items-center gap-2 pr-2 text-xs text-text-light">
-						<input
-							type="checkbox"
-							checked={allSelected}
-							onChange={onToggleSelectAll}
-							className="h-4 w-4 cursor-pointer accent-primary"
-						/>
-						{t("table.selectAll")}
-					</label>
-				)}
-				<label className="ml-auto flex min-w-0 items-center gap-2 text-xs text-text-light">
-					<span className="shrink-0">{t("table.sortBy")}</span>
-					<select
-						value={sortField}
-						onChange={(e) => onSort(e.target.value as K)}
-						className="min-h-11 min-w-0 rounded-lg border border-border bg-surface px-2 text-sm text-on-surface"
-					>
-						{columns.map((col) => (
-							<option key={col.key} value={col.key}>
-								{col.label}
-							</option>
-						))}
-					</select>
-				</label>
-				<button
-					type="button"
-					onClick={() => onSort(sortField)}
-					aria-label={sortDir === "asc" ? t("table.sortAscending") : t("table.sortDescending")}
-					className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border bg-surface text-on-surface"
-				>
-					<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-						{sortDir === "asc" ? "arrow_upward" : "arrow_downward"}
-					</span>
-				</button>
-			</div>
-
 			<ul className="space-y-2">
 				{rows.map((row) => {
 					const selected = selectedIds.has(row.id);

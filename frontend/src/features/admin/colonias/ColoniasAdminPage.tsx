@@ -121,15 +121,6 @@ export function ColoniasAdminPage() {
 					resultCount={list.filtered.length}
 				/>
 
-				{list.hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{t("admin.colonias.countFiltered", {
-							filtered: String(list.filtered.length),
-							total: String(list.items.length),
-						})}
-					</p>
-				)}
-
 				<DataTable
 					columns={config.columns}
 					rows={list.sorted}
@@ -142,6 +133,7 @@ export function ColoniasAdminPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.colonias.entityLabel")}
+					totalCount={list.items.length}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}

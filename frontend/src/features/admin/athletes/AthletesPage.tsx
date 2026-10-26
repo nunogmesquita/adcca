@@ -286,16 +286,6 @@ export function AthletesPage() {
 					resultCount={list.filtered.length}
 				/>
 
-				{list.hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{t("common.filteredOf", {
-							filtered: String(list.filtered.length),
-							total: String(list.items.length),
-							entity: t("common.entityAthletes"),
-						})}
-					</p>
-				)}
-
 				<DataTable
 					columns={athletesConfig.columns}
 					rows={list.sorted}
@@ -308,6 +298,7 @@ export function AthletesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.athletes.countLabel")}
+					totalCount={list.items.length}
 					readOnly={readOnly}
 					onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
 					bulkRemoveKind="archive"

@@ -9,7 +9,7 @@ import {
 } from "@/api/equipment";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
-import { Button, EmptyState } from "@/components/ui";
+import { Alert, Button, EmptyState, type MenuAction } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
@@ -18,6 +18,7 @@ import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
+import { BulkStatusDialog } from "./BulkStatusDialog";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
 import { EquipmentConfigDialog } from "./EquipmentConfigDialog";
 import { EquipmentExportDialog } from "./EquipmentExportDialog";
@@ -90,16 +91,67 @@ export function EquipmentOrdersPage() {
 		});
 	}, [list.sorted]);
 
-	function renderBulkActions(selectedIds: Set<string>, clearSelection: () => void) {
-		return (
-			<BulkStatusToolbar
-				selectedIds={selectedIds}
-				onApplied={() => {
-					clearSelection();
-					list.refresh();
-				}}
-			/>
-		);
+	// The bulk status sheet acts on the selection it was opened with.
+	const [statusTarget, setStatusTarget] = useState<{
+		ids: Set<string>;
+		clear: () => void;
+	} | null>(null);
+	const [bulkFeedback, setBulkFeedback] = useState<{
+		tone: "success" | "danger";
+		message: string;
+	} | null>(null);
+
+	async function applyBulkStatus(status: string) {
+		if (!statusTarget) return;
+		try {
+			await bulkUpdateEquipmentOrders({ ids: [...statusTarget.ids], status });
+			setBulkFeedback({
+				tone: "success",
+				message: t("admin.equipment.bulkStatusDone", { count: String(statusTarget.ids.size) }),
+			});
+			statusTarget.clear();
+			setStatusTarget(null);
+			list.refresh();
+		} catch {
+			setBulkFeedback({ tone: "danger", message: t("admin.equipment.bulkStatusFailed") });
+			setStatusTarget(null);
+		}
+	}
+
+	async function sendPickupEmails(ids: Set<string>, clearSelection: () => void) {
+		setBulkFeedback(null);
+		try {
+			const result: PickupEmailResult = await sendEquipmentPickupEmailsBulk([...ids]);
+			setBulkFeedback({
+				tone: result.failed > 0 ? "danger" : "success",
+				message: t("admin.equipment.pickup.summary", {
+					sent: String(result.sent),
+					skipped: String(result.skipped),
+					failed: String(result.failed),
+				}),
+			});
+			clearSelection();
+			list.refresh();
+		} catch {
+			setBulkFeedback({ tone: "danger", message: t("admin.equipment.pickup.bulkFailed") });
+		}
+	}
+
+	function bulkActions(selectedIds: Set<string>, clearSelection: () => void): MenuAction[] {
+		return [
+			{
+				key: "status",
+				label: t("admin.equipment.bulkStatusLabel"),
+				icon: "sync_alt",
+				onSelect: () => setStatusTarget({ ids: new Set(selectedIds), clear: clearSelection }),
+			},
+			{
+				key: "pickup",
+				label: t("admin.equipment.pickup.bulkSend"),
+				icon: "mail",
+				onSelect: () => sendPickupEmails(new Set(selectedIds), clearSelection),
+			},
+		];
 	}
 
 	if (showCreateForm) {
@@ -139,13 +191,25 @@ export function EquipmentOrdersPage() {
 					resultCount={list.filtered.length}
 				/>
 
-				{list.hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{t("admin.equipment.countFiltered", {
-							filtered: String(list.filtered.length),
-							total: String(list.items.length),
-						})}
-					</p>
+				{bulkFeedback && (
+					<Alert
+						tone={bulkFeedback.tone}
+						className="mb-3"
+						action={
+							<button
+								type="button"
+								onClick={() => setBulkFeedback(null)}
+								aria-label={t("common.close")}
+								className="-m-2 flex h-11 w-11 cursor-pointer items-center justify-center"
+							>
+								<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
+									close
+								</span>
+							</button>
+						}
+					>
+						{bulkFeedback.message}
+					</Alert>
 				)}
 
 				<DataTable
@@ -160,10 +224,17 @@ export function EquipmentOrdersPage() {
 					exportColumns={detailedExportColumns}
 					exportData={detailedExportData}
 					entityLabel={t("admin.equipment.entityLabel")}
-					renderBulkActions={renderBulkActions}
+					totalCount={list.items.length}
+					bulkActions={bulkActions}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}
+				<BulkStatusDialog
+					open={statusTarget !== null}
+					count={statusTarget?.ids.size ?? 0}
+					onClose={() => setStatusTarget(null)}
+					onApply={applyBulkStatus}
+				/>
 			</div>
 		);
 	}
@@ -203,88 +274,5 @@ export function EquipmentOrdersPage() {
 				}}
 			/>
 		</AdminListPage>
-	);
-}
-
-function BulkStatusToolbar({
-	selectedIds,
-	onApplied,
-}: Readonly<{
-	selectedIds: Set<string>;
-	onApplied: () => void;
-}>) {
-	const [bulkStatus, setBulkStatus] = useState("");
-	const [applying, setApplying] = useState(false);
-	const [sendingPickup, setSendingPickup] = useState(false);
-	const [pickupResult, setPickupResult] = useState<PickupEmailResult | null>(null);
-
-	const canApply = bulkStatus;
-
-	async function handleApply() {
-		if (!canApply) return;
-		setApplying(true);
-		try {
-			await bulkUpdateEquipmentOrders({
-				ids: [...selectedIds],
-				status: bulkStatus,
-			});
-			setBulkStatus("");
-			onApplied();
-		} catch {
-			// silently fail — could add toast
-		} finally {
-			setApplying(false);
-		}
-	}
-
-	async function handleSendPickup() {
-		setSendingPickup(true);
-		setPickupResult(null);
-		try {
-			const result = await sendEquipmentPickupEmailsBulk([...selectedIds]);
-			setPickupResult(result);
-			onApplied();
-		} catch {
-			// silently fail — could add toast
-		} finally {
-			setSendingPickup(false);
-		}
-	}
-
-	return (
-		<>
-			<select
-				value={bulkStatus}
-				onChange={(e) => setBulkStatus(e.target.value)}
-				className="rounded border border-border bg-surface px-2 py-1 text-xs"
-				aria-label={t("admin.equipment.bulkStatusLabel")}
-			>
-				<option value="">{t("admin.equipment.bulkStatusPlaceholder")}</option>
-				<option value="PENDING">{t("admin.equipment.status.PENDING")}</option>
-				<option value="AWAITING">{t("admin.equipment.status.AWAITING")}</option>
-				<option value="COMPLETED">{t("admin.equipment.status.COMPLETED")}</option>
-				<option value="CANCELLED">{t("admin.equipment.status.CANCELLED")}</option>
-			</select>
-			<Button size="sm" onClick={handleApply} disabled={!canApply || applying}>
-				{applying ? t("common.processing") : t("admin.equipment.bulkApply")}
-			</Button>
-			<Button
-				size="sm"
-				variant="outline"
-				onClick={handleSendPickup}
-				disabled={sendingPickup || selectedIds.size === 0}
-			>
-				{sendingPickup ? t("common.processing") : t("admin.equipment.pickup.bulkSend")}
-			</Button>
-			{pickupResult && (
-				<span className="text-xs text-text-light">
-					{t("admin.equipment.pickup.summary", {
-						sent: String(pickupResult.sent),
-						skipped: String(pickupResult.skipped),
-						failed: String(pickupResult.failed),
-					})}
-				</span>
-			)}
-		</>
 	);
 }

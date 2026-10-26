@@ -94,15 +94,6 @@ export function ActivitiesPage() {
 					resultCount={list.filtered.length}
 				/>
 
-				{list.hasActiveFilters && (
-					<p className="mb-2 text-xs text-text-light">
-						{t("admin.activities.countFiltered", {
-							filtered: String(list.filtered.length),
-							total: String(list.items.length),
-						})}
-					</p>
-				)}
-
 				<DataTable
 					columns={activitiesConfig.columns}
 					rows={list.sorted}
@@ -115,6 +106,7 @@ export function ActivitiesPage() {
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("admin.activities.entityLabel")}
+					totalCount={list.items.length}
 					readOnly={readOnly}
 					onBulkDelete={bulk.onBulkDelete}
 				/>
