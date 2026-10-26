@@ -204,6 +204,7 @@ export const pt = {
 
 	footer: {
 		club: "O clube",
+		recruitment: "Trabalhe connosco",
 		contactTitle: "Fale connosco",
 		copyright:
 			"© {{year}} ADCCA - Associação Desportiva do Colégio das Caldinhas. Todos os direitos reservados.",
@@ -455,6 +456,9 @@ export const pt = {
 			manualLabel: "Manual de boas práticas",
 			manualDescription: "Os princípios que orientam toda a atividade da ADCCA.",
 			manualAction: "Abrir o manual (PDF)",
+			recruitmentTitle: "Quer fazer parte da equipa técnica?",
+			recruitmentDescription: "Procuramos treinadores e monitores de férias.",
+			recruitmentAction: "Candidatar-me",
 			boardTitle: "Órgãos sociais",
 			boardDirection: "Direção",
 			boardAssembly: "Assembleia Geral",

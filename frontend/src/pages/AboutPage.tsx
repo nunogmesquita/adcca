@@ -134,11 +134,24 @@ export function AboutPage() {
 				onClose={() => setPhotoOpen(false)}
 			/>
 
-			<NextStep
-				title={t("pages.about.manualLabel")}
-				description={t("pages.about.manualDescription")}
-				actions={[{ label: t("pages.about.manualAction"), to: "/docs/manual_boas_praticas.pdf" }]}
-			/>
+			<section className="bg-surface py-12 md:py-16">
+				<div className="container flex flex-col gap-4">
+					<NextStep
+						bare
+						title={t("pages.about.recruitmentTitle")}
+						description={t("pages.about.recruitmentDescription")}
+						actions={[{ label: t("pages.about.recruitmentAction"), to: "/trabalhar-connosco" }]}
+					/>
+					<NextStep
+						bare
+						title={t("pages.about.manualLabel")}
+						description={t("pages.about.manualDescription")}
+						actions={[
+							{ label: t("pages.about.manualAction"), to: "/docs/manual_boas_praticas.pdf" },
+						]}
+					/>
+				</div>
+			</section>
 		</div>
 	);
 }
