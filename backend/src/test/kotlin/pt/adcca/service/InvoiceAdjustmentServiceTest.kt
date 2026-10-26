@@ -109,6 +109,40 @@ class InvoiceAdjustmentServiceTest {
         assertEquals(0, BigDecimal.ZERO.compareTo(invoice.grossAmount))
         assertEquals(0, BigDecimal.ZERO.compareTo(invoice.netAmount))
         assertEquals(0, invoice.lineItems.size)
+        // Nothing is left to pay, so the invoice is cancelled as when the place is deleted.
+        verify(invoiceCancellationService).cancel(invoice.id!!)
+    }
+
+    @Test
+    fun `DISABLE keeps an invoice that still bills something else open`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT)
+        invoice.lineItems.add(
+            InvoiceLineItem(invoice = invoice, description = "Insurance", amount = BigDecimal("10.00"), type = LineItemType.INSURANCE),
+        )
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+
+        service.applyForCancelledEnrollment(
+            enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.DISABLE)),
+        )
+
+        assertEquals(0, BigDecimal("10.00").compareTo(invoice.netAmount))
+        verify(invoiceCancellationService, never()).cancel(any())
+    }
+
+    @Test
+    fun `CHANGE_VALUE to zero cancels the invoice`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.OVERDUE)
+        whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
+        whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
+
+        service.applyForCancelledEnrollment(
+            enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal.ZERO)),
+        )
+
+        verify(invoiceCancellationService).cancel(invoice.id!!)
     }
 
     @Test
@@ -123,6 +157,7 @@ class InvoiceAdjustmentServiceTest {
         )
 
         assertEquals(0, BigDecimal("12.50").compareTo(invoice.netAmount))
+        verify(invoiceCancellationService, never()).cancel(any())
     }
 
     @Test

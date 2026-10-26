@@ -25,6 +25,7 @@ import pt.adcca.repository.InvoiceRepository
  *  - KEEP        leave unchanged
  *  - DISABLE     remove the enrollment's line items, recompute gross/net
  *  - CHANGE_VALUE set a new total on the enrollment's line items, recompute gross/net
+ * An invoice that DISABLE / CHANGE_VALUE leaves with nothing to pay is cancelled.
  *
  * PAID invoices are never mutated (history is preserved):
  *  - KEEP        leave unchanged
@@ -185,6 +186,7 @@ class InvoiceAdjustmentService(
 
         expirePaymentLink(invoice)
         invoiceRepository.save(invoice)
+        if (invoice.grossAmount.signum() == 0) invoiceCancellationService.cancel(invoice.id!!)
         return result(invoice, adjustment.action, creditIssued = null)
     }
 
