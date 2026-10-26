@@ -19,6 +19,8 @@ import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.AthletePaymentOverviewResponse
 import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.AthleteTeamResponse
+import pt.adcca.controller.dto.BulkDeleteRequest
+import pt.adcca.controller.dto.BulkDeleteResponse
 import pt.adcca.controller.dto.CancelEnrollmentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
@@ -34,6 +36,7 @@ import pt.adcca.service.AdminEnrollmentService
 import pt.adcca.service.AthleteLifecycleService
 import pt.adcca.service.AthleteService
 import pt.adcca.service.AthleteTeamService
+import pt.adcca.service.BulkDeleter
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.FeeCalculationService
 import pt.adcca.service.PhysicalConsentService
@@ -51,6 +54,7 @@ class AthleteController(
     private val physicalConsentService: PhysicalConsentService,
     private val athleteTeamService: AthleteTeamService,
     private val athleteLifecycleService: AthleteLifecycleService,
+    private val bulkDeleter: BulkDeleter,
 ) {
 
     // --- Athletes ---
@@ -254,6 +258,12 @@ class AthleteController(
     ): List<InvoiceAdjustmentResult> {
         return adminEnrollmentService.cancelEnrollment(id, request?.adjustments ?: emptyList())
     }
+
+    /** Deletes several submissions; each parent gets one email for the invoices this cancelled. */
+    @PostMapping("/enrollments/bulk-delete")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun bulkDeleteEnrollments(@Valid @RequestBody request: BulkDeleteRequest): BulkDeleteResponse =
+        bulkDeleter.deleteAll(request.ids, adminEnrollmentService::deleteAdminEnrollment)
 
     @DeleteMapping("/enrollments/{id}")
     @PreAuthorize("hasRole('ADMIN')")
