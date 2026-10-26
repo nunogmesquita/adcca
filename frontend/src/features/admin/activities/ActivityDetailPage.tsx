@@ -8,6 +8,7 @@ import {
 	fetchAdminActivity,
 	updateActivity,
 } from "@/api/admin.ts";
+import { ResponsiveTable } from "@/components/table/ResponsiveTable";
 import { Button } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { weekdayLabel } from "@/data/constants.ts";
@@ -477,58 +478,71 @@ export function ActivityDetailPage() {
 											</span>
 										)}
 									</div>
-									<table className="w-full text-sm">
-										<thead>
-											<tr className="border-b border-border text-justify text-xs text-text-light uppercase tracking-wide">
-												<th className="pb-2 pr-4">{t("admin.activities.detail.colName")}</th>
-												<th className="pb-2 pr-4">{t("admin.activities.detail.colStatus")}</th>
-												<th className="pb-2 pr-4">{t("admin.activities.detail.colBirth")}</th>
-												<th className="pb-2 pr-4">{t("admin.activities.detail.colGender")}</th>
-												<th className="pb-2 pr-4">{t("admin.activities.detail.colSchoolYear")}</th>
-												<th className="pb-2">{t("admin.activities.detail.colParent")}</th>
-											</tr>
-										</thead>
-										<tbody>
-											{athletes.map((a) => (
-												<tr
-													key={a.athleteId}
-													className={`border-b border-border/50 hover:bg-bg-light cursor-pointer ${a.suspended ? "opacity-60" : ""}`}
-													onClick={() => navigate(`${panelBase}/atletas/${a.athleteId}`)}
-												>
-													<td className="py-2 pr-4 font-medium text-primary hover:underline">
-														<span className="inline-flex items-center gap-1.5">
-															{a.athleteName}
-															{a.suspended && (
-																<span
-																	className="inline-block rounded bg-status-danger-bg px-1.5 py-0.5 text-[10px] font-medium text-status-danger-text"
-																	title={t("admin.shared.statusSuspended")}
-																>
-																	{t("admin.shared.statusSuspended")}
-																</span>
-															)}
-														</span>
-													</td>
-													<td className="py-2 pr-4">
-														{a.enrollmentStatus === "WAITLISTED" ? (
-															<span className="inline-block rounded bg-status-warning-bg px-1.5 py-0.5 text-[10px] font-medium text-status-warning-text">
-																{t("admin.activities.detail.statusWaitlisted")}
-															</span>
-														) : (
-															<span className="inline-block rounded bg-status-success-bg px-1.5 py-0.5 text-[10px] font-medium text-status-success-text">
-																{t("admin.activities.detail.statusConfirmed")}
+									<ResponsiveTable
+										columns={[
+											{
+												key: "name",
+												label: t("admin.activities.detail.colName"),
+												render: (a) => (
+													<span className="inline-flex flex-wrap items-center gap-1.5 font-medium text-primary">
+														{a.athleteName}
+														{a.suspended && (
+															<span
+																className="inline-block rounded bg-status-danger-bg px-1.5 py-0.5 text-[10px] font-medium text-status-danger-text"
+																title={t("admin.shared.statusSuspended")}
+															>
+																{t("admin.shared.statusSuspended")}
 															</span>
 														)}
-													</td>
-													<td className="py-2 pr-4">{formatDate(a.birthDate)}</td>
-													<td className="py-2 pr-4">
-														{a.gender === "M" ? t("data.genders.M") : t("data.genders.F")}
-													</td>
-													<td className="py-2 pr-4">{formatSchoolYear(a.schoolYear)}</td>
-													<td className="py-2">{a.parentName}</td>
-												</tr>
-											))}
-										</tbody>
-									</table>
+													</span>
+												),
+											},
+											{
+												key: "status",
+												label: t("admin.activities.detail.colStatus"),
+												card: "badge",
+												render: (a) =>
+													a.enrollmentStatus === "WAITLISTED" ? (
+														<span className="inline-block whitespace-nowrap rounded bg-status-warning-bg px-1.5 py-0.5 text-[10px] font-medium text-status-warning-text">
+															{t("admin.activities.detail.statusWaitlisted")}
+														</span>
+													) : (
+														<span className="inline-block whitespace-nowrap rounded bg-status-success-bg px-1.5 py-0.5 text-[10px] font-medium text-status-success-text">
+															{t("admin.activities.detail.statusConfirmed")}
+														</span>
+													),
+											},
+											{
+												key: "parent",
+												label: t("admin.activities.detail.colParent"),
+												card: "subtitle",
+												render: (a) => a.parentName,
+											},
+											{
+												key: "birth",
+												label: t("admin.activities.detail.colBirth"),
+												card: "meta",
+												render: (a) => formatDate(a.birthDate),
+											},
+											{
+												key: "gender",
+												label: t("admin.activities.detail.colGender"),
+												card: "meta",
+												render: (a) =>
+													a.gender === "M" ? t("data.genders.M") : t("data.genders.F"),
+											},
+											{
+												key: "schoolYear",
+												label: t("admin.activities.detail.colSchoolYear"),
+												card: "meta",
+												render: (a) => formatSchoolYear(a.schoolYear),
+											},
+										]}
+										rows={athletes}
+										rowKey={(a) => a.athleteId}
+										onRowClick={(a) => navigate(`${panelBase}/atletas/${a.athleteId}`)}
+										rowClassName={(a) => (a.suspended ? "opacity-60" : "")}
+									/>
 								</div>
 							)}
 						</DetailSection>
