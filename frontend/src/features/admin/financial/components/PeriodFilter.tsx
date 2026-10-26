@@ -51,7 +51,7 @@ export function PeriodFilter({
 	return (
 		<div className="flex flex-wrap items-center gap-2">
 			{/* Phones: the periods scroll sideways in one row instead of stacking into six. */}
-			<div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
+			<div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
 				{PERIODS.map((p) => (
 					<button
 						key={p.value}
