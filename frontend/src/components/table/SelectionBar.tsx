@@ -52,7 +52,9 @@ export function SelectionBar({
 							{action.icon}
 						</span>
 					)}
-					<span className="truncate">{action.label}</span>
+					<span className={isPhone ? "line-clamp-2 text-left leading-tight" : "truncate"}>
+						{action.label}
+					</span>
 				</button>
 			))}
 			<ActionMenu label={t("table.moreActions")} actions={overflow} tone="inverse" />
