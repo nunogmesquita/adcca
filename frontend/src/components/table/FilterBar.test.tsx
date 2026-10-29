@@ -45,6 +45,19 @@ describe("FilterBar", () => {
 		expect(screen.queryByRole("button", { name: t("filter.toggle") })).toBeNull();
 	});
 
+	it("gives the search, the selects and the clear button one height, so they line up", () => {
+		// When
+		renderBar(true);
+
+		// Then
+		const controls = [
+			screen.getByRole("searchbox"),
+			screen.getByLabelText("Modalidade"),
+			screen.getByRole("button", { name: t("filter.clearFilters") }),
+		];
+		for (const control of controls) expect(control).toHaveClass("md:h-9");
+	});
+
 	it("opens the filters in a sheet on phones", async () => {
 		// Given
 		stubPhone();
