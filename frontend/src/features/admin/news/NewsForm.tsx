@@ -233,7 +233,11 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 							{t("admin.news.form.removeImage")}
 						</Button>
 					)}
-					{selectedImage && <span className="text-sm text-text-light">{selectedImage.name}</span>}
+					{selectedImage && (
+						<span className="min-w-0 max-w-full break-all text-sm text-text-light">
+							{selectedImage.name}
+						</span>
+					)}
 				</div>
 				<p className="mt-2 text-xs text-text-light">{t("admin.news.form.imageHint")}</p>
 			</section>
