@@ -1,6 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
+import { NumberInput } from "@/components/form/NumberInput";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
@@ -107,13 +108,12 @@ export function DiscountsSection({
 						<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor="payment-day">
 							{t("admin.settings.discounts.paymentDayLabel")}
 						</label>
-						<input
+						<NumberInput
 							id="payment-day"
-							type="number"
 							min={1}
 							max={28}
 							value={form.paymentDayOfMonth}
-							onChange={(e) => setField("paymentDayOfMonth", Number(e.target.value))}
+							onChange={(v) => setField("paymentDayOfMonth", v)}
 							className="form-input w-24"
 						/>
 					</div>
@@ -154,14 +154,12 @@ function PercentField({
 			<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor={id}>
 				{label}
 			</label>
-			<input
+			<NumberInput
 				id={id}
-				type="number"
 				min={0}
 				max={100}
-				step={0.01}
 				value={value}
-				onChange={(e) => onChange(Number(e.target.value))}
+				onChange={onChange}
 				className="form-input w-32"
 			/>
 		</div>

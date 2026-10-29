@@ -1,4 +1,5 @@
 import type { AssociationSettings } from "@/api/settings";
+import { NumberInput } from "@/components/form/NumberInput";
 import { t } from "@/i18n";
 
 type PaymentTermsKey = "paymentDueDays" | "paymentGraceDays" | "paymentReminderIntervalDays";
@@ -41,13 +42,12 @@ export function PaymentTermsFields({ values, onChange }: Readonly<PaymentTermsFi
 					<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor={field.id}>
 						{field.label}
 					</label>
-					<input
+					<NumberInput
 						id={field.id}
-						type="number"
 						min={field.min}
 						max={90}
 						value={values[field.key]}
-						onChange={(e) => onChange(field.key, Number(e.target.value))}
+						onChange={(v) => onChange(field.key, v)}
 						className="form-input w-24"
 						aria-describedby={`${field.id}-hint`}
 					/>
