@@ -5,7 +5,6 @@ import { NumberInput } from "@/components/form/NumberInput";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
-import { PaymentTermsFields } from "./PaymentTermsFields";
 
 const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	{ key: "siblingMultiActivityCumulative", label: t("admin.settings.discounts.pairSiblingMulti") },
@@ -52,7 +51,7 @@ export function DiscountsSection({
 	}
 
 	return (
-		<section className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
+		<section className="flex flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
 			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.discounts.title")}
 			</h2>
@@ -103,22 +102,6 @@ export function DiscountsSection({
 							</button>
 						)}
 					</div>
-
-					<div>
-						<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor="payment-day">
-							{t("admin.settings.discounts.paymentDayLabel")}
-						</label>
-						<NumberInput
-							id="payment-day"
-							min={1}
-							max={28}
-							value={form.paymentDayOfMonth}
-							onChange={(v) => setField("paymentDayOfMonth", v)}
-							className="form-input w-24"
-						/>
-					</div>
-
-					<PaymentTermsFields values={form} onChange={setField} />
 
 					{message && <Feedback ok={message.ok} text={message.text} />}
 				</div>
