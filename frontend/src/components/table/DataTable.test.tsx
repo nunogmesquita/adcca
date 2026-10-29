@@ -87,6 +87,24 @@ describe("DataTable export mapping", () => {
 });
 
 describe("DataTable selection", () => {
+	it("keeps print and export out of the selection bar, since the toolbar already has them", async () => {
+		// Given
+		const user = userEvent.setup();
+		renderTable();
+
+		// When
+		await user.click(screen.getAllByRole("checkbox")[1] as HTMLElement);
+
+		// Then
+		const bar = screen.getByRole("region", { name: t("table.selectionActions") });
+		expect(within(bar).queryByRole("button", { name: /Imprimir|Exportar/ })).toBeNull();
+		expect(
+			within(bar).getByRole("button", { name: t("table.deleteSelected") }),
+		).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Imprimir (1)" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Exportar (1)" })).toBeInTheDocument();
+	});
+
 	it("drops selected rows that are no longer listed", async () => {
 		const user = userEvent.setup();
 		const props = {

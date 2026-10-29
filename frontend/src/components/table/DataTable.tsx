@@ -315,13 +315,6 @@ export function DataTable<K extends string, R extends { id: string }>({
 
 	const selectionActions: MenuAction[] = [
 		...(bulkActions?.(selectedIds, clearSelection) ?? []),
-		{ key: "print", label: t("table.print"), icon: "print", onSelect: handlePrint },
-		{
-			key: "export",
-			label: t("table.export"),
-			icon: "download",
-			onSelect: () => setShowExport(true),
-		},
 		...(deletable
 			? [
 					{
