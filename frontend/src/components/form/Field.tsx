@@ -1,4 +1,4 @@
-import { formatDate } from "@/utils/dateUtils";
+import { DATE_INPUT_MAX, DATE_INPUT_MIN, formatDate } from "@/utils/dateUtils";
 import { FormField } from "./FormField";
 import { useFormStep } from "./FormStepContext";
 
@@ -49,6 +49,8 @@ export function Field({
 	const spanClass = colSpan === 2 ? "sm:col-span-2" : "";
 	const formStep = useFormStep();
 	const showError = value && validate && !validate(value);
+	const dateMin = type === "date" ? DATE_INPUT_MIN : undefined;
+	const dateMax = type === "date" ? DATE_INPUT_MAX : undefined;
 
 	if (!editing) {
 		return (
@@ -89,8 +91,8 @@ export function Field({
 						inputMode={digitsOnly ? "numeric" : type === "email" ? "email" : undefined}
 						autoComplete={autoComplete}
 						maxLength={maxLength}
-						max={max}
-						min={min}
+						max={max ?? dateMax}
+						min={min ?? dateMin}
 						step={step}
 						className="form-input"
 					/>
@@ -117,8 +119,8 @@ export function Field({
 					}}
 					inputMode={digitsOnly ? "numeric" : undefined}
 					maxLength={maxLength}
-					max={max}
-					min={min}
+					max={max ?? dateMax}
+					min={min ?? dateMin}
 					step={step}
 					placeholder={placeholder}
 					required={required}

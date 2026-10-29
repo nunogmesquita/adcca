@@ -1,5 +1,6 @@
 import { type SubmitEvent, useEffect, useMemo, useState } from "react";
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
+import { DateInput } from "@/components/form/DateInput";
 import { Button } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
@@ -166,9 +167,8 @@ export function EntryFormDialog({
 						>
 							{t("admin.financial.entries.date")}
 						</label>
-						<input
+						<DateInput
 							id="entry-date"
-							type="date"
 							value={date}
 							onChange={(e) => setDate(e.target.value)}
 							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
@@ -200,9 +200,8 @@ export function EntryFormDialog({
 						>
 							{t("admin.financial.entries.recurrenceEnd")} ({t("common.optional")})
 						</label>
-						<input
+						<DateInput
 							id="entry-recurrence-end"
-							type="date"
 							value={recurrenceEnd}
 							onChange={(e) => setRecurrenceEnd(e.target.value)}
 							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"

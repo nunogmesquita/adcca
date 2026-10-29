@@ -1,4 +1,5 @@
 import { FieldGroup, FormField, FormStep, NavButtons, YesNoField } from "@/components/form";
+import { DateInput } from "@/components/form/DateInput";
 import { t } from "@/i18n";
 import { validateCc, validateNif } from "@/utils/validation";
 
@@ -172,9 +173,8 @@ export function StepParent({
 				</FormField>
 				<FormField label={t("enrollment.stepParent.ccValidity")} optional>
 					{(control) => (
-						<input
+						<DateInput
 							{...control}
-							type="date"
 							value={ccValidity}
 							onChange={(e) => setCcValidity(e.target.value)}
 							className="form-input"

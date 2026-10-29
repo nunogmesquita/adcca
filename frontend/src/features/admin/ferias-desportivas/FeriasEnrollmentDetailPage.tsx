@@ -6,6 +6,7 @@ import {
 	updateFeriasEnrollment,
 } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
+import { DateInput } from "@/components/form/DateInput";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
@@ -81,9 +82,8 @@ export function FeriasEnrollmentDetailPage() {
 									<label htmlFor="editChildBirthDate" className="text-xs text-text-light">
 										{t("admin.feriasDesportivas.detail.childBirthDate")}
 									</label>
-									<input
+									<DateInput
 										id="editChildBirthDate"
-										type="date"
 										value={editChildBirthDate}
 										max={yesterdayIso()}
 										onChange={(e) => setEditChildBirthDate(e.target.value)}

@@ -7,6 +7,7 @@ import {
 	fetchSuspensionsByAthlete,
 	fetchSuspensionsByParent,
 } from "@/api/suspensions";
+import { DateInput } from "@/components/form/DateInput";
 import { Badge, Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -236,8 +237,7 @@ function CreateSuspensionDialog({
 				)}
 				<label className="block text-xs font-medium text-text-light">
 					<span>{t("admin.parents.suspensions.startDate")}</span>
-					<input
-						type="date"
+					<DateInput
 						value={startDate}
 						onChange={(e) => setStartDate(e.target.value)}
 						className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"
@@ -245,8 +245,7 @@ function CreateSuspensionDialog({
 				</label>
 				<label className="block text-xs font-medium text-text-light">
 					<span>{t("admin.parents.suspensions.endDate")}</span>
-					<input
-						type="date"
+					<DateInput
 						value={endDate}
 						onChange={(e) => setEndDate(e.target.value)}
 						className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"

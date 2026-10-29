@@ -6,6 +6,7 @@ import {
 	fetchCoachPayments,
 	updateCoachPayment,
 } from "@/api/coachPayments";
+import { DateInput } from "@/components/form/DateInput";
 import { Badge, Button, ConfirmDialog, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { formatDate } from "@/features/admin/equipment/equipmentOrders.utils";
 import { t } from "@/i18n";
@@ -206,8 +207,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 					</label>
 					<label className="block text-xs font-medium text-text-muted">
 						{t("admin.coaches.payments.dateLabel")}
-						<input
-							type="date"
+						<DateInput
 							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-primary focus:outline-none"
 							value={form.date}
 							onChange={(e) => setForm({ ...form, date: e.target.value })}
