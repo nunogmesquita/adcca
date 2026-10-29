@@ -55,7 +55,6 @@ export function AdminLayout() {
 					orgName={t("admin.layout.orgName")}
 					roleLabel={t("admin.layout.roleLabel")}
 					userName={user?.name}
-					userEmail={user?.email}
 					nav={nav}
 					footerLinks={[
 						{ to: "/admin/configuracoes", label: t("admin.layout.settings") },

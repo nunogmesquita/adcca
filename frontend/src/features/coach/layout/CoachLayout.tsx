@@ -51,7 +51,6 @@ export function CoachLayout() {
 				orgName={t("admin.layout.orgName")}
 				roleLabel={t("coach.layout.roleLabel")}
 				userName={user?.name}
-				userEmail={user?.email}
 				nav={nav}
 				tabs={[home, teams, athletes, profile]}
 				footerLinks={[{ to: "/treinador/perfil", label: t("admin.layout.profile") }]}

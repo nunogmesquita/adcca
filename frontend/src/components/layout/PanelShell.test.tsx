@@ -24,7 +24,6 @@ function shell(props: Partial<React.ComponentProps<typeof PanelShell>> = {}, pat
 			<PanelShell
 				roleLabel="Treinador"
 				userName="Rui"
-				userEmail="rui@adcca.pt"
 				nav={nav}
 				footerLinks={[{ to: "/painel/perfil", label: "O meu perfil" }]}
 				onLogout={() => {}}
@@ -53,7 +52,7 @@ describe("PanelShell", () => {
 			"/painel/horarios",
 		);
 		expect(screen.getByRole("link", { name: "O meu perfil" })).toBeInTheDocument();
-		expect(screen.getByText("rui@adcca.pt")).toBeInTheDocument();
+		expect(screen.queryByText(/@/)).toBeNull();
 	});
 
 	it("collapses the sidebar to icons with a labelled toggle", () => {
@@ -69,7 +68,6 @@ describe("PanelShell", () => {
 			"Início",
 		);
 		expect(within(sidebar).queryByRole("link", { name: "Horários" })).toBeNull();
-		expect(screen.queryByText("rui@adcca.pt")).toBeNull();
 	});
 
 	it("starts collapsed on a narrow screen", () => {
