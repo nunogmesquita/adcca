@@ -1,6 +1,7 @@
 import { type ReactNode, useEffect, useMemo, useRef, useState } from "react";
 import type { ActivityGroupResponse } from "@/api/client.ts";
 import { FieldGroup, FormField, FormStep, NavButtons, useFormStep } from "@/components/form";
+import { DateInput } from "@/components/form/DateInput";
 import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNote";
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
@@ -479,9 +480,8 @@ function AgeQuestion({
 				}
 			>
 				{(control) => (
-					<input
+					<DateInput
 						{...control}
-						type="date"
 						value={birthDate}
 						max={yesterdayIso()}
 						onChange={(e) => setBirthDate(e.target.value)}

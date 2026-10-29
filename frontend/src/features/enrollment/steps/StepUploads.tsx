@@ -179,20 +179,20 @@ function PublicUploadSlot({
 	if (state === "done") {
 		return (
 			<div className="border border-status-success-text/30 bg-status-success-bg px-4 py-3">
-				<div className="flex items-center justify-between">
-					<div className="flex items-center gap-3">
+				<div className="flex items-center justify-between gap-3">
+					<div className="flex min-w-0 items-center gap-3">
 						<span
-							className="material-symbols-outlined text-[18px] text-status-success-text"
+							className="material-symbols-outlined shrink-0 text-[18px] text-status-success-text"
 							aria-hidden="true"
 						>
 							check_circle
 						</span>
-						<div>
+						<div className="min-w-0">
 							<p className="text-sm font-medium text-on-surface">{label}</p>
-							<p className="text-xs text-text-muted">{fileName}</p>
+							<p className="break-all text-xs text-text-muted">{fileName}</p>
 						</div>
 					</div>
-					<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
+					<label className="shrink-0 cursor-pointer text-xs font-medium text-primary hover:underline">
 						<span>{t("common.replace")}</span>
 						<input
 							type="file"

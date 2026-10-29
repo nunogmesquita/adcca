@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { FinancialPeriod } from "@/api/dashboard";
+import { DateInput } from "@/components/form/DateInput";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 
@@ -89,16 +90,14 @@ export function PeriodFilter({
 
 			{period === "CUSTOM" && (
 				<div className="flex flex-wrap items-center gap-2 sm:ml-2">
-					<input
-						type="date"
+					<DateInput
 						value={localFrom}
 						onChange={(e) => setLocalFrom(e.target.value)}
 						className="rounded-lg border border-border bg-surface px-2 py-1 text-xs"
 						aria-label={t("common.dateFrom")}
 					/>
 					<span className="text-xs text-text-light">–</span>
-					<input
-						type="date"
+					<DateInput
 						value={localTo}
 						onChange={(e) => setLocalTo(e.target.value)}
 						className="rounded-lg border border-border bg-surface px-2 py-1 text-xs"

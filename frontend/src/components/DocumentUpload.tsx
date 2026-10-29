@@ -139,8 +139,10 @@ export function DocumentUpload({
 					) : (
 						<>
 							<div className="flex items-center gap-2 rounded-lg bg-bg-light px-3 py-2">
-								<span className="text-lg">📄</span>
-								<span className="text-sm text-text truncate">{currentDocument.fileName}</span>
+								<span className="shrink-0 text-lg">📄</span>
+								<span className="min-w-0 truncate text-sm text-text">
+									{currentDocument.fileName}
+								</span>
 							</div>
 							<div className="flex gap-3">
 								<a

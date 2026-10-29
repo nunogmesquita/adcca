@@ -21,7 +21,6 @@ export interface PanelNavItem extends PanelNavLeaf {
 interface PanelShellProps {
 	roleLabel: string;
 	userName?: string;
-	userEmail?: string;
 	/** Everything in the sidebar and the phone menu. */
 	nav: PanelNavItem[];
 	/** The few destinations kept in the phone's bottom bar. Left out, phones use the menu only. */
@@ -62,7 +61,6 @@ const linkClasses = (isActive: boolean) =>
 export function PanelShell({
 	roleLabel,
 	userName,
-	userEmail,
 	nav,
 	tabs,
 	footerLinks,
@@ -113,7 +111,6 @@ export function PanelShell({
 
 				{!collapsed && (
 					<AccountLinks
-						email={userEmail}
 						links={footerLinks}
 						switchPanel={switchPanel}
 						onLogout={onLogout}
@@ -200,7 +197,6 @@ export function PanelShell({
 							))}
 						</nav>
 						<AccountLinks
-							email={userEmail}
 							links={footerLinks}
 							switchPanel={switchPanel}
 							onLogout={onLogout}
@@ -280,14 +276,12 @@ function SidebarItem({ item, compact }: Readonly<{ item: PanelNavItem; compact?:
 }
 
 function AccountLinks({
-	email,
 	links,
 	switchPanel,
 	onLogout,
 	logoutLabel,
 	className,
 }: Readonly<{
-	email?: string;
 	links: PanelNavLeaf[];
 	switchPanel?: PanelNavLeaf;
 	onLogout: () => void;
@@ -296,11 +290,10 @@ function AccountLinks({
 }>) {
 	return (
 		<div className={className}>
-			<p className="truncate text-xs text-text-light">{email}</p>
 			{switchPanel && (
 				<Link
 					to={switchPanel.to}
-					className="mt-2 block text-xs font-semibold text-primary hover:underline"
+					className="block text-xs font-semibold text-primary hover:underline"
 				>
 					{switchPanel.label}
 				</Link>

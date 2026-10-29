@@ -315,13 +315,6 @@ export function DataTable<K extends string, R extends { id: string }>({
 
 	const selectionActions: MenuAction[] = [
 		...(bulkActions?.(selectedIds, clearSelection) ?? []),
-		{ key: "print", label: t("table.print"), icon: "print", onSelect: handlePrint },
-		{
-			key: "export",
-			label: t("table.export"),
-			icon: "download",
-			onSelect: () => setShowExport(true),
-		},
 		...(deletable
 			? [
 					{
@@ -373,6 +366,20 @@ export function DataTable<K extends string, R extends { id: string }>({
 			    header shows both instead. */}
 			{!(isPhone && registry) && (
 				<div className="relative mb-3 flex items-center gap-2">
+					{!isPhone && (
+						<Button
+							variant="outline"
+							size="sm"
+							onClick={() => setShowColFilter(!showColFilter)}
+							aria-expanded={showColFilter}
+							aria-label={t("table.columns")}
+							title={t("table.columns")}
+						>
+							<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+								view_column
+							</span>
+						</Button>
+					)}
 					<p className="min-w-0 flex-1 truncate text-sm text-text-light" aria-live="polite">
 						{resultLabel}
 					</p>
@@ -380,17 +387,6 @@ export function DataTable<K extends string, R extends { id: string }>({
 						<ActionMenu label={t("table.listTools")} actions={phoneTools} />
 					) : (
 						<>
-							<button
-								type="button"
-								onClick={() => setShowColFilter(!showColFilter)}
-								aria-expanded={showColFilter}
-								className="flex min-h-9 cursor-pointer items-center gap-1.5 rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-text transition hover:border-primary/50 pointer-coarse:min-h-11"
-							>
-								<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-									view_column
-								</span>
-								{t("table.columns")}
-							</button>
 							<Button
 								variant="outline"
 								size="sm"
@@ -422,7 +418,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 								aria-label={t("table.closeMenu")}
 								tabIndex={-1}
 							/>
-							<div className="absolute right-0 top-full z-10 mt-1 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-2 shadow-lg">
+							<div className="absolute left-0 top-full z-10 mt-1 max-w-[calc(100vw-2rem)] rounded-lg border border-border bg-surface p-2 shadow-lg">
 								{columnPicker}
 							</div>
 						</>

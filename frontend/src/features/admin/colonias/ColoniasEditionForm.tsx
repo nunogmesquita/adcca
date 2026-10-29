@@ -172,6 +172,8 @@ export function ColoniasEditionForm() {
 							label={t("admin.colonias.editionForm.labelPrice")}
 							value={price}
 							type="number"
+							step="0.01"
+							min="0"
 							onChange={setPrice}
 							required
 						/>

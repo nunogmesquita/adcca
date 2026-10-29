@@ -86,3 +86,10 @@ export function formatDayShort(dateStr: string): string {
 	const date = parseLocalDate(dateStr);
 	return date.toLocaleDateString("pt-PT", { weekday: "short", day: "numeric", month: "short" });
 }
+
+/**
+ * Bounds for every date input. With a four-digit upper bound the browser stops the year at four
+ * digits, instead of accepting up to six (275760).
+ */
+export const DATE_INPUT_MIN = "1900-01-01";
+export const DATE_INPUT_MAX = "9999-12-31";

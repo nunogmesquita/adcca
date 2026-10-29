@@ -56,7 +56,7 @@ export function FilterBar({
 				value={search}
 				onChange={(e) => onSearchChange(e.target.value)}
 				placeholder={searchPlaceholder}
-				className="min-h-11 w-full rounded-lg border border-border bg-bg-light py-1.5 pl-10 pr-3 text-sm text-on-surface placeholder:text-text-muted focus:border-primary focus:outline-none md:min-h-0 md:pl-3"
+				className="min-h-11 w-full rounded-lg border border-border bg-bg-light py-1.5 pl-10 pr-3 text-sm text-on-surface placeholder:text-text-muted focus:border-primary focus:outline-none md:h-9 md:min-h-0 md:pl-3"
 			/>
 		</div>
 	);
@@ -126,7 +126,7 @@ export function FilterBar({
 					variant="ghost"
 					size="sm"
 					onClick={onClearFilters}
-					className="whitespace-nowrap py-1.5 text-sm"
+					className="whitespace-nowrap md:h-9"
 				>
 					{t("filter.clearFilters")}
 				</Button>
@@ -156,13 +156,13 @@ export function FilterSelect({
 }: Readonly<FilterSelectProps>) {
 	return (
 		<div className="min-w-0 flex-1 basis-28">
-			<label className="mb-1 block text-xs font-medium text-text-light">
+			<label className="flex flex-col gap-1 text-xs font-medium text-text-light">
 				{label}
 				<select
 					id={id}
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
-					className="mt-1 min-h-11 w-full truncate rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:border-primary focus:outline-none md:min-h-0"
+					className="min-h-11 w-full truncate rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:border-primary focus:outline-none md:h-9 md:min-h-0"
 				>
 					<option value="">{placeholder}</option>
 					{options.map((opt) => (

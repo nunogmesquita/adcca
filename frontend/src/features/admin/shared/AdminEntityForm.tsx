@@ -1,5 +1,5 @@
 import type { ReactNode, SyntheticEvent } from "react";
-import { Button, PageHeader } from "@/components/ui";
+import { BackLink, Button, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { FormError } from "./FormError";
 
@@ -55,9 +55,7 @@ export function AdminEntityForm({
 		<div className={maxWidth}>
 			{/* Back button */}
 			<div className="flex items-center justify-between mb-6">
-				<Button variant="ghost" onClick={onBack}>
-					← {backLabel}
-				</Button>
+				<BackLink onClick={onBack}>{backLabel}</BackLink>
 			</div>
 
 			{/* Title */}

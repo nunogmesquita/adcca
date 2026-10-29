@@ -9,6 +9,7 @@ import {
 	updateNewsArticle,
 	uploadNewsImage,
 } from "@/api/news";
+import { DateInput } from "@/components/form/DateInput";
 import { Button, RichTextEditor } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
@@ -181,8 +182,7 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 						<span className="mb-1 block text-sm font-medium text-on-surface">
 							{t("admin.news.form.publishedAt")} {t("common.required")}
 						</span>
-						<input
-							type="date"
+						<DateInput
 							value={publishedAt}
 							onChange={(event) => setPublishedAt(event.target.value)}
 							required
@@ -233,7 +233,11 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 							{t("admin.news.form.removeImage")}
 						</Button>
 					)}
-					{selectedImage && <span className="text-sm text-text-light">{selectedImage.name}</span>}
+					{selectedImage && (
+						<span className="min-w-0 max-w-full break-all text-sm text-text-light">
+							{selectedImage.name}
+						</span>
+					)}
 				</div>
 				<p className="mt-2 text-xs text-text-light">{t("admin.news.form.imageHint")}</p>
 			</section>

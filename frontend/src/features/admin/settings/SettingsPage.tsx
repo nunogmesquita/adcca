@@ -12,6 +12,7 @@ import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
+import { PaymentsSection } from "./components/PaymentsSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
 import { SeasonsSection } from "./components/SeasonsSection";
 import { SportsLocationsSection } from "./components/SportsLocationsSection";
@@ -69,13 +70,22 @@ export function SettingsPage() {
 			)}
 
 			<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
-				<DiscountsSection
-					form={form}
-					onChange={setForm}
-					onSave={createSaveHandler("discounts")}
-					loading={savingSource === "discounts"}
-					message={settingsMsg?.source === "discounts" ? settingsMsg : null}
-				/>
+				<div className="flex flex-col gap-6">
+					<DiscountsSection
+						form={form}
+						onChange={setForm}
+						onSave={createSaveHandler("discounts")}
+						loading={savingSource === "discounts"}
+						message={settingsMsg?.source === "discounts" ? settingsMsg : null}
+					/>
+					<PaymentsSection
+						form={form}
+						onChange={setForm}
+						onSave={createSaveHandler("payments")}
+						loading={savingSource === "payments"}
+						message={settingsMsg?.source === "payments" ? settingsMsg : null}
+					/>
+				</div>
 				<div className="flex flex-col gap-6">
 					<SeasonsSection />
 					<BirthdayEmailSection

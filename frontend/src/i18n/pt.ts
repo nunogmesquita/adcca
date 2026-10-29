@@ -2763,6 +2763,9 @@ export const pt = {
 				pairSiblingMulti: "Irmãos + Múltiplas atividades",
 				pairSiblingCoach: "Irmãos + Filho de treinador",
 				pairMultiCoach: "Múltiplas atividades + Filho de treinador",
+			},
+			payments: {
+				title: "Pagamentos",
 				paymentDayLabel: "Dia do mês para envio de pagamentos",
 			},
 			paymentTerms: {

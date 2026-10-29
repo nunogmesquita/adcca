@@ -6,6 +6,7 @@ import {
 	updateColoniasEnrollment,
 } from "@/api/adminColonias";
 import type { ColoniasEnrollmentResponse } from "@/api/colonias";
+import { DateInput } from "@/components/form/DateInput";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
@@ -79,9 +80,8 @@ export function ColoniasEnrollmentDetailPage() {
 									<label htmlFor="editChildBirthDate" className="text-xs text-text-light">
 										{t("admin.colonias.detail.labelBirthDate")}
 									</label>
-									<input
+									<DateInput
 										id="editChildBirthDate"
-										type="date"
 										value={editChildBirthDate}
 										max={yesterdayIso()}
 										onChange={(e) => setEditChildBirthDate(e.target.value)}

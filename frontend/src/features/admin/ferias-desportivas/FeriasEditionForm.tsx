@@ -284,6 +284,8 @@ export function FeriasEditionForm() {
 							label={t("admin.feriasDesportivas.editionForm.pricePerDayAthlete")}
 							value={pricePerDayAthlete}
 							type="number"
+							step="0.01"
+							min="0"
 							onChange={setPricePerDayAthlete}
 							required
 						/>
@@ -291,6 +293,8 @@ export function FeriasEditionForm() {
 							label={t("admin.feriasDesportivas.editionForm.pricePerDayNonAthlete")}
 							value={pricePerDayNonAthlete}
 							type="number"
+							step="0.01"
+							min="0"
 							onChange={setPricePerDayNonAthlete}
 							required
 						/>
@@ -298,6 +302,8 @@ export function FeriasEditionForm() {
 							label={t("admin.feriasDesportivas.editionForm.pricePerWeekAthlete")}
 							value={pricePerWeekAthlete}
 							type="number"
+							step="0.01"
+							min="0"
 							onChange={setPricePerWeekAthlete}
 							required
 						/>
@@ -305,6 +311,8 @@ export function FeriasEditionForm() {
 							label={t("admin.feriasDesportivas.editionForm.pricePerWeekNonAthlete")}
 							value={pricePerWeekNonAthlete}
 							type="number"
+							step="0.01"
+							min="0"
 							onChange={setPricePerWeekNonAthlete}
 							required
 						/>

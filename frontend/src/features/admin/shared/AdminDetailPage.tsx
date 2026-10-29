@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ActionMenu, Avatar, Button, type MenuAction } from "@/components/ui";
+import { ActionMenu, Avatar, BackLink, Button, type MenuAction } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
@@ -78,13 +78,9 @@ export function AdminDetailPage({
 			{/* Back + Actions */}
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-2">
 				{!editing ? (
-					<Button variant="ghost" onClick={onBack}>
-						← {backLabel}
-					</Button>
+					<BackLink onClick={onBack}>{backLabel}</BackLink>
 				) : (
-					<Button variant="ghost" onClick={onCancelEdit}>
-						← {t("common.cancelEdit")}
-					</Button>
+					<BackLink onClick={onCancelEdit}>{t("common.cancelEdit")}</BackLink>
 				)}
 				{!readOnly && !editing && folded && (
 					<div className="flex gap-2">

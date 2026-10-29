@@ -150,3 +150,31 @@ describe("Field", () => {
 		expect(input.className).toContain("border-primary");
 	});
 });
+
+describe("Field date bounds", () => {
+	it("limits a date to four-digit years by default", () => {
+		// When
+		render(<Field label="Validade CC" type="date" value="" onChange={() => {}} />);
+
+		// Then
+		const input = screen.getByLabelText(/Validade CC/);
+		expect(input).toHaveAttribute("min", "1900-01-01");
+		expect(input).toHaveAttribute("max", "9999-12-31");
+	});
+
+	it("keeps a max given by the caller", () => {
+		// When
+		render(<Field label="Nascimento" type="date" value="" max="2026-10-28" onChange={() => {}} />);
+
+		// Then
+		expect(screen.getByLabelText(/Nascimento/)).toHaveAttribute("max", "2026-10-28");
+	});
+
+	it("puts no date bounds on other inputs", () => {
+		// When
+		render(<Field label="Nome" value="" onChange={() => {}} />);
+
+		// Then
+		expect(screen.getByLabelText(/Nome/)).not.toHaveAttribute("max");
+	});
+});
