@@ -353,3 +353,26 @@ describe("DataTable on a tablet", () => {
 		expect(screen.queryByRole("columnheader", { name: /^Código/ })).toBeNull();
 	});
 });
+
+describe("DataTable column button", () => {
+	it("is an icon-only button, left of the result count and toggles the column picker", async () => {
+		// Given
+		const user = userEvent.setup();
+		renderTable();
+
+		// When
+		const button = screen.getByRole("button", { name: t("table.columns") });
+
+		// Then: it sits before the count, and shows no visible text
+		const count = screen.getByText(/linhas/);
+		expect(button.compareDocumentPosition(count) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+		expect(button).toHaveAttribute("aria-expanded", "false");
+		expect(button).not.toHaveTextContent(t("table.columns"));
+
+		// When
+		await user.click(button);
+
+		// Then
+		expect(button).toHaveAttribute("aria-expanded", "true");
+	});
+});
