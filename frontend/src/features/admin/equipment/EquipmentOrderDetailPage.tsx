@@ -14,7 +14,7 @@ import {
 	updateEquipmentOrderItems,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
-import { Badge, Button, ConfirmDialog } from "@/components/ui";
+import { BackLink, Badge, Button, ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
@@ -92,9 +92,9 @@ export function EquipmentOrderDetailPage() {
 	if (error || !order) {
 		return (
 			<div className="max-w-4xl">
-				<Button variant="ghost" onClick={() => navigate("/admin/equipamentos")}>
-					← {t("admin.equipment.backLabel")}
-				</Button>
+				<BackLink onClick={() => navigate("/admin/equipamentos")}>
+					{t("admin.equipment.backLabel")}
+				</BackLink>
 				<p className="mt-4 text-sm text-primary">{error ?? t("admin.equipment.notFound")}</p>
 			</div>
 		);

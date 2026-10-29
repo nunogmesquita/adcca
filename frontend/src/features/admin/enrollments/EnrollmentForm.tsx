@@ -8,7 +8,7 @@ import {
 	updateAdminEnrollment,
 } from "@/api/admin.ts";
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
-import { Button } from "@/components/ui";
+import { BackLink, Button } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
@@ -217,13 +217,9 @@ export function EnrollmentForm({
 			{/* Back + Actions */}
 			<div className="flex items-center justify-between mb-6">
 				{editing ? (
-					<Button variant="ghost" onClick={handleCancelEdit}>
-						← {t("common.cancelEdit")}
-					</Button>
+					<BackLink onClick={handleCancelEdit}>{t("common.cancelEdit")}</BackLink>
 				) : (
-					<Button variant="ghost" onClick={onCancel}>
-						← {t("admin.enrollments.backToEnrollments")}
-					</Button>
+					<BackLink onClick={onCancel}>{t("admin.enrollments.backToEnrollments")}</BackLink>
 				)}
 				{!editing ? (
 					<div className="flex gap-2">

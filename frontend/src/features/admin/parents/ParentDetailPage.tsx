@@ -11,7 +11,7 @@ import {
 import { deleteParentPermanently } from "@/api/athleteLifecycle";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Alert, Badge, Button, ConfirmDialog, TypedConfirmDialog } from "@/components/ui";
+import { Alert, BackLink, Badge, Button, ConfirmDialog, TypedConfirmDialog } from "@/components/ui";
 
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
@@ -184,14 +184,9 @@ export function ParentDetailPage() {
 	if (!detail) {
 		return (
 			<div>
-				<Button
-					variant="ghost"
-					size="sm"
-					onClick={() => navigate(`${panelBase}/encarregados-educacao`)}
-					className="mb-4"
-				>
-					← {t("admin.parents.backToList")}
-				</Button>
+				<BackLink onClick={() => navigate(`${panelBase}/encarregados-educacao`)} className="mb-4">
+					{t("admin.parents.backToList")}
+				</BackLink>
 				<p className="text-sm text-primary">{t("admin.parents.notFound")}</p>
 			</div>
 		);

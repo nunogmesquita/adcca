@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { deleteNewsArticle, fetchAdminNewsArticle, type NewsArticle } from "@/api/news";
-import { Button, ConfirmDialog, HtmlContent } from "@/components/ui";
+import { BackLink, ConfirmDialog, HtmlContent } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
@@ -47,14 +47,9 @@ export function NewsDetailPage() {
 	if (error || !article) {
 		return (
 			<div>
-				<Button
-					variant="ghost"
-					size="sm"
-					onClick={() => navigate("/admin/noticias")}
-					className="mb-4"
-				>
-					← {t("admin.news.backToNews")}
-				</Button>
+				<BackLink onClick={() => navigate("/admin/noticias")} className="mb-4">
+					{t("admin.news.backToNews")}
+				</BackLink>
 				<p className="text-sm text-primary">{error ?? t("admin.news.notFound")}</p>
 			</div>
 		);

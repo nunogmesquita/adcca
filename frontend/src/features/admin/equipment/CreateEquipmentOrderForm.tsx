@@ -9,7 +9,7 @@ import {
 	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
-import { Button, PageHeader } from "@/components/ui";
+import { BackLink, Button, PageHeader } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
@@ -143,9 +143,7 @@ export function CreateEquipmentOrderForm({
 		<div className="max-w-3xl">
 			{/* Back button */}
 			<div className="flex items-center justify-between mb-6">
-				<Button variant="ghost" onClick={onCancel}>
-					← {t("admin.equipment.backToList")}
-				</Button>
+				<BackLink onClick={onCancel}>{t("admin.equipment.backToList")}</BackLink>
 			</div>
 
 			{/* Title */}
