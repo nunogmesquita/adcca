@@ -16,6 +16,8 @@ interface ProgramEnrollmentProps {
 	readonly whatsAppMessage: string;
 	/** Inside a form column rather than as a page band. */
 	readonly bare?: boolean;
+	/** Where the closed screen's Voltar goes, on the enrolment pages. */
+	readonly backTo?: string;
 }
 
 /** Ending for programmes with editions: enrol while one is open, otherwise how to stay in touch. */
@@ -28,6 +30,7 @@ export function ProgramEnrollment({
 	closedDescription,
 	whatsAppMessage,
 	bare = false,
+	backTo,
 }: ProgramEnrollmentProps) {
 	if (open === null) return null;
 
@@ -51,6 +54,18 @@ export function ProgramEnrollment({
 					to: whatsAppUrl(pt.pages.contacts.phone1, whatsAppMessage),
 					variant: "outline",
 				},
+				// Left of WhatsApp like every Voltar, but below it on a phone.
+				...(backTo
+					? [
+							{
+								label: t("common.back"),
+								to: backTo,
+								variant: "ghost" as const,
+								size: "md" as const,
+								className: "sm:order-first",
+							},
+						]
+					: []),
 			]}
 		/>
 	);

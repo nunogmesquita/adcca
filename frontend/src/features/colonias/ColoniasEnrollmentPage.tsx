@@ -175,6 +175,7 @@ export function ColoniasEnrollmentPage() {
 						open={false}
 						bare
 						enrollTo="/inscricoes/colonias"
+						backTo="/inscricoes"
 						closedTitle={t("pages.colonias.ctaClosedTitle")}
 						closedDescription={t("pages.colonias.ctaClosedDescription")}
 						whatsAppMessage={t("pages.colonias.whatsAppMessage")}

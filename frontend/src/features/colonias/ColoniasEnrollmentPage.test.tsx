@@ -103,6 +103,7 @@ describe("ColoniasEnrollmentPage - editions", () => {
 
 		expect(screen.getByText("Inscrições fechadas")).toBeInTheDocument();
 		expect(screen.queryByText("Tipo de inscrição")).toBeNull();
+		expect(screen.getByRole("link", { name: "← Voltar" })).toHaveAttribute("href", "/inscricoes");
 	});
 
 	it("does not call a failed request closed, and can retry it", async () => {

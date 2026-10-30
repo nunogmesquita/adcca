@@ -645,7 +645,7 @@ export const pt = {
 			ctaDescription: "Escolha os dias que lhe dão jeito e faça a inscrição online.",
 			ctaClosedTitle: "Ainda não há uma edição aberta",
 			ctaClosedDescription:
-				"Fique atento às próximas edições, ou fale connosco para saber quando abrem as inscrições.",
+				"Fique atento à próxima edição, ou fale connosco para saber quando abrem as inscrições.",
 			whatsAppMessage:
 				"Olá, gostaria de saber quando abrem as inscrições para as Férias Desportivas.",
 			galleryTitle: "Galeria",
@@ -1091,7 +1091,6 @@ export const pt = {
 			subtitle: "Escolha a edição das Férias Desportivas.",
 			closed: "Inscrições fechadas",
 			open: "Inscrições abertas",
-			noEditions: "Não existem edições de férias desportivas disponíveis neste momento.",
 			spots: "{{count}} vagas disponíveis",
 		},
 		stepDaySelect: {
@@ -3088,7 +3087,6 @@ export const pt = {
 		pageTitle: "Colónias de Férias",
 		stepperLabel: "Progresso da inscrição nas Colónias",
 		pageSubtitle: "Inscrição nas colónias de férias da ADCCA",
-		noEditions: "De momento não existem inscrições abertas para Colónias de Férias.",
 		stepChildType: {
 			title: "Tipo de inscrição",
 			subtitle: "A criança já é atleta da ADCCA?",

@@ -1,11 +1,13 @@
 import type { ReactNode } from "react";
 import { ButtonLink } from "./ButtonLink";
-import type { ButtonVariant } from "./buttonStyles";
+import type { ButtonSize, ButtonVariant } from "./buttonStyles";
 
 export interface NextStepAction {
 	readonly label: string;
 	readonly to: string;
 	readonly variant?: ButtonVariant;
+	readonly size?: ButtonSize;
+	readonly className?: string;
 }
 
 interface NextStepProps {
@@ -45,7 +47,8 @@ export function NextStep({ title, description, actions, status, bare = false }: 
 						<ButtonLink
 							key={action.to}
 							to={action.to}
-							size="lg"
+							size={action.size ?? "lg"}
+							className={action.className}
 							variant={action.variant ?? (i === 0 ? "primary" : "outline")}
 						>
 							{action.label}

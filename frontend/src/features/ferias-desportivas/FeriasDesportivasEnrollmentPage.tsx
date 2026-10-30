@@ -328,6 +328,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 			open={false}
 			bare
 			enrollTo="/inscricoes/ferias-desportivas"
+			backTo="/inscricoes"
 			closedTitle={t("pages.feriasDesportivas.ctaClosedTitle")}
 			closedDescription={t("pages.feriasDesportivas.ctaClosedDescription")}
 			whatsAppMessage={t("pages.feriasDesportivas.whatsAppMessage")}
