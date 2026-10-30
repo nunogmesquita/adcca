@@ -1,6 +1,6 @@
 import type { EquipmentItem, KitGroupResponse } from "@/api/equipment";
+import { QuantityStepper } from "@/components/form/QuantityStepper";
 import { t } from "@/i18n";
-import { toQuantity } from "@/utils/quantity";
 import { type KitLine, kitItemsOf } from "./kitLines";
 
 interface KitLinesEditorProps {
@@ -33,21 +33,20 @@ export function KitLinesEditor({ kits, catalog, lines, onChange }: Readonly<KitL
 									{t("common.currency.eur", { amount: kit.price.toFixed(2) })}
 								</span>
 							</div>
-							<input
-								type="number"
-								min={0}
-								max={99}
-								step={1}
+							<QuantityStepper
+								label={t("admin.equipment.kitPrefix", { name: kit.name })}
 								value={line.quantity}
-								onChange={(e) => update(kit.name, { quantity: toQuantity(e.target.value, 99) })}
-								className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
-								aria-label={t("admin.equipment.kitQtyAriaLabel", { name: kit.name })}
+								max={99}
+								onChange={(quantity) => update(kit.name, { quantity })}
 							/>
 						</div>
 						{line.quantity > 0 && sizedItems.length > 0 && (
-							<div className="flex flex-wrap gap-2 pl-1">
+							<div className="grid gap-2 sm:grid-cols-2">
 								{sizedItems.map((item) => (
-									<label key={item.id} className="flex items-center gap-1 text-xs text-text-light">
+									<label
+										key={item.id}
+										className="grid grid-cols-[1fr_7rem] items-center gap-2 text-xs text-text-light"
+									>
 										{item.name}
 										<select
 											value={line.sizes[item.id] ?? ""}
@@ -57,7 +56,7 @@ export function KitLinesEditor({ kits, catalog, lines, onChange }: Readonly<KitL
 												else delete sizes[item.id];
 												update(kit.name, { sizes });
 											}}
-											className="rounded border border-border bg-surface px-2 py-1 text-xs"
+											className="w-full rounded border border-border bg-surface px-2 py-1 text-xs"
 											aria-label={t("admin.equipment.kitSizeAriaLabel", {
 												item: item.name,
 												name: kit.name,

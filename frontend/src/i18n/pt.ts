@@ -2447,7 +2447,6 @@ export const pt = {
 			kitPrefix: "Kit {{name}}",
 			kitPrefixAdd: "+ Kit {{name}}",
 			createKits: "Kits",
-			kitQtyAriaLabel: "Quantidade do kit {{name}}",
 			kitSizeAriaLabel: "Tamanho de {{item}} no kit {{name}}",
 			sizeLabel: "Tamanho",
 			itemsSelected: "{{count}} artigo(s) selecionado(s)",

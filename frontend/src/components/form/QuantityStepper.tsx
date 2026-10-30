@@ -10,7 +10,7 @@ interface QuantityStepperProps {
 }
 
 const BUTTON =
-	"flex h-8 w-8 items-center justify-center border border-outline bg-surface text-base text-on-surface transition-colors enabled:cursor-pointer enabled:hover:border-primary enabled:hover:text-primary disabled:opacity-40";
+	"flex h-8 w-8 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center border border-outline bg-surface text-base text-on-surface transition-colors enabled:cursor-pointer enabled:hover:border-primary enabled:hover:text-primary disabled:opacity-40";
 
 /** A whole-number count changed with − and + buttons, kept within [min, max]. */
 export function QuantityStepper({

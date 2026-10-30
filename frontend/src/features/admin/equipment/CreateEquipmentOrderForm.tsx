@@ -15,7 +15,6 @@ import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
-import { toQuantity } from "@/utils/quantity";
 import { KitLinesEditor } from "./KitLinesEditor";
 import {
 	emptyKitLines,
@@ -25,6 +24,7 @@ import {
 	orderedKitLines,
 	toKitDtos,
 } from "./kitLines";
+import { OrderItemRow } from "./OrderItemRow";
 
 type RecipientType = "athlete" | "coach" | "other";
 
@@ -252,7 +252,7 @@ export function CreateEquipmentOrderForm({
 					{loadingItems ? (
 						<p className="text-sm text-text-light">{t("common.loading")}</p>
 					) : (
-						<div className="max-h-96 overflow-y-auto space-y-2">
+						<div className="space-y-2 sm:max-h-96 sm:overflow-y-auto">
 							{kitGroups.length > 0 && (
 								<>
 									<h4 className="text-xs font-semibold text-text-light uppercase">
@@ -271,67 +271,18 @@ export function CreateEquipmentOrderForm({
 							)}
 							{items.map((item) => {
 								const sel = selections.find((s) => s.itemId === item.id);
-								const qty = sel?.quantity ?? 0;
-								const size = sel?.size ?? "";
-								const hasSizes = item.availableSizes && item.availableSizes.length > 0;
-
 								return (
-									<div
+									<OrderItemRow
 										key={item.id}
-										className="flex items-center gap-3 rounded-lg border border-border p-2"
-									>
-										{item.imageUrl && (
-											<button
-												type="button"
-												onClick={() =>
-													setLightboxImage({ src: item.imageUrl as string, alt: item.name })
-												}
-												className="cursor-pointer flex-shrink-0"
-											>
-												<img
-													src={item.imageUrl}
-													alt={item.name}
-													className="h-12 w-12 rounded object-cover hover:opacity-80 transition"
-												/>
-											</button>
-										)}
-										<div className="flex-1 min-w-0">
-											<span className="text-sm font-medium text-on-surface truncate block">
-												{item.name}
-											</span>
-											<span className="text-xs text-text-light">
-												{t("common.currency.eur", { amount: item.price.toFixed(2) })}
-												{item.sport && ` · ${item.sport}`}
-											</span>
-										</div>
-										{hasSizes && (
-											<select
-												value={size}
-												onChange={(e) => handleSizeChange(item.id, e.target.value)}
-												className="rounded border border-border bg-surface px-2 py-1 text-xs"
-												aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
-											>
-												<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
-												{item.availableSizes?.map((s) => (
-													<option key={s} value={s}>
-														{s}
-													</option>
-												))}
-											</select>
-										)}
-										<input
-											type="number"
-											min={0}
-											max={99}
-											step={1}
-											value={qty}
-											onChange={(e) =>
-												handleQuantityChange(item.id, toQuantity(e.target.value, 99))
-											}
-											className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
-											aria-label={t("equipment.stepItems.qtyAriaLabel", { name: item.name })}
-										/>
-									</div>
+										item={item}
+										quantity={sel?.quantity ?? 0}
+										size={sel?.size ?? ""}
+										onQuantityChange={(quantity) => handleQuantityChange(item.id, quantity)}
+										onSizeChange={(size) => handleSizeChange(item.id, size)}
+										onImageClick={() =>
+											setLightboxImage({ src: item.imageUrl as string, alt: item.name })
+										}
+									/>
 								);
 							})}
 						</div>
