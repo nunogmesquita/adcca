@@ -95,7 +95,7 @@ data class UpdateCoachProfileRequest(
 data class RequestCoachUploadRequest(
     @field:NotBlank(message = Messages.DOCUMENT_TYPE_REQUIRED)
     @field:Pattern(
-        regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD)$",
+        regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD|LINK_DECLARATION)$",
         message = Messages.DOCUMENT_TYPE_INVALID,
     )
     val docType: String,

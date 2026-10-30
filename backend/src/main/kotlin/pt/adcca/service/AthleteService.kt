@@ -377,6 +377,7 @@ class AthleteService(
         const val TPTD_CERTIFICATE_DOCUMENT_TYPE = "Cédula de Treinador (TPTD)"
         const val UEFA_LICENSE_DOCUMENT_TYPE = "Licença UEFA"
         const val CRIMINAL_RECORD_DOCUMENT_TYPE = "Registo Criminal"
+        const val LINK_DECLARATION_DOCUMENT_TYPE = "Declaração de Vínculo"
         private const val MIN_SEARCH_LENGTH = 3
         private const val MAX_SEARCH_RESULTS = 10
     }

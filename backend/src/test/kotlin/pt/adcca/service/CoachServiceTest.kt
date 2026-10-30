@@ -436,10 +436,11 @@ class CoachServiceTest {
         }
         val tptd = documentResponse(DocumentType.TPTD_CERTIFICATE)
         val uefa = documentResponse(DocumentType.UEFA_LICENSE)
+        val declaration = documentResponse(DocumentType.LINK_DECLARATION)
         val cc = documentResponse(DocumentType.CITIZEN_CARD)
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
-        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(tptd, uefa, cc))
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(tptd, uefa, declaration, cc))
 
         coachService.updateCoach(
             id,
@@ -458,6 +459,7 @@ class CoachServiceTest {
         assertEquals(null, coach.uefaGrade)
         verify(documentService).deleteDocument(UUID.fromString(tptd.id))
         verify(documentService).deleteDocument(UUID.fromString(uefa.id))
+        verify(documentService).deleteDocument(UUID.fromString(declaration.id))
         Mockito.verify(documentService, Mockito.never()).deleteDocument(UUID.fromString(cc.id))
     }
 

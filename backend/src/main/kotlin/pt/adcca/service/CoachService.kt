@@ -124,7 +124,11 @@ class CoachService(
         coach.tptdGrade = null
         coach.tptdValidity = null
         coach.uefaGrade = null
-        val licenceDocuments = setOf(DocumentType.TPTD_CERTIFICATE.name, DocumentType.UEFA_LICENSE.name)
+        val licenceDocuments = setOf(
+            DocumentType.TPTD_CERTIFICATE.name,
+            DocumentType.UEFA_LICENSE.name,
+            DocumentType.LINK_DECLARATION.name,
+        )
         documentService.getDocuments(EntityType.COACH, coach.id!!)
             .filter { it.docType in licenceDocuments }
             .forEach { documentService.deleteDocument(UUID.fromString(it.id)) }
@@ -215,6 +219,7 @@ internal fun Coach.toResponse(
                     DocumentType.TPTD_CERTIFICATE.name -> AthleteService.TPTD_CERTIFICATE_DOCUMENT_TYPE
                     DocumentType.UEFA_LICENSE.name -> AthleteService.UEFA_LICENSE_DOCUMENT_TYPE
                     DocumentType.CRIMINAL_RECORD.name -> AthleteService.CRIMINAL_RECORD_DOCUMENT_TYPE
+                    DocumentType.LINK_DECLARATION.name -> AthleteService.LINK_DECLARATION_DOCUMENT_TYPE
                     else -> doc.docType
                 },
                 fileName = doc.fileName,
