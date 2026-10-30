@@ -1,5 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
-import { Link } from "react-router";
+import { EntityLink } from "@/components/ui";
 import { t } from "@/i18n";
 import { ageAt } from "@/utils/dateUtils";
 
@@ -55,12 +55,12 @@ export function DraggableAthlete({ athlete }: Readonly<DraggableAthleteProps>) {
 			<span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
 				{athlete.gender}
 			</span>
-			<Link
+			<EntityLink
 				to={`/admin/atletas/${athlete.id}`}
-				className="flex-1 truncate text-xs font-medium text-on-surface hover:text-primary hover:underline"
+				className="flex-1 truncate text-xs font-medium text-on-surface"
 			>
 				{athlete.name}
-			</Link>
+			</EntityLink>
 			<span className="text-[10px] text-text-light">{`${ageAt(athlete.birthDate)} anos`}</span>
 		</div>
 	);

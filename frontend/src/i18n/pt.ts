@@ -1210,6 +1210,7 @@ export const pt = {
 			coachChildLine:
 				"Diz que o filho é de um treinador, mas não corresponde a nenhum treinador ativo.",
 			coachChildApprove: "Aprovar desconto",
+			coachChildCoach: "Treinador/a (opcional): fica associado aos atletas deste encarregado.",
 			coachChildDismiss: "Recusar",
 		},
 		layout: {
@@ -1372,6 +1373,7 @@ export const pt = {
 				current: "Encarregado atual: {{name}}",
 				existing: "Encarregado existente",
 				create: "Novo encarregado",
+				coach: "Treinador/a",
 				explain:
 					"As inscrições, os consentimentos e as faturas já emitidas ficam com {{from}}; as próximas faturas e a gestão das inscrições passam para o novo encarregado. Ambos recebem um email.",
 				leftWithout: "{{from}} fica sem atletas ativos e será arquivado/a.",
@@ -1463,6 +1465,7 @@ export const pt = {
 				createBtn: "Criar atleta",
 				personalData: "Dados pessoais",
 				parent: "Encarregado de Educação",
+				openParent: "Abrir a ficha do encarregado",
 				caldinhasStudent: "Aluno das Caldinhas",
 				whatsAppConsent: "Consentimento WhatsApp",
 				noSchoolYear: "— Sem ano escolar —",
@@ -1588,6 +1591,27 @@ export const pt = {
 				enableMessage: "{{email}} volta a conseguir iniciar sessão.",
 			},
 			resendSuccess: "Convite reenviado para {{email}}.",
+		},
+		coachFamily: {
+			childrenTitle: "Filhos/as",
+			coachTitle: "Treinador/a",
+			guardianTag: "EE",
+			inactiveTag: "Inativo/a",
+			noChildren: "Sem filhos/as associados.",
+			noCoach: "Sem treinador/a associado/a.",
+			addChild: "Procurar atleta para associar...",
+			alsoGuardian: "Também é encarregado/a de educação:",
+			removeLabel: "Remover {{name}}",
+			linkTitle: "Associar treinador/a",
+			linkMessage: "{{athlete}} é filho/a de {{coach}}? Fica registado apenas como referência.",
+			linkBtn: "Associar",
+			applyDiscount: "Aplicar também o desconto de filho/a de treinador/a",
+			discountNote: "Aplica-se às próximas faturas de todos os atletas deste encarregado.",
+			unlinkTitle: "Remover associação",
+			unlinkMessage:
+				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto, se existir, mantém-se.",
+			unlinkBtn: "Remover",
+			error: "Não foi possível guardar a associação.",
 		},
 		coaches: {
 			title: "Equipa Técnica",
@@ -3064,6 +3088,13 @@ export const pt = {
 		placeholder: "Nome do atleta...",
 		noResults: "Nenhum atleta encontrado",
 		loading: "A procurar...",
+	},
+
+	coachSearch: {
+		placeholder: "Pesquisar treinador por nome...",
+		noResults: "Nenhum treinador encontrado",
+		loading: "A procurar...",
+		clear: "Alterar",
 	},
 
 	parentSearch: {

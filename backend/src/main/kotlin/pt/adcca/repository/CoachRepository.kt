@@ -15,5 +15,9 @@ interface CoachRepository : JpaRepository<Coach, UUID> {
 
     fun existsByActiveTrueAndKindAndNif(kind: CoachKind, nif: String): Boolean
 
+    fun findByEmailIgnoreCase(email: String): List<Coach>
+
+    fun findByNif(nif: String): List<Coach>
+
     fun existsByEmailIgnoreCaseAndIdNot(email: String, id: UUID): Boolean
 }

@@ -1,11 +1,14 @@
-import { Link } from "react-router";
+import { useState } from "react";
 import type { CoachChildClaim } from "@/api/adminNotifications";
+import type { Coach } from "@/api/coaches";
+import { CoachTypeahead } from "@/components/form";
+import { EntityLink } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface CoachChildClaimItemProps {
 	claim: CoachChildClaim;
 	onNavigate: () => void;
-	onApprove: () => void;
+	onApprove: (coachId?: string) => void;
 	onDismiss: () => void;
 }
 
@@ -16,20 +19,24 @@ export function CoachChildClaimItem({
 	onApprove,
 	onDismiss,
 }: Readonly<CoachChildClaimItemProps>) {
+	const [coach, setCoach] = useState<Coach | null>(null);
+
 	return (
 		<li className="space-y-2 px-4 py-3">
-			<Link
+			<EntityLink
 				to={`/admin/encarregados-educacao/${claim.parentId}`}
 				onClick={onNavigate}
-				className="text-sm font-medium text-primary hover:underline"
+				className="text-sm font-medium text-primary"
 			>
 				{claim.parentName}
-			</Link>
+			</EntityLink>
 			<p className="text-xs text-text-light">{t("admin.notifications.coachChildLine")}</p>
+			<p className="text-xs text-text-light">{t("admin.notifications.coachChildCoach")}</p>
+			<CoachTypeahead value={coach} onSelect={setCoach} onClear={() => setCoach(null)} />
 			<div className="flex gap-3">
 				<button
 					type="button"
-					onClick={onApprove}
+					onClick={() => onApprove(coach?.id)}
 					className="cursor-pointer text-xs font-medium text-primary hover:underline"
 				>
 					{t("admin.notifications.coachChildApprove")}

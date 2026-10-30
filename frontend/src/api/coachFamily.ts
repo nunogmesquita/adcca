@@ -1,0 +1,75 @@
+import { authFetch } from "./authFetch";
+import { API_BASE_URL } from "./http";
+
+const BASE = `${API_BASE_URL}/api/v1/admin/coaches`;
+
+export interface CoachFamilyChild {
+	athleteId: string;
+	name: string;
+	archived: boolean;
+	/** An admin recorded this athlete as the coach's child. */
+	linked: boolean;
+	/** The coach is the athlete's guardian, so only changing the guardian removes this. */
+	guardian: boolean;
+}
+
+export interface CoachGuardianRecord {
+	parentId: string;
+	name: string;
+}
+
+export interface CoachFamily {
+	children: CoachFamilyChild[];
+	guardianRecords: CoachGuardianRecord[];
+}
+
+export interface FamilyCoach {
+	coachId: string;
+	name: string;
+	active: boolean;
+	linked: boolean;
+	guardian: boolean;
+}
+
+export interface AthleteCoachFamily {
+	coaches: FamilyCoach[];
+	/** Whether the athlete's guardian already gets the coach-child discount. */
+	discountApplies: boolean;
+}
+
+export interface GuardianCoaches {
+	parentId: string;
+	coaches: FamilyCoach[];
+}
+
+export async function fetchCoachFamily(coachId: string): Promise<CoachFamily> {
+	const response = await authFetch(`${BASE}/${coachId}/family`);
+	return response.json();
+}
+
+export async function fetchAthleteCoachFamily(athleteId: string): Promise<AthleteCoachFamily> {
+	const response = await authFetch(`${BASE}/family/athletes/${athleteId}`);
+	return response.json();
+}
+
+/** Every guardian who is also a coach. */
+export async function fetchGuardianCoaches(): Promise<GuardianCoaches[]> {
+	const response = await authFetch(`${BASE}/family/parents`);
+	return response.json();
+}
+
+export async function linkCoachChild(
+	coachId: string,
+	athleteId: string,
+	applyDiscount: boolean,
+): Promise<void> {
+	await authFetch(`${BASE}/${coachId}/children`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ athleteId, applyDiscount }),
+	});
+}
+
+export async function unlinkCoachChild(coachId: string, athleteId: string): Promise<void> {
+	await authFetch(`${BASE}/${coachId}/children/${athleteId}`, { method: "DELETE" });
+}

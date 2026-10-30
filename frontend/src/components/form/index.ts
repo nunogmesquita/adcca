@@ -5,6 +5,7 @@ export { ChoiceCards } from "./ChoiceCards";
 export { CoachKindField, coachKindLabel } from "./CoachKindField";
 export type { CoachLicenseValue } from "./CoachLicenseFields";
 export { CoachLicenseFields, uefaGradeLabel } from "./CoachLicenseFields";
+export { CoachTypeahead } from "./CoachTypeahead";
 export { ConsentCheckbox } from "./ConsentCheckbox";
 export { DropLicencesDialog } from "./DropLicencesDialog";
 export { EnrollmentOutcomeList } from "./EnrollmentOutcomeList";

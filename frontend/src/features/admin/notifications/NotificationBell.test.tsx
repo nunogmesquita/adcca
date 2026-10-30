@@ -275,7 +275,7 @@ describe("NotificationBell", () => {
 
 		await userEvent.click(await screen.findByRole("button", { name: "Aprovar desconto" }));
 
-		expect(approveCoachChildClaim).toHaveBeenCalledWith("claim-1");
+		expect(approveCoachChildClaim).toHaveBeenCalledWith("claim-1", undefined);
 		await waitFor(() => expect(fetchAdminNotifications).toHaveBeenCalledTimes(2));
 	});
 

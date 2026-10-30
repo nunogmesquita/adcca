@@ -38,6 +38,7 @@ import {
 	validateZipCode,
 } from "@/utils/validation";
 import { ArchiveAthleteDialog } from "./components/ArchiveAthleteDialog";
+import { AthleteCoachSection } from "./components/AthleteCoachSection";
 import { AthleteForm } from "./components/AthleteForm";
 import { AthleteHistorySection } from "./components/AthleteHistorySection";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
@@ -526,7 +527,18 @@ export function AthleteDetailPage() {
 				</Alert>
 			)}
 
-			<AthleteForm form={form} editing={editing} onChange={setForm} />
+			<AthleteForm
+				form={form}
+				editing={editing}
+				onChange={setForm}
+				parentHref={`${panelBase}/encarregados-educacao/${athlete.parent.id}`}
+			/>
+
+			{!readOnly && (
+				<DetailSection title={t("admin.coachFamily.coachTitle")}>
+					<AthleteCoachSection athleteId={athleteId} athleteName={athlete.name} />
+				</DetailSection>
+			)}
 
 			{!readOnly && !isArchived && (
 				<>

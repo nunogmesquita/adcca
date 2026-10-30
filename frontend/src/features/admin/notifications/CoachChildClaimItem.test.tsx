@@ -5,6 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import type { CoachChildClaim } from "@/api/adminNotifications";
 import { CoachChildClaimItem } from "./CoachChildClaimItem";
 
+vi.mock("@/api/coaches", () => ({
+	fetchCoaches: vi.fn(async () => [
+		{ id: "c1", name: "Ana Sá", fullName: "Ana Sá", email: null, active: true },
+	]),
+}));
+
 afterEach(cleanup);
 
 const claim: CoachChildClaim = {
@@ -49,7 +55,18 @@ describe("CoachChildClaimItem", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Aprovar desconto" }));
 		await userEvent.click(screen.getByRole("button", { name: "Recusar" }));
 
-		expect(onApprove).toHaveBeenCalledTimes(1);
+		expect(onApprove).toHaveBeenCalledWith(undefined);
 		expect(onDismiss).toHaveBeenCalledTimes(1);
+	});
+
+	it("can name the coach when approving", async () => {
+		const onApprove = vi.fn();
+		renderItem({ onApprove });
+
+		await userEvent.type(screen.getByRole("combobox"), "ana");
+		await userEvent.click(await screen.findByText("Ana Sá"));
+		await userEvent.click(screen.getByRole("button", { name: "Aprovar desconto" }));
+
+		expect(onApprove).toHaveBeenCalledWith("c1");
 	});
 });

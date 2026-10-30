@@ -24,7 +24,7 @@ class CoachChildClaimServiceTest {
 
     private val claims = mock<CoachChildClaimRepository>()
     private val rule = mock<CoachChildRule>()
-    private val service = CoachChildClaimService(claims, rule)
+    private val service = CoachChildClaimService(claims, rule, mock())
 
     private val parent = Parent(name = "Rui", email = "rui@test.com", relation = ParentRelation.PAI)
         .also { it.id = UUID.randomUUID() }

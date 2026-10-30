@@ -6,8 +6,10 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
 import pt.adcca.controller.dto.ActivityResponse
+import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.TeamAthleteResponse
 import pt.adcca.controller.dto.TeamResponse
+import pt.adcca.service.CoachScope
 
 /** Coaches must never learn whether a family's fees are suspended. */
 class CoachViewsTest {
@@ -32,6 +34,34 @@ class CoachViewsTest {
 
         assertFalse(view.athletes.any { it.suspended })
         assertEquals(listOf(7, 9), view.athletes.map { it.jerseyNumber })
+    }
+
+    @Test
+    fun `parent view hides the coach-child discount`() {
+        val parent = ParentDetailResponse(
+            id = UUID.randomUUID().toString(),
+            name = "Mãe",
+            email = "mae@example.com",
+            phone = null,
+            nif = null,
+            cc = null,
+            ccValidity = null,
+            address = null,
+            postalCode = null,
+            city = null,
+            relation = "MAE",
+            whatsAppConsent = false,
+            coachChildDiscount = true,
+            isCoachChild = true,
+            athletes = emptyList(),
+            documents = emptyList(),
+            createdAt = "2026-01-01T00:00:00Z",
+        )
+
+        val view = parent.forCoach(CoachScope(emptySet(), emptySet(), emptySet(), emptySet()))
+
+        assertFalse(view.coachChildDiscount)
+        assertFalse(view.isCoachChild)
     }
 
     @Test

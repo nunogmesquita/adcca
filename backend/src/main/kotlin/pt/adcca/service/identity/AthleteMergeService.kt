@@ -267,6 +267,7 @@ class AthleteMergeService(
         /** Tables with one row per athlete and slot: the kept athlete's row stays on a clash. */
         private val SLOT_TABLES = mapOf(
             "team_athletes" to listOf("team_id"),
+            "coach_children" to listOf("coach_id"),
             "session_attendance" to listOf("event_id"),
             "call_up_players" to listOf("call_up_id"),
             "game_efforts" to listOf("event_id"),

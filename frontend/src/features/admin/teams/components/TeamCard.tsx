@@ -1,7 +1,7 @@
 import { useDroppable } from "@dnd-kit/core";
 import { Fragment, useState } from "react";
-import { Link } from "react-router";
 import type { RosterEntryUpdate, Team, TeamAthlete } from "@/api/teams.ts";
+import { EntityLink } from "@/components/ui";
 import { pt, t } from "@/i18n";
 import { isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { AthleteChip } from "./AthleteChip";
@@ -53,13 +53,12 @@ export function TeamCard({
 							? team.coaches.map((c, i) => (
 									<Fragment key={c.id}>
 										{i > 0 && ", "}
-										<Link
+										<EntityLink
 											to={`/admin/equipa-tecnica/${c.id}`}
 											onPointerDown={(e) => e.stopPropagation()}
-											className="hover:text-primary hover:underline"
 										>
 											{c.name}
-										</Link>
+										</EntityLink>
 									</Fragment>
 								))
 							: t("common.noCoach")}

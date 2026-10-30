@@ -82,7 +82,7 @@ export function NotificationBell() {
 						className="fixed inset-0 z-30 cursor-default"
 						onClick={() => setOpen(false)}
 					/>
-					<div className="absolute right-0 z-40 mt-2 w-80 max-h-[32rem] overflow-y-auto rounded-xl border border-border bg-surface shadow-xl">
+					<div className="fixed inset-x-4 top-14 z-40 max-h-[calc(100dvh-5rem)] overflow-y-auto rounded-xl border border-border bg-surface shadow-xl sm:absolute sm:inset-x-auto sm:right-0 sm:top-auto sm:mt-2 sm:max-h-[32rem] sm:w-80">
 						{isEmpty ? (
 							<p className="px-4 py-6 text-center text-xs text-text-light">
 								{t("admin.notifications.empty")}
@@ -120,7 +120,9 @@ export function NotificationBell() {
 													key={claim.id}
 													claim={claim}
 													onNavigate={close}
-													onApprove={() => handleClaim(claim.id, approveCoachChildClaim)}
+													onApprove={(coachId) =>
+														handleClaim(claim.id, (id) => approveCoachChildClaim(id, coachId))
+													}
 													onDismiss={() => handleClaim(claim.id, dismissCoachChildClaim)}
 												/>
 											))}

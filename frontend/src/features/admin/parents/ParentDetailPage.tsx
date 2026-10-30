@@ -25,6 +25,7 @@ import {
 	validatePhone,
 } from "@/utils/validation";
 import { ArchivedAthletesList } from "./components/ArchivedAthletesList";
+import { ParentCoachLinks } from "./ParentCoachLinks";
 import { ParentCreditSection } from "./ParentCreditSection";
 import { ParentForm } from "./ParentForm";
 import { ParentInvoiceSection } from "./ParentInvoiceSection";
@@ -275,6 +276,8 @@ export function ParentDetailPage() {
 					coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
 				/>
 			)}
+
+			{!readOnly && <ParentCoachLinks parentId={detail.id} />}
 
 			{/* Athletes */}
 			<DetailSection title={t("admin.parents.sections.athletes")} count={detail.athletes.length}>

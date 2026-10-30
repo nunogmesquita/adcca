@@ -1,6 +1,8 @@
+import type { ReactNode } from "react";
+
 interface DetailFieldProps {
 	label: string;
-	value: string;
+	value: ReactNode;
 }
 
 /**

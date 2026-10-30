@@ -7,6 +7,11 @@ import { ChangeGuardianDialog } from "./ChangeGuardianDialog";
 
 vi.mock("@/api/athleteLifecycle", () => ({ changeGuardian: vi.fn() }));
 vi.mock("@/api/parents", () => ({ searchParents: vi.fn(), fetchParentById: vi.fn() }));
+vi.mock("@/api/coaches", () => ({
+	fetchCoaches: vi.fn(async () => [
+		{ id: "c-1", name: "Rui Sá", fullName: "Rui Sá", email: "rui@x.pt", active: true },
+	]),
+}));
 
 afterEach(() => {
 	cleanup();
@@ -32,6 +37,21 @@ function show(otherAthletes: { id: string }[] = [{ id: "sibling" }]) {
 }
 
 describe("ChangeGuardianDialog", () => {
+	it("makes a coach the guardian, asking for the relation", async () => {
+		const onChanged = show();
+
+		await userEvent.click(screen.getByRole("radio", { name: "Treinador/a" }));
+		await userEvent.type(screen.getByPlaceholderText("Pesquisar treinador por nome..."), "rui");
+		await userEvent.click(await screen.findByText("Rui Sá"));
+		const confirm = screen.getByRole("button", { name: "Mudar" });
+		expect(confirm).toBeDisabled();
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: /Parentesco/ }), "PAI");
+		await userEvent.click(confirm);
+
+		expect(changeGuardian).toHaveBeenCalledWith("a-1", { coachId: "c-1", relation: "PAI" });
+		await waitFor(() => expect(onChanged).toHaveBeenCalled());
+	});
+
 	it("moves the athlete to a parent picked from the search", async () => {
 		vi.mocked(searchParents).mockResolvedValue([
 			{

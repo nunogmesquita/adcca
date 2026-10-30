@@ -1,5 +1,6 @@
 import type { UpdateAthleteRequest } from "@/api/athletes";
 import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/components/form";
+import { EntityLink } from "@/components/ui";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { formatSchoolYear } from "@/utils/schoolYear";
@@ -38,9 +39,11 @@ interface AthleteFormProps {
 	form: UpdateAthleteRequest;
 	editing: boolean;
 	onChange: (form: UpdateAthleteRequest) => void;
+	/** The guardian's own page, when the form is showing a saved athlete. */
+	parentHref?: string;
 }
 
-export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormProps>) {
+export function AthleteForm({ form, editing, onChange, parentHref }: Readonly<AthleteFormProps>) {
 	const parent = form.parent ?? {
 		name: "",
 		email: "",
@@ -184,6 +187,11 @@ export function AthleteForm({ form, editing, onChange }: Readonly<AthleteFormPro
 			</DetailSection>
 
 			<DetailSection title={t("admin.athletes.form.parent")}>
+				{parentHref && (
+					<p className="mb-4 text-sm font-medium text-primary">
+						<EntityLink to={parentHref}>{t("admin.athletes.form.openParent")}</EntityLink>
+					</p>
+				)}
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label={t("admin.shared.fieldLabels.name")}

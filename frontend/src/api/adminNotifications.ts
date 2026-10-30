@@ -121,10 +121,15 @@ export async function fetchAdminNotifications(): Promise<AdminNotifications> {
 	return response.json();
 }
 
-/** Approving flags the parent, so the coach-child discount applies to future bills. */
-export async function approveCoachChildClaim(id: string): Promise<void> {
+/**
+ * Approving flags the parent, so the coach-child discount applies to future bills. Naming the coach
+ * also links them to the parent's athletes.
+ */
+export async function approveCoachChildClaim(id: string, coachId?: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/coach-child-claims/${id}/approve`, {
 		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ coachId }),
 	});
 }
 
