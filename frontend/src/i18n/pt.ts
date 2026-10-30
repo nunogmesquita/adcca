@@ -29,6 +29,7 @@ export const pt = {
 		errorGeneric: "Erro ao {{action}}.",
 		loadError: "Erro ao carregar. Tente novamente mais tarde.",
 		requestError: "Não foi possível concluir o pedido. Tente novamente.",
+		networkError: "Sem ligação ao servidor. Verifique a internet e tente novamente.",
 		sessionExpired: "A sessão expirou. Inicie sessão novamente.",
 		edit: "Editar",
 		save: "Guardar",

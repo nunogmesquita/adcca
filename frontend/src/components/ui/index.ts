@@ -20,6 +20,7 @@ export { Dialog, DialogFooter } from "./Dialog";
 export { EmptyState } from "./EmptyState";
 export { ErrorBoundary } from "./ErrorBoundary";
 export { ErrorFallback } from "./ErrorFallback";
+export { ErrorToast } from "./ErrorToast";
 export { HtmlContent } from "./HtmlContent";
 export { ImageLightbox } from "./ImageLightbox";
 export { ImagePickerField } from "./ImagePickerField";

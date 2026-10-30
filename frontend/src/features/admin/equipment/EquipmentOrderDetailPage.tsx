@@ -390,8 +390,6 @@ function EditableItemsSection({
 			});
 			onUpdate(updated);
 			setEditing(false);
-		} catch {
-			// silent
 		} finally {
 			setSaving(false);
 		}
@@ -630,8 +628,6 @@ function OverrideSection({
 				reason.trim() || null,
 			);
 			onUpdate(updated);
-		} catch {
-			// silent
 		} finally {
 			setSaving(false);
 		}
@@ -644,8 +640,6 @@ function OverrideSection({
 			onUpdate(updated);
 			setAmount("");
 			setReason("");
-		} catch {
-			// silent
 		} finally {
 			setSaving(false);
 		}
