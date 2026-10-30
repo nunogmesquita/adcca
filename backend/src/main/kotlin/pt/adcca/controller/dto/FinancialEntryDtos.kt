@@ -56,6 +56,7 @@ data class FinancialEntryResponse(
     val isRecurring: Boolean,
     val recurrenceEnd: String?,
     val parentEntryId: String?,
+    val coachId: String?,
     val createdAt: String?,
 )
 
@@ -70,5 +71,6 @@ fun FinancialEntry.toResponse() = FinancialEntryResponse(
     isRecurring = isRecurring,
     recurrenceEnd = recurrenceEnd?.toString(),
     parentEntryId = parentEntry?.id?.toString(),
+    coachId = coach?.id?.toString(),
     createdAt = createdAt?.toString(),
 )
