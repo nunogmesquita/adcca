@@ -308,6 +308,66 @@ describe("DataTable on a phone", () => {
 		expect(screen.queryByRole("button", { name: "Campos visíveis" })).not.toBeInTheDocument();
 	});
 
+	describe("with columns the phone card leaves out", () => {
+		type Key = "name" | "program" | "nif";
+		const wideColumns: ColumnDef<Key>[] = [
+			{ key: "name", label: "Nome", toggleable: false },
+			{ key: "program", label: "Programa", priority: "low", card: "hidden" },
+			{ key: "nif", label: "NIF", defaultVisible: false },
+		];
+
+		function renderWide() {
+			// A phone also matches the wider "below laptop" query that hides low-priority columns.
+			window.matchMedia = vi.fn(
+				(query: string) =>
+					({
+						matches: true,
+						media: query,
+						addEventListener: vi.fn(),
+						removeEventListener: vi.fn(),
+					}) as unknown as MediaQueryList,
+			);
+			render(
+				<DataTable
+					columns={wideColumns}
+					rows={rows}
+					renderCell={(row) => row.name}
+					sortField="name"
+					sortDir="asc"
+					onSort={vi.fn()}
+					onRowClick={vi.fn()}
+					exportTitle="Test"
+					exportColumns={wideColumns.map(({ key, label }) => ({ key, label }))}
+					exportData={exportData}
+					entityLabel="linhas"
+				/>,
+			);
+		}
+
+		it("still sorts by a column missing from the card", async () => {
+			const user = userEvent.setup();
+			renderWide();
+
+			await user.click(screen.getByRole("button", { name: t("table.listTools") }));
+			await user.click(screen.getByRole("button", { name: t("table.sortBy") }));
+
+			const sheet = screen.getByRole("dialog", { name: t("table.sortBy") });
+			expect(within(sheet).getByRole("radio", { name: "Programa" })).toBeInTheDocument();
+			expect(within(sheet).queryByRole("radio", { name: "NIF" })).not.toBeInTheDocument();
+		});
+
+		it("still prints a column missing from the card", async () => {
+			const user = userEvent.setup();
+			renderWide();
+
+			await user.click(screen.getByRole("button", { name: t("table.listTools") }));
+			await user.click(screen.getByRole("button", { name: t("table.print") }));
+
+			const printed = printTableMock.mock.calls[0][1] as Array<{ key: string }>;
+			expect(printed.map((c) => c.key)).toEqual(["name", "program"]);
+		});
+	});
+
 	it("sorts from a sheet: the column, then the direction", async () => {
 		// Given
 		window.matchMedia = vi.fn(
