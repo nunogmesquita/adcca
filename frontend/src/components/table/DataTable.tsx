@@ -254,8 +254,11 @@ export function DataTable<K extends string, R extends { id: string }>({
 			: exportData;
 
 	function handlePrint() {
-		const visibleExportCols = exportColumns.filter(
-			(c) => visibleCols.has(c.key as K) || pinnedColumns.some((p) => p.key === c.key),
+		// Phones have no column picker, so a phone prints the list's usual columns, not just the card's.
+		const visibleExportCols = exportColumns.filter((c) =>
+			isPhone
+				? defaultExportCols.includes(c.key as K)
+				: visibleCols.has(c.key as K) || pinnedColumns.some((p) => p.key === c.key),
 		);
 		printTable(exportTitle, visibleExportCols, activeExportData);
 	}
@@ -286,12 +289,6 @@ export function DataTable<K extends string, R extends { id: string }>({
 
 	const phoneTools: MenuAction[] = [
 		{ key: "sort", label: t("table.sortBy"), icon: "swap_vert", onSelect: () => setShowSort(true) },
-		{
-			key: "columns",
-			label: t("table.fields"),
-			icon: "view_column",
-			onSelect: () => setShowColFilter(true),
-		},
 		...(selectable && !selecting
 			? [
 					{
@@ -426,23 +423,14 @@ export function DataTable<K extends string, R extends { id: string }>({
 				</div>
 			)}
 			{isPhone && (
-				<>
-					<Dialog
-						open={showColFilter}
-						onClose={() => setShowColFilter(false)}
-						title={t("table.fields")}
-					>
-						{columnPicker}
-					</Dialog>
-					<Dialog open={showSort} onClose={() => setShowSort(false)} title={t("table.sortBy")}>
-						<SortOptions
-							columns={visibleColumns}
-							sortField={sortField}
-							sortDir={sortDir}
-							onSort={onSort}
-						/>
-					</Dialog>
-				</>
+				<Dialog open={showSort} onClose={() => setShowSort(false)} title={t("table.sortBy")}>
+					<SortOptions
+						columns={columns.filter((c) => c.defaultVisible !== false)}
+						sortField={sortField}
+						sortDir={sortDir}
+						onSort={onSort}
+					/>
+				</Dialog>
 			)}
 			{selectable && (selectedIds.size > 0 || (isPhone && selecting)) && (
 				<SelectionBar

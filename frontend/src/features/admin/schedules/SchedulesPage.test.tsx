@@ -1,7 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { PHONE_QUERY } from "@/hooks/useMediaQuery";
+import { PHONE_QUERY, TOUCH_QUERY } from "@/hooks/useMediaQuery";
 import { AdminSchedulesPage } from "./SchedulesPage";
 
 const mockFetchSeasons = vi.fn();
@@ -546,6 +546,69 @@ describe("AdminSchedules", () => {
 		const salaXadrezButtons = screen.getAllByRole("button", { name: "Sala Xadrez" });
 		const legendButton = salaXadrezButtons.find((btn) => btn.className.includes("border-outline"));
 		expect(legendButton).toBeDefined();
+	});
+});
+
+describe("AdminSchedules filters", () => {
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	it("gives the clear button the height of the filters", async () => {
+		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
+		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);
+		render(<AdminSchedulesPage />);
+
+		const clear = await screen.findByRole("button", { name: "Limpar filtros" });
+
+		expect(clear).toHaveClass("min-h-11", "md:h-9", "md:min-h-0");
+	});
+});
+
+describe("AdminSchedules on a touch screen", () => {
+	const original = window.matchMedia;
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+		window.matchMedia = original;
+	});
+
+	function stubTouch() {
+		window.matchMedia = vi.fn(
+			(query: string) =>
+				({
+					matches: query === TOUCH_QUERY,
+					media: query,
+					addEventListener: vi.fn(),
+					removeEventListener: vi.fn(),
+				}) as unknown as MediaQueryList,
+		);
+		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
+		mockFetchAdminActivities.mockResolvedValue([makeActivity({ level: "Petizes" })]);
+	}
+
+	it("opens a sheet with the block details on tap", async () => {
+		stubTouch();
+		const user = userEvent.setup();
+		render(<AdminSchedulesPage />);
+
+		await user.click(await screen.findByRole("button", { name: "Futsal — Petizes" }));
+
+		expect(screen.getByRole("dialog", { name: "Futsal — Petizes" })).toHaveTextContent(
+			"Treinador:",
+		);
+	});
+
+	it("closes the sheet", async () => {
+		stubTouch();
+		const user = userEvent.setup();
+		render(<AdminSchedulesPage />);
+		await user.click(await screen.findByRole("button", { name: "Futsal — Petizes" }));
+
+		await user.keyboard("{Escape}");
+
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
 	});
 });
 

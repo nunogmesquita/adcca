@@ -18,6 +18,15 @@ describe("QuantityStepper", () => {
 		expect(onChange).toHaveBeenNthCalledWith(2, 2);
 	});
 
+	it("has buttons big enough to tap", () => {
+		render(<QuantityStepper label="Mochila" value={3} onChange={vi.fn()} />);
+
+		expect(screen.getByRole("button", { name: "Aumentar Mochila" })).toHaveClass(
+			"pointer-coarse:h-11",
+			"pointer-coarse:w-11",
+		);
+	});
+
 	it("cannot go below the minimum", () => {
 		render(<QuantityStepper label="Mochila" value={0} onChange={vi.fn()} />);
 

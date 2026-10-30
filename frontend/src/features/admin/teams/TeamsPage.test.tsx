@@ -285,15 +285,30 @@ describe("AdminTeams", () => {
 		expect(screen.getAllByText("Martim Silva").length).toBeGreaterThan(0);
 	});
 
+	it("shows the compact create button on phones", async () => {
+		vi.stubGlobal("matchMedia", (query: string) => ({
+			matches: query === "(max-width: 767px)",
+			addEventListener: () => {},
+			removeEventListener: () => {},
+		}));
+		renderPage();
+
+		const button = await screen.findByRole("button", { name: "Nova equipa" });
+
+		expect(button).toHaveClass("w-11");
+		expect(button).toHaveTextContent("add");
+		vi.unstubAllGlobals();
+	});
+
 	it("should open create team dialog", async () => {
 		const user = userEvent.setup();
 		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getAllByText("+ Nova equipa").length).toBeGreaterThan(0);
+			expect(screen.getByRole("button", { name: "Nova equipa" })).toBeInTheDocument();
 		});
 
-		await user.click(screen.getAllByText("+ Nova equipa")[0]);
+		await user.click(screen.getByRole("button", { name: "Nova equipa" }));
 
 		await waitFor(() => {
 			expect(screen.getByText("Criar equipa")).toBeInTheDocument();

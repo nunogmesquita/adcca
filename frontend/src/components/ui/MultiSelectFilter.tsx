@@ -34,7 +34,7 @@ export function MultiSelectFilter({
 				type="button"
 				id={id}
 				onClick={() => setOpen(!open)}
-				className="flex min-w-40 items-center justify-between gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-on-surface cursor-pointer"
+				className="flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-on-surface md:h-9 md:min-h-0 pointer-coarse:min-h-11"
 			>
 				<span className="truncate">{displayLabel}</span>
 				<span className="text-[10px] text-text-light">{open ? "▲" : "▼"}</span>

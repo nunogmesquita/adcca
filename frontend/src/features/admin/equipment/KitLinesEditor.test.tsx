@@ -46,10 +46,10 @@ function Harness() {
 	return <KitLinesEditor kits={kits} catalog={catalog} lines={value} onChange={setValue} />;
 }
 
-async function order(kit: string, quantity: string) {
-	const input = screen.getByLabelText(`Quantidade do kit ${kit}`);
-	await userEvent.clear(input);
-	await userEvent.type(input, quantity);
+async function order(kit: string, quantity: number) {
+	for (let i = 0; i < quantity; i++) {
+		await userEvent.click(screen.getByRole("button", { name: `Aumentar Kit ${kit}` }));
+	}
 }
 
 describe("KitLinesEditor", () => {
@@ -64,9 +64,9 @@ describe("KitLinesEditor", () => {
 	it("asks for the size of each sized item once a kit is ordered, per kit", async () => {
 		render(<Harness />);
 
-		await order("Futsal", "2");
+		await order("Futsal", 2);
 		await userEvent.selectOptions(screen.getByLabelText("Tamanho de Camisola no kit Futsal"), "8");
-		await order("Voleibol", "1");
+		await order("Voleibol", 1);
 		await userEvent.selectOptions(
 			screen.getByLabelText("Tamanho de Camisola no kit Voleibol"),
 			"10",
@@ -81,10 +81,18 @@ describe("KitLinesEditor", () => {
 		expect(kitSizesComplete(lines, kits, catalog)).toBe(true);
 	});
 
+	it("gives every size select the same width", async () => {
+		render(<Harness />);
+
+		await order("Voleibol", 1);
+
+		expect(screen.getByLabelText("Tamanho de Camisola no kit Voleibol")).toHaveClass("w-full");
+	});
+
 	it("is incomplete while a sized item of an ordered kit has no size", async () => {
 		render(<Harness />);
 
-		await order("Futsal", "1");
+		await order("Futsal", 1);
 
 		expect(kitSizesComplete(lines, kits, catalog)).toBe(false);
 	});

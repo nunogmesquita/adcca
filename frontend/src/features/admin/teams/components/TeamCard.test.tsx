@@ -57,4 +57,12 @@ describe("TeamCard", () => {
 
 		expect(screen.queryByRole("link")).not.toBeInTheDocument();
 	});
+
+	it("keeps the edit and delete buttons in a non-wrapping header", () => {
+		show(team);
+
+		const actions = screen.getByTitle("Editar equipa").parentElement as HTMLElement;
+		expect(actions).toHaveClass("shrink-0");
+		expect(actions.parentElement).not.toHaveClass("flex-wrap");
+	});
 });

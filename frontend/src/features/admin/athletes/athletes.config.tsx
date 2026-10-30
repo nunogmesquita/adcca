@@ -25,16 +25,16 @@ export type AthleteSortField =
 
 export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField>["columns"] = [
 	{ key: "name", label: t("admin.athletes.columns.name"), toggleable: false },
-	{ key: "birthDate", card: "meta", label: t("admin.athletes.columns.birthDate") },
+	{ key: "birthDate", card: "hidden", label: t("admin.athletes.columns.birthDate") },
 	{ key: "gender", label: t("admin.athletes.columns.gender"), defaultVisible: false },
-	{ key: "schoolYear", card: "meta", label: t("admin.athletes.columns.schoolYear") },
+	{ key: "schoolYear", card: "hidden", label: t("admin.athletes.columns.schoolYear") },
 	{ key: "phone", label: t("admin.athletes.columns.phone"), defaultVisible: false },
 	{
 		key: "isCaldinhasStudent",
 		label: t("admin.athletes.columns.isCaldinhasStudent"),
 		defaultVisible: false,
 	},
-	{ key: "parentName", label: t("admin.athletes.columns.parentName") },
+	{ key: "parentName", card: "hidden", label: t("admin.athletes.columns.parentName") },
 	{ key: "parentEmail", label: t("admin.athletes.columns.parentEmail"), defaultVisible: false },
 	{ key: "activeSports", card: "badge", label: t("admin.athletes.columns.activeSports") },
 	{ key: "enrollmentCount", priority: "low", label: t("admin.athletes.columns.enrollmentCount") },

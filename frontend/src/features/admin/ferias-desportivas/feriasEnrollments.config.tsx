@@ -39,7 +39,7 @@ export const FERIAS_ENROLLMENT_COLUMNS: AdminListConfig<
 	},
 	{ key: "totalAmount", card: "amount", label: t("admin.feriasDesportivas.columns.totalAmount") },
 	{ key: "status", card: "badge", label: t("admin.feriasDesportivas.columns.status") },
-	{ key: "createdAt", card: "meta", label: t("admin.feriasDesportivas.columns.createdAt") },
+	{ key: "createdAt", card: "hidden", label: t("admin.feriasDesportivas.columns.createdAt") },
 ];
 
 export function createFeriasEnrollmentsConfig(

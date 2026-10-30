@@ -3,6 +3,9 @@ import { useCallback, useSyncExternalStore } from "react";
 /** Phones: below Tailwind's `md` breakpoint. */
 export const PHONE_QUERY = "(max-width: 767px)";
 
+/** Screens with no hover: phones and tablets, where a tooltip can never be reached. */
+export const TOUCH_QUERY = "(hover: none)";
+
 function supported(): boolean {
 	return typeof window !== "undefined" && typeof window.matchMedia === "function";
 }

@@ -44,9 +44,9 @@ export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
 	columns: [
 		{ key: "email", card: "subtitle", label: t("admin.users.columns.email"), toggleable: false },
 		{ key: "name", card: "title", label: t("admin.users.columns.name") },
-		{ key: "type", card: "meta", label: t("admin.users.columns.type") },
+		{ key: "type", card: "hidden", label: t("admin.users.columns.type") },
 		{ key: "status", card: "badge", label: t("admin.users.columns.status") },
-		{ key: "createdAt", card: "meta", label: t("admin.users.columns.createdAt") },
+		{ key: "createdAt", card: "hidden", label: t("admin.users.columns.createdAt") },
 	],
 	grouping: {
 		of: (user) => user.status,
