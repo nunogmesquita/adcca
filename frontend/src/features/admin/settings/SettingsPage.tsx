@@ -12,7 +12,6 @@ import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { CollapsibleGroup } from "./components/CollapsibleSection";
 import { DiscountsSection } from "./components/DiscountsSection";
-import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
 import { PaymentsSection } from "./components/PaymentsSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
 import { SeasonsSection } from "./components/SeasonsSection";
@@ -109,7 +108,6 @@ export function SettingsPage() {
 				/>
 				<SportsLocationsSection />
 				<WhatsAppLinksSection />
-				<EquipmentPricesSection />
 			</CollapsibleGroup>
 		</div>
 	);

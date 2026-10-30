@@ -2874,15 +2874,6 @@ export const pt = {
 				colLink: "Link",
 				colActions: "Ações",
 			},
-			equipment: {
-				title: "Equipamentos — Preços",
-				kitPrices: "Preços de kits",
-				itemPrices: "Preços de artigos individuais",
-				priceLabel: "Preço {{name}}",
-				fullConfigHint:
-					'Para gestão completa de artigos e kits (criar, editar, imagens), use o botão "Configurar" na página de Equipamentos.',
-				saveError: "Não foi possível guardar o preço. Tente novamente.",
-			},
 			profile: {
 				title: "O meu perfil",
 				personalInfo: "Informação pessoal",
