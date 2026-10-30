@@ -49,7 +49,12 @@ export function ColoniasEnrollmentPage() {
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
 	const [athleteId, setAthleteId] = useState<string | null>(null);
 
-	useStepHistory({ step, setStep, initialStep: "childType", exitSteps: ["success"] });
+	const goBack = useStepHistory({
+		step,
+		setStep,
+		initialStep: "childType",
+		exitSteps: ["success"],
+	});
 
 	// Child data
 	const [childName, setChildName] = useState("");
@@ -211,7 +216,7 @@ export function ColoniasEnrollmentPage() {
 						{step === "athleteSearch" && (
 							<VerifiedAthleteStep
 								onSelect={handleAthleteFound}
-								onBack={() => setStep("childType")}
+								onBack={() => goBack("childType")}
 							/>
 						)}
 
@@ -223,7 +228,7 @@ export function ColoniasEnrollmentPage() {
 								setChildBirthDate={setChildBirthDate}
 								schoolYear={schoolYear}
 								setSchoolYear={setSchoolYear}
-								onBack={() => setStep("childType")}
+								onBack={() => goBack("childType")}
 								onNext={() => setStep("parent")}
 							/>
 						)}
@@ -236,7 +241,7 @@ export function ColoniasEnrollmentPage() {
 								setEmail={setParentEmail}
 								phone={parentPhone}
 								setPhone={setParentPhone}
-								onBack={() => setStep("childInfo")}
+								onBack={() => goBack("childInfo")}
 								onNext={() => setStep("edition")}
 							/>
 						)}
@@ -246,7 +251,7 @@ export function ColoniasEnrollmentPage() {
 								editions={editions}
 								selectedEditionId={selectedEditionId}
 								setSelectedEditionId={setSelectedEditionId}
-								onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
+								onBack={() => goBack(isAdccaAthlete ? "athleteSearch" : "parent")}
 								onNext={() => setStep("summary")}
 							/>
 						)}
@@ -263,7 +268,7 @@ export function ColoniasEnrollmentPage() {
 								setObservations={setObservations}
 								submitting={submitting}
 								submitError={submitError}
-								onBack={() => setStep("edition")}
+								onBack={() => goBack("edition")}
 								onSubmit={verified.requestSubmit}
 							/>
 						)}

@@ -46,7 +46,7 @@ export function EquipmentOrderPage() {
 	// deep link carries an athleteId (the server still enforces ownership on submit).
 	const [step, setStep] = useState<Step>("verify");
 
-	useStepHistory({
+	const goBack = useStepHistory({
 		step,
 		setStep,
 		initialStep: "verify",
@@ -193,7 +193,7 @@ export function EquipmentOrderPage() {
 
 				{step === "info" && (
 					<StepInfo
-						onBack={() => setStep(athletes && athletes.length > 1 ? "pick" : "verify")}
+						onBack={() => goBack(athletes && athletes.length > 1 ? "pick" : "verify")}
 						onNext={() => setStep("items")}
 					/>
 				)}
@@ -204,7 +204,7 @@ export function EquipmentOrderPage() {
 						extras={itemsData.extras}
 						selection={selection}
 						setSelection={setSelection}
-						onBack={() => setStep("info")}
+						onBack={() => goBack("info")}
 						onNext={() => setStep("summary")}
 					/>
 				)}
@@ -217,7 +217,7 @@ export function EquipmentOrderPage() {
 						selection={selection}
 						submitting={submitting}
 						submitError={submitError}
-						onBack={() => setStep("items")}
+						onBack={() => goBack("items")}
 						onSubmit={handleSubmit}
 					/>
 				)}

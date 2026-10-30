@@ -70,7 +70,12 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [step, setStep] = useState<Step>("editionCards");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
 
-	useStepHistory({ step, setStep, initialStep: "editionCards", exitSteps: ["success"] });
+	const goBack = useStepHistory({
+		step,
+		setStep,
+		initialStep: "editionCards",
+		exitSteps: ["success"],
+	});
 
 	// Child data
 	const [childName, setChildName] = useState("");
@@ -225,14 +230,14 @@ export function FeriasDesportivasEnrollmentPage() {
 							<StepChildType
 								onSelectExisting={() => handleChildTypeSelect(true)}
 								onSelectNew={() => handleChildTypeSelect(false)}
-								onBack={() => setStep("editionCards")}
+								onBack={() => goBack("editionCards")}
 							/>
 						)}
 
 						{step === "athleteSearch" && (
 							<VerifiedAthleteStep
 								onSelect={handleAthleteFound}
-								onBack={() => setStep("childType")}
+								onBack={() => goBack("childType")}
 							/>
 						)}
 
@@ -242,7 +247,7 @@ export function FeriasDesportivasEnrollmentPage() {
 								setChildName={setChildName}
 								childBirthDate={childBirthDate}
 								setChildBirthDate={setChildBirthDate}
-								onBack={() => setStep("childType")}
+								onBack={() => goBack("childType")}
 								onNext={() => setStep("parent")}
 							/>
 						)}
@@ -255,7 +260,7 @@ export function FeriasDesportivasEnrollmentPage() {
 								setEmail={setParentEmail}
 								phone={parentPhone}
 								setPhone={setParentPhone}
-								onBack={() => setStep("childInfo")}
+								onBack={() => goBack("childInfo")}
 								onNext={() => setStep("edition")}
 							/>
 						)}
@@ -268,7 +273,7 @@ export function FeriasDesportivasEnrollmentPage() {
 								setSelectedEditionId={setSelectedEditionId}
 								selectedDays={selectedDays}
 								setSelectedDays={setSelectedDays}
-								onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
+								onBack={() => goBack(isAdccaAthlete ? "athleteSearch" : "parent")}
 								onNext={() => setStep("summary")}
 							/>
 						)}
@@ -286,7 +291,7 @@ export function FeriasDesportivasEnrollmentPage() {
 								setObservations={setObservations}
 								submitting={submitting}
 								submitError={submitError}
-								onBack={() => setStep("edition")}
+								onBack={() => goBack("edition")}
 								onSubmit={verified.requestSubmit}
 							/>
 						)}
