@@ -3,6 +3,7 @@ package pt.adcca.service
 import java.util.UUID
 import pt.adcca.model.SessionAttendance
 import pt.adcca.model.enums.AttendanceStatus
+import kotlin.math.roundToLong
 
 /** The arithmetic of attendance and effort. */
 object AttendanceRules {
@@ -33,5 +34,5 @@ object AttendanceRules {
     }
 
     fun percent(sessions: Int, attended: Int): Int? =
-        if (sessions == 0) null else Math.round(attended * PERCENT / sessions).toInt()
+        if (sessions == 0) null else (attended * PERCENT / sessions).roundToLong().toInt()
 }

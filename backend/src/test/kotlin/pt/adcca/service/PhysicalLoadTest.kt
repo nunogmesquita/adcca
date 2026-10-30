@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
+import kotlin.math.sqrt
 
 /** The training-load indicators, against loads worked out by hand. */
 class PhysicalLoadTest {
@@ -72,7 +73,7 @@ class PhysicalLoadTest {
         val daily = mapOf(day(0) to 100, day(2) to 100, day(4) to 100, day(6) to 100)
         val mean = 400 / 7.0
         val variance = (4 * (100 - mean) * (100 - mean) + 3 * mean * mean) / 7
-        assertEquals(mean / Math.sqrt(variance), PhysicalLoad.monotony(daily, today)!!, 0.0001)
+        assertEquals(mean / sqrt(variance), PhysicalLoad.monotony(daily, today)!!, 0.0001)
     }
 
     @Test
