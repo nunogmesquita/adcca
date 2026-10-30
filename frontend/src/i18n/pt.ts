@@ -2746,6 +2746,8 @@ export const pt = {
 					"Copia os registos recorrentes para este mês. Isto já acontece sozinho no dia 1: use só se faltar algum.",
 				deleteTitle: "Eliminar registo",
 				deleteConfirm: 'Eliminar "{{description}}"? Esta ação não pode ser desfeita.',
+				deleteConfirmCopy:
+					'Eliminar "{{description}}"? Foi gerado por um registo recorrente: se for deste mês, volta a ser criado ao usar "Gerar registos do mês". Esta ação não pode ser desfeita.',
 				deleteConfirmRecurring:
 					'Eliminar "{{description}}"? Este registo sai das contas do seu mês e deixa de gerar registos todos os meses. Os registos já gerados ficam. Esta ação não pode ser desfeita.',
 				deleteConfirmCoachFee:

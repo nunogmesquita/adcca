@@ -31,6 +31,7 @@ function deleteMessage(entry: FinancialEntry): string {
 		return t("admin.financial.entries.deleteConfirmCoachFee", params);
 	}
 	if (isTemplate) return t("admin.financial.entries.deleteConfirmRecurring", params);
+	if (entry.parentEntryId !== null) return t("admin.financial.entries.deleteConfirmCopy", params);
 	return t("admin.financial.entries.deleteConfirm", params);
 }
 

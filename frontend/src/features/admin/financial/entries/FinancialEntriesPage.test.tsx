@@ -208,6 +208,17 @@ describe("FinancialEntriesPage", () => {
 		expect(confirm).toHaveTextContent("duplicado");
 	});
 
+	it("warns that a generated copy can come back", async () => {
+		mockFetchEntries.mockResolvedValue([
+			{ ...mockEntries[1], isRecurring: false, parentEntryId: "e1" },
+		]);
+		const user = await openEntry("Reparação telhado");
+
+		const confirm = await pressDelete(user);
+
+		expect(confirm).toHaveTextContent("volta a ser criado");
+	});
+
 	it("shows the reason when the delete fails", async () => {
 		vi.mocked(deleteEntry).mockRejectedValue(new Error("Sem permissão"));
 		const user = await openEntry("Reparação telhado");
