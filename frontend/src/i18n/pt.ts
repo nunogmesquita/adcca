@@ -1212,6 +1212,7 @@ export const pt = {
 			coachChildLine:
 				"Diz que o filho é de um treinador, mas não corresponde a nenhum treinador ativo.",
 			coachChildApprove: "Aprovar desconto",
+			coachChildCoach: "Treinador/a (opcional): fica associado aos atletas deste encarregado.",
 			coachChildDismiss: "Recusar",
 		},
 		layout: {

@@ -120,7 +120,9 @@ export function NotificationBell() {
 													key={claim.id}
 													claim={claim}
 													onNavigate={close}
-													onApprove={() => handleClaim(claim.id, approveCoachChildClaim)}
+													onApprove={(coachId) =>
+														handleClaim(claim.id, (id) => approveCoachChildClaim(id, coachId))
+													}
 													onDismiss={() => handleClaim(claim.id, dismissCoachChildClaim)}
 												/>
 											))}
