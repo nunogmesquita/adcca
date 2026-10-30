@@ -464,6 +464,24 @@ layer(base);
 		}
 	}
 
+	/* Conquistas: the banners drop onto the rail once, same rule as the chant. */
+	@keyframes banner-drop {
+		from {
+			opacity: 0;
+			transform: translateY(-1.5rem);
+		}
+		to {
+			opacity: 1;
+			transform: none;
+		}
+	}
+
+	@media (prefers-reduced-motion: no-preference) {
+		.animate-banner-drop {
+			animation: banner-drop 500ms cubic-bezier(0.2, 0.8, 0.2, 1) both;
+		}
+	}
+
 	/* Sponsor carousel infinite scroll */
 	@keyframes scroll-left {
 		from {
