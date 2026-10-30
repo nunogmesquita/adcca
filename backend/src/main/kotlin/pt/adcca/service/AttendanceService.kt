@@ -167,8 +167,16 @@ class AttendanceService(
         }
         val trialRows = saved.filter { it.athleteId == null }.map { entry ->
             AttendanceRowResponse(
-                null, entry.trialName.orEmpty(), null, null, false, true, entry.status, true, false,
-                entry.note, null, null, null,
+                null, entry.trialName.orEmpty(), null, null,
+                guest = false,
+                trial = true,
+                status = entry.status,
+                saved = true,
+                injured = false,
+                note = entry.note,
+                rpe = null,
+                loadAu = null,
+                wellness = null,
             )
         }
         return AttendanceSheetResponse(
