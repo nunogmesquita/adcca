@@ -56,7 +56,7 @@ export function KitLinesEditor({ kits, catalog, lines, onChange }: Readonly<KitL
 												else delete sizes[item.id];
 												update(kit.name, { sizes });
 											}}
-											className="w-full rounded border border-border bg-surface px-2 py-1 text-xs"
+											className="w-full rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
 											aria-label={t("admin.equipment.kitSizeAriaLabel", {
 												item: item.name,
 												name: kit.name,
