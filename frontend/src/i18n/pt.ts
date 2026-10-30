@@ -1374,6 +1374,7 @@ export const pt = {
 				current: "Encarregado atual: {{name}}",
 				existing: "Encarregado existente",
 				create: "Novo encarregado",
+				coach: "Treinador/a",
 				explain:
 					"As inscrições, os consentimentos e as faturas já emitidas ficam com {{from}}; as próximas faturas e a gestão das inscrições passam para o novo encarregado. Ambos recebem um email.",
 				leftWithout: "{{from}} fica sem atletas ativos e será arquivado/a.",

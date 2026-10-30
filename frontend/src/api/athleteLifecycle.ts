@@ -70,7 +70,10 @@ export async function archiveAthlete(
 }
 
 /** The athlete's new guardian: an existing parent, or one created on the spot. */
-export type GuardianTarget = { parentId: string } | { newParent: CreateParentRequest };
+export type GuardianTarget =
+	| { parentId: string }
+	| { newParent: CreateParentRequest }
+	| { coachId: string; relation: string };
 
 export async function changeGuardian(athleteId: string, target: GuardianTarget): Promise<void> {
 	await authFetch(`${BASE}/${athleteId}/parent`, { method: "PUT", body: JSON.stringify(target) });
