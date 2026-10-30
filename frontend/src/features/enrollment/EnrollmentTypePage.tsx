@@ -12,7 +12,7 @@ export function EnrollmentTypePage() {
 				subtitle={season ? t("enrollment.season", { season }) : null}
 			/>
 
-			<div className="container max-w-5xl py-10">
+			<div className="container py-10">
 				<StepType />
 			</div>
 		</div>
