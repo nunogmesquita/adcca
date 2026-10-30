@@ -8,6 +8,7 @@ import {
 } from "@/api/equipment";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess, FormPageHeader, Stepper, type StepperStep } from "@/components/form";
+import { BackButton } from "@/components/ui";
 import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
@@ -20,16 +21,13 @@ import { StepOrderSummary } from "./steps/StepOrderSummary";
 
 type Step = "verify" | "pick" | "info" | "items" | "summary" | "success";
 
-/** The order's steps; "pick" only appears when the verified parent has more than one athlete. */
-function orderSteps(withPick: boolean): StepperStep<Exclude<Step, "success">>[] {
-	return [
-		{ key: "verify", label: t("equipment.steps.verify") },
-		...(withPick ? [{ key: "pick" as const, label: t("equipment.steps.pick") }] : []),
-		{ key: "info", label: t("equipment.steps.info") },
-		{ key: "items", label: t("equipment.steps.items") },
-		{ key: "summary", label: t("equipment.steps.summary") },
-	];
-}
+const ORDER_STEPS: StepperStep<Exclude<Step, "success">>[] = [
+	{ key: "verify", label: t("equipment.steps.verify") },
+	{ key: "pick", label: t("equipment.steps.pick") },
+	{ key: "info", label: t("equipment.steps.info") },
+	{ key: "items", label: t("equipment.steps.items") },
+	{ key: "summary", label: t("equipment.steps.summary") },
+];
 
 interface EquipmentFormState {
 	step: Step;
@@ -45,7 +43,7 @@ export function EquipmentOrderPage() {
 	// deep link carries an athleteId (the server still enforces ownership on submit).
 	const [step, setStep] = useState<Step>("verify");
 
-	useStepHistory({
+	const goBack = useStepHistory({
 		step,
 		setStep,
 		initialStep: "verify",
@@ -153,11 +151,7 @@ export function EquipmentOrderPage() {
 
 			<div className="container max-w-2xl py-10">
 				{step !== "success" && (
-					<Stepper
-						steps={orderSteps(Boolean(athletes && athletes.length > 1))}
-						current={step}
-						label={t("equipment.stepperLabel")}
-					/>
+					<Stepper steps={ORDER_STEPS} current={step} label={t("equipment.stepperLabel")} />
 				)}
 				{step === "verify" && (
 					<div className="space-y-5">
@@ -167,6 +161,7 @@ export function EquipmentOrderPage() {
 						</p>
 						<ParentVerificationGate onVerified={handleVerified} />
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+						<BackButton to="/inscricoes" />
 					</div>
 				)}
 
@@ -176,14 +171,22 @@ export function EquipmentOrderPage() {
 						<p className="text-body-md text-on-surface-variant">
 							{t("equipment.stepPick.subtitle")}
 						</p>
-						<AthletePicker athletes={athletes} onSelect={handleAthleteSelect} />
+						<AthletePicker
+							athletes={athletes}
+							onSelect={handleAthleteSelect}
+							onChangeEmail={() => {
+								setAthletes(null);
+								setStep("verify");
+							}}
+						/>
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+						<BackButton to="/inscricoes" />
 					</div>
 				)}
 
 				{step === "info" && (
 					<StepInfo
-						onBack={() => setStep(athletes && athletes.length > 1 ? "pick" : "verify")}
+						onBack={() => goBack(athletes ? "pick" : "verify")}
 						onNext={() => setStep("items")}
 					/>
 				)}
@@ -194,7 +197,7 @@ export function EquipmentOrderPage() {
 						extras={itemsData.extras}
 						selection={selection}
 						setSelection={setSelection}
-						onBack={() => setStep("info")}
+						onBack={() => goBack("info")}
 						onNext={() => setStep("summary")}
 					/>
 				)}
@@ -207,7 +210,7 @@ export function EquipmentOrderPage() {
 						selection={selection}
 						submitting={submitting}
 						submitError={submitError}
-						onBack={() => setStep("items")}
+						onBack={() => goBack("items")}
 						onSubmit={handleSubmit}
 					/>
 				)}

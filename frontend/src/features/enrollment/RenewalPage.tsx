@@ -3,16 +3,18 @@ import { useNavigate, useParams } from "react-router";
 import { fetchAthleteRenewalData } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { FormPageHeader } from "@/components/form";
-import { Button } from "@/components/ui";
+import { BackButton, Button } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
+import { useForwardPreselection } from "./activityPreselection";
 import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 
 export function RenewalPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
 	const { nav, athleteForm, formState, hydrated } = useEnrollmentPageState({
 		storageKey: `enrollment:renewal:${id}`,
@@ -114,7 +116,7 @@ export function RenewalPage() {
 		nav,
 		athleteForm,
 		formState,
-		onAthleteBack: () => navigate("/inscricoes/renovacao"),
+		onAthleteBack: () => navigate(forward("/inscricoes/renovacao")),
 		onConclude: () => navigate("/"),
 	});
 
@@ -140,11 +142,9 @@ export function RenewalPage() {
 		return (
 			<div>
 				{pageHeader}
-				<div className="container max-w-2xl py-10 text-center space-y-4">
+				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-danger-text">{loadError}</p>
-					<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
-						{t("common.back")}
-					</Button>
+					<BackButton to={forward("/inscricoes/renovacao")} />
 				</div>
 			</div>
 		);
@@ -154,15 +154,13 @@ export function RenewalPage() {
 		return (
 			<div>
 				{pageHeader}
-				<div className="container max-w-2xl py-10 text-center space-y-4">
+				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-warning-text">
 						{t("enrollment.renewal.alreadyEnrolled")}
 					</p>
-					<div className="flex justify-center gap-3">
-						<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
-							{t("common.back")}
-						</Button>
-						<Button onClick={() => navigate(`/inscricoes/adicionar/${id}`)}>
+					<div className="flex items-center justify-between gap-4">
+						<BackButton to={forward("/inscricoes/renovacao")} />
+						<Button onClick={() => navigate(forward(`/inscricoes/adicionar/${id}`))}>
 							{t("enrollment.stepType.addActivity")}
 						</Button>
 					</div>

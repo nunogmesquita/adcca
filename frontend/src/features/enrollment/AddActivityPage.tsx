@@ -12,12 +12,13 @@ import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentOutcomeList, FormPageHeader, WhatsAppGroupLinks } from "@/components/form";
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
-import { Button } from "@/components/ui";
+import { BackButton } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
+import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
-import { usePreselectedActivity } from "./activityPreselection";
+import { useForwardPreselection, usePreselectedActivity } from "./activityPreselection";
 import { StepActivities } from "./steps/StepActivities";
 
 type PageStep = "activities" | "confirm" | "success";
@@ -27,10 +28,17 @@ type Selection = { sport: string; level: string };
 export function AddActivityPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
 
 	const preselect = usePreselectedActivity();
 	const [step, setStep] = useState<PageStep>("activities");
+	const goBack = useStepHistory({
+		step,
+		setStep,
+		initialStep: "activities",
+		exitSteps: ["success"],
+	});
 	const [selections, setSelections] = useState<Selection[]>([]);
 	const [removals, setRemovals] = useState<Selection[]>([]);
 	const [submitting, setSubmitting] = useState(false);
@@ -153,11 +161,9 @@ export function AddActivityPage() {
 		return (
 			<div>
 				{pageHeader}
-				<div className="container max-w-2xl py-10 text-center space-y-4">
+				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-danger-text">{loadError}</p>
-					<Button variant="ghost" onClick={() => navigate("/inscricoes/adicionar")}>
-						{t("common.back")}
-					</Button>
+					<BackButton to={forward("/inscricoes/adicionar")} />
 				</div>
 			</div>
 		);
@@ -178,7 +184,7 @@ export function AddActivityPage() {
 						setSelections={setSelections}
 						athleteName={athleteName}
 						athleteGender={athleteGender}
-						onBack={() => navigate("/inscricoes/adicionar")}
+						onBack={() => navigate(forward("/inscricoes/adicionar"))}
 						onNext={() => setStep("confirm")}
 						enrolledActivities={enrolledInfos}
 						removals={removals}
@@ -196,7 +202,7 @@ export function AddActivityPage() {
 						willArchive={willArchive}
 						submitting={submitting}
 						submitError={submitError}
-						onBack={() => setStep("activities")}
+						onBack={() => goBack("activities")}
 						onConfirm={handleSubmit}
 					/>
 				)}

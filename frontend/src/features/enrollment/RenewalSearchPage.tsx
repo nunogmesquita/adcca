@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
 import { FormPageHeader } from "@/components/form";
+import { BackButton } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 import { useForwardPreselection } from "./activityPreselection";
@@ -37,8 +38,13 @@ export function RenewalSearchPage() {
 					{athletes === null ? (
 						<ParentVerificationGate onVerified={(_token, list) => setAthletes(list)} />
 					) : (
-						<AthletePicker athletes={athletes} onSelect={handleSelect} />
+						<AthletePicker
+							athletes={athletes}
+							onSelect={handleSelect}
+							onChangeEmail={() => setAthletes(null)}
+						/>
 					)}
+					<BackButton to={forward("/inscricoes")} />
 				</div>
 			</div>
 		</div>

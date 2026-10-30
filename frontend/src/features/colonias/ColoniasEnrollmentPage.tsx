@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
-import {
-	type ColoniasEdition,
-	fetchOpenColoniasEditions,
-	submitColoniasEnrollment,
-} from "@/api/colonias";
+import { fetchOpenColoniasEditions, submitColoniasEnrollment } from "@/api/colonias";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess, FormPageHeader, Stepper } from "@/components/form";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
+import { EditionsLoadState } from "@/features/shared/components/EditionsLoadState";
 import { VerifyEmailDialog } from "@/features/shared/components/VerifyEmailDialog";
 import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
+import { useAsync } from "@/hooks/useAsync";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
@@ -51,7 +49,12 @@ export function ColoniasEnrollmentPage() {
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
 	const [athleteId, setAthleteId] = useState<string | null>(null);
 
-	useStepHistory({ step, setStep, initialStep: "childType", exitSteps: ["success"] });
+	const goBack = useStepHistory({
+		step,
+		setStep,
+		initialStep: "childType",
+		exitSteps: ["success"],
+	});
 
 	// Child data
 	const [childName, setChildName] = useState("");
@@ -64,8 +67,8 @@ export function ColoniasEnrollmentPage() {
 	const [parentPhone, setParentPhone] = useState("");
 
 	// Edition
-	const [editions, setEditions] = useState<ColoniasEdition[]>([]);
-	const [editionsLoaded, setEditionsLoaded] = useState(false);
+	const editionsState = useAsync(fetchOpenColoniasEditions, []);
+	const editions = editionsState.data ?? [];
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [observations, setObservations] = useState("");
 
@@ -124,13 +127,6 @@ export function ColoniasEnrollmentPage() {
 		{ enabled: step !== "childType" },
 	);
 
-	useEffect(() => {
-		fetchOpenColoniasEditions()
-			.then(setEditions)
-			.catch(() => setEditions([]))
-			.finally(() => setEditionsLoaded(true));
-	}, []);
-
 	async function handleSubmit() {
 		if (!selectedEditionId) return;
 		setSubmitting(true);
@@ -176,16 +172,21 @@ export function ColoniasEnrollmentPage() {
 			<FormPageHeader title={t("colonias.pageTitle")} subtitle={t("colonias.pageSubtitle")} />
 
 			<div className="container max-w-2xl py-10">
-				{editionsLoaded && editions.length === 0 ? (
+				{editionsState.status !== "ready" && (
+					<EditionsLoadState status={editionsState.status} onRetry={editionsState.reload} />
+				)}
+				{editionsState.status === "ready" && editions.length === 0 && (
 					<ProgramEnrollment
 						open={false}
 						bare
 						enrollTo="/inscricoes/colonias"
+						backTo="/inscricoes"
 						closedTitle={t("pages.colonias.ctaClosedTitle")}
 						closedDescription={t("pages.colonias.ctaClosedDescription")}
 						whatsAppMessage={t("pages.colonias.whatsAppMessage")}
 					/>
-				) : (
+				)}
+				{editions.length > 0 && (
 					<>
 						{isProgramStep(step) && (
 							<Stepper
@@ -199,6 +200,7 @@ export function ColoniasEnrollmentPage() {
 						)}
 						{step === "childType" && (
 							<StepChildType
+								onBack={() => navigate("/inscricoes")}
 								onSelectExisting={() => {
 									setIsAdccaAthlete(true);
 									setStep("athleteSearch");
@@ -214,7 +216,7 @@ export function ColoniasEnrollmentPage() {
 						{step === "athleteSearch" && (
 							<VerifiedAthleteStep
 								onSelect={handleAthleteFound}
-								onBack={() => setStep("childType")}
+								onBack={() => goBack("childType")}
 							/>
 						)}
 
@@ -226,7 +228,7 @@ export function ColoniasEnrollmentPage() {
 								setChildBirthDate={setChildBirthDate}
 								schoolYear={schoolYear}
 								setSchoolYear={setSchoolYear}
-								onBack={() => setStep("childType")}
+								onBack={() => goBack("childType")}
 								onNext={() => setStep("parent")}
 							/>
 						)}
@@ -239,7 +241,7 @@ export function ColoniasEnrollmentPage() {
 								setEmail={setParentEmail}
 								phone={parentPhone}
 								setPhone={setParentPhone}
-								onBack={() => setStep("childInfo")}
+								onBack={() => goBack("childInfo")}
 								onNext={() => setStep("edition")}
 							/>
 						)}
@@ -249,7 +251,7 @@ export function ColoniasEnrollmentPage() {
 								editions={editions}
 								selectedEditionId={selectedEditionId}
 								setSelectedEditionId={setSelectedEditionId}
-								onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
+								onBack={() => goBack(isAdccaAthlete ? "athleteSearch" : "parent")}
 								onNext={() => setStep("summary")}
 							/>
 						)}
@@ -266,7 +268,7 @@ export function ColoniasEnrollmentPage() {
 								setObservations={setObservations}
 								submitting={submitting}
 								submitError={submitError}
-								onBack={() => setStep("edition")}
+								onBack={() => goBack("edition")}
 								onSubmit={verified.requestSubmit}
 							/>
 						)}

@@ -1,11 +1,15 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import {
 	type AthleteSearchResult,
 	confirmVerificationCode,
 	fetchMyAthletes,
 	requestVerificationCode,
 } from "@/api/client";
-import { setParentVerificationToken } from "@/api/parentVerification";
+import {
+	clearParentVerificationToken,
+	getParentVerificationToken,
+	setParentVerificationToken,
+} from "@/api/parentVerification";
 import { FormField } from "@/components/form";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
@@ -28,7 +32,7 @@ interface ParentVerificationGateProps {
  * Reusable email-OTP gate for parent self-service. The parent enters their email, receives a code,
  * and confirms it. On success the verification token is stored (session) and the caller receives
  * the token plus the list of athletes that email owns. Errors show the server's message, including
- * the lock after too many wrong codes.
+ * the lock after too many wrong codes. A parent who comes back with a valid token skips the code.
  */
 export function ParentVerificationGate({
 	onVerified,
@@ -41,6 +45,27 @@ export function ParentVerificationGate({
 	const [code, setCode] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [storedToken] = useState(() =>
+		loadAthletes && fixedEmail === undefined ? getParentVerificationToken() : undefined,
+	);
+	const [resuming, setResuming] = useState(storedToken !== undefined);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: resumes once, on arrival
+	useEffect(() => {
+		if (!storedToken) return;
+		let current = true;
+		fetchMyAthletes(storedToken).then(
+			(athletes) => current && onVerified(storedToken, athletes),
+			() => {
+				if (!current) return;
+				clearParentVerificationToken();
+				setResuming(false);
+			},
+		);
+		return () => {
+			current = false;
+		};
+	}, []);
 
 	async function handleRequest() {
 		if (!email.trim()) return;
@@ -72,6 +97,8 @@ export function ParentVerificationGate({
 			setBusy(false);
 		}
 	}
+
+	if (resuming) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
 
 	return (
 		<div className="flex flex-col gap-4">

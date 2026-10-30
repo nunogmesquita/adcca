@@ -28,7 +28,7 @@ describe("useStepHistory", () => {
 		);
 
 		// Then
-		expect(replaceStateMock).toHaveBeenCalledWith({ step: "athlete" }, "");
+		expect(replaceStateMock).toHaveBeenCalledWith({ step: "athlete", position: 0 }, "");
 	});
 
 	it("should push history entry when step advances", () => {
@@ -49,7 +49,7 @@ describe("useStepHistory", () => {
 		rerender({ step: "activities" });
 
 		// Then
-		expect(pushStateMock).toHaveBeenCalledWith({ step: "activities" }, "");
+		expect(pushStateMock).toHaveBeenCalledWith({ step: "activities", position: 1 }, "");
 	});
 
 	it("should not push history on initial render (same step)", () => {
@@ -143,7 +143,10 @@ describe("useStepHistory", () => {
 		rerender({ step: "uploads" });
 
 		// Then — should replace, not push
-		expect(replaceStateMock).toHaveBeenCalledWith({ step: "uploads" }, "");
+		expect(replaceStateMock).toHaveBeenCalledWith(
+			{ step: "uploads", position: expect.any(Number) },
+			"",
+		);
 		expect(pushStateMock).not.toHaveBeenCalled();
 	});
 
@@ -189,9 +192,9 @@ describe("useStepHistory", () => {
 
 		// Then — three pushState calls
 		expect(pushStateMock).toHaveBeenCalledTimes(3);
-		expect(pushStateMock).toHaveBeenNthCalledWith(1, { step: "activities" }, "");
-		expect(pushStateMock).toHaveBeenNthCalledWith(2, { step: "extra" }, "");
-		expect(pushStateMock).toHaveBeenNthCalledWith(3, { step: "parent" }, "");
+		expect(pushStateMock).toHaveBeenNthCalledWith(1, { step: "activities", position: 1 }, "");
+		expect(pushStateMock).toHaveBeenNthCalledWith(2, { step: "extra", position: 2 }, "");
+		expect(pushStateMock).toHaveBeenNthCalledWith(3, { step: "parent", position: 3 }, "");
 	});
 
 	it("should clean up popstate listener on unmount", () => {
@@ -229,5 +232,76 @@ describe("useStepHistory", () => {
 
 		// Then
 		expect(scrollTo).toHaveBeenCalledWith(0, 0);
+	});
+
+	describe("goBack", () => {
+		function setup() {
+			const setStep = vi.fn();
+			const go = vi.spyOn(window.history, "go").mockImplementation(() => {});
+			const view = renderHook(
+				({ step }) => useStepHistory({ step, setStep, initialStep: "athlete" }),
+				{ initialProps: { step: "athlete" as string } },
+			);
+			return { ...view, go, setStep };
+		}
+
+		it("goes back through history to the previous step", () => {
+			// Given
+			const { result, rerender, go, setStep } = setup();
+			rerender({ step: "parent" });
+
+			// When
+			result.current("athlete");
+
+			// Then
+			expect(go).toHaveBeenCalledWith(-1);
+			expect(setStep).not.toHaveBeenCalled();
+		});
+
+		it("skips over steps in between", () => {
+			// Given
+			const { result, rerender, go } = setup();
+			rerender({ step: "parent" });
+			rerender({ step: "edition" });
+			rerender({ step: "summary" });
+
+			// When
+			result.current("parent");
+
+			// Then
+			expect(go).toHaveBeenCalledWith(-2);
+		});
+
+		it("goes straight to a step this visit never passed through", () => {
+			// Given
+			const { result, rerender, go, setStep } = setup();
+			rerender({ step: "summary" });
+
+			// When
+			result.current("parent");
+
+			// Then
+			expect(setStep).toHaveBeenCalledWith("parent");
+			expect(go).not.toHaveBeenCalled();
+		});
+
+		it("still knows the way after the browser moved back", () => {
+			// Given
+			const { result, rerender, go } = setup();
+			rerender({ step: "parent" });
+			rerender({ step: "summary" });
+			act(() => {
+				window.dispatchEvent(
+					new PopStateEvent("popstate", { state: { step: "parent", position: 1 } }),
+				);
+			});
+			rerender({ step: "parent" });
+
+			// When
+			result.current("athlete");
+
+			// Then
+			expect(go).toHaveBeenCalledWith(-1);
+		});
 	});
 });

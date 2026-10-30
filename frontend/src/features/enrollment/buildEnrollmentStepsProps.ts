@@ -5,7 +5,9 @@ import type { NavigableStep } from "./enrollment.navigation";
 import { STEP_BACK, STEP_NEXT } from "./enrollment.navigation";
 
 interface BuildEnrollmentStepsPropsParams {
-	nav: ReturnType<typeof useEnrollmentStepNavigation>;
+	nav: ReturnType<typeof useEnrollmentStepNavigation> & {
+		goBack: (step: NavigableStep) => void;
+	};
 	athleteForm: ReturnType<typeof useAthleteForm>;
 	formState: ReturnType<typeof useEnrollmentFormState>;
 	onAthleteBack: () => void;
@@ -99,7 +101,7 @@ export function buildEnrollmentStepsProps({
 		handleSubmit,
 	} = formState;
 
-	const { step, maxStepIdx, setStep } = nav;
+	const { step, maxStepIdx, setStep, goBack } = nav;
 
 	return {
 		step,
@@ -219,7 +221,7 @@ export function buildEnrollmentStepsProps({
 			}),
 		onConfirmedMatch,
 		onAthleteBack,
-		onStepBack: (s: NavigableStep) => setStep(STEP_BACK[s] ?? "activities"),
+		onStepBack: (s: NavigableStep) => goBack(STEP_BACK[s] ?? "activities"),
 		onStepNext: (s: NavigableStep) => setStep(STEP_NEXT[s] ?? "athlete"),
 		submissionResult,
 		onConclude,

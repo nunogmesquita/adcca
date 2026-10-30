@@ -1,4 +1,4 @@
-import { useEffect, useRef } from "react";
+import { useCallback, useEffect, useRef } from "react";
 
 interface UseStepHistoryOptions<S extends string> {
 	/** Current step value */
@@ -22,13 +22,15 @@ interface UseStepHistoryOptions<S extends string> {
  * - Back/forward browser buttons trigger step changes via popstate
  * - On the initial step, back leaves the page normally (no history entry was pushed)
  * - Terminal steps replace history so that back from success/uploads doesn't return to the form
+ * - The returned goBack is for a form's own Voltar: it moves through history like the browser's
+ *   back button, so that button never returns to the step just left
  */
 export function useStepHistory<S extends string>({
 	step,
 	setStep,
 	initialStep,
 	exitSteps = [],
-}: UseStepHistoryOptions<S>): void {
+}: UseStepHistoryOptions<S>): (target: S) => void {
 	// Track whether the current step change was triggered by popstate
 	// to avoid pushing a duplicate history entry
 	const isPopstateRef = useRef(false);
@@ -43,21 +45,26 @@ export function useStepHistory<S extends string>({
 	const setStepRef = useRef(setStep);
 	setStepRef.current = setStep;
 
+	// The steps of this visit in history order, and where the visitor is among them
+	const entriesRef = useRef<S[]>([initialStep]);
+	const positionRef = useRef(0);
+
 	// Replace the current history entry with the initial step state on mount
 	// This ensures the first popstate after pressing back has our state format
 	useEffect(() => {
 		if (!initializedRef.current) {
 			initializedRef.current = true;
-			window.history.replaceState({ step: initialStep }, "");
+			window.history.replaceState({ step: initialStep, position: 0 }, "");
 		}
 	}, [initialStep]);
 
 	// Listen for popstate (browser back/forward)
 	useEffect(() => {
 		function handlePopstate(event: PopStateEvent) {
-			const state = event.state as { step?: S } | null;
+			const state = event.state as { step?: S; position?: number } | null;
 			if (state?.step) {
 				isPopstateRef.current = true;
+				positionRef.current = state.position ?? positionRef.current;
 				setStepRef.current(state.step);
 			}
 			// If state is null/undefined, the browser navigated away from our page
@@ -88,11 +95,21 @@ export function useStepHistory<S extends string>({
 
 		// Terminal steps replace history — so back skips over the form
 		if (exitSteps.includes(step)) {
-			window.history.replaceState({ step }, "");
+			entriesRef.current[positionRef.current] = step;
+			window.history.replaceState({ step, position: positionRef.current }, "");
 			return;
 		}
 
 		// Normal step advancement — push a new entry
-		window.history.pushState({ step }, "");
+		positionRef.current += 1;
+		entriesRef.current = [...entriesRef.current.slice(0, positionRef.current), step];
+		window.history.pushState({ step, position: positionRef.current }, "");
 	}, [step, exitSteps]);
+
+	return useCallback((target: S) => {
+		const position = entriesRef.current.lastIndexOf(target, positionRef.current - 1);
+		// Not visited on this page (a flow that skipped it): nothing to go back through
+		if (position === -1 || positionRef.current === 0) setStepRef.current(target);
+		else window.history.go(position - positionRef.current);
+	}, []);
 }

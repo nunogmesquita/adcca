@@ -21,6 +21,8 @@ vi.mock("@/api/client", () => ({
 
 vi.mock("@/api/parentVerification", () => ({
 	setParentVerificationToken: vi.fn(),
+	getParentVerificationToken: vi.fn(),
+	clearParentVerificationToken: vi.fn(),
 }));
 
 afterEach(() => {
@@ -46,6 +48,19 @@ describe("RenewalSearchPage (OTP-gated)", () => {
 		expect(screen.getByLabelText("Email")).toBeInTheDocument();
 		expect(screen.getByText("Enviar código")).toBeInTheDocument();
 		expect(screen.queryByPlaceholderText("Nome do/a atleta...")).not.toBeInTheDocument();
+	});
+
+	it("has one way back, keeping the chosen activity", () => {
+		render(
+			<MemoryRouter initialEntries={["/inscricoes/renovacao?modalidade=FUTSAL&escalao=SUB10"]}>
+				<RenewalSearchPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByRole("link", { name: "← Voltar" })).toHaveAttribute(
+			"href",
+			"/inscricoes?modalidade=FUTSAL&escalao=SUB10",
+		);
 	});
 
 	it("should request a code then confirm and list the parent's own athletes", async () => {

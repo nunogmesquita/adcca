@@ -1,4 +1,4 @@
-import { Button, LinkCard } from "@/components/ui";
+import { BackButton, LinkCard } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface StepChildTypeTexts {
@@ -47,11 +47,7 @@ export function StepChildType({
 					action={t("components.childType.choose")}
 				/>
 			</div>
-			{onBack && backLabel && (
-				<Button variant="ghost" onClick={onBack} className="self-start">
-					{backLabel}
-				</Button>
-			)}
+			{onBack && backLabel && <BackButton onClick={onBack} label={backLabel} />}
 		</div>
 	);
 }

@@ -21,10 +21,16 @@ export function useEnrollmentPageState({
 	storageKey,
 	renewalAthleteId,
 }: UseEnrollmentPageStateOptions) {
-	const nav = useEnrollmentStepNavigation();
-	const { step, setStep } = nav;
+	const stepNavigation = useEnrollmentStepNavigation();
+	const { step, setStep } = stepNavigation;
 
-	useStepHistory({ step, setStep, initialStep: "activities", exitSteps: ["uploads"] });
+	const goBack = useStepHistory({
+		step,
+		setStep,
+		initialStep: "activities",
+		exitSteps: ["uploads"],
+	});
+	const nav = { ...stepNavigation, goBack };
 
 	const athleteForm = useAthleteForm();
 	const {

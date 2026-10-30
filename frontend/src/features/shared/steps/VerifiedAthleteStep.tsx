@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AthleteSearchResult } from "@/api/client";
-import { Button } from "@/components/ui";
+import { BackButton } from "@/components/ui";
 import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { t } from "@/i18n";
@@ -31,13 +31,13 @@ export function VerifiedAthleteStep({ onSelect, onBack }: Readonly<VerifiedAthle
 			{athletes === null ? (
 				<ParentVerificationGate onVerified={(_token, list) => setAthletes(activeAthletes(list))} />
 			) : (
-				<AthletePicker athletes={athletes} onSelect={handlePick} />
+				<AthletePicker
+					athletes={athletes}
+					onSelect={handlePick}
+					onChangeEmail={() => setAthletes(null)}
+				/>
 			)}
-			{onBack && (
-				<Button variant="ghost" onClick={onBack} className="self-start">
-					{t("common.back")}
-				</Button>
-			)}
+			{onBack && <BackButton onClick={onBack} />}
 		</div>
 	);
 }
