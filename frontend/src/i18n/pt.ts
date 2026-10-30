@@ -1592,6 +1592,27 @@ export const pt = {
 			},
 			resendSuccess: "Convite reenviado para {{email}}.",
 		},
+		coachFamily: {
+			childrenTitle: "Filhos/as",
+			coachTitle: "Treinador/a",
+			guardianTag: "EE",
+			inactiveTag: "Inativo/a",
+			noChildren: "Sem filhos/as associados.",
+			noCoach: "Sem treinador/a associado/a.",
+			addChild: "Procurar atleta para associar...",
+			alsoGuardian: "Também é encarregado/a de educação:",
+			removeLabel: "Remover {{name}}",
+			linkTitle: "Associar treinador/a",
+			linkMessage: "{{athlete}} é filho/a de {{coach}}? Fica registado apenas como referência.",
+			linkBtn: "Associar",
+			applyDiscount: "Aplicar também o desconto de filho/a de treinador/a",
+			discountNote: "Aplica-se às próximas faturas de todos os atletas deste encarregado.",
+			unlinkTitle: "Remover associação",
+			unlinkMessage:
+				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto, se existir, mantém-se.",
+			unlinkBtn: "Remover",
+			error: "Não foi possível guardar a associação.",
+		},
 		coaches: {
 			title: "Equipa Técnica",
 			subtitle: "Lista de todos os treinadores registados",
@@ -3067,6 +3088,13 @@ export const pt = {
 		placeholder: "Nome do atleta...",
 		noResults: "Nenhum atleta encontrado",
 		loading: "A procurar...",
+	},
+
+	coachSearch: {
+		placeholder: "Pesquisar treinador por nome...",
+		noResults: "Nenhum treinador encontrado",
+		loading: "A procurar...",
+		clear: "Alterar",
 	},
 
 	parentSearch: {

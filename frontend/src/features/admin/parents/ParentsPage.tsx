@@ -1,5 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
+import { fetchGuardianCoaches } from "@/api/coachFamily";
 import type { ParentListItem } from "@/api/parents";
 import { deleteParent, fetchParentById, fetchParents } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
@@ -17,6 +18,7 @@ import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
+import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { safeName } from "@/utils/pdfUtils";
 import { CreateParentForm } from "./CreateParentForm";
@@ -37,6 +39,11 @@ export function ParentsPage() {
 	const navigate = useNavigate();
 	const panelBase = usePanelBase();
 	const readOnly = useReadOnly();
+	const guardianCoaches = useAsync(fetchGuardianCoaches, [], !readOnly);
+	const coachParentIds = useMemo(
+		() => new Set(guardianCoaches.data?.map((g) => g.parentId)),
+		[guardianCoaches.data],
+	);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showCcDialog, setShowCcDialog] = useState(false);
 	const [showArchived, setShowArchived] = useState(false);
@@ -114,7 +121,7 @@ export function ParentsPage() {
 				<DataTable
 					columns={parentsConfig.columns}
 					rows={list.sorted}
-					renderCell={renderParentCell}
+					renderCell={(row, key) => renderParentCell(row, key, coachParentIds)}
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
