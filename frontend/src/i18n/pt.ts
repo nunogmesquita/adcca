@@ -183,6 +183,8 @@ export const pt = {
 		openMenu: "Abrir menu",
 		closeMenu: "Fechar menu",
 		modalidades: "Modalidades",
+		allSports: "Todas as modalidades",
+		conquistas: "Conquistas",
 		futsal: "Futsal",
 		volleyball: "Voleibol",
 		chess: "Xadrez",

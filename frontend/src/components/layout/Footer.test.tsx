@@ -23,4 +23,18 @@ describe("Footer", () => {
 			"/trabalhar-connosco",
 		);
 	});
+
+	it("gives the sports and their achievements their own column", () => {
+		render(
+			<MemoryRouter>
+				<Footer />
+			</MemoryRouter>,
+		);
+
+		const sports = screen.getByRole("navigation", { name: "Modalidades" });
+		expect(within(sports).getByRole("link", { name: "Conquistas" })).toHaveAttribute(
+			"href",
+			"/modalidades/conquistas",
+		);
+	});
 });
