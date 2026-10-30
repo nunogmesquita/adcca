@@ -36,6 +36,7 @@ export interface FinancialEntry {
 	isRecurring: boolean;
 	recurrenceEnd: string | null;
 	parentEntryId: string | null;
+	coachId: string | null;
 	createdAt: string | null;
 }
 

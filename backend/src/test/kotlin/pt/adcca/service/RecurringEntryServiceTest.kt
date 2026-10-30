@@ -41,12 +41,13 @@ class RecurringEntryServiceTest {
     private fun createTemplate(
         recurrenceEnd: LocalDate? = null,
         category: FinancialCategory = createCategory(),
+        date: LocalDate = LocalDate.of(2024, 1, 1),
     ): FinancialEntry {
         val entry = FinancialEntry(
             category = category,
             description = "Monthly maintenance",
             amount = BigDecimal("150.00"),
-            date = LocalDate.of(2024, 1, 1),
+            date = date,
             isRecurring = true,
             recurrenceEnd = recurrenceEnd,
         )
@@ -102,6 +103,42 @@ class RecurringEntryServiceTest {
 
         assertEquals(0, count)
         verify(entryRepository, never()).save(any<FinancialEntry>())
+    }
+
+    @Test
+    fun `skips a template in its own month`() {
+        val template = createTemplate(date = LocalDate.of(2024, 6, 15))
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+
+        val count = service.generateForMonth(LocalDate.of(2024, 6, 20))
+
+        assertEquals(0, count)
+        verify(entryRepository, never()).save(any<FinancialEntry>())
+    }
+
+    @Test
+    fun `skips a template dated after the target month`() {
+        val template = createTemplate(date = LocalDate.of(2024, 9, 1))
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+
+        val count = service.generateForMonth(LocalDate.of(2024, 6, 1))
+
+        assertEquals(0, count)
+        verify(entryRepository, never()).save(any<FinancialEntry>())
+    }
+
+    @Test
+    fun `generates in the month after the template`() {
+        val template = createTemplate(date = LocalDate.of(2024, 5, 31))
+
+        whenever(entryRepository.findByIsRecurringTrueAndParentEntryIsNull()).thenReturn(listOf(template))
+        whenever(entryRepository.save(any<FinancialEntry>())).thenAnswer { it.arguments[0] }
+
+        val count = service.generateForMonth(LocalDate.of(2024, 6, 1))
+
+        assertEquals(1, count)
     }
 
     @Test

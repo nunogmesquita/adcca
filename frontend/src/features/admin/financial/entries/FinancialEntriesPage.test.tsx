@@ -136,7 +136,7 @@ describe("FinancialEntriesPage", () => {
 			expect(screen.getByText("Aluguer pavilhão janeiro")).toBeInTheDocument();
 		});
 
-		await user.click(screen.getByText("Gerar recorrentes"));
+		await user.click(screen.getByRole("button", { name: "Gerar registos do mês" }));
 
 		await waitFor(() => {
 			expect(mockGenerateRecurring).toHaveBeenCalled();
@@ -144,6 +144,100 @@ describe("FinancialEntriesPage", () => {
 		await waitFor(() => {
 			expect(screen.getByText("3 registo(s) gerado(s)")).toBeInTheDocument();
 		});
+	});
+
+	it("explains what generating recurring entries does", async () => {
+		renderPage();
+
+		const button = await screen.findByRole("button", { name: "Gerar registos do mês" });
+
+		expect(button).toHaveAttribute("title", expect.stringContaining("dia 1"));
+	});
+
+	async function openEntry(description: string) {
+		const user = userEvent.setup();
+		renderPage();
+		await user.click(await screen.findByText(description));
+		return user;
+	}
+
+	async function pressDelete(user: ReturnType<typeof userEvent.setup>) {
+		await user.click(screen.getByRole("button", { name: "Eliminar" }));
+		return screen.findByRole("dialog", { name: "Eliminar registo" });
+	}
+
+	it("deletes an entry after confirming", async () => {
+		vi.mocked(deleteEntry).mockResolvedValue(undefined);
+		const user = await openEntry("Reparação telhado");
+
+		const confirm = await pressDelete(user);
+		await user.click(within(confirm).getByRole("button", { name: "Eliminar" }));
+
+		await waitFor(() => expect(deleteEntry).toHaveBeenCalledWith("e2"));
+		await waitFor(() => expect(screen.queryByText("Reparação telhado")).not.toBeInTheDocument());
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	it("keeps the entry when the confirmation is cancelled", async () => {
+		const user = await openEntry("Reparação telhado");
+
+		const confirm = await pressDelete(user);
+		await user.click(within(confirm).getByRole("button", { name: "Cancelar" }));
+
+		expect(deleteEntry).not.toHaveBeenCalled();
+		expect(screen.getByRole("dialog", { name: "Editar registo" })).toBeInTheDocument();
+	});
+
+	it("warns that a recurring entry stops generating", async () => {
+		const user = await openEntry("Aluguer pavilhão janeiro");
+
+		const confirm = await pressDelete(user);
+
+		expect(confirm).toHaveTextContent("deixa de gerar registos todos os meses");
+		expect(confirm).toHaveTextContent("sai das contas");
+		expect(confirm).toHaveTextContent("não pode ser desfeita");
+	});
+
+	it("warns that a coach's monthly fee is managed on the coach's page", async () => {
+		mockFetchEntries.mockResolvedValue([{ ...mockEntries[0], coachId: "c1" }]);
+		const user = await openEntry("Aluguer pavilhão janeiro");
+
+		const confirm = await pressDelete(user);
+
+		expect(confirm).toHaveTextContent("limpe o valor mensal na página do treinador");
+		expect(confirm).toHaveTextContent("duplicado");
+	});
+
+	it("warns that a generated copy can come back", async () => {
+		mockFetchEntries.mockResolvedValue([
+			{ ...mockEntries[1], isRecurring: false, parentEntryId: "e1" },
+		]);
+		const user = await openEntry("Reparação telhado");
+
+		const confirm = await pressDelete(user);
+
+		expect(confirm).toHaveTextContent("volta a ser criado");
+	});
+
+	it("shows the reason when the delete fails", async () => {
+		vi.mocked(deleteEntry).mockRejectedValue(new Error("Sem permissão"));
+		const user = await openEntry("Reparação telhado");
+
+		const confirm = await pressDelete(user);
+		await user.click(within(confirm).getByRole("button", { name: "Eliminar" }));
+
+		expect(await screen.findByText("Sem permissão")).toBeInTheDocument();
+		expect(screen.getByRole("dialog", { name: "Editar registo" })).toBeInTheDocument();
+	});
+
+	it("offers no delete when creating", async () => {
+		const user = userEvent.setup();
+		renderPage();
+		await screen.findByText("Reparação telhado");
+
+		await user.click(screen.getByRole("button", { name: "Novo registo" }));
+
+		expect(screen.queryByRole("button", { name: "Eliminar" })).not.toBeInTheDocument();
 	});
 
 	it("should show loading state", () => {
