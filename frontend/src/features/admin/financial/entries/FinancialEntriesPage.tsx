@@ -8,6 +8,7 @@ import {
 	generateRecurring,
 	updateEntry,
 } from "@/api/financial";
+import { apiErrorMessage } from "@/api/http";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -90,8 +91,13 @@ export function FinancialEntriesPage() {
 				t("admin.financial.entries.generated", { count: String(result.generated) }),
 			);
 			list.refresh();
-		} catch {
-			setRecurringMessage(t("common.errorGeneric", { action: t("common.errorActions.generate") }));
+		} catch (err) {
+			setRecurringMessage(
+				apiErrorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.generate") }),
+				),
+			);
 		} finally {
 			setGeneratingRecurring(false);
 		}

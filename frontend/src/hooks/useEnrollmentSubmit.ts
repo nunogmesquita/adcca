@@ -126,7 +126,9 @@ export function useEnrollmentSubmit(
 				result.enrollments ?? [],
 			);
 		} catch (err) {
-			setSubmitError(err instanceof Error ? err.message : t("enrollment.submitError"));
+			// The field errors are listed one by one, so the banner keeps to the general summary.
+			if (err instanceof ApiError) setSubmitError(err.detail);
+			else setSubmitError(err instanceof Error ? err.message : t("enrollment.submitError"));
 			setSubmitFieldErrors(err instanceof ApiError ? (err.fieldErrors ?? null) : null);
 		} finally {
 			setSubmitting(false);

@@ -7,6 +7,7 @@ import {
 	type PickupEmailResult,
 	sendEquipmentPickupEmailsBulk,
 } from "@/api/equipment";
+import { apiErrorMessage } from "@/api/http";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
 import { Alert, Button, EmptyState, type MenuAction } from "@/components/ui";
@@ -112,8 +113,11 @@ export function EquipmentOrdersPage() {
 			statusTarget.clear();
 			setStatusTarget(null);
 			list.refresh();
-		} catch {
-			setBulkFeedback({ tone: "danger", message: t("admin.equipment.bulkStatusFailed") });
+		} catch (err) {
+			setBulkFeedback({
+				tone: "danger",
+				message: apiErrorMessage(err, t("admin.equipment.bulkStatusFailed")),
+			});
 			setStatusTarget(null);
 		}
 	}
@@ -132,8 +136,11 @@ export function EquipmentOrdersPage() {
 			});
 			clearSelection();
 			list.refresh();
-		} catch {
-			setBulkFeedback({ tone: "danger", message: t("admin.equipment.pickup.bulkFailed") });
+		} catch (err) {
+			setBulkFeedback({
+				tone: "danger",
+				message: apiErrorMessage(err, t("admin.equipment.pickup.bulkFailed")),
+			});
 		}
 	}
 

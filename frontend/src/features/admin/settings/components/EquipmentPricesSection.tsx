@@ -7,6 +7,7 @@ import {
 	updateEquipmentItemPrice,
 	updateKitGroupPrice,
 } from "@/api/equipment";
+import { apiErrorMessage } from "@/api/http";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
@@ -19,7 +20,7 @@ export function EquipmentPricesSection() {
 	const [editingKit, setEditingKit] = useState<string | null>(null);
 	const [editPrice, setEditPrice] = useState("");
 	const [saving, setSaving] = useState(false);
-	const [saveFailed, setSaveFailed] = useState(false);
+	const [saveError, setSaveError] = useState<string | null>(null);
 
 	useEffect(() => {
 		Promise.all([fetchKitGroups(), fetchEquipmentItems()])
@@ -33,14 +34,14 @@ export function EquipmentPricesSection() {
 	async function handleSaveKitPrice(name: string) {
 		if (!editPrice.trim()) return;
 		setSaving(true);
-		setSaveFailed(false);
+		setSaveError(null);
 		try {
 			const updated = await updateKitGroupPrice(name, Number(editPrice));
 			setKitGroups((prev) => prev.map((g) => (g.name === name ? updated : g)));
 			setEditingKit(null);
 			setEditPrice("");
-		} catch {
-			setSaveFailed(true);
+		} catch (err) {
+			setSaveError(apiErrorMessage(err, t("admin.settings.equipment.saveError")));
 		} finally {
 			setSaving(false);
 		}
@@ -60,9 +61,9 @@ export function EquipmentPricesSection() {
 				<p className="text-xs text-text-light">{t("admin.settings.equipment.fullConfigHint")}</p>
 			</div>
 
-			{saveFailed && (
+			{saveError && (
 				<div className="mb-4">
-					<Feedback ok={false} text={t("admin.settings.equipment.saveError")} />
+					<Feedback ok={false} text={saveError} />
 				</div>
 			)}
 
@@ -137,7 +138,7 @@ export function EquipmentPricesSection() {
 							key={item.id}
 							item={item}
 							onUpdate={setItems}
-							onSaveResult={(ok) => setSaveFailed(!ok)}
+							onSaveResult={setSaveError}
 						/>
 					))}
 					{extraItems.length === 0 && (
@@ -156,7 +157,7 @@ function ExtraItemPriceRow({
 }: Readonly<{
 	item: EquipmentItem;
 	onUpdate: React.Dispatch<React.SetStateAction<EquipmentItem[]>>;
-	onSaveResult: (ok: boolean) => void;
+	onSaveResult: (error: string | null) => void;
 }>) {
 	const [editing, setEditing] = useState(false);
 	const [price, setPrice] = useState(String(item.price));
@@ -171,9 +172,9 @@ function ExtraItemPriceRow({
 			const updated = await updateEquipmentItemPrice(item.id, Number(price));
 			onUpdate((prev) => prev.map((i) => (i.id === item.id ? { ...i, price: updated.price } : i)));
 			setEditing(false);
-			onSaveResult(true);
-		} catch {
-			onSaveResult(false);
+			onSaveResult(null);
+		} catch (err) {
+			onSaveResult(apiErrorMessage(err, t("admin.settings.equipment.saveError")));
 		} finally {
 			setSaving(false);
 		}

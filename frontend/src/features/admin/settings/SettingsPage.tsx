@@ -69,7 +69,8 @@ export function SettingsPage() {
 				</div>
 			)}
 
-			<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+			{/* Cards of different lengths: each keeps its own height instead of padding out. */}
+			<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
 				<div className="flex flex-col gap-6">
 					<DiscountsSection
 						form={form}

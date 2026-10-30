@@ -4,7 +4,7 @@ import { createCoach, createSport } from "@/api/admin";
 import type { Coach } from "@/api/coaches";
 import type { KitGroupResponse } from "@/api/equipment";
 import { CheckboxField, Field, SelectField } from "@/components/form";
-import { Button } from "@/components/ui";
+import { AddButton, Button } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { parseBirthYears } from "../birthYears";
@@ -151,14 +151,11 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 						disabled={isEdit}
 						action={
 							!isEdit ? (
-								<Button
+								<AddButton
 									variant="outline"
-									size="sm"
+									label={t("admin.activities.form.addSportLabel")}
 									onClick={() => setShowCreateSport(true)}
-									className="shrink-0"
-								>
-									+
-								</Button>
+								/>
 							) : undefined
 						}
 					/>
@@ -198,6 +195,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 					value={price}
 					type="number"
 					step="0.01"
+					min="0.01"
 					onChange={setPrice}
 					required
 				/>
@@ -230,15 +228,12 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 					nullable
 					nullLabel={t("admin.activities.form.noCoach")}
 					action={
-						<Button
+						<AddButton
 							variant="outline"
-							size="sm"
+							label={t("admin.activities.form.addCoachLabel")}
 							onClick={() => setShowCreateCoach(true)}
 							disabled={!sport}
-							className="shrink-0"
-						>
-							+
-						</Button>
+						/>
 					}
 				/>
 				{showCreateCoach && (

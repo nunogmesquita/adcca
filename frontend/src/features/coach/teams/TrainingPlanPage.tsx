@@ -216,7 +216,7 @@ export function TrainingPlanPage() {
 
 			<PlanVolumeSummary fit={fitAgainst(draft, sessionMinutes)} />
 
-			<div className="grid gap-4 sm:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				<TextAreaField
 					label={t("coach.plan.objectives")}
 					value={draft.objectives}

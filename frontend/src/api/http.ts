@@ -13,15 +13,23 @@ export class ApiError extends Error {
 		readonly code?: string,
 		/** Validation failures by field path (for example `athlete.birthDate`), when the server sent them. */
 		readonly fieldErrors?: Record<string, string>,
+		/** The server's general summary, for screens that list fieldErrors themselves. */
+		readonly detail: string = message,
 	) {
 		super(message);
 		this.name = "ApiError";
 	}
 }
 
+/** What to tell the user about a failed call: the server's reason, or [fallback] for anything else. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+	return error instanceof ApiError ? error.message : fallback;
+}
+
 /**
  * Throws an ApiError for a non-2xx response. The message is the server's ProblemDetail `detail`
- * (the backend writes those in Portuguese), or [fallback] when there is none.
+ * (the backend writes those in Portuguese), or [fallback] when there is none. A validation failure
+ * has a detail that only says the input was invalid, so its message is the reasons per field.
  */
 export async function throwIfNotOk(
 	response: Response,
@@ -41,7 +49,10 @@ export async function throwIfNotOk(
 		body && typeof body === "object" && "code" in body && typeof body.code === "string"
 			? body.code
 			: undefined;
-	throw new ApiError(detail ?? fallback, response.status, code, parseFieldErrors(body));
+	const summary = detail ?? fallback;
+	const fieldErrors = parseFieldErrors(body);
+	const reasons = fieldErrors ? [...new Set(Object.values(fieldErrors))].join(". ") : summary;
+	throw new ApiError(reasons, response.status, code, fieldErrors, summary);
 }
 
 function parseFieldErrors(body: unknown): Record<string, string> | undefined {

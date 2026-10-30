@@ -10,6 +10,7 @@ import {
 } from "recharts";
 import { useChartTheme } from "@/hooks/useChartTheme";
 import { ChartCard } from "./ChartCard";
+import { eurosWithCents, tooltipRow, tooltipStyle } from "./chartTooltip";
 
 export interface BarChartDataPoint {
 	label: string;
@@ -32,7 +33,7 @@ export function BarChartCard({
 	title,
 	data,
 	colors,
-	formatValue = (v) => `${v.toFixed(2)} €`,
+	formatValue = eurosWithCents,
 	formatTick = (v) => `${v}€`,
 	legend = true,
 }: Readonly<BarChartCardProps>) {
@@ -64,14 +65,8 @@ export function BarChartCard({
 							tickFormatter={(v) => formatTick(Number(v))}
 						/>
 						<Tooltip
-							formatter={(value) => [formatValue(Number(value)), ""]}
-							contentStyle={{
-								fontSize: 12,
-								borderRadius: 8,
-								background: ct.tooltipBg,
-								borderColor: ct.tooltipBorder,
-								color: ct.tooltipText,
-							}}
+							{...tooltipRow(formatValue, keys.length > 1)}
+							contentStyle={tooltipStyle(ct)}
 						/>
 						{legend && <Legend wrapperStyle={{ fontSize: 11, color: ct.tickFill }} />}
 						{keys.map((key) => (

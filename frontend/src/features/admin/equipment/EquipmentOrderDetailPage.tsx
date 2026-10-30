@@ -14,6 +14,7 @@ import {
 	updateEquipmentOrderItems,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
+import { apiErrorMessage } from "@/api/http";
 import { BackLink, Badge, Button, ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
@@ -266,8 +267,8 @@ function PickupEmailControl({
 			} else {
 				setNote(t("admin.equipment.pickup.failed"));
 			}
-		} catch {
-			setNote(t("admin.equipment.pickup.failed"));
+		} catch (err) {
+			setNote(apiErrorMessage(err, t("admin.equipment.pickup.failed")));
 		} finally {
 			setSending(false);
 		}
@@ -389,8 +390,6 @@ function EditableItemsSection({
 			});
 			onUpdate(updated);
 			setEditing(false);
-		} catch {
-			// silent
 		} finally {
 			setSaving(false);
 		}
@@ -629,8 +628,6 @@ function OverrideSection({
 				reason.trim() || null,
 			);
 			onUpdate(updated);
-		} catch {
-			// silent
 		} finally {
 			setSaving(false);
 		}
@@ -643,8 +640,6 @@ function OverrideSection({
 			onUpdate(updated);
 			setAmount("");
 			setReason("");
-		} catch {
-			// silent
 		} finally {
 			setSaving(false);
 		}

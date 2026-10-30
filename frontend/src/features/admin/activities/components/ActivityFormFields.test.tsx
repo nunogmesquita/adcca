@@ -93,7 +93,7 @@ describe("ActivityFormFields coach", () => {
 		api.createCoach.mockResolvedValue(created);
 		const { setCoachId } = show("Futsal", []);
 
-		await userEvent.click(screen.getAllByRole("button", { name: "+" })[1] as HTMLElement);
+		await userEvent.click(screen.getByRole("button", { name: "Adicionar treinador" }));
 		await userEvent.type(screen.getByPlaceholderText(/nome/i), "Nova Pessoa");
 		await userEvent.click(screen.getByRole("button", { name: "Criar" }));
 

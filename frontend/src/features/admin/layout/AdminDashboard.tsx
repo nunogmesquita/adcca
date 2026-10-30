@@ -112,7 +112,7 @@ export function AdminDashboard() {
 				<KeyNumbers numbers={view.numbers} financial={financial.data} />
 
 				{/* Lists of different lengths: each card keeps its own height instead of padding out. */}
-				<div className="grid items-start gap-4 lg:grid-cols-2">
+				<div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 					<AttentionPanel
 						groups={view.attention}
 						status={attentionStatus}
@@ -128,7 +128,7 @@ export function AdminDashboard() {
 					/>
 				</div>
 
-				<div className="grid gap-4 lg:grid-cols-3">
+				<div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
 					<EnrollmentTrendPanel
 						trend={view.trend}
 						status={enrollments.status}
@@ -142,7 +142,7 @@ export function AdminDashboard() {
 					/>
 				</div>
 
-				<div className="grid items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
+				<div className="grid grid-cols-1 items-start gap-4 md:grid-cols-2 xl:grid-cols-3">
 					<CapacityPanel
 						rows={view.capacity}
 						status={activities.status}
