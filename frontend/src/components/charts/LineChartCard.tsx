@@ -9,7 +9,7 @@ import {
 } from "recharts";
 import { useChartTheme } from "@/hooks/useChartTheme";
 import { ChartCard } from "./ChartCard";
-import { tooltipStyle } from "./chartTooltip";
+import { tooltipRow, tooltipStyle, wholeEuros } from "./chartTooltip";
 
 export interface LineChartDataPoint {
 	label: string;
@@ -29,7 +29,7 @@ export function LineChartCard({
 	title,
 	data,
 	color = "#4F4677",
-	formatValue = (v) => `${v.toFixed(0)} €`,
+	formatValue = wholeEuros,
 	formatTick = (v) => `${v}€`,
 }: Readonly<LineChartCardProps>) {
 	const ct = useChartTheme();
@@ -52,10 +52,7 @@ export function LineChartCard({
 							axisLine={false}
 							tickFormatter={(v) => formatTick(Number(v))}
 						/>
-						<Tooltip
-							formatter={(value) => [formatValue(Number(value)), ""]}
-							contentStyle={tooltipStyle(ct)}
-						/>
+						<Tooltip {...tooltipRow(formatValue, false)} contentStyle={tooltipStyle(ct)} />
 						<Line
 							type="monotone"
 							dataKey="value"
