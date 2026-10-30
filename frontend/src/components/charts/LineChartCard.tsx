@@ -9,6 +9,7 @@ import {
 } from "recharts";
 import { useChartTheme } from "@/hooks/useChartTheme";
 import { ChartCard } from "./ChartCard";
+import { tooltipStyle } from "./chartTooltip";
 
 export interface LineChartDataPoint {
 	label: string;
@@ -53,13 +54,7 @@ export function LineChartCard({
 						/>
 						<Tooltip
 							formatter={(value) => [formatValue(Number(value)), ""]}
-							contentStyle={{
-								fontSize: 12,
-								borderRadius: 8,
-								background: ct.tooltipBg,
-								borderColor: ct.tooltipBorder,
-								color: ct.tooltipText,
-							}}
+							contentStyle={tooltipStyle(ct)}
 						/>
 						<Line
 							type="monotone"

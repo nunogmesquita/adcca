@@ -1,5 +1,6 @@
 import { useId } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import { tooltipStyle } from "@/components/charts";
 import { Panel, type PanelStatus } from "@/components/ui";
 import { useChartTheme } from "@/hooks/useChartTheme";
 import { t } from "@/i18n";
@@ -72,13 +73,7 @@ export function EnrollmentTrendPanel({
 									}
 									formatter={(value) => [String(value), ""]}
 									separator=""
-									contentStyle={{
-										fontSize: 12,
-										borderRadius: 8,
-										background: ct.tooltipBg,
-										borderColor: ct.tooltipBorder,
-										color: ct.tooltipText,
-									}}
+									contentStyle={tooltipStyle(ct)}
 								/>
 								<Area
 									type="monotone"

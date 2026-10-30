@@ -8,6 +8,7 @@ import {
 } from "recharts";
 import { useChartTheme } from "@/hooks/useChartTheme";
 import { ChartCard } from "./ChartCard";
+import { tooltipStyle } from "./chartTooltip";
 
 export interface PieChartDataPoint {
 	name: string;
@@ -61,13 +62,7 @@ export function PieChartCard({
 							/>
 							<Tooltip
 								formatter={(value) => [`${Number(value).toFixed(2)} €`, ""]}
-								contentStyle={{
-									fontSize: 12,
-									borderRadius: 8,
-									background: ct.tooltipBg,
-									borderColor: ct.tooltipBorder,
-									color: ct.tooltipText,
-								}}
+								contentStyle={tooltipStyle(ct)}
 							/>
 						</PieChart>
 					</ResponsiveContainer>
