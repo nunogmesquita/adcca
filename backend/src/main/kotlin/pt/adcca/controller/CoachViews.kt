@@ -12,8 +12,8 @@ import pt.adcca.service.CoachScope
 
 /*
  * Coach-facing views of admin read models. Coaches see contact and sporting data for their own
- * athletes, but never government ids (NIF, CC), documents, fees, or whether a
- * family's fees are suspended.
+ * athletes, but never government ids (NIF, CC), documents, fees, whether a family gets the
+ * coach-child discount, or whether a family's fees are suspended.
  */
 
 internal fun AthleteListResponse.forCoach() = copy(totalMonthlyFee = null)
@@ -24,6 +24,7 @@ internal fun AthleteDetailResponse.forCoach(scope: CoachScope) = copy(
     ccValidity = null,
     parent = parent.copy(nif = null, cc = null, ccValidity = null),
     siblings = siblings.filter { UUID.fromString(it.id) in scope.athleteIds },
+    enrollmentHistory = enrollmentHistory.map { it.copy(isCoachChild = false) },
     documents = emptyList(),
 )
 
@@ -36,6 +37,8 @@ internal fun ParentDetailResponse.forCoach(scope: CoachScope) = copy(
     address = null,
     postalCode = null,
     city = null,
+    coachChildDiscount = false,
+    isCoachChild = false,
     documents = emptyList(),
     athletes = athletes
         .filter { UUID.fromString(it.id) in scope.athleteIds }
