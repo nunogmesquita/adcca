@@ -104,6 +104,14 @@ class DocumentService(
             .map { toResponse(it) }
     }
 
+    /** Which documents many entities have, with one query and no signed links. */
+    fun getDocumentTypes(entityType: EntityType, entityIds: Collection<UUID>): Map<UUID, List<String>> {
+        if (entityIds.isEmpty()) return emptyMap()
+        return documentRepository.findByEntityTypeAndEntityIdIn(entityType, entityIds)
+            .filter { it.status == DocumentStatus.ACTIVE }
+            .groupBy({ it.entityId }, { it.docType.name })
+    }
+
     /**
      * Download URLs of the photos of many entities with one query, signing only the photo that is
      * returned for each (the newest, when an entity has several). Entities without one are absent.

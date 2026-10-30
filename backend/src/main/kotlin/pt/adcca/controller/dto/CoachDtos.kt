@@ -160,6 +160,8 @@ data class CoachResponse(
     /** The roles of a STAFF person (empty for a COACH). */
     val staffRoles: List<StaffFunctionResponse> = emptyList(),
     val documents: List<CoachDocumentResponse> = emptyList(),
+    /** On the list only: which documents the person has, without the signed links of [documents]. */
+    val documentTypes: List<String> = emptyList(),
     val photoUrl: String? = null,
 )
 

@@ -20,6 +20,7 @@ import org.mockito.kotlin.whenever
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.StaffFunctionRequest
+import pt.adcca.controller.dto.StaffFunctionResponse
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
@@ -112,6 +113,22 @@ class CoachServiceTest {
     )
 
     // --- getCoachById ---
+
+    @Test
+    fun `Should list everyone with their roles and which documents they have`() {
+        val id = UUID.randomUUID()
+        val role = StaffFunctionResponse(StaffFunction.DELEGADO, null)
+        whenever(coachRepository.findAll()).thenReturn(listOf(createCoach(id = id)))
+        whenever(staffRoleService.rolesOf(listOf(id))).thenReturn(mapOf(id to listOf(role)))
+        whenever(documentService.getDocumentTypes(EntityType.COACH, listOf(id)))
+            .thenReturn(mapOf(id to listOf("CITIZEN_CARD")))
+
+        val listed = coachService.listCoaches().single()
+
+        assertEquals(listOf(role), listed.staffRoles)
+        assertEquals(listOf("CITIZEN_CARD"), listed.documentTypes)
+        Mockito.verify(documentService, Mockito.never()).getDocuments(any(), any())
+    }
 
     @Test
     fun `Should return coach by ID`() {
@@ -496,7 +513,7 @@ class CoachServiceTest {
             UpdateCoachRequest(
                 fullName = "João Silva",
                 kind = CoachKind.STAFF,
-                staffRoles = listOf(StaffFunctionRequest(pt.adcca.model.enums.StaffFunction.DELEGADO)),
+                staffRoles = listOf(StaffFunctionRequest(StaffFunction.DELEGADO)),
             ),
         )
 

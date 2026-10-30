@@ -18,6 +18,8 @@ interface DocumentRepository : JpaRepository<Document, UUID> {
         docType: DocumentType,
     ): Document?
 
+    fun findByEntityTypeAndEntityIdIn(entityType: EntityType, entityIds: Collection<UUID>): List<Document>
+
     fun findByEntityTypeAndEntityIdInAndDocType(
         entityType: EntityType,
         entityIds: Collection<UUID>,

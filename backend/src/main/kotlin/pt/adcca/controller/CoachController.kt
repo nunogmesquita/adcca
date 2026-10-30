@@ -26,8 +26,6 @@ import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.controller.dto.UpdateCompetitionRequest
-import pt.adcca.model.Coach
-import pt.adcca.repository.CoachRepository
 import pt.adcca.service.CoachAccountService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachCompetitionService
@@ -35,13 +33,11 @@ import pt.adcca.service.CoachService
 import pt.adcca.service.CoachTeamsService
 import pt.adcca.service.CoachSquadService
 import pt.adcca.service.TeamService
-import pt.adcca.service.toBaseResponse
 
 @RestController
 @RequestMapping("/api/v1/admin/coaches")
 class CoachController(
     private val coachService: CoachService,
-    private val coachRepository: CoachRepository,
     private val coachAuthService: CoachAuthService,
     private val coachAccountService: CoachAccountService,
     private val teamService: TeamService,
@@ -52,7 +48,7 @@ class CoachController(
 
     @GetMapping
     fun listCoaches(): List<CoachResponse> {
-        return coachRepository.findAll().map { it.toResponse() }
+        return coachService.listCoaches()
     }
 
     @GetMapping("/{id}")
@@ -187,5 +183,3 @@ class CoachController(
         return coachService.getCoachById(id)
     }
 }
-
-private fun Coach.toResponse() = toBaseResponse()
