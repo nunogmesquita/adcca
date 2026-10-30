@@ -195,6 +195,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 					value={price}
 					type="number"
 					step="0.01"
+					min="0.01"
 					onChange={setPrice}
 					required
 				/>

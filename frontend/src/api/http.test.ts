@@ -40,6 +40,42 @@ describe("publicFetch", () => {
 		});
 	});
 
+	it("reads a validation failure as its reasons and keeps the summary apart", async () => {
+		const problem = {
+			detail: "Dados de entrada inválidos",
+			errors: {
+				price: "Preço deve ser positivo",
+				name: "Nome obrigatório",
+				title: "Nome obrigatório",
+			},
+		};
+		vi.stubGlobal(
+			"fetch",
+			vi.fn().mockResolvedValue(new Response(JSON.stringify(problem), { status: 400 })),
+		);
+
+		await expect(publicFetch("/x")).rejects.toMatchObject({
+			message: "Preço deve ser positivo. Nome obrigatório",
+			detail: "Dados de entrada inválidos",
+		});
+	});
+
+	it("keeps the server's message when no field is to blame", async () => {
+		vi.stubGlobal(
+			"fetch",
+			vi
+				.fn()
+				.mockResolvedValue(
+					new Response(JSON.stringify({ detail: "Época fechada" }), { status: 400 }),
+				),
+		);
+
+		await expect(publicFetch("/x")).rejects.toMatchObject({
+			message: "Época fechada",
+			detail: "Época fechada",
+		});
+	});
+
 	it("has no field errors when the server sent none", async () => {
 		vi.stubGlobal(
 			"fetch",

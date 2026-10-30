@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { submitEnrollment } from "@/api/client";
+import { ApiError } from "@/api/http";
 import { type SubmitFields, useEnrollmentSubmit } from "./useEnrollmentSubmit";
 
 // Mock the API module
@@ -237,6 +238,21 @@ describe("useEnrollmentSubmit", () => {
 
 		expect(result.current.submitError).toBe("NIF inválido");
 		expect(onSuccess).not.toHaveBeenCalled();
+	});
+
+	it("keeps the banner to the summary when the fields are listed apart", async () => {
+		const fieldErrors = { "athlete.nif": "NIF inválido" };
+		mockedSubmit.mockRejectedValue(
+			new ApiError("NIF inválido", 400, undefined, fieldErrors, "Dados de entrada inválidos"),
+		);
+		const { result } = renderHook(() => useEnrollmentSubmit(vi.fn()));
+
+		await act(async () => {
+			await result.current.handleSubmit(createFields());
+		});
+
+		expect(result.current.submitError).toBe("Dados de entrada inválidos");
+		expect(result.current.submitFieldErrors).toEqual(fieldErrors);
 	});
 
 	it("should set submitting to true during submission", async () => {
