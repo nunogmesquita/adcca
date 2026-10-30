@@ -1645,8 +1645,6 @@ export const pt = {
 				hasAccount: "Conta",
 			},
 			staged: {
-				choose: "Escolher ficheiro",
-				remove: "Remover",
 				partialFailure:
 					"O treinador foi criado, mas não foi possível enviar: {{documents}}. Envie-os na página do treinador.",
 				openCoach: "Abrir treinador",
@@ -3300,6 +3298,10 @@ export const pt = {
 			submitting: "A enviar…",
 			success: "Mensagem enviada. Respondemos em breve.",
 			error: "Não foi possível enviar a mensagem. Tente de novo ou fale connosco por WhatsApp.",
+		},
+		stagedFile: {
+			choose: "Escolher ficheiro",
+			remove: "Remover",
 		},
 		documentUpload: {
 			unsupportedType: "Tipo de ficheiro não suportado. Use JPG, PNG ou PDF.",
