@@ -5,6 +5,9 @@ import type { CoachKind } from "@/api/coaches";
 import { STAFF_ROLES, type StaffFunctionEntry } from "@/api/coachTeams";
 import type { DocumentType } from "@/api/documents";
 import {
+	CheckboxField,
+	CoachDetailsFields,
+	type CoachDetailsValue,
 	CoachKindField,
 	CoachLicenseFields,
 	type CoachLicenseValue,
@@ -16,7 +19,7 @@ import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/St
 import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
-import { hasLicences } from "@/utils/sportRules";
+import { hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -25,11 +28,11 @@ import {
 	validateEmail,
 	validateNif,
 	validatePhone,
+	validateZipCode,
 } from "@/utils/validation";
 
 import {
 	COACH_DOCUMENT_SLOTS,
-	LICENCE_DOCUMENTS,
 	StagedDocuments,
 	type StagedFiles,
 } from "./components/StagedDocuments";
@@ -43,11 +46,17 @@ interface CreateCoachFormProps {
 	onCancel: () => void;
 }
 
-const NO_LICENCE: CoachLicenseValue = { tptdNumber: "", tptdGrade: "", uefaGrade: "" };
+const NO_LICENCE: CoachLicenseValue = {
+	tptdNumber: "",
+	tptdGrade: "",
+	tptdValidity: "",
+	uefaGrade: "",
+};
+const NO_DETAILS: CoachDetailsValue = { address: "", postalCode: "", city: "", profession: "" };
 
-function withoutLicenceDocuments(files: StagedFiles): StagedFiles {
+function without(files: StagedFiles, documents: ReadonlySet<DocumentType>): StagedFiles {
 	return Object.fromEntries(
-		Object.entries(files).filter(([docType]) => !LICENCE_DOCUMENTS.has(docType as DocumentType)),
+		Object.entries(files).filter(([docType]) => !documents.has(docType as DocumentType)),
 	);
 }
 
@@ -65,7 +74,10 @@ export function CreateCoachForm({
 	const [email, setEmail] = useState("");
 	const [nif, setNif] = useState("");
 	const [cc, setCc] = useState("");
+	const [ccValidity, setCcValidity] = useState("");
 	const [iban, setIban] = useState("");
+	const [details, setDetails] = useState<CoachDetailsValue>(NO_DETAILS);
+	const [securityManager, setSecurityManager] = useState(false);
 	const [selectedSports, setSelectedSports] = useState<string[]>([]);
 	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [files, setFiles] = useState<StagedFiles>({});
@@ -85,7 +97,12 @@ export function CreateCoachForm({
 	function forgetLicences() {
 		// Nothing is saved yet, so dropping eligibility simply forgets the licence data.
 		setLicense(NO_LICENCE);
-		setFiles(withoutLicenceDocuments(files));
+		setFiles(without(files, LICENCE_DOCUMENTS));
+	}
+
+	function changeSecurityManager(next: boolean) {
+		setSecurityManager(next);
+		if (!next) setFiles(without(files, SECURITY_DOCUMENTS));
 	}
 
 	function changeKind(next: CoachKind) {
@@ -106,6 +123,7 @@ export function CreateCoachForm({
 		if (email && !validateEmail(email)) return true;
 		if (nif && !validateNif(nif)) return true;
 		if (iban && !isValidPtIban(iban)) return true;
+		if (details.postalCode && !validateZipCode(details.postalCode)) return true;
 		if (kind === "STAFF" && staffFunctionsProblem(staffRoles)) return true;
 		return false;
 	}
@@ -134,9 +152,16 @@ export function CreateCoachForm({
 				email: email || undefined,
 				nif: nif || undefined,
 				cc: cc || undefined,
+				ccValidity: ccValidity || undefined,
 				iban: iban ? normalizeIban(iban) : undefined,
+				address: details.address || undefined,
+				postalCode: details.postalCode || undefined,
+				city: details.city || undefined,
+				profession: details.profession || undefined,
+				securityManager,
 				tptdNumber: license.tptdNumber || undefined,
 				tptdGrade: license.tptdGrade || undefined,
+				tptdValidity: license.tptdValidity || undefined,
 				uefaGrade: license.uefaGrade || undefined,
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
@@ -224,6 +249,12 @@ export function CreateCoachForm({
 							maxLength={14}
 						/>
 						<Field
+							label={t("admin.coaches.form.labelCcValidity")}
+							value={ccValidity}
+							type="date"
+							onChange={setCcValidity}
+						/>
+						<Field
 							label={t("admin.coaches.form.labelIban")}
 							value={iban}
 							onChange={setIban}
@@ -237,6 +268,7 @@ export function CreateCoachForm({
 							type="number"
 							onChange={setMonthlyPayment}
 						/>
+						<CoachDetailsFields value={details} onChange={setDetails} />
 					</div>
 				</FormSection>
 
@@ -253,6 +285,11 @@ export function CreateCoachForm({
 							/>
 						</div>
 					)}
+					<CheckboxField
+						label={t("admin.coaches.securityManager.label")}
+						checked={securityManager}
+						onChange={changeSecurityManager}
+					/>
 				</FormSection>
 
 				{licences && (
@@ -267,6 +304,7 @@ export function CreateCoachForm({
 						onChange={setFiles}
 						disabled={created !== null}
 						licences={licences}
+						securityManager={securityManager}
 					/>
 				</FormSection>
 

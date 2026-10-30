@@ -16,8 +16,14 @@ interface CoachFieldsRequest {
     val cc: String?
     val ccValidity: LocalDate?
     val iban: String?
+    val address: String?
+    val postalCode: String?
+    val city: String?
+    val profession: String?
     val tptdNumber: String?
     val tptdGrade: TptdGrade?
+    val tptdValidity: LocalDate?
     val uefaGrade: UefaGrade?
     val monthlyPayment: BigDecimal?
+    val securityManager: Boolean?
 }

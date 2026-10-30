@@ -38,14 +38,32 @@ data class CreateCoachRequest(
     @field:Size(max = 40)
     override val iban: String? = null,
 
+    @field:Size(max = 255)
+    override val address: String? = null,
+
+    @field:Size(max = 8)
+    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = Messages.ATHLETE_ZIP_CODE_INVALID)
+    override val postalCode: String? = null,
+
+    @field:Size(max = 100)
+    override val city: String? = null,
+
+    @field:Size(max = 100)
+    override val profession: String? = null,
+
     @field:Size(max = 30)
     override val tptdNumber: String? = null,
 
     override val tptdGrade: TptdGrade? = null,
 
+    override val tptdValidity: LocalDate? = null,
+
     override val uefaGrade: UefaGrade? = null,
 
     override val monthlyPayment: BigDecimal? = null,
+
+    /** Whether the person is a Gestor de Segurança; left out, it stays as it is. */
+    override val securityManager: Boolean? = null,
 
     /** The roles of a STAFF person; ignored for a COACH. */
     val staffRoles: List<StaffFunctionRequest>? = null,
@@ -79,14 +97,32 @@ data class UpdateCoachRequest(
     @field:Size(max = 40)
     override val iban: String? = null,
 
+    @field:Size(max = 255)
+    override val address: String? = null,
+
+    @field:Size(max = 8)
+    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = Messages.ATHLETE_ZIP_CODE_INVALID)
+    override val postalCode: String? = null,
+
+    @field:Size(max = 100)
+    override val city: String? = null,
+
+    @field:Size(max = 100)
+    override val profession: String? = null,
+
     @field:Size(max = 30)
     override val tptdNumber: String? = null,
 
     override val tptdGrade: TptdGrade? = null,
 
+    override val tptdValidity: LocalDate? = null,
+
     override val uefaGrade: UefaGrade? = null,
 
     override val monthlyPayment: BigDecimal? = null,
+
+    /** Whether the person is a Gestor de Segurança; left out, it stays as it is. */
+    override val securityManager: Boolean? = null,
 
     /** The roles of a STAFF person; ignored for a COACH. */
     val staffRoles: List<StaffFunctionRequest>? = null,
@@ -112,7 +148,13 @@ data class CoachResponse(
     val iban: String? = null,
     val tptdNumber: String? = null,
     val tptdGrade: TptdGrade? = null,
+    val tptdValidity: String? = null,
     val uefaGrade: UefaGrade? = null,
+    val address: String? = null,
+    val postalCode: String? = null,
+    val city: String? = null,
+    val profession: String? = null,
+    val securityManager: Boolean = false,
     val monthlyPayment: BigDecimal?,
     val hasAccount: Boolean = false,
     /** The roles of a STAFF person (empty for a COACH). */

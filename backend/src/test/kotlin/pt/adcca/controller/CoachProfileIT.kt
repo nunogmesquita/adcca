@@ -56,7 +56,8 @@ class CoachProfileIT : IntegrationTestBase() {
     private val body = """
         {"fullName":"Rita da Costa","birthDate":"1990-05-01","phone":"912345678",
          "nif":"123456789","sports":["Futsal"],"tptdNumber":"TPTD-1","tptdGrade":"GRAU_III",
-         "uefaGrade":"B"%s}
+         "uefaGrade":"B","tptdValidity":"2030-06-30","address":"Rua A, 1","postalCode":"4000-123",
+         "city":"Porto","profession":"Professora"%s}
     """.trimIndent()
 
     @Test
@@ -83,6 +84,9 @@ class CoachProfileIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$.fullName") { value("Rita da Costa") }
             jsonPath("$.tptdNumber") { value("TPTD-1") }
+            jsonPath("$.tptdValidity") { value("2030-06-30") }
+            jsonPath("$.postalCode") { value("4000-123") }
+            jsonPath("$.profession") { value("Professora") }
             jsonPath("$.uefaGrade") { value("B") }
             jsonPath("$.profileComplete") { value(false) }
             jsonPath("$.missingFields.length()") { value(0) }

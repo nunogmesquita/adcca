@@ -9,9 +9,16 @@ import {
 	updateCoach,
 } from "@/api/admin.ts";
 import { STAFF_ROLES } from "@/api/coachTeams";
-import type { DocumentInfo } from "@/api/documents";
+import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { CoachKindField, CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
+import {
+	CheckboxField,
+	CoachDetailsFields,
+	CoachKindField,
+	CoachLicenseFields,
+	DropLicencesDialog,
+	Field,
+} from "@/components/form";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
@@ -23,13 +30,14 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
-import { FUTSAL, hasLicences } from "@/utils/sportRules";
+import { FUTSAL, hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
 	normalizeIban,
 	validateCc,
 	validateNif,
+	validateZipCode,
 	yesterdayIso,
 } from "@/utils/validation.ts";
 
@@ -46,8 +54,14 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 		cc: c.cc,
 		ccValidity: c.ccValidity,
 		iban: c.iban,
+		address: c.address,
+		postalCode: c.postalCode,
+		city: c.city,
+		profession: c.profession,
+		securityManager: c.securityManager,
 		tptdNumber: c.tptdNumber,
 		tptdGrade: c.tptdGrade,
+		tptdValidity: c.tptdValidity,
 		uefaGrade: c.uefaGrade,
 		monthlyPayment: c.monthlyPayment,
 	};
@@ -64,6 +78,7 @@ export function CoachDetailPage() {
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [confirmingDropFutsal, setConfirmingDropFutsal] = useState(false);
 	const [confirmingKindChange, setConfirmingKindChange] = useState(false);
+	const [confirmingDropSecurity, setConfirmingDropSecurity] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
@@ -112,6 +127,7 @@ export function CoachDetailPage() {
 		if (form.nif && !validateNif(form.nif)) return true;
 		if (form.cc && !validateCc(form.cc)) return true;
 		if (form.iban && !isValidPtIban(form.iban)) return true;
+		if (form.postalCode && !validateZipCode(form.postalCode)) return true;
 		if (form.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.email))
 			return true;
 		return false;
@@ -149,8 +165,13 @@ export function CoachDetailPage() {
 				cc: form.cc || null,
 				ccValidity: form.ccValidity || null,
 				iban: form.iban ? normalizeIban(form.iban) : null,
+				address: form.address || null,
+				postalCode: form.postalCode || null,
+				city: form.city || null,
+				profession: form.profession || null,
 				tptdNumber: form.tptdNumber || null,
 				tptdGrade: form.tptdGrade || null,
+				tptdValidity: form.tptdValidity || null,
 				uefaGrade: form.uefaGrade || null,
 				monthlyPayment: form.monthlyPayment ?? null,
 				staffRoles: form.kind === "STAFF" ? form.staffRoles : undefined,
@@ -213,9 +234,22 @@ export function CoachDetailPage() {
 	function hasLicenceData(): boolean {
 		const documents = coach?.documents ?? [];
 		return (
-			Boolean(form?.tptdNumber || form?.tptdGrade || form?.uefaGrade) ||
-			documents.some((d) => d.docType === "TPTD_CERTIFICATE" || d.docType === "UEFA_LICENSE")
+			Boolean(form?.tptdNumber || form?.tptdGrade || form?.tptdValidity || form?.uefaGrade) ||
+			documents.some((d) => LICENCE_DOCUMENTS.has(d.docType as DocumentType))
 		);
+	}
+
+	function changeSecurityManager(securityManager: boolean) {
+		if (!form) return;
+		const documents = coach?.documents ?? [];
+		if (
+			!securityManager &&
+			documents.some((d) => SECURITY_DOCUMENTS.has(d.docType as DocumentType))
+		) {
+			setConfirmingDropSecurity(true);
+			return;
+		}
+		setForm({ ...form, securityManager });
 	}
 
 	function dropFutsal() {
@@ -226,6 +260,7 @@ export function CoachDetailPage() {
 			sports: (form.sports ?? []).filter((x) => x !== FUTSAL),
 			tptdNumber: null,
 			tptdGrade: null,
+			tptdValidity: null,
 			uefaGrade: null,
 		});
 	}
@@ -369,6 +404,22 @@ export function CoachDetailPage() {
 						validate={isValidPtIban}
 						errorMessage={t("admin.coaches.form.errorInvalidIban")}
 					/>
+					<CoachDetailsFields
+						editing={editing}
+						value={{
+							address: form.address ?? "",
+							postalCode: form.postalCode ?? "",
+							city: form.city ?? "",
+							profession: form.profession ?? "",
+						}}
+						onChange={(details) => setForm({ ...form, ...details })}
+					/>
+					<CheckboxField
+						label={t("admin.coaches.securityManager.label")}
+						checked={form.securityManager ?? false}
+						editing={editing}
+						onChange={changeSecurityManager}
+					/>
 				</div>
 				{form.kind === "STAFF" && (
 					<div className="mt-4">
@@ -401,6 +452,7 @@ export function CoachDetailPage() {
 						value={{
 							tptdNumber: form.tptdNumber ?? "",
 							tptdGrade: form.tptdGrade ?? "",
+							tptdValidity: form.tptdValidity ?? "",
 							uefaGrade: form.uefaGrade ?? "",
 						}}
 						onChange={(license) =>
@@ -408,6 +460,7 @@ export function CoachDetailPage() {
 								...form,
 								tptdNumber: license.tptdNumber,
 								tptdGrade: license.tptdGrade || null,
+								tptdValidity: license.tptdValidity,
 								uefaGrade: license.uefaGrade || null,
 							})
 						}
@@ -579,6 +632,21 @@ export function CoachDetailPage() {
 							onDelete={() => refreshCoach()}
 						/>
 					)}
+					{hasLicences(form.kind ?? "COACH", form.sports) && (
+						<DocumentUpload
+							entityType="COACH"
+							entityId={id as string}
+							docType="LINK_DECLARATION"
+							label={t("admin.coaches.sections.linkDeclaration")}
+							currentDocument={
+								coach.documents?.find((d) => d.docType === "LINK_DECLARATION") as
+									| DocumentInfo
+									| undefined
+							}
+							onUploadComplete={() => refreshCoach()}
+							onDelete={() => refreshCoach()}
+						/>
+					)}
 					<DocumentUpload
 						entityType="COACH"
 						entityId={id as string}
@@ -603,6 +671,37 @@ export function CoachDetailPage() {
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}
 					/>
+					{/* Follows the saved flag, so ticking, uploading and cancelling leaves no stray files. */}
+					{coach.securityManager && (
+						<>
+							<DocumentUpload
+								entityType="COACH"
+								entityId={id as string}
+								docType="SBV_DIPLOMA"
+								label={t("admin.coaches.sections.sbvDiploma")}
+								currentDocument={
+									coach.documents?.find((d) => d.docType === "SBV_DIPLOMA") as
+										| DocumentInfo
+										| undefined
+								}
+								onUploadComplete={() => refreshCoach()}
+								onDelete={() => refreshCoach()}
+							/>
+							<DocumentUpload
+								entityType="COACH"
+								entityId={id as string}
+								docType="SECURITY_COURSE"
+								label={t("admin.coaches.sections.securityCourse")}
+								currentDocument={
+									coach.documents?.find((d) => d.docType === "SECURITY_COURSE") as
+										| DocumentInfo
+										| undefined
+								}
+								onUploadComplete={() => refreshCoach()}
+								onDelete={() => refreshCoach()}
+							/>
+						</>
+					)}
 				</div>
 			</DetailSection>
 
@@ -645,6 +744,17 @@ export function CoachDetailPage() {
 				confirmLabel={t("admin.coaches.kindChange.confirm")}
 				onConfirm={save}
 				onCancel={() => setConfirmingKindChange(false)}
+			/>
+			<ConfirmDialog
+				open={confirmingDropSecurity}
+				title={t("admin.coaches.securityManager.dropTitle")}
+				message={t("admin.coaches.securityManager.dropMessage")}
+				confirmLabel={t("admin.coaches.securityManager.dropConfirm")}
+				onConfirm={() => {
+					setConfirmingDropSecurity(false);
+					setForm({ ...form, securityManager: false });
+				}}
+				onCancel={() => setConfirmingDropSecurity(false)}
 			/>
 			<DropLicencesDialog
 				open={confirmingDropFutsal}

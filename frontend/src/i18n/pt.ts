@@ -136,9 +136,15 @@ export const pt = {
 			docPrefixCriminalRecord: "registo_criminal",
 			docPrefixTptd: "tptd",
 			docPrefixUefa: "uefa",
+			docPrefixLinkDeclaration: "declaracao_vinculo",
+			docPrefixSbvDiploma: "diploma_sbv",
+			docPrefixSecurityCourse: "curso_gestor_seguranca",
 			criminalRecordEquipaTecnica: "registo_criminal_equipa_tecnica.zip",
 			tptdEquipaTecnica: "tptd_equipa_tecnica.zip",
 			uefaEquipaTecnica: "uefa_equipa_tecnica.zip",
+			linkDeclarationEquipaTecnica: "declaracao_vinculo_equipa_tecnica.zip",
+			sbvDiplomaEquipaTecnica: "diploma_sbv_equipa_tecnica.zip",
+			securityCourseEquipaTecnica: "curso_gestor_seguranca_equipa_tecnica.zip",
 		},
 		theme: {
 			light: "Tema claro",
@@ -1131,6 +1137,9 @@ export const pt = {
 			criminalRecord: "Registo criminal",
 			tptd: "Cédula de treinador (TPTD)",
 			uefa: "Licença UEFA",
+			linkDeclaration: "Declaração de Vínculo",
+			sbvDiploma: "Diploma SBV",
+			securityCourse: "Curso de Gestor de Segurança",
 			selectSubtitle: "Selecione os registos e descarregue os documentos em ZIP.",
 			downloadSelection: "ZIP seleção",
 			downloadSelectionSingle: "Descarregar",
@@ -1678,6 +1687,12 @@ export const pt = {
 				level: "Escalão",
 				role: "Função",
 			},
+			securityManager: {
+				label: "Gestor de Segurança",
+				dropTitle: "Deixar de ser Gestor de Segurança?",
+				dropMessage: "Ao guardar, o Diploma SBV e o Curso de Gestor de Segurança serão apagados.",
+				dropConfirm: "Retirar",
+			},
 			staffRoles: {
 				title: "Funções do staff",
 				hint: "Escolha pelo menos uma. A pessoa só poderá ter estas funções nas equipas.",
@@ -1685,7 +1700,7 @@ export const pt = {
 			kindChange: {
 				toStaffTitle: "Passar a staff?",
 				toStaffMessage:
-					"O staff não tem acesso à plataforma: o acesso deste treinador será retirado. Não pode ser treinador principal de nenhuma atividade, e as funções que tem nas equipas têm de estar entre as funções do staff. Os dados e documentos das licenças (TPTD/UEFA) serão eliminados.",
+					"O staff não tem acesso à plataforma: o acesso deste treinador será retirado. Não pode ser treinador principal de nenhuma atividade, e as funções que tem nas equipas têm de estar entre as funções do staff. Os dados e documentos das licenças (TPTD/UEFA) e a Declaração de Vínculo serão eliminados.",
 				toCoachTitle: "Passar a treinador?",
 				toCoachMessage:
 					"A pessoa passa a poder ter acesso à plataforma. Não é enviado nenhum convite; pode convidá-la na secção de acesso. As funções de staff deixam de limitar as suas funções nas equipas.",
@@ -1702,6 +1717,9 @@ export const pt = {
 				citizenCard: "Cartão de Cidadão",
 				tptdCertificate: "Cédula de Treinador (TPTD)",
 				uefaLicense: "Licença UEFA",
+				linkDeclaration: "Declaração de Vínculo",
+				sbvDiploma: "Diploma SBV",
+				securityCourse: "Curso de Gestor de Segurança",
 				criminalRecord: "Registo Criminal",
 				photo: "Fotografia",
 				equipment: "Equipamentos",
@@ -3977,12 +3995,16 @@ export const pt = {
 				nif: "NIF inválido",
 				cc: "Número de CC inválido",
 				iban: "IBAN inválido (use um IBAN português, PT50...)",
+				postalCode: "Código postal inválido (formato: 0000-000)",
 			},
 			documents: {
 				photo: "Fotografia",
 				citizenCard: "Cartão de Cidadão",
 				tptdCertificate: "Cédula de treinador (TPTD)",
 				uefaLicense: "Licença UEFA",
+				linkDeclaration: "Declaração de Vínculo",
+				sbvDiploma: "Diploma SBV",
+				securityCourse: "Curso de Gestor de Segurança",
 				criminalRecord: "Registo criminal",
 			},
 			welcome: {
@@ -4002,6 +4024,12 @@ export const pt = {
 				documentsHint: "Pode enviar ou trocar os documentos mais tarde, no seu perfil.",
 			},
 		},
+		details: {
+			address: "Morada",
+			postalCode: "Código postal",
+			city: "Localidade",
+			profession: "Profissão",
+		},
 		license: {
 			tptd: "TPTD (cédula de treinador)",
 			tptdNumber: "N.º da cédula",
@@ -4009,10 +4037,12 @@ export const pt = {
 			drop: {
 				title: "Retirar Futsal?",
 				message:
-					"Os dados de licença (TPTD e UEFA) só existem para treinadores de Futsal. Ao guardar, serão apagados, assim como os documentos TPTD e UEFA.",
+					"Os dados de licença (TPTD e UEFA) só existem para treinadores de Futsal. Ao guardar, serão apagados, assim como os documentos TPTD e UEFA e a Declaração de Vínculo.",
 				confirm: "Retirar Futsal",
 			},
 			tptdGrade: "Grau TPTD",
+			tptdValidity: "Validade da cédula",
+			expired: "Expirada",
 			uefaGrade: "Grau UEFA",
 			tptdGrades: {
 				GRAU_I: "Grau I",

@@ -129,6 +129,15 @@ class CoachProfileServiceTest {
     }
 
     @Test
+    fun `a coach sees but cannot change whether they are a Gestor de Seguranca`() {
+        stub(coach().apply { securityManager = true })
+
+        val saved = service.update(id, request())
+
+        assertEquals(true, saved.securityManager)
+    }
+
+    @Test
     fun `finishing the welcome steps marks the profile complete once`() {
         val coach = coach()
         stub(coach)

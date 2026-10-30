@@ -25,12 +25,19 @@ data class CoachProfileResponse(
     val cc: String?,
     val ccValidity: String?,
     val iban: String?,
+    val address: String?,
+    val postalCode: String?,
+    val city: String?,
+    val profession: String?,
     val sports: List<String>,
     /** Every sport the club has, for the coach to pick from. */
     val availableSports: List<String>,
     val tptdNumber: String?,
     val tptdGrade: TptdGrade?,
+    val tptdValidity: String?,
     val uefaGrade: UefaGrade?,
+    /** Set by the admin; the coach only sees it. */
+    val securityManager: Boolean,
     val photoUrl: String?,
     val documents: List<CoachDocumentResponse>,
     val profileComplete: Boolean,
@@ -59,12 +66,27 @@ data class UpdateCoachProfileRequest(
     @field:Size(max = 40)
     val iban: String? = null,
 
+    @field:Size(max = 255)
+    val address: String? = null,
+
+    @field:Size(max = 8)
+    @field:Pattern(regexp = "^$|^\\d{4}-\\d{3}$", message = Messages.ATHLETE_ZIP_CODE_INVALID)
+    val postalCode: String? = null,
+
+    @field:Size(max = 100)
+    val city: String? = null,
+
+    @field:Size(max = 100)
+    val profession: String? = null,
+
     val sports: List<String>? = null,
 
     @field:Size(max = 30)
     val tptdNumber: String? = null,
 
     val tptdGrade: TptdGrade? = null,
+
+    val tptdValidity: LocalDate? = null,
 
     val uefaGrade: UefaGrade? = null,
 
@@ -75,7 +97,8 @@ data class UpdateCoachProfileRequest(
 data class RequestCoachUploadRequest(
     @field:NotBlank(message = Messages.DOCUMENT_TYPE_REQUIRED)
     @field:Pattern(
-        regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD)$",
+        regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD|LINK_DECLARATION|" +
+            "SBV_DIPLOMA|SECURITY_COURSE)$",
         message = Messages.DOCUMENT_TYPE_INVALID,
     )
     val docType: String,

@@ -59,6 +59,18 @@ class Coach(
     @Column(length = 25)
     var iban: String? = null,
 
+    @Column(length = 255)
+    var address: String? = null,
+
+    @Column(name = "postal_code", length = 8)
+    var postalCode: String? = null,
+
+    @Column(length = 100)
+    var city: String? = null,
+
+    @Column(length = 100)
+    var profession: String? = null,
+
     @Column(name = "monthly_payment")
     var monthlyPayment: java.math.BigDecimal? = null,
 
@@ -75,7 +87,7 @@ class Coach(
 
 ) : BaseEntity() {
 
-    /** The TPTD (cédula de treinador): its number and grade. */
+    /** The TPTD (cédula de treinador): its number, grade and validity. */
     @Column(name = "tptd_number", length = 30)
     var tptdNumber: String? = null
 
@@ -83,9 +95,16 @@ class Coach(
     @Column(name = "tptd_grade", length = 10)
     var tptdGrade: TptdGrade? = null
 
+    @Column(name = "tptd_validity")
+    var tptdValidity: LocalDate? = null
+
     @Enumerated(EnumType.STRING)
     @Column(name = "uefa_grade", length = 10)
     var uefaGrade: UefaGrade? = null
+
+    /** A Gestor de Segurança, whatever their kind or sports. Not a function on a team. */
+    @Column(name = "security_manager", nullable = false)
+    var securityManager: Boolean = false
 
     @Column(name = "invited_at")
     var invitedAt: Instant? = null

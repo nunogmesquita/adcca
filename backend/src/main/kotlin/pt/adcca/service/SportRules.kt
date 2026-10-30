@@ -7,7 +7,7 @@ object SportRules {
     const val FUTSAL = "Futsal"
     const val VOLEIBOL = "Voleibol"
 
-    /** Coaching licences (TPTD, UEFA) are recorded for futsal coaches only, never for staff. */
+    /** Licences (TPTD, UEFA, Declaração de Vínculo) are for futsal coaches only, never for staff. */
     fun hasLicences(kind: CoachKind, sports: Collection<String>): Boolean =
         kind == CoachKind.COACH && FUTSAL in sports
 

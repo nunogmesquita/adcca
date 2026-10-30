@@ -431,14 +431,16 @@ class CoachServiceTest {
         val coach = createCoach(id = id, sports = listOf("Futsal", "Xadrez")).apply {
             tptdNumber = "TPTD-1"
             tptdGrade = pt.adcca.model.TptdGrade.GRAU_II
+            tptdValidity = LocalDate.of(2030, 1, 1)
             uefaGrade = pt.adcca.model.UefaGrade.B
         }
         val tptd = documentResponse(DocumentType.TPTD_CERTIFICATE)
         val uefa = documentResponse(DocumentType.UEFA_LICENSE)
+        val declaration = documentResponse(DocumentType.LINK_DECLARATION)
         val cc = documentResponse(DocumentType.CITIZEN_CARD)
         whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
         whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
-        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(tptd, uefa, cc))
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(tptd, uefa, declaration, cc))
 
         coachService.updateCoach(
             id,
@@ -447,15 +449,59 @@ class CoachServiceTest {
                 sports = listOf("Xadrez"),
                 tptdNumber = "TPTD-1",
                 tptdGrade = pt.adcca.model.TptdGrade.GRAU_II,
+                tptdValidity = LocalDate.of(2030, 1, 1),
             ),
         )
 
         assertEquals(null, coach.tptdNumber)
         assertEquals(null, coach.tptdGrade)
+        assertEquals(null, coach.tptdValidity)
         assertEquals(null, coach.uefaGrade)
         verify(documentService).deleteDocument(UUID.fromString(tptd.id))
         verify(documentService).deleteDocument(UUID.fromString(uefa.id))
+        verify(documentService).deleteDocument(UUID.fromString(declaration.id))
         Mockito.verify(documentService, Mockito.never()).deleteDocument(UUID.fromString(cc.id))
+    }
+
+    @Test
+    fun `Should delete only the security documents when someone stops being a Gestor de Seguranca`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id).apply { securityManager = true }
+        val diploma = documentResponse(DocumentType.SBV_DIPLOMA)
+        val course = documentResponse(DocumentType.SECURITY_COURSE)
+        val cc = documentResponse(DocumentType.CITIZEN_CARD)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(diploma, course, cc))
+
+        coachService.updateCoach(id, UpdateCoachRequest(fullName = "João Silva", securityManager = false))
+
+        assertEquals(false, coach.securityManager)
+        verify(documentService).deleteDocument(UUID.fromString(diploma.id))
+        verify(documentService).deleteDocument(UUID.fromString(course.id))
+        Mockito.verify(documentService, Mockito.never()).deleteDocument(UUID.fromString(cc.id))
+    }
+
+    @Test
+    fun `Should keep a Gestor de Seguranca and their documents when the flag is left out or a coach becomes staff`() {
+        val id = UUID.randomUUID()
+        val coach = createCoach(id = id).apply { securityManager = true }
+        val diploma = documentResponse(DocumentType.SBV_DIPLOMA)
+        whenever(coachRepository.findById(id)).thenReturn(Optional.of(coach))
+        whenever(coachRepository.save(any<Coach>())).thenAnswer { it.arguments[0] }
+        whenever(documentService.getDocuments(EntityType.COACH, id)).thenReturn(listOf(diploma))
+
+        coachService.updateCoach(
+            id,
+            UpdateCoachRequest(
+                fullName = "João Silva",
+                kind = CoachKind.STAFF,
+                staffRoles = listOf(StaffFunctionRequest(pt.adcca.model.enums.StaffFunction.DELEGADO)),
+            ),
+        )
+
+        assertEquals(true, coach.securityManager)
+        Mockito.verify(documentService, Mockito.never()).deleteDocument(UUID.fromString(diploma.id))
     }
 
     @Test

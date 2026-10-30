@@ -203,6 +203,17 @@ describe("CoachDocuments", () => {
 		expect(screen.queryByText("Licença UEFA")).toBeNull();
 	});
 
+	it("shows the security slots only to a Gestor de Segurança", () => {
+		const props = { coachId: "c1", documents: [], licences: false, onUploaded: () => {} };
+		render(<CoachDocuments {...props} />);
+		expect(screen.queryByText("Diploma SBV")).toBeNull();
+		cleanup();
+
+		render(<CoachDocuments {...props} securityManager />);
+		expect(screen.getByText("Diploma SBV")).toBeInTheDocument();
+		expect(screen.getByText("Curso de Gestor de Segurança")).toBeInTheDocument();
+	});
+
 	it("lets a file be replaced but never deleted", () => {
 		render(<CoachDocuments coachId="c1" documents={[doc]} licences onUploaded={() => {}} />);
 

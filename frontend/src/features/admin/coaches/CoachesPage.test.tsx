@@ -46,6 +46,7 @@ vi.mock("@/api/admin", () => ({
 		{
 			id: "cc000001-0000-0000-0000-000000000003",
 			name: "Bruno Carvalho",
+			securityManager: true,
 			birthDate: "1987-03-08",
 			sports: ["Xadrez"],
 			phone: "912100003",
@@ -160,6 +161,19 @@ describe("AdminCoaches", () => {
 			(s) => (s as HTMLSelectElement).id === "filter-sport",
 		) as HTMLSelectElement;
 		await user.selectOptions(sportSelect, "Xadrez");
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Bruno Carvalho").length).toBeGreaterThanOrEqual(1);
+			expect(screen.queryAllByText("Ricardo Pinto")).toHaveLength(0);
+		});
+	});
+
+	it("should filter by Gestor de Segurança", async () => {
+		const user = userEvent.setup();
+		await renderAndWait();
+
+		const filter = document.getElementById("filter-security-manager") as HTMLSelectElement;
+		await user.selectOptions(filter, "Sim");
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Bruno Carvalho").length).toBeGreaterThanOrEqual(1);

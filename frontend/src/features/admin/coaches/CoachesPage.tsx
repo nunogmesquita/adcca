@@ -30,9 +30,12 @@ interface CoachDownload {
 	title: () => string;
 	filenamePrefix: () => string;
 	zipName: () => string;
-	/** TPTD and UEFA documents exist only for coaches with licences (see sportRules). */
-	licenceOnly?: boolean;
+	/** Who can have this document; everyone when left out. */
+	eligible?: (coach: Coach) => boolean;
 }
+
+const holdsLicences = (coach: Coach) => hasLicences(coach.kind, coach.sports);
+const isSecurityManager = (coach: Coach) => coach.securityManager;
 
 const titleOf = (document: () => string) => () =>
 	t("admin.documentsDropdown.documentTitle", {
@@ -74,7 +77,7 @@ const COACH_DOWNLOADS: CoachDownload[] = [
 		title: titleOf(() => t("admin.documentsDropdown.tptd")),
 		filenamePrefix: () => t("common.downloads.docPrefixTptd"),
 		zipName: () => t("common.downloads.tptdEquipaTecnica"),
-		licenceOnly: true,
+		eligible: holdsLicences,
 	},
 	{
 		key: "uefa",
@@ -83,7 +86,34 @@ const COACH_DOWNLOADS: CoachDownload[] = [
 		title: titleOf(() => t("admin.documentsDropdown.uefa")),
 		filenamePrefix: () => t("common.downloads.docPrefixUefa"),
 		zipName: () => t("common.downloads.uefaEquipaTecnica"),
-		licenceOnly: true,
+		eligible: holdsLicences,
+	},
+	{
+		key: "linkDeclaration",
+		docType: "LINK_DECLARATION",
+		label: () => t("admin.documentsDropdown.linkDeclaration"),
+		title: titleOf(() => t("admin.documentsDropdown.linkDeclaration")),
+		filenamePrefix: () => t("common.downloads.docPrefixLinkDeclaration"),
+		zipName: () => t("common.downloads.linkDeclarationEquipaTecnica"),
+		eligible: holdsLicences,
+	},
+	{
+		key: "sbvDiploma",
+		docType: "SBV_DIPLOMA",
+		label: () => t("admin.documentsDropdown.sbvDiploma"),
+		title: titleOf(() => t("admin.documentsDropdown.sbvDiploma")),
+		filenamePrefix: () => t("common.downloads.docPrefixSbvDiploma"),
+		zipName: () => t("common.downloads.sbvDiplomaEquipaTecnica"),
+		eligible: isSecurityManager,
+	},
+	{
+		key: "securityCourse",
+		docType: "SECURITY_COURSE",
+		label: () => t("admin.documentsDropdown.securityCourse"),
+		title: titleOf(() => t("admin.documentsDropdown.securityCourse")),
+		filenamePrefix: () => t("common.downloads.docPrefixSecurityCourse"),
+		zipName: () => t("common.downloads.securityCourseEquipaTecnica"),
+		eligible: isSecurityManager,
 	},
 ];
 
@@ -109,9 +139,7 @@ export function CoachesPage() {
 	);
 
 	const coachesFor = (download: CoachDownload) =>
-		download.licenceOnly
-			? alphabeticalCoaches.filter((c) => hasLicences(c.kind, c.sports))
-			: alphabeticalCoaches;
+		download.eligible ? alphabeticalCoaches.filter(download.eligible) : alphabeticalCoaches;
 	const activeDownload = COACH_DOWNLOADS.find((d) => d.key === downloadKey);
 
 	if (showCreateForm) {

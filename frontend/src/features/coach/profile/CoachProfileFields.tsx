@@ -2,10 +2,15 @@ import { useState } from "react";
 import { coachDocumentSource } from "@/api/coachProfile";
 import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
+import {
+	CoachDetailsFields,
+	CoachLicenseFields,
+	DropLicencesDialog,
+	Field,
+} from "@/components/form";
 import { MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
-import { hasLicences } from "@/utils/sportRules";
+import { hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -87,6 +92,15 @@ export function PersonalFields({
 				errorMessage={t("coach.profile.errors.iban")}
 				onChange={(iban) => set({ iban })}
 			/>
+			<CoachDetailsFields
+				value={{
+					address: value.address,
+					postalCode: value.postalCode,
+					city: value.city,
+					profession: value.profession,
+				}}
+				onChange={set}
+			/>
 			<div>
 				<p className="text-label mb-1 text-on-surface-variant">{t("coach.profile.email")}</p>
 				<p className="text-body-md py-2.5 text-on-surface">{email || "—"}</p>
@@ -104,7 +118,7 @@ export function QualificationFields({
 }: Readonly<
 	FieldsProps & {
 		availableSports: string[];
-		/** Whether the coach has uploaded a TPTD or UEFA document, which Futsal removal deletes. */
+		/** Whether the coach has uploaded a licence document, which Futsal removal deletes. */
 		licenceDocuments?: boolean;
 	}
 >) {
@@ -113,7 +127,8 @@ export function QualificationFields({
 	function changeSports(sports: string[]) {
 		const losesLicences = hasLicences("COACH", value.sports) && !hasLicences("COACH", sports);
 		const hasData =
-			licenceDocuments || Boolean(value.tptdNumber || value.tptdGrade || value.uefaGrade);
+			licenceDocuments ||
+			Boolean(value.tptdNumber || value.tptdGrade || value.tptdValidity || value.uefaGrade);
 		if (losesLicences && hasData) setDropping(sports);
 		else onChange({ ...value, sports });
 	}
@@ -139,6 +154,7 @@ export function QualificationFields({
 					value={{
 						tptdNumber: value.tptdNumber,
 						tptdGrade: value.tptdGrade,
+						tptdValidity: value.tptdValidity,
 						uefaGrade: value.uefaGrade,
 					}}
 					onChange={(license) => onChange({ ...value, ...license })}
@@ -152,6 +168,7 @@ export function QualificationFields({
 						sports: dropping ?? value.sports,
 						tptdNumber: "",
 						tptdGrade: "",
+						tptdValidity: "",
 						uefaGrade: "",
 					});
 					setDropping(null);
@@ -162,13 +179,14 @@ export function QualificationFields({
 	);
 }
 
-const LICENCE_DOC_TYPES: ReadonlySet<DocumentType> = new Set(["TPTD_CERTIFICATE", "UEFA_LICENSE"]);
-
 const SLOTS: { docType: DocumentType; label: () => string }[] = [
 	{ docType: "PHOTO", label: () => t("coach.profile.documents.photo") },
 	{ docType: "CITIZEN_CARD", label: () => t("coach.profile.documents.citizenCard") },
 	{ docType: "TPTD_CERTIFICATE", label: () => t("coach.profile.documents.tptdCertificate") },
 	{ docType: "UEFA_LICENSE", label: () => t("coach.profile.documents.uefaLicense") },
+	{ docType: "LINK_DECLARATION", label: () => t("coach.profile.documents.linkDeclaration") },
+	{ docType: "SBV_DIPLOMA", label: () => t("coach.profile.documents.sbvDiploma") },
+	{ docType: "SECURITY_COURSE", label: () => t("coach.profile.documents.securityCourse") },
 	{ docType: "CRIMINAL_RECORD", label: () => t("coach.profile.documents.criminalRecord") },
 ];
 
@@ -177,31 +195,36 @@ export function CoachDocuments({
 	coachId,
 	documents,
 	licences,
+	securityManager = false,
 	onUploaded,
 }: Readonly<{
 	coachId: string;
 	documents: DocumentInfo[];
-	/** Whether the coach has licences (see sportRules); the TPTD and UEFA slots show only then. */
+	/** Whether the coach has licences (see sportRules); the licence slots show only then. */
 	licences: boolean;
+	/** Whether the admin made them a Gestor de Segurança; the security slots show only then. */
+	securityManager?: boolean;
 	/** Called after a file is saved, so the page can reload what it shows. */
 	onUploaded: () => void;
 }>) {
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			{SLOTS.filter(({ docType }) => licences || !LICENCE_DOC_TYPES.has(docType)).map(
-				({ docType, label }) => (
-					<DocumentUpload
-						key={docType}
-						entityType="COACH"
-						entityId={coachId}
-						docType={docType}
-						label={label()}
-						source={coachDocumentSource}
-						currentDocument={documents.find((d) => d.docType === docType)}
-						onUploadComplete={() => onUploaded()}
-					/>
-				),
-			)}
+			{SLOTS.filter(
+				({ docType }) =>
+					(licences || !LICENCE_DOCUMENTS.has(docType)) &&
+					(securityManager || !SECURITY_DOCUMENTS.has(docType)),
+			).map(({ docType, label }) => (
+				<DocumentUpload
+					key={docType}
+					entityType="COACH"
+					entityId={coachId}
+					docType={docType}
+					label={label()}
+					source={coachDocumentSource}
+					currentDocument={documents.find((d) => d.docType === docType)}
+					onUploadComplete={() => onUploaded()}
+				/>
+			))}
 		</div>
 	);
 }

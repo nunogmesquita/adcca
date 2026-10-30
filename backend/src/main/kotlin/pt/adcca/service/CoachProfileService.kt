@@ -53,11 +53,17 @@ class CoachProfileService(
         coach.cc = request.cc?.ifBlank { null }
         coach.ccValidity = request.ccValidity
         coach.iban = parseIban(request.iban)
+        coach.address = request.address?.ifBlank { null }?.trim()
+        coach.postalCode = request.postalCode?.ifBlank { null }
+        coach.city = request.city?.ifBlank { null }?.trim()
+        coach.profession = request.profession?.ifBlank { null }?.trim()
         coach.sports = request.sports ?: emptyList()
         coach.tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
         coach.tptdGrade = request.tptdGrade
+        coach.tptdValidity = request.tptdValidity
         coach.uefaGrade = request.uefaGrade
         coachService.dropLicencesUnlessEligible(coach)
+        coachService.dropSecurityDocumentsUnlessManager(coach)
         if (coach.activatedAt == null) coach.activatedAt = now()
 
         if (request.complete == true) {
@@ -101,11 +107,17 @@ class CoachProfileService(
             cc = coach.cc,
             ccValidity = full.ccValidity,
             iban = coach.iban,
+            address = coach.address,
+            postalCode = coach.postalCode,
+            city = coach.city,
+            profession = coach.profession,
             sports = coach.sports,
             availableSports = sportRepository.findAll().map { it.sport }.sorted(),
             tptdNumber = coach.tptdNumber,
             tptdGrade = coach.tptdGrade,
+            tptdValidity = full.tptdValidity,
             uefaGrade = coach.uefaGrade,
+            securityManager = coach.securityManager,
             photoUrl = full.photoUrl,
             documents = full.documents,
             profileComplete = coach.profileCompletedAt != null,

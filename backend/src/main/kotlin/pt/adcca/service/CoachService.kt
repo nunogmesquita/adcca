@@ -76,6 +76,7 @@ class CoachService(
             staffRoleService.replace(saved, request.staffRoles)
         }
         dropLicencesUnlessEligible(saved)
+        dropSecurityDocumentsUnlessManager(saved)
         coachPaymentService.syncMonthlyTemplate(saved)
         return saved.toResponse(documentService, staffRoleService.rolesOf(saved.id!!))
     }
@@ -116,16 +117,30 @@ class CoachService(
 
     /**
      * Licences are for futsal coaches only. Staff, or a coach without Futsal, keeps no licence data,
-     * and the TPTD and UEFA documents are deleted (database and storage).
+     * and their licence documents are deleted (database and storage).
      */
     fun dropLicencesUnlessEligible(coach: Coach) {
         if (SportRules.hasLicences(coach.kind, coach.sports)) return
         coach.tptdNumber = null
         coach.tptdGrade = null
+        coach.tptdValidity = null
         coach.uefaGrade = null
-        val licenceDocuments = setOf(DocumentType.TPTD_CERTIFICATE.name, DocumentType.UEFA_LICENSE.name)
+        val licenceDocuments = setOf(
+            DocumentType.TPTD_CERTIFICATE.name,
+            DocumentType.UEFA_LICENSE.name,
+            DocumentType.LINK_DECLARATION.name,
+        )
         documentService.getDocuments(EntityType.COACH, coach.id!!)
             .filter { it.docType in licenceDocuments }
+            .forEach { documentService.deleteDocument(UUID.fromString(it.id)) }
+    }
+
+    /** Only a Gestor de Segurança keeps the SBV diploma and the course (database and storage). */
+    fun dropSecurityDocumentsUnlessManager(coach: Coach) {
+        if (coach.securityManager) return
+        val securityDocuments = setOf(DocumentType.SBV_DIPLOMA.name, DocumentType.SECURITY_COURSE.name)
+        documentService.getDocuments(EntityType.COACH, coach.id!!)
+            .filter { it.docType in securityDocuments }
             .forEach { documentService.deleteDocument(UUID.fromString(it.id)) }
     }
 
@@ -214,6 +229,9 @@ internal fun Coach.toResponse(
                     DocumentType.TPTD_CERTIFICATE.name -> AthleteService.TPTD_CERTIFICATE_DOCUMENT_TYPE
                     DocumentType.UEFA_LICENSE.name -> AthleteService.UEFA_LICENSE_DOCUMENT_TYPE
                     DocumentType.CRIMINAL_RECORD.name -> AthleteService.CRIMINAL_RECORD_DOCUMENT_TYPE
+                    DocumentType.LINK_DECLARATION.name -> AthleteService.LINK_DECLARATION_DOCUMENT_TYPE
+                    DocumentType.SBV_DIPLOMA.name -> AthleteService.SBV_DIPLOMA_DOCUMENT_TYPE
+                    DocumentType.SECURITY_COURSE.name -> AthleteService.SECURITY_COURSE_DOCUMENT_TYPE
                     else -> doc.docType
                 },
                 fileName = doc.fileName,
@@ -244,7 +262,13 @@ internal fun Coach.toBaseResponse() = CoachResponse(
     iban = iban,
     tptdNumber = tptdNumber,
     tptdGrade = tptdGrade,
+    tptdValidity = tptdValidity?.toString(),
     uefaGrade = uefaGrade,
+    address = address,
+    postalCode = postalCode,
+    city = city,
+    profession = profession,
+    securityManager = securityManager,
     monthlyPayment = monthlyPayment,
     hasAccount = cognitoSub != null,
 )

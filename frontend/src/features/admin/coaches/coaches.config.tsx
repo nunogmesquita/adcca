@@ -37,11 +37,22 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 				return [...s].sort((a, b) => a.localeCompare(b, "pt")).map((v) => ({ value: v, label: v }));
 			},
 		},
+		{
+			key: "securityManager",
+			label: t("admin.coaches.securityManager.label"),
+			placeholder: t("admin.coaches.filterSportAll"),
+			id: "filter-security-manager",
+			options: [
+				{ value: "yes", label: t("common.yes") },
+				{ value: "no", label: t("common.no") },
+			],
+		},
 	],
 	matchesSearch: (c, q) =>
 		c.name.toLowerCase().includes(q) || (c.email ?? "").toLowerCase().includes(q),
 	matchesFilter: (c, key, value) => {
 		if (key === "sport") return (c.sports ?? []).includes(value);
+		if (key === "securityManager") return c.securityManager === (value === "yes");
 		return true;
 	},
 	getSortValue: (c, field) => {
