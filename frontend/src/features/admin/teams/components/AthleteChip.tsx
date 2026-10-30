@@ -1,9 +1,8 @@
 import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
-import { Link } from "react-router";
 import { fetchAthleteById } from "@/api/admin.ts";
 import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
-import { ArchivedBadge } from "@/components/ui";
+import { ArchivedBadge, EntityLink } from "@/components/ui";
 import { t } from "@/i18n";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
@@ -142,12 +141,12 @@ export function AthleteChip({
 			)}
 
 			{/* Name */}
-			<Link
+			<EntityLink
 				to={`/admin/atletas/${athlete.id}`}
-				className="flex-1 truncate text-xs font-medium text-on-surface hover:text-primary hover:underline"
+				className="flex-1 truncate text-xs font-medium text-on-surface"
 			>
 				{athlete.name}
-			</Link>
+			</EntityLink>
 
 			{/* Suspended indicator */}
 			{athlete.suspended && (

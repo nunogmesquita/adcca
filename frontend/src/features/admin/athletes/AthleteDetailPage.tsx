@@ -526,7 +526,12 @@ export function AthleteDetailPage() {
 				</Alert>
 			)}
 
-			<AthleteForm form={form} editing={editing} onChange={setForm} />
+			<AthleteForm
+				form={form}
+				editing={editing}
+				onChange={setForm}
+				parentHref={`${panelBase}/encarregados-educacao/${athlete.parent.id}`}
+			/>
 
 			{!readOnly && !isArchived && (
 				<>

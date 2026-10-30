@@ -18,6 +18,7 @@ export { CourtLines } from "./CourtLines";
 export { Crest } from "./Crest";
 export { Dialog, DialogFooter } from "./Dialog";
 export { EmptyState } from "./EmptyState";
+export { EntityLink } from "./EntityLink";
 export { ErrorBoundary } from "./ErrorBoundary";
 export { ErrorFallback } from "./ErrorFallback";
 export { ErrorToast } from "./ErrorToast";

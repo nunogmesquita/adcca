@@ -9,8 +9,8 @@ import {
 	updateActivity,
 } from "@/api/admin.ts";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { Button } from "@/components/ui";
-import { usePanelBase } from "@/contexts/ReadOnlyContext";
+import { Button, EntityLink } from "@/components/ui";
+import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { weekdayLabel } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
@@ -56,6 +56,7 @@ function activityToForm(activity: AdminActivity): ActivityFormValues {
 }
 
 export function ActivityDetailPage() {
+	const readOnly = useReadOnly();
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const panelBase = usePanelBase();
@@ -350,7 +351,15 @@ export function ActivityDetailPage() {
 								/>
 								<DetailField
 									label={t("admin.activities.detail.coach")}
-									value={activity.coach ?? t("admin.activities.coachTbd")}
+									value={
+										activity.coach && activity.coachId && !readOnly ? (
+											<EntityLink to={`/admin/equipa-tecnica/${activity.coachId}`}>
+												{activity.coach}
+											</EntityLink>
+										) : (
+											(activity.coach ?? t("admin.activities.coachTbd"))
+										)
+									}
 								/>
 								<DetailField
 									label={t("admin.activities.detail.kit")}

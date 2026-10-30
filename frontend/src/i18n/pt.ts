@@ -1465,6 +1465,7 @@ export const pt = {
 				createBtn: "Criar atleta",
 				personalData: "Dados pessoais",
 				parent: "Encarregado de Educação",
+				openParent: "Abrir a ficha do encarregado",
 				caldinhasStudent: "Aluno das Caldinhas",
 				whatsAppConsent: "Consentimento WhatsApp",
 				noSchoolYear: "— Sem ano escolar —",
