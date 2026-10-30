@@ -6,7 +6,6 @@ import { useForwardPreselection, usePreselectedActivity } from "../activityPrese
 /** First choice of the season's enrolment: a new athlete, a renewal, or one more activity. */
 export function StepType() {
 	const { season } = useActiveSeason();
-	const s = season ?? "";
 	const forward = useForwardPreselection();
 	const preselect = usePreselectedActivity();
 
@@ -47,7 +46,11 @@ export function StepType() {
 						to={forward("/inscricoes/adicionar")}
 						icon="add_circle"
 						title={t("enrollment.stepType.addActivity")}
-						description={t("enrollment.stepType.addActivityDesc", { season: s })}
+						description={
+							season
+								? t("enrollment.stepType.addActivityDesc", { season })
+								: t("enrollment.stepType.addActivityDescNoSeason")
+						}
 						action={t("enrollment.stepType.addActivityAction")}
 						aligned
 					/>

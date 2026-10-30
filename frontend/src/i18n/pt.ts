@@ -802,6 +802,8 @@ export const pt = {
 			addActivity: "Alterar atividades",
 			addActivityDesc:
 				"Já está inscrito na época {{season}} e quer juntar, trocar ou remover atividades.",
+			addActivityDescNoSeason:
+				"Já está inscrito nesta época e quer juntar, trocar ou remover atividades.",
 			addActivityAction: "Alterar atividades",
 			feriasTitle: "Férias Desportivas",
 			feriasDesc: "Inscrição nas atividades de férias (julho/setembro)",
