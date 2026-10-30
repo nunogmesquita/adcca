@@ -7,7 +7,7 @@ export type ButtonVariant =
 	| "inverse"
 	| "dark"
 	| "ghost";
-export type ButtonSize = "sm" | "md" | "lg";
+export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const BASE =
 	"inline-flex items-center justify-center gap-2 font-body font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
@@ -32,6 +32,8 @@ const SIZES: Record<ButtonSize, string> = {
 	sm: "px-3 py-1.5 text-xs pointer-coarse:min-h-11",
 	md: "min-h-11 px-5 py-2.5 text-sm",
 	lg: "min-h-12 px-7 py-3.5 text-base",
+	// Square, the height of a form field.
+	icon: "h-11 w-11 shrink-0 p-0",
 };
 
 /** Class list shared by Button and ButtonLink, so a link and a button look the same. */

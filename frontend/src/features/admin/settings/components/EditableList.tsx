@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { AddButton, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface EditableListProps {
@@ -90,9 +90,7 @@ export function EditableList({
 					placeholder={placeholder}
 					className="form-input flex-1 text-sm"
 				/>
-				<Button size="sm" type="submit" disabled={loading || !newItem.trim()}>
-					{loading ? "..." : "+"}
-				</Button>
+				<AddButton type="submit" label={t("common.add")} disabled={loading || !newItem.trim()} />
 			</form>
 			{error && <p className="mt-1 text-xs text-primary">{error}</p>}
 

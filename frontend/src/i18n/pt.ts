@@ -1991,6 +1991,8 @@ export const pt = {
 				waitlistLabel: "Ativar lista de espera quando lotado",
 				createSportPlaceholder: "Nome (ex: Basquetebol)",
 				createCoachPlaceholder: "Nome do treinador",
+				addSportLabel: "Adicionar modalidade",
+				addCoachLabel: "Adicionar treinador",
 				createBtn: "Criar",
 				scheduleLabel: "Horário",
 				scheduleAdd: "+ Adicionar",

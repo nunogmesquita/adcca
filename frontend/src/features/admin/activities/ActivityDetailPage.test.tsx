@@ -101,7 +101,7 @@ describe("ActivityDetailPage", () => {
 		const user = userEvent.setup();
 		api.updateActivity.mockResolvedValue(futureActivity);
 		await startEditing(user);
-		await user.click(await screen.findByRole("button", { name: /Adicionar/ }));
+		await user.click(await screen.findByRole("button", { name: "+ Adicionar" }));
 
 		await user.click(screen.getByRole("button", { name: "Guardar" }));
 		expect(api.updateActivity).not.toHaveBeenCalled();
