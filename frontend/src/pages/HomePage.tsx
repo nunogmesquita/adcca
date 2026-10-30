@@ -1,4 +1,5 @@
 import { ClubIntro } from "@/features/home/ClubIntro";
+import { ConquistasBand } from "@/features/home/ConquistasBand";
 import { HomeHero } from "@/features/home/HomeHero";
 import { NewsSection } from "@/features/home/NewsSection";
 import { OtherActivities } from "@/features/home/OtherActivities";
@@ -16,6 +17,9 @@ export function HomePage() {
 
 			{/* Sports */}
 			<SportsShowcase />
+
+			{/* Titles won */}
+			<ConquistasBand />
 
 			{/* Beyond the season */}
 			<OtherActivities />

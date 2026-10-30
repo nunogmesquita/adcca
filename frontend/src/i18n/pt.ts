@@ -513,7 +513,7 @@ export const pt = {
 		modalidades: {
 			heroTitle: "Modalidades",
 			heroDescription: "Seis modalidades, para miúdos e graúdos.",
-			detailsToggle: "Conquistas e notas",
+			detailsToggle: "Sobre a modalidade",
 			enlargePhoto: "Ver a fotografia de {{sport}} em grande",
 			viewSchedules: "Horários de {{sport}}",
 			dialogConquestsTitle: "Conquistas",
@@ -529,12 +529,6 @@ export const pt = {
 				description:
 					"A nossa escola de Futsal prepara atletas para os mais altos patamares competitivos, focando no desenvolvimento individual e coletivo.",
 				location: "Pavilhão Colégio das Caldinhas",
-				conquests: [
-					"Campeão Distrital de Iniciados (2014/2015, 2017/2018)",
-					"Campeão Distrital de Júniores (2024/2025)",
-					"Presença na fase final do Campeonato Nacional de Iniciados (2017/2018)",
-					"Final da Taça de Júniores (2014/2015)",
-				],
 				notes: [
 					"Fundado na época 2011/2012 com os escalões de Infantis e Iniciados.",
 					"Competição federada no campeonato distrital de Braga (AF Braga).",
@@ -548,11 +542,6 @@ export const pt = {
 				description:
 					"A nossa escola de Voleibol prepara atletas para os mais altos patamares competitivos, focando no desenvolvimento individual e coletivo.",
 				location: "Pavilhão Colégio das Caldinhas",
-				conquests: [
-					"Presença no Torneio da Cidade do Funchal",
-					"Participação na AMB Volleyball Cup",
-					"Presença nos Jogos Internacionais da Festa das Famílias do Colégio São João de Brito",
-				],
 				notes: [
 					"Modalidade federada na Associação de Voleibol de Braga desde 2013/2014.",
 					"Escalões de Minis B a Cadetes.",
@@ -566,14 +555,10 @@ export const pt = {
 				description:
 					"Concentração, estratégia e pensamento crítico. O Xadrez na ADCCA desenvolve a capacidade analítica dos nossos jovens desde o 1.º ao 12.º ano.",
 				location: "Sala de Xadrez",
-				conquests: [
-					"Participação regular em torneios de desporto escolar",
-					"Presença em competições organizadas pelos colégios da Companhia de Jesus",
-					"Mais de 50 atletas envolvidos nos últimos 5 anos",
-				],
 				notes: [
 					"Terceira modalidade a integrar a ADCCA (2014/2015).",
 					"Grande envolvimento das famílias nos torneios.",
+					"Mais de 50 atletas envolvidos nos últimos 5 anos.",
 				],
 			},
 			dance: {

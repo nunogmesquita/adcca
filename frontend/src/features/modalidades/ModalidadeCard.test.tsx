@@ -18,14 +18,17 @@ const content = {
 	notes: ["Federado na AF Braga."],
 };
 
-function renderCard(image?: string) {
+const conquistas = { text: "3 títulos", to: "/modalidades/conquistas#futsal" };
+
+function renderCard(image?: string, summary?: typeof conquistas, card = content) {
 	return render(
 		<MemoryRouter>
 			<ModalidadeCard
-				content={content}
+				content={card}
 				image={image}
 				icon="sports_soccer"
 				schedulesTo="/horarios?modalidade=Futsal"
+				conquistas={summary}
 			/>
 		</MemoryRouter>,
 	);
@@ -42,15 +45,33 @@ describe("ModalidadeCard", () => {
 		);
 	});
 
-	it("keeps achievements and notes behind a disclosure", async () => {
+	it("keeps a sport's items and notes behind a disclosure", async () => {
 		const user = userEvent.setup();
 		renderCard();
 
 		const conquest = screen.getByText("Campeão Distrital de Juniores (2024/2025)");
 		expect(conquest).not.toBeVisible();
 
-		await user.click(screen.getByText("Conquistas e notas"));
+		await user.click(screen.getByText("Sobre a modalidade"));
 		expect(conquest).toBeVisible();
+	});
+
+	it("leads a sport with results to the Conquistas page instead of listing them", () => {
+		const { conquests: _, ...withoutList } = content;
+		renderCard(undefined, conquistas, withoutList);
+
+		expect(screen.getByText("3 títulos")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Ver conquistas" })).toHaveAttribute(
+			"href",
+			"/modalidades/conquistas#futsal",
+		);
+		expect(screen.queryByRole("heading", { name: "Conquistas" })).toBeNull();
+	});
+
+	it("has no results line for a sport with none", () => {
+		renderCard();
+
+		expect(screen.queryByRole("link", { name: "Ver conquistas" })).toBeNull();
 	});
 
 	it("shows the sport's icon instead of a photo when there is none", () => {
