@@ -1,7 +1,7 @@
 import { type SubmitEvent, useEffect, useMemo, useState } from "react";
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { DateInput } from "@/components/form/DateInput";
-import { Button } from "@/components/ui";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -20,6 +20,18 @@ interface EntryFormDialogProps {
 	}) => Promise<void>;
 	categories: FinancialCategory[];
 	entry?: FinancialEntry | null;
+	/** Offers a delete button; only makes sense for an entry that already exists. */
+	onDelete?: () => Promise<void>;
+}
+
+function deleteMessage(entry: FinancialEntry): string {
+	const params = { description: entry.description };
+	const isTemplate = entry.isRecurring && entry.parentEntryId === null;
+	if (isTemplate && entry.coachId) {
+		return t("admin.financial.entries.deleteConfirmCoachFee", params);
+	}
+	if (isTemplate) return t("admin.financial.entries.deleteConfirmRecurring", params);
+	return t("admin.financial.entries.deleteConfirm", params);
 }
 
 export function EntryFormDialog({
@@ -28,6 +40,7 @@ export function EntryFormDialog({
 	onSave,
 	categories,
 	entry,
+	onDelete,
 }: Readonly<EntryFormDialogProps>) {
 	const isEditing = !!entry;
 
@@ -43,6 +56,8 @@ export function EntryFormDialog({
 	const [recurrenceEnd, setRecurrenceEnd] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [confirmingDelete, setConfirmingDelete] = useState(false);
+	const [deleting, setDeleting] = useState(false);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: open triggers form reset on dialog open
 	useEffect(() => {
@@ -87,6 +102,24 @@ export function EntryFormDialog({
 			);
 		} finally {
 			setSaving(false);
+		}
+	}
+
+	async function handleDelete() {
+		if (!onDelete) return;
+		setDeleting(true);
+		setError(null);
+		try {
+			await onDelete();
+		} catch (err) {
+			setError(
+				err instanceof Error
+					? err.message
+					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
+			);
+		} finally {
+			setDeleting(false);
+			setConfirmingDelete(false);
 		}
 	}
 
@@ -211,8 +244,13 @@ export function EntryFormDialog({
 
 				{error && <p className="text-sm text-primary">{error}</p>}
 
-				<div className="flex justify-end gap-3 pt-2">
-					<Button variant="outline" type="button" onClick={onClose}>
+				<div className="flex items-center gap-3 pt-2">
+					{onDelete && (
+						<Button variant="danger" type="button" onClick={() => setConfirmingDelete(true)}>
+							{t("common.delete")}
+						</Button>
+					)}
+					<Button variant="outline" type="button" onClick={onClose} className="ml-auto">
 						{t("common.cancel")}
 					</Button>
 					<Button type="submit" disabled={saving || !description.trim() || !amount || !date}>
@@ -220,6 +258,17 @@ export function EntryFormDialog({
 					</Button>
 				</div>
 			</form>
+			{entry && (
+				<ConfirmDialog
+					open={confirmingDelete}
+					title={t("admin.financial.entries.deleteTitle")}
+					message={deleteMessage(entry)}
+					confirmLabel={t("common.delete")}
+					loading={deleting}
+					onConfirm={handleDelete}
+					onCancel={() => setConfirmingDelete(false)}
+				/>
+			)}
 		</Dialog>
 	);
 }

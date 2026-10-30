@@ -82,6 +82,13 @@ export function FinancialEntriesPage() {
 		list.setItems((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
 	}
 
+	async function handleDelete() {
+		if (!editingEntry) return;
+		await deleteEntry(editingEntry.id);
+		list.setItems((prev) => prev.filter((e) => e.id !== editingEntry.id));
+		setEditingEntry(null);
+	}
+
 	async function handleGenerateRecurring() {
 		setGeneratingRecurring(true);
 		setRecurringMessage(null);
@@ -193,6 +200,7 @@ export function FinancialEntriesPage() {
 				onSave={(data) => handleUpdate(data)}
 				categories={categories}
 				entry={editingEntry}
+				onDelete={handleDelete}
 			/>
 		</AdminListPage>
 	);

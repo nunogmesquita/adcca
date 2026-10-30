@@ -146,6 +146,78 @@ describe("FinancialEntriesPage", () => {
 		});
 	});
 
+	async function openEntry(description: string) {
+		const user = userEvent.setup();
+		renderPage();
+		await user.click(await screen.findByText(description));
+		return user;
+	}
+
+	async function pressDelete(user: ReturnType<typeof userEvent.setup>) {
+		await user.click(screen.getByRole("button", { name: "Eliminar" }));
+		return screen.findByRole("dialog", { name: "Eliminar registo" });
+	}
+
+	it("deletes an entry after confirming", async () => {
+		vi.mocked(deleteEntry).mockResolvedValue(undefined);
+		const user = await openEntry("Reparação telhado");
+
+		const confirm = await pressDelete(user);
+		await user.click(within(confirm).getByRole("button", { name: "Eliminar" }));
+
+		await waitFor(() => expect(deleteEntry).toHaveBeenCalledWith("e2"));
+		await waitFor(() => expect(screen.queryByText("Reparação telhado")).not.toBeInTheDocument());
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	it("keeps the entry when the confirmation is cancelled", async () => {
+		const user = await openEntry("Reparação telhado");
+
+		const confirm = await pressDelete(user);
+		await user.click(within(confirm).getByRole("button", { name: "Cancelar" }));
+
+		expect(deleteEntry).not.toHaveBeenCalled();
+		expect(screen.getByRole("dialog", { name: "Editar registo" })).toBeInTheDocument();
+	});
+
+	it("warns that a recurring entry stops generating", async () => {
+		const user = await openEntry("Aluguer pavilhão janeiro");
+
+		const confirm = await pressDelete(user);
+
+		expect(confirm).toHaveTextContent("Deixa de gerar registos todos os meses");
+	});
+
+	it("warns that a coach's monthly fee is managed on the coach's page", async () => {
+		mockFetchEntries.mockResolvedValue([{ ...mockEntries[0], coachId: "c1" }]);
+		const user = await openEntry("Aluguer pavilhão janeiro");
+
+		const confirm = await pressDelete(user);
+
+		expect(confirm).toHaveTextContent("página do treinador");
+	});
+
+	it("shows the reason when the delete fails", async () => {
+		vi.mocked(deleteEntry).mockRejectedValue(new Error("Sem permissão"));
+		const user = await openEntry("Reparação telhado");
+
+		const confirm = await pressDelete(user);
+		await user.click(within(confirm).getByRole("button", { name: "Eliminar" }));
+
+		expect(await screen.findByText("Sem permissão")).toBeInTheDocument();
+		expect(screen.getByRole("dialog", { name: "Editar registo" })).toBeInTheDocument();
+	});
+
+	it("offers no delete when creating", async () => {
+		const user = userEvent.setup();
+		renderPage();
+		await screen.findByText("Reparação telhado");
+
+		await user.click(screen.getByRole("button", { name: "Novo registo" }));
+
+		expect(screen.queryByRole("button", { name: "Eliminar" })).not.toBeInTheDocument();
+	});
+
 	it("should show loading state", () => {
 		mockFetchCategories.mockReturnValue(new Promise(() => {}));
 		mockFetchEntries.mockReturnValue(new Promise(() => {}));

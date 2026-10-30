@@ -2742,6 +2742,12 @@ export const pt = {
 				recurring: "Recorrente",
 				recurrenceEnd: "Fim recorrência",
 				generateRecurring: "Gerar recorrentes",
+				deleteTitle: "Eliminar registo",
+				deleteConfirm: 'Eliminar "{{description}}"? Esta ação não pode ser desfeita.',
+				deleteConfirmRecurring:
+					'Eliminar "{{description}}"? Deixa de gerar registos todos os meses. Os registos já gerados ficam.',
+				deleteConfirmCoachFee:
+					'Eliminar "{{description}}"? Esta é a mensalidade de um treinador, gerida na página do treinador: deixa de ser gerada, mas volta a ser criada quando guardar esse treinador.',
 				generated: "{{count}} registo(s) gerado(s)",
 			},
 			// Export
