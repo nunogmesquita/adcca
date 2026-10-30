@@ -27,7 +27,9 @@ interface NextStepProps {
  */
 export function NextStep({ title, description, actions, status, bare = false }: NextStepProps) {
 	const panel = (
-		<div className="flex flex-col gap-6 border-l-4 border-primary bg-surface-dim p-6 md:flex-row md:items-center md:justify-between md:p-10">
+		<div
+			className={`flex flex-col gap-6 border-l-4 border-primary bg-surface-dim p-6 md:p-10 ${bare ? "" : "md:flex-row md:items-center md:justify-between"}`}
+		>
 			<div className="max-w-2xl">
 				{status && (
 					<p className="text-label mb-2 inline-flex items-center gap-2 text-on-surface-variant">
@@ -42,7 +44,7 @@ export function NextStep({ title, description, actions, status, bare = false }: 
 				{description && <p className="text-body-md mt-2 text-on-surface-variant">{description}</p>}
 			</div>
 			{actions.length > 0 && (
-				<div className="flex shrink-0 flex-col gap-3 sm:flex-row">
+				<div className="flex shrink-0 flex-col gap-3 sm:flex-row sm:justify-between">
 					{actions.map((action, i) => (
 						<ButtonLink
 							key={action.to}

@@ -62,7 +62,7 @@ export function ProgramEnrollment({
 								to: backTo,
 								variant: "ghost" as const,
 								size: "md" as const,
-								className: "sm:order-first",
+								className: "sm:-ml-5 sm:order-first",
 							},
 						]
 					: []),
