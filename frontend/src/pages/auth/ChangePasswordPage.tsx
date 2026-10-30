@@ -1,10 +1,10 @@
 import type React from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import { PASSWORD_MIN_LENGTH } from "@/auth/config.ts";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
-import { PASSWORD_MIN_LENGTH } from "@/auth/config.ts";
 
 export function ChangePasswordPage() {
 	const { completeNewPassword, newPasswordChallenge } = useAuth();

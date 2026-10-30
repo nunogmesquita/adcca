@@ -1,10 +1,10 @@
 import type React from "react";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { LOGOUT_REASON_PARAM, parseLogoutReason } from "@/auth/logoutReason.ts";
 import { Alert, Button, Crest } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
-import { LOGOUT_REASON_PARAM, parseLogoutReason } from "@/auth/logoutReason.ts";
 
 export function LoginPage() {
 	const { user, login } = useAuth();
