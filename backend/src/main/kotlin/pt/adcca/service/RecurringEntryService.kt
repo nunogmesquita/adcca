@@ -30,6 +30,7 @@ class RecurringEntryService(
         val templates = entryRepository.findByIsRecurringTrueAndParentEntryIsNull()
 
         val toGenerate = templates
+            .filter { startedBefore(it, targetMonth) }
             .filter { !isExpired(it, firstOfMonth) }
             .filter { !alreadyGenerated(it, firstOfMonth, lastOfMonth) }
 
@@ -49,6 +50,10 @@ class RecurringEntryService(
         log.info("Recurring entry generation completed for {}: {} entries generated", targetMonth, toGenerate.size)
         return toGenerate.size
     }
+
+    /** A template is itself the entry of its own month, so its first copy is for the month after. */
+    private fun startedBefore(template: FinancialEntry, targetMonth: YearMonth): Boolean =
+        YearMonth.from(template.date).isBefore(targetMonth)
 
     private fun isExpired(template: FinancialEntry, firstOfMonth: LocalDate): Boolean {
         val recurrenceEnd = template.recurrenceEnd ?: return false
