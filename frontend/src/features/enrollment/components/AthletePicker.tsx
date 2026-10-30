@@ -1,5 +1,5 @@
 import type { AthleteSearchResult } from "@/api/client";
-import { BackButton, Badge } from "@/components/ui";
+import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 
@@ -10,7 +10,7 @@ export function activeAthletes(athletes: AthleteSearchResult[]): AthleteSearchRe
 
 /**
  * The verified parent's athletes to pick from. Archived ones (only listed for renewal, which brings
- * them back) are tagged. With none found, the parent can go back to the enrollment choices.
+ * them back) are tagged. The page around it owns the way back, so a screen only ever has one.
  */
 export function AthletePicker({
 	athletes,
@@ -19,10 +19,7 @@ export function AthletePicker({
 	return (
 		<div className="space-y-3">
 			{athletes.length === 0 ? (
-				<>
-					<p className="text-sm text-text-light">{t("enrollment.verification.noAthletes")}</p>
-					<BackButton to="/inscricoes" />
-				</>
+				<p className="text-sm text-text-light">{t("enrollment.verification.noAthletes")}</p>
 			) : (
 				<ul className="space-y-2">
 					{athletes.map((a) => (

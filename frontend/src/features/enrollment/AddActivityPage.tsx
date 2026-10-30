@@ -17,7 +17,7 @@ import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
-import { usePreselectedActivity } from "./activityPreselection";
+import { useForwardPreselection, usePreselectedActivity } from "./activityPreselection";
 import { StepActivities } from "./steps/StepActivities";
 
 type PageStep = "activities" | "confirm" | "success";
@@ -27,6 +27,7 @@ type Selection = { sport: string; level: string };
 export function AddActivityPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
 
 	const preselect = usePreselectedActivity();
@@ -155,7 +156,7 @@ export function AddActivityPage() {
 				{pageHeader}
 				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-danger-text">{loadError}</p>
-					<BackButton to="/inscricoes/adicionar" />
+					<BackButton to={forward("/inscricoes/adicionar")} />
 				</div>
 			</div>
 		);
@@ -176,7 +177,7 @@ export function AddActivityPage() {
 						setSelections={setSelections}
 						athleteName={athleteName}
 						athleteGender={athleteGender}
-						onBack={() => navigate("/inscricoes/adicionar")}
+						onBack={() => navigate(forward("/inscricoes/adicionar"))}
 						onNext={() => setStep("confirm")}
 						enrolledActivities={enrolledInfos}
 						removals={removals}

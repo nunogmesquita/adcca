@@ -30,18 +30,6 @@ describe("AthletePicker", () => {
 		expect(screen.getByText(/Não encontrámos atletas/)).toBeInTheDocument();
 	});
 
-	it("offers a way back to the enrollment choices when no athlete was found", () => {
-		renderWithRouter(<AthletePicker athletes={[]} onSelect={vi.fn()} />);
-
-		expect(screen.getByRole("link", { name: /Voltar/ })).toHaveAttribute("href", "/inscricoes");
-	});
-
-	it("offers no way back when there are athletes to pick", () => {
-		renderWithRouter(<AthletePicker athletes={[ana]} onSelect={vi.fn()} />);
-
-		expect(screen.queryByRole("link", { name: /Voltar/ })).toBeNull();
-	});
-
 	it("leaves archived children out of flows other than renewal", () => {
 		expect(activeAthletes([ana, rui])).toEqual([ana]);
 	});

@@ -7,12 +7,14 @@ import { BackButton, Button } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
+import { useForwardPreselection } from "./activityPreselection";
 import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 
 export function RenewalPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
+	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
 	const { nav, athleteForm, formState, hydrated } = useEnrollmentPageState({
 		storageKey: `enrollment:renewal:${id}`,
@@ -114,7 +116,7 @@ export function RenewalPage() {
 		nav,
 		athleteForm,
 		formState,
-		onAthleteBack: () => navigate("/inscricoes/renovacao"),
+		onAthleteBack: () => navigate(forward("/inscricoes/renovacao")),
 		onConclude: () => navigate("/"),
 	});
 
@@ -142,7 +144,7 @@ export function RenewalPage() {
 				{pageHeader}
 				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-danger-text">{loadError}</p>
-					<BackButton to="/inscricoes/renovacao" />
+					<BackButton to={forward("/inscricoes/renovacao")} />
 				</div>
 			</div>
 		);
@@ -157,8 +159,8 @@ export function RenewalPage() {
 						{t("enrollment.renewal.alreadyEnrolled")}
 					</p>
 					<div className="flex items-center justify-between gap-4">
-						<BackButton to="/inscricoes/renovacao" />
-						<Button onClick={() => navigate(`/inscricoes/adicionar/${id}`)}>
+						<BackButton to={forward("/inscricoes/renovacao")} />
+						<Button onClick={() => navigate(forward(`/inscricoes/adicionar/${id}`))}>
 							{t("enrollment.stepType.addActivity")}
 						</Button>
 					</div>

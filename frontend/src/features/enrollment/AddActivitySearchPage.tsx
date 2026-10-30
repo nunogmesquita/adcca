@@ -2,6 +2,7 @@ import { useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
 import { FormPageHeader } from "@/components/form";
+import { BackButton } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 import { useForwardPreselection } from "./activityPreselection";
@@ -41,6 +42,7 @@ export function AddActivitySearchPage() {
 					) : (
 						<AthletePicker athletes={athletes} onSelect={handleSelect} />
 					)}
+					<BackButton to={forward("/inscricoes")} />
 				</div>
 			</div>
 		</div>

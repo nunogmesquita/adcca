@@ -5,11 +5,13 @@ import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
+import { useForwardPreselection } from "./activityPreselection";
 import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 
 export function EnrollmentPage() {
 	const navigate = useNavigate();
+	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();
 	const { nav, athleteForm, formState } = useEnrollmentPageState({
 		storageKey: "enrollment:new",
@@ -19,7 +21,7 @@ export function EnrollmentPage() {
 		nav,
 		athleteForm,
 		formState,
-		onAthleteBack: () => navigate("/inscricoes"),
+		onAthleteBack: () => navigate(forward("/inscricoes")),
 		onConclude: () => navigate("/"),
 		// Duplicate failsafe: a confident match sends the parent to the renewal flow, which verifies
 		// their email before showing (and prefilling from) the existing record. Athletes already

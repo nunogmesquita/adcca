@@ -8,6 +8,7 @@ import {
 } from "@/api/equipment";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess, FormPageHeader, Stepper, type StepperStep } from "@/components/form";
+import { BackButton } from "@/components/ui";
 import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
@@ -167,6 +168,7 @@ export function EquipmentOrderPage() {
 						</p>
 						<ParentVerificationGate onVerified={handleVerified} />
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+						<BackButton to="/inscricoes" />
 					</div>
 				)}
 
@@ -178,6 +180,7 @@ export function EquipmentOrderPage() {
 						</p>
 						<AthletePicker athletes={athletes} onSelect={handleAthleteSelect} />
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
+						<BackButton to="/inscricoes" />
 					</div>
 				)}
 

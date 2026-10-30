@@ -48,6 +48,19 @@ describe("RenewalSearchPage (OTP-gated)", () => {
 		expect(screen.queryByPlaceholderText("Nome do/a atleta...")).not.toBeInTheDocument();
 	});
 
+	it("has one way back, keeping the chosen activity", () => {
+		render(
+			<MemoryRouter initialEntries={["/inscricoes/renovacao?modalidade=FUTSAL&escalao=SUB10"]}>
+				<RenewalSearchPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByRole("link", { name: "← Voltar" })).toHaveAttribute(
+			"href",
+			"/inscricoes?modalidade=FUTSAL&escalao=SUB10",
+		);
+	});
+
 	it("should request a code then confirm and list the parent's own athletes", async () => {
 		vi.mocked(requestVerificationCode).mockResolvedValue(undefined);
 		vi.mocked(confirmVerificationCode).mockResolvedValue({ token: "tok", expiresInMinutes: 20 });
