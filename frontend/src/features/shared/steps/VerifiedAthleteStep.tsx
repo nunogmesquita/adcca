@@ -31,7 +31,11 @@ export function VerifiedAthleteStep({ onSelect, onBack }: Readonly<VerifiedAthle
 			{athletes === null ? (
 				<ParentVerificationGate onVerified={(_token, list) => setAthletes(activeAthletes(list))} />
 			) : (
-				<AthletePicker athletes={athletes} onSelect={handlePick} />
+				<AthletePicker
+					athletes={athletes}
+					onSelect={handlePick}
+					onChangeEmail={() => setAthletes(null)}
+				/>
 			)}
 			{onBack && <BackButton onClick={onBack} />}
 		</div>

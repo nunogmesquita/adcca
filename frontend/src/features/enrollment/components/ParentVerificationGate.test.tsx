@@ -3,7 +3,11 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { confirmVerificationCode, fetchMyAthletes, requestVerificationCode } from "@/api/client";
 import { ApiError } from "@/api/http";
-import { setParentVerificationToken } from "@/api/parentVerification";
+import {
+	clearParentVerificationToken,
+	getParentVerificationToken,
+	setParentVerificationToken,
+} from "@/api/parentVerification";
 import { ParentVerificationGate } from "./ParentVerificationGate";
 
 vi.mock("@/api/client", () => ({
@@ -14,17 +18,52 @@ vi.mock("@/api/client", () => ({
 
 vi.mock("@/api/parentVerification", () => ({
 	setParentVerificationToken: vi.fn(),
+	getParentVerificationToken: vi.fn(),
+	clearParentVerificationToken: vi.fn(),
 }));
 
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+	vi.mocked(getParentVerificationToken).mockReset();
 });
 
 const LOCKED =
 	"Demasiadas tentativas. Por segurança, este email está bloqueado até às 15:00. Tente novamente depois ou contacte info@adcca.pt.";
 
 describe("ParentVerificationGate", () => {
+	it("skips the code for a parent who comes back with a valid token", async () => {
+		const athletes = [{ id: "a", name: "Ana", birthDate: "2014-01-01" }];
+		vi.mocked(getParentVerificationToken).mockReturnValueOnce("tok");
+		vi.mocked(fetchMyAthletes).mockResolvedValue(athletes);
+		const onVerified = vi.fn();
+
+		render(<ParentVerificationGate onVerified={onVerified} />);
+
+		expect(screen.queryByLabelText("Email")).toBeNull();
+		await waitFor(() => expect(onVerified).toHaveBeenCalledWith("tok", athletes));
+		expect(requestVerificationCode).not.toHaveBeenCalled();
+	});
+
+	it("asks for the email again when the stored token is refused", async () => {
+		vi.mocked(getParentVerificationToken).mockReturnValueOnce("expired");
+		vi.mocked(fetchMyAthletes).mockRejectedValue(new ApiError("Sem acesso", 401));
+
+		render(<ParentVerificationGate onVerified={vi.fn()} />);
+
+		expect(await screen.findByLabelText("Email")).toBeInTheDocument();
+		expect(clearParentVerificationToken).toHaveBeenCalledOnce();
+	});
+
+	it("does not skip a code the form asked for itself", () => {
+		vi.mocked(getParentVerificationToken).mockReturnValueOnce("tok");
+
+		render(<ParentVerificationGate fixedEmail="maria@test.com" onVerified={vi.fn()} />);
+
+		expect(screen.getByLabelText("Email")).toHaveValue("maria@test.com");
+		expect(fetchMyAthletes).not.toHaveBeenCalled();
+	});
+
 	it("lets the parent type an email, then lists their athletes once verified", async () => {
 		vi.mocked(requestVerificationCode).mockResolvedValue(undefined);
 		vi.mocked(confirmVerificationCode).mockResolvedValue({ token: "tok", expiresInMinutes: 20 });

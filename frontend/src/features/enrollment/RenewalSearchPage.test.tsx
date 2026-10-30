@@ -21,6 +21,8 @@ vi.mock("@/api/client", () => ({
 
 vi.mock("@/api/parentVerification", () => ({
 	setParentVerificationToken: vi.fn(),
+	getParentVerificationToken: vi.fn(),
+	clearParentVerificationToken: vi.fn(),
 }));
 
 afterEach(() => {

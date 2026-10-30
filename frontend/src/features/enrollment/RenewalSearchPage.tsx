@@ -38,7 +38,11 @@ export function RenewalSearchPage() {
 					{athletes === null ? (
 						<ParentVerificationGate onVerified={(_token, list) => setAthletes(list)} />
 					) : (
-						<AthletePicker athletes={athletes} onSelect={handleSelect} />
+						<AthletePicker
+							athletes={athletes}
+							onSelect={handleSelect}
+							onChangeEmail={() => setAthletes(null)}
+						/>
 					)}
 					<BackButton to={forward("/inscricoes")} />
 				</div>

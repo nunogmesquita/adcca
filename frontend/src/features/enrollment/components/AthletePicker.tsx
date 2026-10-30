@@ -1,5 +1,6 @@
 import type { AthleteSearchResult } from "@/api/client";
-import { Badge } from "@/components/ui";
+import { clearParentVerificationToken } from "@/api/parentVerification";
+import { Badge, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 
@@ -11,11 +12,22 @@ export function activeAthletes(athletes: AthleteSearchResult[]): AthleteSearchRe
 /**
  * The verified parent's athletes to pick from. Archived ones (only listed for renewal, which brings
  * them back) are tagged. The page around it owns the way back, so a screen only ever has one.
+ * "Usar outro email" forgets the verification, for a parent on a shared computer.
  */
 export function AthletePicker({
 	athletes,
 	onSelect,
-}: Readonly<{ athletes: AthleteSearchResult[]; onSelect: (id: string) => void }>) {
+	onChangeEmail,
+}: Readonly<{
+	athletes: AthleteSearchResult[];
+	onSelect: (id: string) => void;
+	onChangeEmail: () => void;
+}>) {
+	function handleChangeEmail() {
+		clearParentVerificationToken();
+		onChangeEmail();
+	}
+
 	return (
 		<div className="space-y-3">
 			{athletes.length === 0 ? (
@@ -43,6 +55,9 @@ export function AthletePicker({
 					))}
 				</ul>
 			)}
+			<Button variant="ghost" size="sm" onClick={handleChangeEmail} className="-ml-3">
+				{t("enrollment.verification.changeEmail")}
+			</Button>
 		</div>
 	);
 }

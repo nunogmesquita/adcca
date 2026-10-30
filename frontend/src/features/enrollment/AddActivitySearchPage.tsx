@@ -40,7 +40,11 @@ export function AddActivitySearchPage() {
 							onVerified={(_token, list) => setAthletes(activeAthletes(list))}
 						/>
 					) : (
-						<AthletePicker athletes={athletes} onSelect={handleSelect} />
+						<AthletePicker
+							athletes={athletes}
+							onSelect={handleSelect}
+							onChangeEmail={() => setAthletes(null)}
+						/>
 					)}
 					<BackButton to={forward("/inscricoes")} />
 				</div>

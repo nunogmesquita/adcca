@@ -178,7 +178,14 @@ export function EquipmentOrderPage() {
 						<p className="text-body-md text-on-surface-variant">
 							{t("equipment.stepPick.subtitle")}
 						</p>
-						<AthletePicker athletes={athletes} onSelect={handleAthleteSelect} />
+						<AthletePicker
+							athletes={athletes}
+							onSelect={handleAthleteSelect}
+							onChangeEmail={() => {
+								setAthletes(null);
+								setStep("verify");
+							}}
+						/>
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
 						<BackButton to="/inscricoes" />
 					</div>
