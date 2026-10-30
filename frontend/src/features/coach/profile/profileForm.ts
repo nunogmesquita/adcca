@@ -1,7 +1,8 @@
 import type { TptdGrade, UefaGrade } from "@/api/coaches";
 import type { CoachProfile, CoachProfileUpdate } from "@/api/coachProfile";
-import type { DocumentInfo } from "@/api/documents";
+import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { t } from "@/i18n";
+import { LICENCE_DOCUMENTS } from "@/utils/sportRules";
 import {
 	isValidPtIban,
 	normalizeIban,
@@ -101,7 +102,7 @@ export function missingForWelcome(value: CoachProfileFormValue): ProfileField[] 
 	return missing;
 }
 
-/** Whether a TPTD or UEFA document is on file, which taking Futsal off the coach deletes. */
+/** Whether a licence document is on file, which taking Futsal off the coach deletes. */
 export function hasLicenceDocuments(documents: readonly DocumentInfo[]): boolean {
-	return documents.some((d) => d.docType === "TPTD_CERTIFICATE" || d.docType === "UEFA_LICENSE");
+	return documents.some((d) => LICENCE_DOCUMENTS.has(d.docType as DocumentType));
 }

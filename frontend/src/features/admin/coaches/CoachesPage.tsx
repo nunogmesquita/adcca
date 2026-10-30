@@ -30,7 +30,7 @@ interface CoachDownload {
 	title: () => string;
 	filenamePrefix: () => string;
 	zipName: () => string;
-	/** TPTD and UEFA documents exist only for coaches with licences (see sportRules). */
+	/** Licence documents exist only for coaches with licences (see sportRules). */
 	licenceOnly?: boolean;
 }
 
@@ -83,6 +83,15 @@ const COACH_DOWNLOADS: CoachDownload[] = [
 		title: titleOf(() => t("admin.documentsDropdown.uefa")),
 		filenamePrefix: () => t("common.downloads.docPrefixUefa"),
 		zipName: () => t("common.downloads.uefaEquipaTecnica"),
+		licenceOnly: true,
+	},
+	{
+		key: "linkDeclaration",
+		docType: "LINK_DECLARATION",
+		label: () => t("admin.documentsDropdown.linkDeclaration"),
+		title: titleOf(() => t("admin.documentsDropdown.linkDeclaration")),
+		filenamePrefix: () => t("common.downloads.docPrefixLinkDeclaration"),
+		zipName: () => t("common.downloads.linkDeclarationEquipaTecnica"),
 		licenceOnly: true,
 	},
 ];

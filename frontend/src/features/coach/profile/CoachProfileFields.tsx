@@ -10,7 +10,7 @@ import {
 } from "@/components/form";
 import { MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
-import { hasLicences } from "@/utils/sportRules";
+import { hasLicences, LICENCE_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -118,7 +118,7 @@ export function QualificationFields({
 }: Readonly<
 	FieldsProps & {
 		availableSports: string[];
-		/** Whether the coach has uploaded a TPTD or UEFA document, which Futsal removal deletes. */
+		/** Whether the coach has uploaded a licence document, which Futsal removal deletes. */
 		licenceDocuments?: boolean;
 	}
 >) {
@@ -179,13 +179,12 @@ export function QualificationFields({
 	);
 }
 
-const LICENCE_DOC_TYPES: ReadonlySet<DocumentType> = new Set(["TPTD_CERTIFICATE", "UEFA_LICENSE"]);
-
 const SLOTS: { docType: DocumentType; label: () => string }[] = [
 	{ docType: "PHOTO", label: () => t("coach.profile.documents.photo") },
 	{ docType: "CITIZEN_CARD", label: () => t("coach.profile.documents.citizenCard") },
 	{ docType: "TPTD_CERTIFICATE", label: () => t("coach.profile.documents.tptdCertificate") },
 	{ docType: "UEFA_LICENSE", label: () => t("coach.profile.documents.uefaLicense") },
+	{ docType: "LINK_DECLARATION", label: () => t("coach.profile.documents.linkDeclaration") },
 	{ docType: "CRIMINAL_RECORD", label: () => t("coach.profile.documents.criminalRecord") },
 ];
 
@@ -198,14 +197,14 @@ export function CoachDocuments({
 }: Readonly<{
 	coachId: string;
 	documents: DocumentInfo[];
-	/** Whether the coach has licences (see sportRules); the TPTD and UEFA slots show only then. */
+	/** Whether the coach has licences (see sportRules); the licence slots show only then. */
 	licences: boolean;
 	/** Called after a file is saved, so the page can reload what it shows. */
 	onUploaded: () => void;
 }>) {
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			{SLOTS.filter(({ docType }) => licences || !LICENCE_DOC_TYPES.has(docType)).map(
+			{SLOTS.filter(({ docType }) => licences || !LICENCE_DOCUMENTS.has(docType)).map(
 				({ docType, label }) => (
 					<DocumentUpload
 						key={docType}

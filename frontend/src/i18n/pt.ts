@@ -136,9 +136,11 @@ export const pt = {
 			docPrefixCriminalRecord: "registo_criminal",
 			docPrefixTptd: "tptd",
 			docPrefixUefa: "uefa",
+			docPrefixLinkDeclaration: "declaracao_vinculo",
 			criminalRecordEquipaTecnica: "registo_criminal_equipa_tecnica.zip",
 			tptdEquipaTecnica: "tptd_equipa_tecnica.zip",
 			uefaEquipaTecnica: "uefa_equipa_tecnica.zip",
+			linkDeclarationEquipaTecnica: "declaracao_vinculo_equipa_tecnica.zip",
 		},
 		theme: {
 			light: "Tema claro",
@@ -1131,6 +1133,7 @@ export const pt = {
 			criminalRecord: "Registo criminal",
 			tptd: "Cédula de treinador (TPTD)",
 			uefa: "Licença UEFA",
+			linkDeclaration: "Declaração de Vínculo",
 			selectSubtitle: "Selecione os registos e descarregue os documentos em ZIP.",
 			downloadSelection: "ZIP seleção",
 			downloadSelectionSingle: "Descarregar",
@@ -1685,7 +1688,7 @@ export const pt = {
 			kindChange: {
 				toStaffTitle: "Passar a staff?",
 				toStaffMessage:
-					"O staff não tem acesso à plataforma: o acesso deste treinador será retirado. Não pode ser treinador principal de nenhuma atividade, e as funções que tem nas equipas têm de estar entre as funções do staff. Os dados e documentos das licenças (TPTD/UEFA) serão eliminados.",
+					"O staff não tem acesso à plataforma: o acesso deste treinador será retirado. Não pode ser treinador principal de nenhuma atividade, e as funções que tem nas equipas têm de estar entre as funções do staff. Os dados e documentos das licenças (TPTD/UEFA) e a Declaração de Vínculo serão eliminados.",
 				toCoachTitle: "Passar a treinador?",
 				toCoachMessage:
 					"A pessoa passa a poder ter acesso à plataforma. Não é enviado nenhum convite; pode convidá-la na secção de acesso. As funções de staff deixam de limitar as suas funções nas equipas.",
@@ -1702,6 +1705,7 @@ export const pt = {
 				citizenCard: "Cartão de Cidadão",
 				tptdCertificate: "Cédula de Treinador (TPTD)",
 				uefaLicense: "Licença UEFA",
+				linkDeclaration: "Declaração de Vínculo",
 				criminalRecord: "Registo Criminal",
 				photo: "Fotografia",
 				equipment: "Equipamentos",
@@ -3984,6 +3988,7 @@ export const pt = {
 				citizenCard: "Cartão de Cidadão",
 				tptdCertificate: "Cédula de treinador (TPTD)",
 				uefaLicense: "Licença UEFA",
+				linkDeclaration: "Declaração de Vínculo",
 				criminalRecord: "Registo criminal",
 			},
 			welcome: {
@@ -4016,7 +4021,7 @@ export const pt = {
 			drop: {
 				title: "Retirar Futsal?",
 				message:
-					"Os dados de licença (TPTD e UEFA) só existem para treinadores de Futsal. Ao guardar, serão apagados, assim como os documentos TPTD e UEFA.",
+					"Os dados de licença (TPTD e UEFA) só existem para treinadores de Futsal. Ao guardar, serão apagados, assim como os documentos TPTD e UEFA e a Declaração de Vínculo.",
 				confirm: "Retirar Futsal",
 			},
 			tptdGrade: "Grau TPTD",

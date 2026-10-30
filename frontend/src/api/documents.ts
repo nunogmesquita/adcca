@@ -9,6 +9,7 @@ export type DocumentType =
 	| "TPTD_CERTIFICATE"
 	| "UEFA_LICENSE"
 	| "CRIMINAL_RECORD"
+	| "LINK_DECLARATION"
 	| "NEWS_IMAGE"
 	| "EQUIPMENT_IMAGE";
 

@@ -18,7 +18,7 @@ import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/St
 import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
-import { hasLicences } from "@/utils/sportRules";
+import { hasLicences, LICENCE_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -32,7 +32,6 @@ import {
 
 import {
 	COACH_DOCUMENT_SLOTS,
-	LICENCE_DOCUMENTS,
 	StagedDocuments,
 	type StagedFiles,
 } from "./components/StagedDocuments";

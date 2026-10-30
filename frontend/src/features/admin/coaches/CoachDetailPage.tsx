@@ -9,7 +9,7 @@ import {
 	updateCoach,
 } from "@/api/admin.ts";
 import { STAFF_ROLES } from "@/api/coachTeams";
-import type { DocumentInfo } from "@/api/documents";
+import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	CoachDetailsFields,
@@ -29,7 +29,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
-import { FUTSAL, hasLicences } from "@/utils/sportRules";
+import { FUTSAL, hasLicences, LICENCE_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -232,7 +232,7 @@ export function CoachDetailPage() {
 		const documents = coach?.documents ?? [];
 		return (
 			Boolean(form?.tptdNumber || form?.tptdGrade || form?.tptdValidity || form?.uefaGrade) ||
-			documents.some((d) => d.docType === "TPTD_CERTIFICATE" || d.docType === "UEFA_LICENSE")
+			documents.some((d) => LICENCE_DOCUMENTS.has(d.docType as DocumentType))
 		);
 	}
 
@@ -603,6 +603,21 @@ export function CoachDetailPage() {
 							label={t("admin.coaches.sections.uefaLicense")}
 							currentDocument={
 								coach.documents?.find((d) => d.docType === "UEFA_LICENSE") as
+									| DocumentInfo
+									| undefined
+							}
+							onUploadComplete={() => refreshCoach()}
+							onDelete={() => refreshCoach()}
+						/>
+					)}
+					{hasLicences(form.kind ?? "COACH", form.sports) && (
+						<DocumentUpload
+							entityType="COACH"
+							entityId={id as string}
+							docType="LINK_DECLARATION"
+							label={t("admin.coaches.sections.linkDeclaration")}
+							currentDocument={
+								coach.documents?.find((d) => d.docType === "LINK_DECLARATION") as
 									| DocumentInfo
 									| undefined
 							}
