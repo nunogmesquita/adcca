@@ -1,6 +1,10 @@
 import type { Coach } from "@/api/coaches";
 import { fetchCoaches } from "@/api/coaches";
+import type { DocumentType } from "@/api/documents";
+import { coachKindLabel, uefaGradeLabel } from "@/components/form";
+import { tptdGradeLabel } from "@/components/form/CoachLicenseFields";
 import { Badge } from "@/components/ui";
+import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n";
 import { foldText } from "@/utils/foldText";
 import { formatDate } from "@/utils/schoolYear";
@@ -21,9 +25,48 @@ export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] 
 	{ key: "hasAccount", card: "badge", label: t("admin.coaches.columns.hasAccount") },
 ];
 
+const yesNo = (value: boolean) => (value ? t("common.yes") : t("common.no"));
+
+const EXPORTED_DOCUMENTS: { docType: DocumentType; label: () => string }[] = [
+	{ docType: "PHOTO", label: () => t("admin.coaches.sections.photo") },
+	{ docType: "CITIZEN_CARD", label: () => t("admin.coaches.sections.citizenCard") },
+	{ docType: "CRIMINAL_RECORD", label: () => t("admin.coaches.sections.criminalRecord") },
+	{ docType: "TPTD_CERTIFICATE", label: () => t("admin.coaches.sections.tptdCertificate") },
+	{ docType: "UEFA_LICENSE", label: () => t("admin.coaches.sections.uefaLicense") },
+	{ docType: "LINK_DECLARATION", label: () => t("admin.coaches.sections.linkDeclaration") },
+	{ docType: "SBV_DIPLOMA", label: () => t("admin.coaches.sections.sbvDiploma") },
+	{ docType: "SECURITY_COURSE", label: () => t("admin.coaches.sections.securityCourse") },
+];
+
+/** Beyond the table's columns; none of these are ticked by default, so pay and IBAN are a choice. */
+const EXTRA_EXPORT_COLUMNS = [
+	{ key: "fullName", label: t("admin.coaches.form.labelFullName") },
+	{ key: "kind", label: t("admin.coaches.form.labelKind") },
+	{ key: "staffRoles", label: t("admin.coaches.staffRoles.title") },
+	{ key: "securityManager", label: t("admin.coaches.securityManager.label") },
+	{ key: "address", label: t("coach.details.address") },
+	{ key: "postalCode", label: t("coach.details.postalCode") },
+	{ key: "city", label: t("coach.details.city") },
+	{ key: "profession", label: t("coach.details.profession") },
+	{ key: "nif", label: t("admin.coaches.form.labelNif") },
+	{ key: "cc", label: t("admin.coaches.form.labelCc") },
+	{ key: "ccValidity", label: t("admin.coaches.form.labelCcValidity") },
+	{ key: "iban", label: t("admin.coaches.form.labelIban") },
+	{ key: "monthlyPayment", label: t("admin.coaches.form.labelMonthlyPayment") },
+	{ key: "tptdNumber", label: t("coach.license.tptdNumber") },
+	{ key: "tptdGrade", label: t("coach.license.tptdGrade") },
+	{ key: "tptdValidity", label: t("coach.license.tptdValidity") },
+	{ key: "uefaGrade", label: t("coach.license.uefaGrade") },
+	...EXPORTED_DOCUMENTS.map(({ docType, label }) => ({ key: docType, label: label() })),
+];
+
 export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	fetchFn: () => fetchCoaches(),
 	columns: COACHES_COLUMNS,
+	exportColumns: [
+		...COACHES_COLUMNS.map(({ key, label }) => ({ key, label })),
+		...EXTRA_EXPORT_COLUMNS,
+	],
 	defaultSortField: "name",
 	searchPlaceholder: t("admin.coaches.searchPlaceholder"),
 	filters: [
@@ -84,6 +127,30 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 		phone: c.phone ?? "",
 		email: c.email ?? "",
 		hasAccount: coachAccountStatusLabel(c.accountStatus),
+		fullName: c.fullName,
+		kind: coachKindLabel(c.kind),
+		staffRoles: (c.staffRoles ?? []).map(staffFunctionLabel).join(", "),
+		securityManager: yesNo(c.securityManager),
+		address: c.address ?? "",
+		postalCode: c.postalCode ?? "",
+		city: c.city ?? "",
+		profession: c.profession ?? "",
+		nif: c.nif ?? "",
+		cc: c.cc ?? "",
+		ccValidity: formatDate(c.ccValidity),
+		iban: c.iban ?? "",
+		// A comma, so a Portuguese spreadsheet reads it as a number.
+		monthlyPayment: c.monthlyPayment?.toFixed(2).replace(".", ",") ?? "",
+		tptdNumber: c.tptdNumber ?? "",
+		tptdGrade: c.tptdGrade ? tptdGradeLabel(c.tptdGrade) : "",
+		tptdValidity: formatDate(c.tptdValidity),
+		uefaGrade: c.uefaGrade ? uefaGradeLabel(c.uefaGrade) : "",
+		...Object.fromEntries(
+			EXPORTED_DOCUMENTS.map(({ docType }) => [
+				docType,
+				yesNo((c.documentTypes ?? []).includes(docType)),
+			]),
+		),
 	}),
 };
 

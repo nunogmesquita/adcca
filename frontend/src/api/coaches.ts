@@ -1,6 +1,6 @@
 import { authFetch } from "./authFetch";
 import type { StaffFunctionEntry } from "./coachTeams";
-import type { DocumentInfo } from "./documents";
+import type { DocumentInfo, DocumentType } from "./documents";
 import { API_BASE_URL } from "./http";
 
 /** A coach may be invited to sign in; staff (a delegado, a physio...) never can. */
@@ -53,6 +53,8 @@ export interface Coach {
 	monthlyPayment: number | null;
 	hasAccount: boolean;
 	documents: DocumentInfo[];
+	/** On the list only: which documents the person has. */
+	documentTypes: DocumentType[];
 	photoUrl: string | null;
 }
 

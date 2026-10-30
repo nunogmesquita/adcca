@@ -26,6 +26,22 @@ const withActiveSeason = ({ children }: { children: ReactNode }) => (
 );
 
 describe("useAdminList", () => {
+	it("exports the table's columns unless the list offers more", async () => {
+		const plainConfig = config({});
+		const plain = renderHook(() => useAdminList(plainConfig));
+		await waitFor(() => expect(plain.result.current.loading).toBe(false));
+		expect(plain.result.current.exportColumns).toEqual([{ key: "name", label: "Nome" }]);
+
+		const exportColumns = [
+			{ key: "name", label: "Nome" },
+			{ key: "iban", label: "IBAN" },
+		];
+		const moreConfig = config({ exportColumns });
+		const more = renderHook(() => useAdminList(moreConfig));
+		await waitFor(() => expect(more.result.current.loading).toBe(false));
+		expect(more.result.current.exportColumns).toEqual(exportColumns);
+	});
+
 	it("exposes the fetch error instead of silently returning an empty list", async () => {
 		const cfg = config({
 			fetchFn: vi.fn().mockRejectedValue(new Error("Atividade não encontrada")),
