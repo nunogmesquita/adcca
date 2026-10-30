@@ -354,6 +354,9 @@ object Messages {
     const val FERIAS_SELECTIONS_REQUIRED = "Deve selecionar pelo menos um período"
     const val FERIAS_TIER_ID_REQUIRED = "ID do período é obrigatório"
 
+    const val COACH_CHILD_AUTOMATIC =
+        "O encarregado é treinador ativo, por isso o desconto de filho de treinador aplica-se automaticamente. " +
+            "Desative o treinador ou corrija o email/NIF do encarregado."
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
     const val ENROLLMENT_NOT_CANCELLED = "A inscrição não está cancelada"
 

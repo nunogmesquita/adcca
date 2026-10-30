@@ -15,6 +15,9 @@ class CoachChildRule(private val coachRepository: CoachRepository) {
 
     fun applies(parent: Parent): Boolean = parent.coachChildDiscount || isActiveCoach(parent)
 
+    /** True when the discount comes from the coach match, which no flag change on the parent can remove. */
+    fun isAutomatic(parent: Parent): Boolean = isActiveCoach(parent)
+
     private fun isActiveCoach(parent: Parent): Boolean {
         val nif = parent.nif?.trim()?.ifBlank { null }
         return coachRepository.existsByActiveTrueAndKindAndEmailIgnoreCase(CoachKind.COACH, parent.email.trim()) ||

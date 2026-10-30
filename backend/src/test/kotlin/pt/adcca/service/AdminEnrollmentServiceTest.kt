@@ -26,6 +26,7 @@ import pt.adcca.controller.dto.AdminParentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -407,6 +408,23 @@ class AdminEnrollmentServiceTest {
         assertEquals("updated@example.com", result.parentEmail)
         verify(athleteRepository).save(any<Athlete>())
         verify(parentRepository).save(any<Parent>())
+    }
+
+    @Test
+    fun `updateAdminEnrollment refuses to untick coach-child while the parent matches an active coach`() {
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+        whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(coachChildRule.applies(any())).thenReturn(true)
+        whenever(coachChildRule.isAutomatic(any())).thenReturn(true)
+
+        val ex = assertThrows(BadRequestException::class.java) {
+            service.updateAdminEnrollment(submissionId, createUpdateRequest())
+        }
+
+        assertEquals(Messages.COACH_CHILD_AUTOMATIC, ex.message)
+        verify(parentRepository, never()).save(any<Parent>())
     }
 
     @Test
