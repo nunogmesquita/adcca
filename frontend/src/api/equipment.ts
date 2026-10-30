@@ -260,27 +260,6 @@ export async function fetchKitGroups(): Promise<KitGroupResponse[]> {
 	return response.json();
 }
 
-/** Update kit group price (admin) */
-export async function updateKitGroupPrice(name: string, price: number): Promise<KitGroupResponse> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/equipment/kit-groups/${encodeURIComponent(name)}/price`,
-		{
-			method: "PUT",
-			body: JSON.stringify({ price }),
-		},
-	);
-	return response.json();
-}
-
-/** Update an individual item's price (admin) */
-export async function updateEquipmentItemPrice(id: string, price: number): Promise<EquipmentItem> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/equipment/items/${id}/price`, {
-		method: "PUT",
-		body: JSON.stringify({ price }),
-	});
-	return response.json();
-}
-
 /** Update equipment order items (admin) */
 export async function updateEquipmentOrderItems(
 	id: string,

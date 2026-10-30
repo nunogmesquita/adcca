@@ -10,16 +10,48 @@ import {
 import { PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
+import { CollapsibleGroup } from "./components/CollapsibleSection";
 import { DiscountsSection } from "./components/DiscountsSection";
-import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
 import { PaymentsSection } from "./components/PaymentsSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
 import { SeasonsSection } from "./components/SeasonsSection";
 import { SportsLocationsSection } from "./components/SportsLocationsSection";
 import { WhatsAppLinksSection } from "./components/WhatsAppLinksSection";
 
+/** Which fields each section owns. The API takes every setting at once. */
+const SECTION_FIELDS = {
+	discounts: [
+		"siblingDiscount",
+		"multiActivityDiscount",
+		"coachChildDiscount",
+		"siblingMultiActivityCumulative",
+		"siblingCoachChildCumulative",
+		"multiActivityCoachChildCumulative",
+	],
+	payments: [
+		"paymentDayOfMonth",
+		"paymentDueDays",
+		"paymentGraceDays",
+		"paymentReminderIntervalDays",
+	],
+	birthday: ["birthdayEmailEnabled"],
+	schedulesContent: ["schedulesInfoItems"],
+} as const satisfies Record<string, readonly (keyof AssociationSettings)[]>;
+
+type SettingsSection = keyof typeof SECTION_FIELDS;
+
+function sectionValues(
+	settings: AssociationSettings,
+	section: SettingsSection,
+): Partial<AssociationSettings> {
+	return Object.fromEntries(SECTION_FIELDS[section].map((field) => [field, settings[field]]));
+}
+
 export function SettingsPage() {
 	const [form, setForm] = useState<AssociationSettings | null>(null);
+	// What the server holds. A save sends this plus one section, so another section's unsaved
+	// draft is never saved along with it.
+	const [saved, setSaved] = useState<AssociationSettings | null>(null);
 	const [settingsMsg, setSettingsMsg] = useState<{
 		ok: boolean;
 		text: string;
@@ -29,19 +61,23 @@ export function SettingsPage() {
 	const [seasons, setSeasons] = useState<Season[]>([]);
 
 	useEffect(() => {
-		fetchSettings().then(setForm);
+		fetchSettings().then((settings) => {
+			setForm(settings);
+			setSaved(settings);
+		});
 		fetchSeasons().then(setSeasons);
 	}, []);
 
-	function createSaveHandler(source: string) {
+	function createSaveHandler(source: SettingsSection) {
 		return async (e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
 			e.preventDefault();
-			if (!form) return;
+			if (!form || !saved || savingSource) return;
 			setSavingSource(source);
 			setSettingsMsg(null);
 			try {
-				const saved = await updateSettings(form);
-				setForm(saved);
+				const result = await updateSettings({ ...saved, ...sectionValues(form, source) });
+				setSaved(result);
+				setForm((current) => current && { ...current, ...sectionValues(result, source) });
 				setSettingsMsg({ ok: true, text: t("admin.settings.savedSuccess"), source });
 			} catch (err) {
 				setSettingsMsg({
@@ -98,16 +134,17 @@ export function SettingsPage() {
 					/>
 				</div>
 			</div>
-			<SchedulesContentSection
-				form={form}
-				onChange={setForm}
-				onSave={createSaveHandler("schedulesContent")}
-				loading={savingSource === "schedulesContent"}
-				message={settingsMsg?.source === "schedulesContent" ? settingsMsg : null}
-			/>
-			<SportsLocationsSection />
-			<WhatsAppLinksSection />
-			<EquipmentPricesSection />
+			<CollapsibleGroup>
+				<SchedulesContentSection
+					form={form}
+					onChange={setForm}
+					onSave={createSaveHandler("schedulesContent")}
+					loading={savingSource === "schedulesContent"}
+					message={settingsMsg?.source === "schedulesContent" ? settingsMsg : null}
+				/>
+				<SportsLocationsSection />
+				<WhatsAppLinksSection />
+			</CollapsibleGroup>
 		</div>
 	);
 }
