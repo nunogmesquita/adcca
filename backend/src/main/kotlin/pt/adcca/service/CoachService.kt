@@ -37,6 +37,21 @@ class CoachService(
 
     private val log = LoggerFactory.getLogger(CoachService::class.java)
 
+    /** Everyone on the technical team, with their roles and which documents they have. */
+    @Transactional(readOnly = true)
+    fun listCoaches(): List<CoachResponse> {
+        val coaches = coachRepository.findAll()
+        val ids = coaches.map { it.id!! }
+        val roles = staffRoleService.rolesOf(ids)
+        val documentTypes = documentService.getDocumentTypes(EntityType.COACH, ids)
+        return coaches.map {
+            it.toBaseResponse().copy(
+                staffRoles = roles[it.id].orEmpty(),
+                documentTypes = documentTypes[it.id].orEmpty(),
+            )
+        }
+    }
+
     @Transactional(readOnly = true)
     fun getCoachById(id: UUID): CoachResponse {
         val coach = coachRepository.findById(id)

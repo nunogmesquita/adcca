@@ -33,6 +33,8 @@ export interface AdminListConfig<T, SortField extends string> {
 	getSortValue: (item: T, field: SortField) => string;
 	/** Map an item to export row (all string values) */
 	exportMapper: (item: T) => Record<string, string>;
+	/** What the export offers, when it is more than the table's columns. */
+	exportColumns?: ExportColumn[];
 	/** Filter definitions */
 	filters?: FilterDef[];
 	/** Custom search match function. Default: name-based search. */
@@ -201,8 +203,8 @@ export function useAdminList<T extends { id: string }, SortField extends string>
 	// index i of exportData corresponds to row i.
 	const exportData = useMemo(() => sorted.map(config.exportMapper), [sorted, config]);
 	const exportColumns: ExportColumn[] = useMemo(
-		() => config.columns.map((c) => ({ key: c.key, label: c.label })),
-		[config.columns],
+		() => config.exportColumns ?? config.columns.map((c) => ({ key: c.key, label: c.label })),
+		[config.columns, config.exportColumns],
 	);
 
 	// Filter helpers

@@ -9,6 +9,7 @@ import {
 import { DateInput } from "@/components/form/DateInput";
 import { Badge, Button, ConfirmDialog, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { formatDate } from "@/features/admin/equipment/equipmentOrders.utils";
+import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 
@@ -118,18 +119,23 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 	}
 
 	if (loading) {
-		return <p className="text-sm text-text-light">{t("admin.coaches.payments.loading")}</p>;
+		return (
+			<DetailSection title={t("admin.coaches.sections.payments")}>
+				<p className="text-sm text-text-light">{t("admin.coaches.payments.loading")}</p>
+			</DetailSection>
+		);
 	}
 
 	return (
-		<div className="space-y-4">
-			<div className="flex justify-end">
+		<DetailSection
+			title={t("admin.coaches.sections.payments")}
+			action={
 				<Button size="sm" onClick={openAdd}>
 					{t("admin.coaches.payments.addExtra")}
 				</Button>
-			</div>
-
-			{error && <p className="text-sm text-status-danger-text">{error}</p>}
+			}
+		>
+			{error && <p className="mb-4 text-sm text-status-danger-text">{error}</p>}
 
 			{payments.length === 0 ? (
 				<EmptyState message={t("admin.coaches.payments.empty")} />
@@ -138,10 +144,10 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 					{payments.map((p) => (
 						<div
 							key={p.id}
-							className="flex items-center justify-between rounded-lg border border-border p-3"
+							className="flex flex-col gap-2 rounded-lg border border-border p-3 sm:flex-row sm:items-center sm:justify-between"
 						>
-							<div className="space-y-1">
-								<div className="flex items-center gap-2">
+							<div className="min-w-0 space-y-1">
+								<div className="flex flex-wrap items-center gap-2">
 									<span className="text-sm font-medium text-on-surface">{p.description}</span>
 									<Badge variant={p.kind === "REGULAR" ? "primary" : "amber"}>
 										{p.kind === "REGULAR"
@@ -152,7 +158,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 								<span className="text-xs text-text-light">{formatDate(p.date)}</span>
 							</div>
 							<div className="flex items-center gap-3">
-								<span className="text-sm font-semibold text-on-surface">
+								<span className="mr-auto text-sm font-semibold text-on-surface sm:mr-0">
 									{t("common.currency.eurPrefix", { amount: p.amount.toFixed(2) })}
 								</span>
 								<button
@@ -250,6 +256,6 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 				onConfirm={handleDelete}
 				onCancel={() => setToDelete(null)}
 			/>
-		</div>
+		</DetailSection>
 	);
 }
