@@ -20,6 +20,7 @@ export function purgeLegacyDraft(key: string) {
  * @param key - storage key for this form
  * @param state - current form state to persist
  * @param setState - setter to hydrate restored state
+ * @param options
  * @param options.enabled - only start persisting once enabled is true (default: true)
  * @returns { clearPersistedState }
  */
