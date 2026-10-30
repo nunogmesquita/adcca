@@ -56,10 +56,10 @@ class AthleteServiceTest {
     @Mock
     private lateinit var coachChildRule: CoachChildRule
 
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     fun coachChildFollowsTheParentFlag() {
-        org.mockito.Mockito.lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
-            .thenAnswer { (it.arguments[0] as pt.adcca.model.Parent).coachChildDiscount }
+        lenient().`when`(coachChildRule.applies(any()))
+            .thenAnswer { (it.arguments[0] as Parent).coachChildDiscount }
     }
 
     @Mock
@@ -85,7 +85,7 @@ class AthleteServiceTest {
 
     @BeforeEach
     fun setUp() {
-        Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
+        lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
     }
 
     private fun createParent(
@@ -987,7 +987,7 @@ class AthleteServiceTest {
         ))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athleteId)).thenReturn(emptyList())
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(emptyList())
-        Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
+        lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
 
         val result = athleteService.createAthlete(request)
 

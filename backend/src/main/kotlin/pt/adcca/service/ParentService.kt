@@ -363,7 +363,7 @@ class ParentService(
     }
 
     private fun mapAthleteToDetailResponse(
-        athlete: pt.adcca.model.Athlete,
+        athlete: Athlete,
         settings: AssociationSettings,
     ): ParentAthleteResponse {
         val submissions = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)
@@ -430,7 +430,7 @@ class ParentService(
     }
 
     private fun computeAthleteTotalFeeForAthlete(
-        athlete: pt.adcca.model.Athlete,
+        athlete: Athlete,
         settings: AssociationSettings,
     ): BigDecimal {
         // Athlete-level override takes priority

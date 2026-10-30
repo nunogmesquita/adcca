@@ -44,6 +44,7 @@ import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamSeasonRepository
 import java.time.Instant
+import java.util.UUID
 
 /** Effort after a game, video links and the season's logs, over HTTP. */
 class GameExtrasIT : IntegrationTestBase() {
@@ -216,7 +217,7 @@ class GameExtrasIT : IntegrationTestBase() {
         mvc.post("${base(of)}/live/events") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"deviceId":"d","events":[{"id":"${java.util.UUID.randomUUID()}","half":1,"second":60,"seq":1,"team":"US","type":"GOAL","outcome":"JOGADA","recordedAt":"2026-10-17T09:10:00Z"}]}"""
+            content = """{"deviceId":"d","events":[{"id":"${UUID.randomUUID()}","half":1,"second":60,"seq":1,"team":"US","type":"GOAL","outcome":"JOGADA","recordedAt":"2026-10-17T09:10:00Z"}]}"""
         }.andExpect { status { isNoContent() } }
     }
 

@@ -8,6 +8,7 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
@@ -319,9 +320,9 @@ class FeriasDesportivasEnrollmentServiceTest {
             observations = null,
         )
 
-        org.junit.jupiter.api.Assertions.assertTrue(result.waitlisted)
-        org.junit.jupiter.api.Assertions.assertTrue(edition.isOpen)
-        verify(emailService, org.mockito.kotlin.never())
+        assertTrue(result.waitlisted)
+        assertTrue(edition.isOpen)
+        verify(emailService, never())
             .sendFeriasConfirmation(any(), any(), any(), any(), any())
     }
 
@@ -508,7 +509,7 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         assertThrows(pt.adcca.error.ConflictException::class.java) { service.deleteEnrollment(enrollmentId) }
 
-        verify(enrollmentRepository, org.mockito.kotlin.never()).delete(any<FeriasDesportivasEnrollment>())
+        verify(enrollmentRepository, never()).delete(any<FeriasDesportivasEnrollment>())
     }
 
     @Test

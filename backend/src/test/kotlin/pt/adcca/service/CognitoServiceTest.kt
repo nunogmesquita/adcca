@@ -7,6 +7,7 @@ import org.junit.jupiter.api.assertDoesNotThrow
 import org.junit.jupiter.api.assertThrows
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
+import org.mockito.Mockito.verifyNoInteractions
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.argThat
@@ -26,6 +27,7 @@ import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminGetUse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminListGroupsForUserRequest
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminListGroupsForUserResponse
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AdminRemoveUserFromGroupRequest
+import software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.CognitoIdentityProviderException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.GroupType
 import software.amazon.awssdk.services.cognitoidentityprovider.model.ListUsersInGroupRequest
@@ -406,16 +408,16 @@ class CognitoServiceTest {
         disabled.resendCoachInvitation("a@example.com", "A", "B")
 
         assertEquals(false, disabled.isInvitationPending("a@example.com"))
-        org.mockito.Mockito.verifyNoInteractions(cognitoClient)
+        verifyNoInteractions(cognitoClient)
     }
 
     // --- listUsers / getUser ---
 
     private fun group(name: String) =
-        software.amazon.awssdk.services.cognitoidentityprovider.model.GroupType.builder().groupName(name).build()
+        GroupType.builder().groupName(name).build()
 
     private fun attr(name: String, value: String) =
-        software.amazon.awssdk.services.cognitoidentityprovider.model.AttributeType.builder()
+        AttributeType.builder()
             .name(name).value(value).build()
 
     private fun userType(username: String, email: String, enabled: Boolean, status: UserStatusType) =

@@ -120,15 +120,15 @@ class ParentControllerIT : IntegrationTestBase() {
             Parent(name = "Família", email = "familia-it@test.com", relation = ParentRelation.PAI),
         )
         athleteRepository.save(
-            pt.adcca.model.Athlete(
-                name = "Ativo", birthDate = java.time.LocalDate.of(2015, 1, 1),
-                gender = pt.adcca.model.enums.Gender.M, parent = parent,
+            Athlete(
+                name = "Ativo", birthDate = LocalDate.of(2015, 1, 1),
+                gender = Gender.M, parent = parent,
             ),
         )
         athleteRepository.save(
-            pt.adcca.model.Athlete(
-                name = "Arquivado", birthDate = java.time.LocalDate.of(2013, 1, 1),
-                gender = pt.adcca.model.enums.Gender.F, parent = parent,
+            Athlete(
+                name = "Arquivado", birthDate = LocalDate.of(2013, 1, 1),
+                gender = Gender.F, parent = parent,
             ).apply { deletedAt = java.time.Instant.now() },
         )
 

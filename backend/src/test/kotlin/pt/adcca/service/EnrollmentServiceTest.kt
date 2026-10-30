@@ -225,7 +225,7 @@ class EnrollmentServiceTest {
             (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
         }
 
-        val ex = org.junit.jupiter.api.Assertions.assertThrows(pt.adcca.error.BadRequestException::class.java) {
+        val ex = assertThrows(BadRequestException::class.java) {
             enrollmentService.createEnrollment(createValidRequest(), VERIFIED_EMAIL)
         }
 
@@ -969,7 +969,7 @@ class EnrollmentServiceTest {
         mockParent()
         mockCappedActivity(maxAthletes = 10, waitlistEnabled = false)
         whenever(enrollmentStatusResolver.resolve(any()))
-            .thenThrow(BadRequestException(pt.adcca.error.Messages.ACTIVITY_FULL.format("Futsal", "PETIZES")))
+            .thenThrow(BadRequestException(Messages.ACTIVITY_FULL.format("Futsal", "PETIZES")))
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
             (it.arguments[0] as Athlete).also { a -> if (a.id == null) a.id = UUID.randomUUID() }
         }

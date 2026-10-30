@@ -19,6 +19,7 @@ import org.springframework.test.web.client.response.MockRestResponseCreators.wit
 import org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess
 import pt.adcca.config.IfthenpayConfiguration
 import pt.adcca.config.IfthenpayProperties
+import java.time.Instant.parse
 
 /** Contract tests: request bodies and response JSON are the ones seen against the live API. */
 class IfthenpayClientTest {
@@ -134,10 +135,10 @@ class IfthenpayClientTest {
         assertEquals(2, payments.size)
         assertEquals("MB", payments[0].entity)
         assertEquals("598026190", payments[0].reference)
-        assertEquals(java.math.BigDecimal("43.5"), payments[0].amount)
+        assertEquals(BigDecimal("43.5"), payments[0].amount)
         assertEquals("100001", payments[0].orderId)
-        assertEquals(java.time.Instant.parse("2026-10-16T09:30:00Z"), payments[0].paidAt)
-        assertEquals(java.math.BigDecimal("58"), payments[1].amount)
+        assertEquals(parse("2026-10-16T09:30:00Z"), payments[0].paidAt)
+        assertEquals(BigDecimal("58"), payments[1].amount)
         server.verify()
     }
 
