@@ -1,7 +1,6 @@
 package pt.adcca.controller
 
 import java.math.BigDecimal
-import java.util.UUID
 import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
