@@ -86,6 +86,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	const editionsState = useAsync(loadEditions, []);
 	const allEditions = editionsState.data?.all ?? [];
 	const openEditions = editionsState.data?.open ?? [];
+	const hasOpenEdition = allEditions.some((e) => e.isOpen);
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
@@ -205,7 +206,7 @@ export function FeriasDesportivasEnrollmentPage() {
 					<EditionsLoadState status={editionsState.status} onRetry={editionsState.reload} />
 				) : (
 					<>
-						{isProgramStep(step) && (
+						{isProgramStep(step) && hasOpenEdition && (
 							<Stepper
 								steps={programSteps({
 									existingAthlete: isAdccaAthlete,
@@ -322,72 +323,78 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 		return map;
 	}, [editions]);
 
-	const hasAnyEdition = editions.length > 0;
+	const closedBanner = (
+		<ProgramEnrollment
+			open={false}
+			bare
+			enrollTo="/inscricoes/ferias-desportivas"
+			closedTitle={t("pages.feriasDesportivas.ctaClosedTitle")}
+			closedDescription={t("pages.feriasDesportivas.ctaClosedDescription")}
+			whatsAppMessage={t("pages.feriasDesportivas.whatsAppMessage")}
+		/>
+	);
+
+	if (editions.length === 0) return closedBanner;
+
+	const hasOpenEdition = editions.some((e) => e.isOpen);
 
 	return (
-		<FormStep title={t("ferias.editionCards.title")} subtitle={t("ferias.editionCards.subtitle")}>
-			{!hasAnyEdition ? (
-				<ProgramEnrollment
-					open={false}
-					bare
-					enrollTo="/inscricoes/ferias-desportivas"
-					closedTitle={t("pages.feriasDesportivas.ctaClosedTitle")}
-					closedDescription={t("pages.feriasDesportivas.ctaClosedDescription")}
-					whatsAppMessage={t("pages.feriasDesportivas.whatsAppMessage")}
-				/>
-			) : (
-				<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-					{FERIAS_TYPES.map((type) => {
-						const edition = editionsByType[type];
-						const isOpen = edition?.isOpen ?? false;
-						return (
-							<li key={type}>
-								<button
-									type="button"
-									disabled={!isOpen}
-									onClick={() => edition && isOpen && onSelect(edition)}
-									className={`flex h-full w-full gap-4 border-2 p-5 text-justify transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
-										isOpen
-											? "cursor-pointer border-outline bg-surface hover:border-primary"
-											: "cursor-not-allowed border-outline bg-surface-dim opacity-70"
-									}`}
+		<FormStep
+			title={hasOpenEdition ? t("ferias.editionCards.title") : t("ferias.editionCards.closedTitle")}
+			subtitle={hasOpenEdition ? t("ferias.editionCards.subtitle") : undefined}
+		>
+			{!hasOpenEdition && closedBanner}
+			<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				{FERIAS_TYPES.map((type) => {
+					const edition = editionsByType[type];
+					const isOpen = edition?.isOpen ?? false;
+					return (
+						<li key={type}>
+							<button
+								type="button"
+								disabled={!isOpen}
+								onClick={() => edition && isOpen && onSelect(edition)}
+								className={`flex h-full w-full gap-4 border-2 p-5 text-justify transition focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary ${
+									isOpen
+										? "cursor-pointer border-outline bg-surface hover:border-primary"
+										: "cursor-not-allowed border-outline bg-surface-dim opacity-70"
+								}`}
+							>
+								<span
+									className={`flex h-11 w-11 shrink-0 items-center justify-center ${isOpen ? "bg-primary/10 text-primary" : "bg-outline/40 text-text-muted"}`}
+									aria-hidden="true"
 								>
+									<span className="material-symbols-outlined text-[24px]">
+										{FERIAS_TYPE_ICONS[type]}
+									</span>
+								</span>
+								<span className="flex flex-col gap-1">
+									<span className="text-headline-sm text-on-surface">
+										{FERIAS_TYPE_LABELS[type]}
+									</span>
+									{edition && (
+										<span className="text-body-sm text-text-muted">
+											{formatDate(edition.startDate)} – {formatDate(edition.endDate)}
+										</span>
+									)}
 									<span
-										className={`flex h-11 w-11 shrink-0 items-center justify-center ${isOpen ? "bg-primary/10 text-primary" : "bg-outline/40 text-text-muted"}`}
-										aria-hidden="true"
+										className={`text-label ${isOpen ? "text-status-success-text" : "text-text-muted"}`}
 									>
-										<span className="material-symbols-outlined text-[24px]">
-											{FERIAS_TYPE_ICONS[type]}
-										</span>
+										{isOpen ? t("ferias.editionCards.open") : t("ferias.editionCards.closed")}
 									</span>
-									<span className="flex flex-col gap-1">
-										<span className="text-headline-sm text-on-surface">
-											{FERIAS_TYPE_LABELS[type]}
+									{isOpen && edition?.maxCapacity != null && (
+										<span className="text-body-sm text-text-muted">
+											{t("ferias.editionCards.spots", {
+												count: String(spotsLeft(edition.maxCapacity, edition.enrollmentCount)),
+											})}
 										</span>
-										{edition && (
-											<span className="text-body-sm text-text-muted">
-												{formatDate(edition.startDate)} – {formatDate(edition.endDate)}
-											</span>
-										)}
-										<span
-											className={`text-label ${isOpen ? "text-status-success-text" : "text-text-muted"}`}
-										>
-											{isOpen ? t("ferias.editionCards.open") : t("ferias.editionCards.closed")}
-										</span>
-										{isOpen && edition?.maxCapacity != null && (
-											<span className="text-body-sm text-text-muted">
-												{t("ferias.editionCards.spots", {
-													count: String(spotsLeft(edition.maxCapacity, edition.enrollmentCount)),
-												})}
-											</span>
-										)}
-									</span>
-								</button>
-							</li>
-						);
-					})}
-				</ul>
-			)}
+									)}
+								</span>
+							</button>
+						</li>
+					);
+				})}
+			</ul>
 		</FormStep>
 	);
 }

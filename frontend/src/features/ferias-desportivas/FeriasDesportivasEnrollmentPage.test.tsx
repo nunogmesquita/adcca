@@ -29,6 +29,8 @@ vi.mock("@/api/feriasDesportivas", () => ({
 	},
 }));
 
+const STEPPER = "Progresso da inscrição nas Férias Desportivas";
+
 async function renderPage() {
 	render(
 		<MemoryRouter>
@@ -123,5 +125,37 @@ describe("FeriasDesportivasEnrollmentPage - editions", () => {
 		expect(screen.queryByText("Escolha a edição")).toBeNull();
 		await userEvent.click(screen.getByRole("button", { name: "Tentar de novo" }));
 		expect(await screen.findByText("Escolha a edição")).toBeInTheDocument();
+	});
+
+	it("keeps the steps while an edition is open", async () => {
+		await renderPage();
+
+		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
+		expect(screen.getByRole("navigation", { name: STEPPER })).toBeInTheDocument();
+		expect(screen.queryByText("Ainda não há uma edição aberta")).toBeNull();
+	});
+
+	it("greys every edition under the banner, without steps, when none is open", async () => {
+		const closed = { ...openEdition, isOpen: false };
+		vi.mocked(fetchAllFeriasDesportivasEditions).mockResolvedValueOnce([closed] as never);
+		vi.mocked(fetchOpenFeriasDesportivasEditions).mockResolvedValueOnce([]);
+
+		await renderPage();
+
+		expect(screen.getByRole("heading", { name: "Edições" })).toBeInTheDocument();
+		expect(screen.getByText("Ainda não há uma edição aberta")).toBeInTheDocument();
+		expect(screen.getAllByRole("button", { name: /Inscrições fechadas/ })).toHaveLength(4);
+		expect(screen.queryByRole("navigation", { name: STEPPER })).toBeNull();
+	});
+
+	it("shows only the banner when the season has no editions", async () => {
+		vi.mocked(fetchAllFeriasDesportivasEditions).mockResolvedValueOnce([]);
+		vi.mocked(fetchOpenFeriasDesportivasEditions).mockResolvedValueOnce([]);
+
+		await renderPage();
+
+		expect(screen.getByText("Ainda não há uma edição aberta")).toBeInTheDocument();
+		expect(screen.queryByRole("heading", { name: "Edições" })).toBeNull();
+		expect(screen.queryByRole("button", { name: /Inscrições fechadas/ })).toBeNull();
 	});
 });

@@ -1087,6 +1087,7 @@ export const pt = {
 		},
 		editionCards: {
 			title: "Escolha a edição",
+			closedTitle: "Edições",
 			subtitle: "Escolha a edição das Férias Desportivas.",
 			closed: "Inscrições fechadas",
 			open: "Inscrições abertas",
