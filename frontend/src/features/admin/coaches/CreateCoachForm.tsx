@@ -5,6 +5,7 @@ import type { CoachKind } from "@/api/coaches";
 import { STAFF_ROLES, type StaffFunctionEntry } from "@/api/coachTeams";
 import type { DocumentType } from "@/api/documents";
 import {
+	CheckboxField,
 	CoachDetailsFields,
 	type CoachDetailsValue,
 	CoachKindField,
@@ -18,7 +19,7 @@ import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/St
 import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
-import { hasLicences, LICENCE_DOCUMENTS } from "@/utils/sportRules";
+import { hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -53,9 +54,9 @@ const NO_LICENCE: CoachLicenseValue = {
 };
 const NO_DETAILS: CoachDetailsValue = { address: "", postalCode: "", city: "", profession: "" };
 
-function withoutLicenceDocuments(files: StagedFiles): StagedFiles {
+function without(files: StagedFiles, documents: ReadonlySet<DocumentType>): StagedFiles {
 	return Object.fromEntries(
-		Object.entries(files).filter(([docType]) => !LICENCE_DOCUMENTS.has(docType as DocumentType)),
+		Object.entries(files).filter(([docType]) => !documents.has(docType as DocumentType)),
 	);
 }
 
@@ -76,6 +77,7 @@ export function CreateCoachForm({
 	const [ccValidity, setCcValidity] = useState("");
 	const [iban, setIban] = useState("");
 	const [details, setDetails] = useState<CoachDetailsValue>(NO_DETAILS);
+	const [securityManager, setSecurityManager] = useState(false);
 	const [selectedSports, setSelectedSports] = useState<string[]>([]);
 	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [files, setFiles] = useState<StagedFiles>({});
@@ -95,7 +97,12 @@ export function CreateCoachForm({
 	function forgetLicences() {
 		// Nothing is saved yet, so dropping eligibility simply forgets the licence data.
 		setLicense(NO_LICENCE);
-		setFiles(withoutLicenceDocuments(files));
+		setFiles(without(files, LICENCE_DOCUMENTS));
+	}
+
+	function changeSecurityManager(next: boolean) {
+		setSecurityManager(next);
+		if (!next) setFiles(without(files, SECURITY_DOCUMENTS));
 	}
 
 	function changeKind(next: CoachKind) {
@@ -151,6 +158,7 @@ export function CreateCoachForm({
 				postalCode: details.postalCode || undefined,
 				city: details.city || undefined,
 				profession: details.profession || undefined,
+				securityManager,
 				tptdNumber: license.tptdNumber || undefined,
 				tptdGrade: license.tptdGrade || undefined,
 				tptdValidity: license.tptdValidity || undefined,
@@ -277,6 +285,11 @@ export function CreateCoachForm({
 							/>
 						</div>
 					)}
+					<CheckboxField
+						label={t("admin.coaches.securityManager.label")}
+						checked={securityManager}
+						onChange={changeSecurityManager}
+					/>
 				</FormSection>
 
 				{licences && (
@@ -291,6 +304,7 @@ export function CreateCoachForm({
 						onChange={setFiles}
 						disabled={created !== null}
 						licences={licences}
+						securityManager={securityManager}
 					/>
 				</FormSection>
 

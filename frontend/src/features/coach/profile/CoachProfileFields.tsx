@@ -10,7 +10,7 @@ import {
 } from "@/components/form";
 import { MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
-import { hasLicences, LICENCE_DOCUMENTS } from "@/utils/sportRules";
+import { hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -185,6 +185,8 @@ const SLOTS: { docType: DocumentType; label: () => string }[] = [
 	{ docType: "TPTD_CERTIFICATE", label: () => t("coach.profile.documents.tptdCertificate") },
 	{ docType: "UEFA_LICENSE", label: () => t("coach.profile.documents.uefaLicense") },
 	{ docType: "LINK_DECLARATION", label: () => t("coach.profile.documents.linkDeclaration") },
+	{ docType: "SBV_DIPLOMA", label: () => t("coach.profile.documents.sbvDiploma") },
+	{ docType: "SECURITY_COURSE", label: () => t("coach.profile.documents.securityCourse") },
 	{ docType: "CRIMINAL_RECORD", label: () => t("coach.profile.documents.criminalRecord") },
 ];
 
@@ -193,31 +195,36 @@ export function CoachDocuments({
 	coachId,
 	documents,
 	licences,
+	securityManager = false,
 	onUploaded,
 }: Readonly<{
 	coachId: string;
 	documents: DocumentInfo[];
 	/** Whether the coach has licences (see sportRules); the licence slots show only then. */
 	licences: boolean;
+	/** Whether the admin made them a Gestor de Segurança; the security slots show only then. */
+	securityManager?: boolean;
 	/** Called after a file is saved, so the page can reload what it shows. */
 	onUploaded: () => void;
 }>) {
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			{SLOTS.filter(({ docType }) => licences || !LICENCE_DOCUMENTS.has(docType)).map(
-				({ docType, label }) => (
-					<DocumentUpload
-						key={docType}
-						entityType="COACH"
-						entityId={coachId}
-						docType={docType}
-						label={label()}
-						source={coachDocumentSource}
-						currentDocument={documents.find((d) => d.docType === docType)}
-						onUploadComplete={() => onUploaded()}
-					/>
-				),
-			)}
+			{SLOTS.filter(
+				({ docType }) =>
+					(licences || !LICENCE_DOCUMENTS.has(docType)) &&
+					(securityManager || !SECURITY_DOCUMENTS.has(docType)),
+			).map(({ docType, label }) => (
+				<DocumentUpload
+					key={docType}
+					entityType="COACH"
+					entityId={coachId}
+					docType={docType}
+					label={label()}
+					source={coachDocumentSource}
+					currentDocument={documents.find((d) => d.docType === docType)}
+					onUploadComplete={() => onUploaded()}
+				/>
+			))}
 		</div>
 	);
 }

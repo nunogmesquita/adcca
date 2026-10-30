@@ -43,6 +43,8 @@ export interface Coach {
 	postalCode: string | null;
 	city: string | null;
 	profession: string | null;
+	/** A Gestor de Segurança, whatever their kind or sports. */
+	securityManager: boolean;
 	/** The TPTD (cédula de treinador). */
 	tptdNumber: string | null;
 	tptdGrade: TptdGrade | null;
@@ -74,6 +76,7 @@ export interface UpdateCoachRequest {
 	postalCode?: string | null;
 	city?: string | null;
 	profession?: string | null;
+	securityManager?: boolean;
 	tptdNumber?: string | null;
 	tptdGrade?: TptdGrade | null;
 	tptdValidity?: string | null;
@@ -107,6 +110,7 @@ export async function createCoach(request: {
 	postalCode?: string;
 	city?: string;
 	profession?: string;
+	securityManager?: boolean;
 	tptdNumber?: string;
 	tptdGrade?: TptdGrade;
 	tptdValidity?: string;

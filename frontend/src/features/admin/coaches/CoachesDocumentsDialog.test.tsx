@@ -139,6 +139,15 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 		expect(screen.getByText("Registo criminal").parentElement).toHaveTextContent("(2)");
 	});
 
+	it("counts only Gestores de Segurança for the security documents", async () => {
+		mockFetchCoaches.mockResolvedValue([COACH_A, { ...COACH_B, securityManager: true }]);
+		render(<CoachesPage />);
+		await userEvent.click(await screen.findByText("Documentos"));
+		expect(screen.getByText("Diploma SBV").parentElement).toHaveTextContent("(1)");
+		expect(screen.getByText("Curso de Gestor de Segurança").parentElement).toHaveTextContent("(1)");
+		expect(screen.getByText("Declaração de Vínculo").parentElement).toHaveTextContent("(1)");
+	});
+
 	it("does not count staff with Futsal for the licence documents", async () => {
 		mockFetchCoaches.mockResolvedValue([
 			COACH_A,

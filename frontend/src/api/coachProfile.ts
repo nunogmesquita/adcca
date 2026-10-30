@@ -26,6 +26,8 @@ export interface CoachProfile {
 	tptdGrade: TptdGrade | null;
 	tptdValidity: string | null;
 	uefaGrade: UefaGrade | null;
+	/** Set by the admin; decides whether the security documents are offered. */
+	securityManager: boolean;
 	photoUrl: string | null;
 	documents: DocumentInfo[];
 	profileComplete: boolean;

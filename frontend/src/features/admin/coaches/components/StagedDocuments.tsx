@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import type { DocumentType } from "@/api/documents";
 import { t } from "@/i18n";
 import { documentFileProblem } from "@/utils/documentFile";
-import { LICENCE_DOCUMENTS } from "@/utils/sportRules";
+import { LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 
 /** The documents a coach can have, in the order the form shows them. */
 export const COACH_DOCUMENT_SLOTS: { docType: DocumentType; label: () => string }[] = [
@@ -12,6 +12,8 @@ export const COACH_DOCUMENT_SLOTS: { docType: DocumentType; label: () => string 
 	{ docType: "TPTD_CERTIFICATE", label: () => t("admin.coaches.sections.tptdCertificate") },
 	{ docType: "UEFA_LICENSE", label: () => t("admin.coaches.sections.uefaLicense") },
 	{ docType: "LINK_DECLARATION", label: () => t("admin.coaches.sections.linkDeclaration") },
+	{ docType: "SBV_DIPLOMA", label: () => t("admin.coaches.sections.sbvDiploma") },
+	{ docType: "SECURITY_COURSE", label: () => t("admin.coaches.sections.securityCourse") },
 ];
 
 export type StagedFiles = Partial<Record<DocumentType, File>>;
@@ -22,6 +24,8 @@ interface StagedDocumentsProps {
 	disabled?: boolean;
 	/** The licence documents are offered only to coaches with licences (see sportRules). */
 	licences?: boolean;
+	/** The security documents are offered only to a Gestor de Segurança. */
+	securityManager?: boolean;
 }
 
 /**
@@ -33,12 +37,15 @@ export function StagedDocuments({
 	onChange,
 	disabled = false,
 	licences = true,
+	securityManager = false,
 }: Readonly<StagedDocumentsProps>) {
 	return (
 		<div className="space-y-3">
 			<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				{COACH_DOCUMENT_SLOTS.filter(
-					({ docType }) => licences || !LICENCE_DOCUMENTS.has(docType),
+					({ docType }) =>
+						(licences || !LICENCE_DOCUMENTS.has(docType)) &&
+						(securityManager || !SECURITY_DOCUMENTS.has(docType)),
 				).map(({ docType, label }) => (
 					<li key={docType}>
 						<Slot

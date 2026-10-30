@@ -19,6 +19,12 @@ export const LICENCE_DOCUMENTS: ReadonlySet<DocumentType> = new Set<DocumentType
 	"LINK_DECLARATION",
 ]);
 
+/** The documents only a Gestor de Segurança has; losing the role deletes these. */
+export const SECURITY_DOCUMENTS: ReadonlySet<DocumentType> = new Set<DocumentType>([
+	"SBV_DIPLOMA",
+	"SECURITY_COURSE",
+]);
+
 export const VOLEIBOL = "Voleibol";
 
 /** Physical tests, training load and injuries are recorded for futsal and volleyball players only. */

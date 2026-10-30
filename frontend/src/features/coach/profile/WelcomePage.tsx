@@ -123,6 +123,7 @@ export function WelcomePage() {
 							coachId={profile.id}
 							documents={profile.documents}
 							licences={hasLicences("COACH", value.sports)}
+							securityManager={profile.securityManager}
 							onUploaded={() => reload()}
 						/>
 					</div>

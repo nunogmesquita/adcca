@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -398,6 +398,69 @@ describe("CoachDetailPage", () => {
 
 			expect(screen.queryByText(/documentos TPTD e UEFA/)).toBeNull();
 			expect(screen.queryByText("Licenças de treinador")).toBeNull();
+		});
+	});
+
+	describe("Gestor de Segurança", () => {
+		const manager = {
+			id: "cc000001-0000-0000-0000-000000000005",
+			name: "Tiago Ferreira",
+			fullName: "Tiago Ferreira",
+			kind: "COACH",
+			sports: ["Voleibol"],
+			staffRoles: [],
+			securityManager: true,
+			documents: [{ id: "d1", docType: "SBV_DIPLOMA", fileName: "sbv.pdf" }],
+		} as never;
+
+		it("offers the security documents only once the flag is saved", async () => {
+			vi.mocked(fetchCoachById).mockResolvedValueOnce({
+				...(manager as object),
+				securityManager: false,
+			} as never);
+			render(<CoachDetailPage />);
+			const [edit] = await screen.findAllByText("Editar");
+			expect(screen.queryByText("Diploma SBV")).toBeNull();
+
+			await userEvent.click(edit as HTMLElement);
+			await userEvent.click(screen.getByLabelText("Gestor de Segurança"));
+			expect(screen.queryByText("Diploma SBV")).toBeNull();
+		});
+
+		it("asks before unticking someone with security documents, then saves it", async () => {
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(manager);
+			mockUpdateCoach.mockResolvedValue({
+				...(manager as object),
+				securityManager: false,
+				documents: [],
+			});
+			render(<CoachDetailPage />);
+			expect(await screen.findByText("Diploma SBV")).toBeInTheDocument();
+
+			await userEvent.click(screen.getAllByText("Editar")[0] as HTMLElement);
+			await userEvent.click(screen.getByLabelText("Gestor de Segurança"));
+			await userEvent.click(await screen.findByRole("button", { name: "Retirar" }));
+			await userEvent.click(screen.getAllByText("Guardar")[0] as HTMLElement);
+
+			await waitFor(() =>
+				expect(mockUpdateCoach).toHaveBeenCalledWith(
+					expect.any(String),
+					expect.objectContaining({ securityManager: false }),
+				),
+			);
+		});
+
+		it("keeps the flag when the question is cancelled", async () => {
+			vi.mocked(fetchCoachById).mockResolvedValueOnce(manager);
+			render(<CoachDetailPage />);
+			await screen.findByText("Diploma SBV");
+
+			await userEvent.click(screen.getAllByText("Editar")[0] as HTMLElement);
+			await userEvent.click(screen.getByLabelText("Gestor de Segurança"));
+			const dialog = await screen.findByRole("dialog");
+			await userEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+			expect(screen.getByLabelText("Gestor de Segurança")).toBeChecked();
 		});
 	});
 });

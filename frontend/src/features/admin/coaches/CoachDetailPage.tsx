@@ -12,6 +12,7 @@ import { STAFF_ROLES } from "@/api/coachTeams";
 import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
+	CheckboxField,
 	CoachDetailsFields,
 	CoachKindField,
 	CoachLicenseFields,
@@ -29,7 +30,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
-import { FUTSAL, hasLicences, LICENCE_DOCUMENTS } from "@/utils/sportRules";
+import { FUTSAL, hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -57,6 +58,7 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 		postalCode: c.postalCode,
 		city: c.city,
 		profession: c.profession,
+		securityManager: c.securityManager,
 		tptdNumber: c.tptdNumber,
 		tptdGrade: c.tptdGrade,
 		tptdValidity: c.tptdValidity,
@@ -76,6 +78,7 @@ export function CoachDetailPage() {
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [confirmingDropFutsal, setConfirmingDropFutsal] = useState(false);
 	const [confirmingKindChange, setConfirmingKindChange] = useState(false);
+	const [confirmingDropSecurity, setConfirmingDropSecurity] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateCoachRequest | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
@@ -234,6 +237,19 @@ export function CoachDetailPage() {
 			Boolean(form?.tptdNumber || form?.tptdGrade || form?.tptdValidity || form?.uefaGrade) ||
 			documents.some((d) => LICENCE_DOCUMENTS.has(d.docType as DocumentType))
 		);
+	}
+
+	function changeSecurityManager(securityManager: boolean) {
+		if (!form) return;
+		const documents = coach?.documents ?? [];
+		if (
+			!securityManager &&
+			documents.some((d) => SECURITY_DOCUMENTS.has(d.docType as DocumentType))
+		) {
+			setConfirmingDropSecurity(true);
+			return;
+		}
+		setForm({ ...form, securityManager });
 	}
 
 	function dropFutsal() {
@@ -397,6 +413,12 @@ export function CoachDetailPage() {
 							profession: form.profession ?? "",
 						}}
 						onChange={(details) => setForm({ ...form, ...details })}
+					/>
+					<CheckboxField
+						label={t("admin.coaches.securityManager.label")}
+						checked={form.securityManager ?? false}
+						editing={editing}
+						onChange={changeSecurityManager}
 					/>
 				</div>
 				{form.kind === "STAFF" && (
@@ -649,6 +671,37 @@ export function CoachDetailPage() {
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}
 					/>
+					{/* Follows the saved flag, so ticking, uploading and cancelling leaves no stray files. */}
+					{coach.securityManager && (
+						<>
+							<DocumentUpload
+								entityType="COACH"
+								entityId={id as string}
+								docType="SBV_DIPLOMA"
+								label={t("admin.coaches.sections.sbvDiploma")}
+								currentDocument={
+									coach.documents?.find((d) => d.docType === "SBV_DIPLOMA") as
+										| DocumentInfo
+										| undefined
+								}
+								onUploadComplete={() => refreshCoach()}
+								onDelete={() => refreshCoach()}
+							/>
+							<DocumentUpload
+								entityType="COACH"
+								entityId={id as string}
+								docType="SECURITY_COURSE"
+								label={t("admin.coaches.sections.securityCourse")}
+								currentDocument={
+									coach.documents?.find((d) => d.docType === "SECURITY_COURSE") as
+										| DocumentInfo
+										| undefined
+								}
+								onUploadComplete={() => refreshCoach()}
+								onDelete={() => refreshCoach()}
+							/>
+						</>
+					)}
 				</div>
 			</DetailSection>
 
@@ -691,6 +744,17 @@ export function CoachDetailPage() {
 				confirmLabel={t("admin.coaches.kindChange.confirm")}
 				onConfirm={save}
 				onCancel={() => setConfirmingKindChange(false)}
+			/>
+			<ConfirmDialog
+				open={confirmingDropSecurity}
+				title={t("admin.coaches.securityManager.dropTitle")}
+				message={t("admin.coaches.securityManager.dropMessage")}
+				confirmLabel={t("admin.coaches.securityManager.dropConfirm")}
+				onConfirm={() => {
+					setConfirmingDropSecurity(false);
+					setForm({ ...form, securityManager: false });
+				}}
+				onCancel={() => setConfirmingDropSecurity(false)}
 			/>
 			<DropLicencesDialog
 				open={confirmingDropFutsal}

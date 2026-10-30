@@ -10,6 +10,8 @@ export type DocumentType =
 	| "UEFA_LICENSE"
 	| "CRIMINAL_RECORD"
 	| "LINK_DECLARATION"
+	| "SBV_DIPLOMA"
+	| "SECURITY_COURSE"
 	| "NEWS_IMAGE"
 	| "EQUIPMENT_IMAGE";
 

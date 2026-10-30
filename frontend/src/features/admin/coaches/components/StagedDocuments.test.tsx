@@ -24,6 +24,20 @@ describe("StagedDocuments", () => {
 		}
 	});
 
+	it("offers the licence and security documents only to those who can have them", () => {
+		render(<StagedDocuments files={{}} onChange={() => {}} licences={false} />);
+
+		expect(screen.queryByText("Declaração de Vínculo")).toBeNull();
+		expect(screen.queryByText("Diploma SBV")).toBeNull();
+		cleanup();
+
+		render(<StagedDocuments files={{}} onChange={() => {}} securityManager />);
+
+		expect(screen.getByText("Declaração de Vínculo")).toBeInTheDocument();
+		expect(screen.getByText("Diploma SBV")).toBeInTheDocument();
+		expect(screen.getByText("Curso de Gestor de Segurança")).toBeInTheDocument();
+	});
+
 	it("holds a chosen file under its own slot, keeping the others", async () => {
 		const onChange = vi.fn();
 		const existing: StagedFiles = { PHOTO: pdf("foto.pdf") };
