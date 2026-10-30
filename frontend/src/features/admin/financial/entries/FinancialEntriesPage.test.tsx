@@ -193,7 +193,9 @@ describe("FinancialEntriesPage", () => {
 
 		const confirm = await pressDelete(user);
 
-		expect(confirm).toHaveTextContent("Deixa de gerar registos todos os meses");
+		expect(confirm).toHaveTextContent("deixa de gerar registos todos os meses");
+		expect(confirm).toHaveTextContent("sai das contas");
+		expect(confirm).toHaveTextContent("não pode ser desfeita");
 	});
 
 	it("warns that a coach's monthly fee is managed on the coach's page", async () => {
@@ -202,7 +204,8 @@ describe("FinancialEntriesPage", () => {
 
 		const confirm = await pressDelete(user);
 
-		expect(confirm).toHaveTextContent("página do treinador");
+		expect(confirm).toHaveTextContent("limpe o valor mensal na página do treinador");
+		expect(confirm).toHaveTextContent("duplicado");
 	});
 
 	it("shows the reason when the delete fails", async () => {
