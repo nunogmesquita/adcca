@@ -17,7 +17,7 @@ export function ConquistasBand() {
 					<h2 id="home-conquistas" className="text-headline-xl">
 						{t("pages.conquistas.title")}
 					</h2>
-					<p className="text-body-md mt-2 max-w-xl text-start text-white/85">
+					<p className="text-body-md mt-2 max-w-xl text-start hyphens-manual text-white/85">
 						{t("pages.conquistas.description", { since: firstSeason() ?? "" })}
 					</p>
 				</div>

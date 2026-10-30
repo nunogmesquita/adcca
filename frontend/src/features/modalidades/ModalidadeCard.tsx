@@ -88,7 +88,7 @@ export function ModalidadeCard({
 			{/* One wrapper, so a card with a results line keeps to the shared tracks of its row. */}
 			<div className="mx-6 mt-4 md:mx-8">
 				{conquistas && (
-					<p className="text-body-sm flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-t border-outline text-start text-on-surface">
+					<p className="text-body-sm flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-t border-outline text-start hyphens-manual text-on-surface">
 						{conquistas.text}
 						<Link
 							to={conquistas.to}
