@@ -719,9 +719,7 @@ export function CoachDetailPage() {
 			</DetailSection>
 
 			{/* Payment history */}
-			<DetailSection title={t("admin.coaches.sections.payments")}>
-				<CoachPaymentsSection coachId={id as string} />
-			</DetailSection>
+			<CoachPaymentsSection coachId={id as string} />
 
 			{/* Equipment orders */}
 			<DetailSection title={t("admin.coaches.sections.equipment")}>
