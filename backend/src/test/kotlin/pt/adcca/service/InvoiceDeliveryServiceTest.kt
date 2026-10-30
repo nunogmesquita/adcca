@@ -18,11 +18,9 @@ import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
 import pt.adcca.model.AssociationSettings
-import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.Parent
-import pt.adcca.model.PaymentMethod
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.InvoiceRepository
 

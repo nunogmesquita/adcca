@@ -2,9 +2,8 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import { ErrorToast, ThemeToggle } from "@/components/ui";
 import { t } from "@/i18n";
-import { ErrorToast } from "../ui/ErrorToast";
-import { ThemeToggle } from "../ui/ThemeToggle";
 
 export interface PanelNavLeaf {
 	to: string;

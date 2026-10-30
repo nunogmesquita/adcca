@@ -232,7 +232,13 @@ class AdminEnrollmentService(
         parent.relation = ParentRelation.valueOf(request.parent.relation)
         parent.whatsAppConsent = request.parent.whatsAppConsent
         // The form shows the effective status; only a change of it is an admin decision.
-        if (request.isCoachChild != coachChildRule.applies(parent)) parent.coachChildDiscount = request.isCoachChild
+        if (request.isCoachChild != coachChildRule.applies(parent)) {
+            // The coach match is automatic: unticking would clear the flag yet the discount would stay.
+            if (!request.isCoachChild && coachChildRule.isAutomatic(parent)) {
+                throw BadRequestException(Messages.COACH_CHILD_AUTOMATIC)
+            }
+            parent.coachChildDiscount = request.isCoachChild
+        }
         parentRepository.save(parent)
 
         // Update submission fields

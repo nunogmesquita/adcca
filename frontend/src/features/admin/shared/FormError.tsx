@@ -1,5 +1,5 @@
 import { useEffect, useRef } from "react";
-import { Alert } from "../../../components/ui";
+import { Alert } from "@/components/ui";
 
 interface FormErrorProps {
 	message?: string | null;

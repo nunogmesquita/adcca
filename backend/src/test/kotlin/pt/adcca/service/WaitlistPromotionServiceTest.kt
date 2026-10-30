@@ -2,7 +2,6 @@ package pt.adcca.service
 
 import java.math.BigDecimal
 import java.time.LocalDate
-import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse

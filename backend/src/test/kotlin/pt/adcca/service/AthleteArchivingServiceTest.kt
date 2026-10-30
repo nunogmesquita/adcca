@@ -108,8 +108,8 @@ class AthleteArchivingServiceTest {
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
 
-        service.archive(athlete.id!!, pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES)
-        assertEquals(pt.adcca.model.ArchivedReason.PARENT_REMOVED_ACTIVITIES, athlete.archivedReason)
+        service.archive(athlete.id!!, ArchivedReason.PARENT_REMOVED_ACTIVITIES)
+        assertEquals(ArchivedReason.PARENT_REMOVED_ACTIVITIES, athlete.archivedReason)
 
         service.restore(athlete.id!!)
         assertNull(athlete.archivedReason)

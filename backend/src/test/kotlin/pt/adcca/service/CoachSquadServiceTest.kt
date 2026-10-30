@@ -28,7 +28,6 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.ClinicalStatus
-import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation

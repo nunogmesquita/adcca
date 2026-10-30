@@ -116,7 +116,16 @@ class CallUpService(
         val squadIds = squad.map { it.athleteId }.toSet()
         val guestIds = called.values.filter { it.athleteId !in squadIds }.map { it.athleteId }
         val guests = athleteRepository.findAllById(guestIds).map {
-            CallUpPlayerResponse(it.id!!, it.name, null, null, it.birthDate.year, true, true, it.id in injured)
+            CallUpPlayerResponse(
+                it.id!!,
+                it.name,
+                null,
+                null,
+                it.birthDate.year,
+                guest = true,
+                called = true,
+                injured = it.id in injured,
+            )
         }
         return CallUpResponse(
             eventId = event.id!!,

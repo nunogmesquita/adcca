@@ -52,4 +52,15 @@ class CoachChildRuleTest {
         assertFalse(rule.applies(parent()))
         assertTrue(rule.applies(parent(flag = true)))
     }
+
+    @Test
+    fun `the admin flag alone is not an automatic match`() {
+        assertFalse(rule.isAutomatic(parent(flag = true)))
+    }
+
+    @Test
+    fun `an active coach by email is an automatic match even without the flag`() {
+        whenever(coaches.existsByActiveTrueAndKindAndEmailIgnoreCase(CoachKind.COACH, "Rui@Test.com")).thenReturn(true)
+        assertTrue(rule.isAutomatic(parent()))
+    }
 }

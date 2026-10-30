@@ -7,7 +7,6 @@ import org.springframework.web.util.HtmlUtils
 import org.thymeleaf.ITemplateEngine
 import org.thymeleaf.context.Context
 import pt.adcca.config.AssociationProperties
-import pt.adcca.service.EmailRenderer.Companion.TEMPLATE_DIR
 
 /** A rendered transactional email: plain-text [subject] and the full [html] body. */
 data class RenderedEmail(val subject: String, val html: String)

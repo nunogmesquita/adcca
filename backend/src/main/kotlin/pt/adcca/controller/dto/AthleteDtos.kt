@@ -71,7 +71,7 @@ data class AthleteDetailResponse(
 )
 
 data class SetPhysicalConsentRequest(
-    @field:jakarta.validation.constraints.NotNull(message = Messages.PHYSICAL_CONSENT_REQUIRED)
+    @field:NotNull(message = Messages.PHYSICAL_CONSENT_REQUIRED)
     val granted: Boolean? = null,
 )
 

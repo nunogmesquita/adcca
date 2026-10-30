@@ -108,7 +108,7 @@ class ActivityService(
 
     private fun requireValidBirthYears(birthYears: List<Int>) {
         val max = LocalDate.now().year
-        birthYears.firstOrNull { it < MIN_BIRTH_YEAR || it > max }?.let {
+        birthYears.firstOrNull { it !in MIN_BIRTH_YEAR..max }?.let {
             throw BadRequestException(Messages.ACTIVITY_BIRTH_YEAR_INVALID.format(it, MIN_BIRTH_YEAR, max))
         }
         birthYears.groupingBy { it }.eachCount().entries.firstOrNull { it.value > 1 }?.let {

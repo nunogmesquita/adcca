@@ -19,6 +19,7 @@ export interface AthleteMatchInput {
  * NEAR_MISS is never returned to the public form (the backend collapses it to NONE); it is handled
  * silently at enrollment time. Only a CONFIDENT match drives the redirect UX.
  *
+ * @param input
  * @param enabled pass false to disable the check entirely (e.g. on the renewal flow, where the
  *   athlete is already known)
  */

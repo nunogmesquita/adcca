@@ -11,14 +11,14 @@ import jakarta.validation.constraints.Size
 data class ClientErrorRequest(
 
     @field:NotBlank
-    @field:Size(max = ClientErrorRequest.MAX_MESSAGE)
+    @field:Size(max = MAX_MESSAGE)
     val message: String,
 
-    @field:Size(max = ClientErrorRequest.MAX_STACK)
+    @field:Size(max = MAX_STACK)
     val stack: String? = null,
 
     /** Route the user was on; the SPA strips the query string and ids, the server does it again. */
-    @field:Size(max = ClientErrorRequest.MAX_PATH)
+    @field:Size(max = MAX_PATH)
     val path: String? = null,
 
     /** Where the SPA caught it: the React error boundary, window.onerror or an unhandled rejection. */

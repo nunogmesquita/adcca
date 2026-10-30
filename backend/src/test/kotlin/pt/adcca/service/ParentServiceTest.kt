@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
-import org.mockito.Mockito
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -41,10 +41,10 @@ class ParentServiceTest {
     @Mock
     private lateinit var coachChildRule: CoachChildRule
 
-    @org.junit.jupiter.api.BeforeEach
+    @BeforeEach
     fun coachChildFollowsTheParentFlag() {
-        org.mockito.Mockito.lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
-            .thenAnswer { (it.arguments[0] as pt.adcca.model.Parent).coachChildDiscount }
+        lenient().`when`(coachChildRule.applies(any()))
+            .thenAnswer { (it.arguments[0] as Parent).coachChildDiscount }
     }
 
     @Mock
@@ -73,7 +73,7 @@ class ParentServiceTest {
 
     @BeforeEach
     fun setUp() {
-        Mockito.lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
+        lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
     }
 
     private fun createParent(name: String, email: String): Parent {

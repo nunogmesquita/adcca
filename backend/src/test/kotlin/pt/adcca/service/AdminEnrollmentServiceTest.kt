@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -26,6 +27,7 @@ import pt.adcca.controller.dto.AdminParentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
@@ -59,8 +61,8 @@ class AdminEnrollmentServiceTest {
 
     @org.junit.jupiter.api.BeforeEach
     fun coachChildFollowsTheParentFlag() {
-        org.mockito.Mockito.lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
-            .thenAnswer { (it.arguments[0] as pt.adcca.model.Parent).coachChildDiscount }
+        lenient().`when`(coachChildRule.applies(any()))
+            .thenAnswer { (it.arguments[0] as Parent).coachChildDiscount }
     }
 
     @Mock
@@ -217,9 +219,9 @@ class AdminEnrollmentServiceTest {
         val result = service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id))
 
         assertEquals("Existing", result.athlete.name)
-        verify(athleteRepository, org.mockito.kotlin.never()).save(any<Athlete>())
-        verify(parentService, org.mockito.kotlin.never()).findOrCreate(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
-        verify(duplicateCheck, org.mockito.kotlin.never()).afterCommit(any())
+        verify(athleteRepository, never()).save(any<Athlete>())
+        verify(parentService, never()).findOrCreate(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
+        verify(duplicateCheck, never()).afterCommit(any())
     }
 
     @Test
@@ -237,7 +239,7 @@ class AdminEnrollmentServiceTest {
         assertThrows(BadRequestException::class.java) {
             service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id))
         }
-        verify(enrollmentSubmissionRepository, org.mockito.kotlin.never()).save(any<EnrollmentSubmission>())
+        verify(enrollmentSubmissionRepository, never()).save(any<EnrollmentSubmission>())
     }
 
     @Test
@@ -410,6 +412,23 @@ class AdminEnrollmentServiceTest {
     }
 
     @Test
+    fun `updateAdminEnrollment refuses to untick coach-child while the parent matches an active coach`() {
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+        whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(coachChildRule.applies(any())).thenReturn(true)
+        whenever(coachChildRule.isAutomatic(any())).thenReturn(true)
+
+        val ex = assertThrows(BadRequestException::class.java) {
+            service.updateAdminEnrollment(submissionId, createUpdateRequest())
+        }
+
+        assertEquals(Messages.COACH_CHILD_AUTOMATIC, ex.message)
+        verify(parentRepository, never()).save(any<Parent>())
+    }
+
+    @Test
     fun `updateAdminEnrollment throws NotFoundException when submission not found`() {
         val submissionId = UUID.randomUUID()
 
@@ -434,7 +453,7 @@ class AdminEnrollmentServiceTest {
         val submission = createSubmissionWithEnrollment()
         val enrollment = submission.enrollments.first()
         whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        val zeroed = listOf(CancelledInvoice("2025-10", java.math.BigDecimal.ZERO))
+        val zeroed = listOf(CancelledInvoice("2025-10", BigDecimal.ZERO))
         collectingCancelled(zeroed)
 
         service.cancelEnrollment(enrollment.id!!)
@@ -453,7 +472,7 @@ class AdminEnrollmentServiceTest {
             eq(enrollment.athlete.id!!), eq("2025/2026"), eq(pt.adcca.model.ArchivedReason.NO_LIVE_ENROLLMENTS), isNull(),
         )
         // The admin decided about the issued invoices in the same step, so none is left to settle.
-        org.junit.jupiter.api.Assertions.assertNotNull(enrollment.billingSettledAt)
+        assertNotNull(enrollment.billingSettledAt)
     }
 
     @Test
@@ -521,7 +540,7 @@ class AdminEnrollmentServiceTest {
 
         assertThrows(pt.adcca.error.ConflictException::class.java) { service.deleteAdminEnrollment(submissionId) }
 
-        verify(enrollmentSubmissionRepository, org.mockito.kotlin.never()).delete(any<EnrollmentSubmission>())
+        verify(enrollmentSubmissionRepository, never()).delete(any<EnrollmentSubmission>())
     }
 
     @Test

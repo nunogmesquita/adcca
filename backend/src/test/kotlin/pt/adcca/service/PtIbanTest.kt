@@ -16,7 +16,7 @@ class PtIbanTest {
     fun `a valid IBAN passes with spaces and lower case`() {
         assertTrue(PtIban.isValid(valid))
         assertTrue(PtIban.isValid("pt50 0002 0123 1234 5678 9015 4"))
-        assertEquals(valid, PtIban.normalize("pt50 0002 0123 1234 5678 9015 4"))
+        assertEquals(PtIban.normalize("pt50 0002 0123 1234 5678 9015 4"), valid)
     }
 
     @Test

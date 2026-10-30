@@ -8,6 +8,7 @@ import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
@@ -232,10 +233,10 @@ class ColoniasEnrollmentServiceTest {
             observations = null,
         )
 
-        org.junit.jupiter.api.Assertions.assertTrue(result.waitlisted)
+        assertTrue(result.waitlisted)
         // Edition stays open and no confirmation email for waitlisted enrollment
-        org.junit.jupiter.api.Assertions.assertTrue(edition.isOpen)
-        verify(emailService, org.mockito.kotlin.never())
+        assertTrue(edition.isOpen)
+        verify(emailService, never())
             .sendColoniasConfirmation(any(), any(), any(), any(), any())
     }
 
@@ -269,7 +270,7 @@ class ColoniasEnrollmentServiceTest {
 
         service.deleteEnrollment(enrollment.id!!)
 
-        verify(waitlistPromotionService, org.mockito.kotlin.never()).promoteForColoniasEdition(any())
+        verify(waitlistPromotionService, never()).promoteForColoniasEdition(any())
     }
 
         // --- findById ---
@@ -362,7 +363,7 @@ class ColoniasEnrollmentServiceTest {
         assertThrows(BadRequestException::class.java) {
             service.cancelEnrollment(enrollment.id!!)
         }
-        verify(waitlistPromotionService, org.mockito.kotlin.never()).promoteForColoniasEdition(any())
+        verify(waitlistPromotionService, never()).promoteForColoniasEdition(any())
     }
 
     // --- deleteEnrollment ---
@@ -388,7 +389,7 @@ class ColoniasEnrollmentServiceTest {
 
         assertThrows(pt.adcca.error.ConflictException::class.java) { service.deleteEnrollment(enrollment.id!!) }
 
-        verify(enrollmentRepository, org.mockito.kotlin.never()).delete(any<ColoniasEnrollment>())
+        verify(enrollmentRepository, never()).delete(any<ColoniasEnrollment>())
     }
 
     @Test

@@ -23,8 +23,8 @@ class CalendarRulesTest {
     fun `the training period runs from the first weekday of September to 31 July`() {
         // 1 Sep 2026 is a Tuesday; 1 Sep 2029 is a Saturday, so the first weekday is Monday the 3rd.
         assertEquals(
-            LocalDate.of(2026, 9, 1) to LocalDate.of(2027, 7, 31),
             CalendarRules.defaultTrainingPeriod("2026/2027"),
+            LocalDate.of(2026, 9, 1) to LocalDate.of(2027, 7, 31),
         )
         assertEquals(LocalDate.of(2029, 9, 3), CalendarRules.defaultTrainingPeriod("2029/2030").first)
     }

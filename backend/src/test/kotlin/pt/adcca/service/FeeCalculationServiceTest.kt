@@ -13,6 +13,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.whenever
 import pt.adcca.error.BadRequestException
@@ -40,8 +41,8 @@ class FeeCalculationServiceTest {
 
     @org.junit.jupiter.api.BeforeEach
     fun coachChildFollowsTheParentFlag() {
-        org.mockito.Mockito.lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
-            .thenAnswer { (it.arguments[0] as pt.adcca.model.Parent).coachChildDiscount }
+        lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
+            .thenAnswer { (it.arguments[0] as Parent).coachChildDiscount }
     }
 
     @Mock
