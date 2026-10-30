@@ -2,12 +2,14 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
 import { Button } from "@/components/ui/Button";
 import { ChipGroup } from "@/components/ui/ChipGroup";
+import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
 import { PageHeader } from "@/components/ui/PageHeader";
-import { schoolYearLabel, WEEKDAYS } from "@/data/constants";
-import { useIsPhone } from "@/hooks/useMediaQuery";
+import { WEEKDAYS } from "@/data/constants";
+import { TOUCH_QUERY, useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
+import { ScheduleBlockDetails } from "./ScheduleBlockDetails";
 import { assignColumns, minutesToTime, type ScheduleBlock, timeToMinutes } from "./schedule.utils";
 
 const LOCATION_COLORS: Record<string, { bg: string; border: string; text: string }> = {
@@ -61,6 +63,9 @@ export function AdminSchedulesPage() {
 		() => WEEKDAYS[new Date().getDay() - 1]?.key ?? WEEKDAYS[0].key,
 	);
 	const shownDays = isPhone ? WEEKDAYS.filter((d) => d.key === phoneDay) : WEEKDAYS;
+	// Without hover a tap can't keep a tooltip open, so the details open in a sheet instead.
+	const isTouch = useMediaQuery(TOUCH_QUERY);
+	const [selectedBlock, setSelectedBlock] = useState<ScheduleBlock | null>(null);
 
 	const activeSeason = useMemo(() => seasons.find((s) => s.active), [seasons]);
 
@@ -300,7 +305,16 @@ export function AdminSchedulesPage() {
 													{block.startTime}–{block.endTime}
 												</p>
 											)}
-											<ScheduleTooltip block={block} />
+											{isTouch ? (
+												<button
+													type="button"
+													className="absolute inset-0 cursor-pointer"
+													aria-label={blockTitle(block)}
+													onClick={() => setSelectedBlock(block)}
+												/>
+											) : (
+												<ScheduleTooltip block={block} />
+											)}
 										</div>
 									);
 								})}
@@ -344,8 +358,20 @@ export function AdminSchedulesPage() {
 					blocks: String(scheduleBlocks.length),
 				})}
 			</p>
+
+			<Dialog
+				open={selectedBlock !== null}
+				onClose={() => setSelectedBlock(null)}
+				title={selectedBlock ? blockTitle(selectedBlock) : ""}
+			>
+				{selectedBlock && <ScheduleBlockDetails block={selectedBlock} />}
+			</Dialog>
 		</div>
 	);
+}
+
+function blockTitle(block: ScheduleBlock): string {
+	return `${block.activity.sport} — ${block.activity.level}`;
 }
 
 function ScheduleTooltip({ block }: Readonly<{ block: ScheduleBlock }>) {
@@ -363,7 +389,7 @@ function ScheduleTooltip({ block }: Readonly<{ block: ScheduleBlock }>) {
 		const top = spaceBelow < tooltipHeight ? rect.bottom - tooltipHeight : rect.top;
 		const spaceRight = window.innerWidth - rect.right;
 		const left = spaceRight < tooltipWidth + 16 ? rect.left - tooltipWidth - 8 : rect.right + 8;
-		setPosition({ top, left });
+		setPosition({ top, left: Math.max(8, left) });
 		setVisible(true);
 	}
 
@@ -381,46 +407,8 @@ function ScheduleTooltip({ block }: Readonly<{ block: ScheduleBlock }>) {
 					className="pointer-events-none fixed z-[9999] w-52 rounded-lg border border-border bg-surface p-3 shadow-lg"
 					style={{ top: `${position.top}px`, left: `${position.left}px` }}
 				>
-					<p className="text-xs font-semibold text-on-surface">
-						{block.activity.sport} — {block.activity.level}
-					</p>
-					<div className="mt-2 space-y-1 text-[11px] text-text">
-						<p>
-							<span className="font-medium">{t("admin.schedules.tooltipSchedule")}</span>{" "}
-							{block.startTime}–{block.endTime}
-						</p>
-						<p>
-							<span className="font-medium">{t("admin.schedules.tooltipLocation")}</span>{" "}
-							{block.activity.location}
-						</p>
-						<p>
-							<span className="font-medium">{t("admin.schedules.tooltipCoach")}</span>{" "}
-							{block.activity.coach ?? t("admin.activities.coachTbd")}
-						</p>
-						<p>
-							<span className="font-medium">{t("admin.schedules.tooltipProgram")}</span>{" "}
-							{block.activity.program}
-						</p>
-						{block.activity.birthYears.length > 0 && (
-							<p>
-								<span className="font-medium">{t("admin.schedules.tooltipBirth")}</span>{" "}
-								{block.activity.birthYears.join(", ")}
-							</p>
-						)}
-						{block.activity.schoolYears.length > 0 && (
-							<p>
-								<span className="font-medium">{t("admin.schedules.tooltipSchool")}</span>{" "}
-								{block.activity.schoolYears.map((sy) => schoolYearLabel(sy)).join(", ")}
-							</p>
-						)}
-						<p>
-							<span className="font-medium">{t("admin.schedules.tooltipPrice")}</span>{" "}
-							{t("common.pricePerMonth", { price: block.activity.price })}
-						</p>
-						{block.activity.note && (
-							<p className="mt-1 italic text-status-warning-text">⚠️ {block.activity.note}</p>
-						)}
-					</div>
+					<p className="text-xs font-semibold text-on-surface">{blockTitle(block)}</p>
+					<ScheduleBlockDetails block={block} />
 				</div>
 			)}
 		</>
