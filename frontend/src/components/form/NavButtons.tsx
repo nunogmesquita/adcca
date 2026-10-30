@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { Button } from "@/components/ui";
+import { BackButton, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { useFormStep } from "./FormStepContext";
 
@@ -68,9 +68,7 @@ export function NavButtons({
 				</p>
 			)}
 			<div className="flex items-center justify-between gap-4">
-				<Button variant="ghost" onClick={onBack} disabled={loading}>
-					{backLabel}
-				</Button>
+				<BackButton onClick={onBack} disabled={loading} label={backLabel} />
 				{!hideNext && (
 					<Button
 						onClick={handleNext}

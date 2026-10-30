@@ -12,7 +12,7 @@ import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentOutcomeList, FormPageHeader, WhatsAppGroupLinks } from "@/components/form";
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
-import { Button } from "@/components/ui";
+import { BackButton } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
@@ -153,11 +153,9 @@ export function AddActivityPage() {
 		return (
 			<div>
 				{pageHeader}
-				<div className="container max-w-2xl py-10 text-center space-y-4">
+				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-danger-text">{loadError}</p>
-					<Button variant="ghost" onClick={() => navigate("/inscricoes/adicionar")}>
-						{t("common.back")}
-					</Button>
+					<BackButton to="/inscricoes/adicionar" />
 				</div>
 			</div>
 		);

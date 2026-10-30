@@ -4,6 +4,7 @@ export { AddButton } from "./AddButton";
 export { Alert } from "./Alert";
 export { ArchivedBadge } from "./ArchivedBadge";
 export { Avatar } from "./Avatar";
+export { BackButton } from "./BackButton";
 export { BackLink } from "./BackLink";
 export { Badge } from "./Badge";
 export { Button } from "./Button";

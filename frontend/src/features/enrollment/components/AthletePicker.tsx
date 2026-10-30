@@ -1,5 +1,5 @@
 import type { AthleteSearchResult } from "@/api/client";
-import { Badge, ButtonLink } from "@/components/ui";
+import { BackButton, Badge } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 
@@ -21,9 +21,7 @@ export function AthletePicker({
 			{athletes.length === 0 ? (
 				<>
 					<p className="text-sm text-text-light">{t("enrollment.verification.noAthletes")}</p>
-					<ButtonLink to="/inscricoes" variant="outline" size="sm">
-						{t("common.back")}
-					</ButtonLink>
+					<BackButton to="/inscricoes" />
 				</>
 			) : (
 				<ul className="space-y-2">

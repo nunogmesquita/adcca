@@ -3,7 +3,7 @@ import { useNavigate, useParams } from "react-router";
 import { fetchAthleteRenewalData } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { FormPageHeader } from "@/components/form";
-import { Button } from "@/components/ui";
+import { BackButton, Button } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
@@ -140,11 +140,9 @@ export function RenewalPage() {
 		return (
 			<div>
 				{pageHeader}
-				<div className="container max-w-2xl py-10 text-center space-y-4">
+				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-danger-text">{loadError}</p>
-					<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
-						{t("common.back")}
-					</Button>
+					<BackButton to="/inscricoes/renovacao" />
 				</div>
 			</div>
 		);
@@ -154,14 +152,12 @@ export function RenewalPage() {
 		return (
 			<div>
 				{pageHeader}
-				<div className="container max-w-2xl py-10 text-center space-y-4">
+				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-warning-text">
 						{t("enrollment.renewal.alreadyEnrolled")}
 					</p>
-					<div className="flex justify-center gap-3">
-						<Button variant="ghost" onClick={() => navigate("/inscricoes/renovacao")}>
-							{t("common.back")}
-						</Button>
+					<div className="flex items-center justify-between gap-4">
+						<BackButton to="/inscricoes/renovacao" />
 						<Button onClick={() => navigate(`/inscricoes/adicionar/${id}`)}>
 							{t("enrollment.stepType.addActivity")}
 						</Button>
