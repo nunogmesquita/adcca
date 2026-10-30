@@ -10,6 +10,7 @@ import {
 import { PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
+import { CollapsibleGroup } from "./components/CollapsibleSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { EquipmentPricesSection } from "./components/EquipmentPricesSection";
 import { PaymentsSection } from "./components/PaymentsSection";
@@ -98,16 +99,18 @@ export function SettingsPage() {
 					/>
 				</div>
 			</div>
-			<SchedulesContentSection
-				form={form}
-				onChange={setForm}
-				onSave={createSaveHandler("schedulesContent")}
-				loading={savingSource === "schedulesContent"}
-				message={settingsMsg?.source === "schedulesContent" ? settingsMsg : null}
-			/>
-			<SportsLocationsSection />
-			<WhatsAppLinksSection />
-			<EquipmentPricesSection />
+			<CollapsibleGroup>
+				<SchedulesContentSection
+					form={form}
+					onChange={setForm}
+					onSave={createSaveHandler("schedulesContent")}
+					loading={savingSource === "schedulesContent"}
+					message={settingsMsg?.source === "schedulesContent" ? settingsMsg : null}
+				/>
+				<SportsLocationsSection />
+				<WhatsAppLinksSection />
+				<EquipmentPricesSection />
+			</CollapsibleGroup>
 		</div>
 	);
 }
