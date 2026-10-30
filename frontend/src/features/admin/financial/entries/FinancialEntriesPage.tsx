@@ -156,7 +156,12 @@ export function FinancialEntriesPage() {
 	}
 
 	const generateButton = (
-		<Button variant="outline" onClick={handleGenerateRecurring} disabled={generatingRecurring}>
+		<Button
+			variant="outline"
+			onClick={handleGenerateRecurring}
+			disabled={generatingRecurring}
+			title={t("admin.financial.entries.generateRecurringHint")}
+		>
 			{generatingRecurring
 				? t("common.processing")
 				: t("admin.financial.entries.generateRecurring")}

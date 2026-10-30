@@ -2741,7 +2741,9 @@ export const pt = {
 				category: "Categoria",
 				recurring: "Recorrente",
 				recurrenceEnd: "Fim recorrência",
-				generateRecurring: "Gerar recorrentes",
+				generateRecurring: "Gerar registos do mês",
+				generateRecurringHint:
+					"Copia os registos recorrentes para este mês. Isto já acontece sozinho no dia 1: use só se faltar algum.",
 				deleteTitle: "Eliminar registo",
 				deleteConfirm: 'Eliminar "{{description}}"? Esta ação não pode ser desfeita.',
 				deleteConfirmRecurring:

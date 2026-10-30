@@ -136,7 +136,7 @@ describe("FinancialEntriesPage", () => {
 			expect(screen.getByText("Aluguer pavilhão janeiro")).toBeInTheDocument();
 		});
 
-		await user.click(screen.getByText("Gerar recorrentes"));
+		await user.click(screen.getByRole("button", { name: "Gerar registos do mês" }));
 
 		await waitFor(() => {
 			expect(mockGenerateRecurring).toHaveBeenCalled();
@@ -144,6 +144,14 @@ describe("FinancialEntriesPage", () => {
 		await waitFor(() => {
 			expect(screen.getByText("3 registo(s) gerado(s)")).toBeInTheDocument();
 		});
+	});
+
+	it("explains what generating recurring entries does", async () => {
+		renderPage();
+
+		const button = await screen.findByRole("button", { name: "Gerar registos do mês" });
+
+		expect(button).toHaveAttribute("title", expect.stringContaining("dia 1"));
 	});
 
 	async function openEntry(description: string) {
