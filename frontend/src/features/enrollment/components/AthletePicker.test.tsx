@@ -24,11 +24,10 @@ describe("AthletePicker", () => {
 		expect(onSelect).toHaveBeenCalledWith("r");
 	});
 
-	it("points to the club when the child is not listed", () => {
+	it("says so when no athlete was found", () => {
 		renderWithRouter(<AthletePicker athletes={[]} onSelect={vi.fn()} />);
 
 		expect(screen.getByText(/Não encontrámos atletas/)).toBeInTheDocument();
-		expect(screen.getByText(/registado\/a com outro email, contacte o clube/)).toBeInTheDocument();
 	});
 
 	it("offers a way back to the enrollment choices when no athlete was found", () => {

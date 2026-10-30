@@ -10,8 +10,7 @@ export function activeAthletes(athletes: AthleteSearchResult[]): AthleteSearchRe
 
 /**
  * The verified parent's athletes to pick from. Archived ones (only listed for renewal, which brings
- * them back) are tagged; the hint covers a child registered under another email. With none found,
- * the parent can go back to the enrollment choices.
+ * them back) are tagged. With none found, the parent can go back to the enrollment choices.
  */
 export function AthletePicker({
 	athletes,
@@ -49,7 +48,6 @@ export function AthletePicker({
 					))}
 				</ul>
 			)}
-			<p className="text-xs text-text-light">{t("enrollment.verification.otherEmailHint")}</p>
 		</div>
 	);
 }
