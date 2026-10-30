@@ -85,6 +85,10 @@ object Messages {
     const val PARENT_ERASED = "Os dados deste encarregado de educação foram apagados"
     const val PARENT_DELETE_NOT_ARCHIVED = "Arquive o encarregado de educação antes de o eliminar definitivamente"
     const val ATHLETE_SAME_GUARDIAN = "Este já é o encarregado de educação do/a atleta"
+    const val COACH_GUARDIAN_NO_EMAIL = "O treinador precisa de um email para ser encarregado de educação"
+    const val COACH_GUARDIAN_AMBIGUOUS =
+        "Há vários encarregados de educação com o NIF deste treinador. Escolha o certo em \"Existente\"."
+    const val COACH_GUARDIAN_RELATION_REQUIRED = "Indique a relação do treinador com o/a atleta"
     const val ATHLETE_GUARDIAN_REQUIRED = "Indique o novo encarregado de educação (existente ou novo)"
     const val ATHLETE_ARCHIVE_ENROLLMENT_MISMATCH = "A inscrição %s não é uma inscrição ativa deste/a atleta"
 

@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
@@ -53,6 +54,14 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
         mockMvc.post("/api/v1/admin/coaches/${coach.id}/children") {
             contentType = MediaType.APPLICATION_JSON
             content = """{"athleteId":"${athlete.id}","applyDiscount":$applyDiscount}"""
+        }
+
+    private lateinit var guardedAthlete: Athlete
+
+    private fun changeGuardianTo(coach: Coach, relation: String = "PAI") =
+        mockMvc.put("/api/v1/admin/athletes/${guardedAthlete.id}/parent") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"coachId":"${coach.id}","relation":"$relation"}"""
         }
 
     @Test
@@ -165,5 +174,41 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
         athleteRepository.saveAndFlush(athlete.also { it.deletedAt = Instant.now() })
         permanentDeletionService.deleteAthlete(athlete.id!!)
         assertTrue(coachChildRepository.findByCoachId(other.id!!).isEmpty())
+    }
+
+    @Test
+    fun `a coach becomes guardian through a new record from their data`() {
+        val coach = coach(email = "rui@test.com", nif = "123456789")
+        val athlete = athlete(parent()).also { guardedAthlete = it }
+
+        changeGuardianTo(coach, relation = "PAI").andExpect { status { isNoContent() } }
+
+        val next = parentRepository.findByEmail("rui@test.com").get()
+        assertEquals(ParentRelation.PAI, next.relation)
+        assertEquals("123456789", next.nif)
+        assertEquals(next.id, athleteRepository.findById(athlete.id!!).get().parent.id)
+    }
+
+    @Test
+    fun `a coach becomes guardian through their existing record`() {
+        val coach = coach(email = "rui@test.com")
+        val existing = parent(email = "RUI@test.com")
+        val athlete = athlete(parent()).also { guardedAthlete = it }
+
+        changeGuardianTo(coach).andExpect { status { isNoContent() } }
+
+        assertEquals(existing.id, athleteRepository.findById(athlete.id!!).get().parent.id)
+    }
+
+    @Test
+    fun `a coach without an email cannot be a guardian and two NIF matches are refused`() {
+        val athlete = athlete(parent()).also { guardedAthlete = it }
+        changeGuardianTo(coach(nif = "123456780")).andExpect { status { isBadRequest() } }
+
+        parent(nif = "123456789")
+        parent(nif = "123456789")
+        changeGuardianTo(coach(email = "rui@test.com", nif = "123456789")).andExpect { status { isBadRequest() } }
+
+        assertEquals(athlete.parent.id, athleteRepository.findById(athlete.id!!).get().parent.id)
     }
 }
