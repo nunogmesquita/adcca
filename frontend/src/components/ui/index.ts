@@ -16,6 +16,7 @@ export { buttonClasses } from "./buttonStyles";
 export { CheckList } from "./CheckList";
 export type { ChipOption } from "./ChipGroup";
 export { ChipGroup } from "./ChipGroup";
+export { ChoiceRow } from "./ChoiceRow";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { CourtLines } from "./CourtLines";
 export { Crest } from "./Crest";
