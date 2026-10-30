@@ -116,12 +116,13 @@ class CoachService(
 
     /**
      * Licences are for futsal coaches only. Staff, or a coach without Futsal, keeps no licence data,
-     * and the TPTD and UEFA documents are deleted (database and storage).
+     * and their licence documents are deleted (database and storage).
      */
     fun dropLicencesUnlessEligible(coach: Coach) {
         if (SportRules.hasLicences(coach.kind, coach.sports)) return
         coach.tptdNumber = null
         coach.tptdGrade = null
+        coach.tptdValidity = null
         coach.uefaGrade = null
         val licenceDocuments = setOf(DocumentType.TPTD_CERTIFICATE.name, DocumentType.UEFA_LICENSE.name)
         documentService.getDocuments(EntityType.COACH, coach.id!!)
@@ -244,7 +245,12 @@ internal fun Coach.toBaseResponse() = CoachResponse(
     iban = iban,
     tptdNumber = tptdNumber,
     tptdGrade = tptdGrade,
+    tptdValidity = tptdValidity?.toString(),
     uefaGrade = uefaGrade,
+    address = address,
+    postalCode = postalCode,
+    city = city,
+    profession = profession,
     monthlyPayment = monthlyPayment,
     hasAccount = cognitoSub != null,
 )

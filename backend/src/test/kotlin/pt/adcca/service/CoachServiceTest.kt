@@ -431,6 +431,7 @@ class CoachServiceTest {
         val coach = createCoach(id = id, sports = listOf("Futsal", "Xadrez")).apply {
             tptdNumber = "TPTD-1"
             tptdGrade = pt.adcca.model.TptdGrade.GRAU_II
+            tptdValidity = LocalDate.of(2030, 1, 1)
             uefaGrade = pt.adcca.model.UefaGrade.B
         }
         val tptd = documentResponse(DocumentType.TPTD_CERTIFICATE)
@@ -447,11 +448,13 @@ class CoachServiceTest {
                 sports = listOf("Xadrez"),
                 tptdNumber = "TPTD-1",
                 tptdGrade = pt.adcca.model.TptdGrade.GRAU_II,
+                tptdValidity = LocalDate.of(2030, 1, 1),
             ),
         )
 
         assertEquals(null, coach.tptdNumber)
         assertEquals(null, coach.tptdGrade)
+        assertEquals(null, coach.tptdValidity)
         assertEquals(null, coach.uefaGrade)
         verify(documentService).deleteDocument(UUID.fromString(tptd.id))
         verify(documentService).deleteDocument(UUID.fromString(uefa.id))

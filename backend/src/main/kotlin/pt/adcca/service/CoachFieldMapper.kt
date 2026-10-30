@@ -21,8 +21,13 @@ fun Coach.applyFieldsFrom(request: CoachFieldsRequest) {
     cc = request.cc?.ifBlank { null }
     ccValidity = request.ccValidity
     iban = parseIban(request.iban)
+    address = request.address?.ifBlank { null }?.trim()
+    postalCode = request.postalCode?.ifBlank { null }
+    city = request.city?.ifBlank { null }?.trim()
+    profession = request.profession?.ifBlank { null }?.trim()
     tptdNumber = request.tptdNumber?.ifBlank { null }?.trim()
     tptdGrade = request.tptdGrade
+    tptdValidity = request.tptdValidity
     uefaGrade = request.uefaGrade
     monthlyPayment = request.monthlyPayment
 }

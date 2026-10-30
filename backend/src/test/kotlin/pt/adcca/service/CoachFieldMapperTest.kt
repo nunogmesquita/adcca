@@ -69,4 +69,24 @@ class CoachFieldMapperTest {
         coach.active = false
         assertEquals(CoachAccountStatus.INACTIVE, coach.accountStatus())
     }
+
+    @Test
+    fun `Should store the address and profession trimmed, and blanks as nothing`() {
+        val coach = Coach(name = "Rui")
+
+        coach.applyFieldsFrom(
+            UpdateCoachRequest(
+                fullName = "Rui",
+                address = " Rua A, 1 ",
+                postalCode = "4000-123",
+                city = " Porto ",
+                profession = " ",
+            ),
+        )
+
+        assertEquals("Rua A, 1", coach.address)
+        assertEquals("4000-123", coach.postalCode)
+        assertEquals("Porto", coach.city)
+        assertNull(coach.profession)
+    }
 }
