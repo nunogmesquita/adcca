@@ -14,7 +14,7 @@ interface ExerciseFiltersProps {
 export function ExerciseFilters({ filters, authors, onChange }: ExerciseFiltersProps) {
 	const active = Boolean(filters.q || filters.part || filters.players != null || filters.authorId);
 	return (
-		<div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 			<Field
 				label={t("coach.library.search")}
 				value={filters.q ?? ""}

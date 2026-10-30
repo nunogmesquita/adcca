@@ -66,7 +66,7 @@ export function LibraryPicker({ search, onPick, onClose }: LibraryPickerProps) {
 				{!loading && !error && items.length === 0 && (
 					<EmptyState message={t("coach.library.emptyFiltered")} />
 				)}
-				<ul className="grid gap-3 md:grid-cols-2">
+				<ul className="grid grid-cols-1 gap-3 md:grid-cols-2">
 					{items.map((exercise) => (
 						<ExerciseCard
 							key={exercise.id}

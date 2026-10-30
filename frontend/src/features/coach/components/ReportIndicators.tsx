@@ -73,7 +73,7 @@ export function ReportIndicators({ report }: ReportIndicatorsProps) {
 					<span>{t(`coach.physical.report.flag.${load.flag}`)}</span>
 				</p>
 			)}
-			<dl className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+			<dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{indicators.map((indicator) => (
 					<div key={indicator.key} className="rounded-xl border border-border bg-surface p-4">
 						<dt className="text-sm font-medium text-on-surface">{indicator.label}</dt>

@@ -24,7 +24,7 @@ export function ReportCharts({ report }: ReportChartsProps) {
 	const weekly = weeks.some((w) => (w.values.load ?? 0) > 0) ? weeks : [];
 	return (
 		<div className="space-y-4">
-			<div className="grid gap-4 lg:grid-cols-2">
+			<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 				<BarChartCard
 					title={t("coach.physical.report.charts.weekly")}
 					data={weekly}
@@ -53,7 +53,7 @@ export function ReportCharts({ report }: ReportChartsProps) {
 					<h3 className="text-base font-semibold text-on-surface">
 						{t("coach.physical.report.metrics")}
 					</h3>
-					<div className="grid gap-4 lg:grid-cols-2">
+					<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
 						{report.metrics.map((series) => (
 							<LineChartCard
 								key={series.metricId}
