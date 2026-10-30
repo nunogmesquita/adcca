@@ -4,10 +4,19 @@ import { createAthlete } from "@/api/admin.ts";
 import { searchAthletesAdmin } from "@/api/athletes";
 import type { AthleteSearchResult } from "@/api/client";
 import type { ParentSearchResult } from "@/api/parents";
-import { CheckboxField, Field, FormSection, ParentTypeahead, SelectField } from "@/components/form";
+import {
+	CheckboxField,
+	Field,
+	FormSection,
+	ParentTypeahead,
+	SelectField,
+	StagedFileField,
+} from "@/components/form";
+import { Alert } from "@/components/ui";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -80,6 +89,11 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 	const [relation, setRelation] = useState("PAI");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
 
+	// Documents, sent once the records exist
+	const [athleteCcFile, setAthleteCcFile] = useState<File | undefined>();
+	const [parentCcFile, setParentCcFile] = useState<File | undefined>();
+	const [created, setCreated] = useState<{ id: string; failed: string[] } | null>(null);
+
 	// Siblings
 	const [selectedSiblings, setSelectedSiblings] = useState<SiblingEntry[]>([]);
 
@@ -108,6 +122,11 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
+		// The athlete exists but a CC did not go up: the button now opens them instead.
+		if (created) {
+			onSave(created.id);
+			return;
+		}
 		if (hasValidationErrors()) {
 			setError(msg.formHasErrors);
 			return;
@@ -153,7 +172,9 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						: undefined,
 				siblingIds: selectedSiblings.length > 0 ? selectedSiblings.map((s) => s.id) : undefined,
 			});
-			onSave(athlete.id);
+			const failed = await uploadCcFiles(athlete.id, athlete.parent.id);
+			if (failed.length === 0) onSave(athlete.id);
+			else setCreated({ id: athlete.id, failed });
 		} catch (err) {
 			setError(
 				err instanceof Error
@@ -165,8 +186,28 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		}
 	}
 
+	/** Returns the labels of the documents that did not go through. */
+	async function uploadCcFiles(athleteId: string, parentId: string): Promise<string[]> {
+		const failed: string[] = [];
+		if (athleteCcFile) {
+			const problems = await uploadStagedDocuments("ATHLETE", athleteId, {
+				CITIZEN_CARD: athleteCcFile,
+			});
+			if (problems.length > 0) failed.push(t("admin.shared.stagedCc.athlete"));
+		}
+		// Only a guardian created here: an upload would replace the CC of an existing one.
+		if (parentMode === "create" && parentCcFile) {
+			const problems = await uploadStagedDocuments("PARENT", parentId, {
+				CITIZEN_CARD: parentCcFile,
+			});
+			if (problems.length > 0) failed.push(t("admin.shared.stagedCc.parent"));
+		}
+		return failed;
+	}
+
 	function handleParentModeChange(mode: ParentMode) {
 		setParentMode(mode);
+		if (mode === "link") setParentCcFile(undefined);
 		if (mode === "create") {
 			setSelectedParent(null);
 			setSelectedSiblings([]);
@@ -226,175 +267,65 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			backLabel={t("admin.athletes.backToList")}
 			onBack={onCancel}
 			onSubmit={handleSubmit}
-			submitLabel={t("admin.athletes.form.createBtn")}
+			submitLabel={
+				created ? t("admin.shared.stagedCc.openRecord") : t("admin.athletes.form.createBtn")
+			}
 			loading={loading}
 			error={error}
 		>
-			<FormSection title={t("admin.shared.sectionLabels.athlete")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<Field
-						label={t("admin.shared.fieldLabels.name")}
-						value={name}
-						onChange={setName}
-						required
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.birthDate")}
-						value={birthDate}
-						type="date"
-						onChange={setBirthDate}
-						max={yesterdayIso()}
-						required
-					/>
-					<SelectField
-						label={t("admin.shared.fieldLabels.gender")}
-						value={gender}
-						options={[
-							{ value: "M", label: t("data.genders.M") },
-							{ value: "F", label: t("data.genders.F") },
-						]}
-						onChange={setGender}
-						placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}
-						required
-					/>
-					<SelectField
-						label={t("admin.shared.fieldLabels.schoolYear")}
-						value={schoolYear}
-						options={SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }))}
-						onChange={setSchoolYear}
-						placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.phone")}
-						value={phone}
-						onChange={setPhone}
-						maxLength={9}
-						digitsOnly
-						validate={validatePhone}
-						errorMessage={msg.invalidPhone}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.nif")}
-						value={nif}
-						onChange={setNif}
-						maxLength={9}
-						digitsOnly
-						validate={validateNif}
-						errorMessage={msg.invalidNif}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.cc")}
-						value={cc}
-						onChange={setCc}
-						maxLength={13}
-						validate={validateCc}
-						errorMessage={msg.invalidCc}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.ccValidity")}
-						value={ccValidity}
-						type="date"
-						onChange={setCcValidity}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.address")}
-						value={address}
-						onChange={setAddress}
-						colSpan={2}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.zipCode")}
-						value={zipCode}
-						onChange={setZipCode}
-						maxLength={8}
-						validate={validateZipCode}
-						errorMessage={msg.invalidZipCode}
-					/>
-					<Field label={t("admin.shared.fieldLabels.city")} value={city} onChange={setCity} />
-					<Field
-						label={t("admin.shared.fieldLabels.height")}
-						value={height}
-						type="number"
-						onChange={setHeight}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.weight")}
-						value={weight}
-						type="number"
-						onChange={setWeight}
-					/>
-					<CheckboxField
-						label={t("admin.shared.fieldLabels.caldinhasStudent")}
-						checked={isCaldinhasStudent ?? false}
-						onChange={setIsCaldinhasStudent}
-					/>
-				</div>
-			</FormSection>
-
-			<FormSection title={t("admin.shared.sectionLabels.parent")}>
-				{/* Mode toggle */}
-				<div className="mb-4 flex gap-2">
-					<button
-						type="button"
-						onClick={() => handleParentModeChange("create")}
-						className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-							parentMode === "create"
-								? "bg-primary text-white"
-								: "bg-bg-light text-text-light hover:bg-surface-container-high"
-						}`}
-					>
-						{t("admin.athletes.form.parentCreate")}
-					</button>
-					<button
-						type="button"
-						onClick={() => handleParentModeChange("link")}
-						className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-							parentMode === "link"
-								? "bg-primary text-white"
-								: "bg-bg-light text-text-light hover:bg-surface-container-high"
-						}`}
-					>
-						{t("admin.athletes.form.parentLink")}
-					</button>
-				</div>
-
-				{parentMode === "create" && (
+			{created && (
+				<Alert tone="warning" className="mb-6">
+					{t("admin.shared.stagedCc.partialFailure", { documents: created.failed.join(", ") })}
+				</Alert>
+			)}
+			<fieldset disabled={created !== null} className={created ? "opacity-60" : ""}>
+				<FormSection title={t("admin.shared.sectionLabels.athlete")}>
 					<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 						<Field
 							label={t("admin.shared.fieldLabels.name")}
-							value={parentName}
-							onChange={setParentName}
+							value={name}
+							onChange={setName}
 							required
 						/>
 						<Field
-							label={t("admin.shared.fieldLabels.email")}
-							value={parentEmail}
-							type="email"
-							onChange={setParentEmail}
-							validate={validateEmail}
-							errorMessage={msg.invalidEmail}
+							label={t("admin.shared.fieldLabels.birthDate")}
+							value={birthDate}
+							type="date"
+							onChange={setBirthDate}
+							max={yesterdayIso()}
 							required
+						/>
+						<SelectField
+							label={t("admin.shared.fieldLabels.gender")}
+							value={gender}
+							options={[
+								{ value: "M", label: t("data.genders.M") },
+								{ value: "F", label: t("data.genders.F") },
+							]}
+							onChange={setGender}
+							placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}
+							required
+						/>
+						<SelectField
+							label={t("admin.shared.fieldLabels.schoolYear")}
+							value={schoolYear}
+							options={SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }))}
+							onChange={setSchoolYear}
+							placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}
 						/>
 						<Field
 							label={t("admin.shared.fieldLabels.phone")}
-							value={parentPhone}
-							onChange={setParentPhone}
+							value={phone}
+							onChange={setPhone}
 							maxLength={9}
 							digitsOnly
 							validate={validatePhone}
 							errorMessage={msg.invalidPhone}
 						/>
-						<SelectField
-							label={t("admin.shared.fieldLabels.relation")}
-							value={relation}
-							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
-							onChange={setRelation}
-							required
-						/>
 						<Field
 							label={t("admin.shared.fieldLabels.nif")}
-							value={parentNif}
-							onChange={setParentNif}
+							value={nif}
+							onChange={setNif}
 							maxLength={9}
 							digitsOnly
 							validate={validateNif}
@@ -402,119 +333,258 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						/>
 						<Field
 							label={t("admin.shared.fieldLabels.cc")}
-							value={parentCc}
-							onChange={setParentCc}
+							value={cc}
+							onChange={setCc}
 							maxLength={13}
+							validate={validateCc}
+							errorMessage={msg.invalidCc}
 						/>
 						<Field
 							label={t("admin.shared.fieldLabels.ccValidity")}
-							value={parentCcValidity}
+							value={ccValidity}
 							type="date"
-							onChange={setParentCcValidity}
+							onChange={setCcValidity}
+						/>
+						<Field
+							label={t("admin.shared.fieldLabels.address")}
+							value={address}
+							onChange={setAddress}
+							colSpan={2}
+						/>
+						<Field
+							label={t("admin.shared.fieldLabels.zipCode")}
+							value={zipCode}
+							onChange={setZipCode}
+							maxLength={8}
+							validate={validateZipCode}
+							errorMessage={msg.invalidZipCode}
+						/>
+						<Field label={t("admin.shared.fieldLabels.city")} value={city} onChange={setCity} />
+						<Field
+							label={t("admin.shared.fieldLabels.height")}
+							value={height}
+							type="number"
+							onChange={setHeight}
+						/>
+						<Field
+							label={t("admin.shared.fieldLabels.weight")}
+							value={weight}
+							type="number"
+							onChange={setWeight}
 						/>
 						<CheckboxField
-							label={t("admin.shared.fieldLabels.whatsAppConsent")}
-							checked={whatsAppConsent}
-							onChange={setWhatsAppConsent}
+							label={t("admin.shared.fieldLabels.caldinhasStudent")}
+							checked={isCaldinhasStudent ?? false}
+							onChange={setIsCaldinhasStudent}
+						/>
+						<StagedFileField
+							label={t("admin.shared.stagedCc.athlete")}
+							file={athleteCcFile}
+							disabled={created !== null}
+							onPick={setAthleteCcFile}
+							onRemove={() => setAthleteCcFile(undefined)}
 						/>
 					</div>
-				)}
+				</FormSection>
 
-				{parentMode === "link" && (
-					<div className="space-y-4">
-						<ParentTypeahead
-							onSelect={handleParentSelect}
-							value={selectedParent}
-							onClear={handleParentClear}
-						/>
-
-						{selectedParent && (
-							<div className="rounded-lg border border-border bg-bg-light p-4">
-								<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
-									<div>
-										<span className="text-text-light">{t("admin.shared.fieldLabels.name")}:</span>{" "}
-										<span className="font-medium">{selectedParent.name}</span>
-									</div>
-									<div>
-										<span className="text-text-light">{t("admin.shared.fieldLabels.email")}:</span>{" "}
-										<span className="font-medium">{selectedParent.email}</span>
-									</div>
-									{selectedParent.phone && (
-										<div>
-											<span className="text-text-light">
-												{t("admin.shared.fieldLabels.phone")}:
-											</span>{" "}
-											<span className="font-medium">{selectedParent.phone}</span>
-										</div>
-									)}
-									<div>
-										<span className="text-text-light">
-											{t("admin.shared.fieldLabels.relation")}:
-										</span>{" "}
-										<span className="font-medium">{relationLabel}</span>
-									</div>
-									{selectedParent.athleteNames.length > 0 && (
-										<div className="sm:col-span-2">
-											<span className="text-text-light">{t("admin.layout.athletes")}:</span>{" "}
-											<span className="font-medium">{selectedParent.athleteNames.join(", ")}</span>
-										</div>
-									)}
-								</div>
-								<a
-									href={`/admin/encarregados-educacao/${selectedParent.id}`}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="mt-3 inline-block text-xs text-primary hover:underline"
-								>
-									{t("admin.athletes.form.viewParentDetail")}
-								</a>
-							</div>
-						)}
+				<FormSection title={t("admin.shared.sectionLabels.parent")}>
+					{/* Mode toggle */}
+					<div className="mb-4 flex gap-2">
+						<button
+							type="button"
+							onClick={() => handleParentModeChange("create")}
+							className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+								parentMode === "create"
+									? "bg-primary text-white"
+									: "bg-bg-light text-text-light hover:bg-surface-container-high"
+							}`}
+						>
+							{t("admin.athletes.form.parentCreate")}
+						</button>
+						<button
+							type="button"
+							onClick={() => handleParentModeChange("link")}
+							className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
+								parentMode === "link"
+									? "bg-primary text-white"
+									: "bg-bg-light text-text-light hover:bg-surface-container-high"
+							}`}
+						>
+							{t("admin.athletes.form.parentLink")}
+						</button>
 					</div>
-				)}
-			</FormSection>
 
-			<FormSection title={t("admin.athletes.form.siblingsTitle")}>
-				<div className="space-y-3">
-					{selectedSiblings.length > 0 && (
-						<div className="flex flex-wrap gap-2">
-							{selectedSiblings.map((sibling) => (
-								<div
-									key={sibling.id}
-									className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2"
-								>
-									<div>
-										<span className="text-sm font-medium">{sibling.name}</span>
-										<span className="ml-2 text-xs text-text-light">
-											{formatDate(sibling.birthDate)}
-										</span>
-									</div>
-									<button
-										type="button"
-										onClick={() => removeSibling(sibling.id)}
-										className="text-xs text-red-500 hover:text-status-danger-text cursor-pointer"
-										title={t("common.remove")}
-									>
-										✕
-									</button>
-								</div>
-							))}
+					{parentMode === "create" && (
+						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+							<Field
+								label={t("admin.shared.fieldLabels.name")}
+								value={parentName}
+								onChange={setParentName}
+								required
+							/>
+							<Field
+								label={t("admin.shared.fieldLabels.email")}
+								value={parentEmail}
+								type="email"
+								onChange={setParentEmail}
+								validate={validateEmail}
+								errorMessage={msg.invalidEmail}
+								required
+							/>
+							<Field
+								label={t("admin.shared.fieldLabels.phone")}
+								value={parentPhone}
+								onChange={setParentPhone}
+								maxLength={9}
+								digitsOnly
+								validate={validatePhone}
+								errorMessage={msg.invalidPhone}
+							/>
+							<SelectField
+								label={t("admin.shared.fieldLabels.relation")}
+								value={relation}
+								options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+								onChange={setRelation}
+								required
+							/>
+							<Field
+								label={t("admin.shared.fieldLabels.nif")}
+								value={parentNif}
+								onChange={setParentNif}
+								maxLength={9}
+								digitsOnly
+								validate={validateNif}
+								errorMessage={msg.invalidNif}
+							/>
+							<Field
+								label={t("admin.shared.fieldLabels.cc")}
+								value={parentCc}
+								onChange={setParentCc}
+								maxLength={13}
+							/>
+							<Field
+								label={t("admin.shared.fieldLabels.ccValidity")}
+								value={parentCcValidity}
+								type="date"
+								onChange={setParentCcValidity}
+							/>
+							<CheckboxField
+								label={t("admin.shared.fieldLabels.whatsAppConsent")}
+								checked={whatsAppConsent}
+								onChange={setWhatsAppConsent}
+							/>
+							<StagedFileField
+								label={t("admin.shared.stagedCc.parent")}
+								file={parentCcFile}
+								disabled={created !== null}
+								onPick={setParentCcFile}
+								onRemove={() => setParentCcFile(undefined)}
+							/>
 						</div>
 					)}
 
-					<div>
-						<p className="mb-2 text-xs text-text-light">{t("admin.athletes.form.siblingsHint")}</p>
-						<Typeahead
-							placeholder={t("admin.athletes.siblings.searchPlaceholder")}
-							onSearch={handleSiblingSearch}
-							onSelect={handleSiblingSelect}
-							noResultsText={t("admin.athletes.siblings.noResults")}
-							loadingText={t("athleteSearch.loading")}
-							minChars={3}
-						/>
+					{parentMode === "link" && (
+						<div className="space-y-4">
+							<ParentTypeahead
+								onSelect={handleParentSelect}
+								value={selectedParent}
+								onClear={handleParentClear}
+							/>
+
+							{selectedParent && (
+								<div className="rounded-lg border border-border bg-bg-light p-4">
+									<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-sm">
+										<div>
+											<span className="text-text-light">{t("admin.shared.fieldLabels.name")}:</span>{" "}
+											<span className="font-medium">{selectedParent.name}</span>
+										</div>
+										<div>
+											<span className="text-text-light">
+												{t("admin.shared.fieldLabels.email")}:
+											</span>{" "}
+											<span className="font-medium">{selectedParent.email}</span>
+										</div>
+										{selectedParent.phone && (
+											<div>
+												<span className="text-text-light">
+													{t("admin.shared.fieldLabels.phone")}:
+												</span>{" "}
+												<span className="font-medium">{selectedParent.phone}</span>
+											</div>
+										)}
+										<div>
+											<span className="text-text-light">
+												{t("admin.shared.fieldLabels.relation")}:
+											</span>{" "}
+											<span className="font-medium">{relationLabel}</span>
+										</div>
+										{selectedParent.athleteNames.length > 0 && (
+											<div className="sm:col-span-2">
+												<span className="text-text-light">{t("admin.layout.athletes")}:</span>{" "}
+												<span className="font-medium">
+													{selectedParent.athleteNames.join(", ")}
+												</span>
+											</div>
+										)}
+									</div>
+									<a
+										href={`/admin/encarregados-educacao/${selectedParent.id}`}
+										target="_blank"
+										rel="noopener noreferrer"
+										className="mt-3 inline-block text-xs text-primary hover:underline"
+									>
+										{t("admin.athletes.form.viewParentDetail")}
+									</a>
+								</div>
+							)}
+						</div>
+					)}
+				</FormSection>
+
+				<FormSection title={t("admin.athletes.form.siblingsTitle")}>
+					<div className="space-y-3">
+						{selectedSiblings.length > 0 && (
+							<div className="flex flex-wrap gap-2">
+								{selectedSiblings.map((sibling) => (
+									<div
+										key={sibling.id}
+										className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2"
+									>
+										<div>
+											<span className="text-sm font-medium">{sibling.name}</span>
+											<span className="ml-2 text-xs text-text-light">
+												{formatDate(sibling.birthDate)}
+											</span>
+										</div>
+										<button
+											type="button"
+											onClick={() => removeSibling(sibling.id)}
+											className="text-xs text-red-500 hover:text-status-danger-text cursor-pointer"
+											title={t("common.remove")}
+										>
+											✕
+										</button>
+									</div>
+								))}
+							</div>
+						)}
+
+						<div>
+							<p className="mb-2 text-xs text-text-light">
+								{t("admin.athletes.form.siblingsHint")}
+							</p>
+							<Typeahead
+								placeholder={t("admin.athletes.siblings.searchPlaceholder")}
+								onSearch={handleSiblingSearch}
+								onSelect={handleSiblingSelect}
+								noResultsText={t("admin.athletes.siblings.noResults")}
+								loadingText={t("athleteSearch.loading")}
+								minChars={3}
+							/>
+						</div>
 					</div>
-				</div>
-			</FormSection>
+				</FormSection>
+			</fieldset>
 		</AdminEntityForm>
 	);
 }

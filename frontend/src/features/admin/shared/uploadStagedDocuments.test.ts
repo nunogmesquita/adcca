@@ -22,8 +22,8 @@ beforeEach(() => {
 });
 
 describe("uploadStagedDocuments", () => {
-	it("uploads each file for the new coach and confirms it", async () => {
-		const failed = await uploadStagedDocuments("c1", {
+	it("uploads each file for the new record and confirms it", async () => {
+		const failed = await uploadStagedDocuments("COACH", "c1", {
 			PHOTO: file("foto.pdf"),
 			TPTD_CERTIFICATE: file("tptd.pdf"),
 		});
@@ -43,7 +43,7 @@ describe("uploadStagedDocuments", () => {
 	});
 
 	it("does nothing without files", async () => {
-		expect(await uploadStagedDocuments("c1", {})).toEqual([]);
+		expect(await uploadStagedDocuments("COACH", "c1", {})).toEqual([]);
 		expect(api.requestUploadUrl).not.toHaveBeenCalled();
 	});
 
@@ -52,7 +52,7 @@ describe("uploadStagedDocuments", () => {
 			if (url.endsWith("CITIZEN_CARD")) throw new Error("S3 down");
 		});
 
-		const failed = await uploadStagedDocuments("c1", {
+		const failed = await uploadStagedDocuments("COACH", "c1", {
 			PHOTO: file("a.pdf"),
 			CITIZEN_CARD: file("b.pdf"),
 			UEFA_LICENSE: file("c.pdf"),

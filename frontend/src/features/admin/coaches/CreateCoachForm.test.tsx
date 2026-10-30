@@ -7,7 +7,7 @@ const api = vi.hoisted(() => ({ createCoach: vi.fn(), fetchSports: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
 
 vi.mock("@/api/admin.ts", () => api);
-vi.mock("./uploadStagedDocuments", () => upload);
+vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 function show() {
 	const onCreated = vi.fn();
@@ -176,7 +176,7 @@ describe("CreateCoachForm", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		await waitFor(() => expect(onCreated).toHaveBeenCalled());
-		expect(upload.uploadStagedDocuments).toHaveBeenCalledWith("new-id", { PHOTO: photo });
+		expect(upload.uploadStagedDocuments).toHaveBeenCalledWith("COACH", "new-id", { PHOTO: photo });
 	});
 
 	it("does not call the upload when no document was chosen", async () => {

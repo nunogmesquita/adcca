@@ -1,0 +1,89 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { CreateAthleteForm } from "./CreateAthleteForm";
+
+const api = vi.hoisted(() => ({ createAthlete: vi.fn() }));
+const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
+vi.mock("@/api/admin.ts", () => api);
+vi.mock("@/api/athletes", () => ({ searchAthletesAdmin: vi.fn() }));
+vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
+
+const cc = new File(["x"], "cc.pdf", { type: "application/pdf" });
+const ATHLETE_CC = "Cartão de Cidadão do atleta";
+const PARENT_CC = "Cartão de Cidadão do encarregado";
+
+beforeEach(() => {
+	api.createAthlete.mockReset().mockResolvedValue({ id: "a1", parent: { id: "p1" } });
+	upload.uploadStagedDocuments.mockReset().mockResolvedValue([]);
+});
+
+afterEach(() => {
+	cleanup();
+});
+
+/** Skips the browser's required-field check, which is not what these tests are about. */
+function submit() {
+	const form = document.querySelector("form") as HTMLFormElement;
+	form.noValidate = true;
+	return userEvent.click(screen.getByRole("button", { name: "Criar atleta" }));
+}
+
+describe("CreateAthleteForm", () => {
+	it("uploads each CC to the record it belongs to", async () => {
+		const onSave = vi.fn();
+		render(<CreateAthleteForm onSave={onSave} onCancel={vi.fn()} />);
+		await userEvent.upload(screen.getByLabelText(ATHLETE_CC), cc);
+		await userEvent.upload(screen.getByLabelText(PARENT_CC), cc);
+
+		await submit();
+
+		await waitFor(() => expect(onSave).toHaveBeenCalledWith("a1"));
+		expect(upload.uploadStagedDocuments).toHaveBeenCalledWith("ATHLETE", "a1", {
+			CITIZEN_CARD: cc,
+		});
+		expect(upload.uploadStagedDocuments).toHaveBeenCalledWith("PARENT", "p1", {
+			CITIZEN_CARD: cc,
+		});
+	});
+
+	it("uploads nothing when no file was chosen", async () => {
+		const onSave = vi.fn();
+		render(<CreateAthleteForm onSave={onSave} onCancel={vi.fn()} />);
+
+		await submit();
+
+		await waitFor(() => expect(onSave).toHaveBeenCalledWith("a1"));
+		expect(upload.uploadStagedDocuments).not.toHaveBeenCalled();
+	});
+
+	it("offers no guardian CC when linking an existing guardian, and forgets a chosen one", async () => {
+		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
+		await userEvent.upload(screen.getByLabelText(PARENT_CC), cc);
+
+		await userEvent.click(screen.getByRole("button", { name: "Associar existente" }));
+		expect(screen.queryByLabelText(PARENT_CC)).toBeNull();
+
+		await userEvent.click(screen.getByRole("button", { name: "Criar novo" }));
+		expect(screen.queryByText("cc.pdf")).toBeNull();
+	});
+
+	it("keeps the athlete when a CC fails, names it and opens them instead of creating another", async () => {
+		upload.uploadStagedDocuments.mockResolvedValue(["CITIZEN_CARD"]);
+		const onSave = vi.fn();
+		render(<CreateAthleteForm onSave={onSave} onCancel={vi.fn()} />);
+		await userEvent.upload(screen.getByLabelText(ATHLETE_CC), cc);
+
+		await submit();
+
+		expect(
+			await screen.findByText(/não foi possível enviar: Cartão de Cidadão do atleta/),
+		).toBeInTheDocument();
+		expect(onSave).not.toHaveBeenCalled();
+
+		await userEvent.click(screen.getByRole("button", { name: "Abrir registo" }));
+
+		expect(onSave).toHaveBeenCalledWith("a1");
+		expect(api.createAthlete).toHaveBeenCalledTimes(1);
+	});
+});

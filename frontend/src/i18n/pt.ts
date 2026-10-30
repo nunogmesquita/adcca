@@ -1645,8 +1645,6 @@ export const pt = {
 				hasAccount: "Conta",
 			},
 			staged: {
-				choose: "Escolher ficheiro",
-				remove: "Remover",
 				partialFailure:
 					"O treinador foi criado, mas não foi possível enviar: {{documents}}. Envie-os na página do treinador.",
 				openCoach: "Abrir treinador",
@@ -2958,6 +2956,13 @@ export const pt = {
 				athlete: "Atleta",
 				parent: "Encarregado de Educação",
 			},
+			stagedCc: {
+				athlete: "Cartão de Cidadão do atleta",
+				parent: "Cartão de Cidadão do encarregado",
+				partialFailure:
+					"O registo foi criado, mas não foi possível enviar: {{documents}}. Envie o documento na página do registo.",
+				openRecord: "Abrir registo",
+			},
 			feeOverride: {
 				amountLabel: "Valor mensal (EUR)",
 				amountPlaceholder: "Ex: 35.00",
@@ -3300,6 +3305,10 @@ export const pt = {
 			submitting: "A enviar…",
 			success: "Mensagem enviada. Respondemos em breve.",
 			error: "Não foi possível enviar a mensagem. Tente de novo ou fale connosco por WhatsApp.",
+		},
+		stagedFile: {
+			choose: "Escolher ficheiro",
+			remove: "Remover",
 		},
 		documentUpload: {
 			unsupportedType: "Tipo de ficheiro não suportado. Use JPG, PNG ou PDF.",

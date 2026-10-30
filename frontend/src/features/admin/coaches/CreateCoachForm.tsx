@@ -18,6 +18,10 @@ import {
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import {
+	type StagedFiles,
+	uploadStagedDocuments,
+} from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
 import { hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
@@ -31,12 +35,7 @@ import {
 	validateZipCode,
 } from "@/utils/validation";
 
-import {
-	COACH_DOCUMENT_SLOTS,
-	StagedDocuments,
-	type StagedFiles,
-} from "./components/StagedDocuments";
-import { uploadStagedDocuments } from "./uploadStagedDocuments";
+import { COACH_DOCUMENT_SLOTS, StagedDocuments } from "./components/StagedDocuments";
 
 interface CreateCoachFormProps {
 	/** The coach and all the chosen documents were saved. */
@@ -166,7 +165,7 @@ export function CreateCoachForm({
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
 			const failed =
-				Object.keys(files).length > 0 ? await uploadStagedDocuments(coach.id, files) : [];
+				Object.keys(files).length > 0 ? await uploadStagedDocuments("COACH", coach.id, files) : [];
 			if (failed.length === 0) {
 				onCreated();
 			} else {

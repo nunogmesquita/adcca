@@ -6,9 +6,11 @@ import {
 	type ParentDetail,
 	updateParent,
 } from "@/api/admin.ts";
-import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
+import { CheckboxField, Field, FormSection, SelectField, StagedFileField } from "@/components/form";
+import { Alert } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
 import {
 	validationMessages as msg,
@@ -33,6 +35,8 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 	const [ccValidity, setCcValidity] = useState(initial?.ccValidity ?? "");
 	const [relation, setRelation] = useState(initial?.relation ?? "");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(initial?.whatsAppConsent ?? false);
+	const [ccFile, setCcFile] = useState<File | undefined>();
+	const [createdWithoutCc, setCreatedWithoutCc] = useState<ParentDetail | null>(null);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -45,6 +49,11 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
+		// The guardian exists but the CC did not go up: the button now opens them instead.
+		if (createdWithoutCc) {
+			onSave(createdWithoutCc);
+			return;
+		}
 		if (hasValidationErrors()) {
 			setError(msg.formHasErrors);
 			return;
@@ -65,12 +74,21 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 
 		try {
 			const saved = isEdit ? await updateParent(initial.id, request) : await createParent(request);
-			onSave(saved);
+			const failed = ccFile
+				? await uploadStagedDocuments("PARENT", saved.id, { CITIZEN_CARD: ccFile })
+				: [];
+			if (failed.length === 0) onSave(saved);
+			else setCreatedWithoutCc(saved);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("admin.parents.form.errorSave"));
 		} finally {
 			setLoading(false);
 		}
+	}
+
+	function submitLabel() {
+		if (createdWithoutCc) return t("admin.shared.stagedCc.openRecord");
+		return isEdit ? t("admin.parents.form.saveEdit") : t("admin.parents.form.saveCreate");
 	}
 
 	return (
@@ -79,73 +97,96 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 			backLabel={isEdit ? t("admin.parents.form.backCancel") : t("admin.parents.form.backToList")}
 			onBack={onCancel}
 			onSubmit={handleSubmit}
-			submitLabel={isEdit ? t("admin.parents.form.saveEdit") : t("admin.parents.form.saveCreate")}
+			submitLabel={submitLabel()}
 			loading={loading}
 			error={error}
 			maxWidth="max-w-2xl"
 		>
-			<FormSection title={t("admin.parents.form.sectionPersonal")}>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<Field
-						label={t("admin.parents.form.nameLabel")}
-						value={name}
-						onChange={setName}
-						required
-					/>
-					<Field
-						label={t("admin.parents.form.emailLabel")}
-						value={email}
-						type="email"
-						onChange={setEmail}
-						validate={validateEmail}
-						errorMessage={msg.invalidEmail}
-						required
-					/>
-					<Field
-						label={t("admin.parents.form.phoneLabel")}
-						value={phone}
-						onChange={setPhone}
-						maxLength={9}
-						digitsOnly
-						validate={validatePhone}
-						errorMessage={msg.invalidPhone}
-					/>
-					<Field
-						label={t("admin.parents.form.nifLabel")}
-						value={nif}
-						onChange={setNif}
-						maxLength={9}
-						digitsOnly
-						validate={validateNif}
-						errorMessage={msg.invalidNif}
-					/>
-					<Field
-						label={t("admin.parents.form.ccLabel")}
-						value={cc}
-						onChange={setCc}
-						maxLength={13}
-					/>
-					<Field
-						label={t("admin.parents.form.ccValidityLabel")}
-						value={ccValidity}
-						type="date"
-						onChange={setCcValidity}
-					/>
-					<SelectField
-						label={t("admin.parents.form.relationLabel")}
-						value={relation}
-						options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
-						onChange={setRelation}
-						placeholder={t("admin.parents.form.relationPlaceholder")}
-						required
-					/>
-					<CheckboxField
-						label={t("admin.parents.form.whatsAppConsent")}
-						checked={whatsAppConsent}
-						onChange={setWhatsAppConsent}
-					/>
-				</div>
-			</FormSection>
+			{createdWithoutCc && (
+				<Alert tone="warning" className="mb-6">
+					{t("admin.shared.stagedCc.partialFailure", {
+						documents: t("admin.shared.stagedCc.parent"),
+					})}
+				</Alert>
+			)}
+			<fieldset
+				disabled={createdWithoutCc !== null}
+				className={createdWithoutCc ? "opacity-60" : ""}
+			>
+				<FormSection title={t("admin.parents.form.sectionPersonal")}>
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+						<Field
+							label={t("admin.parents.form.nameLabel")}
+							value={name}
+							onChange={setName}
+							required
+						/>
+						<Field
+							label={t("admin.parents.form.emailLabel")}
+							value={email}
+							type="email"
+							onChange={setEmail}
+							validate={validateEmail}
+							errorMessage={msg.invalidEmail}
+							required
+						/>
+						<Field
+							label={t("admin.parents.form.phoneLabel")}
+							value={phone}
+							onChange={setPhone}
+							maxLength={9}
+							digitsOnly
+							validate={validatePhone}
+							errorMessage={msg.invalidPhone}
+						/>
+						<Field
+							label={t("admin.parents.form.nifLabel")}
+							value={nif}
+							onChange={setNif}
+							maxLength={9}
+							digitsOnly
+							validate={validateNif}
+							errorMessage={msg.invalidNif}
+						/>
+						<Field
+							label={t("admin.parents.form.ccLabel")}
+							value={cc}
+							onChange={setCc}
+							maxLength={13}
+						/>
+						<Field
+							label={t("admin.parents.form.ccValidityLabel")}
+							value={ccValidity}
+							type="date"
+							onChange={setCcValidity}
+						/>
+						<SelectField
+							label={t("admin.parents.form.relationLabel")}
+							value={relation}
+							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+							onChange={setRelation}
+							placeholder={t("admin.parents.form.relationPlaceholder")}
+							required
+						/>
+						<CheckboxField
+							label={t("admin.parents.form.whatsAppConsent")}
+							checked={whatsAppConsent}
+							onChange={setWhatsAppConsent}
+						/>
+					</div>
+					{!isEdit && (
+						<div className="mt-4">
+							<StagedFileField
+								label={t("admin.shared.stagedCc.parent")}
+								file={ccFile}
+								disabled={createdWithoutCc !== null}
+								onPick={setCcFile}
+								onRemove={() => setCcFile(undefined)}
+							/>
+						</div>
+					)}
+				</FormSection>
+			</fieldset>
 		</AdminEntityForm>
 	);
 }
