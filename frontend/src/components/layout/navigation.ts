@@ -23,7 +23,13 @@ export function mainNavigation(season: string): readonly NavEntry[] {
 	return [
 		{ to: "/", label: t("navigation.home"), end: true },
 		{ to: "/quem-somos", label: t("navigation.about") },
-		{ to: "/modalidades", label: t("navigation.modalidades") },
+		{
+			label: t("navigation.modalidades"),
+			items: [
+				{ to: "/modalidades", label: t("navigation.allSports"), end: true },
+				{ to: "/modalidades/conquistas", label: t("navigation.conquistas") },
+			],
+		},
 		{
 			label: t("navigation.otherActivities"),
 			items: [

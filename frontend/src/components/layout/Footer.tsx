@@ -26,7 +26,7 @@ export function Footer() {
 
 	return (
 		<footer className="bg-navy text-white">
-			<div className="container grid grid-cols-2 gap-x-6 gap-y-10 py-14 lg:grid-cols-[1.4fr_repeat(4,1fr)] lg:gap-x-10">
+			<div className="container grid grid-cols-2 gap-x-6 gap-y-10 py-14 lg:grid-cols-[1.4fr_repeat(5,1fr)] lg:gap-x-10">
 				{/* Club */}
 				<div className="col-span-2 flex flex-col gap-5 lg:col-span-1">
 					<Link to="/" className="w-fit" aria-label={t("navigation.home")}>

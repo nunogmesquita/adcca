@@ -17,6 +17,8 @@ import { PaymentResultPage } from "./features/payment/PaymentResultPage";
 import { AboutPage } from "./pages/AboutPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
+import { ConquistaPage } from "./pages/ConquistaPage";
+import { ConquistasPage } from "./pages/ConquistasPage";
 import { ContactsPage } from "./pages/ContactsPage";
 import { HomePage } from "./pages/HomePage";
 import { ModalidadesPage } from "./pages/ModalidadesPage";
@@ -57,6 +59,8 @@ function AppRoutes() {
 				<Route index element={<HomePage />} />
 				<Route path="quem-somos" element={<AboutPage />} />
 				<Route path="modalidades" element={<ModalidadesPage />} />
+				<Route path="modalidades/conquistas" element={<ConquistasPage />} />
+				<Route path="modalidades/conquistas/:slug" element={<ConquistaPage />} />
 				<Route path="horarios" element={<SchedulesPage />} />
 				<Route path="inscricoes" element={<EnrollmentTypePage />} />
 				<Route path="inscricoes/novo" element={<EnrollmentPage />} />

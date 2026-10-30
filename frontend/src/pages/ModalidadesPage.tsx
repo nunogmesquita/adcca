@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { ImageLightbox, NextStep, PageHero, Section } from "@/components/ui";
+import { conquistaSummary } from "@/features/conquistas/conquistaSummary";
 import { ModalidadeCard } from "@/features/modalidades/ModalidadeCard";
 import { MODALIDADES } from "@/features/modalidades/modalidades";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
@@ -28,6 +29,7 @@ export function ModalidadesPage() {
 									image={image}
 									icon={icon}
 									schedulesTo={`/horarios?modalidade=${encodeURIComponent(content.title)}`}
+									conquistas={conquistaSummary(key)}
 									onImageClick={image ? () => setLightbox(image) : undefined}
 								/>
 							</li>
