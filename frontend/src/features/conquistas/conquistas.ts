@@ -1,5 +1,7 @@
 import type { ModalidadeKey } from "@/features/modalidades/modalidades";
 
+export const CONQUISTAS_PATH = "/modalidades/conquistas";
+
 export type ConquistaSport = Extract<ModalidadeKey, "futsal" | "volleyball" | "chess">;
 
 export interface ConquistaPhoto {
