@@ -15,11 +15,16 @@ export interface CoachProfile {
 	cc: string | null;
 	ccValidity: string | null;
 	iban: string | null;
+	address: string | null;
+	postalCode: string | null;
+	city: string | null;
+	profession: string | null;
 	sports: string[];
 	/** Every sport the club has, to pick from. */
 	availableSports: string[];
 	tptdNumber: string | null;
 	tptdGrade: TptdGrade | null;
+	tptdValidity: string | null;
 	uefaGrade: UefaGrade | null;
 	photoUrl: string | null;
 	documents: DocumentInfo[];
@@ -36,9 +41,14 @@ export interface CoachProfileUpdate {
 	cc: string | null;
 	ccValidity: string | null;
 	iban: string | null;
+	address: string | null;
+	postalCode: string | null;
+	city: string | null;
+	profession: string | null;
 	sports: string[];
 	tptdNumber: string | null;
 	tptdGrade: TptdGrade | null;
+	tptdValidity: string | null;
 	uefaGrade: UefaGrade | null;
 	/** True when finishing the welcome steps. */
 	complete?: boolean;

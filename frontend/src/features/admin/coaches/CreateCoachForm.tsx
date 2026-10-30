@@ -5,6 +5,8 @@ import type { CoachKind } from "@/api/coaches";
 import { STAFF_ROLES, type StaffFunctionEntry } from "@/api/coachTeams";
 import type { DocumentType } from "@/api/documents";
 import {
+	CoachDetailsFields,
+	type CoachDetailsValue,
 	CoachKindField,
 	CoachLicenseFields,
 	type CoachLicenseValue,
@@ -25,6 +27,7 @@ import {
 	validateEmail,
 	validateNif,
 	validatePhone,
+	validateZipCode,
 } from "@/utils/validation";
 
 import {
@@ -43,7 +46,13 @@ interface CreateCoachFormProps {
 	onCancel: () => void;
 }
 
-const NO_LICENCE: CoachLicenseValue = { tptdNumber: "", tptdGrade: "", uefaGrade: "" };
+const NO_LICENCE: CoachLicenseValue = {
+	tptdNumber: "",
+	tptdGrade: "",
+	tptdValidity: "",
+	uefaGrade: "",
+};
+const NO_DETAILS: CoachDetailsValue = { address: "", postalCode: "", city: "", profession: "" };
 
 function withoutLicenceDocuments(files: StagedFiles): StagedFiles {
 	return Object.fromEntries(
@@ -65,7 +74,9 @@ export function CreateCoachForm({
 	const [email, setEmail] = useState("");
 	const [nif, setNif] = useState("");
 	const [cc, setCc] = useState("");
+	const [ccValidity, setCcValidity] = useState("");
 	const [iban, setIban] = useState("");
+	const [details, setDetails] = useState<CoachDetailsValue>(NO_DETAILS);
 	const [selectedSports, setSelectedSports] = useState<string[]>([]);
 	const [monthlyPayment, setMonthlyPayment] = useState("");
 	const [files, setFiles] = useState<StagedFiles>({});
@@ -106,6 +117,7 @@ export function CreateCoachForm({
 		if (email && !validateEmail(email)) return true;
 		if (nif && !validateNif(nif)) return true;
 		if (iban && !isValidPtIban(iban)) return true;
+		if (details.postalCode && !validateZipCode(details.postalCode)) return true;
 		if (kind === "STAFF" && staffFunctionsProblem(staffRoles)) return true;
 		return false;
 	}
@@ -134,9 +146,15 @@ export function CreateCoachForm({
 				email: email || undefined,
 				nif: nif || undefined,
 				cc: cc || undefined,
+				ccValidity: ccValidity || undefined,
 				iban: iban ? normalizeIban(iban) : undefined,
+				address: details.address || undefined,
+				postalCode: details.postalCode || undefined,
+				city: details.city || undefined,
+				profession: details.profession || undefined,
 				tptdNumber: license.tptdNumber || undefined,
 				tptdGrade: license.tptdGrade || undefined,
+				tptdValidity: license.tptdValidity || undefined,
 				uefaGrade: license.uefaGrade || undefined,
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
@@ -224,6 +242,12 @@ export function CreateCoachForm({
 							maxLength={14}
 						/>
 						<Field
+							label={t("admin.coaches.form.labelCcValidity")}
+							value={ccValidity}
+							type="date"
+							onChange={setCcValidity}
+						/>
+						<Field
 							label={t("admin.coaches.form.labelIban")}
 							value={iban}
 							onChange={setIban}
@@ -237,6 +261,7 @@ export function CreateCoachForm({
 							type="number"
 							onChange={setMonthlyPayment}
 						/>
+						<CoachDetailsFields value={details} onChange={setDetails} />
 					</div>
 				</FormSection>
 

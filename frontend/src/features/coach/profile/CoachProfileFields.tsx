@@ -2,7 +2,12 @@ import { useState } from "react";
 import { coachDocumentSource } from "@/api/coachProfile";
 import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
+import {
+	CoachDetailsFields,
+	CoachLicenseFields,
+	DropLicencesDialog,
+	Field,
+} from "@/components/form";
 import { MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
 import { hasLicences } from "@/utils/sportRules";
@@ -87,6 +92,15 @@ export function PersonalFields({
 				errorMessage={t("coach.profile.errors.iban")}
 				onChange={(iban) => set({ iban })}
 			/>
+			<CoachDetailsFields
+				value={{
+					address: value.address,
+					postalCode: value.postalCode,
+					city: value.city,
+					profession: value.profession,
+				}}
+				onChange={set}
+			/>
 			<div>
 				<p className="text-label mb-1 text-on-surface-variant">{t("coach.profile.email")}</p>
 				<p className="text-body-md py-2.5 text-on-surface">{email || "—"}</p>
@@ -113,7 +127,8 @@ export function QualificationFields({
 	function changeSports(sports: string[]) {
 		const losesLicences = hasLicences("COACH", value.sports) && !hasLicences("COACH", sports);
 		const hasData =
-			licenceDocuments || Boolean(value.tptdNumber || value.tptdGrade || value.uefaGrade);
+			licenceDocuments ||
+			Boolean(value.tptdNumber || value.tptdGrade || value.tptdValidity || value.uefaGrade);
 		if (losesLicences && hasData) setDropping(sports);
 		else onChange({ ...value, sports });
 	}
@@ -139,6 +154,7 @@ export function QualificationFields({
 					value={{
 						tptdNumber: value.tptdNumber,
 						tptdGrade: value.tptdGrade,
+						tptdValidity: value.tptdValidity,
 						uefaGrade: value.uefaGrade,
 					}}
 					onChange={(license) => onChange({ ...value, ...license })}
@@ -152,6 +168,7 @@ export function QualificationFields({
 						sports: dropping ?? value.sports,
 						tptdNumber: "",
 						tptdGrade: "",
+						tptdValidity: "",
 						uefaGrade: "",
 					});
 					setDropping(null);

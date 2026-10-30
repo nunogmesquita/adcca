@@ -1,11 +1,14 @@
 import type { TptdGrade, UefaGrade } from "@/api/coaches";
+import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 import { Field } from "./Field";
 import { SelectField } from "./SelectField";
 
 export interface CoachLicenseValue {
 	tptdNumber: string;
 	tptdGrade: TptdGrade | "";
+	tptdValidity: string;
 	uefaGrade: UefaGrade | "";
 }
 
@@ -46,18 +49,24 @@ export function uefaGradeLabel(grade: UefaGrade): string {
 }
 
 /**
- * A coach's two coaching licences: the TPTD (cédula de treinador), with its number and grade, and
- * the UEFA licence, with its grade. Either may be missing.
+ * A coach's two coaching licences: the TPTD (cédula de treinador), with its number, grade and
+ * validity, and the UEFA licence, with its grade. Either may be missing.
  */
 export function CoachLicenseFields({
 	value,
 	onChange,
 	editing = true,
 }: Readonly<CoachLicenseFieldsProps>) {
+	// ISO dates compare as text; a TPTD is still valid on its last day.
+	const expired = Boolean(value.tptdValidity) && value.tptdValidity < todayIso();
+
 	return (
 		<div className="space-y-5">
 			<div>
-				<h3 className="text-label mb-2 text-on-surface-variant">{t("coach.license.tptd")}</h3>
+				<h3 className="text-label mb-2 flex items-center gap-2 text-on-surface-variant">
+					{t("coach.license.tptd")}
+					{expired && <Badge variant="red">{t("coach.license.expired")}</Badge>}
+				</h3>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<Field
 						label={t("coach.license.tptdNumber")}
@@ -75,6 +84,13 @@ export function CoachLicenseFields({
 						options={TPTD_GRADES.map((grade) => ({ value: grade, label: tptdGradeLabel(grade) }))}
 						displayValue={value.tptdGrade ? tptdGradeLabel(value.tptdGrade) : ""}
 						onChange={(tptdGrade) => onChange({ ...value, tptdGrade: tptdGrade as TptdGrade | "" })}
+					/>
+					<Field
+						label={t("coach.license.tptdValidity")}
+						type="date"
+						value={value.tptdValidity}
+						editing={editing}
+						onChange={(tptdValidity) => onChange({ ...value, tptdValidity })}
 					/>
 				</div>
 			</div>

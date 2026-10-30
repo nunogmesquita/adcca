@@ -3977,6 +3977,7 @@ export const pt = {
 				nif: "NIF inválido",
 				cc: "Número de CC inválido",
 				iban: "IBAN inválido (use um IBAN português, PT50...)",
+				postalCode: "Código postal inválido (formato: 0000-000)",
 			},
 			documents: {
 				photo: "Fotografia",
@@ -4002,6 +4003,12 @@ export const pt = {
 				documentsHint: "Pode enviar ou trocar os documentos mais tarde, no seu perfil.",
 			},
 		},
+		details: {
+			address: "Morada",
+			postalCode: "Código postal",
+			city: "Localidade",
+			profession: "Profissão",
+		},
 		license: {
 			tptd: "TPTD (cédula de treinador)",
 			tptdNumber: "N.º da cédula",
@@ -4013,6 +4020,8 @@ export const pt = {
 				confirm: "Retirar Futsal",
 			},
 			tptdGrade: "Grau TPTD",
+			tptdValidity: "Validade da cédula",
+			expired: "Expirada",
 			uefaGrade: "Grau UEFA",
 			tptdGrades: {
 				GRAU_I: "Grau I",

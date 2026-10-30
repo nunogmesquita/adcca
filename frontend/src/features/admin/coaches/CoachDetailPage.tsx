@@ -11,7 +11,13 @@ import {
 import { STAFF_ROLES } from "@/api/coachTeams";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { CoachKindField, CoachLicenseFields, DropLicencesDialog, Field } from "@/components/form";
+import {
+	CoachDetailsFields,
+	CoachKindField,
+	CoachLicenseFields,
+	DropLicencesDialog,
+	Field,
+} from "@/components/form";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
@@ -30,6 +36,7 @@ import {
 	normalizeIban,
 	validateCc,
 	validateNif,
+	validateZipCode,
 	yesterdayIso,
 } from "@/utils/validation.ts";
 
@@ -46,8 +53,13 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 		cc: c.cc,
 		ccValidity: c.ccValidity,
 		iban: c.iban,
+		address: c.address,
+		postalCode: c.postalCode,
+		city: c.city,
+		profession: c.profession,
 		tptdNumber: c.tptdNumber,
 		tptdGrade: c.tptdGrade,
+		tptdValidity: c.tptdValidity,
 		uefaGrade: c.uefaGrade,
 		monthlyPayment: c.monthlyPayment,
 	};
@@ -112,6 +124,7 @@ export function CoachDetailPage() {
 		if (form.nif && !validateNif(form.nif)) return true;
 		if (form.cc && !validateCc(form.cc)) return true;
 		if (form.iban && !isValidPtIban(form.iban)) return true;
+		if (form.postalCode && !validateZipCode(form.postalCode)) return true;
 		if (form.email && !/^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(form.email))
 			return true;
 		return false;
@@ -149,8 +162,13 @@ export function CoachDetailPage() {
 				cc: form.cc || null,
 				ccValidity: form.ccValidity || null,
 				iban: form.iban ? normalizeIban(form.iban) : null,
+				address: form.address || null,
+				postalCode: form.postalCode || null,
+				city: form.city || null,
+				profession: form.profession || null,
 				tptdNumber: form.tptdNumber || null,
 				tptdGrade: form.tptdGrade || null,
+				tptdValidity: form.tptdValidity || null,
 				uefaGrade: form.uefaGrade || null,
 				monthlyPayment: form.monthlyPayment ?? null,
 				staffRoles: form.kind === "STAFF" ? form.staffRoles : undefined,
@@ -213,7 +231,7 @@ export function CoachDetailPage() {
 	function hasLicenceData(): boolean {
 		const documents = coach?.documents ?? [];
 		return (
-			Boolean(form?.tptdNumber || form?.tptdGrade || form?.uefaGrade) ||
+			Boolean(form?.tptdNumber || form?.tptdGrade || form?.tptdValidity || form?.uefaGrade) ||
 			documents.some((d) => d.docType === "TPTD_CERTIFICATE" || d.docType === "UEFA_LICENSE")
 		);
 	}
@@ -226,6 +244,7 @@ export function CoachDetailPage() {
 			sports: (form.sports ?? []).filter((x) => x !== FUTSAL),
 			tptdNumber: null,
 			tptdGrade: null,
+			tptdValidity: null,
 			uefaGrade: null,
 		});
 	}
@@ -369,6 +388,16 @@ export function CoachDetailPage() {
 						validate={isValidPtIban}
 						errorMessage={t("admin.coaches.form.errorInvalidIban")}
 					/>
+					<CoachDetailsFields
+						editing={editing}
+						value={{
+							address: form.address ?? "",
+							postalCode: form.postalCode ?? "",
+							city: form.city ?? "",
+							profession: form.profession ?? "",
+						}}
+						onChange={(details) => setForm({ ...form, ...details })}
+					/>
 				</div>
 				{form.kind === "STAFF" && (
 					<div className="mt-4">
@@ -401,6 +430,7 @@ export function CoachDetailPage() {
 						value={{
 							tptdNumber: form.tptdNumber ?? "",
 							tptdGrade: form.tptdGrade ?? "",
+							tptdValidity: form.tptdValidity ?? "",
 							uefaGrade: form.uefaGrade ?? "",
 						}}
 						onChange={(license) =>
@@ -408,6 +438,7 @@ export function CoachDetailPage() {
 								...form,
 								tptdNumber: license.tptdNumber,
 								tptdGrade: license.tptdGrade || null,
+								tptdValidity: license.tptdValidity,
 								uefaGrade: license.uefaGrade || null,
 							})
 						}

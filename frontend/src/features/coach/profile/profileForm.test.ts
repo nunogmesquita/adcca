@@ -36,9 +36,14 @@ const empty: CoachProfileFormValue = {
 	cc: "",
 	ccValidity: "",
 	iban: "",
+	address: "",
+	postalCode: "",
+	city: "",
+	profession: "",
 	sports: [],
 	tptdNumber: "",
 	tptdGrade: "",
+	tptdValidity: "",
 	uefaGrade: "",
 };
 
@@ -53,8 +58,13 @@ describe("toFormValue", () => {
 			cc: null,
 			ccValidity: null,
 			iban: null,
+			address: null,
+			postalCode: null,
+			city: null,
+			profession: null,
 			tptdNumber: null,
 			tptdGrade: null,
+			tptdValidity: null,
 			uefaGrade: null,
 		});
 
@@ -71,6 +81,15 @@ describe("toFormValue", () => {
 	});
 });
 
+describe("profileErrors", () => {
+	it("refuses a postal code in the wrong format and accepts none", () => {
+		expect(
+			profileErrors({ ...empty, fullName: "Rita", postalCode: "4000" }).postalCode,
+		).toBeTruthy();
+		expect(profileErrors({ ...empty, fullName: "Rita" }).postalCode).toBeUndefined();
+	});
+});
+
 describe("toUpdateRequest", () => {
 	it("sends empty fields as null and trims the names", () => {
 		const request = toUpdateRequest({ ...empty, fullName: " Rita Costa " });
@@ -83,9 +102,14 @@ describe("toUpdateRequest", () => {
 			cc: null,
 			ccValidity: null,
 			iban: null,
+			address: null,
+			postalCode: null,
+			city: null,
+			profession: null,
 			sports: [],
 			tptdNumber: null,
 			tptdGrade: null,
+			tptdValidity: null,
 			uefaGrade: null,
 		});
 	});

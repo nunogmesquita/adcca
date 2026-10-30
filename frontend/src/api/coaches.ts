@@ -39,9 +39,14 @@ export interface Coach {
 	iban: string | null;
 	/** The roles of a STAFF person; empty for a COACH. */
 	staffRoles: StaffFunctionEntry[];
+	address: string | null;
+	postalCode: string | null;
+	city: string | null;
+	profession: string | null;
 	/** The TPTD (cédula de treinador). */
 	tptdNumber: string | null;
 	tptdGrade: TptdGrade | null;
+	tptdValidity: string | null;
 	uefaGrade: UefaGrade | null;
 	monthlyPayment: number | null;
 	hasAccount: boolean;
@@ -65,8 +70,13 @@ export interface UpdateCoachRequest {
 	cc?: string | null;
 	ccValidity?: string | null;
 	iban?: string | null;
+	address?: string | null;
+	postalCode?: string | null;
+	city?: string | null;
+	profession?: string | null;
 	tptdNumber?: string | null;
 	tptdGrade?: TptdGrade | null;
+	tptdValidity?: string | null;
 	uefaGrade?: UefaGrade | null;
 	monthlyPayment?: number | null;
 }
@@ -91,9 +101,15 @@ export async function createCoach(request: {
 	email?: string;
 	nif?: string;
 	cc?: string;
+	ccValidity?: string;
 	iban?: string;
+	address?: string;
+	postalCode?: string;
+	city?: string;
+	profession?: string;
 	tptdNumber?: string;
 	tptdGrade?: TptdGrade;
+	tptdValidity?: string;
 	uefaGrade?: UefaGrade;
 	monthlyPayment?: number | null;
 }): Promise<Coach> {
