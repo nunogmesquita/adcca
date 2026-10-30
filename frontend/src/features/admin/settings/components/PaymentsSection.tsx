@@ -27,11 +27,11 @@ export function PaymentsSection({
 	}
 
 	return (
-		<section className="flex flex-1 flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
+		<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
 			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.payments.title")}
 			</h2>
-			<form onSubmit={onSave} className="flex flex-1 flex-col">
+			<form onSubmit={onSave}>
 				<div className="space-y-4">
 					<div>
 						<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor="payment-day">
@@ -50,7 +50,7 @@ export function PaymentsSection({
 					<PaymentTermsFields values={form} onChange={setField} />
 				</div>
 
-				<div className="mt-auto space-y-3 pt-4">
+				<div className="space-y-3 pt-4">
 					{message && <Feedback ok={message.ok} text={message.text} />}
 					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
 						{t("common.save")}
