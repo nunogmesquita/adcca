@@ -133,6 +133,7 @@ describe("FeriasDesportivasEnrollmentPage - editions", () => {
 		expect(screen.getByText("Escolha a edição")).toBeInTheDocument();
 		expect(screen.getByRole("navigation", { name: STEPPER })).toBeInTheDocument();
 		expect(screen.queryByText("Ainda não há uma edição aberta")).toBeNull();
+		expect(screen.getByRole("link", { name: "← Voltar" })).toHaveAttribute("href", "/inscricoes");
 	});
 
 	it("greys every edition under the banner, without steps, when none is open", async () => {

@@ -195,6 +195,7 @@ export function ColoniasEnrollmentPage() {
 						)}
 						{step === "childType" && (
 							<StepChildType
+								onBack={() => navigate("/inscricoes")}
 								onSelectExisting={() => {
 									setIsAdccaAthlete(true);
 									setStep("athleteSearch");

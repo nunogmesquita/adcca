@@ -12,7 +12,7 @@ import {
 } from "@/api/feriasDesportivas";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess, FormPageHeader, FormStep, Stepper } from "@/components/form";
-
+import { BackButton } from "@/components/ui";
 import { FERIAS_TYPE_ICONS } from "@/features/programs/feriasTypeIcons";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
 import { EditionsLoadState } from "@/features/shared/components/EditionsLoadState";
@@ -396,6 +396,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 					);
 				})}
 			</ul>
+			{hasOpenEdition && <BackButton to="/inscricoes" />}
 		</FormStep>
 	);
 }

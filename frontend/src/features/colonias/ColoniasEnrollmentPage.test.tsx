@@ -106,6 +106,12 @@ describe("ColoniasEnrollmentPage - editions", () => {
 		expect(screen.getByRole("link", { name: "← Voltar" })).toHaveAttribute("href", "/inscricoes");
 	});
 
+	it("offers a way back from the first step", async () => {
+		await renderPage();
+
+		expect(screen.getByRole("button", { name: "← Voltar" })).toBeInTheDocument();
+	});
+
 	it("does not call a failed request closed, and can retry it", async () => {
 		vi.mocked(fetchOpenColoniasEditions).mockRejectedValueOnce(new Error("offline"));
 
