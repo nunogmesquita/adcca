@@ -203,7 +203,7 @@ export function AdminSchedulesPage() {
 							setFilterSports(new Set());
 							setFilterLocations(new Set());
 						}}
-						className="whitespace-nowrap md:h-9"
+						className="min-h-11 whitespace-nowrap md:h-9 md:min-h-0"
 					>
 						{t("admin.schedules.clearFilters")}
 					</Button>

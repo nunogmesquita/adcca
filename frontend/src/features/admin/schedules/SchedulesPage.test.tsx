@@ -549,6 +549,23 @@ describe("AdminSchedules", () => {
 	});
 });
 
+describe("AdminSchedules filters", () => {
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	it("gives the clear button the height of the filters", async () => {
+		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
+		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);
+		render(<AdminSchedulesPage />);
+
+		const clear = await screen.findByRole("button", { name: "Limpar filtros" });
+
+		expect(clear).toHaveClass("min-h-11", "md:h-9", "md:min-h-0");
+	});
+});
+
 describe("AdminSchedules on a phone", () => {
 	const original = window.matchMedia;
 	afterEach(() => {
