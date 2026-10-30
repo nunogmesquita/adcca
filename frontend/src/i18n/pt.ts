@@ -3029,7 +3029,6 @@ export const pt = {
 		perPage: "{{size}} por página",
 		deleteTitle: "Eliminar",
 		columns: "Colunas",
-		fields: "Campos visíveis",
 		sortBy: "Ordenar por",
 		sortAscending: "Ordem crescente",
 		sortDescending: "Ordem decrescente",

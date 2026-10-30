@@ -286,12 +286,6 @@ export function DataTable<K extends string, R extends { id: string }>({
 
 	const phoneTools: MenuAction[] = [
 		{ key: "sort", label: t("table.sortBy"), icon: "swap_vert", onSelect: () => setShowSort(true) },
-		{
-			key: "columns",
-			label: t("table.fields"),
-			icon: "view_column",
-			onSelect: () => setShowColFilter(true),
-		},
 		...(selectable && !selecting
 			? [
 					{
@@ -426,23 +420,14 @@ export function DataTable<K extends string, R extends { id: string }>({
 				</div>
 			)}
 			{isPhone && (
-				<>
-					<Dialog
-						open={showColFilter}
-						onClose={() => setShowColFilter(false)}
-						title={t("table.fields")}
-					>
-						{columnPicker}
-					</Dialog>
-					<Dialog open={showSort} onClose={() => setShowSort(false)} title={t("table.sortBy")}>
-						<SortOptions
-							columns={visibleColumns}
-							sortField={sortField}
-							sortDir={sortDir}
-							onSort={onSort}
-						/>
-					</Dialog>
-				</>
+				<Dialog open={showSort} onClose={() => setShowSort(false)} title={t("table.sortBy")}>
+					<SortOptions
+						columns={visibleColumns}
+						sortField={sortField}
+						sortDir={sortDir}
+						onSort={onSort}
+					/>
+				</Dialog>
 			)}
 			{selectable && (selectedIds.size > 0 || (isPhone && selecting)) && (
 				<SelectionBar

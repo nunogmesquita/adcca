@@ -286,6 +286,28 @@ describe("DataTable on a phone", () => {
 		expect(screen.getAllByRole("listitem")).toHaveLength(3);
 	});
 
+	it("has no fields tool", async () => {
+		// Given: a phone-width screen
+		window.matchMedia = vi.fn(
+			(query: string) =>
+				({
+					matches: query === PHONE_QUERY,
+					media: query,
+					addEventListener: vi.fn(),
+					removeEventListener: vi.fn(),
+				}) as unknown as MediaQueryList,
+		);
+		const user = userEvent.setup();
+		renderTable();
+
+		// When
+		await user.click(screen.getByRole("button", { name: t("table.listTools") }));
+
+		// Then
+		expect(screen.getByRole("button", { name: t("table.sortBy") })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Campos visíveis" })).not.toBeInTheDocument();
+	});
+
 	it("sorts from a sheet: the column, then the direction", async () => {
 		// Given
 		window.matchMedia = vi.fn(

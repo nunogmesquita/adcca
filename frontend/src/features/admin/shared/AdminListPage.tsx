@@ -27,7 +27,7 @@ interface AdminListPageProps {
  * Shared layout wrapper for all admin list pages.
  * Provides consistent header with title, subtitle, and optional create button. Below laptop
  * width the other actions fold into a menu. On phones the header is all the chrome there is: a
- * compact create button and one menu that also holds the list's tools (sort, fields, select,
+ * compact create button and one menu that also holds the list's tools (sort, select,
  * print, export), with the result count in place of the subtitle.
  */
 export function AdminListPage({
