@@ -794,15 +794,17 @@ export const pt = {
 				"Vai inscrever em {{sport}}. Escolha o tipo de inscrição e a atividade fica escolhida.",
 			newEnrollment: "Nova inscrição",
 			newEnrollmentDesc: "O seu filho ainda não esteve inscrito na ADCCA.",
-			newEnrollmentAction: "Começar",
+			newEnrollmentAction: "Começar inscrição",
 			renewal: "Renovação",
 			renewalDesc:
 				"Já esteve inscrito numa época anterior. Confirme o seu email e os dados ficam preenchidos.",
-			renewalAction: "Renovar",
+			renewalAction: "Renovar inscrição",
 			addActivity: "Alterar atividades",
 			addActivityDesc:
 				"Já está inscrito na época {{season}} e quer juntar, trocar ou remover atividades.",
-			addActivityAction: "Adicionar",
+			addActivityDescNoSeason:
+				"Já está inscrito nesta época e quer juntar, trocar ou remover atividades.",
+			addActivityAction: "Alterar atividades",
 			feriasTitle: "Férias Desportivas",
 			feriasDesc: "Inscrição nas atividades de férias (julho/setembro)",
 			coloniasTitle: "Colónias de Férias",
