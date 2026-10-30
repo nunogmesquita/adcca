@@ -1,0 +1,106 @@
+import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { fetchSeasons, fetchSettings, updateSettings } from "@/api/admin";
+import type { AssociationSettings } from "@/api/settings";
+import { SettingsPage } from "./SettingsPage";
+
+vi.mock("@/api/admin", () => ({
+	fetchSeasons: vi.fn(),
+	fetchSettings: vi.fn(),
+	updateSettings: vi.fn(),
+}));
+vi.mock("./components/SeasonsSection", () => ({ SeasonsSection: () => null }));
+vi.mock("./components/SportsLocationsSection", () => ({ SportsLocationsSection: () => null }));
+vi.mock("./components/WhatsAppLinksSection", () => ({ WhatsAppLinksSection: () => null }));
+
+const settings: AssociationSettings = {
+	siblingDiscount: 10,
+	multiActivityDiscount: 10,
+	coachChildDiscount: 10,
+	siblingMultiActivityCumulative: false,
+	siblingCoachChildCumulative: false,
+	multiActivityCoachChildCumulative: false,
+	paymentDayOfMonth: 1,
+	paymentDueDays: 8,
+	paymentGraceDays: 30,
+	paymentReminderIntervalDays: 15,
+	birthdayEmailEnabled: false,
+	schedulesInfoItems: [],
+};
+
+const field = (id: string) => document.getElementById(id) as HTMLInputElement;
+
+async function showPage() {
+	render(<SettingsPage />);
+	await screen.findByText("Descontos");
+}
+
+async function savePayments() {
+	await act(async () => {
+		fireEvent.submit(field("payment-day").closest("form") as HTMLFormElement);
+	});
+}
+
+describe("SettingsPage", () => {
+	beforeEach(() => {
+		vi.mocked(fetchSeasons).mockResolvedValue([]);
+		vi.mocked(fetchSettings).mockResolvedValue(settings);
+		vi.mocked(updateSettings).mockImplementation(async (request) => request);
+	});
+
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	it("saves only the section that was submitted", async () => {
+		await showPage();
+		fireEvent.change(field("sibling-discount"), { target: { value: "25" } });
+		fireEvent.change(field("payment-day"), { target: { value: "5" } });
+
+		await savePayments();
+
+		expect(updateSettings).toHaveBeenCalledWith({
+			...settings,
+			paymentDayOfMonth: 5,
+		});
+	});
+
+	it("keeps another section's unsaved draft on screen after saving", async () => {
+		await showPage();
+		fireEvent.change(field("sibling-discount"), { target: { value: "25" } });
+
+		await savePayments();
+
+		await waitFor(() => expect(field("sibling-discount")).toHaveValue(25));
+	});
+
+	it("ignores a second save while one is running", async () => {
+		vi.mocked(updateSettings).mockReturnValue(new Promise(() => {}));
+		await showPage();
+
+		await savePayments();
+		await act(async () => {
+			fireEvent.submit(field("sibling-discount").closest("form") as HTMLFormElement);
+		});
+
+		expect(updateSettings).toHaveBeenCalledOnce();
+	});
+
+	it("builds the next save on what the server last returned", async () => {
+		await showPage();
+		fireEvent.change(field("payment-day"), { target: { value: "5" } });
+		await savePayments();
+		fireEvent.change(field("sibling-discount"), { target: { value: "25" } });
+
+		await act(async () => {
+			fireEvent.submit(field("sibling-discount").closest("form") as HTMLFormElement);
+		});
+
+		expect(updateSettings).toHaveBeenLastCalledWith({
+			...settings,
+			paymentDayOfMonth: 5,
+			siblingDiscount: 25,
+		});
+	});
+});
