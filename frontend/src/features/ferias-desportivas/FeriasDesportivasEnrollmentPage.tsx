@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
 import {
@@ -15,9 +15,11 @@ import { EnrollmentSuccess, FormPageHeader, FormStep, Stepper } from "@/componen
 
 import { FERIAS_TYPE_ICONS } from "@/features/programs/feriasTypeIcons";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
+import { EditionsLoadState } from "@/features/shared/components/EditionsLoadState";
 import { VerifyEmailDialog } from "@/features/shared/components/VerifyEmailDialog";
 import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
+import { useAsync } from "@/hooks/useAsync";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
@@ -39,6 +41,15 @@ type Step =
 	| "edition"
 	| "summary"
 	| "success";
+
+/** Every edition for the cards, and the open ones for the day selection. */
+async function loadEditions() {
+	const [all, open] = await Promise.all([
+		fetchAllFeriasDesportivasEditions(),
+		fetchOpenFeriasDesportivasEditions(),
+	]);
+	return { all, open };
+}
 
 interface FeriasFormState {
 	step: Step;
@@ -72,8 +83,9 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [parentPhone, setParentPhone] = useState("");
 
 	// Edition + days
-	const [allEditions, setAllEditions] = useState<FeriasDesportivasEdition[]>([]);
-	const [openEditions, setOpenEditions] = useState<FeriasDesportivasEdition[]>([]);
+	const editionsState = useAsync(loadEditions, []);
+	const allEditions = editionsState.data?.all ?? [];
+	const openEditions = editionsState.data?.open ?? [];
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
@@ -133,18 +145,6 @@ export function FeriasDesportivasEnrollmentPage() {
 		{ enabled: step !== "editionCards" },
 	);
 
-	useEffect(() => {
-		// Fetch all editions (open + closed) for the card view
-		fetchAllFeriasDesportivasEditions()
-			.then(setAllEditions)
-			.catch(() => setAllEditions([]));
-
-		// Fetch open editions for the tier selection step
-		fetchOpenFeriasDesportivasEditions()
-			.then(setOpenEditions)
-			.catch(() => setOpenEditions([]));
-	}, []);
-
 	function handleEditionCardSelect(edition: FeriasDesportivasEdition) {
 		setSelectedEditionId(edition.id);
 		setSelectedDays([]);
@@ -201,95 +201,104 @@ export function FeriasDesportivasEnrollmentPage() {
 			<FormPageHeader title={t("ferias.pageTitle")} subtitle={t("ferias.pageSubtitle")} />
 
 			<div className="container max-w-2xl py-10">
-				{isProgramStep(step) && (
-					<Stepper
-						steps={programSteps({
-							existingAthlete: isAdccaAthlete,
-							editionLabel: t("components.programSteps.days"),
-							withEditionCards: true,
-						})}
-						current={step}
-						label={t("ferias.stepperLabel")}
-					/>
-				)}
-				{step === "editionCards" && (
-					<EditionCardsStep editions={allEditions} onSelect={handleEditionCardSelect} />
-				)}
+				{editionsState.status !== "ready" ? (
+					<EditionsLoadState status={editionsState.status} onRetry={editionsState.reload} />
+				) : (
+					<>
+						{isProgramStep(step) && (
+							<Stepper
+								steps={programSteps({
+									existingAthlete: isAdccaAthlete,
+									editionLabel: t("components.programSteps.days"),
+									withEditionCards: true,
+								})}
+								current={step}
+								label={t("ferias.stepperLabel")}
+							/>
+						)}
+						{step === "editionCards" && (
+							<EditionCardsStep editions={allEditions} onSelect={handleEditionCardSelect} />
+						)}
 
-				{step === "childType" && (
-					<StepChildType
-						onSelectExisting={() => handleChildTypeSelect(true)}
-						onSelectNew={() => handleChildTypeSelect(false)}
-						onBack={() => setStep("editionCards")}
-					/>
-				)}
+						{step === "childType" && (
+							<StepChildType
+								onSelectExisting={() => handleChildTypeSelect(true)}
+								onSelectNew={() => handleChildTypeSelect(false)}
+								onBack={() => setStep("editionCards")}
+							/>
+						)}
 
-				{step === "athleteSearch" && (
-					<VerifiedAthleteStep onSelect={handleAthleteFound} onBack={() => setStep("childType")} />
-				)}
+						{step === "athleteSearch" && (
+							<VerifiedAthleteStep
+								onSelect={handleAthleteFound}
+								onBack={() => setStep("childType")}
+							/>
+						)}
 
-				{step === "childInfo" && (
-					<StepChildInfo
-						childName={childName}
-						setChildName={setChildName}
-						childBirthDate={childBirthDate}
-						setChildBirthDate={setChildBirthDate}
-						onBack={() => setStep("childType")}
-						onNext={() => setStep("parent")}
-					/>
-				)}
+						{step === "childInfo" && (
+							<StepChildInfo
+								childName={childName}
+								setChildName={setChildName}
+								childBirthDate={childBirthDate}
+								setChildBirthDate={setChildBirthDate}
+								onBack={() => setStep("childType")}
+								onNext={() => setStep("parent")}
+							/>
+						)}
 
-				{step === "parent" && (
-					<StepParentInfo
-						name={parentName}
-						setName={setParentName}
-						email={parentEmail}
-						setEmail={setParentEmail}
-						phone={parentPhone}
-						setPhone={setParentPhone}
-						onBack={() => setStep("childInfo")}
-						onNext={() => setStep("edition")}
-					/>
-				)}
+						{step === "parent" && (
+							<StepParentInfo
+								name={parentName}
+								setName={setParentName}
+								email={parentEmail}
+								setEmail={setParentEmail}
+								phone={parentPhone}
+								setPhone={setParentPhone}
+								onBack={() => setStep("childInfo")}
+								onNext={() => setStep("edition")}
+							/>
+						)}
 
-				{step === "edition" && (
-					<StepDaySelect
-						editions={openEditions}
-						isAdccaAthlete={isAdccaAthlete}
-						selectedEditionId={selectedEditionId}
-						setSelectedEditionId={setSelectedEditionId}
-						selectedDays={selectedDays}
-						setSelectedDays={setSelectedDays}
-						onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
-						onNext={() => setStep("summary")}
-					/>
-				)}
+						{step === "edition" && (
+							<StepDaySelect
+								editions={openEditions}
+								isAdccaAthlete={isAdccaAthlete}
+								selectedEditionId={selectedEditionId}
+								setSelectedEditionId={setSelectedEditionId}
+								selectedDays={selectedDays}
+								setSelectedDays={setSelectedDays}
+								onBack={() => setStep(isAdccaAthlete ? "athleteSearch" : "parent")}
+								onNext={() => setStep("summary")}
+							/>
+						)}
 
-				{step === "summary" && (
-					<StepFeriasSummary
-						childName={childName}
-						childBirthDate={childBirthDate}
-						isAdccaAthlete={isAdccaAthlete}
-						parentName={parentName}
-						parentEmail={parentEmail}
-						edition={openEditions.find((e) => e.id === selectedEditionId) ?? null}
-						selectedDays={selectedDays}
-						observations={observations}
-						setObservations={setObservations}
-						submitting={submitting}
-						submitError={submitError}
-						onBack={() => setStep("edition")}
-						onSubmit={verified.requestSubmit}
-					/>
-				)}
-				<VerifyEmailDialog {...verified.dialog} />
+						{step === "summary" && (
+							<StepFeriasSummary
+								childName={childName}
+								childBirthDate={childBirthDate}
+								isAdccaAthlete={isAdccaAthlete}
+								parentName={parentName}
+								parentEmail={parentEmail}
+								edition={openEditions.find((e) => e.id === selectedEditionId) ?? null}
+								selectedDays={selectedDays}
+								observations={observations}
+								setObservations={setObservations}
+								submitting={submitting}
+								submitError={submitError}
+								onBack={() => setStep("edition")}
+								onSubmit={verified.requestSubmit}
+							/>
+						)}
+						<VerifyEmailDialog {...verified.dialog} />
 
-				{step === "success" && (
-					<EnrollmentSuccess
-						title={t("ferias.stepSummary.successTitle")}
-						subtitle={t("ferias.stepSummary.successMessage")}
-						onConclude={() => navigate("/")}
-					/>
+						{step === "success" && (
+							<EnrollmentSuccess
+								title={t("ferias.stepSummary.successTitle")}
+								subtitle={t("ferias.stepSummary.successMessage")}
+								onConclude={() => navigate("/")}
+							/>
+						)}
+					</>
 				)}
 			</div>
 		</div>

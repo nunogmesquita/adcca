@@ -1,17 +1,15 @@
-import { useCallback, useEffect, useMemo, useState } from "react";
+import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
-import {
-	type ColoniasEdition,
-	fetchOpenColoniasEditions,
-	submitColoniasEnrollment,
-} from "@/api/colonias";
+import { fetchOpenColoniasEditions, submitColoniasEnrollment } from "@/api/colonias";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess, FormPageHeader, Stepper } from "@/components/form";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
+import { EditionsLoadState } from "@/features/shared/components/EditionsLoadState";
 import { VerifyEmailDialog } from "@/features/shared/components/VerifyEmailDialog";
 import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
+import { useAsync } from "@/hooks/useAsync";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
@@ -64,8 +62,8 @@ export function ColoniasEnrollmentPage() {
 	const [parentPhone, setParentPhone] = useState("");
 
 	// Edition
-	const [editions, setEditions] = useState<ColoniasEdition[]>([]);
-	const [editionsLoaded, setEditionsLoaded] = useState(false);
+	const editionsState = useAsync(fetchOpenColoniasEditions, []);
+	const editions = editionsState.data ?? [];
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [observations, setObservations] = useState("");
 
@@ -124,13 +122,6 @@ export function ColoniasEnrollmentPage() {
 		{ enabled: step !== "childType" },
 	);
 
-	useEffect(() => {
-		fetchOpenColoniasEditions()
-			.then(setEditions)
-			.catch(() => setEditions([]))
-			.finally(() => setEditionsLoaded(true));
-	}, []);
-
 	async function handleSubmit() {
 		if (!selectedEditionId) return;
 		setSubmitting(true);
@@ -176,7 +167,10 @@ export function ColoniasEnrollmentPage() {
 			<FormPageHeader title={t("colonias.pageTitle")} subtitle={t("colonias.pageSubtitle")} />
 
 			<div className="container max-w-2xl py-10">
-				{editionsLoaded && editions.length === 0 ? (
+				{editionsState.status !== "ready" && (
+					<EditionsLoadState status={editionsState.status} onRetry={editionsState.reload} />
+				)}
+				{editionsState.status === "ready" && editions.length === 0 && (
 					<ProgramEnrollment
 						open={false}
 						bare
@@ -185,7 +179,8 @@ export function ColoniasEnrollmentPage() {
 						closedDescription={t("pages.colonias.ctaClosedDescription")}
 						whatsAppMessage={t("pages.colonias.whatsAppMessage")}
 					/>
-				) : (
+				)}
+				{editions.length > 0 && (
 					<>
 						{isProgramStep(step) && (
 							<Stepper
