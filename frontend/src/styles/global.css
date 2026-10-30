@@ -81,10 +81,10 @@ layer(base);
 		background-color: var(--color-surface-dim);
 	}
 
-	/* Text is justified everywhere (public site and panels), with hyphenation (lang="pt") to keep
-	 * the word gaps even on narrow screens. It is inherited, so any wrapped text gets it; utilities
-	 * such as text-center or text-right still win where set. */
-	body {
+	/* The public site's text is justified, with hyphenation (lang="pt") to keep the word gaps even on
+	 * narrow screens. It is inherited, so any wrapped text gets it; utilities such as text-center or
+	 * text-right still win where set. The panels are short labels and lists, so they stay left-aligned. */
+	.public-site {
 		text-align: justify;
 		hyphens: auto;
 	}

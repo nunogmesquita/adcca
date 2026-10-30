@@ -32,11 +32,11 @@ export function StatCard({
 			to={to}
 			className={`block rounded-xl border p-4 transition sm:p-5 hover:border-primary/50 hover:shadow-sm ${VARIANTS[variant]}`}
 		>
-			<p className="text-start text-sm font-medium text-text-light">{label}</p>
+			<p className="text-sm font-medium text-text-light">{label}</p>
 			<p className="mt-1 font-display text-4xl font-extrabold leading-none text-on-surface sm:text-5xl">
 				{value}
 			</p>
-			{subtitle && <p className="mt-1 text-start text-xs text-text-light">{subtitle}</p>}
+			{subtitle && <p className="mt-1 text-xs text-text-light">{subtitle}</p>}
 			{footer && <div className="mt-2">{footer}</div>}
 		</Link>
 	);
