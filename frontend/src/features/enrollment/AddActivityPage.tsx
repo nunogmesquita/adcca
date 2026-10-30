@@ -15,6 +15,7 @@ import { NavButtons } from "@/components/form/NavButtons";
 import { BackButton } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
+import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
 import { useForwardPreselection, usePreselectedActivity } from "./activityPreselection";
@@ -32,6 +33,12 @@ export function AddActivityPage() {
 
 	const preselect = usePreselectedActivity();
 	const [step, setStep] = useState<PageStep>("activities");
+	const goBack = useStepHistory({
+		step,
+		setStep,
+		initialStep: "activities",
+		exitSteps: ["success"],
+	});
 	const [selections, setSelections] = useState<Selection[]>([]);
 	const [removals, setRemovals] = useState<Selection[]>([]);
 	const [submitting, setSubmitting] = useState(false);
@@ -195,7 +202,7 @@ export function AddActivityPage() {
 						willArchive={willArchive}
 						submitting={submitting}
 						submitError={submitError}
-						onBack={() => setStep("activities")}
+						onBack={() => goBack("activities")}
 						onConfirm={handleSubmit}
 					/>
 				)}
