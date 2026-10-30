@@ -2602,7 +2602,7 @@ export const pt = {
 		teams: {
 			title: "Equipas",
 			subtitle: "Gestão de equipas por modalidade e escalão",
-			createBtn: "+ Nova equipa",
+			createBtn: "Nova equipa",
 			filterSport: "Modalidade",
 			filterLevel: "Escalão / Atividade",
 			filterLevelAll: "Todos",

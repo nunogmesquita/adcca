@@ -21,8 +21,9 @@ import {
 	updateRosterEntry,
 	updateTeam,
 } from "@/api/teams.ts";
-import { Button, ConfirmDialog, PageHeader } from "@/components/ui";
+import { ConfirmDialog, PageHeader } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
+import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { t } from "@/i18n";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
@@ -287,17 +288,14 @@ export function TeamsPage() {
 	}
 
 	return (
-		<div>
-			<PageHeader
-				title={t("admin.teams.title")}
-				subtitle={t("admin.teams.subtitle")}
-				actions={
-					<Button onClick={() => setShowCreateDialog(true)}>{t("admin.teams.createBtn")}</Button>
-				}
-			/>
-
+		<AdminListPage
+			title={t("admin.teams.title")}
+			subtitle={t("admin.teams.subtitle")}
+			createLabel={t("admin.teams.createBtn")}
+			onCreate={() => setShowCreateDialog(true)}
+		>
 			{/* Filters */}
-			<div className="mt-5 grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
+			<div className="grid grid-cols-2 gap-3 sm:flex sm:flex-wrap sm:items-center sm:gap-4">
 				<div className="min-w-0">
 					<label htmlFor="sport-filter" className="block text-xs font-medium text-text-light">
 						{t("admin.teams.filterSport")}
@@ -455,6 +453,6 @@ export function TeamsPage() {
 					onCancel={() => setAddAthleteTeamId(null)}
 				/>
 			)}
-		</div>
+		</AdminListPage>
 	);
 }
