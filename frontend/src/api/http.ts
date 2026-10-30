@@ -21,6 +21,11 @@ export class ApiError extends Error {
 	}
 }
 
+/** What to tell the user about a failed call: the server's reason, or [fallback] for anything else. */
+export function apiErrorMessage(error: unknown, fallback: string): string {
+	return error instanceof ApiError ? error.message : fallback;
+}
+
 /**
  * Throws an ApiError for a non-2xx response. The message is the server's ProblemDetail `detail`
  * (the backend writes those in Portuguese), or [fallback] when there is none. A validation failure

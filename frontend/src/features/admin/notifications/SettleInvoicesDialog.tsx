@@ -4,6 +4,7 @@ import {
 	type InvoiceToSettle,
 	settleCancelledEnrollment,
 } from "@/api/adminNotifications";
+import { apiErrorMessage } from "@/api/http";
 import {
 	type InvoiceChoices,
 	InvoiceDecisionFields,
@@ -57,8 +58,8 @@ export function SettleInvoicesDialog({
 		try {
 			await settleCancelledEnrollment(enrollmentId, toInvoiceAdjustments(invoices, choices));
 			onSettled();
-		} catch {
-			setError(t("admin.notifications.settle.error"));
+		} catch (err) {
+			setError(apiErrorMessage(err, t("admin.notifications.settle.error")));
 			setSaving(false);
 		}
 	}

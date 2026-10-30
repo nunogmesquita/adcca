@@ -8,6 +8,7 @@ import {
 	requestCcRenewal,
 } from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
+import { apiErrorMessage } from "@/api/http";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
@@ -390,8 +391,8 @@ function CcExpiryItem({
 			const result = await requestCcRenewal(item.athleteId);
 			if (!result.emailSent) setNotice(t("admin.notifications.ccRequestEmailDisabled"));
 			await onRequested();
-		} catch {
-			setNotice(t("admin.notifications.ccRequestFailed"));
+		} catch (err) {
+			setNotice(apiErrorMessage(err, t("admin.notifications.ccRequestFailed")));
 		}
 		setSending(false);
 	}

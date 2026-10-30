@@ -6,6 +6,7 @@ import {
 	fetchFinancialDashboard,
 	fetchFinancialReportPdf,
 } from "@/api/dashboard";
+import { apiErrorMessage } from "@/api/http";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button, PageHeader } from "@/components/ui";
 import { pt, t } from "@/i18n";
@@ -79,8 +80,8 @@ export function FinancialDashboardPage() {
 			} else {
 				printPdfBlob(blob);
 			}
-		} catch {
-			setError(t("admin.financial.report.error"));
+		} catch (err) {
+			setError(apiErrorMessage(err, t("admin.financial.report.error")));
 		} finally {
 			setReportBusy(null);
 		}
