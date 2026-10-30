@@ -48,7 +48,7 @@ export function CollapsibleSection({
 	// A taller section above may have just closed, which would move this one out of sight.
 	useEffect(() => {
 		if (open && openedByClick.current) {
-			sectionRef.current?.scrollIntoView?.({ block: "nearest" });
+			sectionRef.current?.scrollIntoView?.({ block: "start" });
 		}
 		openedByClick.current = false;
 	}, [open]);

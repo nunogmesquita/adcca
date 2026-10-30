@@ -76,7 +76,7 @@ describe("CollapsibleSection in a group", () => {
 		await userEvent.click(toggle("WhatsApp"));
 
 		expect(scrollIntoView).toHaveBeenCalledOnce();
-		expect(scrollIntoView).toHaveBeenCalledWith({ block: "nearest" });
+		expect(scrollIntoView).toHaveBeenCalledWith({ block: "start" });
 	});
 });
 
