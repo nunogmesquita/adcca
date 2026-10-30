@@ -21,6 +21,7 @@ import pt.adcca.repository.CoachChildClaimRepository
 class CoachChildClaimService(
     private val claimRepository: CoachChildClaimRepository,
     private val coachChildRule: CoachChildRule,
+    private val coachFamilyService: CoachFamilyService,
 ) {
 
     @Transactional
@@ -45,11 +46,15 @@ class CoachChildClaimService(
                 )
             }
 
-    /** Sets the parent's coach-child flag, so the discount applies to future bills. */
+    /**
+     * Sets the parent's coach-child flag, so the discount applies to future bills. Naming the coach
+     * also links them to the parent's athletes, for reference.
+     */
     @Transactional
-    fun approve(id: UUID) {
+    fun approve(id: UUID, coachId: UUID? = null) {
         val claim = find(id)
         claim.parent.coachChildDiscount = true
+        coachId?.let { coachFamilyService.linkChildrenOf(claim.parent, it) }
         close(claim, CoachChildClaimStatus.APPROVED)
     }
 

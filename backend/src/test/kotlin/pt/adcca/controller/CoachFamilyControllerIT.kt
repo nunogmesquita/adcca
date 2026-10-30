@@ -17,11 +17,13 @@ import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.CoachChildClaim
 import pt.adcca.model.CoachKind
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachChildClaimRepository
 import pt.adcca.repository.CoachChildRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.ParentRepository
@@ -35,6 +37,7 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
     @Autowired private lateinit var parentRepository: ParentRepository
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var coachChildRepository: CoachChildRepository
+    @Autowired private lateinit var claimRepository: CoachChildClaimRepository
     @Autowired private lateinit var coachService: CoachService
     @Autowired private lateinit var permanentDeletionService: PermanentDeletionService
 
@@ -210,5 +213,25 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
         changeGuardianTo(coach(email = "rui@test.com", nif = "123456789")).andExpect { status { isBadRequest() } }
 
         assertEquals(athlete.parent.id, athleteRepository.findById(athlete.id!!).get().parent.id)
+    }
+
+    @Test
+    fun `approving a claim with a coach links the guardian's athletes`() {
+        val coach = coach()
+        val mother = parent()
+        val first = athlete(mother)
+        val second = athlete(mother, "Rita")
+        val claim = claimRepository.saveAndFlush(CoachChildClaim(parent = mother))
+
+        mockMvc.post("/api/v1/admin/coach-child-claims/${claim.id}/approve") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"coachId":"${coach.id}"}"""
+        }.andExpect { status { isNoContent() } }
+
+        assertEquals(
+            setOf(first.id, second.id),
+            coachChildRepository.findByCoachId(coach.id!!).map { it.athlete.id }.toSet(),
+        )
+        assertTrue(parentRepository.findById(mother.id!!).get().coachChildDiscount)
     }
 }
