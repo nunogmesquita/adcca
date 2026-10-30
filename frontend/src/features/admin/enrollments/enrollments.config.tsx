@@ -33,7 +33,7 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 	{ key: "athleteName", label: t("admin.enrollments.config.colAthlete"), toggleable: false },
 	{ key: "birthDate", priority: "low", label: t("admin.enrollments.config.colBirth") },
 	{ key: "gender", label: t("admin.enrollments.config.colGender"), defaultVisible: false },
-	{ key: "schoolYear", label: t("admin.enrollments.config.colSchoolYear") },
+	{ key: "schoolYear", card: "hidden", label: t("admin.enrollments.config.colSchoolYear") },
 	{ key: "phone", label: t("admin.enrollments.config.colPhone"), defaultVisible: false },
 	{ key: "nif", label: t("admin.enrollments.config.colNif"), defaultVisible: false },
 	{ key: "cc", label: t("admin.enrollments.config.colCc"), defaultVisible: false },
@@ -47,7 +47,7 @@ export const ENROLLMENTS_COLUMNS: AdminListConfig<
 		label: t("admin.enrollments.config.colCaldinhas"),
 		defaultVisible: false,
 	},
-	{ key: "parentName", label: t("admin.enrollments.config.colParent") },
+	{ key: "parentName", card: "hidden", label: t("admin.enrollments.config.colParent") },
 	{ key: "parentEmail", priority: "low", label: t("admin.enrollments.config.colEmail") },
 	{ key: "selections", card: "subtitle", label: t("admin.enrollments.config.colSelections") },
 	{

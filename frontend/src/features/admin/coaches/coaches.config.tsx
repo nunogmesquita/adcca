@@ -15,7 +15,7 @@ export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] 
 	{ key: "name", label: t("admin.coaches.columns.name"), toggleable: false },
 	{ key: "sports", card: "subtitle", label: t("admin.coaches.columns.sports") },
 	{ key: "birthDate", priority: "low", label: t("admin.coaches.columns.birthDate") },
-	{ key: "phone", label: t("admin.coaches.columns.phone") },
+	{ key: "phone", card: "hidden", label: t("admin.coaches.columns.phone") },
 	{ key: "email", priority: "low", label: t("admin.coaches.columns.email") },
 	{ key: "hasAccount", card: "badge", label: t("admin.coaches.columns.hasAccount") },
 ];

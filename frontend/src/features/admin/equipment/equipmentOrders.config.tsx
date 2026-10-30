@@ -31,11 +31,11 @@ export const equipmentOrdersConfig: AdminListConfig<
 	fetchFn: (season) => fetchAllEquipmentOrders({ season }),
 	columns: [
 		{ key: "athleteName", label: t("admin.equipment.ordersColumns.recipient"), toggleable: false },
-		{ key: "parentName", card: "subtitle", label: t("admin.equipment.ordersColumns.parent") },
+		{ key: "parentName", card: "hidden", label: t("admin.equipment.ordersColumns.parent") },
 		{ key: "totalAmount", card: "amount", label: t("admin.equipment.ordersColumns.total") },
 		{ key: "status", card: "badge", label: t("admin.equipment.ordersColumns.status") },
 		{ key: "paymentStatus", card: "badge", label: t("admin.equipment.ordersColumns.payment") },
-		{ key: "createdAt", card: "meta", label: t("admin.equipment.ordersColumns.date") },
+		{ key: "createdAt", card: "hidden", label: t("admin.equipment.ordersColumns.date") },
 	],
 	grouping: {
 		of: (order) => order.status,

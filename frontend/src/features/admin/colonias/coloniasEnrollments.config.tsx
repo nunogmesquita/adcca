@@ -27,7 +27,7 @@ export const COLONIAS_ENROLLMENT_COLUMNS: AdminListConfig<
 	{ key: "schoolYear", priority: "low", label: t("admin.colonias.columns.schoolYear") },
 	{ key: "amount", card: "amount", label: t("admin.colonias.columns.amount") },
 	{ key: "status", card: "badge", label: t("admin.colonias.columns.status") },
-	{ key: "createdAt", card: "meta", label: t("admin.colonias.columns.createdAt") },
+	{ key: "createdAt", card: "hidden", label: t("admin.colonias.columns.createdAt") },
 ];
 
 export function createColoniasEnrollmentsConfig(

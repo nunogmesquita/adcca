@@ -18,12 +18,12 @@ export type ActivitySortField =
 export const ACTIVITIES_COLUMNS: AdminListConfig<AdminActivity, ActivitySortField>["columns"] = [
 	{ key: "sport", label: t("admin.activities.config.colSport"), toggleable: false },
 	{ key: "level", card: "subtitle", label: t("admin.activities.config.colLevel") },
-	{ key: "schedule", label: t("admin.activities.config.colSchedule") },
-	{ key: "coach", label: t("admin.activities.config.colCoach") },
-	{ key: "price", card: "amount", label: t("admin.activities.config.colPrice") },
+	{ key: "schedule", card: "hidden", label: t("admin.activities.config.colSchedule") },
+	{ key: "coach", card: "hidden", label: t("admin.activities.config.colCoach") },
+	{ key: "price", card: "hidden", label: t("admin.activities.config.colPrice") },
 	{ key: "program", priority: "low", label: t("admin.activities.config.colProgram") },
 	{ key: "location", priority: "low", label: t("admin.activities.config.colLocation") },
-	{ key: "enrolledAthleteCount", priority: "low", label: t("admin.activities.config.colAthletes") },
+	{ key: "enrolledAthleteCount", card: "amount", label: t("admin.activities.config.colAthletes") },
 ];
 
 export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField> = {

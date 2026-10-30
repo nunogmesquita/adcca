@@ -18,8 +18,8 @@ const relationLabel = (key: string) => RELATIONS.find((r) => r.key === key)?.lab
 
 export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["columns"] = [
 	{ key: "name", label: t("admin.parents.columns.name"), toggleable: false },
-	{ key: "email", label: t("admin.parents.columns.email") },
-	{ key: "phone", label: t("admin.parents.columns.phone") },
+	{ key: "email", card: "hidden", label: t("admin.parents.columns.email") },
+	{ key: "phone", card: "hidden", label: t("admin.parents.columns.phone") },
 	{ key: "relation", priority: "low", label: t("admin.parents.columns.relation") },
 	{ key: "athleteCount", priority: "low", label: t("admin.parents.columns.athleteCount") },
 	{ key: "athleteNames", card: "subtitle", label: t("admin.parents.columns.athleteNames") },
