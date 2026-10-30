@@ -4,7 +4,7 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { Alert, Button, Crest } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
-import { LOGOUT_REASON_PARAM, parseLogoutReason } from "../../auth/logoutReason";
+import { LOGOUT_REASON_PARAM, parseLogoutReason } from "@/auth/logoutReason.ts";
 
 export function LoginPage() {
 	const { user, login } = useAuth();

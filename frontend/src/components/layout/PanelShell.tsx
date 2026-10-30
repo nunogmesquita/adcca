@@ -3,8 +3,8 @@ import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { t } from "@/i18n";
-import { ErrorToast } from "../ui/ErrorToast";
-import { ThemeToggle } from "../ui/ThemeToggle";
+import { ErrorToast } from "@/components/ui";
+import { ThemeToggle } from "@/components/ui";
 
 export interface PanelNavLeaf {
 	to: string;
