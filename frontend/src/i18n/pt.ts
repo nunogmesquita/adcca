@@ -2843,16 +2843,6 @@ export const pt = {
 				createSuccess: 'Época "{{name}}" criada com sucesso.',
 				deleteSuccess: 'Época "{{name}}" eliminada.',
 				activateSuccess: 'Época "{{name}}" ativa.',
-				manageCoaches: "Treinadores",
-				coaches: {
-					title: "Treinadores — {{season}}",
-					addLabel: "Adicionar treinador",
-					selectPlaceholder: "Selecione um treinador...",
-					noneAvailable: "Todos os treinadores já estão atribuídos",
-					add: "Adicionar",
-					assignedCount: "Atribuídos ({{count}})",
-					empty: "Nenhum treinador atribuído a esta época.",
-				},
 			},
 			sportsLocations: {
 				title: "Modalidades, Locais e Programas",
