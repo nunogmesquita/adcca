@@ -17,6 +17,8 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
+import pt.adcca.model.Coach
+import pt.adcca.model.CoachChild
 import pt.adcca.model.Document
 import pt.adcca.model.DuplicateReview
 import pt.adcca.model.Enrollment
@@ -33,6 +35,8 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachChildRepository
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.DuplicateReviewRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -53,6 +57,8 @@ class AthleteMergeIT : IntegrationTestBase() {
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var teamAthleteRepository: TeamAthleteRepository
+    @Autowired private lateinit var coachRepository: CoachRepository
+    @Autowired private lateinit var coachChildRepository: CoachChildRepository
     @Autowired private lateinit var documentRepository: DocumentRepository
     @Autowired private lateinit var reviewRepository: DuplicateReviewRepository
 
@@ -202,6 +208,24 @@ class AthleteMergeIT : IntegrationTestBase() {
 
         val seats = teamAthleteRepository.findByIdAthleteId(keep.id!!).map { it.team.id }.toSet()
         assertEquals(setOf(shared.id, onlyOther.id), seats)
+    }
+
+    @Test
+    fun `coach family links move to the kept athlete without duplicates`() {
+        val p = parent("k")
+        val keep = athlete(p)
+        val other = athlete(p)
+        val shared = coachRepository.saveAndFlush(Coach(name = "Shared"))
+        val onlyOther = coachRepository.saveAndFlush(Coach(name = "Only Other"))
+        listOf(keep to shared, other to shared, other to onlyOther).forEach { (a, c) ->
+            coachChildRepository.saveAndFlush(CoachChild(coach = c, athlete = a))
+        }
+
+        service.merge(review(keep, other).id!!, request(keep, p))
+
+        val coaches = coachChildRepository.findByAthleteId(keep.id!!).map { it.coach.id }
+        assertEquals(setOf(shared.id, onlyOther.id), coaches.toSet())
+        assertEquals(2, coaches.size)
     }
 
     @Test

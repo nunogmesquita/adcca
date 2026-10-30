@@ -98,6 +98,7 @@ class PermanentDeletionService(
     private fun erase(athlete: Athlete): ErasureOutcome {
         val athleteId = athlete.id!!
         deleteDocuments(EntityType.ATHLETE, athleteId)
+        jdbc.update("DELETE FROM coach_children WHERE athlete_id = ?", athleteId)
         jdbc.update(
             "DELETE FROM duplicate_review WHERE new_athlete_id = ? OR matched_athlete_id = ?",
             athleteId,

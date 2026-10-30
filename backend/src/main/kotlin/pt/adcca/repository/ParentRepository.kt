@@ -50,6 +50,9 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
     )
     fun findAllBySeason(season: String): List<Parent>
 
+    @Query("SELECT p FROM Parent p WHERE p.nif = :nif AND p.deletedAt IS NULL")
+    fun findActiveByNif(nif: String): List<Parent>
+
     @Query("SELECT p FROM Parent p WHERE p.id = :id AND p.deletedAt IS NULL")
     fun findActiveById(id: UUID): Optional<Parent>
 
