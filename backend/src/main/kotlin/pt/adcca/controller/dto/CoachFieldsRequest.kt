@@ -25,4 +25,5 @@ interface CoachFieldsRequest {
     val tptdValidity: LocalDate?
     val uefaGrade: UefaGrade?
     val monthlyPayment: BigDecimal?
+    val securityManager: Boolean?
 }

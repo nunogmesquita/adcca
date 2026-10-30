@@ -62,6 +62,9 @@ data class CreateCoachRequest(
 
     override val monthlyPayment: BigDecimal? = null,
 
+    /** Whether the person is a Gestor de Segurança; left out, it stays as it is. */
+    override val securityManager: Boolean? = null,
+
     /** The roles of a STAFF person; ignored for a COACH. */
     val staffRoles: List<StaffFunctionRequest>? = null,
 ) : CoachFieldsRequest
@@ -118,6 +121,9 @@ data class UpdateCoachRequest(
 
     override val monthlyPayment: BigDecimal? = null,
 
+    /** Whether the person is a Gestor de Segurança; left out, it stays as it is. */
+    override val securityManager: Boolean? = null,
+
     /** The roles of a STAFF person; ignored for a COACH. */
     val staffRoles: List<StaffFunctionRequest>? = null,
 ) : CoachFieldsRequest
@@ -148,6 +154,7 @@ data class CoachResponse(
     val postalCode: String? = null,
     val city: String? = null,
     val profession: String? = null,
+    val securityManager: Boolean = false,
     val monthlyPayment: BigDecimal?,
     val hasAccount: Boolean = false,
     /** The roles of a STAFF person (empty for a COACH). */

@@ -63,6 +63,7 @@ class CoachProfileService(
         coach.tptdValidity = request.tptdValidity
         coach.uefaGrade = request.uefaGrade
         coachService.dropLicencesUnlessEligible(coach)
+        coachService.dropSecurityDocumentsUnlessManager(coach)
         if (coach.activatedAt == null) coach.activatedAt = now()
 
         if (request.complete == true) {
@@ -116,6 +117,7 @@ class CoachProfileService(
             tptdGrade = coach.tptdGrade,
             tptdValidity = full.tptdValidity,
             uefaGrade = coach.uefaGrade,
+            securityManager = coach.securityManager,
             photoUrl = full.photoUrl,
             documents = full.documents,
             profileComplete = coach.profileCompletedAt != null,

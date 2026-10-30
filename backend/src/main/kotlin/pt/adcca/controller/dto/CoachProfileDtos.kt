@@ -36,6 +36,8 @@ data class CoachProfileResponse(
     val tptdGrade: TptdGrade?,
     val tptdValidity: String?,
     val uefaGrade: UefaGrade?,
+    /** Set by the admin; the coach only sees it. */
+    val securityManager: Boolean,
     val photoUrl: String?,
     val documents: List<CoachDocumentResponse>,
     val profileComplete: Boolean,
@@ -95,7 +97,8 @@ data class UpdateCoachProfileRequest(
 data class RequestCoachUploadRequest(
     @field:NotBlank(message = Messages.DOCUMENT_TYPE_REQUIRED)
     @field:Pattern(
-        regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD|LINK_DECLARATION)$",
+        regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD|LINK_DECLARATION|" +
+            "SBV_DIPLOMA|SECURITY_COURSE)$",
         message = Messages.DOCUMENT_TYPE_INVALID,
     )
     val docType: String,

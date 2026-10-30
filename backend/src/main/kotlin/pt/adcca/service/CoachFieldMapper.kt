@@ -30,6 +30,7 @@ fun Coach.applyFieldsFrom(request: CoachFieldsRequest) {
     tptdValidity = request.tptdValidity
     uefaGrade = request.uefaGrade
     monthlyPayment = request.monthlyPayment
+    request.securityManager?.let { securityManager = it }
 }
 
 /** The stored form of an IBAN typed by a person; a bad one is a 400. */

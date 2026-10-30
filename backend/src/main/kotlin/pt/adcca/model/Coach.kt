@@ -102,6 +102,10 @@ class Coach(
     @Column(name = "uefa_grade", length = 10)
     var uefaGrade: UefaGrade? = null
 
+    /** A Gestor de Segurança, whatever their kind or sports. Not a function on a team. */
+    @Column(name = "security_manager", nullable = false)
+    var securityManager: Boolean = false
+
     @Column(name = "invited_at")
     var invitedAt: Instant? = null
 
