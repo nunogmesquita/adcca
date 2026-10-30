@@ -2,6 +2,7 @@ import type { Coach } from "@/api/coaches";
 import { fetchCoaches } from "@/api/coaches";
 import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
+import { foldText } from "@/utils/foldText";
 import { formatDate } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 import {
@@ -48,8 +49,9 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 			],
 		},
 	],
+	// The short name too: "Carlos Fernandes" is not part of "Carlos Duarte Fernandes".
 	matchesSearch: (c, q) =>
-		c.name.toLowerCase().includes(q) || (c.email ?? "").toLowerCase().includes(q),
+		[c.name, c.fullName, c.email].some((text) => text && foldText(text).includes(foldText(q))),
 	matchesFilter: (c, key, value) => {
 		if (key === "sport") return (c.sports ?? []).includes(value);
 		if (key === "securityManager") return c.securityManager === (value === "yes");

@@ -46,6 +46,7 @@ vi.mock("@/api/admin", () => ({
 		{
 			id: "cc000001-0000-0000-0000-000000000003",
 			name: "Bruno Carvalho",
+			fullName: "Bruno Simão Carvalho",
 			securityManager: true,
 			birthDate: "1987-03-08",
 			sports: ["Xadrez"],
@@ -148,6 +149,18 @@ describe("AdminCoaches", () => {
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Filipa Sousa").length).toBeGreaterThanOrEqual(1);
+			expect(screen.queryAllByText("Ricardo Pinto")).toHaveLength(0);
+		});
+	});
+
+	it("should find a middle name, ignoring accents", async () => {
+		const user = userEvent.setup();
+		await renderAndWait();
+
+		await user.type(screen.getByPlaceholderText("Nome ou email..."), "simao");
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Bruno Carvalho").length).toBeGreaterThanOrEqual(1);
 			expect(screen.queryAllByText("Ricardo Pinto")).toHaveLength(0);
 		});
 	});

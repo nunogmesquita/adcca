@@ -21,6 +21,14 @@ describe("CoachTypeahead", () => {
 		expect(onSelect).toHaveBeenCalledWith(rui);
 	});
 
+	it("ignores accents", async () => {
+		render(<CoachTypeahead onSelect={vi.fn()} />);
+
+		await userEvent.type(screen.getByRole("combobox"), "costa sa");
+
+		expect(await screen.findByText("Rui Sá")).toBeInTheDocument();
+	});
+
 	it("leaves inactive coaches out", async () => {
 		render(<CoachTypeahead onSelect={vi.fn()} />);
 
