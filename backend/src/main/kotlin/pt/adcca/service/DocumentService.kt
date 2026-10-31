@@ -37,7 +37,7 @@ class DocumentService(
         publicUpload: Boolean = false,
         replaceDocumentId: UUID? = null,
     ): UploadUrlResponse {
-        validateFileSize(fileSize)
+        validateFileSize(docType, fileSize)
         validateContentType(docType, contentType)
 
         if (publicUpload) {
@@ -153,14 +153,14 @@ class DocumentService(
 
     @Transactional(readOnly = true)
     fun validateNewsImage(documentId: UUID, newsArticleId: UUID) {
-        if (!isActiveImage(documentId, EntityType.NEWS, newsArticleId, DocumentType.NEWS_IMAGE)) {
+        if (!isActiveDocument(documentId, EntityType.NEWS, newsArticleId, DocumentType.NEWS_IMAGE)) {
             throw BadRequestException(Messages.NEWS_IMAGE_INVALID)
         }
     }
 
     @Transactional(readOnly = true)
     fun validateEquipmentImage(documentId: UUID, equipmentItemId: UUID) {
-        if (!isActiveImage(documentId, EntityType.EQUIPMENT_ITEM, equipmentItemId, DocumentType.EQUIPMENT_IMAGE)) {
+        if (!isActiveDocument(documentId, EntityType.EQUIPMENT_ITEM, equipmentItemId, DocumentType.EQUIPMENT_IMAGE)) {
             throw BadRequestException(Messages.EQUIPMENT_IMAGE_INVALID)
         }
     }
@@ -176,6 +176,14 @@ class DocumentService(
         if (!valid) throw BadRequestException(Messages.EXERCISE_DIAGRAM_INVALID)
     }
 
+    /** A shared PDF must be a confirmed upload of the coach who adds it. */
+    @Transactional(readOnly = true)
+    fun validateCoachResource(documentId: UUID, coachId: UUID) {
+        if (!isActiveDocument(documentId, EntityType.COACH_RESOURCE, coachId, DocumentType.COACH_RESOURCE)) {
+            throw BadRequestException(Messages.COACH_RESOURCE_FILE_INVALID)
+        }
+    }
+
     /** Download URLs for confirmed documents; ids that are unknown or unconfirmed are absent. */
     @Transactional(readOnly = true)
     fun getDownloadUrls(documentIds: Collection<UUID>): Map<UUID, String> {
@@ -186,7 +194,7 @@ class DocumentService(
             .associate { it.id!! to storageService.generatePresignedDownloadUrl(it.s3Key, expiry).toString() }
     }
 
-    private fun isActiveImage(
+    private fun isActiveDocument(
         documentId: UUID,
         entityType: EntityType,
         entityId: UUID,
@@ -248,10 +256,14 @@ class DocumentService(
         documentRepository.delete(document)
     }
 
-    /** News images pile up, and exercise diagrams must outlive the exercise versions and plans that use them. */
+    /**
+     * News images pile up, exercise diagrams must outlive the exercise versions and plans that use
+     * them, and a coach can share many PDFs.
+     */
     private fun keepsEveryUpload(entityType: EntityType, docType: DocumentType): Boolean =
         (entityType == EntityType.NEWS && docType == DocumentType.NEWS_IMAGE) ||
-            docType == DocumentType.EXERCISE_DIAGRAM
+            docType == DocumentType.EXERCISE_DIAGRAM ||
+            docType == DocumentType.COACH_RESOURCE
 
     private fun toResponse(document: Document): DocumentResponse {
         val downloadUrl = if (document.status == DocumentStatus.ACTIVE) {
@@ -274,29 +286,31 @@ class DocumentService(
         )
     }
 
-    private fun validateFileSize(fileSize: Long) {
-        if (fileSize > storageProperties.maxFileSizeBytes) {
-            throw BadRequestException(
-                Messages.MAX_SIZE_DOCUMENT.format(storageProperties.maxFileSizeBytes / BYTES_PER_MB),
-            )
+    private fun validateFileSize(docType: DocumentType, fileSize: Long) {
+        val limit = if (docType == DocumentType.COACH_RESOURCE) {
+            storageProperties.maxResourceFileSizeBytes
+        } else {
+            storageProperties.maxFileSizeBytes
+        }
+        if (fileSize > limit) {
+            throw BadRequestException(Messages.MAX_SIZE_DOCUMENT.format(limit / BYTES_PER_MB))
         }
     }
 
     /**
      * News images must be raster images (SVG can carry scripts); every other document must be one of
-     * the accepted document types (PDF or common image formats). Prevents uploading arbitrary content
-     * types.
+     * the accepted document types (PDF or common image formats), and a coach resource must be a PDF.
+     * Prevents uploading arbitrary content types.
      */
     private fun validateContentType(docType: DocumentType, contentType: String) {
         val normalized = contentType.lowercase().substringBefore(';').trim()
-        val allowed = if (docType == DocumentType.NEWS_IMAGE) {
-            normalized in ALLOWED_NEWS_IMAGE_CONTENT_TYPES
-        } else if (docType == DocumentType.EXERCISE_DIAGRAM) {
-            normalized in ALLOWED_DIAGRAM_CONTENT_TYPES
-        } else {
-            normalized in ALLOWED_DOCUMENT_CONTENT_TYPES
+        val allowed = when (docType) {
+            DocumentType.NEWS_IMAGE -> ALLOWED_NEWS_IMAGE_CONTENT_TYPES
+            DocumentType.EXERCISE_DIAGRAM -> ALLOWED_DIAGRAM_CONTENT_TYPES
+            DocumentType.COACH_RESOURCE -> ALLOWED_COACH_RESOURCE_CONTENT_TYPES
+            else -> ALLOWED_DOCUMENT_CONTENT_TYPES
         }
-        if (!allowed) {
+        if (normalized !in allowed) {
             throw BadRequestException(Messages.DOCUMENT_CONTENT_TYPE_INVALID)
         }
     }
@@ -314,6 +328,7 @@ class DocumentService(
         )
         private val ALLOWED_DIAGRAM_CONTENT_TYPES = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
         private val ALLOWED_NEWS_IMAGE_CONTENT_TYPES = ALLOWED_DIAGRAM_CONTENT_TYPES
+        private val ALLOWED_COACH_RESOURCE_CONTENT_TYPES = setOf("application/pdf")
         private val ALLOWED_DOCUMENT_CONTENT_TYPES = setOf(
             "application/pdf",
             "image/jpeg",

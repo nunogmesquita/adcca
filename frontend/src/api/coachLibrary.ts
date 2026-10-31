@@ -1,6 +1,7 @@
 import { t } from "@/i18n";
 import { authFetch } from "./authFetch";
-import { API_BASE_URL, throwIfNotOk } from "./http";
+import { API_BASE_URL } from "./http";
+import { type UploadedFile, uploadThroughPresignedUrl } from "./presignedUpload";
 
 export type UtPart = "INITIAL" | "MAIN" | "FINAL";
 
@@ -64,10 +65,7 @@ export interface ExerciseFilters {
 	q?: string;
 }
 
-export interface UploadedDiagram {
-	documentId: string;
-	url: string | null;
-}
+export type UploadedDiagram = UploadedFile;
 
 const BASE = `${API_BASE_URL}/api/v1/coach/exercises`;
 
@@ -108,24 +106,11 @@ export async function deleteExercise(id: string): Promise<void> {
 	await authFetch(`${BASE}/${id}`, { method: "DELETE" });
 }
 
-/** Uploads a diagram straight to storage and confirms it; the exercise then points at its document. */
-export async function uploadDiagram(file: File): Promise<UploadedDiagram> {
-	const request = await authFetch(`${BASE}/diagrams/upload-url`, {
-		method: "POST",
-		body: JSON.stringify({ fileName: file.name, contentType: file.type, fileSize: file.size }),
-	});
-	const { documentId, uploadUrl } = (await request.json()) as {
-		documentId: string;
-		uploadUrl: string;
-	};
-	// Straight to S3 with the presigned URL: its signature covers this exact Content-Type.
-	const put = await fetch(uploadUrl, {
-		method: "PUT",
-		headers: { "Content-Type": file.type },
-		body: file,
-	});
-	await throwIfNotOk(put, t("coach.library.diagram.errorUpload"));
-	const confirmed = await authFetch(`${BASE}/diagrams/${documentId}/confirm`, { method: "POST" });
-	const document = (await confirmed.json()) as { downloadUrl: string | null };
-	return { documentId, url: document.downloadUrl };
+/** Uploads a diagram; the exercise then points at its document. */
+export function uploadDiagram(file: File): Promise<UploadedDiagram> {
+	return uploadThroughPresignedUrl(
+		`${BASE}/diagrams`,
+		file,
+		t("coach.library.diagram.errorUpload"),
+	);
 }

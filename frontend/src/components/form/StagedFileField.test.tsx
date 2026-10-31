@@ -29,6 +29,26 @@ describe("StagedFileField", () => {
 		expect(onRemove).toHaveBeenCalled();
 	});
 
+	it("follows a stricter check when given one", () => {
+		const onPick = vi.fn();
+		render(
+			<StagedFileField
+				label="CC"
+				file={undefined}
+				accept=".pdf"
+				problemOf={() => "Só PDF"}
+				onPick={onPick}
+				onRemove={vi.fn()}
+			/>,
+		);
+
+		fireEvent.change(screen.getByLabelText("CC"), { target: { files: [pdf] } });
+
+		expect(onPick).not.toHaveBeenCalled();
+		expect(screen.getByText("Só PDF")).toBeInTheDocument();
+		expect(screen.getByLabelText("CC")).toHaveAttribute("accept", ".pdf");
+	});
+
 	it("refuses a file of the wrong type and says why", () => {
 		const onPick = vi.fn();
 		render(<StagedFileField label="CC" file={undefined} onPick={onPick} onRemove={vi.fn()} />);

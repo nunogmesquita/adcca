@@ -409,6 +409,13 @@ object Messages {
     const val EXERCISE_DIAGRAM_NOT_YOURS = "Só pode confirmar os esquemas que carregou."
     const val EXERCISE_ONLY_AUTHOR_DELETES = "Só quem criou o exercício o pode apagar."
 
+    // Documentação, the coaches' shared manuals, studies and videos
+    const val COACH_RESOURCE_NOT_FOUND = "Documento não encontrado."
+    const val COACH_RESOURCE_TITLE_REQUIRED = "Indique o título do documento."
+    const val COACH_RESOURCE_FILE_INVALID = "Carregue o PDF antes de guardar."
+    const val COACH_RESOURCE_FILE_NOT_YOURS = "Só pode confirmar os ficheiros que carregou."
+    const val COACH_RESOURCE_ONLY_AUTHOR_DELETES = "Só quem adicionou o documento ou um administrador o pode apagar."
+
     // Training plans and templates
     const val PLAN_ONLY_TRAINING = "Só as sessões de treino têm plano."
     const val PLAN_TOO_MANY = "Um plano tem no máximo %s exercícios."

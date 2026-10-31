@@ -41,6 +41,14 @@ class CoachAuthServiceTest {
     }
 
     @Test
+    fun `findCoach is null for an account that is not a coach`() {
+        val service = createService(cognitoEnabled = true)
+        whenever(coachRepository.findByCognitoSub("admin-sub")).thenReturn(null)
+
+        assertEquals(null, service.findCoach(createJwt("admin-sub")))
+    }
+
+    @Test
     fun `Should resolve coach from JWT sub claim`() {
         val service = createService(cognitoEnabled = true)
         val coach = createCoach("Ricardo", "sub-123")

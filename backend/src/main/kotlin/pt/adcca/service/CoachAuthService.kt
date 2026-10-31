@@ -41,6 +41,14 @@ class CoachAuthService(
             ?: throw ForbiddenException("Nenhum treinador associado a esta conta", NOT_A_COACH)
     }
 
+    /** The coach behind the JWT, or null for an account without one, such as an admin who doesn't coach. */
+    fun findCoach(jwt: Jwt?): Coach? =
+        try {
+            resolveCoach(jwt)
+        } catch (_: ForbiddenException) {
+            null
+        }
+
     private fun fallbackCoach(): Coach {
         val coaches = coachRepository.findAll()
         val withSub = coaches.firstOrNull { it.cognitoSub != null }

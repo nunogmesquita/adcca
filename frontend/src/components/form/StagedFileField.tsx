@@ -8,6 +8,10 @@ interface StagedFileFieldProps {
 	disabled?: boolean;
 	onPick: (file: File) => void;
 	onRemove: () => void;
+	/** Which files the picker offers; by default what a document can be. */
+	accept?: string;
+	/** Why a file cannot be used, or null when it can. */
+	problemOf?: (file: File) => string | null;
 }
 
 /** Picks a document that is held in the form, for a record that does not exist yet. */
@@ -17,13 +21,15 @@ export function StagedFileField({
 	disabled = false,
 	onPick,
 	onRemove,
+	accept = ".jpg,.jpeg,.png,.pdf",
+	problemOf = documentFileProblem,
 }: Readonly<StagedFileFieldProps>) {
 	const input = useRef<HTMLInputElement>(null);
 	const [problem, setProblem] = useState<string | null>(null);
 
 	function handle(picked: File | undefined) {
 		if (!picked) return;
-		const found = documentFileProblem(picked);
+		const found = problemOf(picked);
 		setProblem(found);
 		if (!found) onPick(picked);
 		if (input.current) input.current.value = "";
@@ -61,7 +67,7 @@ export function StagedFileField({
 			<input
 				ref={input}
 				type="file"
-				accept=".jpg,.jpeg,.png,.pdf"
+				accept={accept}
 				className="hidden"
 				aria-label={label}
 				onChange={(e) => handle(e.target.files?.[0])}
