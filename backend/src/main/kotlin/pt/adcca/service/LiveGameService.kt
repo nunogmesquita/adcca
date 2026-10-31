@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.GameEventDto
 import pt.adcca.controller.dto.LiveGameResponse
 import pt.adcca.controller.dto.RecordingLockResponse
+import pt.adcca.controller.dto.RefusedLineDto
+import pt.adcca.controller.dto.SendGameEventsResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
@@ -102,9 +104,18 @@ class LiveGameService(
         lockRepository.findByEventId(event.id!!)?.takeIf { it.deviceId == device }?.let { lockRepository.delete(it) }
     }
 
-    /** Adds the lines the device sends; those it already sent are skipped. */
+    /**
+     * Adds the lines the device sends; those it already sent are skipped. A line that is not valid
+     * is refused on its own and reported, so one bad line cannot hold back the rest of a game.
+     */
     @Transactional
-    fun append(teamId: UUID, eventId: UUID, coachId: UUID, deviceId: String?, events: List<GameEventDto>) {
+    fun append(
+        teamId: UUID,
+        eventId: UUID,
+        coachId: UUID,
+        deviceId: String?,
+        events: List<GameEventDto>,
+    ): SendGameEventsResponse {
         accessibleTeam(teamId, coachId)
         val event = gameOf(teamId, eventId)
         val device = requireDevice(deviceId)
@@ -113,16 +124,23 @@ class LiveGameService(
 
         val context = ValidationContext.of(this, event.id!!)
         val known = gameEventRepository.findAllById(events.mapNotNull { it.id }).associateBy { it.id }
+        val refused = mutableListOf<RefusedLineDto>()
         val fresh = events.mapNotNull { dto ->
-            val existing = dto.id?.let { known[it] }
-            if (existing != null) {
-                if (existing.eventId != event.id) throw BadRequestException(Messages.LIVE_EVENT_INVALID.format("id"))
+            val id = dto.id ?: invalid("id")
+            val existing = known[id]
+            try {
+                when {
+                    existing == null -> build(dto, event.id!!, device, coachId, context)
+                    existing.eventId != event.id -> invalid("id")
+                    else -> null
+                }
+            } catch (e: BadRequestException) {
+                refused += RefusedLineDto(id, e.message.orEmpty())
                 null
-            } else {
-                build(dto, event.id!!, device, coachId, context)
             }
         }
         gameEventRepository.saveAll(fresh)
+        return SendGameEventsResponse(refused)
     }
 
     /** Corrects one line (after the game, or during it from the recording device). */

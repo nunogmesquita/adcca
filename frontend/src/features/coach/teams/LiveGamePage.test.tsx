@@ -6,6 +6,7 @@ import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
 import { GAME_HOLD_KEY } from "@/auth/idleSession";
 import type { LiveEvent } from "../live/liveGame";
+import { MemoryPendingStore, type PendingStore } from "../live/liveQueue";
 import type { GameOutletContext } from "./GameContext";
 import { LiveGamePage } from "./LiveGamePage";
 import { TeamProvider } from "./TeamContext";
@@ -16,14 +17,16 @@ const live = vi.hoisted(() => ({
 	heartbeat: vi.fn(),
 	releaseLock: vi.fn(),
 	sendEvents: vi.fn(),
+	correctEvent: vi.fn(),
 	deleteEvent: vi.fn(),
 }));
 const games = vi.hoisted(() => ({ fetchCallUp: vi.fn() }));
 vi.mock("@/api/coachLive", () => live);
 vi.mock("@/api/coachGames", () => games);
+const queue = vi.hoisted(() => ({ store: null as PendingStore | null }));
 vi.mock("../live/liveQueue", async (original) => {
 	const actual = await original<typeof import("../live/liveQueue")>();
-	return { ...actual, createPendingStore: () => new actual.MemoryPendingStore() };
+	return { ...actual, liveStore: () => queue.store };
 });
 
 const game: TeamEvent = {
@@ -123,6 +126,7 @@ function OutletProvider({ context }: { context: GameOutletContext }) {
 beforeEach(() => {
 	server = [];
 	lock = free;
+	queue.store = new MemoryPendingStore();
 	for (const group of [live, games]) for (const fn of Object.values(group)) fn.mockReset();
 	games.fetchCallUp.mockResolvedValue(callUp);
 	live.fetchLive.mockImplementation(() => Promise.resolve({ events: [...server], lock }));
@@ -134,7 +138,7 @@ beforeEach(() => {
 	live.releaseLock.mockResolvedValue(undefined);
 	live.sendEvents.mockImplementation((_t: string, _g: string, _d: string, lines: LiveEvent[]) => {
 		server = [...server, ...lines];
-		return Promise.resolve();
+		return Promise.resolve([]);
 	});
 });
 afterEach(cleanup);
@@ -279,6 +283,53 @@ describe("LiveGamePage", () => {
 		expect(localStorage.getItem(GAME_HOLD_KEY)).toBeNull();
 		expect(live.releaseLock).toHaveBeenCalled();
 		Reflect.deleteProperty(navigator, "wakeLock");
+	});
+
+	it("opens with no network from what was saved, and says the game is safe here", async () => {
+		await queue.store?.saveSnapshot({
+			gameId: "g1",
+			teamId: "t1",
+			teamName: "Iniciados A",
+			sport: "Futsal",
+			level: "Iniciados",
+			event: game,
+			players: names.slice(0, 5).map((name, i) => ({
+				id: `p${i + 1}`,
+				name,
+				jerseyNumber: i + 1,
+			})),
+			savedAt: "2026-10-16T20:00:00Z",
+		});
+		live.fetchLive.mockRejectedValue(new TypeError("Failed to fetch"));
+		games.fetchCallUp.mockRejectedValue(new TypeError("Failed to fetch"));
+		show();
+		expect(await screen.findByText(/O jogo está guardado neste aparelho/)).toBeInTheDocument();
+		expect(await screen.findByRole("button", { name: "1 · Ana" })).toBeInTheDocument();
+	});
+
+	it("asks which log counts when another device recorded the game too", async () => {
+		await queue.store?.saveDevice("g1", { known: [], recording: true });
+		const mineLine = {
+			id: "l1",
+			half: 1 as const,
+			second: 10,
+			seq: 1,
+			team: "US" as const,
+			type: "FOUL" as const,
+			outcome: null,
+			athleteId: null,
+			athleteInId: null,
+			recordedAt: "2026-10-17T09:05:00Z",
+		};
+		await queue.store?.add("g1", mineLine);
+		server = [{ ...mineLine, id: "l2", recordedAt: "2026-10-17T09:06:00Z" }];
+		lock = { ...free, holderName: "Rui S." };
+		show();
+		expect(await screen.findByText("Que registo fica como oficial?")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: /Aparelho de Rui S\./ }));
+		expect(await screen.findByText("Registos guardados neste aparelho")).toBeInTheDocument();
+		expect(screen.queryByText("Que registo fica como oficial?")).not.toBeInTheDocument();
+		expect(live.sendEvents).not.toHaveBeenCalled();
 	});
 
 	it("says what is missing when nobody is called up", async () => {

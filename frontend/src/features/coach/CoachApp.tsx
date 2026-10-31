@@ -1,3 +1,4 @@
+import { useEffect } from "react";
 import { Navigate, Route, Routes } from "react-router";
 import { ActivitiesPage } from "@/features/admin/activities/ActivitiesPage";
 import { ActivityDetailPage } from "@/features/admin/activities/ActivityDetailPage";
@@ -8,6 +9,7 @@ import { ParentsPage } from "@/features/admin/parents/ParentsPage";
 import { AdminSchedulesPage } from "@/features/admin/schedules/SchedulesPage";
 import { CoachDashboard } from "@/features/coach/layout/CoachDashboard";
 import { CoachLayout } from "@/features/coach/layout/CoachLayout";
+import { registerOfflineApp } from "@/features/coach/live/offlineApp";
 import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
 import { CoachProfilePage } from "@/features/coach/profile/CoachProfilePage";
 import { ProfileGate } from "@/features/coach/profile/ProfileGate";
@@ -34,6 +36,8 @@ import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
 
 /** The coach panel under /treinador, loaded on demand (see App). */
 export function CoachApp() {
+	useEffect(registerOfflineApp, []);
+
 	return (
 		<Routes>
 			<Route element={<CoachLayout />}>

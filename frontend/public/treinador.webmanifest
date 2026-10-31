@@ -1,0 +1,14 @@
+{
+	"name": "ADCCA Treinador",
+	"short_name": "ADCCA",
+	"lang": "pt",
+	"start_url": "/treinador",
+	"scope": "/treinador",
+	"display": "standalone",
+	"background_color": "#ffffff",
+	"theme_color": "#22293c",
+	"icons": [
+		{ "src": "/images/app-icon-192.png", "sizes": "192x192", "type": "image/png" },
+		{ "src": "/images/app-icon-512.png", "sizes": "512x512", "type": "image/png" }
+	]
+}

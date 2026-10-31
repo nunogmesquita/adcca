@@ -8,6 +8,7 @@ import { CoachTodos } from "../components/CoachTodos";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";
 import { useActiveSeasonTeams } from "../hooks/useActiveSeasonTeams";
+import { OfflineGames } from "../live/components/OfflineGames";
 
 export function CoachDashboard() {
 	const { user } = useAuth();
@@ -32,6 +33,7 @@ export function CoachDashboard() {
 				subtitle={t("coach.dashboard.subtitle")}
 			/>
 
+			<OfflineGames />
 			{notACoach && <NotACoachNotice />}
 			{error && <Alert>{error}</Alert>}
 			{loading && <p className="text-sm text-text-light">{t("coach.myTeams.loading")}</p>}

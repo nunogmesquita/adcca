@@ -69,17 +69,28 @@ export async function releaseLock(
 	});
 }
 
-/** Sends lines to the log. Sending a line again (same id) changes nothing. */
+/** A line the server would not take, and why. */
+export interface RefusedLine {
+	id: string;
+	message: string;
+}
+
+/**
+ * Sends lines to the log, returning those refused; the rest went in. Sending a line again (same
+ * id) changes nothing.
+ */
 export async function sendEvents(
 	teamId: string,
 	eventId: string,
 	deviceId: string,
 	events: LiveEvent[],
-): Promise<void> {
-	await authFetch(`${base(teamId, eventId)}/events`, {
+): Promise<RefusedLine[]> {
+	const response = await authFetch(`${base(teamId, eventId)}/events`, {
 		method: "POST",
 		body: JSON.stringify({ deviceId, events }),
 	});
+	const { refused }: { refused: RefusedLine[] } = await response.json();
+	return refused;
 }
 
 export async function correctEvent(

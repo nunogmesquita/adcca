@@ -102,7 +102,7 @@ describe("SyncBadge", () => {
 		const { rerender } = render(<SyncBadge state="synced" pending={0} />);
 		expect(screen.getByText("Sincronizado")).toBeInTheDocument();
 		rerender(<SyncBadge state="offline" pending={3} />);
-		expect(screen.getByText("Sem ligação: 3 por enviar")).toBeInTheDocument();
+		expect(screen.getByText("Sem rede, 3 por enviar")).toBeInTheDocument();
 		rerender(<SyncBadge state="lock_lost" pending={1} />);
 		expect(screen.getByText("Outro dispositivo assumiu o registo")).toBeInTheDocument();
 	});

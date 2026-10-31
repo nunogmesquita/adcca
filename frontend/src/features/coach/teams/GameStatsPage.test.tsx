@@ -4,6 +4,7 @@ import { MemoryRouter, Outlet, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { ev } from "../live/liveFixtures";
+import { liveStore } from "../live/liveQueue";
 import type { GameOutletContext } from "./GameContext";
 import { GameStatsPage } from "./GameStatsPage";
 import { TeamProvider } from "./TeamContext";
@@ -169,6 +170,18 @@ describe("GameStatsPage", () => {
 			expect(live.deleteEvent).toHaveBeenCalledWith("t1", "g1", expect.any(String), goal.id),
 		);
 		expect(await screen.findByText(/Iniciados A 0 – 0 Académico/)).toBeInTheDocument();
+	});
+
+	it("keeps a correction on this device when there is no connection", async () => {
+		live.deleteEvent.mockRejectedValue(new TypeError("Failed to fetch"));
+		show();
+		await userEvent.click(await screen.findByRole("button", { name: /Retirar: 1.ª 1'40/ }));
+		live.fetchLive.mockRejectedValue(new TypeError("Failed to fetch"));
+		await userEvent.click(screen.getAllByRole("button", { name: "Retirar" }).at(-1) as HTMLElement);
+		expect(await screen.findByText(/Sem rede: as correções/)).toBeInTheDocument();
+		expect(await screen.findByText(/Iniciados A 0 – 0 Académico/)).toBeInTheDocument();
+		expect(await liveStore().loadChanges("g1")).toEqual([{ kind: "delete", id: goal.id }]);
+		await liveStore().removeChanges("g1", [goal.id]);
 	});
 
 	it("shows an error when the game can't be loaded", async () => {

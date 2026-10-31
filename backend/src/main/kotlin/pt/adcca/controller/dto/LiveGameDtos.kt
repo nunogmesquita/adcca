@@ -45,3 +45,8 @@ data class SendGameEventsRequest(
     val deviceId: String? = null,
     val events: List<GameEventDto>? = null,
 )
+
+/** A line the server would not take, and why. The other lines of the batch went in. */
+data class RefusedLineDto(val id: UUID, val message: String)
+
+data class SendGameEventsResponse(val refused: List<RefusedLineDto>)

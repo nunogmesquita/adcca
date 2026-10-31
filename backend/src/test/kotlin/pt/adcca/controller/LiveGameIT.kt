@@ -11,6 +11,7 @@ import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.MockMvcResultMatchersDsl
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
@@ -114,15 +115,15 @@ class LiveGameIT : IntegrationTestBase() {
         send(deviceA, listOf(goal(UUID.randomUUID()))).andExpect { status { isConflict() } }
         lock(deviceA)
         send(deviceB, listOf(goal(UUID.randomUUID()))).andExpect { status { isConflict() } }
-        send(deviceA, listOf(goal(UUID.randomUUID()))).andExpect { status { isNoContent() } }
+        send(deviceA, listOf(goal(UUID.randomUUID()))).andExpect { status { isOk() } }
     }
 
     @Test
     fun `sending the same line twice changes nothing`() {
         lock(deviceA)
         val id = UUID.randomUUID()
-        send(deviceA, listOf(goal(id))).andExpect { status { isNoContent() } }
-        send(deviceA, listOf(goal(id), goal(UUID.randomUUID(), second = 700))).andExpect { status { isNoContent() } }
+        send(deviceA, listOf(goal(id))).andExpect { status { isOk() } }
+        send(deviceA, listOf(goal(id), goal(UUID.randomUUID(), second = 700))).andExpect { status { isOk() } }
         mvc.get("${live()}?deviceId=$deviceA") { with(coachJwt) }.andExpect {
             jsonPath("$.events.length()") { value(2) }
             jsonPath("$.events[0].id") { value(id.toString()) }
@@ -164,8 +165,32 @@ class LiveGameIT : IntegrationTestBase() {
                 with(coachJwt)
                 contentType = MediaType.APPLICATION_JSON
                 content = """{"deviceId":"$deviceA","events":[$line]}"""
-            }.andExpect { status { isBadRequest() } }
+            }.andExpect(refusedOne)
         }
+    }
+
+    @Test
+    fun `a refused line is reported on its own and the rest of the batch goes in`() {
+        lock(deviceA)
+        val good = UUID.randomUUID()
+        val bad = UUID.randomUUID()
+        val line = """{"id":"$bad","half":3,"second":10,"seq":1,"team":"US","type":"GOAL","outcome":"JOGADA","recordedAt":"2026-10-17T09:10:00Z"}"""
+        send(deviceA, listOf(line, goal(good))).andExpect {
+            status { isOk() }
+            jsonPath("$.refused.length()") { value(1) }
+            jsonPath("$.refused[0].id") { value(bad.toString()) }
+            jsonPath("$.refused[0].message") { value("Evento inválido: parte.") }
+        }
+        mvc.get("${live()}?deviceId=$deviceA") { with(coachJwt) }.andExpect {
+            jsonPath("$.events.length()") { value(1) }
+            jsonPath("$.events[0].id") { value(good.toString()) }
+        }
+    }
+
+    @Test
+    fun `a batch over the limit is refused whole`() {
+        lock(deviceA)
+        send(deviceA, List(201) { goal(UUID.randomUUID()) }).andExpect { status { isBadRequest() } }
     }
 
     @Test
@@ -174,8 +199,8 @@ class LiveGameIT : IntegrationTestBase() {
         val shot = { outcome: String ->
             """{"id":"${UUID.randomUUID()}","half":1,"second":10,"seq":1,"team":"US","type":"SHOT","outcome":"$outcome","recordedAt":"2026-10-17T09:10:00Z"}"""
         }
-        post("${live()}/events", """{"deviceId":"$deviceA","events":[${shot("ENQUADRADO")}]}""").andExpect { status { isNoContent() } }
-        post("${live()}/events", """{"deviceId":"$deviceA","events":[${shot("POSTE")}]}""").andExpect { status { isBadRequest() } }
+        post("${live()}/events", """{"deviceId":"$deviceA","events":[${shot("ENQUADRADO")}]}""").andExpect { status { isOk() } }
+        post("${live()}/events", """{"deviceId":"$deviceA","events":[${shot("POSTE")}]}""").andExpect(refusedOne)
     }
 
     @Test
@@ -185,7 +210,7 @@ class LiveGameIT : IntegrationTestBase() {
         post(
             "${live()}/events",
             """{"deviceId":"$deviceA","events":[{"id":"${UUID.randomUUID()}","half":1,"second":0,"seq":1,"type":"STARTER","athleteId":"${ana.id}","recordedAt":"2026-10-17T09:00:00Z"}]}""",
-        ).andExpect { status { isBadRequest() } }
+        ).andExpect(refusedOne)
 
         mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${game.id}/call-up") {
             with(coachJwt)
@@ -199,17 +224,17 @@ class LiveGameIT : IntegrationTestBase() {
               {"id":"${UUID.randomUUID()}","half":1,"second":0,"seq":1,"type":"STARTER","athleteId":"${ana.id}","recordedAt":"2026-10-17T09:00:00Z"},
               {"id":"${UUID.randomUUID()}","half":1,"second":300,"seq":2,"type":"SUBSTITUTION","athleteId":"${ana.id}","athleteInId":"${rui.id}","recordedAt":"2026-10-17T09:05:00Z"}
             ]}""",
-        ).andExpect { status { isNoContent() } }
+        ).andExpect { status { isOk() } }
         // An athlete outside the call-up is refused.
         post(
             "${live()}/events",
             """{"deviceId":"$deviceA","events":[{"id":"${UUID.randomUUID()}","half":1,"second":0,"seq":1,"type":"STARTER","athleteId":"${visitor.id}","recordedAt":"2026-10-17T09:00:00Z"}]}""",
-        ).andExpect { status { isBadRequest() } }
+        ).andExpect(refusedOne)
         // A substitution needs both players.
         post(
             "${live()}/events",
             """{"deviceId":"$deviceA","events":[{"id":"${UUID.randomUUID()}","half":1,"second":9,"seq":1,"type":"SUBSTITUTION","athleteId":"${ana.id}","recordedAt":"2026-10-17T09:00:00Z"}]}""",
-        ).andExpect { status { isBadRequest() } }
+        ).andExpect(refusedOne)
     }
 
     @Test
@@ -223,7 +248,7 @@ class LiveGameIT : IntegrationTestBase() {
         post(
             "${live()}/events",
             """{"deviceId":"$deviceA","events":[{"id":"${UUID.randomUUID()}","half":1,"second":9,"seq":1,"team":"US","type":"GOAL","outcome":"AUTOGOLO","athleteId":"${ana.id}","recordedAt":"2026-10-17T09:00:00Z"}]}""",
-        ).andExpect { status { isBadRequest() } }
+        ).andExpect(refusedOne)
     }
 
     @Test
@@ -275,6 +300,11 @@ class LiveGameIT : IntegrationTestBase() {
 
     private fun goal(id: UUID, half: Int = 1, second: Int = 600, seq: Long = 1) =
         """{"id":"$id","half":$half,"second":$second,"seq":$seq,"team":"US","type":"GOAL","outcome":"JOGADA","recordedAt":"2026-10-17T09:10:00Z"}"""
+
+    private val refusedOne: MockMvcResultMatchersDsl.() -> Unit = {
+        status { isOk() }
+        jsonPath("$.refused.length()") { value(1) }
+    }
 
     private fun send(device: String, lines: List<String>): ResultActionsDsl =
         post("${live()}/events", """{"deviceId":"$device","events":[${lines.joinToString(",")}]}""")

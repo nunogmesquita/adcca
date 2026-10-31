@@ -68,7 +68,6 @@ class LiveGameController(
     ) = service.releaseLock(teamId, eventId, me(jwt), deviceId)
 
     @PostMapping("/events")
-    @ResponseStatus(HttpStatus.NO_CONTENT)
     fun append(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,

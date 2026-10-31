@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Link } from "react-router";
-import { type CallUp, fetchCallUp } from "@/api/coachGames";
+import { fetchCallUp } from "@/api/coachGames";
+import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
 import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
 import { useWakeLock } from "@/hooks/useWakeLock";
@@ -14,7 +15,14 @@ import {
 	RecentEvents,
 	SyncBadge,
 } from "../live/components/LiveSidePanels";
+import {
+	ArchivedLogs,
+	LogConflictChoice,
+	RefusedLines,
+	SendProgress,
+} from "../live/components/LiveSync";
 import { PlayerPickerSheet, SubstitutionSheet } from "../live/components/PickerSheets";
+import { exportArchive } from "../live/liveExport";
 import {
 	activePenalties,
 	courtOf,
@@ -27,7 +35,8 @@ import {
 	sortEvents,
 	timeoutUsed,
 } from "../live/liveGame";
-import { playersById, toLivePlayers } from "../live/livePlayers";
+import { type LivePlayer, playersById, toLivePlayers } from "../live/livePlayers";
+import { liveStore } from "../live/liveQueue";
 import { playersOf } from "../live/liveStats";
 import { useLiveGame } from "../live/useLiveGame";
 import { useGame } from "./GameContext";
@@ -42,7 +51,7 @@ export function LiveGamePage() {
 	const game = event.game;
 	const live = useLiveGame({ teamId, gameId: event.id });
 	const { record } = live;
-	const [callUp, setCallUp] = useState<CallUp | null>(null);
+	const [players, setPlayers] = useState<LivePlayer[]>([]);
 	const [callUpError, setCallUpError] = useState<string | null>(null);
 	const [substituting, setSubstituting] = useState(false);
 	const [showStats, setShowStats] = useState(false);
@@ -52,11 +61,13 @@ export function LiveGamePage() {
 	const autoPaused = useRef<number | null>(null);
 
 	useEffect(() => {
-		fetchCallUp(teamId, event.id)
-			.then(setCallUp)
-			.catch((err) =>
-				setCallUpError(err instanceof Error ? err.message : t("coach.callUp.errorLoad")),
-			);
+		withinConnectionTime(fetchCallUp(teamId, event.id))
+			.then((callUp) => setPlayers(toLivePlayers(callUp.players)))
+			.catch(async (err) => {
+				const saved = isConnectionFailure(err) ? await liveStore().loadSnapshot(event.id) : null;
+				if (saved) setPlayers(saved.players);
+				else setCallUpError(err instanceof Error ? err.message : t("coach.callUp.errorLoad"));
+			});
 	}, [teamId, event.id]);
 
 	const say = useCallback((message: string) => {
@@ -66,7 +77,6 @@ export function LiveGamePage() {
 
 	const halfMinutes = game?.halfMinutes ?? 25;
 	const recordPlayers = game?.recordPlayers ?? true;
-	const players = useMemo(() => toLivePlayers(callUp?.players ?? []), [callUp]);
 	const events = live.events;
 	const { clock, seconds } = live;
 	const firstHalf = firstHalfSeconds(sortEvents(events), halfMinutes);
@@ -101,6 +111,17 @@ export function LiveGamePage() {
 	if (live.loading) return <p className="text-sm text-text-light">{t("coach.callUp.loading")}</p>;
 	if (live.error) return <Alert>{live.error}</Alert>;
 	if (callUpError) return <Alert>{callUpError}</Alert>;
+	if (live.conflict) {
+		return (
+			<div className="fixed inset-0 z-40 overflow-y-auto bg-bg-light">
+				<LogConflictChoice
+					conflict={live.conflict}
+					mine={live.pendingLines}
+					onChoose={(choice) => void live.chooseOfficial(choice)}
+				/>
+			</div>
+		);
+	}
 
 	const acquire = async (takeOver: boolean) => {
 		setLockError(null);
@@ -186,6 +207,24 @@ export function LiveGamePage() {
 					</Alert>
 				)}
 				{live.sync === "rejected" && live.syncMessage && <Alert>{live.syncMessage}</Alert>}
+				{!live.reachable && (
+					<Alert tone="info">
+						{t("coach.live.offline.saved")} {t("coach.live.offline.othersCantSee")}
+					</Alert>
+				)}
+				{live.progress && <SendProgress {...live.progress} />}
+				<RefusedLines
+					refused={live.refused}
+					players={players}
+					teamName={teamName}
+					opponent={game.opponent}
+					onDismiss={(id) => void live.dismissRefused(id)}
+				/>
+				<ArchivedLogs
+					archives={live.archives}
+					onExport={(archive) => exportArchive(archive, players, teamName, game.opponent)}
+					onDelete={(id) => void live.deleteArchive(id)}
+				/>
 				{toast && (
 					<p role="status" className="rounded-lg bg-navy px-3 py-2 text-center text-sm text-white">
 						{toast}
@@ -215,9 +254,7 @@ export function LiveGamePage() {
 				{needsLineup &&
 					(tooFew ? (
 						<Alert tone="warning">
-							{callUp?.players.some((p) => p.called)
-								? t("coach.live.needFive")
-								: t("coach.live.noCallUp")}
+							{players.length > 0 ? t("coach.live.needFive") : t("coach.live.noCallUp")}
 						</Alert>
 					) : (
 						<LineupSetup

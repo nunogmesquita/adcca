@@ -3568,6 +3568,7 @@ export const pt = {
 			tab: "Estatísticas",
 			loading: "A carregar as estatísticas...",
 			errorLoad: "Não foi possível carregar as estatísticas.",
+			changesQueued: "Sem rede: as correções ficam neste aparelho e seguem quando houver ligação.",
 			empty: "Ainda não há eventos registados neste jogo.",
 			correct: "Corrigir eventos",
 			correctHint:
@@ -3698,9 +3699,54 @@ export const pt = {
 			gameTotal: "Jogo",
 			syncSynced: "Sincronizado",
 			syncPending: "A enviar...",
-			syncOffline: "Sem ligação: {{count}} por enviar",
+			syncOffline: "Sem rede, {{count}} por enviar",
 			syncLockLost: "Outro dispositivo assumiu o registo",
 			syncRejected: "O servidor recusou alguns eventos",
+			syncConflict: "Dois registos deste jogo",
+			sending: "A enviar {{sent}} de {{total}} linhas",
+			sendingHint: "Envia sozinho enquanto a app estiver aberta. Mantenha-a aberta até terminar.",
+			sendingSession:
+				"Se a sessão tiver terminado, entre de novo. O jogo continua guardado e o envio retoma.",
+			refusedTitle: "Linhas que o servidor recusou",
+			refusedHint:
+				"Estas linhas não entraram no registo do jogo. Pode registá-las de novo ou dispensá-las.",
+			refusedDismiss: "Dispensar",
+			conflict: {
+				warning: "{{name}} também registou este jogo noutro aparelho.",
+				someone: "Outro treinador",
+				question: "Que registo fica como oficial?",
+				thisDevice: "Este aparelho",
+				otherDevice: "Aparelho de {{name}}",
+				anotherDevice: "Outro aparelho",
+				span: "{{count}} linhas, de {{from}} a {{to}}",
+				note: "O outro registo fica guardado e pode ser exportado.",
+			},
+			archive: {
+				title: "Registos guardados neste aparelho",
+				fromThis: "Deste aparelho: {{span}}",
+				fromOther: "De {{name}}: {{span}}",
+				export: "Exportar",
+				delete: "Apagar",
+			},
+			exportHeader: "Parte;Tempo;Equipa;Evento;Resultado;Jogador;Entra;Registado em",
+			offline: {
+				title: "Jogo sem rede",
+				ready: "Pronto para jogar sem rede",
+				notReady: "Ainda não está pronto para jogar sem rede",
+				app: "App guardada neste aparelho",
+				callUp: "Convocatória de {{count}} jogadores",
+				gameData: "Dados do jogo e equipa",
+				session:
+					"Sessão válida até às {{time}}. Pode registar depois disso: só volta a entrar para enviar.",
+				homeScreen:
+					"No iPad ou iPhone, adicione a app ao ecrã principal para o Safari não apagar o que está guardado.",
+				refresh: "Atualizar agora",
+				saved:
+					"O jogo está guardado neste aparelho. Pode fechar e voltar a abrir a app sem perder nada.",
+				othersCantSee: "Enquanto não houver rede, os outros treinadores não veem este jogo.",
+				savedGames: "Jogos guardados neste aparelho",
+				waiting: "{{count}} por enviar",
+			},
 			recorderTitle: "Registar este jogo?",
 			recorderBody:
 				"Só um dispositivo de cada vez regista o jogo. Os eventos ficam guardados mesmo que a ligação caia.",

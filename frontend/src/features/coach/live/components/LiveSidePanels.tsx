@@ -108,6 +108,7 @@ const SYNC_VARIANT = {
 	offline: "red",
 	lock_lost: "red",
 	rejected: "red",
+	conflict: "red",
 } as const;
 
 /** Whether what has been recorded has reached the server. */
@@ -118,12 +119,32 @@ export function SyncBadge({ state, pending }: Readonly<{ state: SyncState; pendi
 		offline: t("coach.live.syncOffline", { count: String(pending) }),
 		lock_lost: t("coach.live.syncLockLost"),
 		rejected: t("coach.live.syncRejected"),
+		conflict: t("coach.live.syncConflict"),
 	}[state];
 	return (
 		<Badge variant={SYNC_VARIANT[state]} className="text-xs">
 			<span role="status">{label}</span>
 		</Badge>
 	);
+}
+
+/** One line of the log in words: "12' ADCCA Golo (Jogada) · Ana". */
+export function describeLine(
+	e: LiveEvent,
+	players: readonly LivePlayer[],
+	teamName: string,
+	opponent: string,
+): string {
+	const names = new Map(players.map((p) => [p.id, p.name]));
+	const parts = [
+		`${Math.floor(e.second / 60)}'`,
+		e.team ? (e.team === "US" ? teamName : opponent) : "",
+		t(`coach.live.event.${e.type}`),
+	];
+	if (e.outcome) parts.push(`(${t(`coach.live.outcome.${e.outcome as "JOGADA"}`)})`);
+	if (e.athleteId) parts.push(`· ${names.get(e.athleteId) ?? ""}`);
+	if (e.athleteInId) parts.push(`→ ${names.get(e.athleteInId) ?? ""}`);
+	return parts.filter(Boolean).join(" ");
 }
 
 interface RecentEventsProps {
@@ -147,23 +168,10 @@ export function RecentEvents({
 	onUndo,
 	limit = 6,
 }: RecentEventsProps) {
-	const names = new Map(players.map((p) => [p.id, p.name]));
 	const lines = events
 		.filter((e) => !isClockEvent(e.type))
 		.sort((a, b) => b.half - a.half || b.second - a.second || b.seq - a.seq)
 		.slice(0, limit);
-
-	const describe = (e: LiveEvent) => {
-		const parts = [
-			`${Math.floor(e.second / 60)}'`,
-			e.team ? (e.team === "US" ? teamName : opponent) : "",
-			t(`coach.live.event.${e.type}`),
-		];
-		if (e.outcome) parts.push(`(${t(`coach.live.outcome.${e.outcome as "JOGADA"}`)})`);
-		if (e.athleteId) parts.push(`· ${names.get(e.athleteId) ?? ""}`);
-		if (e.athleteInId) parts.push(`→ ${names.get(e.athleteInId) ?? ""}`);
-		return parts.filter(Boolean).join(" ");
-	};
 
 	return (
 		<section aria-label={t("coach.live.events")} className="space-y-2">
@@ -180,7 +188,7 @@ export function RecentEvents({
 			<ol className="space-y-1">
 				{lines.map((e) => (
 					<li key={e.id} className="rounded bg-surface-container px-2 py-1 text-xs text-on-surface">
-						{describe(e)}
+						{describeLine(e, players, teamName, opponent)}
 					</li>
 				))}
 			</ol>

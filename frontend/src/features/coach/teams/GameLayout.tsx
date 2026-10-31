@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router";
-import { type TeamEventInput, updateEvent } from "@/api/coachCalendar";
+import { type TeamEvent, type TeamEventInput, updateEvent } from "@/api/coachCalendar";
 import { Alert, Badge, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -15,6 +15,9 @@ import {
 import { dayTitle } from "../components/CalendarAgenda";
 import { GameResultFields } from "../components/GameResultFields";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
+import { OfflineReadyPanel } from "../live/components/OfflineReadyPanel";
+import { liveStore } from "../live/liveQueue";
+import { useGameSnapshot } from "../live/useGameSnapshot";
 import type { GameOutletContext } from "./GameContext";
 import { useTeamContext } from "./TeamContext";
 
@@ -29,16 +32,32 @@ const OUTCOME_VARIANT = { win: "green", draw: "amber", loss: "red" } as const;
 
 /** One game: its header with the result, and a tab for each thing the coach does for it. */
 export function GameLayout() {
-	const { teamId } = useTeamContext();
+	const team = useTeamContext();
+	const { teamId } = team;
 	const { eventId = "" } = useParams<{ eventId: string }>();
-	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
+	const { calendar, loading, error, offline, reload } = useTeamCalendar(teamId);
+	// With no connection the game comes from what this device saved. Undefined: still looking.
+	const [saved, setSaved] = useState<TeamEvent | null | undefined>(undefined);
 	const [form, setForm] = useState<ReturnType<typeof emptyGameForm> | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [message, setMessage] = useState<{ ok: boolean; text: string } | null>(null);
 
-	if (loading) return <p className="text-sm text-text-light">{t("coach.games.loading")}</p>;
-	const event = calendar?.events.find((e) => e.id === eventId && e.type === "GAME" && e.game);
-	if (error || !calendar || !event?.game) return <Alert>{error ?? t("coach.team.notFound")}</Alert>;
+	useEffect(() => {
+		if (!offline) return;
+		void liveStore()
+			.loadSnapshot(eventId)
+			.then((snapshot) => setSaved(snapshot?.event ?? null));
+	}, [offline, eventId]);
+
+	const event =
+		calendar?.events.find((e) => e.id === eventId && e.type === "GAME" && e.game) ??
+		saved ??
+		undefined;
+	const readiness = useGameSnapshot(team, calendar ? event : undefined);
+
+	if (loading || (offline && saved === undefined))
+		return <p className="text-sm text-text-light">{t("coach.games.loading")}</p>;
+	if (!event?.game) return <Alert>{error ?? t("coach.team.notFound")}</Alert>;
 
 	const game = event.game;
 	const when = lisbonParts(event.startsAt);
@@ -132,6 +151,16 @@ export function GameLayout() {
 					</Button>
 				</div>
 			</details>
+
+			{readiness.wanted && (
+				<OfflineReadyPanel
+					snapshot={readiness.snapshot}
+					appSaved={readiness.appSaved}
+					saving={readiness.saving}
+					ready={readiness.ready}
+					onRefresh={() => void readiness.refresh()}
+				/>
+			)}
 
 			<nav
 				aria-label={t("coach.games.sections")}
