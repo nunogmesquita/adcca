@@ -16,7 +16,7 @@ import {
 } from "react";
 import { t } from "@/i18n";
 import { cognitoConfig } from "./config";
-import { idleRemainingMs, recordActivity } from "./idleSession";
+import { clearGameHold, idleRemainingMs, recordActivity } from "./idleSession";
 import { broadcastLogout, readLogoutBroadcast } from "./logoutBroadcast";
 import { type LogoutReason, loginUrl } from "./logoutReason";
 import { revokeRefreshToken } from "./revokeToken";
@@ -166,6 +166,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
 	const clearLocalSession = useCallback(() => {
 		sessionRef.current = null;
+		clearGameHold();
 		userPool.getCurrentUser()?.signOut();
 		setUser(null);
 		setCognitoUser(null);

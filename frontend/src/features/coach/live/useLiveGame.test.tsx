@@ -33,6 +33,7 @@ beforeEach(() => {
 	api.takeLock.mockResolvedValue(mine);
 	api.heartbeat.mockResolvedValue(mine);
 	api.sendEvents.mockResolvedValue(undefined);
+	api.releaseLock.mockResolvedValue(undefined);
 	localStorage.clear();
 });
 
@@ -193,5 +194,32 @@ describe("useLiveGame", () => {
 		await waitFor(() => expect(api.sendEvents).toHaveBeenCalled());
 		await waitFor(() => expect(result.current.sync).toBe("offline"));
 		expect(result.current.pendingCount).toBe(1);
+	});
+
+	it("frees the lock when the coach leaves the game", async () => {
+		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		const { result, unmount } = setup();
+		await waitFor(() => expect(result.current.holding).toBe(true));
+		unmount();
+		expect(api.releaseLock).toHaveBeenCalledWith("t1", "g1", expect.any(String));
+	});
+
+	it("keeps the lock when lines are still waiting to be sent", async () => {
+		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		api.sendEvents.mockRejectedValue(new TypeError("offline"));
+		const { result, unmount } = setup();
+		await waitFor(() => expect(result.current.holding).toBe(true));
+		await act(async () => {
+			await result.current.record([{ type: "FOUL", team: "US" }]);
+		});
+		unmount();
+		expect(api.releaseLock).not.toHaveBeenCalled();
+	});
+
+	it("leaves a lock it never held alone", async () => {
+		const { result, unmount } = setup();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		unmount();
+		expect(api.releaseLock).not.toHaveBeenCalled();
 	});
 });
