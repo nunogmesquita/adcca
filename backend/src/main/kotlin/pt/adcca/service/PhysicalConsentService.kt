@@ -32,13 +32,13 @@ class PhysicalConsentService(
      * email instead of on the form.
      */
     @Transactional
-    fun set(athleteId: UUID, granted: Boolean) {
+    fun set(athleteId: UUID, granted: Boolean, by: String) {
         if (!athleteRepository.existsById(athleteId)) {
             throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
         }
         val latest = submissionRepository.findByAthleteId(athleteId).maxByOrNull { it.createdAt!! }
             ?: throw BadRequestException(Messages.PHYSICAL_CONSENT_NO_ENROLLMENT)
-        latest.consentPhysical = granted
+        PhysicalConsent.record(latest, granted, by)
         submissionRepository.save(latest)
     }
 }
