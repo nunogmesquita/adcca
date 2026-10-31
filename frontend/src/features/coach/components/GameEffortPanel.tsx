@@ -11,12 +11,19 @@ interface GameEffortPanelProps {
 	/** The players who were called up, with the seconds each played. */
 	readonly players: readonly { player: LivePlayer; seconds: number }[];
 	readonly efforts: readonly GameEffort[];
+	/** Called-up players whose effort may not be recorded. */
+	readonly withoutConsent: readonly string[];
 	/** Saves the efforts; a rejection is shown under the table. */
 	readonly onSave: (efforts: GameEffort[]) => Promise<void>;
 }
 
 /** After the game: how hard each player found it. The load is that effort times the minutes played. */
-export function GameEffortPanel({ players, efforts, onSave }: GameEffortPanelProps) {
+export function GameEffortPanel({
+	players,
+	efforts,
+	withoutConsent,
+	onSave,
+}: GameEffortPanelProps) {
 	const [draft, setDraft] = useState<Record<string, number | null>>(() =>
 		Object.fromEntries(efforts.map((e) => [e.athleteId, e.rpe])),
 	);
@@ -73,25 +80,29 @@ export function GameEffortPanel({ players, efforts, onSave }: GameEffortPanelPro
 									</th>
 									<td className="px-2 py-2 text-center tabular-nums">{minutes || ""}</td>
 									<td className="px-2 py-2">
-										<select
-											aria-label={`${t("coach.effort.effort")}: ${player.name}`}
-											value={rpe ?? ""}
-											onChange={(e) => {
-												setSaved(false);
-												setDraft({
-													...draft,
-													[player.id]: e.target.value === "" ? null : Number(e.target.value),
-												});
-											}}
-											className="min-h-10 rounded border border-border bg-surface px-2 text-sm"
-										>
-											<option value="">—</option>
-											{SCALE.map((n) => (
-												<option key={n} value={n}>
-													{n}
-												</option>
-											))}
-										</select>
+										{withoutConsent.includes(player.id) ? (
+											<span className="text-xs text-text-light">{t("coach.effort.noConsent")}</span>
+										) : (
+											<select
+												aria-label={`${t("coach.effort.effort")}: ${player.name}`}
+												value={rpe ?? ""}
+												onChange={(e) => {
+													setSaved(false);
+													setDraft({
+														...draft,
+														[player.id]: e.target.value === "" ? null : Number(e.target.value),
+													});
+												}}
+												className="min-h-10 rounded border border-border bg-surface px-2 text-sm"
+											>
+												<option value="">—</option>
+												{SCALE.map((n) => (
+													<option key={n} value={n}>
+														{n}
+													</option>
+												))}
+											</select>
+										)}
 									</td>
 									<td className="px-2 py-2 text-center font-semibold tabular-nums">
 										{rpe == null || minutes === 0 ? "" : rpe * minutes}

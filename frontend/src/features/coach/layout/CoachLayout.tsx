@@ -38,6 +38,7 @@ export function CoachLayout() {
 		teams,
 		athletes,
 		{ to: "/treinador/biblioteca", label: t("coach.library.nav"), icon: "fitness_center" },
+		{ to: "/treinador/documentacao", label: t("coach.resources.nav"), icon: "folder_open" },
 		{ to: "/treinador/atividades", label: t("admin.layout.activities"), icon: "event" },
 		{ to: "/treinador/horarios", label: t("admin.layout.schedules"), icon: "schedule" },
 		{

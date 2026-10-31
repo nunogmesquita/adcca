@@ -67,6 +67,7 @@ export function addGuest(
 			rpe: null,
 			loadAu: null,
 			wellness: null,
+			physicalConsent: false,
 		},
 	];
 }
@@ -88,6 +89,7 @@ export function addTrial(rows: readonly AttendanceRow[], name: string): Attendan
 			rpe: null,
 			loadAu: null,
 			wellness: null,
+			physicalConsent: false,
 		},
 	];
 }

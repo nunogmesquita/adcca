@@ -4,6 +4,8 @@ import jakarta.validation.Valid
 import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
+import org.springframework.security.core.annotation.AuthenticationPrincipal
+import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -86,10 +88,11 @@ class AthleteController(
     @PutMapping("/athletes/{id}/physical-consent")
     @PreAuthorize("hasRole('ADMIN')")
     fun setPhysicalConsent(
+        @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable id: UUID,
         @Valid @RequestBody request: SetPhysicalConsentRequest,
     ): AthleteDetailResponse {
-        physicalConsentService.set(id, request.granted == true)
+        physicalConsentService.set(id, request.granted == true, jwt?.getClaimAsString("email") ?: "admin")
         return athleteService.getAthleteById(id)
     }
 

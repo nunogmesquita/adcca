@@ -9,4 +9,7 @@ enum class EntityType {
 
     /** The diagrams a coach uploaded for library exercises; the entity id is the uploading coach. */
     EXERCISE,
+
+    /** The PDFs a coach uploaded to Documentação; the entity id is the uploading coach. */
+    COACH_RESOURCE,
 }

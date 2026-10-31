@@ -36,7 +36,13 @@ export interface SeasonGameLog {
 const team = (teamId: string) => `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}`;
 const event = (teamId: string, eventId: string) => `${team(teamId)}/calendar/events/${eventId}`;
 
-export async function fetchEfforts(teamId: string, eventId: string): Promise<GameEffort[]> {
+/** The game's efforts, and the called-up players whose effort may not be recorded. */
+export interface GameEfforts {
+	efforts: GameEffort[];
+	withoutConsent: string[];
+}
+
+export async function fetchEfforts(teamId: string, eventId: string): Promise<GameEfforts> {
 	const response = await authFetch(`${event(teamId, eventId)}/effort`);
 	return response.json();
 }
@@ -45,7 +51,7 @@ export async function saveEfforts(
 	teamId: string,
 	eventId: string,
 	efforts: GameEffort[],
-): Promise<GameEffort[]> {
+): Promise<GameEfforts> {
 	const response = await authFetch(`${event(teamId, eventId)}/effort`, {
 		method: "PUT",
 		body: JSON.stringify({ efforts }),

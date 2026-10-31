@@ -117,7 +117,7 @@ function show() {
 
 beforeEach(() => {
 	for (const group of [live, games, extras]) for (const fn of Object.values(group)) fn.mockReset();
-	extras.fetchEfforts.mockResolvedValue([]);
+	extras.fetchEfforts.mockResolvedValue({ efforts: [], withoutConsent: [] });
 	extras.fetchMedia.mockResolvedValue([]);
 	games.fetchCallUp.mockResolvedValue(callUp);
 	live.fetchLive.mockResolvedValue({ events: [kickoff, goal, end1], lock });
@@ -191,7 +191,10 @@ describe("GameStatsPage", () => {
 	});
 
 	it("saves each player's effort after the game", async () => {
-		extras.saveEfforts.mockResolvedValue([{ athleteId: "a", rpe: 8 }]);
+		extras.saveEfforts.mockResolvedValue({
+			efforts: [{ athleteId: "a", rpe: 8 }],
+			withoutConsent: [],
+		});
 		show();
 		await userEvent.selectOptions(
 			await screen.findByRole("combobox", { name: "Esforço: Ana" }),

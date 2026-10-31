@@ -12,4 +12,5 @@ enum class DocumentType {
     NEWS_IMAGE,
     EQUIPMENT_IMAGE,
     EXERCISE_DIAGRAM,
+    COACH_RESOURCE,
 }

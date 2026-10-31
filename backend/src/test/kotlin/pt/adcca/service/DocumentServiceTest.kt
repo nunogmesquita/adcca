@@ -341,6 +341,60 @@ class DocumentServiceTest {
     }
 
     @Test
+    fun `a coach resource is refused unless it is a PDF`() {
+        whenever(storageProperties.maxResourceFileSizeBytes).thenReturn(25L * 1024 * 1024)
+
+        assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.COACH_RESOURCE,
+                entityId = UUID.randomUUID(),
+                docType = DocumentType.COACH_RESOURCE,
+                fileName = "manual.png",
+                contentType = "image/png",
+                fileSize = 1024,
+            )
+        }
+    }
+
+    @Test
+    fun `a coach resource has its own size limit and keeps the coach's other uploads`() {
+        val coachId = UUID.randomUUID()
+        whenever(storageProperties.maxResourceFileSizeBytes).thenReturn(25L * 1024 * 1024)
+        whenever(storageProperties.presignedUploadExpiryMinutes).thenReturn(15L)
+        whenever(storageService.generatePresignedUploadUrl(any(), any(), any(), any()))
+            .thenReturn(URI("https://s3.example/upload").toURL())
+
+        val response = documentService.requestUpload(
+            entityType = EntityType.COACH_RESOURCE,
+            entityId = coachId,
+            docType = DocumentType.COACH_RESOURCE,
+            fileName = "manual.pdf",
+            contentType = "application/pdf",
+            fileSize = 20L * 1024 * 1024,
+        )
+
+        assertNotNull(response.documentId)
+        verify(documentRepository, never()).findByEntityTypeAndEntityIdAndDocType(any(), any(), any())
+    }
+
+    @Test
+    fun `a coach resource over its limit is refused`() {
+        whenever(storageProperties.maxResourceFileSizeBytes).thenReturn(25L * 1024 * 1024)
+
+        val error = assertThrows<BadRequestException> {
+            documentService.requestUpload(
+                entityType = EntityType.COACH_RESOURCE,
+                entityId = UUID.randomUUID(),
+                docType = DocumentType.COACH_RESOURCE,
+                fileName = "manual.pdf",
+                contentType = "application/pdf",
+                fileSize = 26L * 1024 * 1024,
+            )
+        }
+        assertEquals("Ficheiro excede o tamanho máximo de '25' MB", error.message)
+    }
+
+    @Test
     fun `requestUpload rejects an SVG news image`() {
         whenever(storageProperties.maxFileSizeBytes).thenReturn(10L * 1024 * 1024)
 

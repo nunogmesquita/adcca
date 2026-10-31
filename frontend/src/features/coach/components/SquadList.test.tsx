@@ -20,6 +20,7 @@ function athlete(overrides: Partial<SquadAthlete> = {}): SquadAthlete {
 		height: null,
 		weight: null,
 		clinicalStatus: null,
+		physicalConsent: true,
 		...overrides,
 	};
 }

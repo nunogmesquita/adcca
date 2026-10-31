@@ -14,6 +14,7 @@ import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage
 import { CoachProfilePage } from "@/features/coach/profile/CoachProfilePage";
 import { ProfileGate } from "@/features/coach/profile/ProfileGate";
 import { WelcomePage } from "@/features/coach/profile/WelcomePage";
+import { CoachResourcesPage } from "@/features/coach/resources/CoachResourcesPage";
 import { AssessmentPage } from "@/features/coach/teams/AssessmentPage";
 import { AttendancePage } from "@/features/coach/teams/AttendancePage";
 import { CalendarPage } from "@/features/coach/teams/CalendarPage";
@@ -72,6 +73,7 @@ export function CoachApp() {
 						<Route path="funcoes" element={<FunctionsPage />} />
 					</Route>
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />
+					<Route path="documentacao" element={<CoachResourcesPage />} />
 					<Route path="horarios" element={<AdminSchedulesPage />} />
 					<Route path="perfil" element={<CoachProfilePage />} />
 					<Route path="boas-vindas" element={<WelcomePage />} />

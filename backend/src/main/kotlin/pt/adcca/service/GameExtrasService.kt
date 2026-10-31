@@ -5,6 +5,7 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.GameEffortDto
+import pt.adcca.controller.dto.GameEffortsResponse
 import pt.adcca.controller.dto.GameEventDto
 import pt.adcca.controller.dto.MediaLinkRequest
 import pt.adcca.controller.dto.MediaLinkResponse
@@ -38,22 +39,29 @@ class GameExtrasService(
     private val effortRepository: GameEffortRepository,
     private val mediaRepository: MediaLinkRepository,
     private val gameEventRepository: GameEventRepository,
+    private val consentService: PhysicalConsentService,
 ) {
 
     @Transactional(readOnly = true)
-    fun efforts(teamId: UUID, eventId: UUID, coachId: UUID): List<GameEffortDto> {
+    fun efforts(teamId: UUID, eventId: UUID, coachId: UUID): GameEffortsResponse {
         accessibleTeam(teamId, coachId)
         val event = gameOf(teamId, eventId)
-        return effortRepository.findByIdEventId(event.id!!).map { GameEffortDto(it.id.athleteId, it.rpe, it.minutes) }
+        val consent = consentService.grantedFor(calledUp(event))
+        val efforts = effortRepository.findByIdEventId(event.id!!)
+            .filter { consent[it.id.athleteId] == true }
+            .map { GameEffortDto(it.id.athleteId, it.rpe, it.minutes) }
+        return GameEffortsResponse(efforts, consent.filterValues { !it }.keys.toList())
     }
 
-    /** Replaces the game's efforts with those sent; only called-up players, 0-10. */
+    /** Replaces the game's efforts with those sent; only called-up players with consent, 0-10. */
     @Transactional
-    fun saveEfforts(teamId: UUID, eventId: UUID, coachId: UUID, efforts: List<GameEffortDto>): List<GameEffortDto> {
+    fun saveEfforts(teamId: UUID, eventId: UUID, coachId: UUID, efforts: List<GameEffortDto>): GameEffortsResponse {
         accessibleTeam(teamId, coachId)
         val event = gameOf(teamId, eventId)
-        val called = callUpRepository.findByEventId(event.id!!)?.players.orEmpty().map { it.athleteId }.toSet()
-        val valid = efforts.map { validEffort(it, called) }.associateBy { it.athleteId }.values.toList()
+        val called = calledUp(event)
+        val consent = consentService.grantedFor(called)
+        val valid = efforts.map { validEffort(it, called) }.associateBy { it.athleteId }.values
+            .filter { consent[it.athleteId] == true }
         effortRepository.deleteByIdEventId(event.id!!)
         effortRepository.flush()
         effortRepository.saveAll(
@@ -67,8 +75,11 @@ class GameExtrasService(
                 )
             },
         )
-        return valid
+        return GameEffortsResponse(valid, consent.filterValues { !it }.keys.toList())
     }
+
+    private fun calledUp(event: TeamEvent): Set<UUID> =
+        callUpRepository.findByEventId(event.id!!)?.players.orEmpty().map { it.athleteId }.toSet()
 
     /** A called-up player with an effort from 0 to 10 and, when known, the minutes played. */
     private fun validEffort(dto: GameEffortDto, called: Set<UUID>): GameEffortDto {

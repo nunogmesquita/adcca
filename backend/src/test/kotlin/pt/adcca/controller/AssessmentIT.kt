@@ -243,7 +243,8 @@ class AssessmentIT : IntegrationTestBase() {
             jsonPath("$[?(@.name=='Ana')].consent") { value(true) }
             jsonPath("$[?(@.name=='Ana')].loadFlag") { value("UNKNOWN") }
             jsonPath("$[?(@.name=='Rui')].consent") { value(false) }
-            jsonPath("$[?(@.name=='Rui')].injury.description") { value("Joelho") }
+            jsonPath("$[?(@.name=='Rui')].injury.startedOn") { exists() }
+            jsonPath("$[?(@.name=='Rui')].injury.description") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
         }
         mvc.get("${base(foreign)}/physical") { with(coachJwt) }.andExpect { status { isForbidden() } }
     }

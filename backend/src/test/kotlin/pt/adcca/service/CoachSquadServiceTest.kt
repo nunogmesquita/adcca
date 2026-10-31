@@ -47,6 +47,9 @@ class CoachSquadServiceTest {
     private lateinit var injuryService: InjuryService
 
     @Mock
+    private lateinit var consentService: PhysicalConsentService
+
+    @Mock
     private lateinit var documentService: DocumentService
 
     @Mock
@@ -75,6 +78,7 @@ class CoachSquadServiceTest {
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         stubActiveEnrollments(team)
         whenever(injuryService.open(listOf(athleteId))).thenReturn(mapOf(athleteId to injury))
+        whenever(consentService.grantedFor(listOf(athleteId))).thenReturn(mapOf(athleteId to true))
         whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId)))
             .thenReturn(mapOf(athleteId to "https://s3.example.com/photo.jpg"))
 
@@ -203,6 +207,7 @@ class CoachSquadServiceTest {
         whenever(injuryService.setStatus(eq(athleteId), eq(coachId), eq(ClinicalStatus.INJURED), any())).thenReturn(
             AthleteInjury(athleteId, LocalDate.now(), description = "Rotura muscular").apply { id = UUID.randomUUID() },
         )
+        whenever(consentService.granted(athleteId)).thenReturn(true)
         whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))).thenReturn(emptyMap())
 
         val result = service.updateClinicalStatus(teamId, athleteId, coachId, request)
