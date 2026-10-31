@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
-import pt.adcca.controller.dto.GameEffortDto
+import pt.adcca.controller.dto.GameEffortsResponse
 import pt.adcca.controller.dto.MediaLinkRequest
 import pt.adcca.controller.dto.MediaLinkResponse
 import pt.adcca.controller.dto.SaveGameEffortRequest
@@ -39,7 +39,7 @@ class GameExtrasController(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable teamId: UUID,
         @PathVariable eventId: UUID,
-    ): List<GameEffortDto> =
+    ): GameEffortsResponse =
         service.efforts(teamId, eventId, me(jwt))
 
     @PutMapping("/calendar/events/{eventId}/effort")
@@ -48,7 +48,7 @@ class GameExtrasController(
         @PathVariable teamId: UUID,
         @PathVariable eventId: UUID,
         @RequestBody request: SaveGameEffortRequest,
-    ): List<GameEffortDto> = service.saveEfforts(teamId, eventId, me(jwt), request.efforts.orEmpty())
+    ): GameEffortsResponse = service.saveEfforts(teamId, eventId, me(jwt), request.efforts.orEmpty())
 
     @GetMapping("/calendar/events/{eventId}/media")
     fun media(

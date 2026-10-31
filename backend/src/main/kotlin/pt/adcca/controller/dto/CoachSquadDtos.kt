@@ -23,6 +23,8 @@ data class SquadAthleteResponse(
     val height: Int?,
     val weight: Int?,
     val clinicalStatus: ClinicalStatusResponse?,
+    /** Without it only "unavailable" can be recorded, with no health detail. */
+    val physicalConsent: Boolean,
 )
 
 data class ClinicalStatusResponse(

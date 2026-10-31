@@ -92,16 +92,30 @@ class GameExtrasIT : IntegrationTestBase() {
         callUp(ana, rui)
         putEffort("""{"efforts":[{"athleteId":"${ana.id}","rpe":7},{"athleteId":"${rui.id}","rpe":3}]}""").andExpect {
             status { isOk() }
-            jsonPath("$.length()") { value(2) }
+            jsonPath("$.efforts.length()") { value(2) }
         }
         mvc.get("${base(game)}/effort") { with(coachJwt) }.andExpect {
-            jsonPath("$[?(@.athleteId=='${ana.id}')].rpe") { value(7) }
+            jsonPath("$.efforts[?(@.athleteId=='${ana.id}')].rpe") { value(7) }
         }
         // Saving again replaces what was there.
         putEffort("""{"efforts":[{"athleteId":"${ana.id}","rpe":9}]}""").andExpect { status { isOk() } }
         mvc.get("${base(game)}/effort") { with(coachJwt) }.andExpect {
-            jsonPath("$.length()") { value(1) }
-            jsonPath("$[0].rpe") { value(9) }
+            jsonPath("$.efforts.length()") { value(1) }
+            jsonPath("$.efforts[0].rpe") { value(9) }
+        }
+    }
+
+    @Test
+    fun `a player without consent keeps no effort and is named in the response`() {
+        callUp(ana, rui)
+        submissionRepository.findByAthleteId(rui.id!!).forEach {
+            it.consentPhysical = false
+            submissionRepository.saveAndFlush(it)
+        }
+        putEffort("""{"efforts":[{"athleteId":"${ana.id}","rpe":7},{"athleteId":"${rui.id}","rpe":3}]}""").andExpect {
+            status { isOk() }
+            jsonPath("$.efforts.length()") { value(1) }
+            jsonPath("$.withoutConsent[0]") { value(rui.id.toString()) }
         }
     }
 
@@ -249,7 +263,7 @@ class GameExtrasIT : IntegrationTestBase() {
         val athlete = athleteRepository.save(
             Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
         )
-        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true)
+        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true, consentPhysical = true)
         submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
         submissionRepository.save(submission)
         return athlete

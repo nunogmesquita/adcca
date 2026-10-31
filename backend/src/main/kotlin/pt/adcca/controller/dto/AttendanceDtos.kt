@@ -26,6 +26,8 @@ data class AttendanceRowResponse(
     /** Session load: effort x minutes; null without an effort score. */
     val loadAu: Int?,
     val wellness: WellnessDto?,
+    /** Whether effort and wellness may be recorded for this athlete. */
+    val physicalConsent: Boolean,
 )
 
 data class AttendanceSheetResponse(

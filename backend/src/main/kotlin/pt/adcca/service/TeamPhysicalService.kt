@@ -40,8 +40,8 @@ class TeamPhysicalService(
                     OpenInjuryResponse(
                         it.id!!,
                         it.startedOn,
-                        it.description,
-                        it.expectedReturn,
+                        it.description.takeIf { consent[id] == true },
+                        it.expectedReturn.takeIf { consent[id] == true },
                     )
                 },
                 loadFlag = load?.flag,

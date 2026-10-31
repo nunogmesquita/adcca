@@ -24,6 +24,7 @@ class CoachSquadService(
     private val enrollmentRepository: EnrollmentRepository,
     private val documentService: DocumentService,
     private val teamService: TeamService,
+    private val consentService: PhysicalConsentService,
 ) {
 
     fun getSquad(teamId: UUID, coachId: UUID): List<SquadAthleteResponse> {
@@ -33,11 +34,16 @@ class CoachSquadService(
         CoachTeamAccess.require(team, coachId)
 
         val squad = activeSquad(team)
-        val injuries = injuryService.open(squad.map { it.athlete.id!! })
-        val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, squad.map { it.athlete.id!! })
+        val ids = squad.map { it.athlete.id!! }
+        val injuries = injuryService.open(ids)
+        val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, ids)
+        val consent = consentService.grantedFor(ids)
 
         return squad
-            .map { ta -> ta.toSquadResponse(injuries[ta.athlete.id], photoUrls[ta.athlete.id]) }
+            .map { ta ->
+                val id = ta.athlete.id
+                ta.toSquadResponse(injuries[id], photoUrls[id], consent[id] == true)
+            }
             .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
     }
 
@@ -68,7 +74,7 @@ class CoachSquadService(
         )
         val photoUrl = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))[athleteId]
 
-        return teamAthlete.toSquadResponse(injury, photoUrl)
+        return teamAthlete.toSquadResponse(injury, photoUrl, consentService.granted(athleteId))
     }
 
     @Transactional
@@ -105,7 +111,7 @@ class CoachSquadService(
         return team.teamAthletes.filter { it.athlete.id in active }
     }
 
-    private fun TeamAthlete.toSquadResponse(injury: AthleteInjury?, photoUrl: String?) =
+    private fun TeamAthlete.toSquadResponse(injury: AthleteInjury?, photoUrl: String?, consented: Boolean) =
         SquadAthleteResponse(
             athleteId = athlete.id!!,
             name = athlete.name,
@@ -119,11 +125,12 @@ class CoachSquadService(
             clinicalStatus = injury?.let {
                 ClinicalStatusResponse(
                     status = ClinicalStatus.INJURED,
-                    injuryDescription = it.description,
-                    expectedReturn = it.expectedReturn,
-                    notes = it.notes,
+                    injuryDescription = it.description.takeIf { consented },
+                    expectedReturn = it.expectedReturn.takeIf { consented },
+                    notes = it.notes.takeIf { consented },
                     updatedAt = it.updatedAt,
                 )
             },
+            physicalConsent = consented,
         )
 }
