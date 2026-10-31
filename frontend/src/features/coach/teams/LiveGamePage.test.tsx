@@ -4,6 +4,7 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
+import { GAME_HOLD_KEY } from "@/auth/idleSession";
 import type { LiveEvent } from "../live/liveGame";
 import type { GameOutletContext } from "./GameContext";
 import { LiveGamePage } from "./LiveGamePage";
@@ -130,6 +131,7 @@ beforeEach(() => {
 		return Promise.resolve(mine);
 	});
 	live.heartbeat.mockImplementation(() => Promise.resolve(lock));
+	live.releaseLock.mockResolvedValue(undefined);
 	live.sendEvents.mockImplementation((_t: string, _g: string, _d: string, lines: LiveEvent[]) => {
 		server = [...server, ...lines];
 		return Promise.resolve();
@@ -258,6 +260,25 @@ describe("LiveGamePage", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Estatísticas" }));
 		expect((await screen.findAllByRole("table")).length).toBeGreaterThan(0);
 		expect(screen.getAllByText("Golos").length).toBeGreaterThan(0);
+	});
+
+	it("keeps the session open and the screen on while recording, and lets go after", async () => {
+		const release = vi.fn().mockResolvedValue(undefined);
+		const request = vi.fn().mockResolvedValue({ addEventListener: vi.fn(), release });
+		Object.defineProperty(navigator, "wakeLock", { configurable: true, value: { request } });
+		show();
+		expect(await screen.findByText("Registar este jogo?")).toBeInTheDocument();
+		expect(localStorage.getItem(GAME_HOLD_KEY)).toBeNull();
+
+		await take();
+		await waitFor(() => expect(request).toHaveBeenCalledWith("screen"));
+		expect(localStorage.getItem(GAME_HOLD_KEY)).not.toBeNull();
+
+		cleanup();
+		await waitFor(() => expect(release).toHaveBeenCalled());
+		expect(localStorage.getItem(GAME_HOLD_KEY)).toBeNull();
+		expect(live.releaseLock).toHaveBeenCalled();
+		Reflect.deleteProperty(navigator, "wakeLock");
 	});
 
 	it("says what is missing when nobody is called up", async () => {

@@ -219,6 +219,17 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		setLock((l) => (l ? { ...l, heldByYou: false, available: true } : l));
 	}, [teamId, gameId, device]);
 
+	// Leaving the game frees it for the next device at once, instead of when the lock goes stale.
+	// With lines still waiting it stays held, so this device can send them when it comes back.
+	const leaving = useRef({ holding, pending: pending.length });
+	leaving.current = { holding, pending: pending.length };
+	useEffect(
+		() => () => {
+			if (leaving.current.holding && leaving.current.pending === 0) void release();
+		},
+		[release],
+	);
+
 	/** Writes lines to the queue first, then tries to send them. The clock is the running one at this instant. */
 	const record = useCallback(
 		async (lines: NewLine[]) => {
