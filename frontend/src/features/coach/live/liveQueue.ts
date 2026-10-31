@@ -21,6 +21,16 @@ export interface DeviceLog {
 	recording: boolean;
 }
 
+/** A log that lost out to another one on the same game, kept on this device for export. */
+export interface ArchivedLog {
+	id: string;
+	/** Whose it was: this device, or the other one, named when known. */
+	source: "this" | "other";
+	holderName: string | null;
+	lines: LiveEvent[];
+	archivedAt: string;
+}
+
 /**
  * Where events wait until they have reached the server. In the browser that is IndexedDB, so the
  * connection can drop mid-game and the page can be reloaded without losing a line.
@@ -36,6 +46,9 @@ export interface PendingStore {
 	loadRefused(gameId: string): Promise<RefusedLine[]>;
 	addRefused(gameId: string, refused: RefusedLine): Promise<void>;
 	removeRefused(gameId: string, ids: readonly string[]): Promise<void>;
+	loadArchives(gameId: string): Promise<ArchivedLog[]>;
+	addArchive(gameId: string, archive: ArchivedLog): Promise<void>;
+	removeArchive(gameId: string, id: string): Promise<void>;
 	loadDevice(gameId: string): Promise<DeviceLog | null>;
 	saveDevice(gameId: string, log: DeviceLog): Promise<void>;
 	loadSnapshot(gameId: string): Promise<GameSnapshot | null>;
@@ -63,6 +76,7 @@ class ShelvedStore implements PendingStore {
 		private readonly refused: Shelf<RefusedLine>,
 		private readonly device: Shelf<DeviceLog>,
 		private readonly snapshots: Shelf<GameSnapshot>,
+		private readonly archives: Shelf<ArchivedLog>,
 	) {}
 
 	load = (gameId: string) => this.lines.all(gameId);
@@ -76,6 +90,10 @@ class ShelvedStore implements PendingStore {
 	addRefused = (gameId: string, refused: RefusedLine) =>
 		this.refused.put(gameId, refused.line.id, refused);
 	removeRefused = (gameId: string, ids: readonly string[]) => this.refused.drop(gameId, ids);
+	loadArchives = (gameId: string) => this.archives.all(gameId);
+	addArchive = (gameId: string, archive: ArchivedLog) =>
+		this.archives.put(gameId, archive.id, archive);
+	removeArchive = (gameId: string, id: string) => this.archives.drop(gameId, [id]);
 	loadDevice = async (gameId: string) => (await this.device.all(gameId))[0] ?? null;
 	saveDevice = (gameId: string, log: DeviceLog) => this.device.put(gameId, DEVICE_LOG, log);
 	loadSnapshot = async (gameId: string) =>
@@ -107,7 +125,7 @@ function memoryShelf<T>(): Shelf<T> {
 /** A store that lives only as long as the page; used in tests and when IndexedDB is not available. */
 export class MemoryPendingStore extends ShelvedStore {
 	constructor() {
-		super(memoryShelf(), memoryShelf(), memoryShelf(), memoryShelf(), memoryShelf());
+		super(memoryShelf(), memoryShelf(), memoryShelf(), memoryShelf(), memoryShelf(), memoryShelf());
 	}
 }
 
@@ -118,13 +136,14 @@ const CHANGES = "changes";
 const REFUSED = "refused";
 const DEVICE = "device";
 const SNAPSHOTS = "snapshots";
+const ARCHIVES = "archives";
 
 function openDatabase(): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
 		const request = indexedDB.open(DB_NAME, DB_VERSION);
 		request.onupgradeneeded = () => {
 			// Version 1 had only the lines, and a queue left in it must survive this.
-			for (const name of [LINES, CHANGES, REFUSED, DEVICE, SNAPSHOTS]) {
+			for (const name of [LINES, CHANGES, REFUSED, DEVICE, SNAPSHOTS, ARCHIVES]) {
 				if (request.result.objectStoreNames.contains(name)) continue;
 				request.result.createObjectStore(name, { keyPath: "key" }).createIndex("gameId", "gameId");
 			}
@@ -188,6 +207,7 @@ export class IndexedDbPendingStore extends ShelvedStore {
 			indexedDbShelf(database, REFUSED, "value"),
 			indexedDbShelf(database, DEVICE, "value"),
 			indexedDbShelf(database, SNAPSHOTS, "value"),
+			indexedDbShelf(database, ARCHIVES, "value"),
 		);
 	}
 }
@@ -230,7 +250,7 @@ function failure(error: unknown): SyncResult {
 	return { kind: "offline" };
 }
 
-async function editKnown(
+export async function editKnown(
 	store: PendingStore,
 	gameId: string,
 	edit: (known: LiveEvent[]) => LiveEvent[],
@@ -345,4 +365,17 @@ export function mergeLog(
 	});
 	const known = new Set(server.map((e) => e.id));
 	return [...kept, ...pending.filter((e) => !known.has(e.id))];
+}
+
+/**
+ * Lines on the server that this device never saw nor sent: another device recorded them. Once this
+ * device has lines of its own, those two logs diverge, and nothing merges them.
+ */
+export function foreignLines(
+	server: readonly LiveEvent[],
+	known: readonly LiveEvent[],
+	pending: readonly LiveEvent[],
+): LiveEvent[] {
+	const mine = new Set([...known, ...pending].map((e) => e.id));
+	return server.filter((e) => !mine.has(e.id));
 }

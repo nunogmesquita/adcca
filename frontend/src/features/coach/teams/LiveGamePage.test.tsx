@@ -307,6 +307,31 @@ describe("LiveGamePage", () => {
 		expect(await screen.findByRole("button", { name: "1 · Ana" })).toBeInTheDocument();
 	});
 
+	it("asks which log counts when another device recorded the game too", async () => {
+		await queue.store?.saveDevice("g1", { known: [], recording: true });
+		const mineLine = {
+			id: "l1",
+			half: 1 as const,
+			second: 10,
+			seq: 1,
+			team: "US" as const,
+			type: "FOUL" as const,
+			outcome: null,
+			athleteId: null,
+			athleteInId: null,
+			recordedAt: "2026-10-17T09:05:00Z",
+		};
+		await queue.store?.add("g1", mineLine);
+		server = [{ ...mineLine, id: "l2", recordedAt: "2026-10-17T09:06:00Z" }];
+		lock = { ...free, holderName: "Rui S." };
+		show();
+		expect(await screen.findByText("Que registo fica como oficial?")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: /Aparelho de Rui S\./ }));
+		expect(await screen.findByText("Registos guardados neste aparelho")).toBeInTheDocument();
+		expect(screen.queryByText("Que registo fica como oficial?")).not.toBeInTheDocument();
+		expect(live.sendEvents).not.toHaveBeenCalled();
+	});
+
 	it("says what is missing when nobody is called up", async () => {
 		games.fetchCallUp.mockResolvedValue({
 			...callUp,

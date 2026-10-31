@@ -5,6 +5,7 @@ import { ev } from "./liveFixtures";
 import {
 	flushChanges,
 	flushPending,
+	foreignLines,
 	IndexedDbPendingStore,
 	type LiveSender,
 	MemoryPendingStore,
@@ -287,5 +288,14 @@ describe("mergeLog", () => {
 				],
 			),
 		).toEqual([corrected]);
+	});
+});
+
+describe("foreignLines", () => {
+	it("finds what the server has that this device neither saw nor sent", () => {
+		const seen = ev({ type: "GOAL" });
+		const queued = ev({ type: "FOUL" });
+		const theirs = ev({ type: "SHOT" });
+		expect(foreignLines([seen, queued, theirs], [seen], [queued])).toEqual([theirs]);
 	});
 });

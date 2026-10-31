@@ -319,4 +319,177 @@ describe("useLiveGame", () => {
 		unmount();
 		expect(api.releaseLock).not.toHaveBeenCalled();
 	});
+
+	describe("coming back to the network", () => {
+		const offline = new TypeError("Failed to fetch");
+		const stale = { ...free, holderName: "Rita Costa", available: true };
+		const rita = { ...free, holderName: "Rita Costa", available: false };
+
+		function goOnline(lock: typeof free, events: unknown[] = []) {
+			api.fetchLive.mockResolvedValue({ events, lock });
+			api.sendEvents.mockResolvedValue([]);
+		}
+
+		async function recordOffline(store = new MemoryPendingStore()) {
+			await store.saveDevice("g1", { known: [], recording: false });
+			api.fetchLive.mockRejectedValue(offline);
+			api.takeLock.mockRejectedValue(offline);
+			api.sendEvents.mockRejectedValue(offline);
+			const view = setup(store);
+			await waitFor(() => expect(view.result.current.loading).toBe(false));
+			await act(async () => {
+				expect(await view.result.current.acquire()).toBeNull();
+			});
+			await act(async () => {
+				await view.result.current.record([{ type: "FOUL", team: "US" }]);
+			});
+			api.takeLock.mockReset();
+			api.takeLock.mockResolvedValue(mine);
+			return view;
+		}
+
+		it("lets a game start with no network, and records on this device", async () => {
+			const { result, store } = await recordOffline();
+			expect(result.current.holding).toBe(true);
+			expect(result.current.sync).toBe("offline");
+			expect(result.current.pendingCount).toBe(1);
+			expect((await store.loadDevice("g1"))?.recording).toBe(true);
+		});
+
+		it("remembers it was recording after a reload with no network", async () => {
+			const store = new MemoryPendingStore();
+			await store.saveDevice("g1", { known: [], recording: true });
+			api.fetchLive.mockRejectedValue(offline);
+			const { result } = setup(store);
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			expect(result.current.holding).toBe(true);
+		});
+
+		it("takes a free lock, then sends", async () => {
+			const { result } = await recordOffline();
+			goOnline(free);
+			await act(async () => {
+				await result.current.syncNow();
+			});
+			expect(api.takeLock).toHaveBeenCalledWith("t1", "g1", expect.any(String), false);
+			expect(api.sendEvents).toHaveBeenCalledOnce();
+			expect(result.current.pendingCount).toBe(0);
+			expect(result.current.sync).toBe("synced");
+		});
+
+		it("takes a stale lock too", async () => {
+			const { result } = await recordOffline();
+			goOnline(stale);
+			await act(async () => {
+				await result.current.syncNow();
+			});
+			expect(api.takeLock).toHaveBeenCalled();
+			expect(result.current.pendingCount).toBe(0);
+		});
+
+		it("does not take a lock from an active device, and says who has it", async () => {
+			const { result } = await recordOffline();
+			goOnline(rita);
+			await act(async () => {
+				await result.current.syncNow();
+			});
+			expect(api.takeLock).not.toHaveBeenCalled();
+			expect(result.current.pendingCount).toBe(1);
+			expect(result.current.sync).toBe("lock_lost");
+			expect(result.current.syncMessage).toBe("Rita Costa está a registar este jogo.");
+		});
+
+		it("takes the lock back when the server says this device lost it, then sends", async () => {
+			const { result } = setup();
+			await waitFor(() => expect(result.current.loading).toBe(false));
+			await act(async () => {
+				await result.current.acquire();
+			});
+			api.sendEvents
+				.mockRejectedValueOnce(new ApiError("Assuma o registo", 409))
+				.mockResolvedValue([]);
+			api.fetchLive.mockResolvedValue({ events: [], lock: free });
+			await act(async () => {
+				await result.current.record([{ type: "FOUL", team: "US" }]);
+			});
+			await waitFor(() => expect(result.current.pendingCount).toBe(0));
+			expect(api.takeLock).toHaveBeenCalledTimes(2);
+		});
+
+		it("sends nothing when another device recorded meanwhile, and asks which log counts", async () => {
+			const { result, store } = await recordOffline();
+			const theirs = ev({ type: "GOAL", team: "US", outcome: "JOGADA" });
+			goOnline(stale, [theirs]);
+			await act(async () => {
+				await result.current.syncNow();
+			});
+			expect(api.takeLock).not.toHaveBeenCalled();
+			expect(api.sendEvents).not.toHaveBeenCalled();
+			expect(result.current.conflict).toEqual({ theirs: [theirs], holderName: "Rita Costa" });
+			expect(result.current.sync).toBe("conflict");
+			expect(result.current.events.map((e) => e.type)).toEqual(["FOUL"]);
+			expect(await store.load("g1")).toHaveLength(1);
+		});
+
+		it("makes this device's log official: the other is kept, and leaves the server", async () => {
+			const { result, store } = await recordOffline();
+			const theirs = ev({ type: "GOAL", team: "US", outcome: "JOGADA" });
+			goOnline(stale, [theirs]);
+			await act(async () => {
+				await result.current.syncNow();
+			});
+			await act(async () => {
+				await result.current.chooseOfficial("this");
+			});
+			expect(api.takeLock).toHaveBeenCalledWith("t1", "g1", expect.any(String), true);
+			expect(api.deleteEvent).toHaveBeenCalledWith("t1", "g1", expect.any(String), theirs.id);
+			expect(api.sendEvents.mock.lastCall?.[3]).toHaveLength(1);
+			expect(result.current.conflict).toBeNull();
+			expect(await store.load("g1")).toEqual([]);
+			expect(result.current.archives).toMatchObject([
+				{ source: "other", holderName: "Rita Costa", lines: [theirs] },
+			]);
+		});
+
+		it("makes the other log official: this device's lines are kept and never sent", async () => {
+			const { result, store } = await recordOffline();
+			const theirs = ev({ type: "GOAL", team: "US", outcome: "JOGADA" });
+			goOnline(rita, [theirs]);
+			await act(async () => {
+				await result.current.syncNow();
+			});
+			api.sendEvents.mockClear();
+			await act(async () => {
+				await result.current.chooseOfficial("other");
+			});
+			expect(api.sendEvents).not.toHaveBeenCalled();
+			expect(api.deleteEvent).not.toHaveBeenCalled();
+			expect(await store.load("g1")).toEqual([]);
+			expect(result.current.events).toEqual([theirs]);
+			expect(result.current.holding).toBe(false);
+			expect(result.current.archives[0]?.source).toBe("this");
+			expect(result.current.archives[0]?.lines).toHaveLength(1);
+
+			await act(async () => {
+				await result.current.deleteArchive(result.current.archives[0]?.id as string);
+			});
+			expect(result.current.archives).toEqual([]);
+		});
+
+		it("never calls its own sent lines another device's", async () => {
+			const { result } = await recordOffline();
+			goOnline(free);
+			api.sendEvents.mockImplementation(async (_t, _g, _d, lines) => {
+				api.fetchLive.mockResolvedValue({ events: lines, lock: mine });
+				return [];
+			});
+			await act(async () => {
+				await result.current.syncNow();
+			});
+			await act(async () => {
+				await result.current.record([{ type: "FOUL", team: "THEM" }]);
+			});
+			expect(result.current.conflict).toBeNull();
+		});
+	});
 });

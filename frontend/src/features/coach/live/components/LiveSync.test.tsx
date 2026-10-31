@@ -1,8 +1,10 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ev } from "../liveFixtures";
-import { RefusedLines, SendProgress } from "./LiveSync";
+import { ArchivedLogs, LogConflictChoice, RefusedLines, SendProgress } from "./LiveSync";
+
+afterEach(cleanup);
 
 describe("SendProgress", () => {
 	it("says how many lines have gone", () => {
@@ -38,5 +40,61 @@ describe("RefusedLines", () => {
 		expect(screen.getByText("Evento inválido: atleta fora da convocatória.")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Dispensar" }));
 		expect(onDismiss).toHaveBeenCalledWith(line.id);
+	});
+});
+
+describe("LogConflictChoice", () => {
+	const at = (recordedAt: string) => ev({ type: "FOUL", recordedAt });
+	const mine = [at("2026-11-07T11:02:00Z"), at("2026-11-07T12:14:00Z")];
+	const theirs = [at("2026-11-07T11:05:00Z")];
+
+	it("shows both logs by size and time, and reports the choice", async () => {
+		const onChoose = vi.fn();
+		render(
+			<LogConflictChoice
+				conflict={{ theirs, holderName: "Rui S." }}
+				mine={mine}
+				onChoose={onChoose}
+			/>,
+		);
+		expect(
+			screen.getByText("Rui S. também registou este jogo noutro aparelho."),
+		).toBeInTheDocument();
+		const own = screen.getByRole("button", { name: /Este aparelho/ });
+		expect(own).toHaveTextContent("2 linhas, de 11h02 a 12h14");
+		expect(screen.getByRole("button", { name: /Aparelho de Rui S\./ })).toHaveTextContent(
+			"1 linhas, de 11h05 a 11h05",
+		);
+		await userEvent.click(own);
+		expect(onChoose).toHaveBeenCalledWith("this");
+	});
+
+	it("still reads when nobody knows whose device it was", () => {
+		render(
+			<LogConflictChoice conflict={{ theirs, holderName: null }} mine={mine} onChoose={vi.fn()} />,
+		);
+		expect(screen.getByText(/Outro treinador também registou/)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /Outro aparelho/ })).toBeInTheDocument();
+	});
+});
+
+describe("ArchivedLogs", () => {
+	const archive = {
+		id: "x",
+		source: "other" as const,
+		holderName: "Rui S.",
+		lines: [ev({ type: "FOUL", recordedAt: "2026-11-07T11:05:00Z" })],
+		archivedAt: "",
+	};
+
+	it("offers to export or delete a kept log", async () => {
+		const onExport = vi.fn();
+		const onDelete = vi.fn();
+		render(<ArchivedLogs archives={[archive]} onExport={onExport} onDelete={onDelete} />);
+		expect(screen.getByText(/De Rui S\.: 1 linhas/)).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Exportar" }));
+		expect(onExport).toHaveBeenCalledWith(archive);
+		await userEvent.click(screen.getByRole("button", { name: "Apagar" }));
+		expect(onDelete).toHaveBeenCalledWith("x");
 	});
 });

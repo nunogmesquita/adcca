@@ -108,6 +108,7 @@ const SYNC_VARIANT = {
 	offline: "red",
 	lock_lost: "red",
 	rejected: "red",
+	conflict: "red",
 } as const;
 
 /** Whether what has been recorded has reached the server. */
@@ -118,6 +119,7 @@ export function SyncBadge({ state, pending }: Readonly<{ state: SyncState; pendi
 		offline: t("coach.live.syncOffline", { count: String(pending) }),
 		lock_lost: t("coach.live.syncLockLost"),
 		rejected: t("coach.live.syncRejected"),
+		conflict: t("coach.live.syncConflict"),
 	}[state];
 	return (
 		<Badge variant={SYNC_VARIANT[state]} className="text-xs">

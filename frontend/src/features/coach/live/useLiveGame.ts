@@ -22,7 +22,11 @@ import {
 	type Team,
 } from "./liveGame";
 import {
+	type ArchivedLog,
+	changedLineId,
+	editKnown,
 	flushPending,
+	foreignLines,
 	type LineChange,
 	type LiveSender,
 	liveStore,
@@ -79,7 +83,14 @@ export function liveSender(teamId: string, gameId: string, device: string): Live
 	};
 }
 
-export type SyncState = "synced" | "pending" | "offline" | "lock_lost" | "rejected";
+export type SyncState = "synced" | "pending" | "offline" | "lock_lost" | "rejected" | "conflict";
+
+/** Another device recorded this game too. Nothing is sent until a coach says which log counts. */
+export interface LogConflict {
+	/** What the server has that this device neither saw nor sent. */
+	theirs: LiveEvent[];
+	holderName: string | null;
+}
 
 interface Options {
 	teamId: string;
@@ -102,8 +113,12 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 	const [changes, setChanges] = useState<LineChange[]>([]);
 	const [refused, setRefused] = useState<RefusedLine[]>([]);
 	const [reachable, setReachable] = useState(true);
+	const [conflict, setConflict] = useState<LogConflict | null>(null);
+	const [archives, setArchives] = useState<ArchivedLog[]>([]);
 	const [progress, setProgress] = useState<{ sent: number; total: number } | null>(null);
-	const [lock, setLock] = useState<RecordingLock | null>(null);
+	const [lock, setLockState] = useState<RecordingLock | null>(null);
+	// This device took the game on, even if the server cannot have heard about it yet.
+	const [recording, setRecording] = useState(false);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const [sync, setSync] = useState<SyncState>("synced");
@@ -111,6 +126,19 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 	const [nowMs, setNowMs] = useState(() => Date.now());
 	const seq = useRef(0);
 	const flushing = useRef(false);
+	const lockRef = useRef<RecordingLock | null>(null);
+	const recordingRef = useRef(false);
+	const conflictRef = useRef<LogConflict | null>(null);
+
+	const setLock = useCallback((next: RecordingLock | null) => {
+		lockRef.current = next;
+		setLockState(next);
+	}, []);
+
+	const showConflict = useCallback((next: LogConflict | null) => {
+		conflictRef.current = next;
+		setConflict(next);
+	}, []);
 
 	const events = useMemo(() => mergeLog(server, pending, changes), [server, pending, changes]);
 	const clock = useMemo(() => clockOf(events), [events]);
@@ -120,31 +148,60 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		seq.current = Math.max(seq.current, ...events.map((e) => e.seq + 1), 0);
 	}, [events]);
 
-	/** The log as the server has it, kept here so the game can open again with no network. */
-	const adopt = useCallback(
-		async (live: LiveGame) => {
-			setServer(live.events);
-			setLock(live.lock);
-			setReachable(true);
+	const markRecording = useCallback(
+		async (on: boolean) => {
+			recordingRef.current = on;
+			setRecording(on);
 			const device = await store.loadDevice(gameId);
-			const over = clockOf(live.events).phase === "finished";
-			if (device || !over) {
-				await store.saveDevice(gameId, { recording: false, ...device, known: live.events });
-			}
+			await store.saveDevice(gameId, { known: device?.known ?? [], recording: on });
 		},
 		[store, gameId],
 	);
 
+	/**
+	 * Takes in the server's log, kept here so the game can open again with no network. False when
+	 * another device recorded this game while this one has lines of its own: they must not mix.
+	 */
+	const adopt = useCallback(
+		async (live: LiveGame) => {
+			const [queued, waiting, device] = await Promise.all([
+				store.load(gameId),
+				store.loadChanges(gameId),
+				store.loadDevice(gameId),
+			]);
+			setLock(live.lock);
+			setReachable(true);
+			const theirs = device ? foreignLines(live.events, device.known, queued) : [];
+			if (theirs.length > 0 && queued.length + waiting.length > 0) {
+				showConflict({ theirs, holderName: live.lock.holderName });
+				setSync("conflict");
+				return false;
+			}
+			showConflict(null);
+			setServer(live.events);
+			const over = clockOf(live.events).phase === "finished";
+			if (device || !over) {
+				await store.saveDevice(gameId, { recording: false, ...device, known: live.events });
+			}
+			return true;
+		},
+		[store, gameId, setLock, showConflict],
+	);
+
 	const load = useCallback(async () => {
-		const [queued, waiting, turnedDown, device] = await Promise.all([
+		const [queued, waiting, turnedDown, device, kept] = await Promise.all([
 			store.load(gameId),
 			store.loadChanges(gameId),
 			store.loadRefused(gameId),
 			store.loadDevice(gameId),
+			store.loadArchives(gameId),
 		]);
 		setPending(queued);
 		setChanges(waiting);
 		setRefused(turnedDown);
+		setArchives(kept);
+		recordingRef.current = device?.recording ?? false;
+		setRecording(recordingRef.current);
 		try {
 			await adopt(await withinConnectionTime(fetchLive(teamId, gameId, deviceKey)));
 		} catch (err) {
@@ -176,19 +233,74 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		return () => clearInterval(timer);
 	}, []);
 
+	/**
+	 * Gets the lock back after being away: a free or stale lock is simply taken. False when it cannot
+	 * be, because there is no connection, another device is active, or its log differs from this one.
+	 */
+	const reclaim = useCallback(async () => {
+		let live: LiveGame;
+		try {
+			live = await withinConnectionTime(fetchLive(teamId, gameId, deviceKey));
+		} catch (err) {
+			if (isConnectionFailure(err)) {
+				setReachable(false);
+				setSync("offline");
+			} else {
+				setSync("rejected");
+				setSyncMessage(err instanceof Error ? err.message : t("coach.live.errorLoad"));
+			}
+			return false;
+		}
+		if (!(await adopt(live))) return false;
+		if (live.lock.heldByYou) return true;
+		const local = (await store.load(gameId)).length + (await store.loadChanges(gameId)).length > 0;
+		if (live.lock.available) {
+			try {
+				setLock(await withinConnectionTime(takeLock(teamId, gameId, deviceKey, false)));
+				await markRecording(true);
+				return true;
+			} catch (err) {
+				if (isConnectionFailure(err)) {
+					setSync("offline");
+					return false;
+				}
+				if (!(err instanceof ApiError)) throw err;
+				setSync("lock_lost");
+				setSyncMessage(err.message);
+				return false;
+			}
+		}
+		if (local) {
+			setSync("lock_lost");
+			setSyncMessage(t("coach.live.recorderTaken", { name: live.lock.holderName ?? "" }));
+		} else {
+			await markRecording(false);
+			setSync("synced");
+		}
+		return false;
+	}, [store, gameId, teamId, deviceKey, adopt, markRecording, setLock]);
+
 	const flush = useCallback(async () => {
-		if (flushing.current) return;
+		if (flushing.current || conflictRef.current) return;
 		flushing.current = true;
 		try {
-			const result = await flushPending(
-				store,
-				gameId,
-				liveSender(teamId, gameId, deviceKey),
-				(sent, total) => {
+			const local =
+				(await store.load(gameId)).length + (await store.loadChanges(gameId)).length > 0;
+			if (!local && !(recordingRef.current && !lockRef.current?.heldByYou)) {
+				const left = (await store.loadRefused(gameId)).length;
+				setSync(left > 0 ? "rejected" : "synced");
+				return;
+			}
+			if (!lockRef.current?.heldByYou && !(await reclaim())) return;
+			const send = () =>
+				flushPending(store, gameId, liveSender(teamId, gameId, deviceKey), (sent, total) => {
 					if (total >= SHOW_PROGRESS_FROM) setProgress({ sent, total });
-				},
-			);
-			setProgress(null);
+				});
+			let result = await send();
+			if (result.kind === "lock_lost") {
+				if (!(await reclaim())) return;
+				result = await send();
+			}
 			const [queued, waiting, turnedDown] = await Promise.all([
 				store.load(gameId),
 				store.loadChanges(gameId),
@@ -205,8 +317,10 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			setChanges(waiting);
 			setRefused(turnedDown);
 			if (result.kind === "sent" || result.kind === "empty") {
-				setSync(turnedDown.length > 0 ? "rejected" : queued.length > 0 ? "pending" : "synced");
-				setSyncMessage(null);
+				if (!conflictRef.current) {
+					setSync(turnedDown.length > 0 ? "rejected" : queued.length > 0 ? "pending" : "synced");
+					setSyncMessage(null);
+				}
 			} else if (result.kind === "offline") {
 				setSync("offline");
 				setReachable(false);
@@ -215,16 +329,20 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 				setSyncMessage(result.message);
 			}
 		} finally {
+			setProgress(null);
 			flushing.current = false;
 		}
-	}, [store, gameId, teamId, deviceKey, adopt]);
+	}, [store, gameId, teamId, deviceKey, adopt, reclaim]);
 
 	// Lines left from before a reload are not "synced": say so, and send them straight away.
 	const resumed = useRef(false);
 	useEffect(() => {
 		if (loading || resumed.current) return;
 		resumed.current = true;
-		if (pending.length + changes.length > 0) {
+		if (
+			pending.length + changes.length > 0 ||
+			(recordingRef.current && !lockRef.current?.heldByYou)
+		) {
 			setSync("pending");
 			void flush();
 		} else if (refused.length > 0) {
@@ -234,8 +352,9 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 
 	// Keep trying while lines are waiting, and as soon as the browser says it is back online.
 	const waiting = pending.length + changes.length > 0;
+	const toReclaim = recording && lock === null;
 	useEffect(() => {
-		if (!waiting) return;
+		if (!waiting && !toReclaim) return;
 		const timer = setInterval(() => void flush(), FLUSH_MS);
 		const online = () => void flush();
 		window.addEventListener("online", online);
@@ -243,9 +362,9 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			clearInterval(timer);
 			window.removeEventListener("online", online);
 		};
-	}, [waiting, flush]);
+	}, [waiting, toReclaim, flush]);
 
-	const holding = lock?.heldByYou === true;
+	const holding = lock?.heldByYou === true || toReclaim;
 
 	// The recording device tells the server it is still there; a device that is only watching follows the log.
 	useEffect(() => {
@@ -253,37 +372,118 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			const timer = setInterval(() => void load().catch(() => undefined), FOLLOW_MS);
 			return () => clearInterval(timer);
 		}
+		if (toReclaim) return;
 		const timer = setInterval(() => {
 			heartbeat(teamId, gameId, deviceKey)
 				.then((next) => {
 					setLock(next);
+					setReachable(true);
 					if (!next.heldByYou) setSync("lock_lost");
 				})
 				.catch(() => undefined);
 		}, HEARTBEAT_MS);
 		return () => clearInterval(timer);
-	}, [holding, teamId, gameId, deviceKey, load]);
+	}, [holding, toReclaim, teamId, gameId, deviceKey, load, setLock]);
 
+	/**
+	 * Starts recording here. With no connection that still works: the lock is claimed on return, and
+	 * if another device recorded meanwhile the coach chooses which log counts.
+	 */
 	const acquire = useCallback(
 		async (takeOver = false) => {
 			try {
-				const next = await takeLock(teamId, gameId, deviceKey, takeOver);
+				const next = await withinConnectionTime(takeLock(teamId, gameId, deviceKey, takeOver));
 				setLock(next);
+				await markRecording(true);
 				setSync("synced");
 				setSyncMessage(null);
+				const local =
+					(await store.load(gameId)).length + (await store.loadChanges(gameId)).length > 0;
+				if (local) {
+					const live = await withinConnectionTime(fetchLive(teamId, gameId, deviceKey));
+					if (!(await adopt(live))) return null;
+				}
 				await flush();
 				return null;
 			} catch (err) {
+				if (isConnectionFailure(err)) {
+					setLock(null);
+					await markRecording(true);
+					setReachable(false);
+					setSync("offline");
+					return null;
+				}
 				return err instanceof ApiError ? err.message : t("coach.live.errorLock");
 			}
 		},
-		[teamId, gameId, deviceKey, flush],
+		[store, teamId, gameId, deviceKey, flush, adopt, markRecording, setLock],
 	);
 
 	const release = useCallback(async () => {
-		await releaseLock(teamId, gameId, deviceKey).catch(() => undefined);
-		setLock((l) => (l ? { ...l, heldByYou: false, available: true } : l));
-	}, [teamId, gameId, deviceKey]);
+		const released = releaseLock(teamId, gameId, deviceKey).catch(() => undefined);
+		await markRecording(false);
+		await released;
+		lockRef.current = lockRef.current && {
+			...lockRef.current,
+			heldByYou: false,
+			available: true,
+		};
+		setLockState(lockRef.current);
+	}, [teamId, gameId, deviceKey, markRecording]);
+
+	/**
+	 * Settles two logs of one game. Nothing is merged: the chosen one stays and the other is put
+	 * away on this device for export. Choosing this device takes the other lines off the server,
+	 * through the queue, so a dropped connection cannot leave it halfway.
+	 */
+	const chooseOfficial = useCallback(
+		async (choice: "this" | "other") => {
+			const current = conflictRef.current;
+			if (!current) return;
+			const archive = { id: crypto.randomUUID(), archivedAt: new Date().toISOString() };
+			showConflict(null);
+			if (choice === "this") {
+				await store.addArchive(gameId, {
+					...archive,
+					source: "other",
+					holderName: current.holderName,
+					lines: current.theirs,
+				});
+				for (const line of current.theirs) {
+					await store.addChange(gameId, { kind: "delete", id: line.id });
+				}
+				await editKnown(store, gameId, (known) => [...known, ...current.theirs]);
+				setArchives(await store.loadArchives(gameId));
+				setChanges(await store.loadChanges(gameId));
+				await acquire(true);
+				return;
+			}
+			const queued = await store.load(gameId);
+			await store.addArchive(gameId, {
+				...archive,
+				source: "this",
+				holderName: null,
+				lines: queued,
+			});
+			await store.remove(
+				gameId,
+				queued.map((e) => e.id),
+			);
+			await store.removeChanges(gameId, (await store.loadChanges(gameId)).map(changedLineId));
+			await markRecording(false);
+			setSync("synced");
+			await load();
+		},
+		[store, gameId, acquire, load, markRecording, showConflict],
+	);
+
+	const deleteArchive = useCallback(
+		async (id: string) => {
+			await store.removeArchive(gameId, id);
+			setArchives(await store.loadArchives(gameId));
+		},
+		[store, gameId],
+	);
 
 	// Leaving the game frees it for the next device at once, instead of when the lock goes stale.
 	// With lines still waiting it stays held, so this device can send them when it comes back.
@@ -378,6 +578,13 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		progress,
 		refused,
 		dismissRefused,
+		/** Set while another device's log of this game waits for a decision. */
+		conflict,
+		/** This device's lines still waiting: its side of a conflict. */
+		pendingLines: pending,
+		chooseOfficial,
+		archives,
+		deleteArchive,
 		record,
 		acquire,
 		release,

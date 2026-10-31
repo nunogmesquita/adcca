@@ -15,8 +15,14 @@ import {
 	RecentEvents,
 	SyncBadge,
 } from "../live/components/LiveSidePanels";
-import { RefusedLines, SendProgress } from "../live/components/LiveSync";
+import {
+	ArchivedLogs,
+	LogConflictChoice,
+	RefusedLines,
+	SendProgress,
+} from "../live/components/LiveSync";
 import { PlayerPickerSheet, SubstitutionSheet } from "../live/components/PickerSheets";
+import { exportArchive } from "../live/liveExport";
 import {
 	activePenalties,
 	courtOf,
@@ -105,6 +111,17 @@ export function LiveGamePage() {
 	if (live.loading) return <p className="text-sm text-text-light">{t("coach.callUp.loading")}</p>;
 	if (live.error) return <Alert>{live.error}</Alert>;
 	if (callUpError) return <Alert>{callUpError}</Alert>;
+	if (live.conflict) {
+		return (
+			<div className="fixed inset-0 z-40 overflow-y-auto bg-bg-light">
+				<LogConflictChoice
+					conflict={live.conflict}
+					mine={live.pendingLines}
+					onChoose={(choice) => void live.chooseOfficial(choice)}
+				/>
+			</div>
+		);
+	}
 
 	const acquire = async (takeOver: boolean) => {
 		setLockError(null);
@@ -202,6 +219,11 @@ export function LiveGamePage() {
 					teamName={teamName}
 					opponent={game.opponent}
 					onDismiss={(id) => void live.dismissRefused(id)}
+				/>
+				<ArchivedLogs
+					archives={live.archives}
+					onExport={(archive) => exportArchive(archive, players, teamName, game.opponent)}
+					onDelete={(id) => void live.deleteArchive(id)}
 				/>
 				{toast && (
 					<p role="status" className="rounded-lg bg-navy px-3 py-2 text-center text-sm text-white">
