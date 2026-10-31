@@ -31,6 +31,7 @@ const row = (name: string, overrides: Partial<AttendanceRow> = {}): AttendanceRo
 	rpe: null,
 	loadAu: null,
 	wellness: null,
+	physicalConsent: true,
 	...overrides,
 });
 

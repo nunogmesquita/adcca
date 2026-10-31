@@ -233,6 +233,34 @@ class AttendanceIT : IntegrationTestBase() {
         }
     }
 
+    @Test
+    fun `without consent no effort or wellness is kept, and the sheet says so`() {
+        withdraw(rui)
+        teamSeasonRepository.saveAndFlush(
+            pt.adcca.model.TeamSeason(team.id!!, LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31), wellnessEnabled = true),
+        )
+        save(
+            training,
+            """{"rows":[
+              {"athleteId":"${ana.id}","status":"PRESENT","rpe":6},
+              {"athleteId":"${rui.id}","status":"PRESENT","rpe":6,"wellness":{"sleep":1,"fatigue":1,"stress":1,"soreness":1}}
+            ]}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.rows[?(@.name=='Ana')].physicalConsent") { value(true) }
+            jsonPath("$.rows[?(@.name=='Rui')].physicalConsent") { value(false) }
+            jsonPath("$.rows[?(@.name=='Rui')].rpe") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
+            jsonPath("$.rows[?(@.name=='Rui')].wellness") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
+        }
+    }
+
+    private fun withdraw(athlete: Athlete) {
+        submissionRepository.findByAthleteId(athlete.id!!).forEach {
+            it.consentPhysical = false
+            submissionRepository.saveAndFlush(it)
+        }
+    }
+
     private fun sheet(of: TeamEvent) = "/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${of.id}/attendance"
 
     private fun save(of: TeamEvent, body: String): ResultActionsDsl = mvc.put(sheet(of)) {
@@ -269,7 +297,7 @@ class AttendanceIT : IntegrationTestBase() {
         val athlete = athleteRepository.save(
             Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
         )
-        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true)
+        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true, consentPhysical = true)
         submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
         submissionRepository.save(submission)
         return athlete

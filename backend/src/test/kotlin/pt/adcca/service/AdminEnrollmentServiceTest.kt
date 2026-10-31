@@ -16,6 +16,7 @@ import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.isNull
 import org.mockito.kotlin.never
@@ -222,6 +223,32 @@ class AdminEnrollmentServiceTest {
         verify(athleteRepository, never()).save(any<Athlete>())
         verify(parentService, never()).findOrCreate(any(), any(), any(), anyOrNull(), anyOrNull(), anyOrNull(), any(), any())
         verify(duplicateCheck, never()).afterCommit(any())
+    }
+
+    @Test
+    fun `createAdminEnrollment with an athleteId keeps what the guardian answered`() {
+        val season = "2025/2026"
+        val athlete = existingAthlete()
+        val activity = createActivity(season)
+        val earlier = EnrollmentSubmission(
+            athlete = athlete, parent = athlete.parent, season = season, consentCancel = true, consentData = true,
+            consentImage = true, consentPhysical = true,
+        ).apply { createdAt = Instant.now() }
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(earlier))
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, season)).thenReturn(emptyList())
+        whenever(sportRepository.existsById("Futsal")).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
+            .thenReturn(listOf(activity))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
+        stubSubmissionSave()
+
+        service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id))
+
+        val saved = argumentCaptor<EnrollmentSubmission>()
+        verify(enrollmentSubmissionRepository).save(saved.capture())
+        assertEquals(true, saved.firstValue.consentPhysical)
+        assertEquals(true, saved.firstValue.consentImage)
     }
 
     @Test

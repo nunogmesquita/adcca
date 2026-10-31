@@ -19,6 +19,7 @@ const athlete: SquadAthlete = {
 	height: 150,
 	weight: 42,
 	clinicalStatus: null,
+	physicalConsent: true,
 };
 
 /** The clinical status is the second select: the first is the player's position. */
@@ -51,6 +52,15 @@ afterEach(() => {
 });
 
 describe("AthleteDetailModal", () => {
+	it("without consent records only that the athlete is unavailable", async () => {
+		show({ physicalConsent: false });
+		await userEvent.selectOptions(statusSelect(), "INJURED");
+		expect(screen.getByRole("option", { name: "Indisponível" })).toBeInTheDocument();
+		expect(screen.queryByLabelText("Descrição da lesão")).toBeNull();
+		expect(screen.queryByText("Notas")).toBeNull();
+		expect(screen.getByText(/Sem autorização do encarregado/)).toBeInTheDocument();
+	});
+
 	it("shows the athlete's sporting profile and no government ids", () => {
 		show();
 

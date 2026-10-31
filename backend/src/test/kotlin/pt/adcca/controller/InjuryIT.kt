@@ -178,6 +178,28 @@ class InjuryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `without consent an athlete shows as unavailable, with no health detail, and cannot be called up`() {
+        submissionRepository.findByAthleteId(ana.id!!).forEach {
+            it.consentPhysical = false
+            submissionRepository.saveAndFlush(it)
+        }
+        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/squad/${ana.id}/clinical-status") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"status":"INJURED","injuryDescription":"Joelho","notes":"Nota"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.physicalConsent") { value(false) }
+            jsonPath("$.clinicalStatus.status") { value("INJURED") }
+            jsonPath("$.clinicalStatus.injuryDescription") { doesNotExist() }
+            jsonPath("$.clinicalStatus.notes") { doesNotExist() }
+        }
+        val open = injuryRepository.findByAthleteIdAndEndedOnIsNull(ana.id!!).single()
+        assertEquals(null, open.description)
+        assertEquals(null, open.notes)
+    }
+
+    @Test
     fun `an open injury shows on the squad of every team the athlete plays in`() {
         start().andExpect { status { isCreated() } }
         mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/squad") { with(coachJwt) }.andExpect {
@@ -209,7 +231,7 @@ class InjuryIT : IntegrationTestBase() {
         val athlete = athleteRepository.save(
             Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
         )
-        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true)
+        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true, consentPhysical = true)
         submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
         submissionRepository.save(submission)
         return athlete

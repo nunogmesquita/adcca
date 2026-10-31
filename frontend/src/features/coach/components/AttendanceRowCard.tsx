@@ -95,7 +95,10 @@ export function AttendanceRowCard({
 				/>
 			</div>
 
-			{didTrain && (
+			{didTrain && !row.physicalConsent && !row.trial && (
+				<p className="mt-3 text-xs text-text-light">{t("coach.attendance.noConsent")}</p>
+			)}
+			{didTrain && row.physicalConsent && (
 				<div className="mt-3 space-y-3">
 					<ChipGroup<string>
 						legend={`${t("coach.attendance.effort")} · ${row.name}`}

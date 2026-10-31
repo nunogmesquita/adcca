@@ -17,6 +17,7 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
@@ -119,6 +120,26 @@ class AdminEnrollmentService(
         return enrollmentSubmissionRepository.findBySeason(season).map { mapToAdminResponse(it) }
     }
 
+    /** Only the latest submission counts, so a new activity keeps what the guardian already answered. */
+    private fun latestSubmission(athlete: Athlete): EnrollmentSubmission? =
+        enrollmentSubmissionRepository.findByAthleteId(athlete.id!!).maxByOrNull { it.createdAt ?: Instant.EPOCH }
+
+    private fun adminSubmission(
+        athlete: Athlete,
+        parent: Parent,
+        season: String,
+        request: CreateAdminEnrollmentRequest,
+        latest: EnrollmentSubmission?,
+    ) = EnrollmentSubmission(
+        athlete = athlete,
+        parent = parent,
+        season = season,
+        consentCancel = true,
+        consentData = true,
+        consentImage = latest?.consentImage,
+        observations = request.observations?.trim()?.ifBlank { null },
+    ).also { PhysicalConsent.carry(latest, it) }
+
     @Transactional
     fun createAdminEnrollment(
         season: String,
@@ -149,16 +170,7 @@ class AdminEnrollmentService(
         }
 
         if (request.isCoachChild) parent.coachChildDiscount = true
-        val submission = EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = season,
-            consentCancel = true,
-            consentData = true,
-            consentImage = null,
-            consentPhysical = null,
-            observations = request.observations?.trim()?.ifBlank { null },
-        )
+        val submission = adminSubmission(athlete, parent, season, request, existing?.let { latestSubmission(it) })
 
         val enrollments = request.selections.map { sel ->
             if (!sportRepository.existsById(sel.sport)) {

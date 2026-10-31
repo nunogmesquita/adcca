@@ -2,6 +2,7 @@ package pt.adcca.controller
 
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -24,6 +25,7 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.PhysicalConsent
 
 /** The admin records the physical monitoring declaration when it came on paper. */
 class PhysicalConsentIT : IntegrationTestBase() {
@@ -85,7 +87,11 @@ class PhysicalConsentIT : IntegrationTestBase() {
             jsonPath("$.physicalConsent") { value(true) }
         }
         set("false").andExpect { jsonPath("$.physicalConsent") { value(false) } }
-        assertEquals(false, submissionRepository.findByAthleteId(athlete.id!!).single().consentPhysical)
+        val latest = submissionRepository.findByAthleteId(athlete.id!!).single()
+        assertEquals(false, latest.consentPhysical)
+        assertEquals(PhysicalConsent.WORDING, latest.consentPhysicalWording)
+        assertEquals("admin", latest.consentPhysicalBy)
+        assertNotNull(latest.consentPhysicalAt)
     }
 
     @Test

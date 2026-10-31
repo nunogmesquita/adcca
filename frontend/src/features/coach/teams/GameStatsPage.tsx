@@ -4,6 +4,7 @@ import {
 	fetchEfforts,
 	fetchMedia,
 	type GameEffort,
+	type GameEfforts,
 	type MediaLink,
 	removeMedia,
 	saveEfforts,
@@ -32,6 +33,7 @@ export function GameStatsPage() {
 	const [events, setEvents] = useState<LiveEvent[] | null>(null);
 	const [players, setPlayers] = useState<LivePlayer[]>([]);
 	const [efforts, setEfforts] = useState<GameEffort[]>([]);
+	const [withoutConsent, setWithoutConsent] = useState<string[]>([]);
 	const [media, setMedia] = useState<MediaLink[]>([]);
 	const [error, setError] = useState<string | null>(null);
 
@@ -40,14 +42,19 @@ export function GameStatsPage() {
 		setEvents(live.events);
 	}, [teamId, event.id, device]);
 
+	const showEfforts = useCallback((result: GameEfforts) => {
+		setEfforts(result.efforts);
+		setWithoutConsent(result.withoutConsent);
+	}, []);
+
 	useEffect(() => {
 		Promise.all([
 			load(),
 			fetchCallUp(teamId, event.id).then((c) => setPlayers(toLivePlayers(c.players))),
-			fetchEfforts(teamId, event.id).then(setEfforts),
+			fetchEfforts(teamId, event.id).then(showEfforts),
 			fetchMedia(teamId, event.id).then(setMedia),
 		]).catch((err) => setError(err instanceof Error ? err.message : t("coach.stats.errorLoad")));
-	}, [load, teamId, event.id]);
+	}, [load, showEfforts, teamId, event.id]);
 
 	if (!game) return <Alert>{t("coach.team.notFound")}</Alert>;
 	if (error) return <Alert>{error}</Alert>;
@@ -96,7 +103,8 @@ export function GameStatsPage() {
 						seconds: lines.find((l) => l.athleteId === player.id)?.secondsTotal ?? 0,
 					}))}
 					efforts={efforts}
-					onSave={async (next) => setEfforts(await saveEfforts(teamId, event.id, next))}
+					withoutConsent={withoutConsent}
+					onSave={async (next) => showEfforts(await saveEfforts(teamId, event.id, next))}
 				/>
 			)}
 			<MediaLinksPanel

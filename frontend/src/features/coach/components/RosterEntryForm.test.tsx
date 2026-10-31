@@ -20,6 +20,7 @@ const athlete: SquadAthlete = {
 	height: null,
 	weight: null,
 	clinicalStatus: null,
+	physicalConsent: true,
 };
 
 afterEach(() => {
