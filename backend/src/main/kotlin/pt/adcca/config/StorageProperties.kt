@@ -3,6 +3,7 @@ package pt.adcca.config
 import org.springframework.boot.context.properties.ConfigurationProperties
 
 private const val MAX_FILE_SIZE_MB = 10L
+private const val MAX_RESOURCE_FILE_SIZE_MB = 25L
 private const val BYTES_PER_KB = 1024L
 private const val KB_PER_MB = 1024L
 private const val DEFAULT_PRESIGN_EXPIRY_MINUTES = 15L
@@ -15,4 +16,7 @@ data class StorageProperties(
     val presignedUploadExpiryMinutes: Long = DEFAULT_PRESIGN_EXPIRY_MINUTES,
     val presignedDownloadExpiryMinutes: Long = DEFAULT_PRESIGN_EXPIRY_MINUTES,
     val maxFileSizeBytes: Long = MAX_FILE_SIZE_MB * KB_PER_MB * BYTES_PER_KB,
+
+    /** Coaches share whole manuals, far larger than a scanned licence. */
+    val maxResourceFileSizeBytes: Long = MAX_RESOURCE_FILE_SIZE_MB * KB_PER_MB * BYTES_PER_KB,
 )
