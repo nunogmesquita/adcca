@@ -218,7 +218,7 @@ class GameExtrasIT : IntegrationTestBase() {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
             content = """{"deviceId":"d","events":[{"id":"${UUID.randomUUID()}","half":1,"second":60,"seq":1,"team":"US","type":"GOAL","outcome":"JOGADA","recordedAt":"2026-10-17T09:10:00Z"}]}"""
-        }.andExpect { status { isNoContent() } }
+        }.andExpect { status { isOk() } }
     }
 
     private fun event(of: Team, type: TeamEventType, start: String, end: String): TeamEvent =
