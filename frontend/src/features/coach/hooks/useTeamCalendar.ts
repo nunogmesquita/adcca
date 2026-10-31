@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchCalendar, fetchSeasonSettings, type TeamCalendar } from "@/api/coachCalendar";
+import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { t } from "@/i18n";
 import { addDays } from "../calendar/calendarDates";
 
@@ -9,7 +10,11 @@ interface State {
 	calendar: TeamCalendar | null;
 	loading: boolean;
 	error: string | null;
+	/** It failed for lack of a connection, not because anything is wrong. */
+	offline: boolean;
 }
+
+const LOADING: State = { calendar: null, loading: true, error: null, offline: false };
 
 /**
  * A team's whole training season, loaded in one go: the settings first (they say which days the
@@ -17,24 +22,27 @@ interface State {
  * after something changed, so every view shows the same, current data.
  */
 export function useTeamCalendar(teamId: string) {
-	const [state, setState] = useState<State>({ calendar: null, loading: true, error: null });
+	const [state, setState] = useState<State>(LOADING);
 
 	const load = useCallback(
 		async (isCurrent: () => boolean) => {
 			try {
-				const settings = await fetchSeasonSettings(teamId);
-				const calendar = await fetchCalendar(
-					teamId,
-					addDays(settings.trainingStart, -MARGIN_DAYS),
-					addDays(settings.trainingEnd, MARGIN_DAYS),
+				const settings = await withinConnectionTime(fetchSeasonSettings(teamId));
+				const calendar = await withinConnectionTime(
+					fetchCalendar(
+						teamId,
+						addDays(settings.trainingStart, -MARGIN_DAYS),
+						addDays(settings.trainingEnd, MARGIN_DAYS),
+					),
 				);
-				if (isCurrent()) setState({ calendar, loading: false, error: null });
+				if (isCurrent()) setState({ calendar, loading: false, error: null, offline: false });
 			} catch (err) {
 				if (!isCurrent()) return;
 				setState({
 					calendar: null,
 					loading: false,
 					error: err instanceof Error ? err.message : t("coach.calendar.errorLoad"),
+					offline: isConnectionFailure(err),
 				});
 			}
 		},
@@ -43,7 +51,7 @@ export function useTeamCalendar(teamId: string) {
 
 	useEffect(() => {
 		let current = true;
-		setState({ calendar: null, loading: true, error: null });
+		setState(LOADING);
 		void load(() => current);
 		return () => {
 			current = false;

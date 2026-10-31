@@ -3704,6 +3704,24 @@ export const pt = {
 			refusedHint:
 				"Estas linhas não entraram no registo do jogo. Pode registá-las de novo ou dispensá-las.",
 			refusedDismiss: "Dispensar",
+			offline: {
+				title: "Jogo sem rede",
+				ready: "Pronto para jogar sem rede",
+				notReady: "Ainda não está pronto para jogar sem rede",
+				app: "App guardada neste aparelho",
+				callUp: "Convocatória de {{count}} jogadores",
+				gameData: "Dados do jogo e equipa",
+				session:
+					"Sessão válida até às {{time}}. Pode registar depois disso: só volta a entrar para enviar.",
+				homeScreen:
+					"No iPad ou iPhone, adicione a app ao ecrã principal para o Safari não apagar o que está guardado.",
+				refresh: "Atualizar agora",
+				saved:
+					"O jogo está guardado neste aparelho. Pode fechar e voltar a abrir a app sem perder nada.",
+				othersCantSee: "Enquanto não houver rede, os outros treinadores não veem este jogo.",
+				savedGames: "Jogos guardados neste aparelho",
+				waiting: "{{count}} por enviar",
+			},
 			recorderTitle: "Registar este jogo?",
 			recorderBody:
 				"Só um dispositivo de cada vez regista o jogo. Os eventos ficam guardados mesmo que a ligação caia.",

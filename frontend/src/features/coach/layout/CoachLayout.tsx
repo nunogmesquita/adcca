@@ -4,6 +4,8 @@ import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
 import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
+import { liveStore } from "../live/liveQueue";
+import { pruneSnapshots } from "../live/liveSnapshot";
 import { CoachProfileProvider } from "../profile/CoachProfileContext";
 
 export function CoachLayout() {
@@ -54,7 +56,11 @@ export function CoachLayout() {
 				nav={nav}
 				tabs={[home, teams, athletes, profile]}
 				footerLinks={[{ to: "/treinador/perfil", label: t("admin.layout.profile") }]}
-				onLogout={() => logout()}
+				onLogout={() => {
+					// Signing out on a shared tablet leaves no names behind; lines still to send stay.
+					void pruneSnapshots(liveStore(), Date.now(), true);
+					logout();
+				}}
 				logoutLabel={t("admin.layout.logout")}
 				switchPanel={
 					user?.isAdmin ? { to: "/admin", label: t("common.panel.switchToAdmin") } : undefined

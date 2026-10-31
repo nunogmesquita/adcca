@@ -235,6 +235,52 @@ describe("useLiveGame", () => {
 		expect(result.current.sync).toBe("synced");
 	});
 
+	it("opens from what this device saved when the server cannot be reached", async () => {
+		const store = new MemoryPendingStore();
+		const kickoff = ev({ type: "KICKOFF", recordedAt: "2026-10-17T09:00:00Z" });
+		await store.saveDevice("g1", { known: [kickoff], recording: false });
+		await store.add("g1", ev({ type: "FOUL", team: "US" }));
+		api.fetchLive.mockRejectedValue(new TypeError("Failed to fetch"));
+		const { result } = setup(store);
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		expect(result.current.error).toBeNull();
+		expect(result.current.reachable).toBe(false);
+		expect(result.current.events).toHaveLength(2);
+		expect(result.current.clock.phase).toBe("running");
+	});
+
+	it("still fails when nothing was saved for the game", async () => {
+		api.fetchLive.mockRejectedValue(new TypeError("Failed to fetch"));
+		const { result } = setup();
+		await waitFor(() => expect(result.current.error).toBe("Failed to fetch"));
+	});
+
+	it("deletes what it saved once the finished game has synced, and not before", async () => {
+		const store = new MemoryPendingStore();
+		const finish = ev({ type: "FINISH" });
+		await store.saveSnapshot({
+			gameId: "g1",
+			teamId: "t1",
+			teamName: "Iniciados A",
+			sport: "Futsal",
+			level: "Iniciados",
+			event: {} as never,
+			players: [{ id: "a", name: "Ana", jerseyNumber: 7 }],
+			savedAt: "",
+		});
+		api.fetchLive.mockResolvedValue({ events: [ev({ type: "KICKOFF" })], lock: mine });
+		const { result } = setup(store);
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		expect(await store.loadSnapshot("g1")).not.toBeNull();
+
+		api.fetchLive.mockResolvedValue({ events: [finish], lock: mine });
+		await act(async () => {
+			await result.current.record([{ type: "FINISH" }]);
+		});
+		await waitFor(async () => expect(await store.loadSnapshot("g1")).toBeNull());
+		expect(await store.loadDevice("g1")).toBeNull();
+	});
+
 	it("sends lines left in the queue from before a reload, and does not call them synced meanwhile", async () => {
 		const store = new MemoryPendingStore();
 		await store.add("g1", ev({ type: "FOUL", team: "US" }));

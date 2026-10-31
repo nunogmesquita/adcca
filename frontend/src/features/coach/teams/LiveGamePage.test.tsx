@@ -285,6 +285,28 @@ describe("LiveGamePage", () => {
 		Reflect.deleteProperty(navigator, "wakeLock");
 	});
 
+	it("opens with no network from what was saved, and says the game is safe here", async () => {
+		await queue.store?.saveSnapshot({
+			gameId: "g1",
+			teamId: "t1",
+			teamName: "Iniciados A",
+			sport: "Futsal",
+			level: "Iniciados",
+			event: game,
+			players: names.slice(0, 5).map((name, i) => ({
+				id: `p${i + 1}`,
+				name,
+				jerseyNumber: i + 1,
+			})),
+			savedAt: "2026-10-16T20:00:00Z",
+		});
+		live.fetchLive.mockRejectedValue(new TypeError("Failed to fetch"));
+		games.fetchCallUp.mockRejectedValue(new TypeError("Failed to fetch"));
+		show();
+		expect(await screen.findByText(/O jogo está guardado neste aparelho/)).toBeInTheDocument();
+		expect(await screen.findByRole("button", { name: "1 · Ana" })).toBeInTheDocument();
+	});
+
 	it("says what is missing when nobody is called up", async () => {
 		games.fetchCallUp.mockResolvedValue({
 			...callUp,

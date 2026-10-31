@@ -1,10 +1,12 @@
 import { useEffect, useState } from "react";
 import { NavLink, Outlet, useParams } from "react-router";
+import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { fetchTeamById } from "@/api/teams";
 import { Alert } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { TeamHubHeader } from "../components/TeamHubHeader";
+import { liveStore } from "../live/liveQueue";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
 const TABS = [
@@ -34,7 +36,7 @@ export function TeamDetailLayout() {
 		}
 		setError(null);
 		setLoading(true);
-		fetchTeamById(teamId)
+		withinConnectionTime(fetchTeamById(teamId))
 			.then((team) => {
 				if (cancelled) return;
 				setStaff(team.coaches);
@@ -46,9 +48,22 @@ export function TeamDetailLayout() {
 					schedule: team.schedule,
 				});
 			})
-			.catch((err) => {
+			.catch(async (err) => {
+				// With no connection, a team with a game saved on this device still opens.
+				const saved = isConnectionFailure(err)
+					? (await liveStore().listSnapshots()).find((s) => s.teamId === teamId)
+					: undefined;
 				if (cancelled) return;
-				setError(err instanceof Error ? err.message : t("coach.team.errorLoad"));
+				if (saved) {
+					setTeamContext({
+						teamId: saved.teamId,
+						teamName: saved.teamName,
+						sport: saved.sport,
+						level: saved.level,
+					});
+				} else {
+					setError(err instanceof Error ? err.message : t("coach.team.errorLoad"));
+				}
 			})
 			.finally(() => {
 				if (!cancelled) setLoading(false);

@@ -1,6 +1,8 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { liveStore } from "../live/liveQueue";
+import type { GameSnapshot } from "../live/liveSnapshot";
 import { TeamDetailLayout } from "./TeamDetailLayout";
 
 const api = vi.hoisted(() => ({ fetchTeamById: vi.fn() }));
@@ -36,6 +38,26 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("TeamDetailLayout", () => {
+	it("opens from a saved game when there is no connection", async () => {
+		const saved = { gameId: "g1", teamId: "t1", teamName: "Iniciados A" };
+		await liveStore().saveSnapshot({
+			...saved,
+			sport: "Futsal",
+			level: "Iniciados",
+		} as GameSnapshot);
+		api.fetchTeamById.mockRejectedValue(new TypeError("Failed to fetch"));
+		show();
+		expect(await screen.findByRole("heading", { name: "Iniciados A" })).toBeInTheDocument();
+		expect(screen.getByText("Conteúdo do plantel")).toBeInTheDocument();
+		await liveStore().forget("g1");
+	});
+
+	it("shows the failure when nothing is saved for the team", async () => {
+		api.fetchTeamById.mockRejectedValue(new TypeError("Failed to fetch"));
+		show();
+		expect(await screen.findByText("Failed to fetch")).toBeInTheDocument();
+	});
+
 	it("shows the team header, the built tabs and the page under them", async () => {
 		api.fetchTeamById.mockResolvedValue(team);
 		show();

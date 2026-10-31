@@ -4,12 +4,13 @@ import {
 	deleteEvent,
 	fetchLive,
 	heartbeat,
+	type LiveGame,
 	type RecordingLock,
 	releaseLock,
 	sendEvents,
 	takeLock,
 } from "@/api/coachLive";
-import { ApiError, withinConnectionTime } from "@/api/http";
+import { ApiError, isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { t } from "@/i18n";
 import {
 	clockOf,
@@ -95,11 +96,12 @@ interface Options {
  */
 export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 	const store = useMemo(() => injected ?? liveStore(), [injected]);
-	const device = useMemo(deviceId, []);
+	const deviceKey = useMemo(deviceId, []);
 	const [server, setServer] = useState<LiveEvent[]>([]);
 	const [pending, setPending] = useState<LiveEvent[]>([]);
 	const [changes, setChanges] = useState<LineChange[]>([]);
 	const [refused, setRefused] = useState<RefusedLine[]>([]);
+	const [reachable, setReachable] = useState(true);
 	const [progress, setProgress] = useState<{ sent: number; total: number } | null>(null);
 	const [lock, setLock] = useState<RecordingLock | null>(null);
 	const [loading, setLoading] = useState(true);
@@ -118,20 +120,41 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		seq.current = Math.max(seq.current, ...events.map((e) => e.seq + 1), 0);
 	}, [events]);
 
+	/** The log as the server has it, kept here so the game can open again with no network. */
+	const adopt = useCallback(
+		async (live: LiveGame) => {
+			setServer(live.events);
+			setLock(live.lock);
+			setReachable(true);
+			const device = await store.loadDevice(gameId);
+			const over = clockOf(live.events).phase === "finished";
+			if (device || !over) {
+				await store.saveDevice(gameId, { recording: false, ...device, known: live.events });
+			}
+		},
+		[store, gameId],
+	);
+
 	const load = useCallback(async () => {
-		const [live, queued, waiting, turnedDown] = await Promise.all([
-			withinConnectionTime(fetchLive(teamId, gameId, device)),
+		const [queued, waiting, turnedDown, device] = await Promise.all([
 			store.load(gameId),
 			store.loadChanges(gameId),
 			store.loadRefused(gameId),
+			store.loadDevice(gameId),
 		]);
-		setServer(live.events);
 		setPending(queued);
 		setChanges(waiting);
 		setRefused(turnedDown);
-		setLock(live.lock);
-		return live;
-	}, [teamId, gameId, device, store]);
+		try {
+			await adopt(await withinConnectionTime(fetchLive(teamId, gameId, deviceKey)));
+		} catch (err) {
+			if (!isConnectionFailure(err)) throw err;
+			if (!device && !(await store.loadSnapshot(gameId))) throw err;
+			setServer(device?.known ?? []);
+			setReachable(false);
+			setSync("offline");
+		}
+	}, [teamId, gameId, deviceKey, store, adopt]);
 
 	useEffect(() => {
 		let cancelled = false;
@@ -160,7 +183,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			const result = await flushPending(
 				store,
 				gameId,
-				liveSender(teamId, gameId, device),
+				liveSender(teamId, gameId, deviceKey),
 				(sent, total) => {
 					if (total >= SHOW_PROGRESS_FROM) setProgress({ sent, total });
 				},
@@ -172,13 +195,11 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 				store.loadRefused(gameId),
 			]);
 			if (result.kind === "sent") {
-				const live = await withinConnectionTime(fetchLive(teamId, gameId, device)).catch(
+				const live = await withinConnectionTime(fetchLive(teamId, gameId, deviceKey)).catch(
 					() => null,
 				);
-				if (live) {
-					setServer(live.events);
-					setLock(live.lock);
-				}
+				if (live) await adopt(live);
+				else setServer((await store.loadDevice(gameId))?.known ?? []);
 			}
 			setPending(queued);
 			setChanges(waiting);
@@ -188,6 +209,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 				setSyncMessage(null);
 			} else if (result.kind === "offline") {
 				setSync("offline");
+				setReachable(false);
 			} else {
 				setSync(result.kind);
 				setSyncMessage(result.message);
@@ -195,7 +217,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		} finally {
 			flushing.current = false;
 		}
-	}, [store, gameId, teamId, device]);
+	}, [store, gameId, teamId, deviceKey, adopt]);
 
 	// Lines left from before a reload are not "synced": say so, and send them straight away.
 	const resumed = useRef(false);
@@ -232,7 +254,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			return () => clearInterval(timer);
 		}
 		const timer = setInterval(() => {
-			heartbeat(teamId, gameId, device)
+			heartbeat(teamId, gameId, deviceKey)
 				.then((next) => {
 					setLock(next);
 					if (!next.heldByYou) setSync("lock_lost");
@@ -240,12 +262,12 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 				.catch(() => undefined);
 		}, HEARTBEAT_MS);
 		return () => clearInterval(timer);
-	}, [holding, teamId, gameId, device, load]);
+	}, [holding, teamId, gameId, deviceKey, load]);
 
 	const acquire = useCallback(
 		async (takeOver = false) => {
 			try {
-				const next = await takeLock(teamId, gameId, device, takeOver);
+				const next = await takeLock(teamId, gameId, deviceKey, takeOver);
 				setLock(next);
 				setSync("synced");
 				setSyncMessage(null);
@@ -255,13 +277,13 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 				return err instanceof ApiError ? err.message : t("coach.live.errorLock");
 			}
 		},
-		[teamId, gameId, device, flush],
+		[teamId, gameId, deviceKey, flush],
 	);
 
 	const release = useCallback(async () => {
-		await releaseLock(teamId, gameId, device).catch(() => undefined);
+		await releaseLock(teamId, gameId, deviceKey).catch(() => undefined);
 		setLock((l) => (l ? { ...l, heldByYou: false, available: true } : l));
-	}, [teamId, gameId, device]);
+	}, [teamId, gameId, deviceKey]);
 
 	// Leaving the game frees it for the next device at once, instead of when the lock goes stale.
 	// With lines still waiting it stays held, so this device can send them when it comes back.
@@ -273,6 +295,18 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		},
 		[release],
 	);
+
+	// Once the finished game has fully reached the server, nothing about it stays on this device.
+	const synced =
+		!loading &&
+		reachable &&
+		clock.phase === "finished" &&
+		sync === "synced" &&
+		!waiting &&
+		refused.length === 0;
+	useEffect(() => {
+		if (synced) void store.forget(gameId);
+	}, [synced, store, gameId]);
 
 	/** Writes lines to the queue first, then tries to send them. The clock is the running one at this instant. */
 	const record = useCallback(
@@ -338,6 +372,8 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		sync,
 		syncMessage,
 		pendingCount: pending.length + changes.length,
+		/** False while the server cannot be reached and the game runs from what is saved here. */
+		reachable,
 		/** How far a long send has got; null otherwise. */
 		progress,
 		refused,

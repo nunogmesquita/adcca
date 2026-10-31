@@ -1,6 +1,7 @@
 import type { RefusedLine as RefusedId } from "@/api/coachLive";
 import { ApiError, isConnectionFailure } from "@/api/http";
 import type { LiveEvent } from "./liveGame";
+import type { GameSnapshot } from "./liveSnapshot";
 
 /** A change to a line the server already has, waiting to be sent. */
 export type LineChange = { kind: "correct"; line: LiveEvent } | { kind: "delete"; id: string };
@@ -12,6 +13,12 @@ export const changedLineId = (change: LineChange) =>
 export interface RefusedLine {
 	line: LiveEvent;
 	message: string;
+}
+
+/** What this device last knew of the server's log, and whether it is recording the game. */
+export interface DeviceLog {
+	known: LiveEvent[];
+	recording: boolean;
 }
 
 /**
@@ -29,6 +36,13 @@ export interface PendingStore {
 	loadRefused(gameId: string): Promise<RefusedLine[]>;
 	addRefused(gameId: string, refused: RefusedLine): Promise<void>;
 	removeRefused(gameId: string, ids: readonly string[]): Promise<void>;
+	loadDevice(gameId: string): Promise<DeviceLog | null>;
+	saveDevice(gameId: string, log: DeviceLog): Promise<void>;
+	loadSnapshot(gameId: string): Promise<GameSnapshot | null>;
+	listSnapshots(): Promise<GameSnapshot[]>;
+	saveSnapshot(snapshot: GameSnapshot): Promise<void>;
+	/** Deletes what was saved for a game, once it is no longer needed. */
+	forget(gameId: string): Promise<void>;
 }
 
 /** One kind of thing kept per game, each under its own id. */
@@ -38,11 +52,17 @@ interface Shelf<T> {
 	drop(gameId: string, ids: readonly string[]): Promise<void>;
 }
 
+/** Saved games are listed across games, so they all sit under one key. */
+const ALL_GAMES = "all";
+const DEVICE_LOG = "log";
+
 class ShelvedStore implements PendingStore {
 	constructor(
 		private readonly lines: Shelf<LiveEvent>,
 		private readonly changes: Shelf<LineChange>,
 		private readonly refused: Shelf<RefusedLine>,
+		private readonly device: Shelf<DeviceLog>,
+		private readonly snapshots: Shelf<GameSnapshot>,
 	) {}
 
 	load = (gameId: string) => this.lines.all(gameId);
@@ -56,6 +76,17 @@ class ShelvedStore implements PendingStore {
 	addRefused = (gameId: string, refused: RefusedLine) =>
 		this.refused.put(gameId, refused.line.id, refused);
 	removeRefused = (gameId: string, ids: readonly string[]) => this.refused.drop(gameId, ids);
+	loadDevice = async (gameId: string) => (await this.device.all(gameId))[0] ?? null;
+	saveDevice = (gameId: string, log: DeviceLog) => this.device.put(gameId, DEVICE_LOG, log);
+	loadSnapshot = async (gameId: string) =>
+		(await this.listSnapshots()).find((s) => s.gameId === gameId) ?? null;
+	listSnapshots = () => this.snapshots.all(ALL_GAMES);
+	saveSnapshot = (snapshot: GameSnapshot) =>
+		this.snapshots.put(ALL_GAMES, snapshot.gameId, snapshot);
+	forget = async (gameId: string) => {
+		await this.snapshots.drop(ALL_GAMES, [gameId]);
+		await this.device.drop(gameId, [DEVICE_LOG]);
+	};
 }
 
 function memoryShelf<T>(): Shelf<T> {
@@ -76,7 +107,7 @@ function memoryShelf<T>(): Shelf<T> {
 /** A store that lives only as long as the page; used in tests and when IndexedDB is not available. */
 export class MemoryPendingStore extends ShelvedStore {
 	constructor() {
-		super(memoryShelf(), memoryShelf(), memoryShelf());
+		super(memoryShelf(), memoryShelf(), memoryShelf(), memoryShelf(), memoryShelf());
 	}
 }
 
@@ -85,13 +116,15 @@ const DB_VERSION = 2;
 const LINES = "pending";
 const CHANGES = "changes";
 const REFUSED = "refused";
+const DEVICE = "device";
+const SNAPSHOTS = "snapshots";
 
 function openDatabase(): Promise<IDBDatabase> {
 	return new Promise((resolve, reject) => {
 		const request = indexedDB.open(DB_NAME, DB_VERSION);
 		request.onupgradeneeded = () => {
 			// Version 1 had only the lines, and a queue left in it must survive this.
-			for (const name of [LINES, CHANGES, REFUSED]) {
+			for (const name of [LINES, CHANGES, REFUSED, DEVICE, SNAPSHOTS]) {
 				if (request.result.objectStoreNames.contains(name)) continue;
 				request.result.createObjectStore(name, { keyPath: "key" }).createIndex("gameId", "gameId");
 			}
@@ -153,6 +186,8 @@ export class IndexedDbPendingStore extends ShelvedStore {
 			indexedDbShelf(database, LINES, "event"),
 			indexedDbShelf(database, CHANGES, "value"),
 			indexedDbShelf(database, REFUSED, "value"),
+			indexedDbShelf(database, DEVICE, "value"),
+			indexedDbShelf(database, SNAPSHOTS, "value"),
 		);
 	}
 }
@@ -195,6 +230,15 @@ function failure(error: unknown): SyncResult {
 	return { kind: "offline" };
 }
 
+async function editKnown(
+	store: PendingStore,
+	gameId: string,
+	edit: (known: LiveEvent[]) => LiveEvent[],
+) {
+	const device = await store.loadDevice(gameId);
+	if (device) await store.saveDevice(gameId, { ...device, known: edit(device.known) });
+}
+
 const isRefusal = (error: unknown) =>
 	error instanceof ApiError && (error.status === 400 || error.status === 404);
 
@@ -215,6 +259,7 @@ async function sendChange(
 			await store.addRefused(gameId, { line: change.line, message: (error as ApiError).message });
 	}
 	await store.removeChanges(gameId, [changedLineId(change)]);
+	await editKnown(store, gameId, (known) => mergeLog(known, [], [change]));
 }
 
 /** Sends the queued changes, for screens that do not record lines. */
@@ -260,6 +305,10 @@ export async function flushPending(
 				gameId,
 				chunk.map((e) => e.id),
 			);
+			await editKnown(store, gameId, (known) => [
+				...known,
+				...chunk.filter((line) => !reasons.has(line.id)),
+			]);
 			refused += reasons.size;
 			onProgress?.(start + chunk.length, queued.length);
 		}

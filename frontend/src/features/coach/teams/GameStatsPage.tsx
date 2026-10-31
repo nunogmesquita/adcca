@@ -32,6 +32,11 @@ import { deviceId, liveSender } from "../live/useLiveGame";
 import { useGame } from "./GameContext";
 import { useTeamContext } from "./TeamContext";
 
+/** The statistics still work with no connection: efforts and videos just stay empty. */
+function ignoreIfOffline(err: unknown) {
+	if (!isConnectionFailure(err)) throw err;
+}
+
 /** The statistics of one game, and the way to correct what was recorded. */
 export function GameStatsPage() {
 	const { teamId, teamName } = useTeamContext();
@@ -48,12 +53,19 @@ export function GameStatsPage() {
 	const load = useCallback(async () => {
 		const store = liveStore();
 		await flushChanges(store, event.id, liveSender(teamId, event.id, device));
-		const live = await withinConnectionTime(fetchLive(teamId, event.id, device));
-		const [queued, changes] = await Promise.all([
+		const [queued, changes, saved] = await Promise.all([
 			store.load(event.id),
 			store.loadChanges(event.id),
+			store.loadDevice(event.id),
 		]);
-		setEvents(mergeLog(live.events, queued, changes));
+		const log = await withinConnectionTime(fetchLive(teamId, event.id, device)).then(
+			(live) => live.events,
+			(err) => {
+				if (!saved || !isConnectionFailure(err)) throw err;
+				return saved.known;
+			},
+		);
+		setEvents(mergeLog(log, queued, changes));
 		setQueuedNote(changes.length > 0);
 	}, [teamId, event.id, device]);
 
@@ -82,9 +94,15 @@ export function GameStatsPage() {
 	useEffect(() => {
 		Promise.all([
 			load(),
-			fetchCallUp(teamId, event.id).then((c) => setPlayers(toLivePlayers(c.players))),
-			fetchEfforts(teamId, event.id).then(setEfforts),
-			fetchMedia(teamId, event.id).then(setMedia),
+			fetchCallUp(teamId, event.id)
+				.then((c) => setPlayers(toLivePlayers(c.players)))
+				.catch(async (err) => {
+					const saved = isConnectionFailure(err) ? await liveStore().loadSnapshot(event.id) : null;
+					if (!saved) throw err;
+					setPlayers(saved.players);
+				}),
+			fetchEfforts(teamId, event.id).then(setEfforts).catch(ignoreIfOffline),
+			fetchMedia(teamId, event.id).then(setMedia).catch(ignoreIfOffline),
 		]).catch((err) => setError(err instanceof Error ? err.message : t("coach.stats.errorLoad")));
 	}, [load, teamId, event.id]);
 
