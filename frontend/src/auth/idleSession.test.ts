@@ -1,5 +1,13 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { IDLE_TIMEOUT_MS, idleRemainingMs, LAST_ACTIVITY_KEY, recordActivity } from "./idleSession";
+import {
+	clearGameHold,
+	GAME_HOLD_MS,
+	holdForGame,
+	IDLE_TIMEOUT_MS,
+	idleRemainingMs,
+	LAST_ACTIVITY_KEY,
+	recordActivity,
+} from "./idleSession";
 
 const NOW = 1_800_000_000_000;
 
@@ -42,5 +50,24 @@ describe("idleSession", () => {
 			throw new Error("SecurityError");
 		});
 		expect(idleRemainingMs(NOW)).toBe(IDLE_TIMEOUT_MS);
+	});
+
+	it("stays a full timeout away while a game holds the session", () => {
+		recordActivity(NOW - IDLE_TIMEOUT_MS * 2);
+		holdForGame(NOW);
+		expect(idleRemainingMs(NOW + GAME_HOLD_MS - 1)).toBe(IDLE_TIMEOUT_MS);
+	});
+
+	it("is due as usual once the hold has run out", () => {
+		recordActivity(NOW - IDLE_TIMEOUT_MS * 2);
+		holdForGame(NOW);
+		expect(idleRemainingMs(NOW + GAME_HOLD_MS)).toBeLessThanOrEqual(0);
+	});
+
+	it("counts from the last activity again once the hold is cleared", () => {
+		recordActivity(NOW - 10 * 60_000);
+		holdForGame(NOW);
+		clearGameHold();
+		expect(idleRemainingMs(NOW)).toBe(IDLE_TIMEOUT_MS - 10 * 60_000);
 	});
 });
