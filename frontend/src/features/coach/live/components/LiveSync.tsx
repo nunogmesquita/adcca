@@ -19,6 +19,7 @@ export function SendProgress({ sent, total }: Readonly<{ sent: number; total: nu
 			</p>
 			<Meter value={sent / total} label={label} />
 			<p className="text-xs text-text-light">{t("coach.live.sendingHint")}</p>
+			<Alert tone="info">{t("coach.live.sendingSession")}</Alert>
 		</section>
 	);
 }

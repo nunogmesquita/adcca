@@ -3701,6 +3701,8 @@ export const pt = {
 			syncConflict: "Dois registos deste jogo",
 			sending: "A enviar {{sent}} de {{total}} linhas",
 			sendingHint: "Envia sozinho enquanto a app estiver aberta. Mantenha-a aberta até terminar.",
+			sendingSession:
+				"Se a sessão tiver terminado, entre de novo. O jogo continua guardado e o envio retoma.",
 			refusedTitle: "Linhas que o servidor recusou",
 			refusedHint:
 				"Estas linhas não entraram no registo do jogo. Pode registá-las de novo ou dispensá-las.",
