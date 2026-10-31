@@ -14,6 +14,7 @@ import {
 	RecentEvents,
 	SyncBadge,
 } from "../live/components/LiveSidePanels";
+import { RefusedLines, SendProgress } from "../live/components/LiveSync";
 import { PlayerPickerSheet, SubstitutionSheet } from "../live/components/PickerSheets";
 import {
 	activePenalties,
@@ -186,6 +187,14 @@ export function LiveGamePage() {
 					</Alert>
 				)}
 				{live.sync === "rejected" && live.syncMessage && <Alert>{live.syncMessage}</Alert>}
+				{live.progress && <SendProgress {...live.progress} />}
+				<RefusedLines
+					refused={live.refused}
+					players={players}
+					teamName={teamName}
+					opponent={game.opponent}
+					onDismiss={(id) => void live.dismissRefused(id)}
+				/>
 				{toast && (
 					<p role="status" className="rounded-lg bg-navy px-3 py-2 text-center text-sm text-white">
 						{toast}

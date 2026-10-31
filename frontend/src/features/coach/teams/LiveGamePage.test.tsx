@@ -6,6 +6,7 @@ import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
 import { GAME_HOLD_KEY } from "@/auth/idleSession";
 import type { LiveEvent } from "../live/liveGame";
+import { MemoryPendingStore, type PendingStore } from "../live/liveQueue";
 import type { GameOutletContext } from "./GameContext";
 import { LiveGamePage } from "./LiveGamePage";
 import { TeamProvider } from "./TeamContext";
@@ -16,14 +17,16 @@ const live = vi.hoisted(() => ({
 	heartbeat: vi.fn(),
 	releaseLock: vi.fn(),
 	sendEvents: vi.fn(),
+	correctEvent: vi.fn(),
 	deleteEvent: vi.fn(),
 }));
 const games = vi.hoisted(() => ({ fetchCallUp: vi.fn() }));
 vi.mock("@/api/coachLive", () => live);
 vi.mock("@/api/coachGames", () => games);
+const queue = vi.hoisted(() => ({ store: null as PendingStore | null }));
 vi.mock("../live/liveQueue", async (original) => {
 	const actual = await original<typeof import("../live/liveQueue")>();
-	return { ...actual, createPendingStore: () => new actual.MemoryPendingStore() };
+	return { ...actual, liveStore: () => queue.store };
 });
 
 const game: TeamEvent = {
@@ -123,6 +126,7 @@ function OutletProvider({ context }: { context: GameOutletContext }) {
 beforeEach(() => {
 	server = [];
 	lock = free;
+	queue.store = new MemoryPendingStore();
 	for (const group of [live, games]) for (const fn of Object.values(group)) fn.mockReset();
 	games.fetchCallUp.mockResolvedValue(callUp);
 	live.fetchLive.mockImplementation(() => Promise.resolve({ events: [...server], lock }));
@@ -134,7 +138,7 @@ beforeEach(() => {
 	live.releaseLock.mockResolvedValue(undefined);
 	live.sendEvents.mockImplementation((_t: string, _g: string, _d: string, lines: LiveEvent[]) => {
 		server = [...server, ...lines];
-		return Promise.resolve();
+		return Promise.resolve([]);
 	});
 });
 afterEach(cleanup);

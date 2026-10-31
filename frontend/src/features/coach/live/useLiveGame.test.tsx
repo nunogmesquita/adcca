@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
 	heartbeat: vi.fn(),
 	releaseLock: vi.fn(),
 	sendEvents: vi.fn(),
+	correctEvent: vi.fn(),
 	deleteEvent: vi.fn(),
 }));
 vi.mock("@/api/coachLive", () => api);
@@ -32,7 +33,8 @@ beforeEach(() => {
 	api.fetchLive.mockResolvedValue({ events: [], lock: free });
 	api.takeLock.mockResolvedValue(mine);
 	api.heartbeat.mockResolvedValue(mine);
-	api.sendEvents.mockResolvedValue(undefined);
+	api.sendEvents.mockResolvedValue([]);
+	api.deleteEvent.mockResolvedValue(undefined);
 	api.releaseLock.mockResolvedValue(undefined);
 	localStorage.clear();
 });
@@ -109,7 +111,7 @@ describe("useLiveGame", () => {
 		expect(result.current.events).toHaveLength(1);
 		expect(await store.load("g1")).toHaveLength(1);
 
-		api.sendEvents.mockResolvedValue(undefined);
+		api.sendEvents.mockResolvedValue([]);
 		await act(async () => {
 			await result.current.syncNow();
 		});
@@ -171,7 +173,9 @@ describe("useLiveGame", () => {
 		const kickoff = ev({ type: "KICKOFF", recordedAt: "2026-10-17T09:00:00Z" });
 		const goal = ev({ type: "GOAL", team: "US", outcome: "JOGADA", second: 60, seq: 5 });
 		api.fetchLive.mockResolvedValue({ events: [kickoff, goal], lock: mine });
-		api.deleteEvent.mockResolvedValue(undefined);
+		api.deleteEvent.mockImplementation(async () => {
+			api.fetchLive.mockResolvedValue({ events: [kickoff], lock: mine });
+		});
 		const { result } = setup();
 		await waitFor(() => expect(result.current.loading).toBe(false));
 		await act(async () => {
@@ -182,6 +186,53 @@ describe("useLiveGame", () => {
 		await act(async () => {
 			expect(await result.current.undoLast()).toBe(false);
 		});
+	});
+
+	it("keeps an undo of a sent line queued with no connection, and sends it on return", async () => {
+		const goal = ev({ type: "GOAL", team: "US", outcome: "JOGADA", second: 60 });
+		api.fetchLive.mockResolvedValue({ events: [goal], lock: mine });
+		api.deleteEvent.mockRejectedValue(new TypeError("offline"));
+		const { result, store } = setup();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		await act(async () => {
+			expect(await result.current.undoLast()).toBe(true);
+		});
+		expect(result.current.events).toEqual([]);
+		expect(result.current.sync).toBe("offline");
+		expect(result.current.pendingCount).toBe(1);
+
+		api.deleteEvent.mockResolvedValue(undefined);
+		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		await act(async () => {
+			await result.current.syncNow();
+		});
+		expect(await store.loadChanges("g1")).toEqual([]);
+		expect(result.current.sync).toBe("synced");
+	});
+
+	it("lists a line the server refuses, and sends the others", async () => {
+		const { result } = setup();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		await act(async () => {
+			await result.current.acquire();
+		});
+		api.fetchLive.mockResolvedValue({ events: [], lock: mine });
+		api.sendEvents.mockImplementation(async (_t, _g, _d, lines) => [
+			{ id: lines[0].id, message: "Evento inválido: resultado." },
+		]);
+		await act(async () => {
+			await result.current.record([{ type: "FOUL", team: "US" }]);
+		});
+		await waitFor(() => expect(result.current.refused).toHaveLength(1));
+		expect(result.current.refused[0]?.message).toBe("Evento inválido: resultado.");
+		expect(result.current.sync).toBe("rejected");
+		expect(result.current.pendingCount).toBe(0);
+
+		await act(async () => {
+			await result.current.dismissRefused(result.current.refused[0]?.line.id as string);
+		});
+		expect(result.current.refused).toEqual([]);
+		expect(result.current.sync).toBe("synced");
 	});
 
 	it("sends lines left in the queue from before a reload, and does not call them synced meanwhile", async () => {

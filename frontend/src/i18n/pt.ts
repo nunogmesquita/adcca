@@ -3564,6 +3564,7 @@ export const pt = {
 			tab: "Estatísticas",
 			loading: "A carregar as estatísticas...",
 			errorLoad: "Não foi possível carregar as estatísticas.",
+			changesQueued: "Sem rede: as correções ficam neste aparelho e seguem quando houver ligação.",
 			empty: "Ainda não há eventos registados neste jogo.",
 			correct: "Corrigir eventos",
 			correctHint:
@@ -3694,9 +3695,15 @@ export const pt = {
 			gameTotal: "Jogo",
 			syncSynced: "Sincronizado",
 			syncPending: "A enviar...",
-			syncOffline: "Sem ligação: {{count}} por enviar",
+			syncOffline: "Sem rede, {{count}} por enviar",
 			syncLockLost: "Outro dispositivo assumiu o registo",
 			syncRejected: "O servidor recusou alguns eventos",
+			sending: "A enviar {{sent}} de {{total}} linhas",
+			sendingHint: "Envia sozinho enquanto a app estiver aberta. Mantenha-a aberta até terminar.",
+			refusedTitle: "Linhas que o servidor recusou",
+			refusedHint:
+				"Estas linhas não entraram no registo do jogo. Pode registá-las de novo ou dispensá-las.",
+			refusedDismiss: "Dispensar",
 			recorderTitle: "Registar este jogo?",
 			recorderBody:
 				"Só um dispositivo de cada vez regista o jogo. Os eventos ficam guardados mesmo que a ligação caia.",

@@ -9,7 +9,8 @@ import {
 	saveEfforts,
 } from "@/api/coachGameExtras";
 import { fetchCallUp } from "@/api/coachGames";
-import { correctEvent, deleteEvent, fetchLive } from "@/api/coachLive";
+import { fetchLive } from "@/api/coachLive";
+import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { Alert } from "@/components/ui";
 import { t } from "@/i18n";
 import { GameEffortPanel } from "../components/GameEffortPanel";
@@ -18,8 +19,16 @@ import { GameEventLog } from "../live/components/GameEventLog";
 import { GameStatsView } from "../live/components/GameStatsView";
 import { clockOf, type LiveEvent, scoreOf } from "../live/liveGame";
 import { type LivePlayer, toLivePlayers } from "../live/livePlayers";
+import {
+	changedLineId,
+	flushChanges,
+	type LineChange,
+	liveStore,
+	mergeLog,
+	queueChange,
+} from "../live/liveQueue";
 import { playersOf } from "../live/liveStats";
-import { deviceId } from "../live/useLiveGame";
+import { deviceId, liveSender } from "../live/useLiveGame";
 import { useGame } from "./GameContext";
 import { useTeamContext } from "./TeamContext";
 
@@ -34,11 +43,41 @@ export function GameStatsPage() {
 	const [efforts, setEfforts] = useState<GameEffort[]>([]);
 	const [media, setMedia] = useState<MediaLink[]>([]);
 	const [error, setError] = useState<string | null>(null);
+	const [queuedNote, setQueuedNote] = useState(false);
 
 	const load = useCallback(async () => {
-		const live = await fetchLive(teamId, event.id, device);
-		setEvents(live.events);
+		const store = liveStore();
+		await flushChanges(store, event.id, liveSender(teamId, event.id, device));
+		const live = await withinConnectionTime(fetchLive(teamId, event.id, device));
+		const [queued, changes] = await Promise.all([
+			store.load(event.id),
+			store.loadChanges(event.id),
+		]);
+		setEvents(mergeLog(live.events, queued, changes));
+		setQueuedNote(changes.length > 0);
 	}, [teamId, event.id, device]);
+
+	/** Sends a correction now; with no connection it waits on this device, and the log shows it. */
+	const change = async (next: LineChange) => {
+		const store = liveStore();
+		await queueChange(store, event.id, next);
+		const result = await flushChanges(store, event.id, liveSender(teamId, event.id, device));
+		if (result.kind === "lock_lost" || result.kind === "rejected") {
+			await store.removeChanges(event.id, [changedLineId(next)]);
+			throw new Error(result.message);
+		}
+		const refused = await store.loadRefused(event.id);
+		const turnedDown = refused.find((r) => r.line.id === changedLineId(next));
+		if (turnedDown) {
+			await store.removeRefused(event.id, [turnedDown.line.id]);
+			throw new Error(turnedDown.message);
+		}
+		await load().catch((err) => {
+			if (!isConnectionFailure(err)) throw err;
+			setEvents((list) => mergeLog(list ?? [], [], [next]));
+			setQueuedNote(true);
+		});
+	};
 
 	useEffect(() => {
 		Promise.all([
@@ -69,6 +108,7 @@ export function GameStatsPage() {
 
 	return (
 		<div className="space-y-6">
+			{queuedNote && <Alert tone="info">{t("coach.stats.changesQueued")}</Alert>}
 			<p className="text-sm text-text-light">
 				{teamName} {score.us} – {score.them} {game.opponent}
 			</p>
@@ -121,14 +161,8 @@ export function GameStatsPage() {
 				teamName={teamName}
 				opponent={game.opponent}
 				mode={game.analysisMode}
-				onSave={async (line) => {
-					await correctEvent(teamId, event.id, device, line);
-					await load();
-				}}
-				onDelete={async (id) => {
-					await deleteEvent(teamId, event.id, device, id);
-					await load();
-				}}
+				onSave={(line) => change({ kind: "correct", line })}
+				onDelete={(id) => change({ kind: "delete", id })}
 			/>
 		</div>
 	);

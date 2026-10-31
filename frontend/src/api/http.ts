@@ -65,6 +65,22 @@ function parseFieldErrors(body: unknown): Record<string, string> | undefined {
 	return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
+/** How long a read waits before the connection counts as gone: a venue's weak signal can hang forever. */
+export const CONNECTION_TIMEOUT_MS = 12_000;
+
+/** Rejects when [work] takes longer than [ms], for code that can carry on without the answer. */
+export function withinConnectionTime<T>(work: Promise<T>, ms = CONNECTION_TIMEOUT_MS): Promise<T> {
+	return new Promise((resolve, reject) => {
+		const timer = setTimeout(() => reject(new Error("Connection timed out")), ms);
+		work.then(resolve, reject).finally(() => clearTimeout(timer));
+	});
+}
+
+/** The server never answered, or is down, as opposed to answering that the request is wrong. */
+export function isConnectionFailure(err: unknown): boolean {
+	return err instanceof ApiError ? err.status >= 500 : true;
+}
+
 /** fetch for the public API: JSON requests, and an ApiError (see throwIfNotOk) on failure. */
 export async function publicFetch(
 	url: string,

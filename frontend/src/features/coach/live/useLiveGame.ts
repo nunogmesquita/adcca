@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
+	correctEvent,
 	deleteEvent,
 	fetchLive,
 	heartbeat,
@@ -8,7 +9,7 @@ import {
 	sendEvents,
 	takeLock,
 } from "@/api/coachLive";
-import { ApiError } from "@/api/http";
+import { ApiError, withinConnectionTime } from "@/api/http";
 import { t } from "@/i18n";
 import {
 	clockOf,
@@ -20,11 +21,14 @@ import {
 	type Team,
 } from "./liveGame";
 import {
-	createPendingStore,
 	flushPending,
+	type LineChange,
+	type LiveSender,
+	liveStore,
 	mergeLog,
 	type PendingStore,
-	type SyncResult,
+	queueChange,
+	type RefusedLine,
 } from "./liveQueue";
 
 const DEVICE_KEY = "adcca-device-id";
@@ -32,6 +36,9 @@ const TICK_MS = 500;
 const FLUSH_MS = 4000;
 const HEARTBEAT_MS = 15_000;
 const FOLLOW_MS = 5000;
+const SEND_TIMEOUT_MS = 30_000;
+/** Below this the send is over too fast for a progress bar to mean anything. */
+const SHOW_PROGRESS_FROM = 20;
 
 /** This browser's id, made once and kept: the server tells devices apart by it. */
 export function deviceId(): string {
@@ -59,6 +66,18 @@ export interface NewLine {
 	second?: number;
 }
 
+/** The server's calls for this game on this device; a call that hangs counts as no connection. */
+export function liveSender(teamId: string, gameId: string, device: string): LiveSender {
+	return {
+		send: (lines) =>
+			withinConnectionTime(sendEvents(teamId, gameId, device, lines), SEND_TIMEOUT_MS),
+		correct: (line) =>
+			withinConnectionTime(correctEvent(teamId, gameId, device, line), SEND_TIMEOUT_MS),
+		remove: (lineId) =>
+			withinConnectionTime(deleteEvent(teamId, gameId, device, lineId), SEND_TIMEOUT_MS),
+	};
+}
+
 export type SyncState = "synced" | "pending" | "offline" | "lock_lost" | "rejected";
 
 interface Options {
@@ -75,10 +94,13 @@ interface Options {
  * folding the lines, so a reload, or a dropped connection, loses nothing.
  */
 export function useLiveGame({ teamId, gameId, store: injected }: Options) {
-	const store = useMemo(() => injected ?? createPendingStore(), [injected]);
+	const store = useMemo(() => injected ?? liveStore(), [injected]);
 	const device = useMemo(deviceId, []);
 	const [server, setServer] = useState<LiveEvent[]>([]);
 	const [pending, setPending] = useState<LiveEvent[]>([]);
+	const [changes, setChanges] = useState<LineChange[]>([]);
+	const [refused, setRefused] = useState<RefusedLine[]>([]);
+	const [progress, setProgress] = useState<{ sent: number; total: number } | null>(null);
 	const [lock, setLock] = useState<RecordingLock | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -88,7 +110,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 	const seq = useRef(0);
 	const flushing = useRef(false);
 
-	const events = useMemo(() => mergeLog(server, pending), [server, pending]);
+	const events = useMemo(() => mergeLog(server, pending, changes), [server, pending, changes]);
 	const clock = useMemo(() => clockOf(events), [events]);
 	const seconds = secondsAt(clock, nowMs);
 
@@ -97,12 +119,16 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 	}, [events]);
 
 	const load = useCallback(async () => {
-		const [live, queued] = await Promise.all([
-			fetchLive(teamId, gameId, device),
+		const [live, queued, waiting, turnedDown] = await Promise.all([
+			withinConnectionTime(fetchLive(teamId, gameId, device)),
 			store.load(gameId),
+			store.loadChanges(gameId),
+			store.loadRefused(gameId),
 		]);
 		setServer(live.events);
 		setPending(queued);
+		setChanges(waiting);
+		setRefused(turnedDown);
 		setLock(live.lock);
 		return live;
 	}, [teamId, gameId, device, store]);
@@ -131,20 +157,35 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		if (flushing.current) return;
 		flushing.current = true;
 		try {
-			const result: SyncResult = await flushPending(store, gameId, (lines) =>
-				sendEvents(teamId, gameId, device, lines),
+			const result = await flushPending(
+				store,
+				gameId,
+				liveSender(teamId, gameId, device),
+				(sent, total) => {
+					if (total >= SHOW_PROGRESS_FROM) setProgress({ sent, total });
+				},
 			);
+			setProgress(null);
+			const [queued, waiting, turnedDown] = await Promise.all([
+				store.load(gameId),
+				store.loadChanges(gameId),
+				store.loadRefused(gameId),
+			]);
 			if (result.kind === "sent") {
-				const live = await fetchLive(teamId, gameId, device).catch(() => null);
+				const live = await withinConnectionTime(fetchLive(teamId, gameId, device)).catch(
+					() => null,
+				);
 				if (live) {
 					setServer(live.events);
 					setLock(live.lock);
 				}
-				setPending(await store.load(gameId));
-				setSync("synced");
+			}
+			setPending(queued);
+			setChanges(waiting);
+			setRefused(turnedDown);
+			if (result.kind === "sent" || result.kind === "empty") {
+				setSync(turnedDown.length > 0 ? "rejected" : queued.length > 0 ? "pending" : "synced");
 				setSyncMessage(null);
-			} else if (result.kind === "empty") {
-				setSync("synced");
 			} else if (result.kind === "offline") {
 				setSync("offline");
 			} else {
@@ -161,15 +202,18 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 	useEffect(() => {
 		if (loading || resumed.current) return;
 		resumed.current = true;
-		if (pending.length > 0) {
+		if (pending.length + changes.length > 0) {
 			setSync("pending");
 			void flush();
+		} else if (refused.length > 0) {
+			setSync("rejected");
 		}
-	}, [loading, pending.length, flush]);
+	}, [loading, pending.length, changes.length, refused.length, flush]);
 
 	// Keep trying while lines are waiting, and as soon as the browser says it is back online.
+	const waiting = pending.length + changes.length > 0;
 	useEffect(() => {
-		if (pending.length === 0) return;
+		if (!waiting) return;
 		const timer = setInterval(() => void flush(), FLUSH_MS);
 		const online = () => void flush();
 		window.addEventListener("online", online);
@@ -177,7 +221,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			clearInterval(timer);
 			window.removeEventListener("online", online);
 		};
-	}, [pending.length, flush]);
+	}, [waiting, flush]);
 
 	const holding = lock?.heldByYou === true;
 
@@ -221,11 +265,11 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 
 	// Leaving the game frees it for the next device at once, instead of when the lock goes stale.
 	// With lines still waiting it stays held, so this device can send them when it comes back.
-	const leaving = useRef({ holding, pending: pending.length });
-	leaving.current = { holding, pending: pending.length };
+	const leaving = useRef({ holding, waiting });
+	leaving.current = { holding, waiting };
 	useEffect(
 		() => () => {
-			if (leaving.current.holding && leaving.current.pending === 0) void release();
+			if (leaving.current.holding && !leaving.current.waiting) void release();
 		},
 		[release],
 	);
@@ -234,7 +278,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 	const record = useCallback(
 		async (lines: NewLine[]) => {
 			const now = Date.now();
-			const running = clockOf(mergeLog(server, await store.load(gameId)));
+			const running = clockOf(mergeLog(server, await store.load(gameId), changes));
 			const current = secondsAt(running, now);
 			const half = running.half;
 			const made = lines.map<LiveEvent>((line) => ({
@@ -255,7 +299,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			void flush();
 			return made;
 		},
-		[server, store, gameId, flush],
+		[server, changes, store, gameId, flush],
 	);
 
 	/** Takes the last thing that happened off the log (clock lines stay). False when there is nothing to undo. */
@@ -264,15 +308,23 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 			.filter((e) => !isClockEvent(e.type))
 			.at(-1);
 		if (!last) return false;
-		if (pending.some((e) => e.id === last.id)) {
-			await store.remove(gameId, [last.id]);
-			setPending((p) => p.filter((e) => e.id !== last.id));
-			return true;
-		}
-		await deleteEvent(teamId, gameId, device, last.id);
-		setServer((list) => list.filter((e) => e.id !== last.id));
+		await queueChange(store, gameId, { kind: "delete", id: last.id });
+		setPending(await store.load(gameId));
+		setChanges(await store.loadChanges(gameId));
+		await flush();
 		return true;
-	}, [events, pending, store, gameId, teamId, device]);
+	}, [events, store, gameId, flush]);
+
+	/** Clears a line the server refused off the list. */
+	const dismissRefused = useCallback(
+		async (lineId: string) => {
+			await store.removeRefused(gameId, [lineId]);
+			const left = await store.loadRefused(gameId);
+			setRefused(left);
+			if (left.length === 0) setSync((s) => (s === "rejected" ? "synced" : s));
+		},
+		[store, gameId],
+	);
 
 	return {
 		loading,
@@ -285,7 +337,11 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		holding,
 		sync,
 		syncMessage,
-		pendingCount: pending.length,
+		pendingCount: pending.length + changes.length,
+		/** How far a long send has got; null otherwise. */
+		progress,
+		refused,
+		dismissRefused,
 		record,
 		acquire,
 		release,

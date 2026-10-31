@@ -35,6 +35,7 @@ export async function keepStorage(): Promise<void> {
 export function shouldAddToHomeScreen(): boolean {
 	const { userAgent, maxTouchPoints } = navigator;
 	// iPadOS calls itself a Mac: the touch screen gives it away.
-	const apple = /iPad|iPhone/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
+	const apple =
+		/iPad|iPhone/.test(userAgent) || (/Macintosh/.test(userAgent) && maxTouchPoints > 1);
 	return apple && !window.matchMedia("(display-mode: standalone)").matches;
 }
