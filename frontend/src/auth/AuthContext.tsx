@@ -17,6 +17,7 @@ import {
 import { t } from "@/i18n";
 import { cognitoConfig } from "./config";
 import { clearGameHold, idleRemainingMs, recordActivity } from "./idleSession";
+import { forgetUser, readLastUser, rememberUser } from "./lastUser";
 import { broadcastLogout, readLogoutBroadcast } from "./logoutBroadcast";
 import { type LogoutReason, loginUrl } from "./logoutReason";
 import { revokeRefreshToken } from "./revokeToken";
@@ -33,7 +34,12 @@ export interface AuthUser {
 	groups: string[];
 	isAdmin: boolean;
 	isCoach: boolean;
+	/** When the refresh token runs out (ms), so a new sign-in is due; null when unknown. */
+	sessionEndsAt: number | null;
 }
+
+/** How long a sign-in lasts: the Cognito refresh token's validity. */
+const SESSION_MS = 12 * 60 * 60_000;
 
 /**
  * What Cognito still wants at a first sign-in besides the new password: the attributes it names
@@ -107,25 +113,29 @@ function performChangePassword(
 	});
 }
 
+type CognitoError = Error & { code?: string };
+
+/** The session could not be checked (no network, say), which is not the same as it being over. */
+const isTransientFailure = (err: CognitoError | null) =>
+	Boolean(err?.code) && err?.code !== "NotAuthorizedException";
+
 /**
  * Like getValidSession, but tells a dead session (SessionExpiredError) apart from a transient
  * failure: a network error is rethrown as is, so being offline does not sign the user out.
  */
 function getRefreshedSession(user: CognitoUser): Promise<CognitoUserSession> {
 	return new Promise((resolve, reject) => {
-		user.getSession(
-			(err: (Error & { code?: string }) | null, session: CognitoUserSession | null) => {
-				if (err?.code && err.code !== "NotAuthorizedException") {
-					reject(err);
-					return;
-				}
-				if (err || !session?.isValid()) {
-					reject(new SessionExpiredError());
-					return;
-				}
-				resolve(session);
-			},
-		);
+		user.getSession((err: CognitoError | null, session: CognitoUserSession | null) => {
+			if (err && isTransientFailure(err)) {
+				reject(err);
+				return;
+			}
+			if (err || !session?.isValid()) {
+				reject(new SessionExpiredError());
+				return;
+			}
+			resolve(session);
+		});
 	});
 }
 
@@ -161,12 +171,18 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			groups,
 			isAdmin: groups.includes("ADMIN"),
 			isCoach: groups.includes("COACH"),
+			sessionEndsAt: payload.auth_time ? payload.auth_time * 1000 + SESSION_MS : null,
 		};
 	}, []);
+
+	useEffect(() => {
+		if (user) rememberUser(user);
+	}, [user]);
 
 	const clearLocalSession = useCallback(() => {
 		sessionRef.current = null;
 		clearGameHold();
+		forgetUser();
 		userPool.getCurrentUser()?.signOut();
 		setUser(null);
 		setCognitoUser(null);
@@ -200,8 +216,18 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	useEffect(() => {
 		const currentUser = userPool.getCurrentUser();
 		if (currentUser) {
-			currentUser.getSession((err: Error | null, session: CognitoUserSession | null) => {
-				if (!err && session?.isValid()) {
+			currentUser.getSession((err: CognitoError | null, session: CognitoUserSession | null) => {
+				if (err && isTransientFailure(err)) {
+					// No network to refresh expired tokens: stay as the last user. The queue and the saved
+					// game keep working, and the first request back online settles the session either way.
+					const last = readLastUser();
+					if (last && idleRemainingMs(Date.now()) <= 0) {
+						logout();
+					} else if (last) {
+						setUser(last);
+						setCognitoUser(currentUser);
+					}
+				} else if (!err && session?.isValid()) {
 					sessionRef.current = session;
 					// Idle past the timeout since the last visit (browser closed, laptop asleep): end the
 					// session before any signed-in UI renders.

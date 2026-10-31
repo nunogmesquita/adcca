@@ -1,7 +1,8 @@
 import { act, cleanup, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AuthProvider, useAuth } from "./AuthContext";
-import { IDLE_TIMEOUT_MS, LAST_ACTIVITY_KEY, recordActivity } from "./idleSession";
+import { holdForGame, IDLE_TIMEOUT_MS, LAST_ACTIVITY_KEY, recordActivity } from "./idleSession";
+import { LAST_USER_KEY } from "./lastUser";
 import { LOGOUT_BROADCAST_KEY } from "./logoutBroadcast";
 import { SessionExpiredError } from "./sessionExpired";
 
@@ -282,5 +283,79 @@ describe("AuthProvider across tabs", () => {
 		});
 
 		expect(screen.getByText("signed in as admin@adcca.pt")).toBeInTheDocument();
+	});
+});
+
+describe("AuthProvider on a reload with expired tokens", () => {
+	const savedUser = {
+		email: "coach@adcca.pt",
+		name: "Rita",
+		groups: ["COACH"],
+		isAdmin: false,
+		isCoach: true,
+		sessionEndsAt: null,
+	};
+
+	beforeEach(() => {
+		cognito.signedIn.value = true;
+		localStorage.clear();
+		localStorage.setItem(LAST_USER_KEY, JSON.stringify(savedUser));
+		recordActivity(Date.now());
+	});
+
+	afterEach(() => {
+		cognito.currentUser.getSession.mockImplementation((cb) => cb(null, cognito.session));
+		cleanup();
+		localStorage.clear();
+	});
+
+	function refreshFailsWith(code?: string) {
+		cognito.currentUser.getSession.mockImplementation((cb) =>
+			cb(Object.assign(new Error("failed"), { code }), null),
+		);
+	}
+
+	it("stays as the last user when there is no network", () => {
+		refreshFailsWith("NetworkError");
+		renderProvider();
+		expect(screen.getByText("signed in as coach@adcca.pt")).toBeInTheDocument();
+	});
+
+	it("signs out when the session really is over", () => {
+		refreshFailsWith("NotAuthorizedException");
+		renderProvider();
+		expect(screen.getByText("signed out")).toBeInTheDocument();
+	});
+
+	it("signs out when the refresh token is gone", () => {
+		refreshFailsWith(undefined);
+		renderProvider();
+		expect(screen.getByText("signed out")).toBeInTheDocument();
+	});
+
+	it("goes to the login page when nobody was remembered", () => {
+		localStorage.removeItem(LAST_USER_KEY);
+		refreshFailsWith("NetworkError");
+		renderProvider();
+		expect(screen.getByText("signed out")).toBeInTheDocument();
+	});
+
+	it("still ends a session left idle, unless a game holds it", () => {
+		recordActivity(Date.now() - IDLE_TIMEOUT_MS);
+		refreshFailsWith("NetworkError");
+		const { unmount } = renderProvider();
+		expect(screen.getByText("signed out")).toBeInTheDocument();
+		unmount();
+
+		localStorage.setItem(LAST_USER_KEY, JSON.stringify(savedUser));
+		holdForGame(Date.now());
+		renderProvider();
+		expect(screen.getByText("signed in as coach@adcca.pt")).toBeInTheDocument();
+	});
+
+	it("forgets the last user on sign-out", () => {
+		renderProvider();
+		act(() => screen.getByRole("button", { name: "logout" }).click());
+		expect(localStorage.getItem(LAST_USER_KEY)).toBeNull();
 	});
 });
