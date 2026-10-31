@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { type CallUp, fetchCallUp } from "@/api/coachGames";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
 import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
+import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
 import { GameStatsView } from "../live/components/GameStatsView";
 import { LiveEventPad } from "../live/components/LiveEventPad";
@@ -85,6 +86,7 @@ export function LiveGamePage() {
 	const holding = live.holding;
 	const recording = holding && (clock.phase !== "finished" || live.pendingCount > 0);
 	useGameSessionHold(recording);
+	useWakeLock(recording);
 
 	// The half ends by itself on the exact second: the clock stops and the coach is told.
 	useEffect(() => {
