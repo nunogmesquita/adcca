@@ -16,12 +16,27 @@ const players = [
 function show(
 	efforts = [{ athleteId: "a", rpe: 6 }],
 	onSave = vi.fn().mockResolvedValue(undefined),
+	withoutConsent: string[] = [],
 ) {
-	render(<GameEffortPanel players={players} efforts={efforts} onSave={onSave} />);
+	render(
+		<GameEffortPanel
+			players={players}
+			efforts={efforts}
+			withoutConsent={withoutConsent}
+			onSave={onSave}
+		/>,
+	);
 	return onSave;
 }
 
 describe("GameEffortPanel", () => {
+	it("asks for no effort from a player without consent", () => {
+		show([], undefined, ["r"]);
+		expect(screen.queryByRole("combobox", { name: "Esforço: Rui" })).toBeNull();
+		expect(screen.getByRole("combobox", { name: "Esforço: Ana" })).toBeInTheDocument();
+		expect(screen.getByText("Sem autorização")).toBeInTheDocument();
+	});
+
 	it("shows each player's minutes and starts from the saved effort", () => {
 		show();
 		expect(screen.getByRole("combobox", { name: "Esforço: Ana" })).toHaveValue("6");

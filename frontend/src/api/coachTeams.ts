@@ -45,6 +45,8 @@ export interface SquadAthlete {
 	height: number | null;
 	weight: number | null;
 	clinicalStatus: ClinicalStatus | null;
+	/** Without it only "unavailable" can be recorded, with no health detail. */
+	physicalConsent: boolean;
 }
 
 export interface ClinicalStatusUpdate {

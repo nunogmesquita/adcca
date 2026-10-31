@@ -51,7 +51,8 @@ export function AthleteDetailModal({
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	const showInjuryFields = status === "INJURED" || status === "RECOVERING";
+	const detailed = athlete.physicalConsent;
+	const showInjuryFields = detailed && (status === "INJURED" || status === "RECOVERING");
 
 	const handleSubmit = async (e: React.SyntheticEvent) => {
 		e.preventDefault();
@@ -62,7 +63,7 @@ export function AthleteDetailModal({
 				status,
 				injuryDescription: showInjuryFields ? injuryDescription || null : null,
 				expectedReturn: showInjuryFields && expectedReturn ? expectedReturn : null,
-				notes: notes || null,
+				notes: detailed ? notes || null : null,
 			};
 			const updated = await updateClinicalStatus(teamId, athlete.athleteId, data);
 			onUpdated(updated);
@@ -129,7 +130,12 @@ export function AthleteDetailModal({
 						onChange={(value) => setStatus(value as ClinicalStatusUpdate["status"])}
 						options={[
 							{ value: "AVAILABLE", label: t("coach.clinicalStatus.available") },
-							{ value: "INJURED", label: t("coach.clinicalStatus.injured") },
+							{
+								value: "INJURED",
+								label: t(
+									detailed ? "coach.clinicalStatus.injured" : "coach.clinicalStatus.unavailable",
+								),
+							},
 						]}
 					/>
 
@@ -151,19 +157,23 @@ export function AthleteDetailModal({
 						</>
 					)}
 
-					<label className="block">
-						<span className="text-label mb-1 block text-on-surface-variant">
-							{t("coach.clinicalStatus.notes")}
-						</span>
-						<textarea
-							value={notes}
-							onChange={(e) => setNotes(e.target.value)}
-							rows={3}
-							maxLength={NOTES_MAX}
-							className="form-input resize-none"
-							placeholder={t("coach.clinicalStatus.notesPlaceholder")}
-						/>
-					</label>
+					{detailed ? (
+						<label className="block">
+							<span className="text-label mb-1 block text-on-surface-variant">
+								{t("coach.clinicalStatus.notes")}
+							</span>
+							<textarea
+								value={notes}
+								onChange={(e) => setNotes(e.target.value)}
+								rows={3}
+								maxLength={NOTES_MAX}
+								className="form-input resize-none"
+								placeholder={t("coach.clinicalStatus.notesPlaceholder")}
+							/>
+						</label>
+					) : (
+						<p className="text-xs text-text-light">{t("coach.clinicalStatus.noConsent")}</p>
+					)}
 				</div>
 
 				<DialogFooter>

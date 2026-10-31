@@ -3419,6 +3419,9 @@ export const pt = {
 		clinicalStatus: {
 			available: "Disponível",
 			injured: "Lesionado",
+			unavailable: "Indisponível",
+			noConsent:
+				"Sem autorização do encarregado de educação, só fica registado que está indisponível.",
 			recovering: "Em recuperação",
 			suspended: "Suspenso",
 			statusLabel: "Estado",
@@ -3546,6 +3549,7 @@ export const pt = {
 			minutes: "Minutos",
 			effort: "Esforço",
 			load: "Carga",
+			noConsent: "Sem autorização",
 			save: "Guardar esforço",
 			saved: "Esforço guardado",
 			error: "Não foi possível guardar o esforço.",
@@ -3781,6 +3785,7 @@ export const pt = {
 			stress: "Stress",
 			soreness: "Dores musculares",
 			wellnessHint: "1 = muito bem, 7 = muito mal",
+			noConsent: "Sem autorização do encarregado de educação para registar o esforço.",
 			addGuest: "Adicionar convidado",
 			guestTitle: "Adicionar à presença",
 			guestTab: "Atleta do clube",

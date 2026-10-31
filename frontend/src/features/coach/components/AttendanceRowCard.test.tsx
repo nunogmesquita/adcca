@@ -20,6 +20,7 @@ const base: AttendanceRow = {
 	rpe: null,
 	loadAu: null,
 	wellness: null,
+	physicalConsent: true,
 };
 
 function show(
@@ -43,6 +44,17 @@ function show(
 }
 
 describe("AttendanceRowCard", () => {
+	it("asks for no effort or wellness without consent, and says why", () => {
+		show({ physicalConsent: false }, { wellnessEnabled: true });
+		expect(screen.queryByText("Como chegou")).toBeNull();
+		expect(screen.getByText(/Sem autorização do encarregado/)).toBeInTheDocument();
+	});
+
+	it("says nothing about consent for a trial child", () => {
+		show({ physicalConsent: false, trial: true, athleteId: null });
+		expect(screen.queryByText(/Sem autorização/)).toBeNull();
+	});
+
 	it("shows the shirt number, the name, and one choice per status", () => {
 		show();
 		expect(
