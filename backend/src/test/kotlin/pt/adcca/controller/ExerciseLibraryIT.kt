@@ -6,6 +6,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
@@ -32,6 +33,7 @@ import pt.adcca.repository.ExerciseRepository
 class ExerciseLibraryIT : IntegrationTestBase() {
 
     @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var jdbc: JdbcTemplate
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var documentRepository: DocumentRepository
     @Autowired private lateinit var exerciseRepository: ExerciseRepository
@@ -179,6 +181,16 @@ class ExerciseLibraryIT : IntegrationTestBase() {
         tagged("""{"principles":["CONTENCAO","PROGRESSAO","COBERTURA_OFENSIVA"]}""")
             .andExpect { status { isBadRequest() } }
         tagged("""{"controlChaos":6}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `an exercise saved before tags opens as unclassified`() {
+        val id = createdId("""{"name":"Rondo","part":"INITIAL"}""")
+        jdbc.update("UPDATE exercises SET details = '{}'")
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.details.principles.length()") { value(0) }
+        }
     }
 
     @Test

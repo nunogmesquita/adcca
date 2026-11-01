@@ -17,6 +17,8 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.TeamSeasonRepository
+import pt.adcca.repository.TrainingBlockRepository
 
 /**
  * What a coach should look at today, worked out live from the data: nothing is stored or sent. It
@@ -33,6 +35,8 @@ class CoachTodoService(
     private val gameDetailsRepository: GameDetailsRepository,
     private val squadService: CoachSquadService,
     private val injuryService: InjuryService,
+    private val blockRepository: TrainingBlockRepository,
+    private val teamSeasonRepository: TeamSeasonRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -46,7 +50,23 @@ class CoachTodoService(
 
     private fun teamTodos(team: Team, now: Instant): List<CoachTodoResponse> {
         val events = eventRepository.findByTeamIdOrderByStartsAt(team.id!!)
-        return eventTodos(team, events, now) + athleteTodos(team)
+        return eventTodos(team, events, now) + athleteTodos(team) + planTodos(team, now)
+    }
+
+    /** From U13 a team plans in blocks: a nudge when this week has none, never a block on saving. */
+    private fun planTodos(team: Team, now: Instant): List<CoachTodoResponse> {
+        if (AgeRules.of(team)?.planning != PlanningNeed.REQUIRED) return emptyList()
+        val today = LocalDate.ofInstant(now, CalendarRules.LISBON)
+        val season = teamSeasonRepository.findByTeamId(team.id!!)
+        val (start, end) = season?.let { it.trainingStart to it.trainingEnd }
+            ?: CalendarRules.defaultTrainingPeriod(team.activity.season)
+        val covered = blockRepository.existsByTeamIdAndStartsOnLessThanEqualAndEndsOnGreaterThanEqual(
+            team.id!!,
+            today,
+            today,
+        )
+        if (today.isBefore(start) || today.isAfter(end) || covered) return emptyList()
+        return listOf(CoachTodoResponse(TodoType.PLAN_MISSING.name, team.id, team.name, date = today))
     }
 
     private fun eventTodos(team: Team, events: List<TeamEvent>, now: Instant): List<CoachTodoResponse> {
@@ -98,7 +118,7 @@ class CoachTodoService(
         listOfNotNull(if (profileComplete) null else CoachTodoResponse(TodoType.PROFILE_INCOMPLETE.name))
 
     private enum class TodoType {
-        ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, PROFILE_INCOMPLETE,
+        ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, PLAN_MISSING, PROFILE_INCOMPLETE,
     }
 
     private companion object {

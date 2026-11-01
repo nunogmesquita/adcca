@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
@@ -39,6 +40,7 @@ import pt.adcca.repository.UtPlanRepository
 class UtPlanIT : IntegrationTestBase() {
 
     @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var jdbc: JdbcTemplate
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
@@ -111,6 +113,16 @@ class UtPlanIT : IntegrationTestBase() {
             jsonPath("$.objectives") { value("Pressão pós-perda") }
             jsonPath("$.material") { value("12 cones") }
             jsonPath("$.updatedByName") { value("Plan Me") }
+        }
+    }
+
+    @Test
+    fun `a plan saved before exercises had tags still opens`() {
+        savePlan("""{"exercises":[${exercise("Rondo", "INITIAL")}]}""").andExpect { status { isOk() } }
+        jdbc.update("UPDATE ut_plan_exercises SET content = content - 'details'")
+        mvc.get(planUrl(training)) { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.exercises[0].content.details.principles.length()") { value(0) }
         }
     }
 
