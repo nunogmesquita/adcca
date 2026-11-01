@@ -1,4 +1,4 @@
-const PX_PER_MINUTE = 22;
+const PX_PER_MINUTE = 24;
 const TICK_MINUTES = 5;
 
 export interface TimelineBlock {
@@ -103,7 +103,7 @@ function Block({
 			)}
 		</>
 	);
-	const className = `block size-full overflow-hidden border px-2.5 py-1.5 text-left leading-tight ${tone}`;
+	const className = `flex size-full flex-col justify-start overflow-hidden border px-2.5 py-1.5 text-left leading-tight ${tone}`;
 	return onSelect ? (
 		<button type="button" onClick={onSelect} className={`${className} cursor-pointer`}>
 			{body}

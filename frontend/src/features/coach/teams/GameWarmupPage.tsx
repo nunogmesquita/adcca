@@ -9,5 +9,5 @@ import { useTeamContext } from "./TeamContext";
 export function GameWarmupPage() {
 	const { teamId } = useTeamContext();
 	const { event } = useGame();
-	return <WarmupEditor teamId={teamId} eventId={event.id} />;
+	return <WarmupEditor teamId={teamId} eventId={event.id} game={event} />;
 }

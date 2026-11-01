@@ -10,6 +10,9 @@ const api = vi.hoisted(() => ({
 	deleteWarmupOverride: vi.fn(),
 }));
 vi.mock("@/api/coachWarmup", () => api);
+vi.mock("../teams/TeamContext", () => ({
+	useTeamContext: () => ({ teamName: "Iniciados A" }),
+}));
 
 afterEach(cleanup);
 

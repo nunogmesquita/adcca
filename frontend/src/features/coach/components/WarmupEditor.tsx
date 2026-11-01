@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import type { TeamEvent } from "@/api/coachCalendar";
 import {
 	deleteWarmupOverride,
 	fetchWarmup,
@@ -12,21 +13,34 @@ import { TrackTimeline } from "@/components/ui/TrackTimeline";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { moveBlock, removeBlock, setBlock, TRACKS } from "../plan/warmup";
+import { warmupChoice } from "../print/planSheets";
+import { useTeamContext } from "../teams/TeamContext";
+import { A4ExportDialog } from "./A4ExportDialog";
 import { WarmupBlockDialog } from "./WarmupBlockDialog";
 
 interface WarmupEditorProps {
 	readonly teamId: string;
 	/** One game's warm-up instead of the team's. */
 	readonly eventId?: string;
-	/** Actions beside the save button, such as the export. */
-	readonly actions?: (content: WarmupContent) => React.ReactNode;
+	/** The game it is for, on the export. */
+	readonly game?: TeamEvent;
 }
 
 type Open = { track: WarmupTrack; index: number | null };
 
+/** The season a day falls in: it turns over in August. */
+function seasonOf(instant = new Date().toISOString()): string {
+	const year = Number(instant.slice(0, 4));
+	const month = Number(instant.slice(5, 7));
+	const start = month >= 8 ? year : year - 1;
+	return `${start}/${start + 1}`;
+}
+
 /** The warm-up as two parallel timelines, block by block. */
-export function WarmupEditor({ teamId, eventId, actions }: WarmupEditorProps) {
+export function WarmupEditor({ teamId, eventId, game }: WarmupEditorProps) {
 	const readOnly = useReadOnly();
+	const { teamName } = useTeamContext();
+	const [exporting, setExporting] = useState(false);
 	const [saved, setSaved] = useState<Warmup | null>(null);
 	const [content, setContent] = useState<WarmupContent | null>(null);
 	const [open, setOpen] = useState<Open | null>(null);
@@ -105,7 +119,9 @@ export function WarmupEditor({ teamId, eventId, actions }: WarmupEditorProps) {
 			{!eventId && !saved.exists && <Alert tone="info">{t("coach.warmup.suggested")}</Alert>}
 			{error && <Alert>{error}</Alert>}
 			<div className="flex flex-wrap justify-end gap-2">
-				{actions?.(content)}
+				<Button variant="outline" onClick={() => setExporting(true)}>
+					{t("coach.print.open")}
+				</Button>
 				{!readOnly && (
 					<>
 						<Button variant="outline" onClick={() => setOpen({ track: "field", index: null })}>
@@ -133,6 +149,12 @@ export function WarmupEditor({ teamId, eventId, actions }: WarmupEditorProps) {
 					}
 				/>
 			</div>
+			{exporting && (
+				<A4ExportDialog
+					onClose={() => setExporting(false)}
+					sheets={[warmupChoice(teamName, seasonOf(game?.startsAt), () => content, game)]}
+				/>
+			)}
 			{open && (
 				<WarmupBlockDialog
 					key={`${open.track}-${open.index}`}
