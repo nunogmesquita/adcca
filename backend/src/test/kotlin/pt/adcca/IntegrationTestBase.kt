@@ -51,6 +51,11 @@ abstract class IntegrationTestBase {
             "financial_categories",
             // The club's standard test metrics, seeded by migration V38.
             "metric_definitions",
+            "referencial_moments",
+            "referencial_principles",
+            "referencial_fundamentos",
+            "referencial_principle_fundamentos",
+            "referencial_actions",
         )
 
         // Seeded equipment_items reference documents, so a CASCADE TRUNCATE of documents would wipe
