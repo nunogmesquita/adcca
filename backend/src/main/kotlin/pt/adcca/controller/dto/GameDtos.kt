@@ -50,4 +50,5 @@ data class GameDetailsResponse(
     val travel: String? = null,
     val trainsOnDay: Boolean? = null,
     val meal: String? = null,
+    val plannedTactic: String? = null,
 )

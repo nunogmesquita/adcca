@@ -52,4 +52,9 @@ class Team(
     @Column(name = "nivel", length = 20)
     var nivel: Nivel? = null,
 
+    /** The systems the team plays, offered on the bench and on a game's plan. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    var tactics: List<String> = listOf("GR+3x1", "GR+4x0"),
+
 ) : BaseEntity()

@@ -32,9 +32,14 @@ data class TeamResponse(
     val nivel: Nivel? = null,
     /** What the team's escalão records; null for other sports. */
     val ageRules: AgeRules? = null,
+    val tactics: List<String> = emptyList(),
 )
 
 data class TeamNivelResponse(val nivel: Nivel?)
+
+data class TeamTacticsResponse(val tactics: List<String>)
+
+data class UpdateTeamTacticsRequest(val tactics: List<String>? = null)
 
 data class TeamCoachResponse(
     val id: UUID,
@@ -128,6 +133,7 @@ fun Team.toResponse(isSuspended: ((TeamAthlete) -> Boolean)? = null): TeamRespon
             .map { it.toScheduleResponse() },
         nivel = AgeRules.nivelOf(this),
         ageRules = AgeRules.of(this),
+        tactics = this.tactics,
     )
 }
 

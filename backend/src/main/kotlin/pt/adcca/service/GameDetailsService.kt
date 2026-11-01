@@ -94,6 +94,7 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
             travel = travel,
             trainsOnDay = trainsOnDay,
             meal = meal,
+            plannedTactic = plannedTactic,
         )
     }
 }

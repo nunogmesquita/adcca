@@ -7,9 +7,11 @@ import pt.adcca.controller.dto.ClinicalStatusResponse
 import pt.adcca.controller.dto.InjuryRequest
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.TeamNivelResponse
+import pt.adcca.controller.dto.TeamTacticsResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.controller.dto.UpdateRosterEntryRequest
 import pt.adcca.controller.dto.UpdateTeamNivelRequest
+import pt.adcca.controller.dto.UpdateTeamTacticsRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -100,6 +102,19 @@ class CoachSquadService(
     }
 
     @Transactional
+    fun updateTactics(teamId: UUID, coachId: UUID, request: UpdateTeamTacticsRequest): TeamTacticsResponse {
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException("Equipa não encontrada")
+        CoachTeamAccess.require(team, coachId)
+        val tactics = request.tactics.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
+        val fits = tactics.size in 1..MAX_TACTICS && tactics.all { it.length <= MAX_TACTIC_LENGTH }
+        if (AgeRules.of(team)?.tactics != true || !fits) throw BadRequestException(Messages.TEAM_TACTICS_INVALID)
+        team.tactics = tactics
+        teamRepository.save(team)
+        return TeamTacticsResponse(team.tactics)
+    }
+
+    @Transactional
     fun updateNivel(teamId: UUID, coachId: UUID, request: UpdateTeamNivelRequest): TeamNivelResponse {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
@@ -148,4 +163,9 @@ class CoachSquadService(
             },
             physicalConsent = consented,
         )
+
+    private companion object {
+        const val MAX_TACTICS = 6
+        const val MAX_TACTIC_LENGTH = 20
+    }
 }

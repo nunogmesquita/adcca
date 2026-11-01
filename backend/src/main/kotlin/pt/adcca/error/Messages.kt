@@ -426,6 +426,7 @@ object Messages {
     const val WEEK_OBJECTIVE_TOO_LONG = "Um objetivo da semana é demasiado longo."
     const val WARMUP_STALE = "Outro treinador guardou este aquecimento. Recarregue a página."
     const val WARMUP_BLOCK_INVALID = "Cada bloco precisa de nome e de 1 a 30 minutos."
+    const val TEAM_TACTICS_INVALID = "Indique de 1 a 6 táticas, para equipas a partir dos Infantis."
     const val PLAN_PERIOD_INVALID = "Indique o início e o fim do período competitivo, por esta ordem."
     const val BLOCK_NOT_FOUND = "Bloco não encontrado."
     const val BLOCK_NAME_REQUIRED = "Indique o nome do bloco."

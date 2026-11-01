@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import java.time.Instant
 import java.util.UUID
+import pt.adcca.model.GameEventDetails
 import pt.adcca.model.enums.GameEventType
 
 /** One line of the live log, as sent by a device and as read back. */
@@ -18,6 +19,7 @@ data class GameEventDto(
     val athleteId: UUID? = null,
     val athleteInId: UUID? = null,
     val recordedAt: Instant? = null,
+    val details: GameEventDetails? = null,
 )
 
 data class RecordingLockResponse(
