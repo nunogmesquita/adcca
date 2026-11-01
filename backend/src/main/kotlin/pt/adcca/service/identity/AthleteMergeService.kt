@@ -272,6 +272,7 @@ class AthleteMergeService(
             "call_up_players" to listOf("call_up_id"),
             "game_efforts" to listOf("event_id"),
             "assessment_values" to listOf("assessment_id", "metric_id"),
+            "player_principle_ratings" to listOf("team_id", "round", "principle_code"),
         )
     }
 }

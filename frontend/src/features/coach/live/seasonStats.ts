@@ -28,6 +28,7 @@ export interface SeasonPlayer {
 	/** Games in which the player was on court at all. */
 	games: number;
 	seconds: number;
+	secondsInGoal: number;
 	goals: number;
 	fouls: number;
 	yellows: number;
@@ -84,6 +85,7 @@ export function seasonOf(logs: readonly SeasonGameLog[]): {
 				athleteId: line.athleteId,
 				games: 0,
 				seconds: 0,
+				secondsInGoal: 0,
 				goals: 0,
 				fouls: 0,
 				yellows: 0,
@@ -91,6 +93,7 @@ export function seasonOf(logs: readonly SeasonGameLog[]): {
 			};
 			if (line.secondsTotal > 0) p.games++;
 			p.seconds += line.secondsTotal;
+			p.secondsInGoal += line.secondsInGoal;
 			p.goals += line.goals;
 			p.fouls += line.fouls;
 			p.yellows += line.yellows;

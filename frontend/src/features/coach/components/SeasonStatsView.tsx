@@ -21,6 +21,7 @@ export function SeasonStatsView({
 	names,
 	competitive = true,
 }: SeasonStatsViewProps) {
+	const anyInGoal = players.some((p) => p.secondsInGoal > 0);
 	const rows: [string, number | string, number | string][] = [
 		[t("coach.live.statGoals"), totals.goalsFor, totals.goalsAgainst],
 		[t("coach.live.statShots"), totals.us.shots, totals.them.shots],
@@ -98,6 +99,9 @@ export function SeasonStatsView({
 										{t("coach.season.gamesShort")}
 									</th>
 									<th className="px-2 py-2 text-center font-medium">{t("coach.effort.minutes")}</th>
+									{anyInGoal && (
+										<th className="px-2 py-2 text-center font-medium">{t("coach.stats.inGoal")}</th>
+									)}
 									{competitive && (
 										<>
 											<th className="px-2 py-2 text-center font-medium">
@@ -127,6 +131,11 @@ export function SeasonStatsView({
 											</th>
 											<td className="px-2 py-2 text-center tabular-nums">{p.games || ""}</td>
 											<td className="px-2 py-2 text-center tabular-nums">{minutes(p.seconds)}</td>
+											{anyInGoal && (
+												<td className="px-2 py-2 text-center tabular-nums">
+													{minutes(p.secondsInGoal)}
+												</td>
+											)}
 											{competitive && (
 												<>
 													<td className="px-2 py-2 text-center font-semibold tabular-nums">

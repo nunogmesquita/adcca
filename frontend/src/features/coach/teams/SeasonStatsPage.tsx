@@ -2,14 +2,20 @@ import { useEffect, useMemo, useState } from "react";
 import { fetchSeasonLogs, type SeasonGameLog } from "@/api/coachGameExtras";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState } from "@/components/ui";
+import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
 import { SeasonStatsView } from "../components/SeasonStatsView";
+import { PlayerRatingsView } from "../live/components/PlayerRatingsView";
+import { TrainedPlayedView } from "../live/components/TrainedPlayedView";
 import { seasonOf } from "../live/seasonStats";
 import { useTeamContext } from "./TeamContext";
 
+type View = "season" | "trained" | "ratings";
+
 /** The team's statistics over every game that was recorded this season. */
 export function SeasonStatsPage() {
-	const { teamId, teamName, ageRules } = useTeamContext();
+	const { teamId, teamName, ageRules, nivel } = useTeamContext();
+	const [view, setView] = useState<View>("season");
 	const [logs, setLogs] = useState<SeasonGameLog[] | null>(null);
 	const [squad, setSquad] = useState<SquadAthlete[]>([]);
 	const [error, setError] = useState<string | null>(null);
@@ -30,6 +36,10 @@ export function SeasonStatsPage() {
 		[squad],
 	);
 
+	const views: View[] = ["season"];
+	if (ageRules?.tagging) views.push("trained");
+	if (ageRules?.playerRatings) views.push("ratings");
+
 	if (error) return <Alert>{error}</Alert>;
 	if (!season) return <p className="text-sm text-text-light">{t("coach.season.loading")}</p>;
 	if (season.totals.games === 0)
@@ -38,13 +48,34 @@ export function SeasonStatsPage() {
 	return (
 		<div className="space-y-4">
 			<h2 className="text-lg font-semibold text-on-surface">{t("coach.season.title")}</h2>
-			<SeasonStatsView
-				totals={season.totals}
-				players={season.players}
-				teamName={teamName}
-				names={names}
-				competitive={ageRules?.competitiveStats ?? true}
-			/>
+			{views.length > 1 && (
+				<ChipGroup
+					legend={t("coach.analysis.view")}
+					hideLegend
+					name="season-view"
+					value={view}
+					options={views.map((value) => ({
+						value,
+						label: t(`coach.analysis.viewName.${value}`),
+					}))}
+					onChange={setView}
+				/>
+			)}
+			{view === "season" && (
+				<SeasonStatsView
+					totals={season.totals}
+					players={season.players}
+					teamName={teamName}
+					names={names}
+					competitive={ageRules?.competitiveStats ?? true}
+				/>
+			)}
+			{view === "trained" && logs && (
+				<TrainedPlayedView teamId={teamId} logs={logs} rates={ageRules?.playerRatings ?? false} />
+			)}
+			{view === "ratings" && (
+				<PlayerRatingsView teamId={teamId} squad={squad} nivel={nivel ?? null} />
+			)}
 		</div>
 	);
 }

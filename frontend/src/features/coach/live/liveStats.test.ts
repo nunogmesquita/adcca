@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ev, starters } from "./liveFixtures";
-import { intervalCounts, playersOf, statsOf } from "./liveStats";
+import { intervalCounts, playersOf, secondsInGoal, statsOf } from "./liveStats";
 
 const goal = (
 	team: "US" | "THEM",
@@ -220,5 +220,24 @@ describe("playersOf", () => {
 		];
 		const lines = playersOf(log, 25, { 1: null, 2: null });
 		expect(lines.at(-1)?.athleteId).toBe("a");
+	});
+});
+
+describe("secondsInGoal", () => {
+	it("follows the goalkeeper through a change and into the second half", () => {
+		const events = [
+			ev({ type: "STARTER", athleteId: "a", details: { goalkeeper: true } }),
+			ev({
+				type: "SUBSTITUTION",
+				second: 600,
+				athleteId: "a",
+				athleteInId: "b",
+				details: { goalkeeper: true },
+			}),
+			ev({ type: "END_HALF", second: 1500 }),
+			ev({ type: "KICKOFF", half: 2 }),
+			ev({ type: "END_HALF", half: 2, second: 100 }),
+		];
+		expect(secondsInGoal(events, 25, { 1: null, 2: null })).toEqual({ a: 600, b: 1000 });
 	});
 });
