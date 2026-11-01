@@ -9,6 +9,8 @@ interface UtPlanRepository : JpaRepository<UtPlan, UUID> {
 
     fun findByEventId(eventId: UUID): UtPlan?
 
+    fun findByEventIdIn(eventIds: Collection<UUID>): List<UtPlan>
+
     fun findByTemplateNameIsNotNullOrderByTemplateName(): List<UtPlan>
 }
 

@@ -3,16 +3,39 @@ import type { ExerciseContent, ExerciseInput } from "./coachLibrary";
 import { API_BASE_URL } from "./http";
 
 /** An exercise of a plan, and the library exercise it was copied from. */
+/** An objective of a session, linked to the princípio it works on. */
+export interface UtGoal {
+	text: string;
+	principle: string | null;
+}
+
+export interface UtPrevention {
+	level?: string | null;
+	nordicSets?: number | null;
+	copenhagenSets?: number | null;
+}
+
+/** The UEFA C quick review, each answer from 1 to 5. */
+export interface UtReview {
+	enjoyed?: number | null;
+	improved?: number | null;
+	playerObjectives?: number | null;
+	sessionObjectives?: number | null;
+}
+
 export interface PlanExercise {
 	sourceExerciseId: string | null;
 	sourceVersion: number | null;
 	content: ExerciseContent;
+	/** Planned, but the coach ticked that it didn't happen. */
+	notDone?: boolean;
 }
 
 export interface PlanExerciseInput {
 	sourceExerciseId: string | null;
 	sourceVersion: number | null;
 	content: ExerciseInput;
+	notDone?: boolean;
 }
 
 export interface UtPlan {
@@ -25,6 +48,13 @@ export interface UtPlan {
 	exercises: PlanExercise[];
 	updatedByName: string | null;
 	updatedAt: string | null;
+	goals?: UtGoal[];
+	plannedRpe?: number | null;
+	plannedMinutes?: number | null;
+	physicalEmphasis?: string | null;
+	actualMinutes?: number | null;
+	prevention?: UtPrevention;
+	review?: UtReview;
 }
 
 export interface SavePlanInput {
@@ -34,6 +64,13 @@ export interface SavePlanInput {
 	material: string | null;
 	observations: string | null;
 	exercises: PlanExerciseInput[];
+	goals: UtGoal[];
+	plannedRpe: number | null;
+	plannedMinutes: number | null;
+	physicalEmphasis: string | null;
+	actualMinutes: number | null;
+	prevention: UtPrevention;
+	review: UtReview;
 }
 
 export interface TemplateSummary {

@@ -13,9 +13,11 @@ const api = vi.hoisted(() => ({
 	restoreExercise: vi.fn(),
 	deleteExercise: vi.fn(),
 	uploadDiagram: vi.fn(),
-	UT_PARTS: ["INITIAL", "MAIN", "FINAL"],
 }));
-vi.mock("@/api/coachLibrary", () => api);
+vi.mock("@/api/coachLibrary", async (actual) => ({
+	...(await actual<typeof import("@/api/coachLibrary")>()),
+	...api,
+}));
 vi.mock("../profile/CoachProfileContext", () => ({
 	useCoachProfile: () => ({ profile: { id: "c1" } }),
 }));

@@ -4,6 +4,8 @@ interface MultiSelectChipsProps {
 	onChange: (selected: string[]) => void;
 	label?: string;
 	disabled?: boolean;
+	/** What a chip reads, when the option is a code. */
+	labelOf?: (option: string) => string;
 }
 
 export function MultiSelectChips({
@@ -12,6 +14,7 @@ export function MultiSelectChips({
 	onChange,
 	label,
 	disabled = false,
+	labelOf = (option) => option,
 }: Readonly<MultiSelectChipsProps>) {
 	function toggle(option: string) {
 		if (disabled) return;
@@ -41,7 +44,7 @@ export function MultiSelectChips({
 									: "border-border bg-surface text-text-muted hover:border-primary/50"
 							}`}
 						>
-							{option}
+							{labelOf(option)}
 						</button>
 					);
 				})}

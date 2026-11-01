@@ -1,0 +1,113 @@
+import { useEffect, useState } from "react";
+import { useOutletContext } from "react-router";
+import { fetchWeekPlan, saveWeekPlan, type WeekPlan } from "@/api/coachPlan";
+import { Alert } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
+import { t } from "@/i18n";
+import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
+import { gameResultLine } from "../calendar/eventStyle";
+import { PlanBand } from "../components/PlanBand";
+import { WeekGrid } from "../components/WeekGrid";
+import { WeekObjectives } from "../components/WeekObjectives";
+import { blockOn, weekNumber } from "../plan/seasonPlan";
+import type { PlanOutlet } from "./PlanLayout";
+import { useTeamContext } from "./TeamContext";
+
+/** A week of the plan, worked out from the calendar and each training's plan. */
+export function PlanWeekPage() {
+	const { teamId, teamName, sport, ageRules } = useTeamContext();
+	const { plan, calendar, focus, setFocus } = useOutletContext<PlanOutlet>();
+	const readOnly = useReadOnly();
+	const monday = startOfWeek(focus);
+	const [week, setWeek] = useState<WeekPlan | null>(null);
+	const [error, setError] = useState<string | null>(null);
+
+	useEffect(() => {
+		let cancelled = false;
+		setWeek(null);
+		setError(null);
+		fetchWeekPlan(teamId, monday)
+			.then((loaded) => !cancelled && setWeek(loaded))
+			.catch((err) => {
+				if (!cancelled) {
+					setError(err instanceof Error ? err.message : t("coach.yearPlan.errorLoad"));
+				}
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [teamId, monday]);
+
+	const number = weekNumber(calendar.settings.trainingStart, monday);
+	const total = week?.sessions.reduce((sum, s) => sum + (s.plannedLoad ?? 0), 0) ?? 0;
+	const lastGame = calendar.events
+		.filter(
+			(e) =>
+				e.type === "GAME" &&
+				lisbonParts(e.startsAt).date < monday &&
+				e.game?.result.goalsFor != null,
+		)
+		.at(-1);
+	const block = blockOn(plan.blocks, monday) ?? blockOn(plan.blocks, addDays(monday, 6));
+
+	return (
+		<div className="space-y-3">
+			<div className="flex justify-end gap-2">
+				<Button
+					variant="outline"
+					aria-label={t("coach.yearPlan.previousWeek")}
+					onClick={() => setFocus(addDays(monday, -7))}
+				>
+					<span className="material-symbols-outlined" aria-hidden="true">
+						chevron_left
+					</span>
+				</Button>
+				<Button
+					variant="outline"
+					aria-label={t("coach.yearPlan.nextWeek")}
+					onClick={() => setFocus(addDays(monday, 7))}
+				>
+					<span className="material-symbols-outlined" aria-hidden="true">
+						chevron_right
+					</span>
+				</Button>
+			</div>
+			{error && <Alert>{error}</Alert>}
+			<section
+				className="border border-border bg-surface"
+				aria-label={t("coach.yearPlan.weekTitle", { number: String(number) })}
+			>
+				<PlanBand
+					team={teamName}
+					title={t("coach.yearPlan.weekTitle", { number: String(number) })}
+					detail={sport}
+				/>
+				<div className="p-1.5">
+					<WeekGrid
+						teamId={teamId}
+						monday={monday}
+						events={calendar.events}
+						sessions={week?.sessions ?? []}
+						suggest={ageRules?.planning === "REQUIRED"}
+					/>
+				</div>
+				<p className="px-3 pb-3 text-right text-sm text-text-light">
+					{t("coach.yearPlan.weekLoad")}{" "}
+					<strong className="tabular-nums text-on-surface">
+						{t("coach.yearPlan.load", { load: total.toLocaleString("pt-PT") })}
+					</strong>
+				</p>
+			</section>
+			{week && (
+				<WeekObjectives
+					week={week}
+					offered={block?.objectives ?? []}
+					lastGame={lastGame ? gameResultLine(lastGame) : null}
+					readOnly={readOnly}
+					onSave={async (input) => setWeek(await saveWeekPlan(teamId, monday, input))}
+				/>
+			)}
+		</div>
+	);
+}

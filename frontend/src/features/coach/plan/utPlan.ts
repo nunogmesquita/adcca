@@ -5,9 +5,13 @@ import type {
 	PlanExerciseInput,
 	SavePlanInput,
 	SaveTemplateInput,
+	UtGoal,
 	UtPlan,
+	UtPrevention,
+	UtReview,
 } from "@/api/coachPlans";
 import { exerciseVolume } from "../library/exerciseForm";
+import { largestSide } from "../library/exerciseNumbers";
 
 /** An exercise in the plan being edited; the key tells two identical copies apart on screen. */
 export interface DraftExercise {
@@ -15,6 +19,7 @@ export interface DraftExercise {
 	sourceExerciseId: string | null;
 	sourceVersion: number | null;
 	content: ExerciseContent;
+	notDone?: boolean;
 }
 
 export interface PlanDraft {
@@ -22,6 +27,32 @@ export interface PlanDraft {
 	material: string;
 	observations: string;
 	exercises: DraftExercise[];
+	goals: UtGoal[];
+	plannedRpe: string;
+	plannedMinutes: string;
+	physicalEmphasis: string;
+	actualMinutes: string;
+	prevention: UtPrevention;
+	review: UtReview;
+}
+
+const NO_FORM = {
+	goals: [],
+	plannedRpe: "",
+	plannedMinutes: "",
+	physicalEmphasis: "",
+	actualMinutes: "",
+	prevention: {},
+	review: {},
+} satisfies Partial<PlanDraft>;
+
+const number = (value: number | null | undefined) => value?.toString() ?? "";
+const numberOrNull = (value: string) => (value.trim() === "" ? null : Number(value));
+
+/** Objectives written before they linked to princípios become the first of the session's goals. */
+function goalsFrom(goals: UtGoal[] | undefined, objectives: string | null): UtGoal[] {
+	if (goals?.length) return goals;
+	return objectives ? [{ text: objectives, principle: null }] : [];
 }
 
 let counter = 0;
@@ -31,7 +62,7 @@ export function newKey(): string {
 }
 
 export function emptyDraft(): PlanDraft {
-	return { objectives: "", material: "", observations: "", exercises: [] };
+	return { objectives: "", material: "", observations: "", exercises: [], ...NO_FORM };
 }
 
 export function draftExercise(exercise: PlanExercise): DraftExercise {
@@ -44,6 +75,13 @@ export function draftFromPlan(plan: UtPlan): PlanDraft {
 		material: plan.material ?? "",
 		observations: plan.observations ?? "",
 		exercises: plan.exercises.map(draftExercise),
+		goals: goalsFrom(plan.goals, plan.objectives),
+		plannedRpe: number(plan.plannedRpe),
+		plannedMinutes: number(plan.plannedMinutes),
+		physicalEmphasis: plan.physicalEmphasis ?? "",
+		actualMinutes: number(plan.actualMinutes),
+		prevention: plan.prevention ?? {},
+		review: plan.review ?? {},
 	};
 }
 
@@ -58,6 +96,8 @@ export function draftFromTemplate(template: {
 		material: template.material ?? "",
 		observations: "",
 		exercises: template.exercises.map(draftExercise),
+		...NO_FORM,
+		goals: goalsFrom(undefined, template.objectives),
 	};
 }
 
@@ -79,23 +119,37 @@ function exerciseInputs(draft: PlanDraft): PlanExerciseInput[] {
 		sourceExerciseId: e.sourceExerciseId,
 		sourceVersion: e.sourceVersion,
 		content: toInput(e.content),
+		notDone: e.notDone ?? false,
 	}));
+}
+
+/** The objectives as plain text: the goals when the team links them, else what was typed. */
+export function planObjectives(draft: PlanDraft): string | null {
+	const goals = draft.goals.map((g) => g.text.trim()).filter(Boolean);
+	return goals.length > 0 ? goals.join("\n") : orNull(draft.objectives);
 }
 
 export function toSaveInput(draft: PlanDraft, version: number | null): SavePlanInput {
 	return {
 		version,
-		objectives: orNull(draft.objectives),
+		objectives: planObjectives(draft),
 		material: orNull(draft.material),
 		observations: orNull(draft.observations),
 		exercises: exerciseInputs(draft),
+		goals: draft.goals.filter((g) => g.text.trim()),
+		plannedRpe: numberOrNull(draft.plannedRpe),
+		plannedMinutes: numberOrNull(draft.plannedMinutes),
+		physicalEmphasis: orNull(draft.physicalEmphasis),
+		actualMinutes: numberOrNull(draft.actualMinutes),
+		prevention: draft.prevention,
+		review: draft.review,
 	};
 }
 
 export function toTemplateInput(draft: PlanDraft, name: string): SaveTemplateInput {
 	return {
 		name: name.trim(),
-		objectives: orNull(draft.objectives),
+		objectives: planObjectives(draft),
 		material: orNull(draft.material),
 		exercises: exerciseInputs(draft),
 	};
@@ -114,6 +168,14 @@ export function replaceExercise(draft: PlanDraft, exercise: DraftExercise): Plan
 	return {
 		...draft,
 		exercises: draft.exercises.map((e) => (e.key === exercise.key ? exercise : e)),
+	};
+}
+
+/** Marks an exercise as planned but not done, or back. */
+export function toggleNotDone(draft: PlanDraft, key: string): PlanDraft {
+	return {
+		...draft,
+		exercises: draft.exercises.map((e) => (e.key === key ? { ...e, notDone: !e.notDone } : e)),
 	};
 }
 
@@ -187,6 +249,35 @@ export function fitAgainst(draft: PlanDraft, sessionMinutes: number): FitAgainst
 	};
 }
 
+/** Effort times minutes, once both are filled in. */
+export function plannedLoad(rpe: string, minutes: string): number | null {
+	if (rpe.trim() === "" || minutes.trim() === "") return null;
+	return Number(rpe) * Number(minutes);
+}
+
+const ISOLATED_SHARE = 0.25;
+const MAX_ACTIVE_SIDE = 5;
+
+export interface PlanWarnings {
+	/** Isolated technique goes over a quarter of the session. */
+	isolatedOver: boolean;
+	/** Exercises with more than five a side in one active area. */
+	crowded: string[];
+}
+
+export function planWarnings(draft: PlanDraft, limitIsolated: boolean): PlanWarnings {
+	const total = totalMinutes(draft);
+	const isolated = draft.exercises
+		.filter((e) => e.content.details?.taskType === "ISOLATED")
+		.reduce((sum, e) => sum + exerciseVolume(e.content), 0);
+	return {
+		isolatedOver: limitIsolated && total > 0 && isolated / total > ISOLATED_SHARE,
+		crowded: draft.exercises
+			.filter((e) => largestSide(e.content.details?.numericalRelation ?? "") > MAX_ACTIVE_SIDE)
+			.map((e) => e.content.name),
+	};
+}
+
 /** Turns a library exercise into a copy for the plan, remembering where it came from. */
 export function fromLibrary(
 	exercise: ExerciseContent & { id: string; currentVersion: number },
@@ -215,5 +306,6 @@ function toContent(source: ExerciseContent): ExerciseContent {
 		restSeconds: source.restSeconds,
 		diagramDocumentId: source.diagramDocumentId,
 		diagramUrl: source.diagramUrl,
+		details: source.details,
 	};
 }

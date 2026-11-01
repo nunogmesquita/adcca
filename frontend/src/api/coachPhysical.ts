@@ -223,6 +223,7 @@ export type TodoType =
 	| "CALL_UP_MISSING"
 	| "RESULT_MISSING"
 	| "INJURY_OPEN"
+	| "PLAN_MISSING"
 	| "PROFILE_INCOMPLETE";
 
 export interface CoachTodo {

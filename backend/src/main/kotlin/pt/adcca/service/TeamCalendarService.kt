@@ -29,7 +29,6 @@ import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.TeamSeason
 import pt.adcca.model.enums.BlackoutKind
-import pt.adcca.model.enums.PeriodNoteKind
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.PeriodNoteRepository
@@ -196,17 +195,13 @@ class TeamCalendarService(
         blackoutRepository.delete(blackout)
     }
 
-    /** Saves the objectives of a month or week; an empty note removes it. */
+    /** Saves the objectives of a month; an empty note removes it. */
     @Transactional
     fun saveNote(teamId: UUID, coachId: UUID, request: SavePeriodNoteRequest) {
         accessibleTeam(teamId, coachId)
         val kind = request.kind ?: throw BadRequestException(Messages.NOTE_KEY_INVALID)
         val key = request.key.orEmpty()
-        val valid = when (kind) {
-            PeriodNoteKind.MONTH -> MONTH_KEY.matches(key)
-            PeriodNoteKind.WEEK -> WEEK_KEY.matches(key)
-        }
-        if (!valid) throw BadRequestException(Messages.NOTE_KEY_INVALID)
+        if (!MONTH_KEY.matches(key)) throw BadRequestException(Messages.NOTE_KEY_INVALID)
         val note = request.note.orEmpty().trim()
         val existing = noteRepository.findByTeamIdAndKindAndPeriodKey(teamId, kind, key)
         when {
@@ -290,6 +285,5 @@ class TeamCalendarService(
     private companion object {
         const val MAX_RANGE_DAYS = 400L
         val MONTH_KEY = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
-        val WEEK_KEY = Regex("^\\d{4}-W(0[1-9]|[1-4]\\d|5[0-3])$")
     }
 }

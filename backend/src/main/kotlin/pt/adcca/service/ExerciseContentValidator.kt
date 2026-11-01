@@ -5,11 +5,15 @@ import pt.adcca.controller.dto.ExerciseRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.ExerciseContent
+import pt.adcca.model.ExerciseDetails
 import pt.adcca.model.enums.UtPart
 
 /** Checks what a coach typed for an exercise, in the library or in a training plan. */
 @Component
-class ExerciseContentValidator(private val documentService: DocumentService) {
+class ExerciseContentValidator(
+    private val documentService: DocumentService,
+    private val referencialService: ReferencialService,
+) {
 
     fun part(value: String): UtPart =
         UtPart.entries.firstOrNull { it.name == value } ?: throw BadRequestException(invalid("parte"))
@@ -37,7 +41,36 @@ class ExerciseContentValidator(private val documentService: DocumentService) {
             repetitions = request.repetitions,
             restSeconds = request.restSeconds,
             diagramDocumentId = request.diagramDocumentId,
+            details = details(request.details ?: ExerciseDetails()),
         )
+    }
+
+    /** Codes must exist in the Referencial; fundamentos and actions are the coach's choice beyond that. */
+    private fun details(details: ExerciseDetails): ExerciseDetails {
+        within(details.lengthMeters, 1..MAX_METERS, "comprimento")
+        within(details.widthMeters, 1..MAX_METERS, "largura")
+        within(details.controlChaos, 1..MAX_CONTROL_CHAOS, "controlo-caos")
+        if (details.principles.size > MAX_PRINCIPLES) throw BadRequestException(invalid("princípios"))
+        val tagged = details.moment != null || details.principles.isNotEmpty() ||
+            details.fundamentos.isNotEmpty() || details.actions.isNotEmpty()
+        if (tagged) requireKnown(details)
+        return details.copy(numericalRelation = text(details.numericalRelation, MAX_RELATION, "relação numérica"))
+    }
+
+    private fun requireKnown(details: ExerciseDetails) {
+        val known = referencialService.referencial()
+        if (details.moment != null && known.moments.none { it.code == details.moment }) {
+            throw BadRequestException(invalid("momento"))
+        }
+        if (!known.principles.map { it.code }.containsAll(details.principles)) {
+            throw BadRequestException(invalid("princípios"))
+        }
+        if (!known.fundamentos.map { it.code }.containsAll(details.fundamentos)) {
+            throw BadRequestException(invalid("fundamentos"))
+        }
+        if (!known.actions.map { it.code }.containsAll(details.actions)) {
+            throw BadRequestException(invalid("ações"))
+        }
     }
 
     /** A free text of up to [MAX_LONG] letters, or null when blank. */
@@ -67,5 +100,9 @@ class ExerciseContentValidator(private val documentService: DocumentService) {
         const val MAX_MINUTES = 300
         const val MAX_REPETITIONS = 99
         const val MAX_REST = 3600
+        const val MAX_METERS = 60
+        const val MAX_CONTROL_CHAOS = 5
+        const val MAX_PRINCIPLES = 2
+        const val MAX_RELATION = 40
     }
 }

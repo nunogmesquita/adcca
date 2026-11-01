@@ -91,6 +91,9 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
             ),
             externalSource = externalSource,
             externalId = externalId,
+            travel = travel,
+            trainsOnDay = trainsOnDay,
+            meal = meal,
         )
     }
 }

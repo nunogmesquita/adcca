@@ -12,7 +12,10 @@ import { blackoutsOn } from "./CalendarAgenda";
 
 const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
 const PRIORITY = [
+	"TOURNAMENT",
 	"GAME",
+	"PHYSICAL_TEST",
+	"RECOVERY",
 	"GAME_ANALYSIS",
 	"MEETING_PARENTS",
 	"MEETING_ATHLETES",

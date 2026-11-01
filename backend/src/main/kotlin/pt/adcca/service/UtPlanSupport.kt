@@ -37,7 +37,14 @@ class UtPlanSupport(
         exerciseRepository.flush()
         exerciseRepository.saveAll(
             exercises.mapIndexed { index, (request, content) ->
-                UtPlanExercise(planId, index, request.sourceExerciseId, request.sourceVersion, content)
+                UtPlanExercise(
+                    planId,
+                    index,
+                    request.sourceExerciseId,
+                    request.sourceVersion,
+                    content,
+                    request.notDone ?: false,
+                )
             },
         )
     }
@@ -46,7 +53,7 @@ class UtPlanSupport(
         val rows = exerciseRepository.findByPlanIdInOrderByPosition(planIds)
         val urls = documentService.getDownloadUrls(rows.mapNotNull { it.content.diagramDocumentId })
         return rows.groupBy({ it.planId }) { row ->
-            PlanExerciseResponse(row.sourceExerciseId, row.sourceVersion, toResponse(row.content, urls))
+            PlanExerciseResponse(row.sourceExerciseId, row.sourceVersion, toResponse(row.content, urls), row.notDone)
         }
     }
 
@@ -64,6 +71,7 @@ class UtPlanSupport(
         restSeconds = content.restSeconds,
         diagramDocumentId = content.diagramDocumentId,
         diagramUrl = content.diagramDocumentId?.let { urls[it] },
+        details = content.details,
     )
 
     private companion object {

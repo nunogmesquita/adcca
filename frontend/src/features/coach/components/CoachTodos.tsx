@@ -26,7 +26,7 @@ export function CoachTodos({ todos, error }: CoachTodosProps) {
 			) : (
 				<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
 					{items.map((todo) => (
-						<li key={`${todo.type}-${todo.eventId ?? todo.athleteId}`}>
+						<li key={`${todo.type}-${todo.eventId ?? todo.athleteId ?? todo.teamId}`}>
 							<Link
 								to={todoHref(todo) as string}
 								className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-sm text-on-surface transition hover:bg-surface-dim"

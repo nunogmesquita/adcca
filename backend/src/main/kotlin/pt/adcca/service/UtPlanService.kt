@@ -12,6 +12,7 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
+import pt.adcca.model.UtGoal
 import pt.adcca.model.UtPlan
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CoachRepository
@@ -27,6 +28,7 @@ class UtPlanService(
     private val planRepository: UtPlanRepository,
     private val coachRepository: CoachRepository,
     private val support: UtPlanSupport,
+    private val referencialService: ReferencialService,
 ) {
 
     @Transactional(readOnly = true)
@@ -48,6 +50,7 @@ class UtPlanService(
         plan.material = support.text(request.material, "material")
         plan.observations = support.text(request.observations, "observações")
         plan.updatedBy = coachId
+        applyForm(plan, request)
         try {
             planRepository.saveAndFlush(plan)
             support.replace(plan.id!!, exercises)
@@ -56,6 +59,41 @@ class UtPlanService(
             throw ConflictException(Messages.PLAN_STALE).apply { initCause(e) }
         }
         return toResponse(plan)
+    }
+
+    /** An older page leaves these out: what it doesn't send stays as it was. */
+    private fun applyForm(plan: UtPlan, request: SavePlanRequest) {
+        request.goals?.let { plan.goals = checkedGoals(it) }
+        plan.plannedRpe = inRange(request.plannedRpe, 0..MAX_RPE) ?: plan.plannedRpe
+        plan.plannedMinutes = inRange(request.plannedMinutes, 1..MAX_MINUTES) ?: plan.plannedMinutes
+        plan.actualMinutes = inRange(request.actualMinutes, 1..MAX_MINUTES) ?: plan.actualMinutes
+        plan.physicalEmphasis = request.physicalEmphasis?.trim()?.take(MAX_EMPHASIS)?.ifEmpty { null }
+            ?: plan.physicalEmphasis
+        request.prevention?.let {
+            inRange(it.nordicSets, 0..MAX_SETS)
+            inRange(it.copenhagenSets, 0..MAX_SETS)
+            plan.prevention = it
+        }
+        request.review?.let {
+            listOf(it.enjoyed, it.improved, it.playerObjectives, it.sessionObjectives).forEach { answer ->
+                inRange(answer, 1..MAX_REVIEW)
+            }
+            plan.review = it
+        }
+    }
+
+    private fun checkedGoals(goals: List<UtGoal>): List<UtGoal> {
+        val cleaned = goals.map { it.copy(text = it.text.trim()) }.filter { it.text.isNotEmpty() }
+        val known = referencialService.referencial().principles.map { it.code }.toSet()
+        val invalid = cleaned.size > MAX_GOALS ||
+            cleaned.any { it.text.length > MAX_GOAL_LENGTH || (it.principle != null && it.principle !in known) }
+        if (invalid) throw BadRequestException(Messages.PLAN_GOALS_INVALID)
+        return cleaned
+    }
+
+    private fun inRange(value: Int?, range: IntRange): Int? {
+        if (value != null && value !in range) throw BadRequestException(Messages.PLAN_DOSE_INVALID)
+        return value
     }
 
     @Transactional
@@ -76,6 +114,13 @@ class UtPlanService(
             exercises = exercises,
             updatedByName = plan.updatedBy?.let { coachRepository.findById(it).orElse(null)?.name },
             updatedAt = plan.updatedAt,
+            goals = plan.goals,
+            plannedRpe = plan.plannedRpe,
+            plannedMinutes = plan.plannedMinutes,
+            physicalEmphasis = plan.physicalEmphasis,
+            actualMinutes = plan.actualMinutes,
+            prevention = plan.prevention,
+            review = plan.review,
         )
     }
 
@@ -95,5 +140,12 @@ class UtPlanService(
 
     private companion object {
         val EMPTY = PlanResponse(false, null, null, null, null, emptyList(), null, null)
+        const val MAX_GOALS = 3
+        const val MAX_GOAL_LENGTH = 4000
+        const val MAX_RPE = 10
+        const val MAX_MINUTES = 300
+        const val MAX_EMPHASIS = 60
+        const val MAX_SETS = 20
+        const val MAX_REVIEW = 5
     }
 }

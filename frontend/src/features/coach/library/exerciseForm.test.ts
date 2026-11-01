@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ExerciseContent } from "@/api/coachLibrary";
+import { NO_DETAILS } from "@/api/coachLibrary";
 import {
 	emptyExerciseForm,
 	exerciseProblem,
@@ -42,6 +43,7 @@ describe("exercise form", () => {
 			repetitions: 3,
 			restSeconds: 60,
 			diagramDocumentId: "d1",
+			details: NO_DETAILS,
 		});
 		expect(input).not.toHaveProperty("diagramUrl");
 	});

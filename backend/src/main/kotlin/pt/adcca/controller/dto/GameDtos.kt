@@ -47,4 +47,7 @@ data class GameDetailsResponse(
     val result: GameResultDto,
     val externalSource: String?,
     val externalId: String?,
+    val travel: String? = null,
+    val trainsOnDay: Boolean? = null,
+    val meal: String? = null,
 )

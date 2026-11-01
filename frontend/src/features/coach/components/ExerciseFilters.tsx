@@ -3,6 +3,7 @@ import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
+import { useReferencial } from "../referencial/useReferencial";
 
 interface ExerciseFiltersProps {
 	readonly filters: Filters;
@@ -12,7 +13,15 @@ interface ExerciseFiltersProps {
 
 /** Narrows the library by text, part of the training, number of players and author. */
 export function ExerciseFilters({ filters, authors, onChange }: ExerciseFiltersProps) {
-	const active = Boolean(filters.q || filters.part || filters.players != null || filters.authorId);
+	const referencial = useReferencial();
+	const active = Boolean(
+		filters.q ||
+			filters.part ||
+			filters.players != null ||
+			filters.authorId ||
+			filters.moment ||
+			filters.principle,
+	);
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
 			<Field
@@ -46,6 +55,26 @@ export function ExerciseFilters({ filters, authors, onChange }: ExerciseFiltersP
 				options={authors.map((a) => ({ value: a.id, label: a.name }))}
 				onChange={(authorId) => onChange({ ...filters, authorId: authorId || undefined })}
 			/>
+			{referencial && (
+				<>
+					<SelectField
+						label={t("coach.library.details.moment")}
+						value={filters.moment ?? ""}
+						nullable
+						nullLabel={t("coach.library.allMoments")}
+						options={referencial.moments.map((m) => ({ value: m.code, label: m.name }))}
+						onChange={(moment) => onChange({ ...filters, moment: moment || undefined })}
+					/>
+					<SelectField
+						label={t("coach.library.principle")}
+						value={filters.principle ?? ""}
+						nullable
+						nullLabel={t("coach.library.allPrinciples")}
+						options={referencial.principles.map((p) => ({ value: p.code, label: p.name }))}
+						onChange={(principle) => onChange({ ...filters, principle: principle || undefined })}
+					/>
+				</>
+			)}
 			{active && (
 				<div className="sm:col-span-2 lg:col-span-4">
 					<Button variant="ghost" size="sm" onClick={() => onChange({})}>

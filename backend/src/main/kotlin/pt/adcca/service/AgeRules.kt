@@ -29,6 +29,8 @@ data class AgeRules(
     val goalkeeperEvents: Boolean,
     /** Leaderboards, top scorers and win percentage, hidden from the youngest. */
     val competitiveStats: Boolean,
+    /** Warn when isolated technique goes over a quarter of a session. */
+    val isolatedTechniqueWarning: Boolean,
 ) {
     companion object {
         private fun rules(band: AgeBand) = AgeRules(
@@ -51,6 +53,7 @@ data class AgeRules(
             playerRatings = band >= AgeBand.U13,
             goalkeeperEvents = band >= AgeBand.U13,
             competitiveStats = band >= AgeBand.U13,
+            isolatedTechniqueWarning = band <= AgeBand.U13,
         )
 
         /** Null for other sports and for a futsal activity whose level is not an escalão. */

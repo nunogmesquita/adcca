@@ -1,6 +1,7 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { NO_DETAILS } from "@/api/coachLibrary";
 import type { DraftExercise } from "../plan/utPlan";
 import { PlanExerciseDialog } from "./PlanExerciseDialog";
 
@@ -24,6 +25,7 @@ const fromLibrary: DraftExercise = {
 		restSeconds: null,
 		diagramDocumentId: null,
 		diagramUrl: null,
+		details: NO_DETAILS,
 	},
 };
 

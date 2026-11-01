@@ -30,6 +30,10 @@ import { PlanVolumeSummary } from "../components/PlanVolumeSummary";
 import { SaveTemplateDialog } from "../components/SaveTemplateDialog";
 import { TemplatePicker } from "../components/TemplatePicker";
 import { TrainingTabs } from "../components/TrainingTabs";
+import { UtAfterPanel } from "../components/UtAfterPanel";
+import { UtContextPanel } from "../components/UtContextPanel";
+import { UtGoalsField } from "../components/UtGoalsField";
+import { UtLoadPanel } from "../components/UtLoadPanel";
 import { UtPlanSheet } from "../components/UtPlanSheet";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import {
@@ -44,8 +48,11 @@ import {
 	moveExercise,
 	type PlanDraft,
 	partMinutes,
+	planObjectives,
+	planWarnings,
 	removeExercise,
 	replaceExercise,
+	toggleNotDone,
 	toSaveInput,
 	toTemplateInput,
 	volumes,
@@ -74,7 +81,8 @@ const updateInLibrary = async (id: string, input: Parameters<typeof createExerci
 
 /** The plan of one training: objectives, material, exercises in three parts, and the notes after. */
 export function TrainingPlanPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, ageRules } = useTeamContext();
+	const tagged = ageRules?.tagging ?? false;
 	const { profile } = useCoachProfile();
 	const { eventId = "" } = useParams<{ eventId: string }>();
 	const { calendar, loading: calendarLoading, error: calendarError } = useTeamCalendar(teamId);
@@ -129,6 +137,7 @@ export function TrainingPlanPage() {
 	);
 	const dirty = isDirty(draft, saved);
 	const rows = new Map(volumes(draft).map((row) => [row.key, row]));
+	const warnings = planWarnings(draft, ageRules?.isolatedTechniqueWarning ?? false);
 	let status = "";
 	if (dirty) status = t("coach.plan.unsaved");
 	else if (justSaved) status = t("coach.plan.saved");
@@ -216,14 +225,30 @@ export function TrainingPlanPage() {
 
 			<PlanVolumeSummary fit={fitAgainst(draft, sessionMinutes)} />
 
+			{tagged && (warnings.isolatedOver || warnings.crowded.length > 0) && (
+				<Alert tone="warning">
+					{[
+						warnings.isolatedOver && t("coach.plan.warnIsolated"),
+						warnings.crowded.length > 0 &&
+							t("coach.plan.warnCrowded", { exercises: warnings.crowded.join(", ") }),
+					]
+						.filter(Boolean)
+						.join(" ")}
+				</Alert>
+			)}
+
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-				<TextAreaField
-					label={t("coach.plan.objectives")}
-					value={draft.objectives}
-					maxLength={4000}
-					placeholder={t("coach.plan.objectivesPlaceholder")}
-					onChange={(objectives) => change({ ...draft, objectives })}
-				/>
+				{tagged ? (
+					<UtGoalsField goals={draft.goals} onChange={(goals) => change({ ...draft, goals })} />
+				) : (
+					<TextAreaField
+						label={t("coach.plan.objectives")}
+						value={draft.objectives}
+						maxLength={4000}
+						placeholder={t("coach.plan.objectivesPlaceholder")}
+						onChange={(objectives) => change({ ...draft, objectives, goals: [] })}
+					/>
+				)}
 				<TextAreaField
 					label={t("coach.plan.material")}
 					value={draft.material}
@@ -275,12 +300,48 @@ export function TrainingPlanPage() {
 									onEdit={() => setDialog({ kind: "exercise", exercise, part })}
 									onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
 									onRemove={() => change(removeExercise(draft, exercise.key))}
+									onToggleNotDone={
+										tagged ? () => change(toggleNotDone(draft, exercise.key)) : undefined
+									}
 								/>
 							))}
 						</ul>
 					</section>
 				);
 			})}
+
+			{tagged && (
+				<div className="grid grid-cols-1 gap-4 lg:grid-cols-3">
+					<UtContextPanel teamId={teamId} day={start.date} events={calendar?.events ?? []} />
+					<UtLoadPanel
+						rpe={draft.plannedRpe}
+						minutes={draft.plannedMinutes || String(sessionMinutes)}
+						emphasis={draft.physicalEmphasis}
+						onChange={({ rpe, minutes, emphasis }) =>
+							change({
+								...draft,
+								plannedRpe: rpe ?? draft.plannedRpe,
+								plannedMinutes: minutes ?? (draft.plannedMinutes || String(sessionMinutes)),
+								physicalEmphasis: emphasis ?? draft.physicalEmphasis,
+							})
+						}
+					/>
+					<UtAfterPanel
+						eventId={eventId}
+						actualMinutes={draft.actualMinutes}
+						prevention={draft.prevention}
+						review={draft.review}
+						onChange={({ actualMinutes, prevention, review }) =>
+							change({
+								...draft,
+								actualMinutes: actualMinutes ?? draft.actualMinutes,
+								prevention: prevention ?? draft.prevention,
+								review: review ?? draft.review,
+							})
+						}
+					/>
+				</div>
+			)}
 
 			<TextAreaField
 				label={t("coach.plan.observations")}
@@ -380,7 +441,7 @@ export function TrainingPlanPage() {
 			<UtPlanSheet
 				teamName={teamName}
 				event={event}
-				draft={draft}
+				draft={{ ...draft, objectives: planObjectives(draft) ?? "" }}
 				sessionMinutes={sessionMinutes}
 			/>
 		</div>

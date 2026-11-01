@@ -11,6 +11,7 @@ import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
 const TABS = [
 	{ path: "calendario", key: "calendar" as const },
+	{ path: "plano", key: "plan" as const },
 	{ path: "jogos", key: "games" as const },
 	{ path: "estatisticas", key: "stats" as const },
 	{ path: "plantel", key: "plantel" as const },
@@ -83,6 +84,8 @@ export function TeamDetailLayout() {
 		return <Alert>{error ?? t("coach.team.notFound")}</Alert>;
 	}
 
+	const plans = (teamContext.ageRules?.planning ?? "NONE") !== "NONE";
+
 	return (
 		<TeamProvider
 			value={{
@@ -109,7 +112,7 @@ export function TeamDetailLayout() {
 					aria-label={t("coach.team.sections")}
 					className="mt-4 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
 				>
-					{TABS.map((tab) => (
+					{TABS.filter((tab) => tab.key !== "plan" || plans).map((tab) => (
 						<NavLink
 							key={tab.path}
 							to={tab.path}

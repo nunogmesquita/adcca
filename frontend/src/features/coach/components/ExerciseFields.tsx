@@ -9,7 +9,9 @@ import {
 	numberProblem,
 	toExerciseInput,
 } from "../library/exerciseForm";
+import { areaPerPlayer, playersInRelation, workRest } from "../library/exerciseNumbers";
 import { DiagramField } from "./DiagramField";
+import { ExerciseTags } from "./ExerciseTags";
 
 interface ExerciseFieldsProps {
 	readonly form: ExerciseForm;
@@ -22,9 +24,19 @@ interface ExerciseFieldsProps {
 export function ExerciseFields({ form, onChange, upload, disabled }: ExerciseFieldsProps) {
 	const set = <K extends keyof ExerciseForm>(key: K, value: ExerciseForm[K]) =>
 		onChange({ ...form, [key]: value });
-	const volume = exerciseVolume(toExerciseInput(form));
+	const input = toExerciseInput(form);
+	const volume = exerciseVolume(input);
+	const players = input.players ?? playersInRelation(form.numericalRelation);
+	const area = areaPerPlayer(input.details.lengthMeters, input.details.widthMeters, players);
+	const ratio = workRest(input.durationMinutes, input.restSeconds);
 	const numeric = (
-		key: "players" | "durationMinutes" | "repetitions" | "restSeconds",
+		key:
+			| "players"
+			| "durationMinutes"
+			| "repetitions"
+			| "restSeconds"
+			| "lengthMeters"
+			| "widthMeters",
 		label: string,
 	) => (
 		<Field
@@ -48,6 +60,11 @@ export function ExerciseFields({ form, onChange, upload, disabled }: ExerciseFie
 				colSpan={2}
 				onChange={(v) => set("name", v)}
 			/>
+			<ExerciseTags
+				details={form.details}
+				onChange={(details) => set("details", details)}
+				disabled={disabled}
+			/>
 			<SelectField
 				label={t("coach.library.fields.part")}
 				value={form.part}
@@ -68,11 +85,28 @@ export function ExerciseFields({ form, onChange, upload, disabled }: ExerciseFie
 				maxLength={160}
 				onChange={(v) => set("space", v)}
 			/>
+			<Field
+				label={t("coach.library.details.numericalRelation")}
+				value={form.numericalRelation}
+				maxLength={40}
+				placeholder="GR+3x2+GR"
+				onChange={(v) => set("numericalRelation", v)}
+			/>
+			<div className="grid grid-cols-2 gap-4">
+				{numeric("lengthMeters", t("coach.library.fields.lengthMeters"))}
+				{numeric("widthMeters", t("coach.library.fields.widthMeters"))}
+			</div>
 			{numeric("durationMinutes", t("coach.library.fields.durationMinutes"))}
 			{numeric("repetitions", t("coach.library.fields.repetitions"))}
 			{numeric("restSeconds", t("coach.library.fields.restSeconds"))}
 			<p className="self-end pb-2 text-sm text-text-light" aria-live="polite">
-				{volume > 0 && t("coach.library.volume", { minutes: String(volume) })}
+				{[
+					volume > 0 && t("coach.library.volume", { minutes: String(volume) }),
+					area != null && t("coach.library.area", { area: String(area) }),
+					ratio != null && t("coach.library.workRest", { ratio }),
+				]
+					.filter(Boolean)
+					.join(" · ")}
 			</p>
 			<TextAreaField
 				wide

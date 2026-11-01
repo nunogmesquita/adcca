@@ -29,6 +29,7 @@ import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.SessionAttendance
 import pt.adcca.model.Team
+import pt.adcca.model.TrainingBlock
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.TeamEvent
@@ -49,6 +50,7 @@ import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.repository.TrainingBlockRepository
 
 /** The coach's dashboard to-dos, worked out live from what has and has not been done. */
 class CoachTodoIT : IntegrationTestBase() {
@@ -66,6 +68,7 @@ class CoachTodoIT : IntegrationTestBase() {
     @Autowired private lateinit var callUpRepository: CallUpRepository
     @Autowired private lateinit var gameRepository: GameDetailsRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
+    @Autowired private lateinit var blockRepository: TrainingBlockRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var me: Coach
@@ -166,13 +169,21 @@ class CoachTodoIT : IntegrationTestBase() {
         todos().andExpect { jsonPath("$[?(@.type=='PROFILE_INCOMPLETE')]") { isNotEmpty() } }
         me.profileCompletedAt = java.time.Instant.now()
         coachRepository.saveAndFlush(me)
-        todos().andExpect { jsonPath("$.length()") { value(0) } }
+        todos().andExpect { jsonPath("$[?(@.type=='PROFILE_INCOMPLETE')]") { isEmpty() } }
+    }
+
+    @Test
+    fun `a team that plans is nudged while no block covers today`() {
+        todos().andExpect { jsonPath("$[?(@.type=='PLAN_MISSING')].teamId") { value(team.id.toString()) } }
+        val today = java.time.LocalDate.now()
+        blockRepository.saveAndFlush(TrainingBlock(team.id!!, "Contenção", today, today.plusDays(7)))
+        todos().andExpect { jsonPath("$[?(@.type=='PLAN_MISSING')]") { isEmpty() } }
     }
 
     @Test
     fun `other teams' work is not on this coach's list`() {
         at(-1, foreign, TeamEventType.TRAINING)
-        todos().andExpect { jsonPath("$.length()") { value(0) } }
+        todos().andExpect { jsonPath("$[?(@.type=='ATTENDANCE_MISSING')]") { isEmpty() } }
         mvc.get("/api/v1/coach/todos").andExpect { status { isUnauthorized() } }
     }
 

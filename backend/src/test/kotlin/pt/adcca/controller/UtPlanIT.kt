@@ -8,6 +8,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
+import org.springframework.jdbc.core.JdbcTemplate
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
@@ -34,11 +35,14 @@ import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.UtPlanExerciseRepository
 import pt.adcca.repository.UtPlanRepository
+import pt.adcca.service.ReferencialService
 
 /** The plan of a training session and the club's templates, over HTTP. */
 class UtPlanIT : IntegrationTestBase() {
 
     @Autowired private lateinit var context: WebApplicationContext
+    @Autowired private lateinit var jdbc: JdbcTemplate
+    @Autowired private lateinit var referencial: ReferencialService
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
@@ -112,6 +116,43 @@ class UtPlanIT : IntegrationTestBase() {
             jsonPath("$.material") { value("12 cones") }
             jsonPath("$.updatedByName") { value("Plan Me") }
         }
+    }
+
+    @Test
+    fun `a plan saved before exercises had tags still opens`() {
+        savePlan("""{"exercises":[${exercise("Rondo", "INITIAL")}]}""").andExpect { status { isOk() } }
+        jdbc.update("UPDATE ut_plan_exercises SET content = content - 'details'")
+        mvc.get(planUrl(training)) { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.exercises[0].content.details.principles.length()") { value(0) }
+        }
+    }
+
+    @Test
+    fun `the form keeps goals, dose, what was not done, the log and the review`() {
+        val principle = referencial.referencial().principles.first().code
+        savePlan(
+            """{"goals":[{"text":" Fechar a linha de passe ","principle":"$principle"}],
+            "plannedRpe":6,"plannedMinutes":90,"actualMinutes":80,"physicalEmphasis":"Resistência",
+            "prevention":{"level":"11+ nível 2","nordicSets":2},
+            "review":{"enjoyed":5,"sessionObjectives":3},
+            "exercises":[{"notDone":true,"content":{"name":"Rondo","part":"INITIAL"}}]}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.goals[0].text") { value("Fechar a linha de passe") }
+            jsonPath("$.plannedRpe") { value(6) }
+            jsonPath("$.actualMinutes") { value(80) }
+            jsonPath("$.prevention.nordicSets") { value(2) }
+            jsonPath("$.review.enjoyed") { value(5) }
+            jsonPath("$.exercises[0].notDone") { value(true) }
+        }
+    }
+
+    @Test
+    fun `refuses a dose or review outside the scale`() {
+        savePlan("""{"plannedRpe":11}""").andExpect { status { isBadRequest() } }
+        savePlan("""{"review":{"enjoyed":6}}""").andExpect { status { isBadRequest() } }
+        savePlan("""{"goals":[{"text":"x","principle":"NOPE"}]}""").andExpect { status { isBadRequest() } }
     }
 
     @Test
