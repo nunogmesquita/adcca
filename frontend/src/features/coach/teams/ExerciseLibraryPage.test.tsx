@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Exercise, ExerciseSummary } from "@/api/coachLibrary";
 import { ExerciseLibraryPage } from "./ExerciseLibraryPage";
@@ -58,21 +59,21 @@ afterEach(cleanup);
 
 describe("ExerciseLibraryPage", () => {
 	it("lists the exercises of the club", async () => {
-		render(<ExerciseLibraryPage />);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Rondo 4x2")).toBeInTheDocument();
 		expect(screen.getByRole("heading", { name: "Biblioteca de exercícios" })).toBeInTheDocument();
 	});
 
 	it("says what to do when the library is empty", async () => {
 		api.fetchExercises.mockResolvedValue([]);
-		render(<ExerciseLibraryPage />);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		expect(
 			await screen.findByText("Ainda não há exercícios. Crie o primeiro."),
 		).toBeInTheDocument();
 	});
 
 	it("searches as the coach types", async () => {
-		render(<ExerciseLibraryPage />);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Rondo 4x2");
 		await userEvent.type(screen.getByLabelText("Pesquisar"), "rondo");
 		await waitFor(() => expect(api.fetchExercises).toHaveBeenLastCalledWith({ q: "rondo" }));
@@ -80,7 +81,7 @@ describe("ExerciseLibraryPage", () => {
 
 	it("creates an exercise and refreshes the list", async () => {
 		api.createExercise.mockResolvedValue(detail);
-		render(<ExerciseLibraryPage />);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Rondo 4x2");
 		await userEvent.click(screen.getByRole("button", { name: "Novo exercício" }));
 		await userEvent.type(screen.getByLabelText(/Nome/), "Jogo 5x5");
@@ -95,7 +96,7 @@ describe("ExerciseLibraryPage", () => {
 
 	it("opens an exercise to improve it, and lets its author delete it", async () => {
 		api.updateExercise.mockResolvedValue(detail);
-		render(<ExerciseLibraryPage />);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Editar exercício: Rondo 4x2" }),
 		);
@@ -115,7 +116,7 @@ describe("ExerciseLibraryPage", () => {
 
 	it("shows why the list could not load", async () => {
 		api.fetchExercises.mockRejectedValue(new Error("Sem ligação"));
-		render(<ExerciseLibraryPage />);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
 	});
 });
