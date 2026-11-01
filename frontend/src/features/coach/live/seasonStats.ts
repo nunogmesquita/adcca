@@ -104,6 +104,13 @@ export function seasonOf(logs: readonly SeasonGameLog[]): {
 	};
 }
 
+const SECONDS_IN_40 = 2400;
+
+/** A count per 40 minutes played, the only rate worth comparing across players. Null with no minutes. */
+export function per40(count: number, seconds: number): number | null {
+	return seconds === 0 ? null : Math.round((count * SECONDS_IN_40 * 10) / seconds) / 10;
+}
+
 /** Whole percent, or null when there is nothing to divide by. */
 export const percent = (part: number, whole: number): number | null =>
 	whole === 0 ? null : Math.round((part / whole) * 100);

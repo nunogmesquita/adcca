@@ -8,7 +8,29 @@ import jakarta.persistence.Id
 import jakarta.persistence.Table
 import java.time.Instant
 import java.util.UUID
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import pt.adcca.model.enums.GameEventType
+
+/** The detail of a line, whatever its type needs. Zones are the 12 of the court, attacking left to right. */
+data class GameEventDetails(
+    /** On a STARTER or SUBSTITUTION: this player is in goal. */
+    val goalkeeper: Boolean? = null,
+    val assistId: UUID? = null,
+    val tactic: String? = null,
+    val zone: Int? = null,
+    val endZone: Int? = null,
+    /** How a possession began, such as INTERCECAO. */
+    val origin: String? = null,
+    /** The moment a possession or set piece was in. */
+    val moment: String? = null,
+    /** Band of passes in a possession: 0, 1-2, 3-5 or 6+. */
+    val passes: String? = null,
+    /** On a goal against: the princípio that failed. */
+    val principle: String? = null,
+    /** On a set piece: whether it ended in a shot or goal. */
+    val success: Boolean? = null,
+)
 
 /**
  * One line of a game's live log. The id is made by the device that recorded it, so sending the
@@ -55,6 +77,10 @@ class GameEvent(
     /** For a substitution, the one coming on. */
     @Column(name = "athlete_in_id")
     var athleteInId: UUID? = null,
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    var details: GameEventDetails = GameEventDetails(),
 
     @Column(name = "recorded_at", nullable = false)
     var recordedAt: Instant,

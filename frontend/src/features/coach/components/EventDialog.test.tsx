@@ -148,7 +148,7 @@ describe("EventDialog", () => {
 		});
 		show({ event });
 		expect(screen.getByDisplayValue("Académico")).toBeInTheDocument();
-		expect(screen.getByRole("radio", { name: "Avançado" })).toBeChecked();
+		expect(screen.getByRole("radio", { name: "Observador" })).toBeChecked();
 		expect(screen.getByLabelText(/Jogo oficial/)).not.toBeChecked();
 	});
 });

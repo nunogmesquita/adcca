@@ -51,6 +51,9 @@ class GameDetails(
     @Column(length = 160)
     var meal: String? = null,
 
+    @Column(name = "planned_tactic", length = 20)
+    var plannedTactic: String? = null,
+
     /** Length of each half in minutes: 20, 25 or 30. */
     @Column(name = "half_minutes", nullable = false)
     var halfMinutes: Int = 25,

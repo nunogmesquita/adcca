@@ -13,21 +13,25 @@ interface NextGamePanelProps {
 	/** Null when the month has no game left. */
 	readonly game: TeamEvent | null;
 	readonly readOnly?: boolean;
+	/** The tactics the team plays; left out below the age that uses them. */
+	readonly tactics?: readonly string[];
 	readonly onSave: (logistics: GameLogistics) => Promise<void>;
 }
 
 /** "Quando jogamos": day, time and place of the next game, and what it asks of the day around it. */
-export function NextGamePanel({ game, readOnly, onSave }: NextGamePanelProps) {
+export function NextGamePanel({ game, readOnly, tactics = [], onSave }: NextGamePanelProps) {
 	const details = game?.game;
 	const [travel, setTravel] = useState("");
 	const [trains, setTrains] = useState("");
 	const [meal, setMeal] = useState("");
+	const [tactic, setTactic] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		setTravel(details?.travel ?? "");
 		setMeal(details?.meal ?? "");
+		setTactic(details?.plannedTactic ?? "");
 		setTrains(details?.trainsOnDay == null ? "" : String(details.trainsOnDay));
 	}, [details]);
 
@@ -49,6 +53,7 @@ export function NextGamePanel({ game, readOnly, onSave }: NextGamePanelProps) {
 				travel: travel || null,
 				trainsOnDay: trains === "" ? null : trains === "true",
 				meal: meal || null,
+				plannedTactic: tactic || null,
 			});
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.yearPlan.errorSave"));
@@ -99,6 +104,17 @@ export function NextGamePanel({ game, readOnly, onSave }: NextGamePanelProps) {
 					onChange={setTrains}
 				/>
 				<Field label={t("coach.yearPlan.meal")} value={meal} onChange={setMeal} maxLength={160} />
+				{tactics.length > 0 && (
+					<SelectField
+						label={t("coach.yearPlan.plannedTactic")}
+						value={tactic}
+						nullable
+						nullLabel="—"
+						disabled={readOnly}
+						options={tactics.map((value) => ({ value, label: value }))}
+						onChange={setTactic}
+					/>
+				)}
 				{!readOnly && (
 					<Button type="submit" variant="outline" size="sm" disabled={busy}>
 						{t("coach.yearPlan.saveLogistics")}

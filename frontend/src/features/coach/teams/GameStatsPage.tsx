@@ -17,6 +17,7 @@ import { t } from "@/i18n";
 import { GameEffortPanel } from "../components/GameEffortPanel";
 import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { GameEventLog } from "../live/components/GameEventLog";
+import { GameReport } from "../live/components/GameReport";
 import { GameStatsView } from "../live/components/GameStatsView";
 import { clockOf, type LiveEvent, scoreOf } from "../live/liveGame";
 import { type LivePlayer, toLivePlayers } from "../live/livePlayers";
@@ -40,7 +41,7 @@ function ignoreIfOffline(err: unknown) {
 
 /** The statistics of one game, and the way to correct what was recorded. */
 export function GameStatsPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, ageRules, tactics } = useTeamContext();
 	const { event } = useGame();
 	const game = event.game;
 	const device = useMemo(deviceId, []);
@@ -152,6 +153,13 @@ export function GameStatsPage() {
 						: undefined
 				}
 				playerNames={players}
+			/>
+			<GameReport
+				events={events}
+				halfMinutes={halfMinutes}
+				players={players}
+				startingTactic={game.plannedTactic ?? tactics?.[0] ?? null}
+				competitive={ageRules?.competitiveStats ?? true}
 			/>
 			{game.recordPlayers && players.length > 0 && (
 				<GameEffortPanel

@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import { percent, type SeasonPlayer, type SeasonTotals } from "../live/seasonStats";
+import { per40, percent, type SeasonPlayer, type SeasonTotals } from "../live/seasonStats";
 
 interface SeasonStatsViewProps {
 	readonly totals: SeasonTotals;
@@ -7,12 +7,20 @@ interface SeasonStatsViewProps {
 	readonly teamName: string;
 	/** Name and shirt number for a player id; unknown ids (guests) are shown as such. */
 	readonly names: ReadonlyMap<string, { name: string; jerseyNumber: number | null }>;
+	/** False for the youngest: no record, no scorers, no win percentage. */
+	readonly competitive?: boolean;
 }
 
 const minutes = (seconds: number) => (seconds === 0 ? "" : String(Math.round(seconds / 60)));
 
 /** The season so far: results, the team's totals against what it conceded, and each player. */
-export function SeasonStatsView({ totals, players, teamName, names }: SeasonStatsViewProps) {
+export function SeasonStatsView({
+	totals,
+	players,
+	teamName,
+	names,
+	competitive = true,
+}: SeasonStatsViewProps) {
 	const rows: [string, number | string, number | string][] = [
 		[t("coach.live.statGoals"), totals.goalsFor, totals.goalsAgainst],
 		[t("coach.live.statShots"), totals.us.shots, totals.them.shots],
@@ -32,10 +40,12 @@ export function SeasonStatsView({ totals, players, teamName, names }: SeasonStat
 		<div className="space-y-6">
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
 				<Tile label={t("coach.season.games")} value={String(totals.games)} />
-				<Tile
-					label={t("coach.season.record")}
-					value={`${totals.wins}-${totals.draws}-${totals.losses}`}
-				/>
+				{competitive && (
+					<Tile
+						label={t("coach.season.record")}
+						value={`${totals.wins}-${totals.draws}-${totals.losses}`}
+					/>
+				)}
 				<Tile label={t("coach.season.goalsFor")} value={String(totals.goalsFor)} />
 				<Tile label={t("coach.season.goalsAgainst")} value={String(totals.goalsAgainst)} />
 			</div>
@@ -88,7 +98,16 @@ export function SeasonStatsView({ totals, players, teamName, names }: SeasonStat
 										{t("coach.season.gamesShort")}
 									</th>
 									<th className="px-2 py-2 text-center font-medium">{t("coach.effort.minutes")}</th>
-									<th className="px-2 py-2 text-center font-medium">{t("coach.live.statGoals")}</th>
+									{competitive && (
+										<>
+											<th className="px-2 py-2 text-center font-medium">
+												{t("coach.live.statGoals")}
+											</th>
+											<th className="px-2 py-2 text-center font-medium">
+												{t("coach.season.goalsPer40")}
+											</th>
+										</>
+									)}
 									<th className="px-2 py-2 text-center font-medium">{t("coach.live.statFouls")}</th>
 									<th className="px-2 py-2 text-center font-medium">
 										{t("coach.stats.yellowShort")}
@@ -108,9 +127,16 @@ export function SeasonStatsView({ totals, players, teamName, names }: SeasonStat
 											</th>
 											<td className="px-2 py-2 text-center tabular-nums">{p.games || ""}</td>
 											<td className="px-2 py-2 text-center tabular-nums">{minutes(p.seconds)}</td>
-											<td className="px-2 py-2 text-center font-semibold tabular-nums">
-												{p.goals || ""}
-											</td>
+											{competitive && (
+												<>
+													<td className="px-2 py-2 text-center font-semibold tabular-nums">
+														{p.goals || ""}
+													</td>
+													<td className="px-2 py-2 text-center tabular-nums">
+														{p.goals ? per40(p.goals, p.seconds)?.toLocaleString("pt-PT") : ""}
+													</td>
+												</>
+											)}
 											<td className="px-2 py-2 text-center tabular-nums">{p.fouls || ""}</td>
 											<td className="px-2 py-2 text-center tabular-nums">{p.yellows || ""}</td>
 											<td className="px-2 py-2 text-center tabular-nums">{p.reds || ""}</td>

@@ -156,7 +156,7 @@ class LiveGameIT : IntegrationTestBase() {
             """{"id":"${id()}","half":3,"second":10,"seq":1,"team":"US","type":"GOAL","outcome":"JOGADA","recordedAt":"2026-10-17T09:10:00Z"}""",
             """{"id":"${id()}","half":1,"second":-1,"seq":1,"team":"US","type":"GOAL","outcome":"JOGADA","recordedAt":"2026-10-17T09:10:00Z"}""",
             """{"id":"${id()}","half":1,"second":10,"seq":1,"type":"GOAL","outcome":"JOGADA","recordedAt":"2026-10-17T09:10:00Z"}""",
-            """{"id":"${id()}","half":1,"second":10,"seq":1,"team":"US","type":"GOAL","recordedAt":"2026-10-17T09:10:00Z"}""",
+            """{"id":"${id()}","half":1,"second":10,"seq":1,"team":"US","type":"SHOT","recordedAt":"2026-10-17T09:10:00Z"}""",
             """{"id":"${id()}","half":1,"second":10,"seq":1,"team":"US","type":"GOAL","outcome":"NOPE","recordedAt":"2026-10-17T09:10:00Z"}""",
             """{"id":"${id()}","half":1,"second":10,"seq":1,"team":"US","type":"FOUL","outcome":"x","recordedAt":"2026-10-17T09:10:00Z"}""",
         )
@@ -167,6 +167,55 @@ class LiveGameIT : IntegrationTestBase() {
                 content = """{"deviceId":"$deviceA","events":[$line]}"""
             }.andExpect(refusedOne)
         }
+    }
+
+    @Test
+    fun `a goal can wait for its origin and be completed later`() {
+        lock(deviceA)
+        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${game.id}/call-up") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"players":[{"athleteId":"${ana.id}"},{"athleteId":"${rui.id}"}]}"""
+        }.andExpect { status { isOk() } }
+        val id = UUID.randomUUID()
+        mvc.post("${live()}/events") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"deviceId":"$deviceA","events":[{"id":"$id","half":1,"second":10,"seq":1,"team":"US",
+                "type":"GOAL","recordedAt":"2026-10-17T09:10:00Z"}]}"""
+        }.andExpect { jsonPath("$.refused.length()") { value(0) } }
+        mvc.put("${live()}/events/$id?deviceId=$deviceA") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"id":"$id","half":1,"second":10,"seq":1,"team":"US","type":"GOAL",
+                "outcome":"CONTRA_ATAQUE","athleteId":"${ana.id}","details":{"assistId":"${rui.id}"},
+                "recordedAt":"2026-10-17T09:10:00Z"}"""
+        }.andExpect { status { is2xxSuccessful() } }
+        mvc.get("${live()}?deviceId=$deviceA") { with(coachJwt) }.andExpect {
+            jsonPath("$.events[0].outcome") { value("CONTRA_ATAQUE") }
+            jsonPath("$.events[0].details.assistId") { value(rui.id.toString()) }
+        }
+    }
+
+    @Test
+    fun `the tactic comes from the team's list and zones from the court`() {
+        lock(deviceA)
+        val base = """"half":1,"second":10,"seq":1,"recordedAt":"2026-10-17T09:10:00Z""""
+        val good = listOf(
+            """{"id":"${UUID.randomUUID()}",$base,"type":"TACTIC","details":{"tactic":"GR+4x0"}}""",
+            """{"id":"${UUID.randomUUID()}",$base,"team":"US","type":"RECOVERY","details":{"zone":7}}""",
+        )
+        val bad = listOf(
+            """{"id":"${UUID.randomUUID()}",$base,"type":"TACTIC","details":{"tactic":"1-2-1"}}""",
+            """{"id":"${UUID.randomUUID()}",$base,"team":"US","type":"RECOVERY"}""",
+            """{"id":"${UUID.randomUUID()}",$base,"team":"US","type":"LOSS","details":{"zone":13}}""",
+            """{"id":"${UUID.randomUUID()}",$base,"team":"THEM","type":"GOAL","details":{"principle":"NOPE"}}""",
+        )
+        mvc.post("${live()}/events") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"deviceId":"$deviceA","events":[${(good + bad).joinToString(",")}]}"""
+        }.andExpect { jsonPath("$.refused.length()") { value(bad.size) } }
     }
 
     @Test

@@ -27,6 +27,7 @@ describe("NextGamePanel", () => {
 				travel: "Carrinhas",
 				trainsOnDay: null,
 				meal: "Lanche",
+				plannedTactic: null,
 			}),
 		);
 	});

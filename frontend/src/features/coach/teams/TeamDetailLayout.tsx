@@ -49,6 +49,7 @@ export function TeamDetailLayout() {
 					level: team.level,
 					nivel: team.nivel,
 					ageRules: team.ageRules,
+					tactics: team.tactics,
 					schedule: team.schedule,
 				});
 			})
@@ -92,6 +93,7 @@ export function TeamDetailLayout() {
 			value={{
 				...teamContext,
 				onStaffChange: setStaff,
+				onTacticsChange: (tactics) => setTeamContext((team) => team && { ...team, tactics }),
 				onNivelChange: (nivel) => setTeamContext((team) => team && { ...team, nivel }),
 			}}
 		>

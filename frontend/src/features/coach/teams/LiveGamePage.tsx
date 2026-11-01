@@ -6,22 +6,23 @@ import { useGameSessionHold } from "@/auth/useGameSessionHold";
 import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
+import { BancoBar } from "../live/components/BancoBar";
+import { BenchRail } from "../live/components/BenchRail";
+import { CourtBoard } from "../live/components/CourtBoard";
 import { GameStatsView } from "../live/components/GameStatsView";
+import { GoalDetailSheet } from "../live/components/GoalDetailSheet";
+import { HalfTimeView } from "../live/components/HalfTimeView";
 import { LiveEventPad } from "../live/components/LiveEventPad";
 import { LiveScoreboard } from "../live/components/LiveScoreboard";
-import {
-	LineupSetup,
-	OnCourtPanel,
-	RecentEvents,
-	SyncBadge,
-} from "../live/components/LiveSidePanels";
+import { LineupSetup, RecentEvents, SyncBadge } from "../live/components/LiveSidePanels";
 import {
 	ArchivedLogs,
 	LogConflictChoice,
 	RefusedLines,
 	SendProgress,
 } from "../live/components/LiveSync";
-import { PlayerPickerSheet, SubstitutionSheet } from "../live/components/PickerSheets";
+import { ObserverPanel } from "../live/components/ObserverPanel";
+import { PlayerPickerSheet } from "../live/components/PickerSheets";
 import { exportArchive } from "../live/liveExport";
 import {
 	activePenalties,
@@ -30,9 +31,13 @@ import {
 	foulsIn,
 	gameTime,
 	gkAdvancedActive,
+	goalkeeperOf,
+	type LiveEvent,
 	noWallWarning,
 	scoreOf,
 	sortEvents,
+	stintSeconds,
+	tacticOf,
 	timeoutUsed,
 } from "../live/liveGame";
 import { type LivePlayer, playersById, toLivePlayers } from "../live/livePlayers";
@@ -46,14 +51,17 @@ const TOAST_MS = 4000;
 
 /** Recording the game as it is played: clock, events, lineup and substitutions, from one device. */
 export function LiveGamePage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, ageRules, tactics: teamTactics } = useTeamContext();
 	const { event } = useGame();
 	const game = event.game;
 	const live = useLiveGame({ teamId, gameId: event.id });
 	const { record } = live;
 	const [players, setPlayers] = useState<LivePlayer[]>([]);
 	const [callUpError, setCallUpError] = useState<string | null>(null);
-	const [substituting, setSubstituting] = useState(false);
+	const [pickedBench, setPickedBench] = useState<string | null>(null);
+	const [showMore, setShowMore] = useState(false);
+	const [completing, setCompleting] = useState<LiveEvent | null>(null);
+	const [screen, setScreen] = useState<"banco" | "observador">("banco");
 	const [showStats, setShowStats] = useState(false);
 	const [dismissedReturns, setDismissedReturns] = useState(0);
 	const [toast, setToast] = useState<string | null>(null);
@@ -144,6 +152,54 @@ export function LiveGamePage() {
 	const tooFew = recordPlayers && players.length < 5;
 
 	const control = (line: Parameters<typeof live.record>[0][number]) => void live.record([line]);
+	const canRecord = holding && clock.phase !== "finished" && clock.phase !== "not_started";
+	// The youngest escalões only keep minutes.
+	const minutesOnly = ageRules != null && !ageRules.tagging;
+	const showBanco = recordPlayers;
+	const tactics = teamTactics ?? [];
+	const tactic = tacticOf(events, game.plannedTactic, tactics);
+	const goalkeeper = goalkeeperOf(events);
+	const stints = stintSeconds(events, halfMinutes, now);
+	const playerLines = playersOf(events, halfMinutes, {
+		1: clock.half === 1 ? seconds : null,
+		2: clock.half === 2 ? seconds : null,
+	});
+	const played = Object.fromEntries(playerLines.map((l) => [l.athleteId, l.secondsTotal]));
+
+	const substitute = (outId: string) => {
+		if (!pickedBench) return;
+		void live.record([
+			{
+				type: "SUBSTITUTION",
+				athleteId: outId,
+				athleteInId: pickedBench,
+				details: outId === goalkeeper ? { goalkeeper: true } : null,
+			},
+		]);
+		setPickedBench(null);
+	};
+
+	const undo = () =>
+		void live
+			.undoLast()
+			.then((done) => say(done ? t("coach.live.undone") : t("coach.live.nothingToUndo")));
+
+	const eventPad = (
+		<LiveEventPad
+			teamName={teamName}
+			opponent={game.opponent}
+			mode={game.analysisMode}
+			recordPlayers={recordPlayers}
+			onCourt={onCourtPlayers}
+			timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
+			gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
+			enabled={canRecord}
+			onRecord={(lines) => {
+				void live.record(lines);
+				setShowMore(false);
+			}}
+		/>
+	);
 
 	return (
 		<div className="fixed inset-0 z-40 overflow-y-auto bg-bg-light">
@@ -262,72 +318,184 @@ export function LiveGamePage() {
 							disabled={!holding}
 							onConfirm={(ids) =>
 								void live.record(
-									ids.map((athleteId) => ({
+									ids.map((athleteId, index) => ({
 										type: "STARTER" as const,
 										half: 1 as const,
 										second: 0,
 										athleteId,
+										details: index === 0 ? { goalkeeper: true } : null,
 									})),
 								)
 							}
 						/>
 					))}
 
-				{!needsLineup && (
-					<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
-						<LiveEventPad
-							teamName={teamName}
-							opponent={game.opponent}
-							mode={game.analysisMode}
-							recordPlayers={recordPlayers}
-							onCourt={onCourtPlayers}
-							timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
-							gkAdvancedActive={(team) => gkAdvancedActive(events, team)}
-							enabled={holding && clock.phase !== "finished" && clock.phase !== "not_started"}
-							onRecord={(lines) => void live.record(lines)}
-						/>
-						<div className="space-y-4">
-							{recordPlayers && (
-								<OnCourtPanel
-									onCourt={onCourtPlayers}
-									bench={benchPlayers}
-									sentOff={playersById(players, court.sentOff)}
-									enabled={holding && clock.phase !== "finished"}
-									onSubstitute={() => setSubstituting(true)}
-								/>
-							)}
-							<RecentEvents
-								events={events}
-								players={players}
-								teamName={teamName}
-								opponent={game.opponent}
-								enabled={holding}
-								onUndo={() =>
-									void live
-										.undoLast()
-										.then((done) =>
-											say(done ? t("coach.live.undone") : t("coach.live.nothingToUndo")),
-										)
-								}
+				{clock.phase === "half_time" && clock.half === 1 && (
+					<HalfTimeView
+						events={events}
+						teamName={teamName}
+						opponent={game.opponent}
+						players={players}
+						played={Object.fromEntries(playerLines.map((l) => [l.athleteId, l.secondsH1]))}
+						enabled={holding}
+						onComplete={setCompleting}
+					/>
+				)}
+
+				{!needsLineup && showBanco && (
+					<div className="space-y-3">
+						{game.analysisMode === "ADVANCED" && (
+							<nav aria-label={t("coach.live.mode")} className="inline-flex border border-border">
+								{(["banco", "observador"] as const).map((name) => (
+									<button
+										key={name}
+										type="button"
+										aria-pressed={screen === name}
+										onClick={() => setScreen(name)}
+										className={`min-h-11 cursor-pointer px-4 text-sm font-semibold ${
+											screen === name ? "bg-navy text-white" : "bg-surface text-on-surface"
+										}`}
+									>
+										{t(`coach.live.screen.${name}`)}
+									</button>
+								))}
+							</nav>
+						)}
+						{screen === "observador" ? (
+							<ObserverPanel
+								onCourt={onCourtPlayers}
+								enabled={canRecord}
+								onRecord={(lines) => void live.record(lines)}
 							/>
-						</div>
+						) : (
+							<div className="grid grid-cols-1 gap-3 md:grid-cols-[170px_minmax(0,1fr)] xl:grid-cols-[170px_minmax(0,1fr)_230px]">
+								<div className="order-2 md:order-1">
+									<BenchRail
+										bench={benchPlayers}
+										played={played}
+										picked={pickedBench}
+										enabled={holding && clock.phase !== "finished"}
+										onPick={(id) => setPickedBench(pickedBench === id ? null : id)}
+									/>
+								</div>
+								<div className="order-1 min-w-0 space-y-2 md:order-2">
+									{ageRules?.tactics && tactics.length > 1 && (
+										<fieldset className="flex flex-wrap items-center gap-1 border-0 p-0">
+											<legend className="sr-only">{t("coach.live.tactic")}</legend>
+											<span className="text-sm text-text-light">{t("coach.live.tactic")}</span>
+											{tactics.map((name) => (
+												<button
+													key={name}
+													type="button"
+													aria-pressed={tactic === name}
+													disabled={!canRecord}
+													onClick={() =>
+														void live.record([{ type: "TACTIC", details: { tactic: name } }])
+													}
+													className={`min-h-11 cursor-pointer rounded border px-3 text-sm font-semibold ${
+														tactic === name
+															? "border-navy bg-navy text-white"
+															: "border-border bg-surface text-on-surface"
+													}`}
+												>
+													{name}
+												</button>
+											))}
+										</fieldset>
+									)}
+									{pickedBench && (
+										<p role="status" className="bg-navy px-3 py-2 text-sm text-white">
+											{t("coach.live.tapWhoLeaves", {
+												name: players.find((p) => p.id === pickedBench)?.name ?? "",
+											})}
+										</p>
+									)}
+									<CourtBoard
+										onCourt={onCourtPlayers}
+										goalkeeperId={goalkeeper}
+										stints={stints}
+										tactic={tactic}
+										sanctions={activePenalties(court, now)
+											.filter((p) => p.team === "US")
+											.map((p) => p.secondsLeft)}
+										picking={pickedBench !== null}
+										enabled={holding && clock.phase !== "finished"}
+										onTapPlayer={substitute}
+										onTapEmpty={() => {
+											if (!pickedBench) return;
+											void live.record([{ type: "RETURN", athleteId: pickedBench }]);
+											setPickedBench(null);
+										}}
+									/>
+								</div>
+								<div className="order-3 space-y-3 md:col-span-2 xl:col-span-1">
+									{!minutesOnly && (
+										<BancoBar
+											teamName={teamName}
+											opponent={game.opponent}
+											mode={game.analysisMode}
+											onCourt={onCourtPlayers}
+											enabled={canRecord}
+											onRecord={(lines) => {
+												void live.record(lines);
+												if (lines[0]?.type === "GOAL") say(t("coach.live.goalSaved"));
+											}}
+											onMore={() => setShowMore(true)}
+										/>
+									)}
+									<RecentEvents
+										events={events}
+										players={players}
+										teamName={teamName}
+										opponent={game.opponent}
+										enabled={holding}
+										limit={4}
+										onUndo={undo}
+									/>
+								</div>
+							</div>
+						)}
 					</div>
 				)}
 
-				{substituting && (
-					<SubstitutionSheet
-						onCourt={onCourtPlayers}
-						bench={benchPlayers}
-						onCancel={() => setSubstituting(false)}
-						onConfirm={(swaps) => {
-							setSubstituting(false);
-							void live.record(
-								swaps.map((s) => ({
-									type: "SUBSTITUTION" as const,
-									athleteId: s.outId,
-									athleteInId: s.inId,
-								})),
-							);
+				{!needsLineup && !showBanco && (
+					<div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+						{eventPad}
+						<RecentEvents
+							events={events}
+							players={players}
+							teamName={teamName}
+							opponent={game.opponent}
+							enabled={holding}
+							onUndo={undo}
+						/>
+					</div>
+				)}
+
+				{showMore && (
+					<Dialog
+						open
+						onClose={() => setShowMore(false)}
+						title={t("coach.live.more")}
+						maxWidth="max-w-lg"
+					>
+						{eventPad}
+						<DialogFooter>
+							<Button variant="outline" onClick={() => setShowMore(false)}>
+								{t("coach.live.statsClose")}
+							</Button>
+						</DialogFooter>
+					</Dialog>
+				)}
+
+				{completing && (
+					<GoalDetailSheet
+						goal={completing}
+						players={players}
+						onCancel={() => setCompleting(null)}
+						onSave={(goal) => {
+							setCompleting(null);
+							void live.editLine(goal);
 						}}
 					/>
 				)}

@@ -16,6 +16,7 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.GameDetails
 import pt.adcca.model.GameEvent
+import pt.adcca.model.GameEventDetails
 import pt.adcca.model.GameRecordingLock
 import pt.adcca.model.TeamEvent
 import pt.adcca.model.enums.AnalysisMode
@@ -40,6 +41,7 @@ class LiveGameService(
     private val gameEventRepository: GameEventRepository,
     private val lockRepository: GameRecordingLockRepository,
     private val coachRepository: CoachRepository,
+    private val referencialService: ReferencialService,
 ) {
 
     @Transactional(readOnly = true)
@@ -160,6 +162,7 @@ class LiveGameService(
         line.outcome = rebuilt.outcome
         line.athleteId = rebuilt.athleteId
         line.athleteInId = rebuilt.athleteInId
+        line.details = rebuilt.details
         gameEventRepository.save(line)
     }
 
@@ -174,7 +177,12 @@ class LiveGameService(
     }
 
     /** What a line may refer to: the game's mode, whether players are recorded, and who is called up. */
-    private data class ValidationContext(val mode: AnalysisMode, val recordPlayers: Boolean, val calledUp: Set<UUID>) {
+    private data class ValidationContext(
+        val mode: AnalysisMode,
+        val recordPlayers: Boolean,
+        val calledUp: Set<UUID>,
+        val tactics: List<String>,
+    ) {
         companion object {
             fun of(service: LiveGameService, eventId: UUID): ValidationContext {
                 val details: GameDetails? = service.gameDetailsRepository.findByEventId(eventId)
@@ -185,6 +193,9 @@ class LiveGameService(
                     details?.analysisMode ?: AnalysisMode.SIMPLE,
                     details?.recordPlayers ?: true,
                     called,
+                    service.teamRepository.findById(
+                        service.eventRepository.findById(eventId).orElseThrow().teamId,
+                    ).orElseThrow().tactics,
                 )
             }
         }
@@ -204,6 +215,8 @@ class LiveGameService(
         val team = checkTeam(type, dto.team)
         val outcome = checkOutcome(type, dto.outcome, ctx.mode)
         checkPlayers(type, dto, ctx, outcome)
+        val details = dto.details ?: GameEventDetails()
+        checkDetails(type, details, ctx)
         return GameEvent(
             id = id,
             eventId = eventId,
@@ -215,6 +228,7 @@ class LiveGameService(
             outcome = outcome,
             athleteId = dto.athleteId,
             athleteInId = dto.athleteInId,
+            details = details,
             recordedAt = dto.recordedAt ?: Instant.now(),
             deviceId = device,
             createdBy = coachId,
@@ -229,6 +243,7 @@ class LiveGameService(
     private fun checkOutcome(type: GameEventType, outcome: String?, mode: AnalysisMode): String? {
         val allowed = type.outcomes(mode)
         if (allowed.isEmpty()) return if (outcome == null) null else invalid("resultado")
+        if (outcome == null && type.outcomeCanWait) return null
         return outcome?.takeIf { it in allowed } ?: invalid("resultado")
     }
 
@@ -246,6 +261,17 @@ class LiveGameService(
             )
         }
         if (outcome == "AUTOGOLO" && dto.athleteId != null) invalid("autogolo")
+    }
+
+    private fun checkDetails(type: GameEventType, details: GameEventDetails, ctx: ValidationContext) {
+        if (listOfNotNull(details.zone, details.endZone).any { it !in 1..ZONES }) invalid("zona")
+        if (details.assistId != null && details.assistId !in ctx.calledUp) invalid("assistência")
+        if (type == GameEventType.TACTIC && details.tactic !in ctx.tactics) invalid("tática")
+        if (type in ZONED_TYPES && details.zone == null) invalid("zona")
+        val principle = details.principle
+        if (principle != null && referencialService.referencial().principles.none { it.code == principle }) {
+            invalid("princípio")
+        }
     }
 
     private fun invalid(what: String): Nothing = throw BadRequestException(Messages.LIVE_EVENT_INVALID.format(what))
@@ -311,6 +337,7 @@ class LiveGameService(
         athleteId = athleteId,
         athleteInId = athleteInId,
         recordedAt = recordedAt,
+        details = details,
     )
 
     private companion object {
@@ -318,6 +345,8 @@ class LiveGameService(
         const val MAX_SECOND = 3600
         const val MAX_DEVICE = 60
         val STALE_AFTER: Duration = Duration.ofSeconds(45)
+        const val ZONES = 12
+        val ZONED_TYPES = setOf(GameEventType.RECOVERY, GameEventType.LOSS)
         val PLAYER_LINEUP_TYPES = setOf(GameEventType.STARTER, GameEventType.SUBSTITUTION, GameEventType.RETURN)
     }
 }

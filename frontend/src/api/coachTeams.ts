@@ -122,6 +122,17 @@ export async function updateClinicalStatus(
 	return response.json();
 }
 
+export async function updateTeamTactics(
+	teamId: string,
+	tactics: string[],
+): Promise<{ tactics: string[] }> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/tactics`,
+		{ method: "PUT", body: JSON.stringify({ tactics }) },
+	);
+	return response.json();
+}
+
 export async function updateTeamNivel(
 	teamId: string,
 	nivel: Nivel,

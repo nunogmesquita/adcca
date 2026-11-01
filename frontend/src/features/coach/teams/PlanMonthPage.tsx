@@ -15,7 +15,7 @@ const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: 
 
 /** A month of the plan: the weeks, the next game, and the block in hand. */
 export function PlanMonthPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, ageRules, tactics } = useTeamContext();
 	const { plan, calendar, today, focus, setFocus, reload } = useOutletContext<PlanOutlet>();
 	const readOnly = useReadOnly();
 	const month = monthKey(focus);
@@ -74,6 +74,7 @@ export function PlanMonthPage() {
 					<NextGamePanel
 						game={game}
 						readOnly={readOnly}
+						tactics={ageRules?.tactics ? tactics : undefined}
 						onSave={async (logistics) => {
 							await saveGameLogistics(teamId, game?.id as string, logistics);
 							await reload();

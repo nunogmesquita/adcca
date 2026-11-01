@@ -8,10 +8,14 @@ import {
 	foulsIn,
 	gameTime,
 	gkAdvancedActive,
+	goalkeeperOf,
+	goalsToComplete,
 	noWallWarning,
 	scoreOf,
 	secondsAt,
 	sortEvents,
+	stintSeconds,
+	tacticOf,
 	timeoutUsed,
 } from "./liveGame";
 
@@ -272,5 +276,68 @@ describe("goalkeeper advanced (5x4)", () => {
 		expect(
 			gkAdvancedActive([start, ev({ type: "GK_ADVANCED_END", team: "US", second: 660 })], "US"),
 		).toBe(false);
+	});
+});
+
+describe("goalkeeper, stints and tactic", () => {
+	const line = (over: Partial<LiveEvent>): LiveEvent => ({
+		id: crypto.randomUUID(),
+		half: 1,
+		second: 0,
+		seq: 0,
+		team: null,
+		type: "STARTER",
+		outcome: null,
+		athleteId: null,
+		athleteInId: null,
+		recordedAt: "2026-10-17T09:00:00Z",
+		...over,
+	});
+	const lineup = [
+		line({ athleteId: "a", details: { goalkeeper: true } }),
+		line({ athleteId: "b" }),
+	];
+	const sub = line({
+		type: "SUBSTITUTION",
+		second: 60,
+		athleteId: "b",
+		athleteInId: "c",
+	});
+
+	it("follows the goalkeeper through a substitution", () => {
+		expect(goalkeeperOf(lineup)).toBe("a");
+		const change = line({
+			type: "SUBSTITUTION",
+			second: 90,
+			athleteId: "a",
+			athleteInId: "d",
+			details: { goalkeeper: true },
+		});
+		expect(goalkeeperOf([...lineup, change])).toBe("d");
+	});
+
+	it("gives a substitute the place of who came off", () => {
+		const court = courtOf([...lineup, sub], ["a", "b", "c"], 25, 100);
+		expect(court.onCourt).toEqual(["a", "c"]);
+	});
+
+	it("times each stint from when the player last came on", () => {
+		expect(stintSeconds([...lineup, sub], 25, 100)).toEqual({ a: 100, c: 40 });
+	});
+
+	it("takes the tactic from the last switch, then the plan, then the team", () => {
+		const list = ["GR+3x1", "GR+4x0"];
+		expect(tacticOf([], null, list)).toBe("GR+3x1");
+		expect(tacticOf([], "GR+4x0", list)).toBe("GR+4x0");
+		const change = line({ type: "TACTIC", details: { tactic: "GR+3x1" } });
+		expect(tacticOf([change], "GR+4x0", list)).toBe("GR+3x1");
+	});
+
+	it("lists goals still to complete", () => {
+		const ours = line({ type: "GOAL", team: "US", outcome: "JOGADA" });
+		const done = line({ type: "GOAL", team: "US", outcome: "JOGADA", athleteId: "a" });
+		const own = line({ type: "GOAL", team: "US", outcome: "AUTOGOLO" });
+		const theirs = line({ type: "GOAL", team: "THEM" });
+		expect(goalsToComplete([ours, done, own, theirs])).toEqual([ours, theirs]);
 	});
 });

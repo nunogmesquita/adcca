@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ev } from "../liveFixtures";
 import type { LivePlayer } from "../livePlayers";
-import { LineupSetup, OnCourtPanel, RecentEvents, SyncBadge } from "./LiveSidePanels";
+import { LineupSetup, RecentEvents, SyncBadge } from "./LiveSidePanels";
 
 afterEach(cleanup);
 
@@ -51,49 +51,6 @@ describe("LineupSetup", () => {
 		await userEvent.click(a);
 		await userEvent.click(a);
 		expect(screen.getByRole("status")).toHaveTextContent("0 de 5 titulares");
-	});
-});
-
-describe("OnCourtPanel", () => {
-	it("lists who is on court and on the bench, and strikes through those sent off", () => {
-		render(
-			<OnCourtPanel
-				onCourt={squad.slice(0, 5)}
-				bench={[squad[5] as LivePlayer]}
-				sentOff={[squad[6] as LivePlayer]}
-				enabled
-				onSubstitute={vi.fn()}
-			/>,
-		);
-		expect(screen.getByText("1 · Jogador a")).toBeInTheDocument();
-		expect(screen.getByText("6 · Jogador f")).toBeInTheDocument();
-		expect(screen.getByText("7 · Jogador g")).toHaveClass("line-through");
-	});
-
-	it("opens the substitution, unless it is only watching", async () => {
-		const onSubstitute = vi.fn();
-		render(
-			<OnCourtPanel
-				onCourt={squad.slice(0, 5)}
-				bench={[]}
-				sentOff={[]}
-				enabled
-				onSubstitute={onSubstitute}
-			/>,
-		);
-		await userEvent.click(screen.getByRole("button", { name: "Substituição" }));
-		expect(onSubstitute).toHaveBeenCalled();
-		cleanup();
-		render(
-			<OnCourtPanel
-				onCourt={squad.slice(0, 5)}
-				bench={[]}
-				sentOff={[]}
-				enabled={false}
-				onSubstitute={onSubstitute}
-			/>,
-		);
-		expect(screen.getByRole("button", { name: "Substituição" })).toBeDisabled();
 	});
 });
 

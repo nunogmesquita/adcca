@@ -55,53 +55,6 @@ export function LineupSetup({ players, onConfirm, disabled = false }: LineupSetu
 	);
 }
 
-interface OnCourtPanelProps {
-	readonly onCourt: readonly LivePlayer[];
-	readonly bench: readonly LivePlayer[];
-	readonly sentOff: readonly LivePlayer[];
-	readonly enabled: boolean;
-	readonly onSubstitute: () => void;
-}
-
-/** Who is on court and on the bench, and the way to substitute. */
-export function OnCourtPanel({
-	onCourt,
-	bench,
-	sentOff,
-	enabled,
-	onSubstitute,
-}: OnCourtPanelProps) {
-	const chips = (players: readonly LivePlayer[], tone: string) => (
-		<ul className="flex flex-wrap gap-1.5">
-			{players.map((p) => (
-				<li key={p.id} className={`rounded-full px-3 py-1 text-xs font-medium ${tone}`}>
-					{playerLabel(p)}
-				</li>
-			))}
-		</ul>
-	);
-	return (
-		<section className="space-y-3 rounded-xl border border-border bg-surface p-4">
-			<div>
-				<h3 className="mb-1.5 text-sm font-semibold text-on-surface">{t("coach.live.onCourt")}</h3>
-				{chips(onCourt, "bg-primary/10 text-primary")}
-			</div>
-			<div>
-				<h3 className="mb-1.5 text-sm font-semibold text-text-light">{t("coach.live.bench")}</h3>
-				{chips(bench, "bg-surface-container text-on-surface-variant")}
-				{sentOff.length > 0 && (
-					<div className="mt-2">
-						{chips(sentOff, "bg-status-danger-bg text-status-danger-text line-through")}
-					</div>
-				)}
-			</div>
-			<Button variant="outline" onClick={onSubstitute} disabled={!enabled || onCourt.length === 0}>
-				{t("coach.live.substitution")}
-			</Button>
-		</section>
-	);
-}
-
 const SYNC_VARIANT = {
 	synced: "green",
 	pending: "amber",
@@ -142,6 +95,8 @@ export function describeLine(
 		t(`coach.live.event.${e.type}`),
 	];
 	if (e.outcome) parts.push(`(${t(`coach.live.outcome.${e.outcome as "JOGADA"}`)})`);
+	else if (e.type === "GOAL") parts.push(`(${t("coach.live.toComplete")})`);
+	if (e.details?.tactic) parts.push(e.details.tactic);
 	if (e.athleteId) parts.push(`· ${names.get(e.athleteId) ?? ""}`);
 	if (e.athleteInId) parts.push(`→ ${names.get(e.athleteInId) ?? ""}`);
 	return parts.filter(Boolean).join(" ");

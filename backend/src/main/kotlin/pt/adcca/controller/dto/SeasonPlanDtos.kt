@@ -74,4 +74,6 @@ data class GameLogisticsRequest(
     val trainsOnDay: Boolean? = null,
     @field:Size(max = 160)
     val meal: String? = null,
+    @field:Size(max = 20)
+    val plannedTactic: String? = null,
 )

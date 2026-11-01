@@ -108,6 +108,20 @@ class CoachMyTeamsIT : IntegrationTestBase() {
         }.andExpect { status { isForbidden() } }
     }
 
+    @Test
+    fun `a team lists the tactics it plays`() {
+        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/tactics") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"tactics":[" GR+3x1 ","GR+2x2"]}"""
+        }.andExpect { jsonPath("$.tactics[1]") { value("GR+2x2") } }
+        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/tactics") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"tactics":[]}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
     private fun putNivel(of: Team, body: String) = mvc.put("/api/v1/admin/coaches/my-teams/${of.id}/nivel") {
         with(coachJwt)
         contentType = MediaType.APPLICATION_JSON

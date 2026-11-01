@@ -58,6 +58,7 @@ export interface Team {
 	nivel: Nivel | null;
 	/** Null for other sports. */
 	ageRules: AgeRules | null;
+	tactics: string[];
 }
 
 export interface ScheduleSlotRequest {

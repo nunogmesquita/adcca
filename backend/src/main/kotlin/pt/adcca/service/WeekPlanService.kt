@@ -66,6 +66,7 @@ class WeekPlanService(
         game.travel = request.travel?.trim()?.ifEmpty { null }
         game.trainsOnDay = request.trainsOnDay
         game.meal = request.meal?.trim()?.ifEmpty { null }
+        game.plannedTactic = request.plannedTactic?.trim()?.ifEmpty { null }
     }
 
     private fun response(teamId: UUID, monday: LocalDate): WeekPlanResponse {
