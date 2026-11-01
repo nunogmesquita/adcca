@@ -55,6 +55,11 @@ export function weekNumber(seasonStart: string, monday: string): number {
 	return Math.round(weeks / (7 * DAY_MS)) + 1;
 }
 
+/** "2026/2027", from the training period. */
+export function seasonLabel(settings: { trainingStart: string; trainingEnd: string }): string {
+	return `${settings.trainingStart.slice(0, 4)}/${settings.trainingEnd.slice(0, 4)}`;
+}
+
 export function blockOn(blocks: readonly TrainingBlock[], day: string): TrainingBlock | null {
 	return blocks.find((block) => block.startsOn <= day && day <= block.endsOn) ?? null;
 }

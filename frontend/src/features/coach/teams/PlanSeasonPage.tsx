@@ -15,6 +15,7 @@ import { BlockDialog } from "../components/BlockDialog";
 import { PlanBand } from "../components/PlanBand";
 import { SeasonPlanDialog } from "../components/SeasonPlanDialog";
 import { YearGrid } from "../components/YearGrid";
+import { seasonLabel } from "../plan/seasonPlan";
 import type { PlanOutlet } from "./PlanLayout";
 import { useTeamContext } from "./TeamContext";
 
@@ -28,7 +29,7 @@ export function PlanSeasonPage() {
 	const navigate = useNavigate();
 	const [open, setOpen] = useState<Open>(null);
 	const { settings, events, blackouts } = calendar;
-	const season = `${settings.trainingStart.slice(0, 4)}/${settings.trainingEnd.slice(0, 4)}`;
+	const season = seasonLabel(settings);
 
 	return (
 		<div className="space-y-3">

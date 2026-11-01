@@ -22,6 +22,7 @@ import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
+import { A4ExportDialog } from "../components/A4ExportDialog";
 import { dayTitle } from "../components/CalendarAgenda";
 import { LibraryPicker } from "../components/LibraryPicker";
 import { PlanExerciseCard } from "../components/PlanExerciseCard";
@@ -34,8 +35,9 @@ import { UtAfterPanel } from "../components/UtAfterPanel";
 import { UtContextPanel } from "../components/UtContextPanel";
 import { UtGoalsField } from "../components/UtGoalsField";
 import { UtLoadPanel } from "../components/UtLoadPanel";
-import { UtPlanSheet } from "../components/UtPlanSheet";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
+import { matchDayLabel } from "../plan/matchDay";
+import { seasonLabel } from "../plan/seasonPlan";
 import {
 	addExercise,
 	type DraftExercise,
@@ -48,7 +50,6 @@ import {
 	moveExercise,
 	type PlanDraft,
 	partMinutes,
-	planObjectives,
 	planWarnings,
 	removeExercise,
 	replaceExercise,
@@ -57,7 +58,10 @@ import {
 	toTemplateInput,
 	volumes,
 } from "../plan/utPlan";
+import { imageAsPng } from "../print/a4Assets";
+import { sessionSheet } from "../print/sessionSheet";
 import { useCoachProfile } from "../profile/CoachProfileContext";
+import { useReferencial } from "../referencial/useReferencial";
 import { useTeamContext } from "./TeamContext";
 
 const MS_PER_MINUTE = 60_000;
@@ -67,6 +71,7 @@ type Dialog =
 	| { kind: "library" }
 	| { kind: "templates" }
 	| { kind: "saveTemplate" }
+	| { kind: "export" }
 	| { kind: "delete" };
 
 const inLibrary = async (input: Parameters<typeof createExercise>[0]) => {
@@ -95,6 +100,7 @@ export function TrainingPlanPage() {
 	const [saving, setSaving] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [dialog, setDialog] = useState<Dialog | null>(null);
+	const referencial = useReferencial();
 
 	useEffect(() => {
 		let current = true;
@@ -363,8 +369,8 @@ export function TrainingPlanPage() {
 				>
 					{t("coach.plan.saveTemplate")}
 				</Button>
-				<Button variant="outline" onClick={() => window.print()}>
-					{t("coach.plan.print")}
+				<Button variant="outline" onClick={() => setDialog({ kind: "export" })}>
+					{t("coach.print.open")}
 				</Button>
 				{exists && (
 					<Button variant="outline" onClick={() => setDialog({ kind: "delete" })}>
@@ -438,12 +444,57 @@ export function TrainingPlanPage() {
 				onCancel={closeDialog}
 			/>
 
-			<UtPlanSheet
-				teamName={teamName}
-				event={event}
-				draft={{ ...draft, objectives: planObjectives(draft) ?? "" }}
-				sessionMinutes={sessionMinutes}
-			/>
+			{dialog?.kind === "export" && calendar && (
+				<A4ExportDialog
+					onClose={closeDialog}
+					sheets={[
+						{
+							id: "session",
+							label: t("coach.print.sheetSession"),
+							hint: "",
+							landscape: false,
+							fileName: `ut-${event.utNumber ?? start.date}`,
+							options: ["diagrams", "handFill", "internalNotes"],
+							draw: async (sheet, options) => {
+								const pictures = options.diagrams
+									? await Promise.all(
+											draft.exercises.map(async ({ content }) => {
+												const url = content.diagramUrl;
+												const picture = url ? await imageAsPng(url) : null;
+												return [content.diagramDocumentId, picture] as const;
+											}),
+										)
+									: [];
+								const diagrams = new Map(
+									pictures.flatMap(([id, picture]) =>
+										id && picture ? [[id, picture] as const] : [],
+									),
+								);
+								const gameDays = new Set(
+									calendar.events
+										.filter((e) => e.type === "GAME")
+										.map((e) => lisbonParts(e.startsAt).date),
+								);
+								sessionSheet(
+									sheet,
+									{
+										team: teamName,
+										season: seasonLabel(calendar.settings),
+										event,
+										draft,
+										matchDay: matchDayLabel(start.date, gameDays),
+										sessionMinutes,
+										principleName: (code) =>
+											referencial?.principles.find((p) => p.code === code)?.name ?? code,
+										diagrams,
+									},
+									options,
+								);
+							},
+						},
+					]}
+				/>
+			)}
 		</div>
 	);
 }

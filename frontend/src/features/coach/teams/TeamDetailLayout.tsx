@@ -18,6 +18,7 @@ const TABS = [
 	{ path: "fisico", key: "physical" as const },
 	{ path: "equipa-tecnica", key: "staff" as const },
 	{ path: "funcoes", key: "functions" as const },
+	{ path: "aquecimento", key: "warmup" as const },
 ];
 
 export function TeamDetailLayout() {
@@ -112,7 +113,10 @@ export function TeamDetailLayout() {
 					aria-label={t("coach.team.sections")}
 					className="mt-4 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
 				>
-					{TABS.filter((tab) => tab.key !== "plan" || plans).map((tab) => (
+					{TABS.filter(
+						(tab) =>
+							(tab.key !== "plan" || plans) && (tab.key !== "warmup" || teamContext.ageRules),
+					).map((tab) => (
 						<NavLink
 							key={tab.path}
 							to={tab.path}
