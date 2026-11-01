@@ -97,6 +97,8 @@ export function todoText(todo: CoachTodo): string {
 			return t("coach.todos.RESULT_MISSING", params);
 		case "INJURY_OPEN":
 			return t("coach.todos.INJURY_OPEN", params);
+		case "PLAN_MISSING":
+			return t("coach.todos.PLAN_MISSING", params);
 		default:
 			return "";
 	}
@@ -114,6 +116,8 @@ export function todoHref(todo: CoachTodo): string | null {
 			return `${team}/jogos/${todo.eventId}`;
 		case "INJURY_OPEN":
 			return `/treinador/atletas/${todo.athleteId}/fisico`;
+		case "PLAN_MISSING":
+			return `${team}/plano`;
 		default:
 			return null;
 	}

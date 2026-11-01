@@ -45,6 +45,8 @@ layer(base);
 	--color-accent-secondary: #ff9245;
 
 	/* === Status tokens (light mode) === */
+	--color-plan-training-bg: #fde3cf;
+	--color-plan-training-text: #1a1a1a;
 	--color-status-success-bg: #dcfce7;
 	--color-status-success-text: #15803d;
 	--color-status-danger-bg: #fee2e2;
@@ -164,6 +166,8 @@ layer(base);
 	--color-accent-secondary: #ffab6b;
 
 	/* Status tokens — translucent on dark */
+	--color-plan-training-bg: rgba(255, 146, 69, 0.18);
+	--color-plan-training-text: #ffd8bb;
 	--color-status-success-bg: rgba(34, 197, 94, 0.15);
 	--color-status-success-text: #4ade80;
 	--color-status-danger-bg: rgba(239, 68, 68, 0.15);
