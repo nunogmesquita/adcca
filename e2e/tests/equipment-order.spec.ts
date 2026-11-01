@@ -96,7 +96,9 @@ test("a size picked on an extra left at quantity 0 does not block Continue", asy
 	await expectCanContinue(page);
 });
 
-test("an extra stepped back down to 0 is left out and does not block Continue", async ({ page }) => {
+test("an extra stepped back down to 0 is left out and does not block Continue", async ({
+	page,
+}) => {
 	await stubApi(page);
 	await openItemsStep(page);
 
