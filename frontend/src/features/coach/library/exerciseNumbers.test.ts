@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { areaPerPlayer, playersInRelation, workRest } from "./exerciseNumbers";
+import { areaPerPlayer, largestSide, playersInRelation, workRest } from "./exerciseNumbers";
 
 describe("exerciseNumbers", () => {
 	it("adds up a numerical relation", () => {
@@ -12,6 +12,11 @@ describe("exerciseNumbers", () => {
 	it("gives nothing for what it cannot read", () => {
 		expect(playersInRelation("")).toBeNull();
 		expect(playersInRelation("três contra dois")).toBeNull();
+	});
+
+	it("finds the bigger side", () => {
+		expect(largestSide("GR+4x3+GR")).toBe(4);
+		expect(largestSide("")).toBe(0);
 	});
 
 	it("works out the area per player", () => {

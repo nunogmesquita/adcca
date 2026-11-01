@@ -57,7 +57,7 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 				{emphasis && (
 					<small className="mt-1 block text-xs">
 						{t("coach.yearPlan.suggested", {
-							emphasis: t(`coach.yearPlan.emphasis.${emphasis}` as never),
+							emphasis: t(`coach.yearPlan.emphasis.${emphasis}`),
 						})}
 					</small>
 				)}

@@ -44,6 +44,25 @@ function show(over: { up?: boolean; down?: boolean } = {}) {
 }
 
 describe("PlanExerciseCard", () => {
+	it("ticks an exercise as not done, where the team records it", async () => {
+		const onToggleNotDone = vi.fn();
+		render(
+			<PlanExerciseCard
+				exercise={exercise}
+				volume={{ key: "k1", minutes: 10, cumulative: 10 }}
+				canMoveUp={false}
+				canMoveDown={false}
+				onEdit={vi.fn()}
+				onMove={vi.fn()}
+				onRemove={vi.fn()}
+				onToggleNotDone={onToggleNotDone}
+			/>,
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Não foi feito" }));
+		expect(onToggleNotDone).toHaveBeenCalled();
+		expect(screen.getByText("Por classificar")).toBeTruthy();
+	});
+
 	it("shows the time it takes, the running total, players and where it came from", () => {
 		show();
 		expect(screen.getByText("20 min")).toBeInTheDocument();

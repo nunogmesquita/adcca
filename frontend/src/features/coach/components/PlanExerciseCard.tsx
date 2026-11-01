@@ -10,6 +10,8 @@ interface PlanExerciseCardProps {
 	readonly onEdit: () => void;
 	readonly onMove: (direction: -1 | 1) => void;
 	readonly onRemove: () => void;
+	/** Ticks that the exercise didn't happen; left out where the team doesn't record it. */
+	readonly onToggleNotDone?: () => void;
 }
 
 const BUTTON =
@@ -24,8 +26,11 @@ export function PlanExerciseCard({
 	onEdit,
 	onMove,
 	onRemove,
+	onToggleNotDone,
 }: PlanExerciseCardProps) {
 	const { content } = exercise;
+	const unclassified =
+		onToggleNotDone && !(content.details?.moment && content.details.principles.length > 0);
 	const name = content.name;
 	return (
 		<li className="flex gap-3 rounded-xl border border-border bg-surface p-3">
@@ -42,7 +47,9 @@ export function PlanExerciseCard({
 					type="button"
 					onClick={onEdit}
 					aria-label={`${t("coach.plan.edit")}: ${name}`}
-					className="block max-w-full cursor-pointer truncate text-justify font-medium text-on-surface hover:text-primary"
+					className={`block max-w-full cursor-pointer truncate text-justify font-medium text-on-surface hover:text-primary ${
+						exercise.notDone ? "line-through" : ""
+					}`}
 				>
 					{name}
 				</button>
@@ -57,9 +64,23 @@ export function PlanExerciseCard({
 							{t("coach.plan.fromLibrary", { version: String(exercise.sourceVersion) })}
 						</Badge>
 					)}
+					{unclassified && <Badge variant="amber">{t("coach.library.unclassified")}</Badge>}
 				</p>
 				{content.objectives && (
 					<p className="mt-1 line-clamp-2 text-xs text-text-light">{content.objectives}</p>
+				)}
+				{onToggleNotDone && (
+					<button
+						type="button"
+						aria-pressed={exercise.notDone ?? false}
+						onClick={onToggleNotDone}
+						className="mt-1 inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-xs font-medium text-text-light hover:text-on-surface"
+					>
+						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
+							{exercise.notDone ? "check_box" : "check_box_outline_blank"}
+						</span>
+						{t("coach.plan.notDone")}
+					</button>
 				)}
 			</div>
 			<div className="flex shrink-0 flex-col items-center sm:flex-row">

@@ -24,15 +24,28 @@ export function matchDayLabel(day: string, gameDays: ReadonlySet<string>): strin
 	return ahead === 0 ? "J" : `J-${ahead}`;
 }
 
+/** The physical emphases a session can have. */
+export const EMPHASES = [
+	"COORDINATION_AGILITY",
+	"COORDINATION_ENDURANCE",
+	"RECOVERY",
+	"STRENGTH",
+	"ENDURANCE",
+	"SPEED",
+	"ACTIVATION",
+] as const;
+
+export type Emphasis = (typeof EMPHASES)[number];
+
 /** The UEFA C weeks: which emphasis goes how many days before the game, by sessions in the week. */
-const TEMPLATES: Readonly<Record<number, Readonly<Record<number, string>>>> = {
+const TEMPLATES: Readonly<Record<number, Readonly<Record<number, Emphasis>>>> = {
 	2: { 4: "COORDINATION_AGILITY", 2: "COORDINATION_ENDURANCE" },
 	3: { 5: "RECOVERY", 4: "STRENGTH", 2: "ENDURANCE" },
 	4: { 5: "RECOVERY", 4: "STRENGTH", 3: "ENDURANCE", 2: "SPEED", 1: "ACTIVATION" },
 	5: { 5: "RECOVERY", 4: "STRENGTH", 3: "ENDURANCE", 2: "SPEED", 1: "ACTIVATION" },
 };
 
-export function suggestedEmphasis(sessions: number, days: number | null): string | null {
+export function suggestedEmphasis(sessions: number, days: number | null): Emphasis | null {
 	if (days === null) return null;
 	return TEMPLATES[sessions]?.[days] ?? null;
 }

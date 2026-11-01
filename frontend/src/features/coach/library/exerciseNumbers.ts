@@ -14,6 +14,12 @@ export function playersInRelation(relation: string): number | null {
 	return total;
 }
 
+/** The bigger side of a numerical relation: 4 for GR+4x3+GR, 0 when there is none to read. */
+export function largestSide(relation: string): number {
+	const sides = relation.toUpperCase().match(/\d+X\d+/g) ?? [];
+	return Math.max(0, ...sides.flatMap((piece) => piece.split("X").map(Number)));
+}
+
 /** Square metres per player, or null when something is missing. */
 export function areaPerPlayer(length: number | null, width: number | null, players: number | null) {
 	if (!length || !width || !players) return null;

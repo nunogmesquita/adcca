@@ -141,7 +141,7 @@ class UtPlanService(
     private companion object {
         val EMPTY = PlanResponse(false, null, null, null, null, emptyList(), null, null)
         const val MAX_GOALS = 3
-        const val MAX_GOAL_LENGTH = 200
+        const val MAX_GOAL_LENGTH = 4000
         const val MAX_RPE = 10
         const val MAX_MINUTES = 300
         const val MAX_EMPHASIS = 60
