@@ -6,8 +6,12 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.ClinicalStatusResponse
 import pt.adcca.controller.dto.InjuryRequest
 import pt.adcca.controller.dto.SquadAthleteResponse
+import pt.adcca.controller.dto.TeamNivelResponse
 import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.controller.dto.UpdateRosterEntryRequest
+import pt.adcca.controller.dto.UpdateTeamNivelRequest
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.Team
@@ -93,6 +97,17 @@ class CoachSquadService(
 
         teamService.updateRosterEntry(teamId, athleteId, request.jerseyNumber, request.position)
         return getSquad(teamId, coachId).first { it.athleteId == athleteId }
+    }
+
+    @Transactional
+    fun updateNivel(teamId: UUID, coachId: UUID, request: UpdateTeamNivelRequest): TeamNivelResponse {
+        val team = teamRepository.findByIdWithDetails(teamId)
+            ?: throw NotFoundException("Equipa não encontrada")
+        CoachTeamAccess.require(team, coachId)
+        if (AgeRules.of(team)?.tagging != true) throw BadRequestException(Messages.TEAM_NIVEL_NOT_USED)
+        team.nivel = request.nivel
+        teamRepository.save(team)
+        return TeamNivelResponse(AgeRules.nivelOf(team))
     }
 
     /**
