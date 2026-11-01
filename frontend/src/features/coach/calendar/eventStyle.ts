@@ -1,4 +1,4 @@
-import type { TeamEvent, TeamEventType } from "@/api/coachCalendar";
+import type { GameDetails, TeamEvent, TeamEventType } from "@/api/coachCalendar";
 import { t } from "@/i18n";
 
 /** Colours per kind of event, from the status tokens so they read in light and dark mode. */
@@ -16,6 +16,22 @@ export const EVENT_CLASSES: Record<TeamEventType, string> = {
 
 /** Days the team doesn't train, on every planning sheet. */
 export const PAUSE_CLASSES = "bg-status-neutral-bg text-status-neutral-text";
+
+/** "ADCCA x GD Vilar", with the home team first. */
+export function gameTitle(game: Pick<GameDetails, "homeAway" | "opponent">): string {
+	return game.homeAway === "HOME" ? `ADCCA x ${game.opponent}` : `${game.opponent} x ADCCA`;
+}
+
+/** "V 4-2, CD Monte", from a finished game. */
+export function gameResultLine(event: TeamEvent): string | null {
+	const goalsFor = event.game?.result.goalsFor;
+	const goalsAgainst = event.game?.result.goalsAgainst;
+	if (goalsFor == null || goalsAgainst == null) return null;
+	let outcome = "E";
+	if (goalsFor > goalsAgainst) outcome = "V";
+	else if (goalsFor < goalsAgainst) outcome = "D";
+	return `${outcome} ${goalsFor}-${goalsAgainst}, ${event.game?.opponent}`;
+}
 
 export function eventTypeLabel(type: TeamEventType): string {
 	return t(`coach.calendar.type.${type}`);

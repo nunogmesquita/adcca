@@ -31,6 +31,7 @@ import { CalendarWeek } from "../components/CalendarWeek";
 import { EventDialog } from "../components/EventDialog";
 import { PeriodNoteField } from "../components/PeriodNoteField";
 import { TrainingPeriodForm } from "../components/TrainingPeriodForm";
+import { WeekNoteField } from "../components/WeekNoteField";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { useTeamContext } from "./TeamContext";
 
@@ -114,8 +115,7 @@ export function CalendarPage() {
 		events.find((e) => e.type === "TRAINING" && e.location)?.location ?? null;
 	const week = weekDays(focus);
 	const month = monthKey(focus);
-	const noteFor = (kind: "WEEK" | "MONTH", key: string) =>
-		notes.find((n) => n.kind === kind && n.key === key)?.note ?? "";
+	const plans = (ageRules?.planning ?? "NONE") !== "NONE";
 
 	const step = (direction: -1 | 1) => {
 		if (view === "week") setFocus(addDays(focus, direction * 7));
@@ -186,21 +186,20 @@ export function CalendarPage() {
 
 			{notice && <Alert tone="success">{notice}</Alert>}
 
-			{(view === "week" || view === "month") && (
+			{view === "week" && !plans && (
+				<WeekNoteField
+					teamId={teamId}
+					day={focus}
+					period={t("coach.calendar.weekNumber", { week: weekKey(focus).slice(-2) })}
+				/>
+			)}
+
+			{view === "month" && (
 				<PeriodNoteField
-					period={
-						view === "week"
-							? t("coach.calendar.weekNumber", { week: weekKey(focus).slice(-2) })
-							: title
-					}
-					value={view === "week" ? noteFor("WEEK", weekKey(focus)) : noteFor("MONTH", month)}
+					period={title}
+					value={notes.find((n) => n.key === month)?.note ?? ""}
 					onSave={async (note) => {
-						await savePeriodNote(
-							teamId,
-							view === "week"
-								? { kind: "WEEK", key: weekKey(focus), note }
-								: { kind: "MONTH", key: month, note },
-						);
+						await savePeriodNote(teamId, { kind: "MONTH", key: month, note });
 						await reload();
 					}}
 				/>

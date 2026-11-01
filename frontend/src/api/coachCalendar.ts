@@ -47,6 +47,9 @@ export interface GameDetails {
 	result: GameResult;
 	externalSource: string | null;
 	externalId: string | null;
+	travel?: string | null;
+	trainsOnDay?: boolean | null;
+	meal?: string | null;
 }
 
 export interface TeamEvent {
@@ -101,7 +104,7 @@ export interface Blackout {
 }
 
 export interface PeriodNote {
-	kind: "MONTH" | "WEEK";
+	kind: "MONTH";
 	key: string;
 	note: string;
 }

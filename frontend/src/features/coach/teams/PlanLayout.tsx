@@ -9,7 +9,11 @@ import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { usePlan } from "../plan/usePlan";
 import { useTeamContext } from "./TeamContext";
 
-const VIEWS = [{ path: "epoca", key: "viewSeason" }] as const;
+const VIEWS = [
+	{ path: "epoca", key: "viewSeason" },
+	{ path: "mes", key: "viewMonth" },
+	{ path: "semana", key: "viewWeek" },
+] as const;
 
 /** What the three views of the Plano tab share. */
 export interface PlanOutlet {

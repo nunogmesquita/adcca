@@ -1,6 +1,12 @@
 import type { Blackout, TeamEvent, TeamEventType } from "@/api/coachCalendar";
 import type { SeasonPlan, TrainingBlock } from "@/api/coachPlan";
-import { lisbonParts, monthEnd, monthStart, weekdayIndex } from "../calendar/calendarDates";
+import {
+	lisbonParts,
+	monthEnd,
+	monthStart,
+	startOfWeek,
+	weekdayIndex,
+} from "../calendar/calendarDates";
 
 /** The most telling thing on a day comes first: a game outweighs the training around it. */
 const PRIORITY: readonly TeamEventType[] = [
@@ -18,6 +24,8 @@ const PRIORITY: readonly TeamEventType[] = [
 /** Columns in a year sheet: the longest month starting on a Sunday, so weekdays line up. */
 export const YEAR_COLUMNS = 37;
 
+const DAY_MS = 86_400_000;
+
 export type SeasonPeriod = "PRE_COMPETITIVE" | "COMPETITIVE" | "OFF_SEASON";
 
 export function eventsByDay(events: readonly TeamEvent[]): Map<string, TeamEvent[]> {
@@ -32,6 +40,19 @@ export function eventsByDay(events: readonly TeamEvent[]): Map<string, TeamEvent
 /** What a day is shown as on the plan, when anything is on. */
 export function mainKind(events: readonly TeamEvent[]): TeamEventType | null {
 	return PRIORITY.find((kind) => events.some((event) => event.type === kind)) ?? null;
+}
+
+/** Where an event of the plan opens. */
+export function eventHref(teamId: string, event: TeamEvent): string {
+	const team = `/treinador/equipas/${teamId}`;
+	if (event.type === "TRAINING") return `${team}/treinos/${event.id}`;
+	return event.type === "GAME" ? `${team}/jogos/${event.id}` : `${team}/calendario`;
+}
+
+/** Weeks count from the one the season starts in. */
+export function weekNumber(seasonStart: string, monday: string): number {
+	const weeks = Date.parse(monday) - Date.parse(startOfWeek(seasonStart));
+	return Math.round(weeks / (7 * DAY_MS)) + 1;
 }
 
 export function blockOn(blocks: readonly TrainingBlock[], day: string): TrainingBlock | null {

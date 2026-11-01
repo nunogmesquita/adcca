@@ -30,8 +30,10 @@ import { LiveGamePage } from "@/features/coach/teams/LiveGamePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PhysicalPage } from "@/features/coach/teams/PhysicalPage";
 import { PlanLayout } from "@/features/coach/teams/PlanLayout";
+import { PlanMonthPage } from "@/features/coach/teams/PlanMonthPage";
 import { PlanSeasonPage } from "@/features/coach/teams/PlanSeasonPage";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
+import { PlanWeekPage } from "@/features/coach/teams/PlanWeekPage";
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
@@ -61,6 +63,8 @@ export function CoachApp() {
 						<Route path="plano" element={<PlanLayout />}>
 							<Route index element={<Navigate to="epoca" replace />} />
 							<Route path="epoca" element={<PlanSeasonPage />} />
+							<Route path="mes" element={<PlanMonthPage />} />
+							<Route path="semana" element={<PlanWeekPage />} />
 						</Route>
 						<Route path="jogos" element={<GamesPage />} />
 						<Route path="estatisticas" element={<SeasonStatsPage />} />
