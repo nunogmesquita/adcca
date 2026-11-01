@@ -73,7 +73,7 @@ export function MonthGrid({
 					const monday = startOfWeek(days[0] as string);
 					return [
 						<span
-							key={monday}
+							key={`week-${monday}`}
 							className="flex flex-col justify-center gap-0.5 bg-surface-container-high p-2 text-sm font-bold text-navy dark:text-on-surface"
 						>
 							{t("coach.yearPlan.weekLabel", { number: String(weekNumber(seasonStart, monday)) })}

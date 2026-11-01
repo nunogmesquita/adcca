@@ -1,7 +1,7 @@
 import { addDays } from "../calendar/calendarDates";
 
 const LOOK_AHEAD_DAYS = 6;
-const LOOK_BACK_DAYS = 3;
+const LOOK_BACK_DAYS = 2;
 
 /** Days until the next game, or null when none is close. Zero on the day itself. */
 export function daysToGame(day: string, gameDays: ReadonlySet<string>): number | null {

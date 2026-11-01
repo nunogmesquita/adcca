@@ -58,61 +58,65 @@ export function YearGrid({
 	};
 
 	return (
-		<div className="overflow-x-auto">
-			<div className="grid min-w-[1040px] grid-cols-[minmax(0,1fr)_44px] gap-1.5">
-				<div className="flex min-w-0 flex-col gap-0.5">
-					<div className="grid grid-cols-[76px_minmax(0,1fr)]" aria-hidden="true">
-						<span />
-						<div className="grid grid-cols-[repeat(37,minmax(0,1fr))] gap-px">
-							{Array.from({ length: YEAR_COLUMNS }, (_, i) => (
-								<span
-									// biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
-									key={i}
-									className="text-center text-xs font-semibold text-text-light"
-								>
-									{WEEKDAYS[i % 7]}
-								</span>
-							))}
+		<div>
+			<div className="overflow-x-auto">
+				<div className="grid min-w-[1040px] grid-cols-[minmax(0,1fr)_44px] gap-1.5">
+					<div className="flex min-w-0 flex-col gap-0.5">
+						<div className="grid grid-cols-[76px_minmax(0,1fr)]" aria-hidden="true">
+							<span />
+							<div className="grid grid-cols-[repeat(37,minmax(0,1fr))] gap-px">
+								{Array.from({ length: YEAR_COLUMNS }, (_, i) => (
+									<span
+										// biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+										key={i}
+										className="text-center text-xs font-semibold text-text-light"
+									>
+										{WEEKDAYS[i % 7]}
+									</span>
+								))}
+							</div>
 						</div>
-					</div>
-					{months.map((month) => {
-						const row = yearRow(month);
-						return (
-							<div key={month} className="flex flex-col gap-px">
-								<div className="grid grid-cols-[76px_minmax(0,1fr)] items-stretch">
-									<b className="flex items-center text-sm font-bold capitalize text-on-surface">
-										{monthFormat.format(new Date(`${month}-01T00:00:00Z`))}
-									</b>
-									<div className="grid grid-cols-[repeat(37,minmax(0,1fr))] gap-px">
-										{row.map((day, column) =>
-											day ? (
-												<button
-													key={day}
-													type="button"
-													onClick={() => onSelectDay(day)}
-													aria-label={day}
-													className={`flex h-[26px] items-center justify-center text-xs tabular-nums ${dayClass(day)} ${
-														day === today ? "outline outline-2 -outline-offset-2 outline-navy" : ""
-													}`}
-												>
-													{Number(day.slice(8))}
-												</button>
-											) : (
-												// biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
-												<span key={column} />
-											),
-										)}
+						{months.map((month) => {
+							const row = yearRow(month);
+							return (
+								<div key={month} className="flex flex-col gap-px">
+									<div className="grid grid-cols-[76px_minmax(0,1fr)] items-stretch">
+										<b className="flex items-center text-sm font-bold capitalize text-on-surface">
+											{monthFormat.format(new Date(`${month}-01T00:00:00Z`))}
+										</b>
+										<div className="grid grid-cols-[repeat(37,minmax(0,1fr))] gap-px">
+											{row.map((day, column) =>
+												day ? (
+													<button
+														key={day}
+														type="button"
+														onClick={() => onSelectDay(day)}
+														aria-label={day}
+														className={`flex h-[26px] items-center justify-center text-xs tabular-nums ${dayClass(day)} ${
+															day === today
+																? "outline outline-2 -outline-offset-2 outline-navy"
+																: ""
+														}`}
+													>
+														{Number(day.slice(8))}
+													</button>
+												) : (
+													// biome-ignore lint/suspicious/noArrayIndexKey: fixed columns
+													<span key={column} />
+												),
+											)}
+										</div>
+									</div>
+									<div className="grid grid-cols-[76px_minmax(0,1fr)]">
+										<span />
+										<BlockStrip row={row} blocks={plan.blocks} onSelect={onSelectBlock} />
 									</div>
 								</div>
-								<div className="grid grid-cols-[76px_minmax(0,1fr)]">
-									<span />
-									<BlockStrip row={row} blocks={plan.blocks} onSelect={onSelectBlock} />
-								</div>
-							</div>
-						);
-					})}
+							);
+						})}
+					</div>
+					<Periods plan={plan} months={months} />
 				</div>
-				<Periods plan={plan} months={months} />
 			</div>
 			<ul className="mt-3 flex flex-wrap gap-x-3.5 gap-y-1.5 text-sm text-text-light">
 				{KEY.map((kind) => (

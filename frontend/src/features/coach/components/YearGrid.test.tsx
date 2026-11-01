@@ -42,7 +42,7 @@ describe("YearGrid", () => {
 		show();
 		expect(screen.getByText("setembro")).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Contenção" })).toBeTruthy();
-		expect(screen.getByText("Pré-competitivo")).toBeTruthy();
+		expect(screen.getByText("Pré-comp.")).toBeTruthy();
 		expect(screen.getByText("Período competitivo")).toBeTruthy();
 	});
 

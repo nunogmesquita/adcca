@@ -3411,7 +3411,7 @@ export const pt = {
 			questions: "Perguntas a responder",
 			periods: "Períodos",
 			period: {
-				PRE_COMPETITIVE: "Pré-competitivo",
+				PRE_COMPETITIVE: "Pré-comp.",
 				COMPETITIVE: "Período competitivo",
 				OFF_SEASON: "Off-season",
 			},

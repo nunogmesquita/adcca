@@ -9,11 +9,7 @@ import { eventHref, eventsByDay, mainKind } from "../plan/seasonPlan";
 
 const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-const dateFormat = new Intl.DateTimeFormat("pt-PT", {
-	day: "numeric",
-	month: "short",
-	timeZone: "UTC",
-});
+const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "short", timeZone: "UTC" });
 const COLUMN_OFFSET = 2;
 const FIRST_ROW = 2;
 const SESSION_ROWS = 4;
@@ -47,7 +43,7 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 		const load = plan?.plannedLoad;
 		return [
 			<Link
-				key="s"
+				key={`${day}-session`}
 				to={eventHref(teamId, event)}
 				style={{ gridColumn: column, gridRow: FIRST_ROW }}
 				className={`p-2 text-[13px] leading-tight ${EVENT_CLASSES.TRAINING}`}
@@ -62,9 +58,9 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 					</small>
 				)}
 			</Link>,
-			...PARTS.slice(0).map((part, index) => (
+			...PARTS.map((part, index) => (
 				<div
-					key={part}
+					key={`${day}-${part}`}
 					style={{ gridColumn: column, gridRow: FIRST_ROW + 1 + index }}
 					className="bg-surface-dim p-2 text-[13px] leading-tight text-on-surface"
 				>
@@ -72,8 +68,8 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 				</div>
 			)),
 			<span
-				key="l"
-				style={{ gridColumn: column, gridRow: LOAD_ROW + 1 }}
+				key={`${day}-load`}
+				style={{ gridColumn: column, gridRow: LOAD_ROW }}
 				className="bg-surface-dim p-2 text-center text-[15px] font-bold tabular-nums text-on-surface"
 			>
 				{load != null ? t("coach.yearPlan.load", { load: String(load) }) : "—"}
@@ -85,20 +81,30 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 		const list = byDay.get(day) ?? [];
 		const kind = mainKind(list);
 		const event = list.find((e) => e.type === kind);
-		const style = { gridColumn: column, gridRow: `${FIRST_ROW} / span ${SESSION_ROWS + 1}` };
+		const style = { gridColumn: column, gridRow: `${FIRST_ROW} / span ${SESSION_ROWS}` };
+		const noLoad = (
+			<span
+				key={`${day}-load`}
+				style={{ gridColumn: column, gridRow: LOAD_ROW }}
+				className="bg-surface-dim p-2 text-center text-[15px] font-bold tabular-nums text-on-surface"
+			>
+				—
+			</span>
+		);
 		if (!event || !kind) {
-			return (
+			return [
 				<div
 					key={day}
 					style={style}
 					className="flex items-center justify-center bg-surface-container text-sm font-semibold text-text-light"
 				>
 					{t("coach.yearPlan.rest")}
-				</div>
-			);
+				</div>,
+				noLoad,
+			];
 		}
 		const game = event.type === "GAME" ? event.game : null;
-		return (
+		return [
 			<Link
 				key={day}
 				to={eventHref(teamId, event)}
@@ -110,8 +116,9 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 				</b>
 				{game ? gameTitle(game) : event.title}
 				<span>{lisbonParts(event.startsAt).time.replace(":", "h")}</span>
-			</Link>
-		);
+			</Link>,
+			noLoad,
+		];
 	};
 
 	const rowLabel = (label: string, row: number) => (
@@ -137,7 +144,8 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 					>
 						{t(`coach.yearPlan.weekday.${WEEKDAYS[index] as (typeof WEEKDAYS)[number]}`)}
 						<small className="block text-xs font-medium">
-							{dateFormat.format(new Date(`${day}T00:00:00Z`))}
+							{Number(day.slice(8))}{" "}
+							{monthFormat.format(new Date(`${day}T00:00:00Z`)).replace(".", "")}
 						</small>
 						<b className="block font-display text-[22px] font-extrabold leading-tight">
 							{matchDayLabel(day, gameDays) ?? " "}
@@ -148,7 +156,7 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 				{PARTS.map((part, index) =>
 					rowLabel(t(`coach.library.part.${part}`), FIRST_ROW + 1 + index),
 				)}
-				{rowLabel(t("coach.yearPlan.plannedLoad"), LOAD_ROW + 1)}
+				{rowLabel(t("coach.yearPlan.plannedLoad"), LOAD_ROW)}
 				{days.flatMap((day, index) => {
 					const training = byDay.get(day)?.find((e) => e.type === "TRAINING");
 					const kind = mainKind(byDay.get(day) ?? []);

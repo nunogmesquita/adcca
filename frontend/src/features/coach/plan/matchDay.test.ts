@@ -13,6 +13,7 @@ describe("matchDay", () => {
 	it("counts up after a game while the next one is further away", () => {
 		expect(matchDayLabel("2026-11-08", games)).toBe("J+1");
 		expect(matchDayLabel("2026-11-09", games)).toBe("J+2");
+		expect(matchDayLabel("2026-11-10", games)).toBe("J-4");
 		expect(matchDayLabel("2026-11-11", games)).toBe("J-3");
 	});
 
