@@ -423,6 +423,7 @@ object Messages {
     const val PLAN_TOO_MANY = "Um plano tem no máximo %s exercícios."
     const val PLAN_GOALS_INVALID = "Uma sessão tem até 3 objetivos, cada um ligado a um princípio do Referencial."
     const val PLAN_DOSE_INVALID = "Há um valor fora dos limites no plano da sessão."
+    const val WEEK_OBJECTIVE_TOO_LONG = "Um objetivo da semana é demasiado longo."
     const val PLAN_PERIOD_INVALID = "Indique o início e o fim do período competitivo, por esta ordem."
     const val BLOCK_NOT_FOUND = "Bloco não encontrado."
     const val BLOCK_NAME_REQUIRED = "Indique o nome do bloco."

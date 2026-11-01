@@ -58,3 +58,27 @@ class TrainingBlock(
     var objectives: List<String> = emptyList(),
 
 ) : BaseEntity()
+
+/** A week's objectives and the notes on the games around it. */
+@Entity
+@Table(name = "team_week_plans")
+class TeamWeekPlan(
+
+    @Column(name = "team_id", nullable = false)
+    var teamId: UUID,
+
+    /** The Monday of the week. */
+    @Column(name = "week_start", nullable = false)
+    var weekStart: LocalDate,
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    var objectives: List<String> = emptyList(),
+
+    @Column(name = "last_game_notes", columnDefinition = "text")
+    var lastGameNotes: String? = null,
+
+    @Column(name = "opponent_notes", columnDefinition = "text")
+    var opponentNotes: String? = null,
+
+) : BaseEntity()

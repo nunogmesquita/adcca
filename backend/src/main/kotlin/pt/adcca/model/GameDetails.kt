@@ -41,6 +41,16 @@ class GameDetails(
     @Column(length = 160)
     var venue: String? = null,
 
+    @Column(length = 160)
+    var travel: String? = null,
+
+    /** Null until the coach has said. */
+    @Column(name = "trains_on_day")
+    var trainsOnDay: Boolean? = null,
+
+    @Column(length = 160)
+    var meal: String? = null,
+
     /** Length of each half in minutes: 20, 25 or 30. */
     @Column(name = "half_minutes", nullable = false)
     var halfMinutes: Int = 25,

@@ -198,7 +198,7 @@ class TeamCalendarIT : IntegrationTestBase() {
 
     @Test
     fun `period notes are saved, replaced and removed when emptied`() {
-        val note = { text: String -> """{"kind":"WEEK","key":"2026-W42","note":"$text"}""" }
+        val note = { text: String -> """{"kind":"MONTH","key":"2026-10","note":"$text"}""" }
         put("${base(team)}/notes", note("Finalização")).andExpect { status { isNoContent() } }
         put("${base(team)}/notes", note("Passe")).andExpect { status { isNoContent() } }
         mvc.get("${base(team)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
@@ -209,7 +209,7 @@ class TeamCalendarIT : IntegrationTestBase() {
         mvc.get("${base(team)}?from=2026-10-01&to=2026-10-31") { with(coachJwt) }.andExpect {
             jsonPath("$.notes.length()") { value(0) }
         }
-        put("${base(team)}/notes", """{"kind":"WEEK","key":"2026-10","note":"x"}""")
+        put("${base(team)}/notes", """{"kind":"MONTH","key":"2026-W42","note":"x"}""")
             .andExpect { status { isBadRequest() } }
     }
 

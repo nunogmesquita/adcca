@@ -3,6 +3,7 @@ package pt.adcca.controller.dto
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.model.UtGoal
 
 data class TrainingBlockResponse(
     val id: UUID,
@@ -38,4 +39,39 @@ data class SaveSeasonPlanRequest(
     val objectives: String? = null,
     @field:Size(max = 4000)
     val questions: String? = null,
+)
+
+/** What a week's sheet shows of one training, summarised from its plan. */
+data class WeekSessionResponse(
+    val eventId: UUID,
+    val goals: List<UtGoal>,
+    /** Exercise names by part of the session. */
+    val parts: Map<String, List<String>>,
+    /** Planned RPE times minutes; null until both are filled in. */
+    val plannedLoad: Int?,
+)
+
+data class WeekPlanResponse(
+    val weekStart: LocalDate,
+    val objectives: List<String>,
+    val lastGameNotes: String?,
+    val opponentNotes: String?,
+    val sessions: List<WeekSessionResponse>,
+)
+
+data class SaveWeekPlanRequest(
+    @field:Size(max = 6)
+    val objectives: List<String>? = null,
+    @field:Size(max = 2000)
+    val lastGameNotes: String? = null,
+    @field:Size(max = 2000)
+    val opponentNotes: String? = null,
+)
+
+data class GameLogisticsRequest(
+    @field:Size(max = 160)
+    val travel: String? = null,
+    val trainsOnDay: Boolean? = null,
+    @field:Size(max = 160)
+    val meal: String? = null,
 )

@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import java.math.BigDecimal
+import java.time.Instant
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -21,9 +22,12 @@ import pt.adcca.model.Activity
 import pt.adcca.model.Coach
 import pt.adcca.model.Season
 import pt.adcca.model.Team
+import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 
 /** A team's season plan and blocks over HTTP, as a coach of that team. */
@@ -34,6 +38,7 @@ class SeasonPlanIT : IntegrationTestBase() {
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var teamRepository: TeamRepository
+    @Autowired private lateinit var eventRepository: TeamEventRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
@@ -106,6 +111,46 @@ class SeasonPlanIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = """{"name":"X","startsOn":"2026-11-01","endsOn":"2026-11-08","principles":["NOPE"]}"""
         }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a week keeps its objectives and notes, whichever day asks`() {
+        send(
+            put = "${base(team)}/weeks/2026-11-05",
+            body = """{"objectives":[" Cobertura em cada 1x1 ",""],"opponentNotes":"Pivô forte"}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.weekStart") { value("2026-11-02") }
+            jsonPath("$.objectives.length()") { value(1) }
+        }
+        mvc.get("${base(team)}/weeks/2026-11-02") { with(coachJwt) }.andExpect {
+            jsonPath("$.objectives[0]") { value("Cobertura em cada 1x1") }
+            jsonPath("$.opponentNotes") { value("Pivô forte") }
+        }
+    }
+
+    @Test
+    fun `a week sums up each training from its plan`() {
+        val training = eventRepository.saveAndFlush(
+            TeamEvent(
+                team.id!!,
+                TeamEventType.TRAINING,
+                startsAt = Instant.parse("2026-11-03T19:00:00Z"),
+                endsAt = Instant.parse("2026-11-03T20:30:00Z"),
+            ),
+        )
+        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/calendar/events/${training.id}/plan") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"plannedRpe":6,"plannedMinutes":90,"exercises":[
+                {"content":{"name":"Rondo","part":"INITIAL"}},
+                {"notDone":true,"content":{"name":"Ignorado","part":"MAIN"}}]}"""
+        }.andExpect { status { isOk() } }
+        mvc.get("${base(team)}/weeks/2026-11-02") { with(coachJwt) }.andExpect {
+            jsonPath("$.sessions[0].plannedLoad") { value(540) }
+            jsonPath("$.sessions[0].parts.INITIAL[0]") { value("Rondo") }
+            jsonPath("$.sessions[0].parts.MAIN") { doesNotExist() }
+        }
     }
 
     @Test

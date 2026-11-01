@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.data.jpa.repository.JpaRepository
 import pt.adcca.model.TeamSeasonPlan
+import pt.adcca.model.TeamWeekPlan
 import pt.adcca.model.TrainingBlock
 
 interface TeamSeasonPlanRepository : JpaRepository<TeamSeasonPlan, UUID> {
@@ -19,4 +20,8 @@ interface TrainingBlockRepository : JpaRepository<TrainingBlock, UUID> {
         day: LocalDate,
         sameDay: LocalDate,
     ): Boolean
+}
+
+interface TeamWeekPlanRepository : JpaRepository<TeamWeekPlan, UUID> {
+    fun findByTeamIdAndWeekStart(teamId: UUID, weekStart: LocalDate): TeamWeekPlan?
 }
