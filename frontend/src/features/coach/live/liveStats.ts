@@ -172,6 +172,43 @@ export interface PlayerLine {
 	secondsH1: number;
 	secondsH2: number;
 	secondsTotal: number;
+	secondsInGoal: number;
+}
+
+/** Seconds each player spent in goal, from the goalkeeper marks on the lineup and substitutions. */
+export function secondsInGoal(
+	events: readonly LiveEvent[],
+	halfMinutes: number,
+	currentSecond: Record<1 | 2, number | null>,
+): Record<string, number> {
+	const sorted = sortEvents(events);
+	const totals: Record<string, number> = {};
+	let keeper: string | null = null;
+	for (const half of [1, 2] as const) {
+		const end =
+			sorted.find((e) => e.type === "END_HALF" && e.half === half)?.second ??
+			currentSecond[half] ??
+			(sorted.some((e) => e.half === half) ? halfMinutes * 60 : 0);
+		let since = 0;
+		const credit = (until: number) => {
+			if (keeper) totals[keeper] = (totals[keeper] ?? 0) + Math.max(0, until - since);
+			since = until;
+		};
+		for (const e of sorted.filter((x) => x.half === half)) {
+			const nextKeeper =
+				(e.type === "STARTER" && e.details?.goalkeeper && e.athleteId) ||
+				(e.type === "SUBSTITUTION" && e.details?.goalkeeper && e.athleteInId);
+			if (nextKeeper) {
+				credit(e.second);
+				keeper = nextKeeper;
+			} else if (e.type === "RED" && e.athleteId === keeper) {
+				credit(e.second);
+				keeper = null;
+			}
+		}
+		credit(end);
+	}
+	return totals;
 }
 
 export function playersOf(
@@ -192,6 +229,7 @@ export function playersOf(
 				secondsH1: 0,
 				secondsH2: 0,
 				secondsTotal: 0,
+				secondsInGoal: 0,
 			};
 			lines.set(id, l);
 		}
@@ -241,7 +279,11 @@ export function playersOf(
 		// Those still on court at the end of the half start the next one on court.
 		for (const id of onCourt) line(id);
 	}
-	for (const l of lines.values()) l.secondsTotal = l.secondsH1 + l.secondsH2;
+	const inGoal = secondsInGoal(events, halfMinutes, currentSecond);
+	for (const l of lines.values()) {
+		l.secondsTotal = l.secondsH1 + l.secondsH2;
+		l.secondsInGoal = inGoal[l.athleteId] ?? 0;
+	}
 	return [...lines.values()].sort((a, b) => b.secondsTotal - a.secondsTotal);
 }
 

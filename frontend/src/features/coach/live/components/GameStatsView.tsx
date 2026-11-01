@@ -34,6 +34,7 @@ export function GameStatsView({
 }: GameStatsViewProps) {
 	const [scope, setScope] = useState<Scope>("game");
 	const stats = statsOf(events);
+	const anyInGoal = players?.some((line) => line.secondsInGoal > 0) ?? false;
 	const names = new Map(playerNames.map((p) => [p.id, p]));
 
 	const half = scope === "h1" ? 1 : 2;
@@ -156,6 +157,11 @@ export function GameStatsView({
 											<th className="px-2 py-2 text-center font-medium">
 												{t("coach.stats.minTotal")}
 											</th>
+											{anyInGoal && (
+												<th className="px-2 py-2 text-center font-medium">
+													{t("coach.stats.inGoal")}
+												</th>
+											)}
 											<th className="px-2 py-2 text-center font-medium">
 												{t("coach.live.statGoals")}
 											</th>
@@ -189,6 +195,11 @@ export function GameStatsView({
 													<td className="px-2 py-2 text-center font-semibold tabular-nums">
 														{minutes(line.secondsTotal)}
 													</td>
+													{anyInGoal && (
+														<td className="px-2 py-2 text-center tabular-nums">
+															{minutes(line.secondsInGoal)}
+														</td>
+													)}
 													<td className="px-2 py-2 text-center tabular-nums">{line.goals || ""}</td>
 													<td className="px-2 py-2 text-center tabular-nums">{line.fouls || ""}</td>
 													<td className="px-2 py-2 text-center tabular-nums">
