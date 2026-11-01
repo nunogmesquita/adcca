@@ -33,7 +33,7 @@ describe("GameFields", () => {
 	it("starts with the team's competition and the usual choices", () => {
 		render(<Harness onChange={vi.fn()} />);
 		expect(screen.getByDisplayValue("Distrital")).toBeInTheDocument();
-		expect(screen.getByRole("radio", { name: "Simples" })).toBeChecked();
+		expect(screen.getByRole("radio", { name: "Banco" })).toBeChecked();
 		expect(screen.getByLabelText(/Jogo oficial/)).toBeChecked();
 		expect(screen.getByLabelText(/Registar os jogadores/)).toBeChecked();
 	});
@@ -43,7 +43,7 @@ describe("GameFields", () => {
 		render(<Harness onChange={onChange} />);
 		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
 		expect(last(onChange).opponent).toBe("Académico");
-		await userEvent.click(screen.getByText("Avançado"));
+		await userEvent.click(screen.getByText("Observador"));
 		expect(last(onChange).analysisMode).toBe("ADVANCED");
 		await userEvent.click(screen.getByLabelText(/Jogo oficial/));
 		expect(last(onChange).official).toBe(false);

@@ -1,4 +1,3 @@
-import { useState } from "react";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
@@ -72,71 +71,6 @@ export function PlayerPickerSheet({
 				)}
 				<Button variant="outline" onClick={onCancel}>
 					{t("coach.live.cancel")}
-				</Button>
-			</DialogFooter>
-		</Dialog>
-	);
-}
-
-interface SubstitutionSheetProps {
-	readonly onCourt: readonly LivePlayer[];
-	readonly bench: readonly LivePlayer[];
-	readonly onConfirm: (swaps: { outId: string; inId: string }[]) => void;
-	readonly onCancel: () => void;
-}
-
-/** One or several substitutions in one go: tick who leaves, tick who enters, confirm. */
-export function SubstitutionSheet({ onCourt, bench, onConfirm, onCancel }: SubstitutionSheetProps) {
-	const [out, setOut] = useState<string[]>([]);
-	const [inn, setInn] = useState<string[]>([]);
-	const toggle = (list: string[], set: (v: string[]) => void, id: string) =>
-		set(list.includes(id) ? list.filter((x) => x !== id) : [...list, id]);
-	const ready = out.length > 0 && out.length === inn.length;
-
-	const list = (
-		players: readonly LivePlayer[],
-		chosen: string[],
-		set: (v: string[]) => void,
-		title: string,
-	) => (
-		<section aria-label={title}>
-			<h3 className="mb-2 text-sm font-semibold text-text-light">{title}</h3>
-			<div className="grid grid-cols-2 gap-2">
-				{players.map((p) => (
-					<button
-						key={p.id}
-						type="button"
-						aria-pressed={chosen.includes(p.id)}
-						onClick={() => toggle(chosen, set, p.id)}
-						className={`${TILE} ${chosen.includes(p.id) ? "border-primary bg-primary/10 text-primary" : ""}`}
-					>
-						{playerLabel(p)}
-					</button>
-				))}
-			</div>
-		</section>
-	);
-
-	return (
-		<Dialog open onClose={onCancel} title={t("coach.live.substitution")} maxWidth="max-w-lg">
-			<p className="mb-3 text-xs text-text-light">{t("coach.live.substitutionHint")}</p>
-			<div className="space-y-4">
-				{list(onCourt, out, setOut, t("coach.live.whoLeaves"))}
-				{bench.length === 0 ? (
-					<p className="text-sm text-text-light">{t("coach.live.noBench")}</p>
-				) : (
-					list(bench, inn, setInn, t("coach.live.whoEnters"))
-				)}
-			</div>
-			<DialogFooter>
-				<Button variant="outline" onClick={onCancel}>
-					{t("coach.live.cancel")}
-				</Button>
-				<Button
-					disabled={!ready}
-					onClick={() => onConfirm(out.map((outId, i) => ({ outId, inId: inn[i] as string })))}
-				>
-					{t("coach.live.confirmSubstitution")}
 				</Button>
 			</DialogFooter>
 		</Dialog>

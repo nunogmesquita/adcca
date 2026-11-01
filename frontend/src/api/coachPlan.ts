@@ -86,6 +86,7 @@ export interface GameLogistics {
 	travel: string | null;
 	trainsOnDay: boolean | null;
 	meal: string | null;
+	plannedTactic?: string | null;
 }
 
 /** The week containing [day]. */

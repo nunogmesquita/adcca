@@ -14,12 +14,14 @@ import { AddStaffDialog } from "../components/AddStaffDialog";
 import { StaffFunctionsDialog } from "../components/StaffFunctionsDialog";
 import { StaffMemberCard } from "../components/StaffMemberCard";
 import { TeamNivelField } from "../components/TeamNivelField";
+import { TeamTacticsField } from "../components/TeamTacticsField";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useTeamContext } from "./TeamContext";
 
 /** The team's technical staff: who is on it and what each person does. */
 export function StaffPage() {
-	const { teamId, onStaffChange, nivel, ageRules, onNivelChange } = useTeamContext();
+	const { teamId, onStaffChange, nivel, ageRules, tactics, onNivelChange, onTacticsChange } =
+		useTeamContext();
 	const { profile } = useCoachProfile();
 	const [staff, setStaff] = useState<TeamStaffMember[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -78,6 +80,13 @@ export function StaffPage() {
 					teamId={teamId}
 					nivel={nivel ?? null}
 					onChange={(next) => onNivelChange?.(next)}
+				/>
+			)}
+			{ageRules?.tactics && (
+				<TeamTacticsField
+					teamId={teamId}
+					tactics={tactics ?? []}
+					onChange={(next) => onTacticsChange?.(next)}
 				/>
 			)}
 			<div className="flex flex-wrap items-start justify-between gap-3">

@@ -10,10 +10,14 @@ export interface TeamContextValue {
 	nivel?: Nivel | null;
 	/** What the team's escalão records. Unknown when opened with no connection. */
 	ageRules?: AgeRules | null;
+	/** The tactics it plays. Unknown when opened with no connection. */
+	tactics?: string[];
 	/** When the team usually trains, shown when its calendar is first set up. */
 	schedule?: { weekday: string; startTime: string; endTime: string }[];
 	/** The staff changed on the staff page; the header above the tabs shows the new people. */
 	onStaffChange?: (staff: { id: string; name: string }[]) => void;
+	/** The tactics changed. */
+	onTacticsChange?: (tactics: string[]) => void;
 	/** The level changed; the header above the tabs shows it. */
 	onNivelChange?: (nivel: Nivel | null) => void;
 }

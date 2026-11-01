@@ -15,6 +15,7 @@ import { t } from "@/i18n";
 import {
 	clockOf,
 	isClockEvent,
+	type LiveDetails,
 	type LiveEvent,
 	type LiveEventType,
 	secondsAt,
@@ -69,6 +70,7 @@ export interface NewLine {
 	half?: 1 | 2;
 	/** The clock to write, when it is not the running one (the pause that ends a half at its exact second). */
 	second?: number;
+	details?: LiveDetails | null;
 }
 
 /** The server's calls for this game on this device; a call that hangs counts as no connection. */
@@ -525,6 +527,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 				outcome: line.outcome ?? null,
 				athleteId: line.athleteId ?? null,
 				athleteInId: line.athleteInId ?? null,
+				details: line.details ?? null,
 				recordedAt: new Date(now).toISOString(),
 			}));
 			for (const line of made) await store.add(gameId, line);
@@ -548,6 +551,17 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		await flush();
 		return true;
 	}, [events, store, gameId, flush]);
+
+	/** Completes or corrects a line, on this device first and then on the server. */
+	const editLine = useCallback(
+		async (line: LiveEvent) => {
+			await queueChange(store, gameId, { kind: "correct", line });
+			setPending(await store.load(gameId));
+			setChanges(await store.loadChanges(gameId));
+			await flush();
+		},
+		[store, gameId, flush],
+	);
 
 	/** Clears a line the server refused off the list. */
 	const dismissRefused = useCallback(
@@ -592,5 +606,6 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		/** Try to send what is queued now, instead of waiting for the next attempt. */
 		syncNow: flush,
 		undoLast,
+		editLine,
 	};
 }

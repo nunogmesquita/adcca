@@ -197,45 +197,43 @@ describe("LiveGamePage", () => {
 		expect(screen.getByRole("button", { name: "Pausa" })).toBeInTheDocument();
 	});
 
-	it("records a goal for us with its type and scorer, and shows the score", async () => {
+	it("records a goal in one tap, and the rest can wait for half-time", async () => {
 		await startGame();
-		await userEvent.click(screen.getByRole("button", { name: "Iniciados A" }));
-		await userEvent.click(screen.getByRole("button", { name: "Golo" }));
-		await userEvent.click(screen.getByRole("button", { name: "Jogada" }));
-		await userEvent.click(screen.getByRole("button", { name: "3 · Marta" }));
+		await userEvent.click(screen.getByRole("button", { name: "Golo nosso" }));
 		await waitFor(() => expect(server.some((e) => e.type === "GOAL")).toBe(true));
 		expect(server.find((e) => e.type === "GOAL")).toMatchObject({
 			team: "US",
-			outcome: "JOGADA",
-			athleteId: "p3",
+			outcome: null,
+			athleteId: null,
 			half: 1,
 		});
 		expect(screen.getByRole("img", { name: "1 - 0" })).toBeInTheDocument();
 	});
 
-	it("makes a substitution of two players at once", async () => {
+	it("marks the first starter as goalkeeper", async () => {
 		await startGame();
-		await userEvent.click(screen.getByRole("button", { name: "Substituição" }));
-		const sheet = screen.getByRole("dialog");
-		await userEvent.click(within(sheet).getByRole("button", { name: "1 · Ana" }));
-		await userEvent.click(within(sheet).getByRole("button", { name: "2 · Rui" }));
-		await userEvent.click(within(sheet).getByRole("button", { name: "6 · Pedro" }));
-		await userEvent.click(within(sheet).getByRole("button", { name: "7 · Sofia" }));
-		await userEvent.click(within(sheet).getByRole("button", { name: "Confirmar substituição" }));
-		await waitFor(() => expect(server.filter((e) => e.type === "SUBSTITUTION")).toHaveLength(2));
-		expect(
-			server.filter((e) => e.type === "SUBSTITUTION").map((e) => [e.athleteId, e.athleteInId]),
-		).toEqual([
-			["p1", "p6"],
-			["p2", "p7"],
-		]);
+		expect(server.find((e) => e.type === "STARTER" && e.details?.goalkeeper)).toBeTruthy();
+	});
+
+	it("substitutes by tapping the bench, then who goes off", async () => {
+		await startGame();
+		await userEvent.click(screen.getByRole("button", { name: /Pedro/ }));
+		expect(screen.getByText("Entra Pedro. Toque em quem sai.")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: /Rui/ }));
+		await waitFor(() => expect(server.some((e) => e.type === "SUBSTITUTION")).toBe(true));
+		expect(server.find((e) => e.type === "SUBSTITUTION")).toMatchObject({
+			athleteId: "p2",
+			athleteInId: "p6",
+		});
 	});
 
 	it("blocks a second timeout for a team in the same half", async () => {
 		await startGame();
 		for (let i = 0; i < 2; i++) {
-			await userEvent.click(screen.getByRole("button", { name: "Iniciados A" }));
-			await userEvent.click(screen.getByRole("button", { name: "Timeout" }));
+			await userEvent.click(screen.getByRole("button", { name: "Mais registos" }));
+			const sheet = screen.getByRole("dialog");
+			await userEvent.click(within(sheet).getByRole("button", { name: "Iniciados A" }));
+			await userEvent.click(within(sheet).getByRole("button", { name: "Timeout" }));
 		}
 		expect(screen.getByText("Iniciados A já pediu o timeout desta parte.")).toBeInTheDocument();
 		expect(server.filter((e) => e.type === "TIMEOUT")).toHaveLength(1);
@@ -243,14 +241,13 @@ describe("LiveGamePage", () => {
 
 	it("asks who comes back once our penalty is over", async () => {
 		await startGame();
+		await userEvent.click(screen.getByRole("button", { name: "Cartão" }));
 		await userEvent.click(screen.getByRole("button", { name: "Iniciados A" }));
 		await userEvent.click(screen.getByRole("button", { name: "Cartão vermelho" }));
 		await userEvent.click(screen.getByRole("button", { name: "3 · Marta" }));
 		await waitFor(() => expect(server.some((e) => e.type === "RED")).toBe(true));
 		// The opponent scores: our penalty ends and the coach chooses who returns.
-		await userEvent.click(screen.getByRole("button", { name: "Académico" }));
-		await userEvent.click(screen.getByRole("button", { name: "Golo" }));
-		await userEvent.click(screen.getByRole("button", { name: "Jogada" }));
+		await userEvent.click(screen.getByRole("button", { name: "Golo deles" }));
 		expect(await screen.findByText("Quem volta ao campo?")).toBeInTheDocument();
 		await userEvent.click(
 			within(screen.getByRole("dialog")).getByRole("button", { name: "6 · Pedro" }),
