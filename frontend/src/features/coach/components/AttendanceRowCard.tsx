@@ -1,3 +1,4 @@
+import { useId } from "react";
 import {
 	ATTENDANCE_STATUSES,
 	type AttendanceRow,
@@ -43,6 +44,7 @@ export function AttendanceRowCard({
 	onRemove,
 	index,
 }: AttendanceRowCardProps) {
+	const minutesId = useId();
 	const didTrain = trained(row.status);
 	const wellness: Wellness = row.wellness ?? {
 		sleep: null,
@@ -102,18 +104,19 @@ export function AttendanceRowCard({
 			{didTrain && row.physicalConsent && (
 				<div className="mt-3 space-y-3">
 					{row.status === "LATE" && (
-						<label className="block max-w-40">
-							<span className="text-label mb-1 block text-on-surface">
+						<div className="max-w-40">
+							<label htmlFor={minutesId} className="text-label mb-1 block text-on-surface">
 								{t("coach.attendance.minutesTrained")}
-							</span>
+							</label>
 							<NumberInput
+								id={minutesId}
 								className="form-input"
 								value={row.minutes ?? minutes}
 								min={0}
 								max={minutes}
 								onChange={(value) => onChange(withMinutes(row, value))}
 							/>
-						</label>
+						</div>
 					)}
 					<ChipGroup<string>
 						legend={`${t("coach.attendance.effort")} · ${row.name}`}
