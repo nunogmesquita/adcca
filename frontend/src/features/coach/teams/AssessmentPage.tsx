@@ -2,29 +2,36 @@ import { useCallback, useEffect, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 import {
 	type Assessment,
+	type AssessmentProtocol,
+	type AssessmentSummary,
 	createAssessment,
 	createMetric,
 	deleteAssessment,
 	fetchAssessment,
+	fetchAssessments,
 	fetchMetrics,
 	fetchPhysicalOverview,
 	type Metric,
 	type PhysicalAthlete,
+	type TestWindow,
 	updateAssessment,
 } from "@/api/coachPhysical";
 import { Field } from "@/components/form/Field";
+import { SelectField } from "@/components/form/SelectField";
 import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
-import { todayIso } from "@/utils/dateUtils";
+import { formatDate, todayIso } from "@/utils/dateUtils";
 import { AssessmentGrid } from "../components/AssessmentGrid";
 import { MetricChooser } from "../components/MetricChooser";
 import { MetricDialog } from "../components/MetricDialog";
+import { ProtocolFields } from "../components/ProtocolFields";
+import { cleanProtocol, TEST_WINDOWS, windowLabel } from "../physical/fitness";
 import { gridFromValues, type ResultGrid, valuesFromGrid } from "../physical/physical";
 import { useTeamContext } from "./TeamContext";
 
 /** One testing session: a date, the tests recorded, and a result per athlete and test. */
 export function AssessmentPage() {
-	const { teamId } = useTeamContext();
+	const { teamId, ageRules } = useTeamContext();
 	const { assessmentId = "nova" } = useParams<{ assessmentId: string }>();
 	const isNew = assessmentId === "nova";
 	const navigate = useNavigate();
@@ -35,6 +42,10 @@ export function AssessmentPage() {
 	const [loadError, setLoadError] = useState<string | null>(null);
 	const [date, setDate] = useState(todayIso());
 	const [title, setTitle] = useState("");
+	const [window, setWindow] = useState<TestWindow | null>(null);
+	const [retestOf, setRetestOf] = useState<string | null>(null);
+	const [protocol, setProtocol] = useState<AssessmentProtocol>({});
+	const [earlier, setEarlier] = useState<AssessmentSummary[]>([]);
 	const [selected, setSelected] = useState<string[]>([]);
 	const [grid, setGrid] = useState<ResultGrid>({});
 	const [saving, setSaving] = useState(false);
@@ -48,6 +59,9 @@ export function AssessmentPage() {
 		setSaved(assessment);
 		setDate(assessment.assessedOn);
 		setTitle(assessment.title ?? "");
+		setWindow(assessment.window);
+		setRetestOf(assessment.retestOf);
+		setProtocol(assessment.protocol ?? {});
 		setGrid(gridFromValues(assessment.values));
 		setSelected([...new Set(assessment.values.map((v) => v.metricId))]);
 		setDirty(false);
@@ -60,11 +74,13 @@ export function AssessmentPage() {
 			fetchMetrics(),
 			fetchPhysicalOverview(teamId),
 			isNew ? Promise.resolve(null) : fetchAssessment(teamId, assessmentId),
+			fetchAssessments(teamId),
 		])
-			.then(([allMetrics, overview, assessment]) => {
+			.then(([allMetrics, overview, assessment, sessions]) => {
 				if (!current) return;
 				setMetrics(allMetrics);
 				setAthletes(overview);
+				setEarlier(sessions.filter((s) => s.id !== assessmentId && s.retestOf == null));
 				if (assessment) apply(assessment);
 			})
 			.catch((err) => {
@@ -104,7 +120,14 @@ export function AssessmentPage() {
 		setSaving(true);
 		setError(null);
 		try {
-			const input = { assessedOn: date, title: title.trim() || null, values };
+			const input = {
+				assessedOn: date,
+				title: title.trim() || null,
+				window,
+				retestOf,
+				protocol: cleanProtocol(protocol),
+				values,
+			};
 			const result = isNew
 				? await createAssessment(teamId, input)
 				: await updateAssessment(teamId, assessmentId, { ...input, version: saved?.version });
@@ -175,8 +198,48 @@ export function AssessmentPage() {
 				/>
 			</div>
 
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<SelectField
+					label={t("coach.physical.window.label")}
+					value={window ?? ""}
+					nullable
+					nullLabel={t("coach.physical.window.none")}
+					options={TEST_WINDOWS.map((w) => ({ value: w, label: windowLabel(w) }))}
+					onChange={(value) => {
+						setWindow(value ? (value as TestWindow) : null);
+						touch();
+					}}
+				/>
+				<SelectField
+					label={t("coach.physical.assessment.retestOf")}
+					value={retestOf ?? ""}
+					nullable
+					nullLabel={t("coach.physical.assessment.notRetest")}
+					options={earlier.map((s) => ({
+						value: s.id,
+						label: s.title ?? formatDate(s.assessedOn),
+					}))}
+					onChange={(value) => {
+						setRetestOf(value || null);
+						touch();
+					}}
+				/>
+			</div>
+			<p className="text-xs text-text-light">
+				{t("coach.physical.assessment.timing")} {t("coach.physical.assessment.retestHint")}
+			</p>
+
+			<ProtocolFields
+				value={protocol}
+				onChange={(next) => {
+					setProtocol(next);
+					touch();
+				}}
+			/>
+
 			<MetricChooser
 				metrics={metrics}
+				battery={ageRules?.fitnessTests}
 				selectedIds={selected}
 				onToggle={(id) => {
 					setSelected((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));

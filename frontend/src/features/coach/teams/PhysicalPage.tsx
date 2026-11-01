@@ -8,12 +8,13 @@ import {
 import { Alert, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { AssessmentList } from "../components/AssessmentList";
+import { FitnessComparisonPanel } from "../components/FitnessComparisonPanel";
 import { PhysicalSquadList } from "../components/PhysicalSquadList";
 import { useTeamContext } from "./TeamContext";
 
 /** The team's physical tab: who may be monitored and how they are, and the testing sessions. */
 export function PhysicalPage() {
-	const { teamId } = useTeamContext();
+	const { teamId, ageRules } = useTeamContext();
 	const [athletes, setAthletes] = useState<PhysicalAthlete[] | null>(null);
 	const [assessments, setAssessments] = useState<AssessmentSummary[]>([]);
 	const [error, setError] = useState<string | null>(null);
@@ -58,9 +59,17 @@ export function PhysicalPage() {
 					<PhysicalSquadList
 						athletes={athletes}
 						reportHref={(athleteId) => `/treinador/atletas/${athleteId}/fisico`}
+						showBirthQuarter={ageRules != null}
 					/>
 				)}
 			</section>
+
+			<FitnessComparisonPanel
+				teamId={teamId}
+				assessments={assessments}
+				athletes={athletes}
+				showGrowth={ageRules != null}
+			/>
 
 			<AssessmentList
 				assessments={assessments}

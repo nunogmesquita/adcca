@@ -10,24 +10,45 @@ const base: PhysicalAthlete = {
 	athleteId: "a1",
 	name: "Ana Reis",
 	jerseyNumber: 7,
+	birthDate: "2013-08-10",
 	consent: true,
 	injury: null,
 	weekLoad: 1840,
 	weekChangePercent: 8,
+	maturity: null,
 };
 
-function show(athletes: PhysicalAthlete[]) {
+function show(athletes: PhysicalAthlete[], showBirthQuarter = false) {
 	render(
 		<MemoryRouter>
 			<PhysicalSquadList
 				athletes={athletes}
 				reportHref={(id) => `/treinador/atletas/${id}/fisico`}
+				showBirthQuarter={showBirthQuarter}
 			/>
 		</MemoryRouter>,
 	);
 }
 
 describe("PhysicalSquadList", () => {
+	it("shows the birth quarter and the maturation, with the growth phase marked", () => {
+		const maturity = {
+			status: "ESTIMATED" as const,
+			percentOfAdultHeight: 90,
+			predictedAdultHeight: 178,
+			growthPhase: true,
+		};
+		show([{ ...base, maturity }], true);
+		expect(screen.getByText("T3")).toBeInTheDocument();
+		expect(screen.getByText("90% da altura final")).toBeInTheDocument();
+		expect(screen.getByText("Fase de crescimento")).toBeInTheDocument();
+	});
+
+	it("leaves the birth quarter out for other sports", () => {
+		show([base]);
+		expect(screen.queryByText("T3")).not.toBeInTheDocument();
+	});
+
 	it("shows the week's load and its change for an athlete who may be monitored, linking to the report", () => {
 		show([base]);
 		expect(screen.getByText("1840 UA esta semana, +8%")).toBeInTheDocument();

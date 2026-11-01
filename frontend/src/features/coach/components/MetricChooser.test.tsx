@@ -36,4 +36,39 @@ describe("MetricChooser", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Nova prova" }));
 		expect(onAdd).toHaveBeenCalled();
 	});
+
+	it("folds the tests outside the escalão's battery", async () => {
+		const onToggle = vi.fn();
+		const { container } = render(
+			<MetricChooser
+				metrics={metrics}
+				battery={["CMJ"]}
+				selectedIds={[]}
+				onToggle={onToggle}
+				onAdd={vi.fn()}
+			/>,
+		);
+		expect(screen.getByText("Testes do escalão")).toBeInTheDocument();
+		expect(container.querySelector("details")).not.toHaveAttribute("open");
+		await userEvent.click(screen.getByRole("checkbox", { name: "Salto vertical (CMJ)" }));
+		expect(onToggle).toHaveBeenCalledWith("m1");
+	});
+
+	it("keeps the fold open when a test in it is chosen", () => {
+		const { container } = render(
+			<MetricChooser
+				metrics={metrics}
+				battery={["CMJ"]}
+				selectedIds={["m2"]}
+				onToggle={vi.fn()}
+				onAdd={vi.fn()}
+			/>,
+		);
+		expect(container.querySelector("details")).toHaveAttribute("open");
+	});
+
+	it("has no fold with no battery, as for other sports", () => {
+		render(<MetricChooser metrics={metrics} selectedIds={[]} onToggle={vi.fn()} onAdd={vi.fn()} />);
+		expect(screen.queryByText("Outros testes")).not.toBeInTheDocument();
+	});
 });
