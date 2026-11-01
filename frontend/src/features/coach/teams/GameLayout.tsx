@@ -24,6 +24,7 @@ import { useTeamContext } from "./TeamContext";
 const TABS = [
 	{ to: "convocatoria", label: "coach.games.tabCallUp" },
 	{ to: "funcoes", label: "coach.games.tabFunctions" },
+	{ to: "aquecimento", label: "coach.games.tabWarmup" },
 	{ to: "ao-vivo", label: "coach.games.tabLive" },
 	{ to: "estatisticas", label: "coach.games.tabStats" },
 ] as const;
@@ -166,7 +167,7 @@ export function GameLayout() {
 				aria-label={t("coach.games.sections")}
 				className="flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
 			>
-				{TABS.map((tab) => (
+				{TABS.filter((tab) => tab.to !== "aquecimento" || team.ageRules).map((tab) => (
 					<NavLink
 						key={tab.to}
 						to={tab.to}

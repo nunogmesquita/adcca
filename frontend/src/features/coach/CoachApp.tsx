@@ -26,6 +26,7 @@ import { GameFunctionsPage } from "@/features/coach/teams/GameFunctionsPage";
 import { GameLayout } from "@/features/coach/teams/GameLayout";
 import { GameStatsPage } from "@/features/coach/teams/GameStatsPage";
 import { GamesPage } from "@/features/coach/teams/GamesPage";
+import { GameWarmupPage } from "@/features/coach/teams/GameWarmupPage";
 import { LiveGamePage } from "@/features/coach/teams/LiveGamePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PhysicalPage } from "@/features/coach/teams/PhysicalPage";
@@ -38,6 +39,7 @@ import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
+import { WarmupPage } from "@/features/coach/teams/WarmupPage";
 
 /** The coach panel under /treinador, loaded on demand (see App). */
 export function CoachApp() {
@@ -72,6 +74,7 @@ export function CoachApp() {
 							<Route index element={<Navigate to="convocatoria" replace />} />
 							<Route path="convocatoria" element={<GameCallUpPage />} />
 							<Route path="funcoes" element={<GameFunctionsPage />} />
+							<Route path="aquecimento" element={<GameWarmupPage />} />
 							<Route path="ao-vivo" element={<LiveGamePage />} />
 							<Route path="estatisticas" element={<GameStatsPage />} />
 						</Route>
@@ -82,6 +85,7 @@ export function CoachApp() {
 						<Route path="fisico" element={<PhysicalPage />} />
 						<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
 						<Route path="funcoes" element={<FunctionsPage />} />
+						<Route path="aquecimento" element={<WarmupPage />} />
 					</Route>
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />
 					<Route path="biblioteca/referencial" element={<ReferencialPage />} />
