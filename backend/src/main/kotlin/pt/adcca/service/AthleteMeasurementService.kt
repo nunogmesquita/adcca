@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
@@ -26,7 +28,7 @@ class AthleteMeasurementService(
     fun record(
         athlete: Athlete,
         kind: MeasurementKind,
-        value: Int,
+        value: BigDecimal,
         on: LocalDate,
         source: MeasurementSource,
         coachId: UUID?,
@@ -41,7 +43,7 @@ class AthleteMeasurementService(
      * instead of adding another.
      */
     @Transactional
-    fun upsertForDay(athlete: Athlete, kind: MeasurementKind, value: Int, on: LocalDate, coachId: UUID) {
+    fun upsertForDay(athlete: Athlete, kind: MeasurementKind, value: BigDecimal, on: LocalDate, coachId: UUID) {
         val existing = measurementRepository.findByAthleteIdAndKindOrderByMeasuredOnDescCreatedAtDesc(
             athlete.id!!,
             kind,
@@ -49,7 +51,7 @@ class AthleteMeasurementService(
             .firstOrNull { it.measuredOn == on && it.source == MeasurementSource.COACH }
         if (existing == null) {
             record(athlete, kind, value, on, MeasurementSource.COACH, coachId)
-        } else if (existing.value != value) {
+        } else if (existing.value.compareTo(value) != 0) {
             existing.value = value
             measurementRepository.saveAndFlush(existing)
             showLatest(athlete, kind)
@@ -64,10 +66,16 @@ class AthleteMeasurementService(
     fun reconcile(athlete: Athlete) {
         for (kind in MeasurementKind.entries) {
             val current = current(athlete, kind) ?: continue
-            val latest = latest(athlete.id!!, kind)?.value
-            if (latest != current) {
+            // The form holds whole numbers: a reading of 158,4 is not a new 158.
+            if (latest(athlete.id!!, kind)?.value?.let(::whole) != current) {
                 measurementRepository.save(
-                    AthleteMeasurement(athlete.id!!, kind, current, LocalDate.now(), MeasurementSource.ENROLLMENT),
+                    AthleteMeasurement(
+                        athlete.id!!,
+                        kind,
+                        BigDecimal(current),
+                        LocalDate.now(),
+                        MeasurementSource.ENROLLMENT,
+                    ),
                 )
             }
         }
@@ -78,13 +86,15 @@ class AthleteMeasurementService(
         measurementRepository.findByAthleteIdAndKindOrderByMeasuredOnDescCreatedAtDesc(athleteId, kind)
 
     private fun showLatest(athlete: Athlete, kind: MeasurementKind) {
-        val latest = latest(athlete.id!!, kind)?.value ?: return
+        val latest = latest(athlete.id!!, kind)?.value?.let(::whole) ?: return
         when (kind) {
             MeasurementKind.HEIGHT -> athlete.height = latest
             MeasurementKind.WEIGHT -> athlete.weight = latest
         }
         athleteRepository.save(athlete)
     }
+
+    private fun whole(value: BigDecimal): Int = value.setScale(0, RoundingMode.HALF_UP).toInt()
 
     private fun latest(athleteId: UUID, kind: MeasurementKind): AthleteMeasurement? =
         measurementRepository.findByAthleteIdAndKindOrderByMeasuredOnDescCreatedAtDesc(athleteId, kind).firstOrNull()

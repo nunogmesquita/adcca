@@ -345,6 +345,73 @@ class AssessmentIT : IntegrationTestBase() {
             .andExpect { status { is4xxClientError() } }
     }
 
+    private fun growthOf(athlete: Athlete) = mvc.get("/api/v1/coach/athletes/${athlete.id}/growth") { with(coachJwt) }
+
+    private fun saveHeights(athlete: Athlete, father: String, mother: String) =
+        mvc.put("/api/v1/coach/athletes/${athlete.id}/parent-heights") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"fatherHeight":$father,"motherHeight":$mother}"""
+        }
+
+    private fun allowParentHeights() {
+        anaSubmission.consentParentHeights = true
+        submissionRepository.saveAndFlush(anaSubmission)
+    }
+
+    @Test
+    fun `a height keeps its decimal and the athlete shows it rounded`() {
+        val height = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "ALTURA" }.id!!
+        save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, height, "158.4"))}}""")
+        assertEquals(158, athleteRepository.findById(ana.id!!).orElseThrow().height)
+        growthOf(ana).andExpect {
+            status { isOk() }
+            jsonPath("$.heights[0].value") { value(158.4) }
+        }
+    }
+
+    @Test
+    fun `parents' heights need their own consent, and the %PAH appears once they are in`() {
+        val metrics = metricRepository.findAllByOrderByBuiltinDescNameAsc().associateBy { it.code }
+        val rows = values(Triple(ana, metrics.getValue("ALTURA").id!!, "160"), Triple(ana, metrics.getValue("PESO").id!!, "50"))
+        save("""{"assessedOn":"2026-09-01","values":$rows}""")
+        saveHeights(ana, "178", "164").andExpect { status { isBadRequest() } }
+        growthOf(ana).andExpect { jsonPath("$.maturity.status") { value("NO_PARENT_HEIGHTS") } }
+
+        allowParentHeights()
+        saveHeights(ana, "178", "164").andExpect { status { isOk() } }
+        growthOf(ana).andExpect {
+            jsonPath("$.fatherHeight") { value(178.0) }
+            jsonPath("$.maturity.status") { value("ESTIMATED") }
+            jsonPath("$.maturity.percentOfAdultHeight") { isNumber() }
+        }
+        mvc.get("${base()}/physical") { with(coachJwt) }.andExpect {
+            jsonPath("$[?(@.name == 'Ana')].maturity.status") { value("ESTIMATED") }
+            jsonPath("$[?(@.name == 'Rui')].maturity") { value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue())) }
+        }
+    }
+
+    @Test
+    fun `without the physical consent growth is locked, whatever the other answer`() {
+        allowParentHeights()
+        growthOf(rui).andExpect {
+            jsonPath("$.consent") { value(false) }
+            jsonPath("$.heights.length()") { value(0) }
+        }
+        saveHeights(rui, "178", "164").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a team below U13 does not show the %PAH`() {
+        val petizes = activityRepository.save(activity("PETIZES"))
+        val coach = team.coaches.first()
+        val rita = enrol("Rita", petizes, consent = true)
+        val young = teamOf("Petizes", petizes, coach, rita)
+        mvc.get("${base(young)}/physical") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].maturity") { value(org.hamcrest.Matchers.nullValue()) }
+        }
+    }
+
     private fun activity(level: String) = Activity(
         sport = "Futsal",
         level = level,

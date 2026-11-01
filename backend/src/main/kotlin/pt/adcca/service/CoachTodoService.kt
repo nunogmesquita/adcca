@@ -9,7 +9,9 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.CoachTodoResponse
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.MeasurementKind
 import pt.adcca.model.enums.TeamEventType
+import pt.adcca.repository.AthleteMeasurementRepository
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.GameDetailsRepository
@@ -37,6 +39,8 @@ class CoachTodoService(
     private val injuryService: InjuryService,
     private val blockRepository: TrainingBlockRepository,
     private val teamSeasonRepository: TeamSeasonRepository,
+    private val consentService: PhysicalConsentService,
+    private val measurementRepository: AthleteMeasurementRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -50,7 +54,7 @@ class CoachTodoService(
 
     private fun teamTodos(team: Team, now: Instant): List<CoachTodoResponse> {
         val events = eventRepository.findByTeamIdOrderByStartsAt(team.id!!)
-        return eventTodos(team, events, now) + athleteTodos(team) + planTodos(team, now)
+        return eventTodos(team, events, now) + athleteTodos(team) + planTodos(team, now) + growthTodos(team, now)
     }
 
     /** From U13 a team plans in blocks: a nudge when this week has none, never a block on saving. */
@@ -67,6 +71,20 @@ class CoachTodoService(
         )
         if (today.isBefore(start) || today.isAfter(end) || covered) return emptyList()
         return listOf(CoachTodoResponse(TodoType.PLAN_MISSING.name, team.id, team.name, date = today))
+    }
+
+    /** Height and weight every three months: a nudge while anyone consented has no recent reading. */
+    private fun growthTodos(team: Team, now: Instant): List<CoachTodoResponse> {
+        if (AgeRules.of(team) == null) return emptyList()
+        val squad = squadService.activeSquad(team).map { it.athlete.id!! }
+        val consented = consentService.grantedFor(squad).filterValues { it }.keys
+        val today = LocalDate.ofInstant(now, CalendarRules.LISBON)
+        val measured = measurementRepository.findByAthleteIdIn(consented)
+            .filter { it.kind == MeasurementKind.HEIGHT && it.measuredOn > today.minusDays(GROWTH_DAYS) }
+            .map { it.athleteId }.toSet()
+        val due = consented - measured
+        if (due.isEmpty()) return emptyList()
+        return listOf(CoachTodoResponse(TodoType.GROWTH_DUE.name, team.id, team.name, detail = due.size.toString()))
     }
 
     private fun eventTodos(team: Team, events: List<TeamEvent>, now: Instant): List<CoachTodoResponse> {
@@ -118,11 +136,12 @@ class CoachTodoService(
         listOfNotNull(if (profileComplete) null else CoachTodoResponse(TodoType.PROFILE_INCOMPLETE.name))
 
     private enum class TodoType {
-        ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, PLAN_MISSING, PROFILE_INCOMPLETE,
+        ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, PLAN_MISSING, GROWTH_DUE, PROFILE_INCOMPLETE,
     }
 
     private companion object {
         const val RECENT_DAYS = 60L
         const val CALL_UP_DAYS = 7L
+        const val GROWTH_DAYS = 92L
     }
 }

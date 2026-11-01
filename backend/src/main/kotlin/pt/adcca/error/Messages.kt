@@ -454,6 +454,8 @@ object Messages {
     const val ATHLETE_HISTORY_FORBIDDEN = "Não tem acesso ao histórico deste atleta."
 
     // Assessments and metrics
+    const val PARENT_HEIGHTS_NO_CONSENT =
+        "As alturas dos pais só se registam com a autorização do encarregado de educação."
     const val ASSESSMENT_NOT_FOUND = "Avaliação não encontrada."
     const val ASSESSMENT_DATE_REQUIRED = "Indique a data da avaliação."
     const val ASSESSMENT_VALUE_INVALID = "Há um resultado inválido: indique o atleta, a prova e um valor."

@@ -19,6 +19,7 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteInjury
+import pt.adcca.model.AthleteMeasurement
 import pt.adcca.model.CallUp
 import pt.adcca.model.Coach
 import pt.adcca.model.Enrollment
@@ -37,9 +38,12 @@ import pt.adcca.model.enums.AttendanceStatus
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.HomeAway
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.enums.MeasurementKind
+import pt.adcca.model.enums.MeasurementSource
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteInjuryRepository
+import pt.adcca.repository.AthleteMeasurementRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.CoachRepository
@@ -69,6 +73,7 @@ class CoachTodoIT : IntegrationTestBase() {
     @Autowired private lateinit var gameRepository: GameDetailsRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
     @Autowired private lateinit var blockRepository: TrainingBlockRepository
+    @Autowired private lateinit var measurementRepository: AthleteMeasurementRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var me: Coach
@@ -178,6 +183,23 @@ class CoachTodoIT : IntegrationTestBase() {
         val today = java.time.LocalDate.now()
         blockRepository.saveAndFlush(TrainingBlock(team.id!!, "Contenção", today, today.plusDays(7)))
         todos().andExpect { jsonPath("$[?(@.type=='PLAN_MISSING')]") { isEmpty() } }
+    }
+
+    @Test
+    fun `a team is reminded to measure while someone consented has no recent height`() {
+        todos().andExpect { jsonPath("$[?(@.type=='GROWTH_DUE')]") { isEmpty() } }
+        submissionRepository.findByAthleteId(ana.id!!).forEach {
+            it.consentPhysical = true
+            submissionRepository.saveAndFlush(it)
+        }
+        todos().andExpect {
+            jsonPath("$[?(@.type=='GROWTH_DUE')].teamId") { value(team.id.toString()) }
+            jsonPath("$[?(@.type=='GROWTH_DUE')].detail") { value("1") }
+        }
+        measurementRepository.saveAndFlush(
+            AthleteMeasurement(ana.id!!, MeasurementKind.HEIGHT, BigDecimal("158.4"), LocalDate.now(), MeasurementSource.COACH),
+        )
+        todos().andExpect { jsonPath("$[?(@.type=='GROWTH_DUE')]") { isEmpty() } }
     }
 
     @Test

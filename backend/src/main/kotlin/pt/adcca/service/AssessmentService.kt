@@ -178,7 +178,7 @@ class AssessmentService(
             val kind = metrics[row.metricId]?.measurementKind
             val athlete = athletes[row.athleteId]
             if (kind != null && athlete != null) {
-                val reading = row.value!!.setScale(0, RoundingMode.HALF_UP).toInt()
+                val reading = row.value!!.setScale(1, RoundingMode.HALF_UP)
                 measurementService.upsertForDay(athlete, kind, reading, assessment.assessedOn, coachId)
             }
         }

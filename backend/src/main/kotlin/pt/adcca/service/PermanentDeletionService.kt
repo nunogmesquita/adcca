@@ -248,6 +248,11 @@ class PermanentDeletionService(
             "coach_child_claim",
         )
 
-        private val HEALTH_TABLES = listOf("athlete_measurements", "assessment_values", "athlete_injuries")
+        private val HEALTH_TABLES = listOf(
+            "athlete_measurements",
+            "athlete_parent_heights",
+            "assessment_values",
+            "athlete_injuries",
+        )
     }
 }

@@ -5,6 +5,7 @@ import jakarta.persistence.Entity
 import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.enums.MeasurementKind
@@ -22,8 +23,8 @@ class AthleteMeasurement(
     @Column(nullable = false, length = 10)
     var kind: MeasurementKind,
 
-    @Column(nullable = false)
-    var value: Int,
+    @Column(nullable = false, precision = 5, scale = 1)
+    var value: BigDecimal,
 
     @Column(name = "measured_on", nullable = false)
     var measuredOn: LocalDate,

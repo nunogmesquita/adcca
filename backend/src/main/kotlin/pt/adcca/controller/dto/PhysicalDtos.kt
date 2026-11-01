@@ -170,18 +170,21 @@ data class PhysicalAthleteResponse(
     val athleteId: UUID,
     val name: String,
     val jerseyNumber: Int?,
+    val birthDate: LocalDate,
     /** Whether the guardian lets the club record this athlete's physical data. */
     val consent: Boolean,
     val injury: OpenInjuryResponse?,
     /** Null without consent and below the age these numbers are shown. */
     val weekLoad: Int?,
     val weekChangePercent: Int?,
+    /** Null without consent and for escalões that don't show it. */
+    val maturity: MaturityResponse?,
 )
 
 /** One thing the coach should look at, with where to go to do it. */
 data class CoachTodoResponse(
     /**
-     * ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN or PROFILE_INCOMPLETE.
+     * ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, GROWTH_DUE or PROFILE_INCOMPLETE.
      */
     val type: String,
     val teamId: UUID? = null,

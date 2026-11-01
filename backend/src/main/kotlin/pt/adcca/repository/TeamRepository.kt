@@ -72,6 +72,11 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     )
     fun findByCoachIdAndSeason(coachId: UUID, season: String): List<Team>
 
+    @Query(
+        "SELECT DISTINCT t FROM Team t JOIN FETCH t.activity JOIN t.teamAthletes ta WHERE ta.athlete.id = :athleteId",
+    )
+    fun findByAthleteId(athleteId: UUID): List<Team>
+
     /** Activities of the teams [coachId] is assigned to (used to scope the coach panel). */
     @Query("SELECT DISTINCT t.activity.id FROM Team t JOIN t.coaches c WHERE c.id = :coachId")
     fun findActivityIdsByCoachId(coachId: UUID): List<UUID>

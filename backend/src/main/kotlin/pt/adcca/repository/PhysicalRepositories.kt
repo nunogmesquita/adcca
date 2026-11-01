@@ -7,6 +7,7 @@ import pt.adcca.model.AssessmentValue
 import pt.adcca.model.AssessmentValueId
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.AthleteMeasurement
+import pt.adcca.model.AthleteParentHeights
 import pt.adcca.model.MetricDefinition
 import pt.adcca.model.enums.MeasurementKind
 
@@ -16,6 +17,17 @@ interface AthleteMeasurementRepository : JpaRepository<AthleteMeasurement, UUID>
         athleteId: UUID,
         kind: MeasurementKind,
     ): List<AthleteMeasurement>
+
+    fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteMeasurement>
+}
+
+interface AthleteParentHeightsRepository : JpaRepository<AthleteParentHeights, UUID> {
+
+    fun findByAthleteId(athleteId: UUID): AthleteParentHeights?
+
+    fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteParentHeights>
+
+    fun deleteByAthleteId(athleteId: UUID)
 }
 
 interface MetricDefinitionRepository : JpaRepository<MetricDefinition, UUID> {

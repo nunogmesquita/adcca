@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.math.BigDecimal
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.BeforeEach
@@ -38,18 +39,18 @@ class AthleteMeasurementIT : IntegrationTestBase() {
 
     @Test
     fun `a coach reading becomes what the athlete record shows`() {
-        service.record(athlete, MeasurementKind.WEIGHT, 48, LocalDate.of(2026, 10, 1), MeasurementSource.COACH, null)
+        service.record(athlete, MeasurementKind.WEIGHT, BigDecimal(48), LocalDate.of(2026, 10, 1), MeasurementSource.COACH, null)
         assertEquals(48, reload().weight)
-        service.record(athlete, MeasurementKind.HEIGHT, 158, LocalDate.of(2026, 10, 1), MeasurementSource.COACH, null)
+        service.record(athlete, MeasurementKind.HEIGHT, BigDecimal(158), LocalDate.of(2026, 10, 1), MeasurementSource.COACH, null)
         assertEquals(158, reload().height)
     }
 
     @Test
     fun `an older reading does not replace a newer one`() {
-        service.record(athlete, MeasurementKind.WEIGHT, 50, LocalDate.of(2026, 10, 10), MeasurementSource.COACH, null)
-        service.record(athlete, MeasurementKind.WEIGHT, 45, LocalDate.of(2026, 9, 1), MeasurementSource.COACH, null)
+        service.record(athlete, MeasurementKind.WEIGHT, BigDecimal(50), LocalDate.of(2026, 10, 10), MeasurementSource.COACH, null)
+        service.record(athlete, MeasurementKind.WEIGHT, BigDecimal(45), LocalDate.of(2026, 9, 1), MeasurementSource.COACH, null)
         assertEquals(50, reload().weight)
-        assertEquals(listOf(50, 45), service.history(athlete.id!!, MeasurementKind.WEIGHT).map { it.value })
+        assertEquals(listOf(50, 45), service.history(athlete.id!!, MeasurementKind.WEIGHT).map { it.value.toInt() })
     }
 
     @Test
@@ -59,19 +60,19 @@ class AthleteMeasurementIT : IntegrationTestBase() {
         service.reconcile(athlete)
         service.reconcile(athlete)
         val history = service.history(athlete.id!!, MeasurementKind.WEIGHT)
-        assertEquals(listOf(52), history.map { it.value })
+        assertEquals(listOf(52), history.map { it.value.toInt() })
         assertEquals(MeasurementSource.ENROLLMENT, history.single().source)
         assertEquals(0, service.history(athlete.id!!, MeasurementKind.HEIGHT).size)
 
         athlete.weight = 53
         athleteRepository.save(athlete)
         service.reconcile(athlete)
-        assertEquals(listOf(53, 52), service.history(athlete.id!!, MeasurementKind.WEIGHT).map { it.value })
+        assertEquals(listOf(53, 52), service.history(athlete.id!!, MeasurementKind.WEIGHT).map { it.value.toInt() })
     }
 
     @Test
     fun `a form that agrees with the latest reading adds nothing`() {
-        service.record(athlete, MeasurementKind.HEIGHT, 160, LocalDate.of(2026, 10, 1), MeasurementSource.COACH, null)
+        service.record(athlete, MeasurementKind.HEIGHT, BigDecimal(160), LocalDate.of(2026, 10, 1), MeasurementSource.COACH, null)
         service.reconcile(reload())
         assertEquals(1, service.history(athlete.id!!, MeasurementKind.HEIGHT).size)
     }
