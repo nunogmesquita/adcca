@@ -6,6 +6,7 @@ import {
 	type AthleteTeamMembership,
 	fetchAthleteById,
 	fetchAthleteTeams,
+	setParentHeightsConsent,
 	setPhysicalConsent,
 	type UpdateAthleteRequest,
 	updateAthlete,
@@ -581,6 +582,10 @@ export function AthleteDetailPage() {
 					<PhysicalConsentSection
 						granted={athlete.physicalConsent}
 						onChange={async (granted) => setAthlete(await setPhysicalConsent(athleteId, granted))}
+						parentHeightsGranted={athlete.parentHeightsConsent}
+						onParentHeightsChange={async (granted) =>
+							setAthlete(await setParentHeightsConsent(athleteId, granted))
+						}
 					/>
 				</DetailSection>
 			)}

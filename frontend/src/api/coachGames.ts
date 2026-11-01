@@ -8,6 +8,8 @@ export interface CallUpPlayer {
 	jerseyNumber: number | null;
 	position: PlayerPosition | null;
 	birthYear: number;
+	/** Missing on a guest added just now, until the call-up is saved. */
+	birthDate?: string;
 	/** Trains with the team but is not in its squad. */
 	guest: boolean;
 	called: boolean;

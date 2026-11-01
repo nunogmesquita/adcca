@@ -9,6 +9,7 @@ import { PhysicalReportPage } from "./PhysicalReportPage";
 const api = vi.hoisted(() => ({
 	fetchPhysicalReport: vi.fn(),
 	fetchInjuries: vi.fn(),
+	fetchGrowth: vi.fn(async () => ({ consent: false })),
 	startInjury: vi.fn(),
 	updateInjury: vi.fn(),
 	deleteInjury: vi.fn(),

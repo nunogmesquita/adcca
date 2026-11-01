@@ -50,6 +50,7 @@ export interface SubmitFields {
 	consentData: boolean;
 	consentImage: boolean;
 	consentPhysical: boolean;
+	consentParentHeights: boolean;
 	observations: string;
 }
 
@@ -108,6 +109,7 @@ export function useEnrollmentSubmit(
 			consentData: fields.consentData,
 			consentImage: fields.consentImage || undefined,
 			consentPhysical: fields.consentPhysical || undefined,
+			consentParentHeights: fields.consentParentHeights || undefined,
 			observations: fields.observations.trim() || undefined,
 		};
 

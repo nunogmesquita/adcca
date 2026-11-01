@@ -134,6 +134,7 @@ export interface CreateEnrollmentRequest {
 	consentData: boolean;
 	consentImage?: boolean;
 	consentPhysical?: boolean;
+	consentParentHeights?: boolean;
 	observations?: string;
 }
 

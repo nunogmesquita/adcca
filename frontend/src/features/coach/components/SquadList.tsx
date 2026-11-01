@@ -2,6 +2,7 @@ import type { AttendanceSummary } from "@/api/coachAttendance";
 import type { SquadAthlete } from "@/api/coachTeams";
 import { Avatar } from "@/components/ui/Avatar";
 import { t } from "@/i18n";
+import { birthQuarter, birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
 import { positionLabel } from "@/utils/playerPosition";
@@ -14,6 +15,7 @@ interface SquadListProps {
 	attendance?: ReadonlyMap<string, AttendanceSummary>;
 	/** False below the age where positions matter. */
 	showPositions?: boolean;
+	showBirthQuarter?: boolean;
 }
 
 /**
@@ -25,6 +27,7 @@ export function SquadList({
 	onSelect,
 	attendance,
 	showPositions = true,
+	showBirthQuarter = false,
 }: Readonly<SquadListProps>) {
 	return (
 		<ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
@@ -35,6 +38,7 @@ export function SquadList({
 						onSelect={() => onSelect(athlete)}
 						summary={attendance?.get(athlete.athleteId)}
 						showPositions={showPositions}
+						showBirthQuarter={showBirthQuarter}
 					/>
 				</li>
 			))}
@@ -47,11 +51,13 @@ function SquadRow({
 	onSelect,
 	summary,
 	showPositions,
+	showBirthQuarter,
 }: Readonly<{
 	athlete: SquadAthlete;
 	onSelect: () => void;
 	summary?: AttendanceSummary;
 	showPositions: boolean;
+	showBirthQuarter: boolean;
 }>) {
 	const clinical = athlete.clinicalStatus;
 	const status = clinical?.status ?? "AVAILABLE";
@@ -83,6 +89,16 @@ function SquadRow({
 				)}
 				<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
 					<ClinicalStatusBadge status={status} />
+					{showBirthQuarter && (
+						<span
+							className="text-[11px] text-text-light"
+							title={t("coach.physical.birthQuarter", {
+								quarter: String(birthQuarter(athlete.birthDate)),
+							})}
+						>
+							{birthQuarterLabel(athlete.birthDate)}
+						</span>
+					)}
 					{note && <span className="text-[11px] text-text-light">{note}</span>}
 					{summary?.percent != null && (
 						<span

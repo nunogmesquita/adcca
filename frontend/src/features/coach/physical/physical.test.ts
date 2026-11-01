@@ -98,6 +98,10 @@ describe("physical helpers", () => {
 			"Falta registar as presenças do treino de 13/10/2026 (Iniciados A)",
 		);
 		expect(todoHref(todo({}))).toBe("/treinador/equipas/t1/presencas/e1");
+		expect(todoText(todo({ type: "GROWTH_DUE", detail: "3" }))).toContain("de 3 jogadores");
+		expect(todoHref(todo({ type: "GROWTH_DUE" }))).toBe(
+			"/treinador/equipas/t1/fisico/avaliacoes/nova",
+		);
 		expect(todoText(todo({ type: "CALL_UP_MISSING" }))).toContain("ainda não tem convocatória");
 		expect(todoHref(todo({ type: "CALL_UP_MISSING" }))).toBe(
 			"/treinador/equipas/t1/jogos/e1/convocatoria",

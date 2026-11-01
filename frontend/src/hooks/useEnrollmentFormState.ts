@@ -46,6 +46,7 @@ export function useEnrollmentFormState({
 	const [consentData, setConsentData] = useState(false);
 	const [consentImage, setConsentImage] = useState(false);
 	const [consentPhysical, setConsentPhysical] = useState(false);
+	const [consentParentHeights, setConsentParentHeights] = useState(false);
 	const [observations, setObservations] = useState("");
 	const [submissionResult, setSubmissionResult] = useState<{
 		athleteId: string;
@@ -60,7 +61,8 @@ export function useEnrollmentFormState({
 	const showPhysicalConsent = recordsPhysicalData(selections.map((s) => s.sport));
 	useEffect(() => {
 		if (!showPhysicalConsent && consentPhysical) setConsentPhysical(false);
-	}, [showPhysicalConsent, consentPhysical]);
+		if (!showPhysicalConsent && consentParentHeights) setConsentParentHeights(false);
+	}, [showPhysicalConsent, consentPhysical, consentParentHeights]);
 
 	const { activities, loading: activitiesLoading } = useActivityGroups();
 	const birthYear = birthDate ? parseLocalDate(birthDate).getFullYear() : null;
@@ -109,9 +111,11 @@ export function useEnrollmentFormState({
 		setConsentData,
 		consentImage,
 		consentPhysical,
+		consentParentHeights,
 		showPhysicalConsent,
 		setConsentImage,
 		setConsentPhysical,
+		setConsentParentHeights,
 		observations,
 		setObservations,
 		submissionResult,
