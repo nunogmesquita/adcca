@@ -1,4 +1,10 @@
-import type { ExerciseContent, ExerciseInput, UtPart } from "@/api/coachLibrary";
+import {
+	type ExerciseContent,
+	type ExerciseDetails,
+	type ExerciseInput,
+	NO_DETAILS,
+	type UtPart,
+} from "@/api/coachLibrary";
 
 /** An exercise as typed into the form: numbers stay text until they are sent. */
 export interface ExerciseForm {
@@ -15,6 +21,10 @@ export interface ExerciseForm {
 	restSeconds: string;
 	diagramDocumentId: string | null;
 	diagramUrl: string | null;
+	details: ExerciseDetails;
+	numericalRelation: string;
+	lengthMeters: string;
+	widthMeters: string;
 }
 
 export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
@@ -32,6 +42,10 @@ export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
 		restSeconds: "",
 		diagramDocumentId: null,
 		diagramUrl: null,
+		details: NO_DETAILS,
+		numericalRelation: "",
+		lengthMeters: "",
+		widthMeters: "",
 	};
 }
 
@@ -39,6 +53,7 @@ const text = (value: string | null | undefined) => value ?? "";
 const num = (value: number | null | undefined) => (value == null ? "" : String(value));
 
 export function toExerciseForm(content: ExerciseContent): ExerciseForm {
+	const details = { ...NO_DETAILS, ...content.details };
 	return {
 		name: content.name,
 		part: content.part,
@@ -53,6 +68,10 @@ export function toExerciseForm(content: ExerciseContent): ExerciseForm {
 		restSeconds: num(content.restSeconds),
 		diagramDocumentId: content.diagramDocumentId,
 		diagramUrl: content.diagramUrl,
+		details,
+		numericalRelation: text(details.numericalRelation),
+		lengthMeters: num(details.lengthMeters),
+		widthMeters: num(details.widthMeters),
 	};
 }
 
@@ -73,6 +92,12 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 		repetitions: intOrNull(form.repetitions),
 		restSeconds: intOrNull(form.restSeconds),
 		diagramDocumentId: form.diagramDocumentId,
+		details: {
+			...form.details,
+			numericalRelation: orNull(form.numericalRelation),
+			lengthMeters: intOrNull(form.lengthMeters),
+			widthMeters: intOrNull(form.widthMeters),
+		},
 	};
 }
 
@@ -86,6 +111,8 @@ const LIMITS = {
 	durationMinutes: [0, 300],
 	repetitions: [1, 99],
 	restSeconds: [0, 3600],
+	lengthMeters: [1, 60],
+	widthMeters: [1, 60],
 } as const;
 
 type NumericField = keyof typeof LIMITS;

@@ -1,0 +1,62 @@
+import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { NO_DETAILS } from "@/api/coachLibrary";
+import { ExerciseTags } from "./ExerciseTags";
+
+vi.mock("../referencial/useReferencial", () => ({
+	useReferencial: () => ({
+		moments: [
+			{ code: "ORGANIZACAO_OFENSIVA", name: "Organização ofensiva" },
+			{ code: "ORGANIZACAO_DEFENSIVA", name: "Organização defensiva" },
+		],
+		principles: [
+			{ code: "O1", name: "Penetração", side: "OFFENSIVE", fundamentos: ["F1"] },
+			{ code: "O2", name: "Cobertura ofensiva", side: "OFFENSIVE", fundamentos: ["F2"] },
+			{ code: "O3", name: "Mobilidade", side: "OFFENSIVE", fundamentos: ["F2"] },
+			{ code: "D1", name: "Contenção", side: "DEFENSIVE", fundamentos: ["F3"] },
+		],
+		fundamentos: [
+			{ code: "F1", name: "Criar linhas de passe" },
+			{ code: "F2", name: "Superioridade numérica" },
+			{ code: "F3", name: "Fechar linhas de passe" },
+		],
+		actions: [{ code: "A1", name: "Passe" }],
+	}),
+}));
+
+afterEach(cleanup);
+
+function show(details = NO_DETAILS) {
+	const onChange = vi.fn();
+	render(<ExerciseTags details={details} onChange={onChange} />);
+	return onChange;
+}
+
+describe("ExerciseTags", () => {
+	it("offers only the princípios of the chosen moment", () => {
+		show({ ...NO_DETAILS, moment: "ORGANIZACAO_DEFENSIVA" });
+		expect(screen.getByRole("button", { name: "Contenção" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Penetração" })).toBeNull();
+	});
+
+	it("offers the fundamentos of the chosen princípios", () => {
+		show({ ...NO_DETAILS, principles: ["O1"] });
+		expect(screen.getByRole("button", { name: "Criar linhas de passe" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Superioridade numérica" })).toBeNull();
+	});
+
+	it("keeps two princípios at most and drops fundamentos that no longer apply", async () => {
+		const onChange = show({
+			...NO_DETAILS,
+			principles: ["O1", "O2"],
+			fundamentos: ["F1", "F2"],
+		});
+		await userEvent.click(screen.getByRole("button", { name: "Mobilidade" }));
+		await waitFor(() => expect(onChange).toHaveBeenCalled());
+		expect(onChange.mock.calls[0]?.[0]).toMatchObject({
+			principles: ["O2", "O3"],
+			fundamentos: ["F2"],
+		});
+	});
+});

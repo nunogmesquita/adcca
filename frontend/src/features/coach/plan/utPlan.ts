@@ -215,5 +215,6 @@ function toContent(source: ExerciseContent): ExerciseContent {
 		restSeconds: source.restSeconds,
 		diagramDocumentId: source.diagramDocumentId,
 		diagramUrl: source.diagramUrl,
+		details: source.details,
 	};
 }

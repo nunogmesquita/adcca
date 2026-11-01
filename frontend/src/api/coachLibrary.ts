@@ -7,6 +7,49 @@ export type UtPart = "INITIAL" | "MAIN" | "FINAL";
 
 export const UT_PARTS: readonly UtPart[] = ["INITIAL", "MAIN", "FINAL"];
 
+export const FPF_CATEGORIES = [
+	"ATAQUE",
+	"DEFESA",
+	"TRANSICOES",
+	"ESQUEMAS_TATICOS",
+	"GERAL",
+	"GUARDA_REDES",
+] as const;
+export type FpfCategory = (typeof FPF_CATEGORIES)[number];
+
+export const TASK_TYPES = ["GAME_BASED", "ISOLATED"] as const;
+export type TaskType = (typeof TASK_TYPES)[number];
+
+/** What an exercise trains, in the Referencial's codes, and how it is set up. */
+export interface ExerciseDetails {
+	fpfCategory: FpfCategory | null;
+	moment: string | null;
+	principles: string[];
+	fundamentos: string[];
+	actions: string[];
+	numericalRelation: string | null;
+	lengthMeters: number | null;
+	widthMeters: number | null;
+	taskType: TaskType | null;
+	/** From 1, fully controlled, to 5, like a game. */
+	controlChaos: number | null;
+	contact: boolean | null;
+}
+
+export const NO_DETAILS: ExerciseDetails = {
+	fpfCategory: null,
+	moment: null,
+	principles: [],
+	fundamentos: [],
+	actions: [],
+	numericalRelation: null,
+	lengthMeters: null,
+	widthMeters: null,
+	taskType: null,
+	controlChaos: null,
+	contact: null,
+};
+
 /** What an exercise says, in the library and in a training plan. */
 export interface ExerciseInput {
 	name: string;
@@ -21,6 +64,7 @@ export interface ExerciseInput {
 	repetitions: number | null;
 	restSeconds: number | null;
 	diagramDocumentId: string | null;
+	details: ExerciseDetails;
 }
 
 export interface ExerciseContent extends ExerciseInput {
@@ -38,6 +82,9 @@ export interface ExerciseSummary {
 	authorName: string | null;
 	authorId: string | null;
 	updatedAt: string;
+	/** False until it says what moment and principle it trains. */
+	classified: boolean;
+	principles: string[];
 }
 
 export interface ExerciseVersion {
@@ -63,6 +110,8 @@ export interface ExerciseFilters {
 	players?: number;
 	authorId?: string;
 	q?: string;
+	moment?: string;
+	principle?: string;
 }
 
 export type UploadedDiagram = UploadedFile;
@@ -75,6 +124,8 @@ export async function fetchExercises(filters: ExerciseFilters = {}): Promise<Exe
 	if (filters.players != null) params.set("players", String(filters.players));
 	if (filters.authorId) params.set("authorId", filters.authorId);
 	if (filters.q?.trim()) params.set("q", filters.q.trim());
+	if (filters.moment) params.set("moment", filters.moment);
+	if (filters.principle) params.set("principle", filters.principle);
 	const query = params.toString();
 	const response = await authFetch(query ? `${BASE}?${query}` : BASE);
 	return response.json();
