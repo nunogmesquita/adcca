@@ -12,10 +12,8 @@ const report: PhysicalReport = {
 	allSeasons: true,
 	attendance: { sessions: 12, attended: 9, percent: 75 },
 	load: {
-		acute: 690,
-		chronicWeekly: 330,
-		ratio: 2.09,
-		flag: "HIGH",
+		weekLoad: 690,
+		weekChangePercent: null,
 		monotony: 1.4,
 		strain: 966,
 		weeks: [
@@ -55,9 +53,8 @@ describe("PhysicalReportSheet", () => {
 		expect(screen.getByText("Relatório físico")).toBeInTheDocument();
 		expect(screen.getByText("Ana Reis")).toBeInTheDocument();
 		expect(screen.getByText("Emitido a 17/10/2026")).toBeInTheDocument();
-		expect(screen.getByText("Subiu muito: mais de 1,5 vezes o habitual")).toBeInTheDocument();
 		expect(screen.getByText("75%")).toBeInTheDocument();
-		expect(screen.getByText(/Acima de 1,5 é um salto grande/)).toBeInTheDocument();
+		expect(screen.getByText(/Quanto a carga subiu ou desceu/)).toBeInTheDocument();
 		expect(screen.getByText("28/09")).toBeInTheDocument();
 		expect(screen.getByText("Salto vertical (CMJ) (cm)")).toBeInTheDocument();
 		expect(screen.getByText(/01\/09: 28,5/)).toBeInTheDocument();

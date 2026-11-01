@@ -35,8 +35,8 @@ describe("PhysicalPage", () => {
 				jerseyNumber: 7,
 				consent: true,
 				injury: null,
-				loadFlag: "OK",
-				loadRatio: 1,
+				weekLoad: 1840,
+				weekChangePercent: 8,
 			},
 			{
 				athleteId: "a2",
@@ -44,8 +44,8 @@ describe("PhysicalPage", () => {
 				jerseyNumber: 9,
 				consent: false,
 				injury: null,
-				loadFlag: null,
-				loadRatio: null,
+				weekLoad: null,
+				weekChangePercent: null,
 			},
 		]);
 		api.fetchAssessments.mockResolvedValue([
@@ -53,7 +53,7 @@ describe("PhysicalPage", () => {
 		]);
 		show();
 		expect(await screen.findByText("Ana Reis")).toBeInTheDocument();
-		expect(screen.getByText("Carga normal")).toBeInTheDocument();
+		expect(screen.getByText(/UA esta semana/)).toBeInTheDocument();
 		expect(screen.getByText("Sem autorização")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Ver relatório: Ana Reis" })).toHaveAttribute(
 			"href",

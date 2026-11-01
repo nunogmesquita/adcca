@@ -41,8 +41,8 @@ const overview = [
 		jerseyNumber: 7,
 		consent: true,
 		injury: null,
-		loadFlag: "OK",
-		loadRatio: 1,
+		weekLoad: 1840,
+		weekChangePercent: 8,
 	},
 	{
 		athleteId: "a2",
@@ -50,8 +50,8 @@ const overview = [
 		jerseyNumber: 9,
 		consent: false,
 		injury: null,
-		loadFlag: null,
-		loadRatio: null,
+		weekLoad: null,
+		weekChangePercent: null,
 	},
 ];
 

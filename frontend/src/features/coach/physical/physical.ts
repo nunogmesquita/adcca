@@ -1,20 +1,12 @@
 import type {
 	AssessmentValue,
 	CoachTodo,
-	LoadFlag,
 	MetricSeries,
 	SessionPoint,
 	WeekLoad,
 } from "@/api/coachPhysical";
 import type { BarChartDataPoint, LineChartDataPoint } from "@/components/charts";
 import { t } from "@/i18n";
-
-export const FLAG_VARIANT: Record<LoadFlag, "green" | "red" | "amber" | "gray"> = {
-	OK: "green",
-	HIGH: "red",
-	LOW: "amber",
-	UNKNOWN: "gray",
-};
 
 /** 13/10 from 2026-10-13: enough for a chart axis. */
 export function shortDate(iso: string): string {
@@ -28,6 +20,11 @@ export function formatNumber(value: number, decimals = 2): string {
 }
 
 export const formatLoad = (value: number): string => formatNumber(value, 0);
+
+/** A change as a coach reads it: +8% or -3%. */
+export function formatChange(percent: number): string {
+	return `${percent > 0 ? "+" : ""}${formatNumber(percent, 0)}%`;
+}
 
 /** Reads what was typed in a result cell; a comma or a point both mean decimals. Null: nothing typed. */
 export function parseResult(text: string): number | null | "invalid" {
@@ -100,11 +97,6 @@ export function todoText(todo: CoachTodo): string {
 			return t("coach.todos.RESULT_MISSING", params);
 		case "INJURY_OPEN":
 			return t("coach.todos.INJURY_OPEN", params);
-		case "LOAD_FLAG":
-			return t(
-				todo.detail === "LOW" ? "coach.todos.LOAD_FLAG_LOW" : "coach.todos.LOAD_FLAG_HIGH",
-				params,
-			);
 		default:
 			return "";
 	}
@@ -121,7 +113,6 @@ export function todoHref(todo: CoachTodo): string | null {
 		case "RESULT_MISSING":
 			return `${team}/jogos/${todo.eventId}`;
 		case "INJURY_OPEN":
-		case "LOAD_FLAG":
 			return `/treinador/atletas/${todo.athleteId}/fisico`;
 		default:
 			return null;

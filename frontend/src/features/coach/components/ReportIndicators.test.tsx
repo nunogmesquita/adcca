@@ -7,10 +7,8 @@ afterEach(cleanup);
 const report = {
 	attendance: { sessions: 12, attended: 9, percent: 75 },
 	load: {
-		acute: 690,
-		chronicWeekly: 330,
-		ratio: 2.0909,
-		flag: "HIGH" as const,
+		weekLoad: 690,
+		weekChangePercent: 8,
 		monotony: 1.45,
 		strain: 1000.5,
 		weeks: [],
@@ -23,17 +21,22 @@ describe("ReportIndicators", () => {
 		expect(screen.getByText("75%")).toBeInTheDocument();
 		expect(screen.getByText("9 de 12 treinos")).toBeInTheDocument();
 		expect(screen.getByText(/690\s*UA/)).toBeInTheDocument();
-		expect(screen.getByText(/330\s*UA/)).toBeInTheDocument();
-		expect(screen.getByText("2,09")).toBeInTheDocument();
+		expect(screen.getByText("+8%")).toBeInTheDocument();
 		expect(screen.getByText("1,45")).toBeInTheDocument();
-		expect(screen.getByText(/Acima de 1,5 é um salto grande/)).toBeInTheDocument();
 		expect(screen.getByText(/Valores altos querem dizer dias todos iguais/)).toBeInTheDocument();
 	});
 
-	it("explains the flag: a big jump", () => {
+	it("raises no alarm: the numbers are there to talk about", () => {
 		render(<ReportIndicators report={report} />);
-		expect(screen.getByText("Carga alta")).toBeInTheDocument();
-		expect(screen.getByText("Subiu muito: mais de 1,5 vezes o habitual")).toBeInTheDocument();
+		expect(screen.getByText(/Não preveem lesões/)).toBeInTheDocument();
+		expect(screen.queryByText(/Carga alta|Rácio/)).toBeNull();
+	});
+
+	it("shows only attendance below the age of the load numbers", () => {
+		render(<ReportIndicators report={{ ...report, load: null }} />);
+		expect(screen.getByText("75%")).toBeInTheDocument();
+		expect(screen.queryByText("Carga da semana")).toBeNull();
+		expect(screen.queryByText("Monotonia")).toBeNull();
 	});
 
 	it("shows a dash for what cannot be worked out yet", () => {
@@ -42,10 +45,8 @@ describe("ReportIndicators", () => {
 				report={{
 					attendance: { sessions: 0, attended: 0, percent: null },
 					load: {
-						acute: 0,
-						chronicWeekly: 0,
-						ratio: null,
-						flag: "UNKNOWN",
+						weekLoad: 0,
+						weekChangePercent: null,
 						monotony: null,
 						strain: null,
 						weeks: [],
@@ -54,8 +55,5 @@ describe("ReportIndicators", () => {
 			/>,
 		);
 		expect(screen.getAllByText("—").length).toBeGreaterThanOrEqual(3);
-		expect(
-			screen.getByText("Ainda não há carga suficiente nas últimas semanas"),
-		).toBeInTheDocument();
 	});
 });

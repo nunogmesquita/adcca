@@ -12,8 +12,8 @@ const base: PhysicalAthlete = {
 	jerseyNumber: 7,
 	consent: true,
 	injury: null,
-	loadFlag: "HIGH",
-	loadRatio: 1.8,
+	weekLoad: 1840,
+	weekChangePercent: 8,
 };
 
 function show(athletes: PhysicalAthlete[]) {
@@ -28,10 +28,9 @@ function show(athletes: PhysicalAthlete[]) {
 }
 
 describe("PhysicalSquadList", () => {
-	it("shows the load flag and ratio of an athlete who may be monitored, linking to the report", () => {
+	it("shows the week's load and its change for an athlete who may be monitored, linking to the report", () => {
 		show([base]);
-		expect(screen.getByText("Carga alta")).toBeInTheDocument();
-		expect(screen.getByText("Rácio 1,8")).toBeInTheDocument();
+		expect(screen.getByText("1840 UA esta semana, +8%")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Ver relatório: Ana Reis" })).toHaveAttribute(
 			"href",
 			"/treinador/atletas/a1/fisico",
@@ -39,7 +38,7 @@ describe("PhysicalSquadList", () => {
 	});
 
 	it("says an athlete has no authorization instead of showing a load", () => {
-		show([{ ...base, consent: false, loadFlag: null, loadRatio: null }]);
+		show([{ ...base, consent: false, weekLoad: null, weekChangePercent: null }]);
 		expect(screen.getByText("Sem autorização")).toBeInTheDocument();
 		expect(screen.queryByText("Carga alta")).not.toBeInTheDocument();
 	});
