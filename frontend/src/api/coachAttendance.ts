@@ -31,6 +31,8 @@ export interface AttendanceRow {
 	note: string | null;
 	/** Perceived effort 0-10 (Borg CR-10). */
 	rpe: number | null;
+	/** How long a late athlete trained; null is the whole session. */
+	minutes: number | null;
 	/** Whether effort and wellness may be recorded for this athlete. */
 	physicalConsent: boolean;
 	/** Effort x minutes. */
@@ -80,6 +82,7 @@ export interface AttendanceRowInput {
 	status: AttendanceStatus;
 	note: string | null;
 	rpe: number | null;
+	minutes: number | null;
 	wellness: Wellness | null;
 }
 

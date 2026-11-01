@@ -182,10 +182,8 @@ class PhysicalReportIT : IntegrationTestBase() {
             jsonPath("$.attendance.sessions") { value(3) }
             jsonPath("$.attendance.attended") { value(2) }
             jsonPath("$.attendance.percent") { value(67) }
-            // Acute: 5x90 + 8x30 = 690; chronic: (690 + 7x90) / 4 = 330; ratio 2.09 is high.
-            jsonPath("$.load.acute") { value(690) }
-            jsonPath("$.load.chronicWeekly") { value(330.0) }
-            jsonPath("$.load.flag") { value("HIGH") }
+            // This week 5x90 + 8x30 = 690.
+            jsonPath("$.load.weekLoad") { value(690) }
             jsonPath("$.load.weeks.length()") { value(8) }
             jsonPath("$.sessions.length()") { value(3) }
             jsonPath("$.sessions[?(@.kind=='TRAINING' && @.hooper==12)].load") { value(450) }
@@ -202,7 +200,7 @@ class PhysicalReportIT : IntegrationTestBase() {
         get(currentCoachJwt).andExpect {
             jsonPath("$.attendance.sessions") { value(0) }
             jsonPath("$.attendance.percent") { value(null) }
-            jsonPath("$.load.acute") { value(360) }
+            jsonPath("$.load.weekLoad") { value(360) }
         }
     }
 

@@ -234,6 +234,23 @@ class AttendanceIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a late athlete's load counts the minutes they trained`() {
+        save(
+            training,
+            """{"rows":[{"athleteId":"${ana.id}","status":"LATE","rpe":6,"minutes":30},
+              {"athleteId":"${rui.id}","status":"PRESENT","rpe":6,"minutes":30}]}""",
+        ).andExpect {
+            status { isOk() }
+            jsonPath("$.rows[?(@.name=='Ana')].minutes") { value(30) }
+            jsonPath("$.rows[?(@.name=='Ana')].loadAu") { value(180) }
+            // Only a late arrival changes the minutes.
+            jsonPath("$.rows[?(@.name=='Rui')].minutes") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
+        }
+        save(training, """{"rows":[{"athleteId":"${ana.id}","status":"LATE","minutes":9999}]}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `without consent no effort or wellness is kept, and the sheet says so`() {
         withdraw(rui)
         teamSeasonRepository.saveAndFlush(

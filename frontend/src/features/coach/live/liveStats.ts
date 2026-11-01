@@ -24,7 +24,6 @@ export interface TeamStats {
 	/** Whole percent of shots on target that were goals. */
 	conversionPct: number | null;
 	/** Whole percent of shots that were goals. */
-	efficiencyPct: number | null;
 }
 
 export interface HalfStats {
@@ -61,7 +60,6 @@ function emptyTeam(): TeamStats {
 		gkAdvancedSeconds: 0,
 		onTargetPct: null,
 		conversionPct: null,
-		efficiencyPct: null,
 	};
 }
 
@@ -139,7 +137,6 @@ export function statsOf(events: readonly LiveEvent[]): GameStats {
 	for (const t of [teams.US, teams.THEM]) {
 		t.onTargetPct = pct(t.onTarget, t.shots);
 		t.conversionPct = pct(t.goals, t.onTarget);
-		t.efficiencyPct = pct(t.goals, t.shots);
 	}
 	return { us: teams.US, them: teams.THEM, byHalf };
 }

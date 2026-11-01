@@ -3,7 +3,7 @@ import { Crest } from "@/components/ui/Crest";
 import { PrintSheet } from "@/components/ui/PrintSheet";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { formatLoad, formatNumber, shortDate } from "../physical/physical";
+import { formatChange, formatLoad, formatNumber, shortDate } from "../physical/physical";
 
 interface PhysicalReportSheetProps {
 	readonly report: PhysicalReport;
@@ -22,31 +22,30 @@ export function PhysicalReportSheet({ report, issuedOn }: PhysicalReportSheetPro
 			attendance?.percent == null ? none : `${attendance.percent}%`,
 			t("coach.physical.report.explain.attendance"),
 		],
-		[
-			t("coach.physical.report.acute"),
-			load ? `${formatLoad(load.acute)} ${unit}` : none,
-			t("coach.physical.report.explain.acute"),
-		],
-		[
-			t("coach.physical.report.chronic"),
-			load ? `${formatLoad(load.chronicWeekly)} ${unit}` : none,
-			t("coach.physical.report.explain.chronic"),
-		],
-		[
-			t("coach.physical.report.ratio"),
-			load?.ratio == null ? none : formatNumber(load.ratio),
-			t("coach.physical.report.explain.ratio"),
-		],
-		[
-			t("coach.physical.report.monotony"),
-			load?.monotony == null ? none : formatNumber(load.monotony),
-			t("coach.physical.report.explain.monotony"),
-		],
-		[
-			t("coach.physical.report.strain"),
-			load?.strain == null ? none : formatLoad(load.strain),
-			t("coach.physical.report.explain.strain"),
-		],
+		...(load
+			? ([
+					[
+						t("coach.physical.report.weekLoad"),
+						`${formatLoad(load.weekLoad)} ${unit}`,
+						t("coach.physical.report.explain.weekLoad"),
+					],
+					[
+						t("coach.physical.report.weekChange"),
+						load.weekChangePercent == null ? none : formatChange(load.weekChangePercent),
+						t("coach.physical.report.explain.weekChange"),
+					],
+					[
+						t("coach.physical.report.monotony"),
+						load.monotony == null ? none : formatNumber(load.monotony),
+						t("coach.physical.report.explain.monotony"),
+					],
+					[
+						t("coach.physical.report.strain"),
+						load.strain == null ? none : formatLoad(load.strain),
+						t("coach.physical.report.explain.strain"),
+					],
+				] satisfies [string, string, string][])
+			: []),
 	];
 
 	return (
@@ -65,10 +64,7 @@ export function PhysicalReportSheet({ report, issuedOn }: PhysicalReportSheetPro
 					<Crest className="h-14 w-auto" size={56} />
 				</header>
 
-				{load && (
-					<p className="mt-3 font-semibold">{t(`coach.physical.report.flag.${load.flag}`)}</p>
-				)}
-				<table className="mt-2 w-full border-collapse">
+				<table className="mt-3 w-full border-collapse">
 					<tbody>
 						{rows.map(([label, value, explain]) => (
 							<tr key={label} className="break-inside-avoid border-b border-neutral-300">

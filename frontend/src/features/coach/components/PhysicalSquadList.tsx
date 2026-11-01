@@ -3,8 +3,7 @@ import type { PhysicalAthlete } from "@/api/coachPhysical";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { formatNumber } from "../physical/physical";
-import { LoadFlagBadge } from "./LoadFlagBadge";
+import { formatChange, formatLoad } from "../physical/physical";
 
 interface PhysicalSquadListProps {
 	readonly athletes: readonly PhysicalAthlete[];
@@ -28,17 +27,12 @@ export function PhysicalSquadList({ athletes, reportHref }: PhysicalSquadListPro
 						<p className="truncate font-medium text-on-surface">{athlete.name}</p>
 						<div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-light">
 							{athlete.consent ? (
-								athlete.loadFlag && (
-									<>
-										<LoadFlagBadge flag={athlete.loadFlag} />
-										{athlete.loadRatio != null && (
-											<span>
-												{t("coach.physical.squad.ratio", {
-													ratio: formatNumber(athlete.loadRatio),
-												})}
-											</span>
-										)}
-									</>
+								athlete.weekLoad != null && (
+									<span>
+										{t("coach.physical.squad.weekLoad", { load: formatLoad(athlete.weekLoad) })}
+										{athlete.weekChangePercent != null &&
+											`, ${formatChange(athlete.weekChangePercent)}`}
+									</span>
 								)
 							) : (
 								<Badge variant="gray" title={t("coach.physical.squad.noConsentHint")}>

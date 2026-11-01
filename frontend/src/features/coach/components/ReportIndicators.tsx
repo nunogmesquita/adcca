@@ -1,7 +1,6 @@
 import type { PhysicalReport } from "@/api/coachPhysical";
 import { t } from "@/i18n";
-import { formatLoad, formatNumber } from "../physical/physical";
-import { LoadFlagBadge } from "./LoadFlagBadge";
+import { formatChange, formatLoad, formatNumber } from "../physical/physical";
 
 interface Indicator {
 	readonly key: string;
@@ -33,46 +32,38 @@ export function ReportIndicators({ report }: ReportIndicatorsProps) {
 				: undefined,
 			explain: t("coach.physical.report.explain.attendance"),
 		},
-		{
-			key: "acute",
-			label: t("coach.physical.report.acute"),
-			value: load ? `${formatLoad(load.acute)} ${unit}` : none,
-			explain: t("coach.physical.report.explain.acute"),
-		},
-		{
-			key: "chronic",
-			label: t("coach.physical.report.chronic"),
-			value: load ? `${formatLoad(load.chronicWeekly)} ${unit}` : none,
-			explain: t("coach.physical.report.explain.chronic"),
-		},
-		{
-			key: "ratio",
-			label: t("coach.physical.report.ratio"),
-			value: load?.ratio == null ? none : formatNumber(load.ratio),
-			explain: t("coach.physical.report.explain.ratio"),
-		},
-		{
-			key: "monotony",
-			label: t("coach.physical.report.monotony"),
-			value: load?.monotony == null ? none : formatNumber(load.monotony),
-			explain: t("coach.physical.report.explain.monotony"),
-		},
-		{
-			key: "strain",
-			label: t("coach.physical.report.strain"),
-			value: load?.strain == null ? none : formatLoad(load.strain),
-			explain: t("coach.physical.report.explain.strain"),
-		},
+		...(load
+			? [
+					{
+						key: "weekLoad",
+						label: t("coach.physical.report.weekLoad"),
+						value: `${formatLoad(load.weekLoad)} ${unit}`,
+						explain: t("coach.physical.report.explain.weekLoad"),
+					},
+					{
+						key: "weekChange",
+						label: t("coach.physical.report.weekChange"),
+						value: load.weekChangePercent == null ? none : formatChange(load.weekChangePercent),
+						explain: t("coach.physical.report.explain.weekChange"),
+					},
+					{
+						key: "monotony",
+						label: t("coach.physical.report.monotony"),
+						value: load.monotony == null ? none : formatNumber(load.monotony),
+						explain: t("coach.physical.report.explain.monotony"),
+					},
+					{
+						key: "strain",
+						label: t("coach.physical.report.strain"),
+						value: load.strain == null ? none : formatLoad(load.strain),
+						explain: t("coach.physical.report.explain.strain"),
+					},
+				]
+			: []),
 	];
 
 	return (
 		<section className="space-y-3">
-			{load && (
-				<p className="flex flex-wrap items-center gap-2 text-sm text-on-surface">
-					<LoadFlagBadge flag={load.flag} />
-					<span>{t(`coach.physical.report.flag.${load.flag}`)}</span>
-				</p>
-			)}
 			<dl className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
 				{indicators.map((indicator) => (
 					<div key={indicator.key} className="rounded-xl border border-border bg-surface p-4">
@@ -87,6 +78,7 @@ export function ReportIndicators({ report }: ReportIndicatorsProps) {
 					</div>
 				))}
 			</dl>
+			{load && <p className="text-xs text-text-light">{t("coach.physical.report.loadNote")}</p>}
 		</section>
 	);
 }

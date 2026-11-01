@@ -1,3 +1,4 @@
+import { useId } from "react";
 import {
 	ATTENDANCE_STATUSES,
 	type AttendanceRow,
@@ -5,11 +6,12 @@ import {
 	trained,
 	type Wellness,
 } from "@/api/coachAttendance";
+import { NumberInput } from "@/components/form/NumberInput";
 import { SelectField } from "@/components/form/SelectField";
 import { Badge } from "@/components/ui/Badge";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
-import { withEffort, withStatus } from "../attendance/attendanceSheet";
+import { withEffort, withMinutes, withStatus } from "../attendance/attendanceSheet";
 
 const EFFORT = Array.from({ length: 11 }, (_, i) => i);
 const WELLNESS_SCALE = Array.from({ length: 7 }, (_, i) => String(i + 1));
@@ -42,6 +44,7 @@ export function AttendanceRowCard({
 	onRemove,
 	index,
 }: AttendanceRowCardProps) {
+	const minutesId = useId();
 	const didTrain = trained(row.status);
 	const wellness: Wellness = row.wellness ?? {
 		sleep: null,
@@ -91,7 +94,7 @@ export function AttendanceRowCard({
 						label: t(`coach.attendance.status.${value}`),
 					}))}
 					value={row.status}
-					onChange={(status) => onChange(withStatus(row, status))}
+					onChange={(status) => onChange(withStatus(row, status, minutes))}
 				/>
 			</div>
 
@@ -100,6 +103,21 @@ export function AttendanceRowCard({
 			)}
 			{didTrain && row.physicalConsent && (
 				<div className="mt-3 space-y-3">
+					{row.status === "LATE" && (
+						<div className="max-w-40">
+							<label htmlFor={minutesId} className="text-label mb-1 block text-on-surface">
+								{t("coach.attendance.minutesTrained")}
+							</label>
+							<NumberInput
+								id={minutesId}
+								className="form-input"
+								value={row.minutes ?? minutes}
+								min={0}
+								max={minutes}
+								onChange={(value) => onChange(withMinutes(row, value))}
+							/>
+						</div>
+					)}
 					<ChipGroup<string>
 						legend={`${t("coach.attendance.effort")} · ${row.name}`}
 						name={`effort-${index}`}

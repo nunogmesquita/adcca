@@ -38,6 +38,10 @@ class SessionAttendance(
     @Column
     var rpe: Int? = null,
 
+    /** How long a late athlete trained; null is the whole session. */
+    @Column
+    var minutes: Int? = null,
+
     @Column var sleep: Int? = null,
     @Column var fatigue: Int? = null,
     @Column var stress: Int? = null,

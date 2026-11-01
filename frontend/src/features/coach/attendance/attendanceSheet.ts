@@ -6,13 +6,23 @@ import {
 } from "@/api/coachAttendance";
 
 /** Changes a row's status; effort and wellness only make sense for those who trained. */
-export function withStatus(row: AttendanceRow, status: AttendanceStatus): AttendanceRow {
+export function withStatus(
+	row: AttendanceRow,
+	status: AttendanceStatus,
+	session: number,
+): AttendanceRow {
+	if (status === "PRESENT") return withEffort({ ...row, status, minutes: null }, row.rpe, session);
 	if (trained(status)) return { ...row, status };
-	return { ...row, status, rpe: null, loadAu: null, wellness: null };
+	return { ...row, status, rpe: null, minutes: null, loadAu: null, wellness: null };
 }
 
-export function withEffort(row: AttendanceRow, rpe: number | null, minutes: number): AttendanceRow {
-	return { ...row, rpe, loadAu: rpe == null ? null : rpe * minutes };
+/** [session] is the training's length: a late athlete counts the minutes they trained instead. */
+export function withEffort(row: AttendanceRow, rpe: number | null, session: number): AttendanceRow {
+	return { ...row, rpe, loadAu: rpe == null ? null : rpe * (row.minutes ?? session) };
+}
+
+export function withMinutes(row: AttendanceRow, minutes: number): AttendanceRow {
+	return { ...row, minutes, loadAu: row.rpe == null ? null : row.rpe * minutes };
 }
 
 export function toInputs(rows: readonly AttendanceRow[]): AttendanceRowInput[] {
@@ -23,6 +33,7 @@ export function toInputs(rows: readonly AttendanceRow[]): AttendanceRowInput[] {
 		status: row.status,
 		note: row.note?.trim() ? row.note.trim() : null,
 		rpe: trained(row.status) ? row.rpe : null,
+		minutes: row.status === "LATE" ? row.minutes : null,
 		wellness:
 			trained(row.status) && row.wellness && hasAllAnswers(row.wellness) ? row.wellness : null,
 	}));
@@ -65,6 +76,7 @@ export function addGuest(
 			injured: false,
 			note: null,
 			rpe: null,
+			minutes: null,
 			loadAu: null,
 			wellness: null,
 			physicalConsent: false,
@@ -87,6 +99,7 @@ export function addTrial(rows: readonly AttendanceRow[], name: string): Attendan
 			injured: false,
 			note: null,
 			rpe: null,
+			minutes: null,
 			loadAu: null,
 			wellness: null,
 			physicalConsent: false,

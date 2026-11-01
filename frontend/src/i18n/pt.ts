@@ -3840,6 +3840,7 @@ export const pt = {
 			stress: "Stress",
 			soreness: "Dores musculares",
 			wellnessHint: "1 = muito bem, 7 = muito mal",
+			minutesTrained: "Minutos treinados",
 			noConsent: "Sem autorização do encarregado de educação para registar o esforço.",
 			addGuest: "Adicionar convidado",
 			guestTitle: "Adicionar à presença",
@@ -3903,6 +3904,8 @@ export const pt = {
 			generated: "Treinos criados: {{count}}",
 			generatedNone: "Já estavam todos os treinos.",
 			generateMissing: "Gerar treinos em falta",
+			wellness: "Perguntas de bem-estar",
+			wellnessHint: "Sono, cansaço, stress e dores musculares na folha de presenças.",
 			trainingPeriod: "Período de treinos",
 			savePeriod: "Guardar período",
 			eventKind: "Tipo de evento",
@@ -4386,14 +4389,8 @@ export const pt = {
 				report: "Ver relatório",
 				injuredSince: "Lesionado desde {{date}}",
 				expectedReturn: "Regresso previsto: {{date}}",
-				ratio: "Rácio {{ratio}}",
+				weekLoad: "{{load}} UA esta semana",
 				empty: "O plantel ainda não tem atletas.",
-				load: {
-					OK: "Carga normal",
-					HIGH: "Carga alta",
-					LOW: "Carga baixa",
-					UNKNOWN: "Sem carga recente",
-				},
 			},
 			assessments: {
 				title: "Avaliações físicas",
@@ -4451,25 +4448,19 @@ export const pt = {
 				print: "Imprimir",
 				attendance: "Presenças",
 				attendanceDetail: "{{attended}} de {{sessions}} treinos",
-				acute: "Carga da última semana",
-				chronic: "Carga semanal habitual",
-				ratio: "Rácio agudo:crónico",
+				weekLoad: "Carga da semana",
+				weekChange: "Face à semana anterior",
+				loadNote:
+					"Estes números ajudam a conversar com o jogador. Não preveem lesões, por isso não há alertas automáticos.",
 				monotony: "Monotonia",
 				strain: "Tensão",
 				unit: "UA",
 				none: "—",
-				flag: {
-					OK: "Dentro do habitual",
-					HIGH: "Subiu muito: mais de 1,5 vezes o habitual",
-					LOW: "Desceu muito: menos de 0,8 vezes o habitual",
-					UNKNOWN: "Ainda não há carga suficiente nas últimas semanas",
-				},
 				explain: {
 					attendance: "Percentagem dos treinos registados em que o atleta esteve presente.",
-					acute: "Esforço vezes minutos, somado nos treinos e jogos dos últimos 7 dias.",
-					chronic: "A média semanal das últimas 4 semanas.",
-					ratio:
-						"Compara a última semana com o habitual. Acima de 1,5 é um salto grande; abaixo de 0,8, uma queda.",
+					weekLoad:
+						"Esforço vezes minutos, somado nos treinos e jogos dos últimos 7 dias, em unidades de carga (UA).",
+					weekChange: "Quanto a carga subiu ou desceu face aos 7 dias anteriores.",
 					monotony:
 						"Quão parecidos foram os dias da última semana. Valores altos querem dizer dias todos iguais, sem descanso nem variação.",
 					strain: "Carga da semana vezes a monotonia: semanas pesadas e monótonas cansam mais.",
@@ -4518,8 +4509,6 @@ export const pt = {
 			CALL_UP_MISSING: "O jogo de {{date}} ({{team}}) ainda não tem convocatória",
 			RESULT_MISSING: "Falta o resultado do jogo de {{date}} ({{team}})",
 			INJURY_OPEN: "{{athlete}} ({{team}}) está lesionado desde {{date}}",
-			LOAD_FLAG_HIGH: "{{athlete}} ({{team}}) teve uma subida grande de carga",
-			LOAD_FLAG_LOW: "{{athlete}} ({{team}}) teve uma descida grande de carga",
 		},
 		notACoach: {
 			message:

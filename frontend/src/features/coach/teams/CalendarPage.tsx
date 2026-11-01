@@ -64,7 +64,7 @@ function viewLabel(view: View): string {
 
 /** A team's calendar: agenda, week (microcycle), month (mesocycle) and season (macrocycle). */
 export function CalendarPage() {
-	const { teamId, schedule } = useTeamContext();
+	const { teamId, schedule, ageRules } = useTeamContext();
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const today = todayIso();
 	const [view, setView] = useState<View>(() =>
@@ -266,6 +266,14 @@ export function CalendarPage() {
 					await removeTeamBlackout(teamId, id);
 					await reload();
 				}}
+				onToggleWellness={
+					ageRules?.wellness
+						? async (wellnessEnabled) => {
+								await saveSeasonSettings(teamId, { wellnessEnabled });
+								await reload();
+							}
+						: undefined
+				}
 			/>
 
 			{editing && (

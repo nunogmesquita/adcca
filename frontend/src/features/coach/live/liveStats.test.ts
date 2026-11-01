@@ -34,11 +34,10 @@ describe("statsOf", () => {
 			shot("US", "FORA"),
 		]);
 		// 4 shots, 2 on target, 1 goal.
-		expect(stats.us).toMatchObject({ onTargetPct: 50, conversionPct: 50, efficiencyPct: 25 });
+		expect(stats.us).toMatchObject({ onTargetPct: 50, conversionPct: 50 });
 		expect(stats.them).toMatchObject({
 			onTargetPct: null,
 			conversionPct: null,
-			efficiencyPct: null,
 		});
 	});
 

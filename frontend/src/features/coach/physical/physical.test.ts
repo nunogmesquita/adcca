@@ -106,9 +106,6 @@ describe("physical helpers", () => {
 		const injured = todo({ type: "INJURY_OPEN", athleteId: "a1", athleteName: "Ana" });
 		expect(todoText(injured)).toBe("Ana (Iniciados A) está lesionado desde 13/10/2026");
 		expect(todoHref(injured)).toBe("/treinador/atletas/a1/fisico");
-		const load = todo({ type: "LOAD_FLAG", athleteId: "a1", athleteName: "Ana", detail: "LOW" });
-		expect(todoText(load)).toContain("descida grande de carga");
-		expect(todoText({ ...load, detail: "HIGH" })).toContain("subida grande de carga");
 		expect(todoHref(todo({ type: "PROFILE_INCOMPLETE" }))).toBeNull();
 	});
 });

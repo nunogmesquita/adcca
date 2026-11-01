@@ -19,10 +19,8 @@ describe("ReportCharts", () => {
 			<ReportCharts
 				report={{
 					load: {
-						acute: 0,
-						chronicWeekly: 0,
-						ratio: null,
-						flag: "UNKNOWN",
+						weekLoad: 0,
+						weekChangePercent: null,
 						monotony: null,
 						strain: null,
 						weeks: [{ weekStart: "2026-10-05", load: 450 }],
@@ -62,10 +60,8 @@ describe("ReportCharts", () => {
 			<ReportCharts
 				report={{
 					load: {
-						acute: 0,
-						chronicWeekly: 0,
-						ratio: null,
-						flag: "UNKNOWN",
+						weekLoad: 0,
+						weekChangePercent: null,
 						monotony: null,
 						strain: null,
 						weeks: [{ weekStart: "2026-10-05", load: 0 }],

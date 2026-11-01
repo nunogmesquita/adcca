@@ -22,49 +22,21 @@ class PhysicalLoadTest {
     }
 
     @Test
-    fun `acute is the last seven days and chronic the weekly average of the last 28`() {
-        // 400 each in the last four weeks: acute 400, chronic 400/week, ratio exactly 1.
-        val daily = mapOf(day(0) to 400, day(7) to 400, day(14) to 400, day(21) to 400, day(35) to 9999)
-        val result = PhysicalLoad.acuteChronic(daily, today)
-        assertEquals(400, result.acute)
-        assertEquals(400.0, result.chronicWeekly, 0.0001)
-        assertEquals(1.0, result.ratio!!, 0.0001)
-        assertEquals(LoadFlag.OK, result.flag)
+    fun `the week's load is the last seven days`() {
+        val daily = mapOf(day(0) to 400, day(6) to 100, day(7) to 9999)
+        assertEquals(500, PhysicalLoad.weekLoad(daily, today))
     }
 
     @Test
-    fun `a week more than one and a half times the usual is flagged high`() {
-        // Three quiet weeks of 200 and a heavy one of 800: chronic 350, ratio 2.29.
-        val daily = mapOf(day(0) to 800, day(8) to 200, day(15) to 200, day(22) to 200)
-        val result = PhysicalLoad.acuteChronic(daily, today)
-        assertEquals(LoadFlag.HIGH, result.flag)
-        assertEquals(800 / 350.0, result.ratio!!, 0.0001)
+    fun `the change compares with the seven days before, as a plain percentage`() {
+        val daily = mapOf(day(0) to 440, day(7) to 400)
+        assertEquals(10, PhysicalLoad.weekChangePercent(daily, today))
+        assertEquals(-50, PhysicalLoad.weekChangePercent(mapOf(day(0) to 200, day(8) to 400), today))
     }
 
     @Test
-    fun `a week under four fifths of the usual is flagged low`() {
-        val daily = mapOf(day(0) to 100, day(8) to 500, day(15) to 500, day(22) to 500)
-        assertEquals(LoadFlag.LOW, PhysicalLoad.acuteChronic(daily, today).flag)
-    }
-
-    @Test
-    fun `the limits themselves are not flagged`() {
-        // The acute week is part of the chronic average: with three earlier weeks of P and an acute A,
-        // the ratio is 4A / (A + 3P). A = 900 over P = 500 is exactly 1.5; A = 300 over P = 400 is exactly 0.8.
-        val atHigh = mapOf(day(0) to 900, day(8) to 500, day(15) to 500, day(22) to 500)
-        assertEquals(1.5, PhysicalLoad.acuteChronic(atHigh, today).ratio!!, 0.0000001)
-        assertEquals(LoadFlag.OK, PhysicalLoad.acuteChronic(atHigh, today).flag)
-        val atLow = mapOf(day(0) to 300, day(8) to 400, day(15) to 400, day(22) to 400)
-        assertEquals(0.8, PhysicalLoad.acuteChronic(atLow, today).ratio!!, 0.0000001)
-        assertEquals(LoadFlag.OK, PhysicalLoad.acuteChronic(atLow, today).flag)
-    }
-
-    @Test
-    fun `no recent load cannot be judged`() {
-        val result = PhysicalLoad.acuteChronic(mapOf(day(40) to 500), today)
-        assertEquals(LoadFlag.UNKNOWN, result.flag)
-        assertNull(result.ratio)
-        assertEquals(0, result.acute)
+    fun `a first week has nothing to compare with`() {
+        assertNull(PhysicalLoad.weekChangePercent(mapOf(day(0) to 400), today))
     }
 
     @Test

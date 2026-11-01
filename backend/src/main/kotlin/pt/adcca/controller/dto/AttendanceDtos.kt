@@ -23,6 +23,8 @@ data class AttendanceRowResponse(
     val injured: Boolean,
     val note: String?,
     val rpe: Int?,
+    /** How long a late athlete trained; null is the whole session. */
+    val minutes: Int?,
     /** Session load: effort x minutes; null without an effort score. */
     val loadAu: Int?,
     val wellness: WellnessDto?,
@@ -51,6 +53,7 @@ data class AttendanceRowRequest(
     @field:Size(max = 500)
     val note: String? = null,
     val rpe: Int? = null,
+    val minutes: Int? = null,
     val wellness: WellnessDto? = null,
 )
 

@@ -57,8 +57,6 @@ export async function deleteInjury(athleteId: string, injuryId: string): Promise
 
 // --- The squad's physical overview ---
 
-export type LoadFlag = "OK" | "HIGH" | "LOW" | "UNKNOWN";
-
 export interface PhysicalAthlete {
 	athleteId: string;
 	name: string;
@@ -70,9 +68,9 @@ export interface PhysicalAthlete {
 		description: string | null;
 		expectedReturn: string | null;
 	} | null;
-	/** Null while there is no consent. */
-	loadFlag: LoadFlag | null;
-	loadRatio: number | null;
+	/** Null without consent and below the age these numbers are shown. */
+	weekLoad: number | null;
+	weekChangePercent: number | null;
 }
 
 export async function fetchPhysicalOverview(teamId: string): Promise<PhysicalAthlete[]> {
@@ -201,10 +199,9 @@ export interface PhysicalReport {
 	allSeasons: boolean;
 	attendance: { sessions: number; attended: number; percent: number | null } | null;
 	load: {
-		acute: number;
-		chronicWeekly: number;
-		ratio: number | null;
-		flag: LoadFlag;
+		weekLoad: number;
+		/** Against the week before; null with nothing to compare. */
+		weekChangePercent: number | null;
 		monotony: number | null;
 		strain: number | null;
 		weeks: WeekLoad[];
@@ -226,7 +223,6 @@ export type TodoType =
 	| "CALL_UP_MISSING"
 	| "RESULT_MISSING"
 	| "INJURY_OPEN"
-	| "LOAD_FLAG"
 	| "PROFILE_INCOMPLETE";
 
 export interface CoachTodo {

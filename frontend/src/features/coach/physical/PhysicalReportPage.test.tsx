@@ -22,10 +22,8 @@ const report = (over: Partial<PhysicalReport> = {}): PhysicalReport => ({
 	allSeasons: true,
 	attendance: { sessions: 12, attended: 9, percent: 75 },
 	load: {
-		acute: 690,
-		chronicWeekly: 330,
-		ratio: 2.09,
-		flag: "HIGH",
+		weekLoad: 690,
+		weekChangePercent: null,
 		monotony: 1.4,
 		strain: 966,
 		weeks: [{ weekStart: "2026-10-05", load: 690 }],
@@ -63,9 +61,7 @@ describe("PhysicalReportPage", () => {
 		expect(await screen.findByRole("heading", { level: 1, name: "Ana Reis" })).toBeInTheDocument();
 		// The print sheet repeats the indicators on paper, so each shows twice.
 		expect(screen.getAllByText("75%")).toHaveLength(2);
-		expect(screen.getAllByText("Subiu muito: mais de 1,5 vezes o habitual").length).toBeGreaterThan(
-			0,
-		);
+		expect(screen.getAllByText("Carga da semana").length).toBeGreaterThan(0);
 		expect(screen.getAllByText("Carga semanal (UA)").length).toBeGreaterThan(0);
 		expect(screen.getByText("Sem lesões registadas.")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: /Voltar/ })).toHaveAttribute(

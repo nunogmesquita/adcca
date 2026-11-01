@@ -28,12 +28,12 @@ layer(base);
 	/* === Alias tokens (fix phantom utilities: bg-bg-light, text-text, text-text-light) === */
 	--color-bg-light: #f5f5f5;
 	--color-text: #1a1a1a;
-	--color-text-light: #71717a;
+	--color-text-light: #63636b;
 
 	/* === Text === */
 	--color-on-surface: #1a1a1a;
 	--color-on-surface-variant: #4a4a4a;
-	--color-text-muted: #71717a;
+	--color-text-muted: #63636b;
 
 	/* === Borders === */
 	--color-outline: #d4d4d8;
