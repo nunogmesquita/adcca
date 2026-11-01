@@ -63,8 +63,10 @@ class AttendanceService(
         val wellnessOn = seasonRepository.findByTeamId(teamId)?.wellnessEnabled ?: false
 
         val consent = consentService.grantedFor(athleteIds)
+        val sessionMinutes = Duration.between(event.startsAt, event.endsAt).toMinutes().toInt()
         val entities = rows.map {
-            toEntity(event.id!!, it, squadIds, known, wellnessOn, consent[it.athleteId] == true, coachId)
+            val consented = consent[it.athleteId] == true
+            toEntity(event.id!!, it, squadIds, known, wellnessOn, consented, sessionMinutes, coachId)
         }
         attendanceRepository.deleteByEventId(event.id!!)
         attendanceRepository.flush()
@@ -112,6 +114,7 @@ class AttendanceService(
         known: Set<UUID>,
         wellnessOn: Boolean,
         consented: Boolean,
+        sessionMinutes: Int,
         coachId: UUID,
     ): SessionAttendance {
         val status = row.status ?: throw BadRequestException(Messages.ATTENDANCE_ROW_INVALID)
@@ -121,6 +124,8 @@ class AttendanceService(
         if (rpe != null && rpe !in 0..AttendanceRules.MAX_RPE) throw BadRequestException(Messages.ATTENDANCE_RPE)
         val wellness = if (wellnessOn && status.trained && consented) row.wellness else null
         validateWellness(wellness)
+        val minutes = row.minutes.takeIf { status == AttendanceStatus.LATE }
+        if (minutes != null && minutes !in 0..sessionMinutes) throw BadRequestException(Messages.ATTENDANCE_MINUTES)
         return SessionAttendance(
             eventId = eventId,
             athleteId = row.athleteId,
@@ -129,6 +134,7 @@ class AttendanceService(
             status = status,
             note = row.note?.trim()?.ifEmpty { null },
             rpe = rpe,
+            minutes = minutes,
             sleep = wellness?.sleep,
             fatigue = wellness?.fatigue,
             stress = wellness?.stress,
@@ -183,6 +189,7 @@ class AttendanceService(
                 injured = false,
                 note = entry.note,
                 rpe = null,
+                minutes = null,
                 loadAu = null,
                 wellness = null,
                 physicalConsent = false,
@@ -233,7 +240,8 @@ class AttendanceService(
             injured = isInjured,
             note = saved?.note,
             rpe = rpe,
-            loadAu = AttendanceRules.load(rpe, minutes),
+            minutes = saved?.minutes,
+            loadAu = AttendanceRules.load(rpe, saved?.minutes ?: minutes),
             wellness = wellness,
             physicalConsent = consented,
         )

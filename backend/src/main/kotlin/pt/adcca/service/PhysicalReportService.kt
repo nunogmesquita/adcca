@@ -121,7 +121,7 @@ class PhysicalReportService(
 
         val trainings = rows.mapNotNull { row ->
             val event = events[row.eventId] ?: return@mapNotNull null
-            val minutes = Duration.between(event.startsAt, event.endsAt).toMinutes().toInt()
+            val minutes = row.minutes ?: Duration.between(event.startsAt, event.endsAt).toMinutes().toInt()
             SessionPointResponse(
                 date = event.startsAt.atZone(CalendarRules.LISBON).toLocalDate(),
                 kind = TRAINING,

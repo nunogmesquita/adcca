@@ -137,6 +137,7 @@ object Messages {
     const val ATTENDANCE_NOT_IN_SQUAD = "O atleta não pertence ao plantel. Adicione-o como convidado."
     const val ATTENDANCE_DUPLICATE = "Há atletas repetidos nas presenças."
     const val ATTENDANCE_RPE = "O esforço vai de 0 a 10."
+    const val ATTENDANCE_MINUTES = "Os minutos treinados não podem passar a duração do treino."
     const val ATTENDANCE_WELLNESS = "O bem-estar vai de 1 a 7, nas quatro perguntas."
     const val ATTENDANCE_TOO_MANY = "Demasiadas linhas nas presenças."
     const val GAME_OPPONENT_REQUIRED = "Indique o adversário do jogo."
