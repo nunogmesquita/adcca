@@ -69,6 +69,16 @@ describe("AttendanceRowCard", () => {
 		expect(screen.getByRole("radio", { name: "Presente" })).toBeChecked();
 	});
 
+	it("asks how long a late athlete trained, starting from the whole session", () => {
+		show({ status: "LATE" });
+		expect(screen.getByRole("spinbutton", { name: "Minutos treinados" })).toHaveValue(90);
+	});
+
+	it("does not ask for minutes from someone on time", () => {
+		show({ status: "PRESENT" });
+		expect(screen.queryByRole("spinbutton", { name: "Minutos treinados" })).toBeNull();
+	});
+
 	it("changes the status", async () => {
 		const onChange = show();
 		await userEvent.click(screen.getByText("Falta justificada"));

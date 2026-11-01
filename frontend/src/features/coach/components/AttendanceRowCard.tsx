@@ -5,11 +5,12 @@ import {
 	trained,
 	type Wellness,
 } from "@/api/coachAttendance";
+import { NumberInput } from "@/components/form/NumberInput";
 import { SelectField } from "@/components/form/SelectField";
 import { Badge } from "@/components/ui/Badge";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
-import { withEffort, withStatus } from "../attendance/attendanceSheet";
+import { withEffort, withMinutes, withStatus } from "../attendance/attendanceSheet";
 
 const EFFORT = Array.from({ length: 11 }, (_, i) => i);
 const WELLNESS_SCALE = Array.from({ length: 7 }, (_, i) => String(i + 1));
@@ -91,7 +92,7 @@ export function AttendanceRowCard({
 						label: t(`coach.attendance.status.${value}`),
 					}))}
 					value={row.status}
-					onChange={(status) => onChange(withStatus(row, status))}
+					onChange={(status) => onChange(withStatus(row, status, minutes))}
 				/>
 			</div>
 
@@ -100,6 +101,20 @@ export function AttendanceRowCard({
 			)}
 			{didTrain && row.physicalConsent && (
 				<div className="mt-3 space-y-3">
+					{row.status === "LATE" && (
+						<label className="block max-w-40">
+							<span className="text-label mb-1 block text-on-surface">
+								{t("coach.attendance.minutesTrained")}
+							</span>
+							<NumberInput
+								className="form-input"
+								value={row.minutes ?? minutes}
+								min={0}
+								max={minutes}
+								onChange={(value) => onChange(withMinutes(row, value))}
+							/>
+						</label>
+					)}
 					<ChipGroup<string>
 						legend={`${t("coach.attendance.effort")} · ${row.name}`}
 						name={`effort-${index}`}

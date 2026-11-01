@@ -9,6 +9,7 @@ import {
 	toInputs,
 	totalLoad,
 	withEffort,
+	withMinutes,
 	withStatus,
 } from "./attendanceSheet";
 
@@ -25,6 +26,7 @@ const row = (name: string, overrides: Partial<AttendanceRow> = {}): AttendanceRo
 	note: null,
 	rpe: null,
 	loadAu: null,
+	minutes: null,
 	wellness: null,
 	physicalConsent: true,
 	...overrides,
@@ -37,12 +39,34 @@ describe("attendanceSheet", () => {
 			loadAu: 540,
 			wellness: { sleep: 3, fatigue: 3, stress: 3, soreness: 3 },
 		});
-		expect(withStatus(trainedRow, "LATE")).toMatchObject({ rpe: 6, loadAu: 540 });
-		expect(withStatus(trainedRow, "ABSENT")).toMatchObject({
+		expect(withStatus(trainedRow, "LATE", 90)).toMatchObject({ rpe: 6, loadAu: 540 });
+		expect(withStatus(trainedRow, "ABSENT", 90)).toMatchObject({
 			rpe: null,
 			loadAu: null,
 			wellness: null,
 		});
+	});
+
+	it("counts a late athlete's load from the minutes they trained", () => {
+		const late = withEffort(row("Ana", { status: "LATE" }), 6, 90);
+		expect(late.loadAu).toBe(540);
+		const shorter = withMinutes(late, 30);
+		expect(shorter).toMatchObject({ minutes: 30, loadAu: 180 });
+		expect(withEffort(shorter, 8, 90).loadAu).toBe(240);
+	});
+
+	it("gives back the whole session to someone no longer late", () => {
+		const late = withMinutes(withEffort(row("Ana", { status: "LATE" }), 6, 90), 30);
+		expect(withStatus(late, "PRESENT", 90)).toMatchObject({ minutes: null, loadAu: 540 });
+	});
+
+	it("sends minutes only for a late athlete", () => {
+		const [late, present] = toInputs([
+			row("Ana", { status: "LATE", minutes: 30 }),
+			row("Rui", { status: "PRESENT", minutes: 30 }),
+		]);
+		expect(late.minutes).toBe(30);
+		expect(present.minutes).toBeNull();
 	});
 
 	it("works out the load as effort times minutes, and clears it with the score", () => {
