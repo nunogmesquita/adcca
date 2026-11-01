@@ -241,12 +241,23 @@ class AssessmentIT : IntegrationTestBase() {
         mvc.get("${base()}/physical") { with(coachJwt) }.andExpect {
             status { isOk() }
             jsonPath("$[?(@.name=='Ana')].consent") { value(true) }
-            jsonPath("$[?(@.name=='Ana')].loadFlag") { value("UNKNOWN") }
+            jsonPath("$[?(@.name=='Ana')].weekLoad") { value(0) }
             jsonPath("$[?(@.name=='Rui')].consent") { value(false) }
             jsonPath("$[?(@.name=='Rui')].injury.startedOn") { exists() }
             jsonPath("$[?(@.name=='Rui')].injury.description") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
         }
         mvc.get("${base(foreign)}/physical") { with(coachJwt) }.andExpect { status { isForbidden() } }
+    }
+
+    @Test
+    fun `load numbers wait for U15`() {
+        val infantis = activityRepository.save(activity("Infantis"))
+        val young = teamOf("Infantis", infantis, team.coaches.first(), enrol("Rita", infantis, consent = true))
+        mvc.get("${base(young)}/physical") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$[0].consent") { value(true) }
+            jsonPath("$[0].weekLoad") { value(org.hamcrest.Matchers.nullValue()) }
+        }
     }
 
     private fun activity(level: String) = Activity(

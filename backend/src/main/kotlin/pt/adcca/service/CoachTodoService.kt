@@ -33,8 +33,6 @@ class CoachTodoService(
     private val gameDetailsRepository: GameDetailsRepository,
     private val squadService: CoachSquadService,
     private val injuryService: InjuryService,
-    private val consentService: PhysicalConsentService,
-    private val reportService: PhysicalReportService,
 ) {
 
     @Transactional(readOnly = true)
@@ -81,10 +79,9 @@ class CoachTodoService(
         val squad = squadService.activeSquad(team)
         val ids = squad.map { it.athlete.id!! }
         val injured = injuryService.open(ids)
-        val consent = consentService.grantedFor(ids)
-        return squad.sortedBy { it.athlete.name }.flatMap { member ->
+        return squad.sortedBy { it.athlete.name }.mapNotNull { member ->
             val id = member.athlete.id!!
-            val injury = injured[id]?.let {
+            injured[id]?.let {
                 CoachTodoResponse(
                     TodoType.INJURY_OPEN.name,
                     team.id,
@@ -94,18 +91,6 @@ class CoachTodoService(
                     date = it.startedOn,
                 )
             }
-            val flag = if (consent[id] == true) reportService.report(id, HistoryScope.ALL).load?.flag else null
-            val load = flag?.takeIf { it == LoadFlag.HIGH.name || it == LoadFlag.LOW.name }?.let {
-                CoachTodoResponse(
-                    TodoType.LOAD_FLAG.name,
-                    team.id,
-                    team.name,
-                    athleteId = id,
-                    athleteName = member.athlete.name,
-                    detail = it,
-                )
-            }
-            listOfNotNull(injury, load)
         }
     }
 
@@ -113,7 +98,7 @@ class CoachTodoService(
         listOfNotNull(if (profileComplete) null else CoachTodoResponse(TodoType.PROFILE_INCOMPLETE.name))
 
     private enum class TodoType {
-        ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, LOAD_FLAG, PROFILE_INCOMPLETE,
+        ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, PROFILE_INCOMPLETE,
     }
 
     private companion object {

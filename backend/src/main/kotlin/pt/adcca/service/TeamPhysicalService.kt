@@ -9,7 +9,7 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.repository.TeamRepository
 
-/** The squad as the physical tab shows it: who may be monitored, who is injured, whose load needs a look. */
+/** The squad as the physical tab shows it: who may be monitored, who is injured, and each one's load. */
 @Service
 class TeamPhysicalService(
     private val teamRepository: TeamRepository,
@@ -28,9 +28,10 @@ class TeamPhysicalService(
         val ids = squad.map { it.athlete.id!! }
         val consent = consentService.grantedFor(ids)
         val injuries = injuryService.open(ids)
+        val showLoad = AgeRules.of(team)?.loadNumbers ?: true
         return squad.map { member ->
             val id = member.athlete.id!!
-            val load = if (consent[id] == true) reportService.report(id, HistoryScope.ALL).load else null
+            val load = if (consent[id] == true && showLoad) reportService.report(id, HistoryScope.ALL).load else null
             PhysicalAthleteResponse(
                 athleteId = id,
                 name = member.athlete.name,
@@ -44,8 +45,8 @@ class TeamPhysicalService(
                         it.expectedReturn.takeIf { consent[id] == true },
                     )
                 },
-                loadFlag = load?.flag,
-                loadRatio = load?.ratio,
+                weekLoad = load?.weekLoad,
+                weekChangePercent = load?.weekChangePercent,
             )
         }
     }

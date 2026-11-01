@@ -56,7 +56,7 @@ class PhysicalReportService(
         val seasonOf = seasonsOfTeams(athleteId)
         val points = sessionPoints(athleteId, scope, seasonOf)
         val daily = PhysicalLoad.daily(points.mapNotNull { p -> p.load?.let { p.date to it } })
-        val acuteChronic = PhysicalLoad.acuteChronic(daily, today)
+        val weekLoad = PhysicalLoad.weekLoad(daily, today)
         val monotony = PhysicalLoad.monotony(daily, today)
 
         return PhysicalReportResponse(
@@ -66,18 +66,22 @@ class PhysicalReportService(
             allSeasons = scope.allSeasons,
             attendance = attendance(athleteId, scope, seasonOf),
             load = LoadStatsResponse(
-                acute = acuteChronic.acute,
-                chronicWeekly = acuteChronic.chronicWeekly,
-                ratio = acuteChronic.ratio,
-                flag = acuteChronic.flag.name,
+                weekLoad = weekLoad,
+                weekChangePercent = PhysicalLoad.weekChangePercent(daily, today),
                 monotony = monotony,
-                strain = PhysicalLoad.strain(acuteChronic.acute, monotony),
+                strain = PhysicalLoad.strain(weekLoad, monotony),
                 weeks = PhysicalLoad.weekly(daily, today, WEEKS_SHOWN).map { WeekLoadResponse(it.weekStart, it.load) },
-            ),
+            ).takeIf { showsLoad(seasonOf) },
             sessions = points.sortedBy { it.date },
             metrics = metrics(athleteId, scope),
             injuries = if (scope.allSeasons) injuryService.list(athleteId) else emptyList(),
         )
+    }
+
+    /** Load numbers follow the escalão of the athlete's latest team. */
+    private fun showsLoad(seasonOf: Map<UUID, String>): Boolean {
+        val latest = teamRepository.findAllById(seasonOf.keys).maxByOrNull { it.activity.season }
+        return latest?.let { AgeRules.of(it)?.loadNumbers } ?: true
     }
 
     private fun locked(athleteId: UUID, name: String, scope: HistoryScope) = PhysicalReportResponse(

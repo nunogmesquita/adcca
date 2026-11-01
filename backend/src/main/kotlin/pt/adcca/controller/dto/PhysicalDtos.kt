@@ -28,11 +28,10 @@ data class InjuryResponse(
 data class AttendanceStatsResponse(val sessions: Int, val attended: Int, val percent: Int?)
 
 data class LoadStatsResponse(
-    val acute: Int,
-    val chronicWeekly: Double,
-    val ratio: Double?,
-    /** OK, HIGH, LOW or UNKNOWN. */
-    val flag: String,
+    /** Effort times minutes over the last seven days, in UA. */
+    val weekLoad: Int,
+    /** Against the seven days before; null with nothing to compare. */
+    val weekChangePercent: Int?,
     val monotony: Double?,
     val strain: Double?,
     /** The last eight weeks, oldest first. */
@@ -140,15 +139,15 @@ data class PhysicalAthleteResponse(
     /** Whether the guardian lets the club record this athlete's physical data. */
     val consent: Boolean,
     val injury: OpenInjuryResponse?,
-    /** OK, HIGH, LOW or UNKNOWN; null while there is no consent. */
-    val loadFlag: String?,
-    val loadRatio: Double?,
+    /** Null without consent and below the age these numbers are shown. */
+    val weekLoad: Int?,
+    val weekChangePercent: Int?,
 )
 
 /** One thing the coach should look at, with where to go to do it. */
 data class CoachTodoResponse(
     /**
-     * ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN, LOAD_FLAG or PROFILE_INCOMPLETE.
+     * ATTENDANCE_MISSING, CALL_UP_MISSING, RESULT_MISSING, INJURY_OPEN or PROFILE_INCOMPLETE.
      */
     val type: String,
     val teamId: UUID? = null,
@@ -157,6 +156,6 @@ data class CoachTodoResponse(
     val athleteId: UUID? = null,
     val athleteName: String? = null,
     val date: LocalDate? = null,
-    /** Which licence, or HIGH/LOW for a load flag. */
+    /** Which licence. */
     val detail: String? = null,
 )
