@@ -16,4 +16,7 @@ object SportRules {
 
     /** Positions are recorded for futsal players only. */
     fun hasPositions(sport: String): Boolean = sport == FUTSAL
+
+    /** The escalões, níveis and what each age records are futsal's. */
+    fun hasAgeRules(sport: String): Boolean = sport == FUTSAL
 }

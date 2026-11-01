@@ -3,6 +3,8 @@ package pt.adcca.model
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.JoinTable
@@ -13,6 +15,7 @@ import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
+import pt.adcca.model.enums.Nivel
 
 @Entity
 @Table(
@@ -43,5 +46,10 @@ class Team(
 
     @OneToMany(mappedBy = "team", cascade = [CascadeType.ALL], orphanRemoval = true)
     var teamAthletes: MutableList<TeamAthlete> = mutableListOf(),
+
+    /** The coach's choice; null follows the escalão. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "nivel", length = 20)
+    var nivel: Nivel? = null,
 
 ) : BaseEntity()
