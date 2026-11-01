@@ -2,8 +2,9 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamStaffMember } from "@/api/coachTeams";
+import type { AgeRules } from "@/api/teams";
 import { StaffPage } from "./StaffPage";
-import { TeamProvider } from "./TeamContext";
+import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
 const api = vi.hoisted(() => ({
 	fetchStaff: vi.fn(),
@@ -53,7 +54,7 @@ const rita: TeamStaffMember = {
 
 const onStaffChange = vi.fn();
 
-function show() {
+function show(team: Partial<TeamContextValue> = {}) {
 	render(
 		<TeamProvider
 			value={{
@@ -62,6 +63,7 @@ function show() {
 				sport: "Futsal",
 				level: "Iniciados",
 				onStaffChange,
+				...team,
 			}}
 		>
 			<StaffPage />
@@ -79,6 +81,17 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("StaffPage", () => {
+	it("offers the level only to teams whose escalão has one", async () => {
+		show({ nivel: "INTERMEDIARIO", ageRules: { tagging: true } as AgeRules });
+		expect(await screen.findByRole("combobox", { name: /Nível de desempenho/ })).toHaveValue(
+			"INTERMEDIARIO",
+		);
+		cleanup();
+		show({ nivel: null, ageRules: { tagging: false } as AgeRules });
+		expect(await screen.findByRole("heading", { name: "Equipa técnica" })).toBeInTheDocument();
+		expect(screen.queryByText(/Nível de desempenho/)).toBeNull();
+	});
+
 	it("lists the staff, marks the signed-in coach and tells the header who is on the team", async () => {
 		show();
 		expect(await screen.findByText("Rita Gomes")).toBeInTheDocument();

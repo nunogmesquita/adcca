@@ -1,14 +1,21 @@
 import { createContext, useContext } from "react";
+import type { AgeRules, Nivel } from "@/api/teams";
 
 export interface TeamContextValue {
 	teamId: string;
 	teamName: string;
 	sport: string;
 	level: string;
+	/** Null for other sports and the youngest escalões. Unknown when opened with no connection. */
+	nivel?: Nivel | null;
+	/** What the team's escalão records. Unknown when opened with no connection. */
+	ageRules?: AgeRules | null;
 	/** When the team usually trains, shown when its calendar is first set up. */
 	schedule?: { weekday: string; startTime: string; endTime: string }[];
 	/** The staff changed on the staff page; the header above the tabs shows the new people. */
 	onStaffChange?: (staff: { id: string; name: string }[]) => void;
+	/** The level changed; the header above the tabs shows it. */
+	onNivelChange?: (nivel: Nivel | null) => void;
 }
 
 const TeamContext = createContext<TeamContextValue | null>(null);

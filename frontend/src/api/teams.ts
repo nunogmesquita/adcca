@@ -27,6 +27,24 @@ export interface TeamScheduleSlot {
 	endTime: string;
 }
 
+export const NIVELS = ["BASICO", "ELEMENTAR", "INTERMEDIARIO", "ESPECIALIZACAO"] as const;
+export type Nivel = (typeof NIVELS)[number];
+
+/** What a futsal team's escalão records; the backend owns these rules. */
+export interface AgeRules {
+	ageBand: "U7" | "U9" | "U11" | "U13" | "U15" | "U17" | "U19";
+	tagging: boolean;
+	planning: "NONE" | "OPTIONAL" | "REQUIRED";
+	effortScale: "NONE" | "OMNI" | "CR10";
+	loadNumbers: boolean;
+	wellness: boolean;
+	positions: boolean;
+	tactics: boolean;
+	playerRatings: boolean;
+	goalkeeperEvents: boolean;
+	competitiveStats: boolean;
+}
+
 export interface Team {
 	id: string;
 	name: string;
@@ -36,6 +54,9 @@ export interface Team {
 	coaches: TeamCoach[];
 	athletes: TeamAthlete[];
 	schedule: TeamScheduleSlot[];
+	nivel: Nivel | null;
+	/** Null for other sports. */
+	ageRules: AgeRules | null;
 }
 
 export interface ScheduleSlotRequest {

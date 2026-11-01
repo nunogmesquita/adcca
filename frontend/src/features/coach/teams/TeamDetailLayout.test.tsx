@@ -38,6 +38,21 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("TeamDetailLayout", () => {
+	it("shows the team's level beside its sport and escalão", async () => {
+		api.fetchTeamById.mockResolvedValue({
+			id: "t1",
+			name: "Iniciados A",
+			sport: "Futsal",
+			level: "Iniciados",
+			coaches: [],
+			schedule: [],
+			nivel: "INTERMEDIARIO",
+			ageRules: null,
+		});
+		show();
+		expect(await screen.findByText("Futsal · Iniciados · Intermediário")).toBeInTheDocument();
+	});
+
 	it("opens from a saved game when there is no connection", async () => {
 		const saved = { gameId: "g1", teamId: "t1", teamName: "Iniciados A" };
 		await liveStore().saveSnapshot({

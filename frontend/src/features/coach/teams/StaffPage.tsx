@@ -13,12 +13,13 @@ import { t } from "@/i18n";
 import { AddStaffDialog } from "../components/AddStaffDialog";
 import { StaffFunctionsDialog } from "../components/StaffFunctionsDialog";
 import { StaffMemberCard } from "../components/StaffMemberCard";
+import { TeamNivelField } from "../components/TeamNivelField";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useTeamContext } from "./TeamContext";
 
 /** The team's technical staff: who is on it and what each person does. */
 export function StaffPage() {
-	const { teamId, onStaffChange } = useTeamContext();
+	const { teamId, onStaffChange, nivel, ageRules, onNivelChange } = useTeamContext();
 	const { profile } = useCoachProfile();
 	const [staff, setStaff] = useState<TeamStaffMember[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -72,6 +73,13 @@ export function StaffPage() {
 
 	return (
 		<div className="space-y-6">
+			{ageRules?.tagging && (
+				<TeamNivelField
+					teamId={teamId}
+					nivel={nivel ?? null}
+					onChange={(next) => onNivelChange?.(next)}
+				/>
+			)}
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div>
 					<h2 className="text-lg font-semibold text-on-surface">{t("coach.staff.title")}</h2>

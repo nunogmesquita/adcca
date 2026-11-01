@@ -3389,6 +3389,15 @@ export const pt = {
 				SUNDAY: "Dom",
 			},
 		},
+		nivel: {
+			label: "Nível de desempenho",
+			hint: "Começa no nível habitual do escalão. Decide que princípios são sugeridos à equipa.",
+			saveError: "Não foi possível guardar o nível.",
+			BASICO: "Básico",
+			ELEMENTAR: "Elementar",
+			INTERMEDIARIO: "Intermediário",
+			ESPECIALIZACAO: "Especialização",
+		},
 		team: {
 			plantel: "Plantel",
 			staff: "Equipa técnica",

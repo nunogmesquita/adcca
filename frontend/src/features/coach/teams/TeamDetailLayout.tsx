@@ -45,6 +45,8 @@ export function TeamDetailLayout() {
 					teamName: team.name,
 					sport: team.sport,
 					level: team.level,
+					nivel: team.nivel,
+					ageRules: team.ageRules,
 					schedule: team.schedule,
 				});
 			})
@@ -82,11 +84,23 @@ export function TeamDetailLayout() {
 	}
 
 	return (
-		<TeamProvider value={{ ...teamContext, onStaffChange: setStaff }}>
+		<TeamProvider
+			value={{
+				...teamContext,
+				onStaffChange: setStaff,
+				onNivelChange: (nivel) => setTeamContext((team) => team && { ...team, nivel }),
+			}}
+		>
 			<div>
 				<TeamHubHeader
 					name={teamContext.teamName}
-					subtitle={`${teamContext.sport} · ${teamContext.level}`}
+					subtitle={[
+						teamContext.sport,
+						teamContext.level,
+						teamContext.nivel && t(`coach.nivel.${teamContext.nivel}`),
+					]
+						.filter(Boolean)
+						.join(" · ")}
 					staff={staff}
 				/>
 
