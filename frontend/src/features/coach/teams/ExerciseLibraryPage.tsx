@@ -12,7 +12,7 @@ import {
 	updateExercise,
 	uploadDiagram,
 } from "@/api/coachLibrary";
-import { Alert, Button, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, Button, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { ExerciseCard } from "../components/ExerciseCard";
 import { ExerciseDialog } from "../components/ExerciseDialog";
@@ -77,7 +77,12 @@ export function ExerciseLibraryPage() {
 				title={t("coach.library.title")}
 				subtitle={t("coach.library.hint")}
 				actions={
-					<Button onClick={() => setDialog({ exercise: null })}>{t("coach.library.add")}</Button>
+					<>
+						<ButtonLink to="/treinador/biblioteca/referencial" variant="outline">
+							{t("coach.referencial.title")}
+						</ButtonLink>
+						<Button onClick={() => setDialog({ exercise: null })}>{t("coach.library.add")}</Button>
+					</>
 				}
 			/>
 

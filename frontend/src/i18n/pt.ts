@@ -4190,6 +4190,28 @@ export const pt = {
 				error: "Não foi possível apagar o documento.",
 			},
 		},
+		referencial: {
+			title: "Referencial de jogo",
+			hint: "A linguagem comum a exercícios, planos e jogos: que fundamentos servem cada princípio, e as ações do jogo.",
+			back: "Biblioteca",
+			loading: "A carregar o referencial...",
+			errorLoad: "Não foi possível carregar o referencial.",
+			fundamento: "Fundamento",
+			serves: "Serve {{principle}}",
+			actions: "Ações do jogo de futsal",
+			side: {
+				OFFENSIVE: "Ofensivos",
+				DEFENSIVE: "Defensivos",
+			},
+			grouping: {
+				INDIVIDUAL_OFFENSIVE: "Individuais ofensivas",
+				INDIVIDUAL_DEFENSIVE: "Individuais defensivas",
+				COLLECTIVE_OFFENSIVE: "Coletivas ofensivas",
+				COLLECTIVE_DEFENSIVE: "Coletivas defensivas",
+				COLLECTIVE_COMPLEX: "Coletivas complexas",
+				GOALKEEPER: "Guarda-redes",
+			},
+		},
 		library: {
 			title: "Biblioteca de exercícios",
 			nav: "Biblioteca",
