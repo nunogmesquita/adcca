@@ -3,12 +3,16 @@ package pt.adcca.controller.dto
 import java.time.Instant
 import java.util.UUID
 import pt.adcca.model.ExerciseDetails
+import pt.adcca.model.UtGoal
+import pt.adcca.model.UtPrevention
+import pt.adcca.model.UtReview
 
 /** An exercise to put in a plan: the content as the coach left it, and the library exercise it came from. */
 data class PlanExerciseRequest(
     val sourceExerciseId: UUID? = null,
     val sourceVersion: Int? = null,
     val content: ExerciseRequest? = null,
+    val notDone: Boolean? = null,
 )
 
 data class SavePlanRequest(
@@ -18,6 +22,13 @@ data class SavePlanRequest(
     val material: String? = null,
     val observations: String? = null,
     val exercises: List<PlanExerciseRequest>? = null,
+    val goals: List<UtGoal>? = null,
+    val plannedRpe: Int? = null,
+    val plannedMinutes: Int? = null,
+    val physicalEmphasis: String? = null,
+    val actualMinutes: Int? = null,
+    val prevention: UtPrevention? = null,
+    val review: UtReview? = null,
 )
 
 data class SaveTemplateRequest(
@@ -48,6 +59,7 @@ data class PlanExerciseResponse(
     val sourceExerciseId: UUID?,
     val sourceVersion: Int?,
     val content: ExerciseContentResponse,
+    val notDone: Boolean = false,
 )
 
 data class PlanResponse(
@@ -60,6 +72,13 @@ data class PlanResponse(
     val exercises: List<PlanExerciseResponse>,
     val updatedByName: String?,
     val updatedAt: Instant?,
+    val goals: List<UtGoal> = emptyList(),
+    val plannedRpe: Int? = null,
+    val plannedMinutes: Int? = null,
+    val physicalEmphasis: String? = null,
+    val actualMinutes: Int? = null,
+    val prevention: UtPrevention = UtPrevention(),
+    val review: UtReview = UtReview(),
 )
 
 data class TemplateSummaryResponse(
