@@ -58,7 +58,21 @@ describe("SeasonStatsView", () => {
 			within(ana)
 				.getAllByRole("cell")
 				.map((c) => c.textContent),
-		).toEqual(["6", "120", "9", "5", "1", ""]);
+		).toEqual(["6", "120", "9", "3", "5", "1", ""]);
 		expect(within(table).getByRole("rowheader", { name: "Convidado" })).toBeInTheDocument();
+	});
+
+	it("leaves out the record and the scorers for the youngest", () => {
+		render(
+			<SeasonStatsView
+				totals={totals}
+				players={players}
+				teamName="Iniciados A"
+				names={names}
+				competitive={false}
+			/>,
+		);
+		expect(screen.queryByText("V-E-D")).toBeNull();
+		expect(screen.queryByText("Golos por 40")).toBeNull();
 	});
 });

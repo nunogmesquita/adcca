@@ -17,7 +17,7 @@ const SHAPES: Readonly<Record<string, readonly (readonly [number, number])[]>> =
 		[62, 64],
 	],
 };
-const GOALKEEPER_SPOT = [9, 50] as const;
+const GOALKEEPER_SPOT = [11, 50] as const;
 
 const shapeOf = (tactic: string | null) =>
 	SHAPES[tactic?.endsWith("4x0") ? "4x0" : "3x1"] as (typeof SHAPES)[string];

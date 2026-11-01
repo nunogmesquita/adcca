@@ -9,7 +9,7 @@ import { useTeamContext } from "./TeamContext";
 
 /** The team's statistics over every game that was recorded this season. */
 export function SeasonStatsPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, ageRules } = useTeamContext();
 	const [logs, setLogs] = useState<SeasonGameLog[] | null>(null);
 	const [squad, setSquad] = useState<SquadAthlete[]>([]);
 	const [error, setError] = useState<string | null>(null);
@@ -43,6 +43,7 @@ export function SeasonStatsPage() {
 				players={season.players}
 				teamName={teamName}
 				names={names}
+				competitive={ageRules?.competitiveStats ?? true}
 			/>
 		</div>
 	);
