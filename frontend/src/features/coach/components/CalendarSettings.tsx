@@ -3,6 +3,7 @@ import type { Blackout, TeamSeasonSettings } from "@/api/coachCalendar";
 import { Field } from "@/components/form/Field";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
+import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { TrainingPeriodForm } from "./TrainingPeriodForm";
@@ -20,6 +21,8 @@ interface CalendarSettingsProps {
 		endDate: string;
 	}) => Promise<void>;
 	readonly onRemoveBlackout: (id: string) => Promise<void>;
+	/** Turns the wellness questions on the attendance sheet on or off; left out below U15. */
+	readonly onToggleWellness?: (enabled: boolean) => Promise<void>;
 }
 
 /** The training period, "generate the missing trainings", and the days this team doesn't train. */
@@ -30,6 +33,7 @@ export function CalendarSettings({
 	onGenerate,
 	onAddBlackout,
 	onRemoveBlackout,
+	onToggleWellness,
 }: CalendarSettingsProps) {
 	const [name, setName] = useState("");
 	const [from, setFrom] = useState("");
@@ -60,6 +64,22 @@ export function CalendarSettings({
 				</span>
 			</summary>
 			<div className="space-y-6 border-t border-border p-4">
+				{onToggleWellness && (
+					<div className="flex items-start justify-between gap-4">
+						<div>
+							<p className="text-sm font-medium text-on-surface">{t("coach.calendar.wellness")}</p>
+							<p className="text-xs text-text-light">{t("coach.calendar.wellnessHint")}</p>
+						</div>
+						<ToggleSwitch
+							size="md"
+							aria-label={t("coach.calendar.wellness")}
+							checked={settings.wellnessEnabled}
+							disabled={busy}
+							onChange={(enabled) => run(() => onToggleWellness(enabled))}
+						/>
+					</div>
+				)}
+
 				<div className="space-y-3">
 					<TrainingPeriodForm
 						initialStart={settings.trainingStart}

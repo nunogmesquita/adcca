@@ -26,18 +26,33 @@ const teamBreak: Blackout = {
 	teamId: "team",
 };
 
-function show(blackouts: Blackout[] = [teamBreak]) {
+function show(
+	blackouts: Blackout[] = [teamBreak],
+	extra: { onToggleWellness?: () => Promise<void> } = {},
+) {
 	const handlers = {
 		onSavePeriod: vi.fn().mockResolvedValue(undefined),
 		onGenerate: vi.fn().mockResolvedValue(undefined),
 		onAddBlackout: vi.fn().mockResolvedValue(undefined),
 		onRemoveBlackout: vi.fn().mockResolvedValue(undefined),
 	};
-	render(<CalendarSettings settings={settings} teamBlackouts={blackouts} {...handlers} />);
+	render(
+		<CalendarSettings settings={settings} teamBlackouts={blackouts} {...handlers} {...extra} />,
+	);
 	return handlers;
 }
 
 describe("CalendarSettings", () => {
+	it("offers the wellness questions only when the team's age uses them", async () => {
+		show();
+		expect(screen.queryByRole("switch", { name: "Perguntas de bem-estar" })).toBeNull();
+		cleanup();
+		const onToggleWellness = vi.fn().mockResolvedValue(undefined);
+		show([teamBreak], { onToggleWellness });
+		await userEvent.click(screen.getByRole("switch", { name: "Perguntas de bem-estar" }));
+		expect(onToggleWellness).toHaveBeenCalledWith(true);
+	});
+
 	it("summarises the training period in its heading", () => {
 		show();
 		expect(screen.getByText(/14\/09\/2026/)).toBeInTheDocument();
