@@ -22,6 +22,8 @@ const NOTES_MAX = 2000;
 
 interface AthleteDetailModalProps {
 	sport: string;
+	/** False below the age where positions matter. */
+	showPositions?: boolean;
 	athlete: SquadAthlete;
 	teamId: string;
 	onClose: () => void;
@@ -32,6 +34,7 @@ interface AthleteDetailModalProps {
 
 export function AthleteDetailModal({
 	sport,
+	showPositions = true,
 	athlete,
 	teamId,
 	onClose,
@@ -108,6 +111,7 @@ export function AthleteDetailModal({
 			<div className="mt-5">
 				<RosterEntryForm
 					sport={sport}
+					showPositions={showPositions}
 					key={`${athlete.jerseyNumber}-${athlete.position}`}
 					athlete={athlete}
 					teamId={teamId}

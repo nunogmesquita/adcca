@@ -12,13 +12,20 @@ interface SquadListProps {
 	onSelect: (athlete: SquadAthlete) => void;
 	/** Attendance per athlete, when known. */
 	attendance?: ReadonlyMap<string, AttendanceSummary>;
+	/** False below the age where positions matter. */
+	showPositions?: boolean;
 }
 
 /**
  * The squad as one row per athlete: shirt number, name, availability and a way in to the details.
  * Rows stack on a phone and never need sideways scrolling.
  */
-export function SquadList({ athletes, onSelect, attendance }: Readonly<SquadListProps>) {
+export function SquadList({
+	athletes,
+	onSelect,
+	attendance,
+	showPositions = true,
+}: Readonly<SquadListProps>) {
 	return (
 		<ul className="divide-y divide-border overflow-hidden rounded-xl border border-border bg-surface">
 			{athletes.map((athlete) => (
@@ -27,6 +34,7 @@ export function SquadList({ athletes, onSelect, attendance }: Readonly<SquadList
 						athlete={athlete}
 						onSelect={() => onSelect(athlete)}
 						summary={attendance?.get(athlete.athleteId)}
+						showPositions={showPositions}
 					/>
 				</li>
 			))}
@@ -38,7 +46,13 @@ function SquadRow({
 	athlete,
 	onSelect,
 	summary,
-}: Readonly<{ athlete: SquadAthlete; onSelect: () => void; summary?: AttendanceSummary }>) {
+	showPositions,
+}: Readonly<{
+	athlete: SquadAthlete;
+	onSelect: () => void;
+	summary?: AttendanceSummary;
+	showPositions: boolean;
+}>) {
 	const clinical = athlete.clinicalStatus;
 	const status = clinical?.status ?? "AVAILABLE";
 	const note = returnNote(status, clinical?.injuryDescription, clinical?.expectedReturn);
@@ -62,7 +76,7 @@ function SquadRow({
 			/>
 			<span className="min-w-0 flex-1">
 				<span className="block truncate text-sm font-medium text-on-surface">{athlete.name}</span>
-				{athlete.position && (
+				{showPositions && athlete.position && (
 					<span className="block text-[11px] text-text-light">
 						{positionLabel(athlete.position)}
 					</span>

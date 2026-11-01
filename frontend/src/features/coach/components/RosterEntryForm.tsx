@@ -9,13 +9,21 @@ import { hasJerseyNumbers, hasPositions } from "@/utils/sportRules";
 
 interface RosterEntryFormProps {
 	readonly sport: string;
+	/** False below the age where positions matter. */
+	readonly showPositions?: boolean;
 	readonly athlete: SquadAthlete;
 	readonly teamId: string;
 	readonly onSaved: (updated: SquadAthlete) => void;
 }
 
 /** The player's shirt number and position, saved on their own so the clinical form stays separate. */
-export function RosterEntryForm({ sport, athlete, teamId, onSaved }: RosterEntryFormProps) {
+export function RosterEntryForm({
+	sport,
+	showPositions = true,
+	athlete,
+	teamId,
+	onSaved,
+}: RosterEntryFormProps) {
 	const [jersey, setJersey] = useState(athlete.jerseyNumber?.toString() ?? "");
 	const [position, setPosition] = useState<PlayerPosition | null>(athlete.position);
 	const [saving, setSaving] = useState(false);
@@ -50,6 +58,7 @@ export function RosterEntryForm({ sport, athlete, teamId, onSaved }: RosterEntry
 			<div className="mt-3">
 				<RosterEntryFields
 					sport={sport}
+					showPositions={showPositions}
 					canEditPosition
 					jerseyNumber={jersey}
 					position={position}
