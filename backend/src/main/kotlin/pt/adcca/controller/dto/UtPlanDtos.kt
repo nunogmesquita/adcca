@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import java.time.Instant
 import java.util.UUID
+import pt.adcca.model.ExerciseDetails
 
 /** An exercise to put in a plan: the content as the coach left it, and the library exercise it came from. */
 data class PlanExerciseRequest(
@@ -40,6 +41,7 @@ data class ExerciseContentResponse(
     val restSeconds: Int?,
     val diagramDocumentId: UUID?,
     val diagramUrl: String?,
+    val details: ExerciseDetails,
 )
 
 data class PlanExerciseResponse(

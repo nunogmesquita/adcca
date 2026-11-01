@@ -6,7 +6,32 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
 import java.util.UUID
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import pt.adcca.model.enums.UtPart
+
+/** The FPF training-control sheet's content categories. */
+enum class FpfCategory { ATAQUE, DEFESA, TRANSICOES, ESQUEMAS_TATICOS, GERAL, GUARDA_REDES }
+
+/** Whether an exercise is played or isolated technique, which the 25% rule counts. */
+enum class TaskType { GAME_BASED, ISOLATED }
+
+/** What an exercise trains, in the Referencial's codes, and how it is set up. */
+data class ExerciseDetails(
+    val fpfCategory: FpfCategory? = null,
+    val moment: String? = null,
+    val principles: List<String> = emptyList(),
+    val fundamentos: List<String> = emptyList(),
+    val actions: List<String> = emptyList(),
+    /** For example GR+3x2+GR. */
+    val numericalRelation: String? = null,
+    val lengthMeters: Int? = null,
+    val widthMeters: Int? = null,
+    val taskType: TaskType? = null,
+    /** From 1, fully controlled, to 5, like a game. */
+    val controlChaos: Int? = null,
+    val contact: Boolean? = null,
+)
 
 /** What describes an exercise. It is a library exercise's current content, a saved version, and a plan's copy. */
 data class ExerciseContent(
@@ -22,6 +47,7 @@ data class ExerciseContent(
     val repetitions: Int? = null,
     val restSeconds: Int? = null,
     val diagramDocumentId: UUID? = null,
+    val details: ExerciseDetails = ExerciseDetails(),
 )
 
 @Entity
@@ -63,6 +89,10 @@ class Exercise(
     @Column(name = "diagram_document_id")
     var diagramDocumentId: UUID? = null,
 
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "details", columnDefinition = "jsonb", nullable = false)
+    var details: ExerciseDetails = ExerciseDetails(),
+
     @Column(name = "current_version", nullable = false)
     var currentVersion: Int = 1,
 
@@ -76,7 +106,7 @@ class Exercise(
 
     fun content() = ExerciseContent(
         name, part, form, space, players, constraints, objectives, description,
-        durationMinutes, repetitions, restSeconds, diagramDocumentId,
+        durationMinutes, repetitions, restSeconds, diagramDocumentId, details,
     )
 
     fun apply(content: ExerciseContent) {
@@ -92,5 +122,9 @@ class Exercise(
         repetitions = content.repetitions
         restSeconds = content.restSeconds
         diagramDocumentId = content.diagramDocumentId
+        details = content.details
     }
+
+    /** Classified once it says what moment and principle it trains. */
+    val classified: Boolean get() = details.moment != null && details.principles.isNotEmpty()
 }

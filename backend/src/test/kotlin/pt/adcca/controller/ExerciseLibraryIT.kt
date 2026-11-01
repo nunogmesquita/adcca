@@ -141,6 +141,47 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an exercise says what it trains, and versions keep it`() {
+        val body = """{"name":"Cobertura em 3x2","part":"MAIN","players":7,
+            "details":{"fpfCategory":"DEFESA","moment":"ORGANIZACAO_DEFENSIVA","principles":["CONTENCAO"],
+            "fundamentos":["DE_CORTAR_LINHAS"],"actions":["CD_DOBRAS"],"numericalRelation":" GR+3x2+GR ",
+            "lengthMeters":20,"widthMeters":15,"taskType":"GAME_BASED","controlChaos":3,"contact":true}}"""
+        val id = createdId(body)
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
+            jsonPath("$.details.moment") { value("ORGANIZACAO_DEFENSIVA") }
+            jsonPath("$.details.numericalRelation") { value("GR+3x2+GR") }
+            jsonPath("$.details.lengthMeters") { value(20) }
+        }
+        mvc.get("/api/v1/coach/exercises?principle=CONTENCAO") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].classified") { value(true) }
+            jsonPath("$[0].principles[0]") { value("CONTENCAO") }
+        }
+        mvc.get("/api/v1/coach/exercises?moment=GUARDA_REDES") { with(coachJwt) }
+            .andExpect { jsonPath("$.length()") { value(0) } }
+    }
+
+    @Test
+    fun `an exercise with no tags stays usable, unclassified`() {
+        createdId("""{"name":"Antigo","part":"MAIN"}""")
+        mvc.get("/api/v1/coach/exercises") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].classified") { value(false) }
+            jsonPath("$[0].principles.length()") { value(0) }
+        }
+    }
+
+    @Test
+    fun `tags must exist in the Referencial, and at most two principles`() {
+        fun tagged(details: String) = create("""{"name":"X","part":"MAIN","details":$details}""")
+        tagged("""{"principles":["NOPE"]}""").andExpect { status { isBadRequest() } }
+        tagged("""{"moment":"NOPE"}""").andExpect { status { isBadRequest() } }
+        tagged("""{"fundamentos":["NOPE"]}""").andExpect { status { isBadRequest() } }
+        tagged("""{"principles":["CONTENCAO","PROGRESSAO","COBERTURA_OFENSIVA"]}""")
+            .andExpect { status { isBadRequest() } }
+        tagged("""{"controlChaos":6}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `invalid exercises are refused`() {
         create("""{"part":"MAIN"}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"WARMUP"}""").andExpect { status { isBadRequest() } }

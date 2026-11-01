@@ -39,32 +39,46 @@ class ExerciseLibraryService(
 ) {
 
     @Transactional(readOnly = true)
-    fun list(part: String?, players: Int?, authorId: UUID?, query: String?): List<ExerciseSummaryResponse> {
+    fun list(
+        part: String?,
+        players: Int?,
+        authorId: UUID?,
+        query: String?,
+        moment: String? = null,
+        principle: String? = null,
+    ): List<ExerciseSummaryResponse> {
         val wanted = part?.let { parsePart(it) }
         val needle = query?.trim()?.lowercase()?.ifBlank { null }
         val found = exerciseRepository.findAll().filter { e ->
             (wanted == null || e.part == wanted) &&
                 (players == null || e.players == players) &&
                 (authorId == null || e.createdBy == authorId) &&
-                (needle == null || matches(e, needle))
+                (needle == null || matches(e, needle)) &&
+                trains(e, moment, principle)
         }.sortedByDescending { it.updatedAt }.take(MAX_LISTED)
         val names = authorNames(found.mapNotNull { it.createdBy })
         val urls = documentService.getDownloadUrls(found.mapNotNull { it.diagramDocumentId })
-        return found.map { e ->
-            ExerciseSummaryResponse(
-                id = e.id!!,
-                name = e.name,
-                part = e.part.name,
-                players = e.players,
-                durationMinutes = e.durationMinutes,
-                objectives = e.objectives,
-                diagramUrl = e.diagramDocumentId?.let { urls[it] },
-                authorName = e.createdBy?.let { names[it] },
-                authorId = e.createdBy,
-                updatedAt = e.updatedAt!!,
-            )
-        }
+        return found.map { summary(it, names, urls) }
     }
+
+    private fun trains(exercise: Exercise, moment: String?, principle: String?): Boolean =
+        (moment == null || exercise.details.moment == moment) &&
+            (principle == null || principle in exercise.details.principles)
+
+    private fun summary(e: Exercise, names: Map<UUID, String>, urls: Map<UUID, String>) = ExerciseSummaryResponse(
+        id = e.id!!,
+        name = e.name,
+        part = e.part.name,
+        players = e.players,
+        durationMinutes = e.durationMinutes,
+        objectives = e.objectives,
+        diagramUrl = e.diagramDocumentId?.let { urls[it] },
+        authorName = e.createdBy?.let { names[it] },
+        authorId = e.createdBy,
+        updatedAt = e.updatedAt!!,
+        classified = e.classified,
+        principles = e.details.principles,
+    )
 
     @Transactional(readOnly = true)
     fun get(id: UUID): ExerciseResponse = toResponse(find(id))
@@ -165,6 +179,7 @@ class ExerciseLibraryService(
             restSeconds = exercise.restSeconds,
             diagramDocumentId = exercise.diagramDocumentId,
             diagramUrl = exercise.diagramDocumentId?.let { documentService.getDownloadUrls(listOf(it))[it] },
+            details = exercise.details,
             currentVersion = exercise.currentVersion,
             authorName = exercise.createdBy?.let { names[it] },
             authorId = exercise.createdBy,

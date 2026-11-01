@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
+import pt.adcca.model.ExerciseDetails
 
 /** Every field is nullable so a missing one is a validation message, not a deserialization error. */
 data class ExerciseRequest(
@@ -21,6 +22,7 @@ data class ExerciseRequest(
     val repetitions: Int? = null,
     val restSeconds: Int? = null,
     val diagramDocumentId: UUID? = null,
+    val details: ExerciseDetails? = null,
 )
 
 data class ExerciseSummaryResponse(
@@ -34,6 +36,9 @@ data class ExerciseSummaryResponse(
     val authorName: String?,
     val authorId: UUID?,
     val updatedAt: Instant,
+    /** False until it says what moment and principle it trains. */
+    val classified: Boolean,
+    val principles: List<String>,
 )
 
 data class ExerciseVersionResponse(
@@ -58,6 +63,7 @@ data class ExerciseResponse(
     val restSeconds: Int?,
     val diagramDocumentId: UUID?,
     val diagramUrl: String?,
+    val details: ExerciseDetails,
     val currentVersion: Int,
     /** Who created it; only they can delete it. */
     val authorName: String?,
