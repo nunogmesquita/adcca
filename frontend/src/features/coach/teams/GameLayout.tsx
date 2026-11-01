@@ -27,6 +27,7 @@ const TABS = [
 	{ to: "aquecimento", label: "coach.games.tabWarmup" },
 	{ to: "ao-vivo", label: "coach.games.tabLive" },
 	{ to: "estatisticas", label: "coach.games.tabStats" },
+	{ to: "video", label: "coach.games.tabVideo" },
 ] as const;
 
 const OUTCOME_VARIANT = { win: "green", draw: "amber", loss: "red" } as const;
@@ -167,7 +168,11 @@ export function GameLayout() {
 				aria-label={t("coach.games.sections")}
 				className="flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
 			>
-				{TABS.filter((tab) => tab.to !== "aquecimento" || team.ageRules).map((tab) => (
+				{TABS.filter(
+					(tab) =>
+						(tab.to !== "aquecimento" || team.ageRules) &&
+						(tab.to !== "video" || team.ageRules?.tagging),
+				).map((tab) => (
 					<NavLink
 						key={tab.to}
 						to={tab.to}

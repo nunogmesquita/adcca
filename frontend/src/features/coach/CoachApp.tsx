@@ -39,6 +39,7 @@ import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
+import { VideoCodingPage } from "@/features/coach/teams/VideoCodingPage";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
 
 /** The coach panel under /treinador, loaded on demand (see App). */
@@ -77,6 +78,7 @@ export function CoachApp() {
 							<Route path="aquecimento" element={<GameWarmupPage />} />
 							<Route path="ao-vivo" element={<LiveGamePage />} />
 							<Route path="estatisticas" element={<GameStatsPage />} />
+							<Route path="video" element={<VideoCodingPage />} />
 						</Route>
 						<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
 						<Route path="presencas/:eventId" element={<AttendancePage />} />
