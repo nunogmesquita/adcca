@@ -34,6 +34,21 @@ describe("SquadList", () => {
 		expect(screen.getByText("Disponível")).toBeInTheDocument();
 	});
 
+	it("shows the position unless the team is too young for one", () => {
+		const { rerender } = render(
+			<SquadList athletes={[athlete({ position: "FIXO" })]} onSelect={() => {}} />,
+		);
+		expect(screen.getByText("Fixo")).toBeInTheDocument();
+		rerender(
+			<SquadList
+				athletes={[athlete({ position: "FIXO" })]}
+				onSelect={() => {}}
+				showPositions={false}
+			/>,
+		);
+		expect(screen.queryByText("Fixo")).toBeNull();
+	});
+
 	it("shows a dash for an athlete without a number", () => {
 		render(<SquadList athletes={[athlete({ jerseyNumber: null })]} onSelect={() => {}} />);
 

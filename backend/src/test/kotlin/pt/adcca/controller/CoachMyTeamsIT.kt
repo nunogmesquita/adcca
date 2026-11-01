@@ -108,6 +108,33 @@ class CoachMyTeamsIT : IntegrationTestBase() {
         }.andExpect { status { isForbidden() } }
     }
 
+    private fun putNivel(of: Team, body: String) = mvc.put("/api/v1/admin/coaches/my-teams/${of.id}/nivel") {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    @Test
+    fun `a team starts at its escalão's level, and the coach can change it or go back`() {
+        mvc.get("/api/v1/admin/teams/${team.id}") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.nivel") { value("INTERMEDIARIO") }
+            jsonPath("$.ageRules.ageBand") { value("U15") }
+            jsonPath("$.ageRules.positions") { value(true) }
+        }
+        putNivel(team, """{"nivel":"ELEMENTAR"}""").andExpect { jsonPath("$.nivel") { value("ELEMENTAR") } }
+        mvc.get("/api/v1/admin/teams/${team.id}") { with(coachJwt) }
+            .andExpect { jsonPath("$.nivel") { value("ELEMENTAR") } }
+        putNivel(team, "{}").andExpect { jsonPath("$.nivel") { value("INTERMEDIARIO") } }
+    }
+
+    @Test
+    fun `the youngest teams and other coaches' teams take no level`() {
+        val petizes = teamOf("Petizes", activityRepository.save(activity("Petizes")), team.coaches.first())
+        putNivel(petizes, """{"nivel":"BASICO"}""").andExpect { status { isBadRequest() } }
+        putNivel(otherCoachTeam, """{"nivel":"BASICO"}""").andExpect { status { isForbidden() } }
+    }
+
     @Test
     fun `clinical status rejects an injury description over the column size`() {
         mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/squad/${enrolled.id}/clinical-status") {

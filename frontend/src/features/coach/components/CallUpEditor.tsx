@@ -20,6 +20,8 @@ const PLACE_MAX = 160;
 const NOTES_MAX = 1000;
 
 interface CallUpEditorProps {
+	/** False below the age where positions matter. */
+	readonly showPositions?: boolean;
 	readonly draft: CallUpDraft;
 	readonly onChange: (draft: CallUpDraft) => void;
 	/** Club athletes who could join this game as guests, matching the typed name. */
@@ -31,7 +33,13 @@ interface CallUpEditorProps {
 }
 
 /** Two lists, called up and available: tap an athlete to move them. A tab per list on a phone. */
-export function CallUpEditor({ draft, onChange, searchGuests, recordPlayers }: CallUpEditorProps) {
+export function CallUpEditor({
+	showPositions = true,
+	draft,
+	onChange,
+	searchGuests,
+	recordPlayers,
+}: CallUpEditorProps) {
 	const [tab, setTab] = useState<"called" | "available">("called");
 	const [adding, setAdding] = useState(false);
 	const called = draft.players.filter((p) => p.called);
@@ -66,6 +74,7 @@ export function CallUpEditor({ draft, onChange, searchGuests, recordPlayers }: C
 
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<PlayerList
+					showPositions={showPositions}
 					title={t("coach.callUp.called")}
 					players={called}
 					emptyText={t("coach.callUp.noPlayers")}
@@ -73,6 +82,7 @@ export function CallUpEditor({ draft, onChange, searchGuests, recordPlayers }: C
 					onToggle={(id) => onChange(toggle(draft, id))}
 				/>
 				<PlayerList
+					showPositions={showPositions}
 					title={t("coach.callUp.available")}
 					players={available}
 					visible={tab === "available"}
@@ -153,6 +163,7 @@ export function CallUpEditor({ draft, onChange, searchGuests, recordPlayers }: C
 }
 
 function PlayerList({
+	showPositions,
 	title,
 	players,
 	visible,
@@ -160,6 +171,7 @@ function PlayerList({
 	emptyText,
 	footer,
 }: Readonly<{
+	showPositions: boolean;
 	title: string;
 	players: CallUpPlayer[];
 	visible: boolean;
@@ -195,7 +207,7 @@ function PlayerList({
 								<span className="block truncate text-sm font-medium text-on-surface">
 									{player.name}
 								</span>
-								{player.position && (
+								{showPositions && player.position && (
 									<span className="block text-[11px] text-text-light">
 										{positionLabel(player.position)}
 									</span>

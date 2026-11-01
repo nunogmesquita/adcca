@@ -4,10 +4,12 @@ import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import java.util.UUID
+import pt.adcca.model.enums.Nivel
 import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
+import pt.adcca.service.AgeRules
 
 // --- Responses ---
 
@@ -27,7 +29,12 @@ data class TeamResponse(
     val athletes: List<TeamAthleteResponse>,
     /** Team-specific schedule, or activity schedule as fallback */
     val schedule: List<TeamScheduleSlotResponse>,
+    val nivel: Nivel? = null,
+    /** What the team's escalão records; null for other sports. */
+    val ageRules: AgeRules? = null,
 )
+
+data class TeamNivelResponse(val nivel: Nivel?)
 
 data class TeamCoachResponse(
     val id: UUID,
@@ -73,6 +80,9 @@ data class UpdateTeamRequest(
     val schedule: List<ScheduleSlotRequest>? = null,
 )
 
+/** A null level goes back to the one the escalão usually has. */
+data class UpdateTeamNivelRequest(val nivel: Nivel? = null)
+
 data class AddAthletesRequest(
     @field:NotEmpty
     val athleteIds: List<UUID>,
@@ -116,6 +126,8 @@ fun Team.toResponse(isSuspended: ((TeamAthlete) -> Boolean)? = null): TeamRespon
         schedule = effectiveSchedule
             .sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime }))
             .map { it.toScheduleResponse() },
+        nivel = AgeRules.nivelOf(this),
+        ageRules = AgeRules.of(this),
     )
 }
 

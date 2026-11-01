@@ -1,6 +1,7 @@
 package pt.adcca.service.cc
 
 import java.time.Instant
+import java.time.temporal.ChronoUnit
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -28,7 +29,8 @@ class CcRenewalService(
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         if (athlete.ccValidity == null) throw BadRequestException(Messages.CC_VALIDITY_MISSING)
 
-        val now = Instant.now()
+        // The database keeps microseconds, so the answer matches what is read back later.
+        val now = Instant.now().truncatedTo(ChronoUnit.MICROS)
         athlete.ccRenewalRequestedAt = now
         athleteRepository.save(athlete)
 

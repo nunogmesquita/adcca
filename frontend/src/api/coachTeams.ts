@@ -1,6 +1,7 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
+import type { Nivel } from "./teams";
 
 // --- Types ---
 
@@ -116,6 +117,21 @@ export async function updateClinicalStatus(
 		{
 			method: "PUT",
 			body: JSON.stringify(data),
+		},
+	);
+	return response.json();
+}
+
+export async function updateTeamNivel(
+	teamId: string,
+	nivel: Nivel,
+): Promise<{ nivel: Nivel | null }> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/nivel`,
+		{
+			method: "PUT",
+			headers: { "Content-Type": "application/json" },
+			body: JSON.stringify({ nivel }),
 		},
 	);
 	return response.json();

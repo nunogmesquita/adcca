@@ -12,6 +12,8 @@ import { SelectField } from "./SelectField";
 interface RosterEntryFieldsProps {
 	/** Decides which fields the team's sport uses: shirt numbers and positions are not for every sport. */
 	readonly sport: string;
+	/** False hides the position, for teams too young to have one. */
+	readonly showPositions?: boolean;
 	/** False shows the position as plain text: only the coach sets it. */
 	readonly canEditPosition: boolean;
 	/** The number as typed; parsed by the owner, so an empty string means "no number". */
@@ -27,6 +29,7 @@ interface RosterEntryFieldsProps {
 /** A player's shirt number and position on a team: the two things both coach and admin edit. */
 export function RosterEntryFields({
 	sport,
+	showPositions = true,
 	canEditPosition,
 	jerseyNumber,
 	position,
@@ -37,7 +40,7 @@ export function RosterEntryFields({
 }: RosterEntryFieldsProps) {
 	const numberId = useId();
 	const showNumber = hasJerseyNumbers(sport);
-	const showPosition = hasPositions(sport);
+	const showPosition = hasPositions(sport) && showPositions;
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			{showNumber && (

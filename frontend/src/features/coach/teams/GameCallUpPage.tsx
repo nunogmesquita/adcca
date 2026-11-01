@@ -15,7 +15,7 @@ const clock = (instant: string) => lisbonParts(instant).time;
 
 /** The call-up of a game: pick the squad, set the meeting, save, and print it. */
 export function GameCallUpPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, ageRules } = useTeamContext();
 	const { event } = useGame();
 	const [callUp, setCallUp] = useState<CallUp | null>(null);
 	const [saved, setSaved] = useState<CallUpDraft | null>(null);
@@ -94,6 +94,7 @@ export function GameCallUpPage() {
 		<div className="space-y-5">
 			{error && <Alert>{error}</Alert>}
 			<CallUpEditor
+				showPositions={ageRules?.positions ?? true}
 				draft={draft}
 				recordPlayers={event.game?.recordPlayers ?? true}
 				searchGuests={searchGuests}
