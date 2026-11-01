@@ -23,11 +23,15 @@ interface MetricDefinitionRepository : JpaRepository<MetricDefinition, UUID> {
     fun findAllByOrderByBuiltinDescNameAsc(): List<MetricDefinition>
 
     fun existsByCode(code: String): Boolean
+
+    fun findByCodeIn(codes: Collection<String>): List<MetricDefinition>
 }
 
 interface AssessmentRepository : JpaRepository<Assessment, UUID> {
 
     fun findByTeamIdOrderByAssessedOnDesc(teamId: UUID): List<Assessment>
+
+    fun findByTeamIdIn(teamIds: Collection<UUID>): List<Assessment>
 }
 
 interface AssessmentValueRepository : JpaRepository<AssessmentValue, AssessmentValueId> {

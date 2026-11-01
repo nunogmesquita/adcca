@@ -1,8 +1,14 @@
 package pt.adcca.controller.dto
 
+import jakarta.validation.Valid
+import jakarta.validation.constraints.Max
+import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.Size
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.model.enums.TestWindow
+
+private const val MAX_FRAME_RATE = 1000L
 
 data class InjuryRequest(
     val startedOn: LocalDate? = null,
@@ -99,10 +105,33 @@ data class AssessmentValueDto(
     val value: java.math.BigDecimal? = null,
 )
 
+data class AssessmentProtocolDto(
+    @field:Size(max = 60)
+    val testVersion: String? = null,
+    @field:Size(max = 60)
+    val startType: String? = null,
+    @field:Size(max = 60)
+    val device: String? = null,
+    @field:Min(1)
+    @field:Max(MAX_FRAME_RATE)
+    val frameRate: Int? = null,
+    @field:Size(max = 60)
+    val surface: String? = null,
+    @field:Size(max = 60)
+    val footwear: String? = null,
+    @field:Size(max = 60)
+    val timeOfDay: String? = null,
+)
+
 data class SaveAssessmentRequest(
     val assessedOn: LocalDate? = null,
     @field:Size(max = 120)
     val title: String? = null,
+    val window: TestWindow? = null,
+    /** The earlier session this one repeats. */
+    val retestOf: UUID? = null,
+    @field:Valid
+    val protocol: AssessmentProtocolDto? = null,
     /** The version that was loaded; null for a new assessment. */
     val version: Long? = null,
     val values: List<AssessmentValueDto>? = null,
@@ -112,6 +141,8 @@ data class AssessmentSummaryResponse(
     val id: UUID,
     val assessedOn: LocalDate,
     val title: String?,
+    val window: TestWindow?,
+    val retestOf: UUID?,
     val athletes: Int,
     val values: Int,
 )
@@ -120,6 +151,9 @@ data class AssessmentResponse(
     val id: UUID,
     val assessedOn: LocalDate,
     val title: String?,
+    val window: TestWindow?,
+    val retestOf: UUID?,
+    val protocol: AssessmentProtocolDto?,
     val version: Long,
     val values: List<AssessmentValueDto>,
 )

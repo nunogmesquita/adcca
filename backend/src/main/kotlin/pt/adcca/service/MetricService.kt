@@ -17,7 +17,9 @@ import pt.adcca.repository.MetricDefinitionRepository
 class MetricService(private val metricRepository: MetricDefinitionRepository) {
 
     @Transactional(readOnly = true)
-    fun list(): List<MetricResponse> = metricRepository.findAllByOrderByBuiltinDescNameAsc().map { it.toResponse() }
+    fun list(): List<MetricResponse> = metricRepository.findAllByOrderByBuiltinDescNameAsc()
+        .filter { it.code != FitnessBattery.RSA_DECREMENT }
+        .map { it.toResponse() }
 
     @Transactional
     fun create(coachId: UUID, request: MetricRequest): MetricResponse {

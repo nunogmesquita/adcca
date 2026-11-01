@@ -31,6 +31,8 @@ data class AgeRules(
     val competitiveStats: Boolean,
     /** Warn when isolated technique goes over a quarter of a session. */
     val isolatedTechniqueWarning: Boolean,
+    /** The test battery of the escalão, by metric code; other tests stay available. */
+    val fitnessTests: List<String>,
 ) {
     companion object {
         private fun rules(band: AgeBand) = AgeRules(
@@ -54,6 +56,7 @@ data class AgeRules(
             goalkeeperEvents = band >= AgeBand.U13,
             competitiveStats = band >= AgeBand.U13,
             isolatedTechniqueWarning = band <= AgeBand.U13,
+            fitnessTests = FitnessBattery.of(band),
         )
 
         /** Null for other sports and for a futsal activity whose level is not an escalão. */
