@@ -17,6 +17,7 @@ import { Alert, Button, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { EmdPanel } from "../components/EmdPanel";
 import { GrowthPanel } from "../components/GrowthPanel";
 import { InjuryLog } from "../components/InjuryLog";
 import { PhysicalReportSheet } from "../components/PhysicalReportSheet";
@@ -85,6 +86,8 @@ export function PhysicalReportPage() {
 					<p className="mt-1 text-xs">{t("coach.physical.report.lockedHint")}</p>
 				</Alert>
 			)}
+			{report.allSeasons && <EmdPanel athleteId={id} canEdit={canEdit || base === "/admin"} />}
+
 			{report.consent && !report.allSeasons && (
 				<p className="text-sm text-text-light">{t("coach.physical.report.partial")}</p>
 			)}
