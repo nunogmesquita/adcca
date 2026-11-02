@@ -119,6 +119,38 @@ describe("useLiveGame", () => {
 		expect(result.current.pendingCount).toBe(0);
 	});
 
+	it("keeps a line recorded while an earlier send is finishing, and sends it", async () => {
+		const { result } = setup();
+		await waitFor(() => expect(result.current.loading).toBe(false));
+		await act(async () => {
+			await result.current.acquire();
+		});
+		let finishFetch: (live: unknown) => void = () => undefined;
+		api.fetchLive.mockImplementationOnce(
+			() =>
+				new Promise((resolve) => {
+					finishFetch = resolve;
+				}),
+		);
+		await act(async () => {
+			await result.current.record([{ type: "KICKOFF" }]);
+		});
+		await waitFor(() => expect(api.sendEvents).toHaveBeenCalledTimes(1));
+		await act(async () => {
+			await result.current.record([{ type: "GOAL", team: "THEM" }]);
+		});
+		api.fetchLive.mockImplementation(async () => ({
+			events: api.sendEvents.mock.calls.flatMap((call) => call[3]),
+			lock: mine,
+		}));
+		await act(async () => {
+			finishFetch({ events: api.sendEvents.mock.calls[0]?.[3], lock: mine });
+		});
+		await waitFor(() => expect(api.sendEvents).toHaveBeenCalledTimes(2));
+		await waitFor(() => expect(result.current.sync).toBe("synced"));
+		expect(result.current.events.some((e) => e.type === "GOAL")).toBe(true);
+	});
+
 	it("numbers the lines in the order they were recorded", async () => {
 		const { result } = setup();
 		await waitFor(() => expect(result.current.loading).toBe(false));
