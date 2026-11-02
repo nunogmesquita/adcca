@@ -32,9 +32,9 @@ function athlete(
 		photoUrl: null,
 		height: null,
 		weight: null,
-		clinicalStatus: status
-			? { status, injuryDescription: null, expectedReturn: null, notes: null, updatedAt: null }
-			: null,
+		injury: status ? { description: null, expectedReturn: null, stage: 2 } : null,
+		physicalConsent: true,
+		emd: null,
 	};
 }
 

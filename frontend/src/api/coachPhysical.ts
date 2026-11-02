@@ -1,5 +1,7 @@
+import { t } from "@/i18n";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
+import { uploadThroughPresignedUrl } from "./presignedUpload";
 
 const COACH = `${API_BASE_URL}/api/v1/coach`;
 const team = (teamId: string) => `${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}`;
@@ -11,6 +13,51 @@ const json = (method: string, body: unknown): RequestInit => ({
 
 // --- Injuries ---
 
+export type BodyPart =
+	| "TORNOZELO"
+	| "JOELHO"
+	| "VIRILHA"
+	| "COXA"
+	| "GEMEO"
+	| "PE"
+	| "ANCA"
+	| "COSTAS"
+	| "OMBRO"
+	| "BRACO"
+	| "MAO"
+	| "CABECA"
+	| "OUTRA";
+export type InjuryKind =
+	| "ENTORSE"
+	| "MUSCULAR"
+	| "CONTUSAO"
+	| "FRATURA"
+	| "TENDAO"
+	| "CONCUSSAO"
+	| "OUTRA";
+export type InjuryMechanism = "CONTACT" | "NON_CONTACT" | "OVERUSE";
+export type InjuryAction = "LANDING" | "CUTTING" | "COLLISION" | "BALL_IMPACT";
+export type InjuryContext = "GAME" | "TRAINING" | "OTHER";
+export type DiagnosedBy = "SELF" | "COACH" | "PHYSIO" | "DOCTOR";
+export type InjuryModification =
+	| "NO_CONTACT"
+	| "NO_JUMPS"
+	| "NO_SHOTS"
+	| "MINUTE_CAP"
+	| "GOALKEEPER_ONLY";
+export type InjurySeverity = "MINIMAL" | "MILD" | "MODERATE" | "SEVERE";
+export type ClearanceRole = "DOCTOR" | "PHYSIO" | "OTHER";
+export type GateTestKind = "SINGLE_HOP" | "TRIPLE_HOP" | "CALF_RAISES" | "SINGLE_LEG_SQUAT";
+
+export interface GateTestResult {
+	test: GateTestKind;
+	testedOn: string;
+	injuredSide: number;
+	healthySide: number;
+	symmetryPercent: number | null;
+}
+
+/** Without consent only the dates and whether a clearance is owed come through. */
 export interface Injury {
 	id: string;
 	startedOn: string;
@@ -19,6 +66,29 @@ export interface Injury {
 	expectedReturn: string | null;
 	notes: string | null;
 	open: boolean;
+	daysLost: number;
+	severity: InjurySeverity | null;
+	bodyPart: BodyPart | null;
+	kind: InjuryKind | null;
+	mechanism: InjuryMechanism | null;
+	action: InjuryAction | null;
+	occurredIn: InjuryContext | null;
+	matchMinute: number | null;
+	diagnosedBy: DiagnosedBy | null;
+	parentNotified: boolean;
+	stage: number | null;
+	modifications: InjuryModification[];
+	minuteCap: number | null;
+	gateTests: GateTestResult[];
+	clearance: {
+		name: string | null;
+		role: ClearanceRole | null;
+		date: string | null;
+		fileUrl: string | null;
+	} | null;
+	/** A concussion still waiting for the doctor: its gate stays shut. */
+	needsClearance: boolean;
+	history: { stage: number; changedOn: string; changedBy: string | null }[];
 }
 
 export interface InjuryInput {
@@ -27,6 +97,29 @@ export interface InjuryInput {
 	description: string | null;
 	expectedReturn: string | null;
 	notes: string | null;
+	bodyPart?: BodyPart | null;
+	kind?: InjuryKind | null;
+	mechanism?: InjuryMechanism | null;
+	action?: InjuryAction | null;
+	occurredIn?: InjuryContext | null;
+	matchMinute?: number | null;
+	diagnosedBy?: DiagnosedBy | null;
+	parentNotified?: boolean;
+	modifications?: InjuryModification[];
+	minuteCap?: number | null;
+}
+
+export interface GateTestInput {
+	test: GateTestKind;
+	injuredSide: number;
+	healthySide: number;
+}
+
+export interface ClearanceInput {
+	name: string;
+	role: ClearanceRole;
+	date: string;
+	documentId: string;
 }
 
 export async function fetchInjuries(athleteId: string): Promise<Injury[]> {
@@ -55,6 +148,81 @@ export async function deleteInjury(athleteId: string, injuryId: string): Promise
 	await authFetch(`${COACH}/athletes/${athleteId}/injuries/${injuryId}`, { method: "DELETE" });
 }
 
+export async function moveInjuryStage(
+	athleteId: string,
+	injuryId: string,
+	stage: number,
+): Promise<Injury> {
+	const response = await authFetch(
+		`${COACH}/athletes/${athleteId}/injuries/${injuryId}/stage`,
+		json("POST", { stage }),
+	);
+	return response.json();
+}
+
+export async function addGateTest(
+	athleteId: string,
+	injuryId: string,
+	input: GateTestInput,
+): Promise<Injury> {
+	const response = await authFetch(
+		`${COACH}/athletes/${athleteId}/injuries/${injuryId}/gate-tests`,
+		json("POST", input),
+	);
+	return response.json();
+}
+
+/** Uploads the clearance file; it counts once [saveClearance] names who gave it. */
+export async function uploadClearance(
+	athleteId: string,
+	injuryId: string,
+	file: File,
+): Promise<string> {
+	const uploaded = await uploadThroughPresignedUrl(
+		`${COACH}/athletes/${athleteId}/injuries/${injuryId}/clearance`,
+		file,
+		t("coach.physical.rtp.clearanceErrorUpload"),
+	);
+	return uploaded.documentId;
+}
+
+export async function saveClearance(
+	athleteId: string,
+	injuryId: string,
+	input: ClearanceInput,
+): Promise<Injury> {
+	const response = await authFetch(
+		`${COACH}/athletes/${athleteId}/injuries/${injuryId}/clearance`,
+		json("PUT", input),
+	);
+	return response.json();
+}
+
+// --- The EMD ---
+
+export type EmdStatus = "VALID" | "EXPIRING" | "EXPIRED" | "NOT_FIT" | "MISSING";
+
+export interface Emd {
+	/** Only athletes of a team with age rules are asked for one. */
+	applies: boolean;
+	expiresOn: string | null;
+	fit: boolean | null;
+	status: EmdStatus;
+}
+
+export async function fetchEmd(athleteId: string): Promise<Emd> {
+	const response = await authFetch(`${COACH}/athletes/${athleteId}/emd`);
+	return response.json();
+}
+
+export async function saveEmd(
+	athleteId: string,
+	input: { expiresOn: string; fit: boolean },
+): Promise<Emd> {
+	const response = await authFetch(`${COACH}/athletes/${athleteId}/emd`, json("PUT", input));
+	return response.json();
+}
+
 // --- The squad's physical overview ---
 
 export interface PhysicalAthlete {
@@ -68,6 +236,8 @@ export interface PhysicalAthlete {
 		startedOn: string;
 		description: string | null;
 		expectedReturn: string | null;
+		/** Null without consent. */
+		stage: number | null;
 	} | null;
 	/** Null without consent and below the age these numbers are shown. */
 	weekLoad: number | null;

@@ -33,10 +33,12 @@ const base = (players: CallUpPlayer[], overrides: Partial<CallUpDraft> = {}): Ca
 function Harness({
 	initial,
 	recordPlayers = true,
+	showBirthQuarter = false,
 	onChange,
 }: {
 	initial: CallUpDraft;
 	recordPlayers?: boolean;
+	showBirthQuarter?: boolean;
 	onChange?: (d: CallUpDraft) => void;
 }) {
 	const [draft, setDraft] = useState(initial);
@@ -44,6 +46,7 @@ function Harness({
 		<CallUpEditor
 			draft={draft}
 			recordPlayers={recordPlayers}
+			showBirthQuarter={showBirthQuarter}
 			searchGuests={vi.fn().mockResolvedValue([])}
 			onChange={(d) => {
 				setDraft(d);
@@ -63,6 +66,12 @@ describe("CallUpEditor", () => {
 		expect(
 			within(screen.getByRole("region", { name: "Convocados" })).getByText("Ana"),
 		).toBeInTheDocument();
+	});
+
+	it("warns about the EMD but never blocks the player", () => {
+		render(<Harness initial={base([player("Rui", { emd: "EXPIRED" })])} showBirthQuarter />);
+		expect(screen.getByText("EMD caducado")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: /Rui/ })).toBeEnabled();
 	});
 
 	it("blocks an injured athlete", () => {

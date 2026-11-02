@@ -1,7 +1,6 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SquadAthlete } from "@/api/coachTeams";
-import { ClinicalStatusBadge } from "./ClinicalStatusBadge";
 import { SquadList } from "./SquadList";
 
 afterEach(() => {
@@ -19,8 +18,9 @@ function athlete(overrides: Partial<SquadAthlete> = {}): SquadAthlete {
 		photoUrl: null,
 		height: null,
 		weight: null,
-		clinicalStatus: null,
+		injury: null,
 		physicalConsent: true,
+		emd: null,
 		...overrides,
 	};
 }
@@ -68,20 +68,14 @@ describe("SquadList", () => {
 			<SquadList
 				athletes={[
 					athlete({
-						clinicalStatus: {
-							status: "INJURED",
-							injuryDescription: "Entorse",
-							expectedReturn: "2026-11-02",
-							notes: null,
-							updatedAt: null,
-						},
+						injury: { description: "Entorse", expectedReturn: "2026-11-02", stage: 3 },
 					}),
 				]}
 				onSelect={() => {}}
 			/>,
 		);
 
-		expect(screen.getByText("Lesionado")).toBeInTheDocument();
+		expect(screen.getByText("Etapa 3")).toBeInTheDocument();
 		expect(screen.getByText(/Entorse · .*02\/11\/2026/)).toBeInTheDocument();
 	});
 
@@ -101,18 +95,19 @@ describe("SquadList", () => {
 	});
 });
 
-describe("ClinicalStatusBadge", () => {
-	it.each([
-		["AVAILABLE", "Disponível", "text-status-success-text"],
-		["INJURED", "Lesionado", "text-status-danger-text"],
-		["RECOVERING", "Em recuperação", "text-status-warning-text"],
-		["SUSPENDED", "Suspenso", "text-status-neutral-text"],
-	] as const)("%s reads as '%s' in its own colour", (status, label, colour) => {
-		render(<ClinicalStatusBadge status={status} />);
-
-		expect(screen.getByText(label)).toHaveClass(colour);
+describe("SquadList warnings", () => {
+	it("warns about the EMD only for the sports that ask for one", () => {
+		render(
+			<SquadList athletes={[athlete({ emd: "EXPIRED" })]} onSelect={() => {}} showBirthQuarter />,
+		);
+		expect(screen.getByText("EMD caducado")).toBeInTheDocument();
+		cleanup();
+		render(<SquadList athletes={[athlete({ emd: "EXPIRED" })]} onSelect={() => {}} />);
+		expect(screen.queryByText("EMD caducado")).not.toBeInTheDocument();
 	});
+});
 
+describe("SquadList attendance", () => {
 	it("shows each athlete's attendance when it is known, and says nothing when it is not", () => {
 		const attendance = new Map([
 			["a1", { athleteId: "a1", sessions: 4, attended: 3, percent: 75 }],

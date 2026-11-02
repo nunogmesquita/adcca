@@ -14,6 +14,7 @@ import {
 	overMax,
 	toggle,
 } from "../attendance/callUpDraft";
+import { EmdBadge } from "./EmdBadge";
 import { GuestDialog } from "./GuestDialog";
 
 const KIT_MAX = 120;
@@ -225,6 +226,7 @@ function PlayerList({
 									{birthQuarterLabel(player.birthDate)}
 								</span>
 							)}
+							{showBirthQuarter && <EmdBadge status={player.emd} />}
 							{player.guest && <Badge variant="blue">{t("coach.callUp.guest")}</Badge>}
 							{player.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
 						</button>

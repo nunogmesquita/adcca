@@ -1,13 +1,17 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
+	addGateTest,
 	deleteInjury,
 	fetchInjuries,
 	fetchPhysicalReport,
 	type Injury,
+	moveInjuryStage,
 	type PhysicalReport,
+	saveClearance,
 	startInjury,
 	updateInjury,
+	uploadClearance,
 } from "@/api/coachPhysical";
 import { Alert, Button, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
@@ -100,6 +104,7 @@ export function PhysicalReportPage() {
 				<InjuryLog
 					injuries={injuries}
 					canEdit={canEdit}
+					detailed={report.consent}
 					onStart={async (input) => {
 						await startInjury(id, input);
 						await load();
@@ -110,6 +115,19 @@ export function PhysicalReportPage() {
 					}}
 					onDelete={async (injuryId) => {
 						await deleteInjury(id, injuryId);
+						await load();
+					}}
+					onMoveStage={async (injuryId, stage) => {
+						await moveInjuryStage(id, injuryId, stage);
+						await load();
+					}}
+					onGateTest={async (injuryId, input) => {
+						await addGateTest(id, injuryId, input);
+						await load();
+					}}
+					onClearance={async (injuryId, { file, ...clearance }) => {
+						const documentId = await uploadClearance(id, injuryId, file);
+						await saveClearance(id, injuryId, { ...clearance, documentId });
 						await load();
 					}}
 				/>

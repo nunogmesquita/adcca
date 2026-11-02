@@ -19,7 +19,8 @@ const athlete: SquadAthlete = {
 	photoUrl: null,
 	height: null,
 	weight: null,
-	clinicalStatus: null,
+	injury: null,
+	emd: null,
 	physicalConsent: true,
 };
 

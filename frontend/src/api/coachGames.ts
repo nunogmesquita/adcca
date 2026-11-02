@@ -1,5 +1,6 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
+import type { EmdStatus } from "./coachPhysical";
 import { API_BASE_URL } from "./http";
 
 export interface CallUpPlayer {
@@ -13,8 +14,10 @@ export interface CallUpPlayer {
 	/** Trains with the team but is not in its squad. */
 	guest: boolean;
 	called: boolean;
-	/** Has an open injury: cannot be called up. */
+	/** Held back by an injury: cannot be called up. */
 	injured: boolean;
+	/** A warning, never a block. Null for sports without age rules. */
+	emd?: EmdStatus | null;
 }
 
 export interface CallUp {

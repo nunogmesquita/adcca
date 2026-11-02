@@ -72,6 +72,24 @@ describe("PlanExerciseCard", () => {
 		expect(screen.getByText("Circulação")).toBeInTheDocument();
 	});
 
+	it("says how many can take part when told", () => {
+		render(
+			<ul>
+				<PlanExerciseCard
+					exercise={exercise}
+					volume={{ key: "k1", minutes: 20, cumulative: 35 }}
+					canMoveUp
+					canMoveDown
+					ableText="12 de 14 podem fazer"
+					onEdit={vi.fn()}
+					onMove={vi.fn()}
+					onRemove={vi.fn()}
+				/>
+			</ul>,
+		);
+		expect(screen.getByText("12 de 14 podem fazer")).toBeInTheDocument();
+	});
+
 	it("edits, moves and removes", async () => {
 		const { onEdit, onMove, onRemove } = show();
 		await userEvent.click(screen.getByRole("button", { name: "Editar: Rondo 4x2" }));
