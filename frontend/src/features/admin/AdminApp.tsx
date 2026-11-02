@@ -4,6 +4,7 @@ import { ActivityDetailPage } from "@/features/admin/activities/ActivityDetailPa
 import { AthleteDetailPage } from "@/features/admin/athletes/AthleteDetailPage";
 import { AthletesPage } from "@/features/admin/athletes/AthletesPage";
 import { BirthdaysPage as AdminBirthdaysPage } from "@/features/admin/birthdays/BirthdaysPage";
+import { ClubViewPage } from "@/features/admin/club/ClubViewPage";
 import { CoachDetailPage } from "@/features/admin/coaches/CoachDetailPage";
 import { CoachesPage } from "@/features/admin/coaches/CoachesPage";
 import { ColoniasAdminPage } from "@/features/admin/colonias/ColoniasAdminPage";
@@ -56,6 +57,7 @@ export function AdminApp() {
 				<Route path="noticias/:id" element={<NewsDetailPage />} />
 				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="equipas" element={<TeamsPage />} />
+				<Route path="formacao" element={<ClubViewPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
 				<Route path="financeiro" element={<FinancialDashboardPage />} />
 				<Route path="financeiro/categorias" element={<FinancialCategoriesPage />} />

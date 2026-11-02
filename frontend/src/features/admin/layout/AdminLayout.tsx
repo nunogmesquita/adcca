@@ -44,6 +44,7 @@ export function AdminLayout() {
 				{ to: "/admin/financeiro/categorias", label: t("admin.layout.financialCategories") },
 			],
 		},
+		{ to: "/admin/formacao", label: t("admin.layout.clubView"), icon: "monitoring" },
 		{ to: "/admin/aniversarios", label: t("admin.layout.birthdays"), icon: "cake" },
 		{ to: "/admin/noticias", label: t("admin.layout.news"), icon: "newspaper" },
 	];
