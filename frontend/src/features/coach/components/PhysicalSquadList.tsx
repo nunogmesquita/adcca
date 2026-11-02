@@ -14,6 +14,14 @@ interface PhysicalSquadListProps {
 	readonly showBirthQuarter?: boolean;
 }
 
+/** The stage on the way back, or only that the athlete is out when there is no consent for more. */
+function injuryLine(injury: NonNullable<PhysicalAthlete["injury"]>): string {
+	const date = formatDate(injury.startedOn);
+	return injury.stage === null
+		? t("coach.physical.squad.unavailableSince", { date })
+		: t("coach.physical.squad.stageSince", { stage: String(injury.stage), date });
+}
+
 /** The squad with what matters for monitoring: who may be monitored, who is injured, whose load is off. */
 export function PhysicalSquadList({
 	athletes,
@@ -51,13 +59,7 @@ export function PhysicalSquadList({
 									{t("coach.physical.squad.noConsent")}
 								</Badge>
 							)}
-							{athlete.injury && (
-								<Badge variant="red">
-									{t("coach.physical.squad.injuredSince", {
-										date: formatDate(athlete.injury.startedOn),
-									})}
-								</Badge>
-							)}
+							{athlete.injury && <Badge variant="red">{injuryLine(athlete.injury)}</Badge>}
 						</div>
 						{athlete.injury?.description && (
 							<p className="mt-1 text-xs text-text-light">

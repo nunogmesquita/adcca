@@ -25,6 +25,9 @@ export async function uploadThroughPresignedUrl(
 		method: "PUT",
 		headers: { "Content-Type": file.type },
 		body: file,
+	}).catch(() => {
+		// A dropped connection rejects with the browser's own English message.
+		throw new Error(errorMessage);
 	});
 	await throwIfNotOk(put, errorMessage);
 	const confirmed = await authFetch(`${base}/${documentId}/confirm`, { method: "POST" });

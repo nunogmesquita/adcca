@@ -4138,7 +4138,7 @@ export const pt = {
 				"Passou o máximo de {{max}}. Pode continuar, mas a ficha de jogo costuma ter {{max}}.",
 			max: "Máximo de convocados",
 			tooFew: "Escolha pelo menos 5 jogadores para o jogo ao vivo.",
-			injuredBlocked: "Ainda não está na etapa 7: não pode ser convocado",
+			injuredBlocked: "Indisponível: não pode ser convocado",
 			guest: "Convidado",
 			addGuest: "Adicionar convidado",
 			remove: "Tirar {{name}} da convocatória",
@@ -4831,7 +4831,8 @@ export const pt = {
 				noConsentHint:
 					"O encarregado de educação ainda não autorizou o registo físico deste atleta. A direção pode registar a autorização na ficha do atleta.",
 				report: "Ver relatório",
-				injuredSince: "Lesionado desde {{date}}",
+				stageSince: "Etapa {{stage}}, desde {{date}}",
+				unavailableSince: "Indisponível desde {{date}}",
 				expectedReturn: "Regresso previsto: {{date}}",
 				weekLoad: "{{load}} UA esta semana",
 				empty: "O plantel ainda não tem atletas.",

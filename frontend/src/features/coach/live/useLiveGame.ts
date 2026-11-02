@@ -128,6 +128,7 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 	const [nowMs, setNowMs] = useState(() => Date.now());
 	const seq = useRef(0);
 	const flushing = useRef(false);
+	const flushAgain = useRef(false);
 	const lockRef = useRef<RecordingLock | null>(null);
 	const recordingRef = useRef(false);
 	const conflictRef = useRef<LogConflict | null>(null);
@@ -282,59 +283,71 @@ export function useLiveGame({ teamId, gameId, store: injected }: Options) {
 		return false;
 	}, [store, gameId, teamId, deviceKey, adopt, markRecording, setLock]);
 
+	const flushOnce = useCallback(async () => {
+		const local = (await store.load(gameId)).length + (await store.loadChanges(gameId)).length > 0;
+		if (!local && !(recordingRef.current && !lockRef.current?.heldByYou)) {
+			const left = (await store.loadRefused(gameId)).length;
+			setSync(left > 0 ? "rejected" : "synced");
+			return;
+		}
+		if (!lockRef.current?.heldByYou && !(await reclaim())) return;
+		const send = () =>
+			flushPending(store, gameId, liveSender(teamId, gameId, deviceKey), (sent, total) => {
+				if (total >= SHOW_PROGRESS_FROM) setProgress({ sent, total });
+			});
+		let result = await send();
+		if (result.kind === "lock_lost") {
+			if (!(await reclaim())) return;
+			result = await send();
+		}
+		if (result.kind === "sent") {
+			const live = await withinConnectionTime(fetchLive(teamId, gameId, deviceKey)).catch(
+				() => null,
+			);
+			if (live) await adopt(live);
+			else setServer((await store.loadDevice(gameId))?.known ?? []);
+		}
+		// Read last: a line recorded during the calls above must not fall off the screen.
+		const [queued, waiting, turnedDown] = await Promise.all([
+			store.load(gameId),
+			store.loadChanges(gameId),
+			store.loadRefused(gameId),
+		]);
+		setPending(queued);
+		setChanges(waiting);
+		setRefused(turnedDown);
+		if (result.kind === "sent" || result.kind === "empty") {
+			if (!conflictRef.current) {
+				setSync(turnedDown.length > 0 ? "rejected" : queued.length > 0 ? "pending" : "synced");
+				setSyncMessage(null);
+			}
+		} else if (result.kind === "offline") {
+			setSync("offline");
+			setReachable(false);
+		} else {
+			setSync(result.kind);
+			setSyncMessage(result.message);
+		}
+	}, [store, gameId, teamId, deviceKey, adopt, reclaim]);
+
+	/** Sends what is queued. A call during a send asks for another pass, so no line waits for the next one. */
 	const flush = useCallback(async () => {
-		if (flushing.current || conflictRef.current) return;
+		if (conflictRef.current) return;
+		if (flushing.current) {
+			flushAgain.current = true;
+			return;
+		}
 		flushing.current = true;
 		try {
-			const local =
-				(await store.load(gameId)).length + (await store.loadChanges(gameId)).length > 0;
-			if (!local && !(recordingRef.current && !lockRef.current?.heldByYou)) {
-				const left = (await store.loadRefused(gameId)).length;
-				setSync(left > 0 ? "rejected" : "synced");
-				return;
-			}
-			if (!lockRef.current?.heldByYou && !(await reclaim())) return;
-			const send = () =>
-				flushPending(store, gameId, liveSender(teamId, gameId, deviceKey), (sent, total) => {
-					if (total >= SHOW_PROGRESS_FROM) setProgress({ sent, total });
-				});
-			let result = await send();
-			if (result.kind === "lock_lost") {
-				if (!(await reclaim())) return;
-				result = await send();
-			}
-			const [queued, waiting, turnedDown] = await Promise.all([
-				store.load(gameId),
-				store.loadChanges(gameId),
-				store.loadRefused(gameId),
-			]);
-			if (result.kind === "sent") {
-				const live = await withinConnectionTime(fetchLive(teamId, gameId, deviceKey)).catch(
-					() => null,
-				);
-				if (live) await adopt(live);
-				else setServer((await store.loadDevice(gameId))?.known ?? []);
-			}
-			setPending(queued);
-			setChanges(waiting);
-			setRefused(turnedDown);
-			if (result.kind === "sent" || result.kind === "empty") {
-				if (!conflictRef.current) {
-					setSync(turnedDown.length > 0 ? "rejected" : queued.length > 0 ? "pending" : "synced");
-					setSyncMessage(null);
-				}
-			} else if (result.kind === "offline") {
-				setSync("offline");
-				setReachable(false);
-			} else {
-				setSync(result.kind);
-				setSyncMessage(result.message);
-			}
+			do {
+				flushAgain.current = false;
+				await flushOnce();
+			} while (flushAgain.current && !conflictRef.current);
 		} finally {
 			setProgress(null);
 			flushing.current = false;
 		}
-	}, [store, gameId, teamId, deviceKey, adopt, reclaim]);
+	}, [flushOnce]);
 
 	// Lines left from before a reload are not "synced": say so, and send them straight away.
 	const resumed = useRef(false);

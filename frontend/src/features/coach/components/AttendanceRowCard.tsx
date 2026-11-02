@@ -64,7 +64,13 @@ export function AttendanceRowCard({
 						<span className="text-sm font-semibold text-on-surface">{row.name}</span>
 						{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
 						{row.trial && <Badge variant="purple">{t("coach.attendance.trial")}</Badge>}
-						{row.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
+						{row.injured && (
+							<Badge variant="red">
+								{row.physicalConsent
+									? t("coach.attendance.injured")
+									: t("coach.clinicalStatus.unavailable")}
+							</Badge>
+						)}
 						{row.birthYear != null && row.guest && (
 							<span className="text-xs text-text-light">{row.birthYear}</span>
 						)}
