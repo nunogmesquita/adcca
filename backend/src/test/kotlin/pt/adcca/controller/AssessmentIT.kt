@@ -205,7 +205,7 @@ class AssessmentIT : IntegrationTestBase() {
     @Test
     fun `the club's tests are listed and coaches add their own`() {
         mvc.get("/api/v1/coach/metrics") { with(coachJwt) }.andExpect {
-            jsonPath("$.length()") { value(11) }
+            jsonPath("$.length()") { value(25) }
             jsonPath("$[?(@.code=='SPRINT_10')].unit") { value("s") }
             jsonPath("$[?(@.code=='SPRINT_10')].higherIsBetter") { value(false) }
         }
@@ -257,6 +257,158 @@ class AssessmentIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$[0].consent") { value(true) }
             jsonPath("$[0].weekLoad") { value(org.hamcrest.Matchers.nullValue()) }
+        }
+    }
+
+    @Test
+    fun `a session keeps its window, its protocol and the session it repeats`() {
+        val first = idOf(save("""{"assessedOn":"2026-09-01","window":"PRE_SEASON","values":${values(Triple(ana, cmj, "30"))}}"""))
+        val body = """{"assessedOn":"2026-09-04","retestOf":"$first",
+            "protocol":{"device":"My Jump","frameRate":240,"surface":"Pavilhão"},"values":${values(Triple(ana, cmj, "31"))}}"""
+        val id = idOf(save(body).andExpect { status { isCreated() } })
+        mvc.get("${base()}/assessments/$id") { with(coachJwt) }.andExpect {
+            jsonPath("$.retestOf") { value(first) }
+            jsonPath("$.protocol.device") { value("My Jump") }
+            jsonPath("$.protocol.frameRate") { value(240) }
+        }
+        mvc.get("${base()}/assessments") { with(coachJwt) }.andExpect {
+            jsonPath("$[1].window") { value("PRE_SEASON") }
+            jsonPath("$[0].retestOf") { value(first) }
+        }
+    }
+
+    @Test
+    fun `a retest must repeat an earlier session of the same team`() {
+        val later = idOf(save("""{"assessedOn":"2026-10-01","values":[]}"""))
+        save("""{"assessedOn":"2026-09-01","retestOf":"$later","values":[]}""").andExpect { status { isBadRequest() } }
+        save("""{"assessedOn":"2026-09-01","retestOf":"${UUID.randomUUID()}","values":[]}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `the RSA decrement is worked out from best and mean and is not offered as a test`() {
+        val metrics = metricRepository.findAllByOrderByBuiltinDescNameAsc().associateBy { it.code }
+        val best = metrics.getValue("RSA_MELHOR").id!!
+        val mean = metrics.getValue("RSA_MEDIA").id!!
+        val decrement = metrics.getValue("RSA_DECREMENTO").id!!
+        val body = values(Triple(ana, best, "4.00"), Triple(ana, mean, "4.20"), Triple(ana, decrement, "99"))
+        save("""{"assessedOn":"2026-10-10","values":$body}""").andExpect {
+            status { isCreated() }
+            jsonPath("$.values[?(@.metricId == '$decrement')].value") { value(5.0) }
+            jsonPath("$.values.length()") { value(3) }
+        }
+        mvc.get("/api/v1/coach/metrics") { with(coachJwt) }.andExpect {
+            jsonPath("$[?(@.code == 'RSA_DECREMENTO')]") { isEmpty() }
+            jsonPath("$[?(@.code == 'FIET')].unit") { value("m") }
+        }
+    }
+
+    @Test
+    fun `two sessions compare each player against the noise, and a retest tightens it`() {
+        val activity = team.activity
+        val squad = listOf(ana) + listOf("Bia", "Caio", "Dani").map { enrol(it, activity, consent = true) }
+        squad.drop(1).forEach { team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, it.id!!), team, it)) }
+        teamRepository.saveAndFlush(team)
+        fun session(date: String, window: String, retestOf: String?, vararg results: String): String {
+            val rows = squad.zip(results).map { (a, v) -> Triple(a, cmj, v) }.toTypedArray()
+            val link = retestOf?.let { ""","retestOf":"$it"""" }.orEmpty()
+            return idOf(save("""{"assessedOn":"$date","window":"$window"$link,"values":${values(*rows)}}"""))
+        }
+        val from = session("2026-09-01", "PRE_SEASON", null, "30", "31", "32", "33")
+        val to = session("2026-12-15", "MID_SEASON", null, "32", "31.1", "32", "33")
+        val url = "${base()}/fitness/compare?from=$from&to=$to"
+
+        mvc.get(url) { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.metrics[0].typicalError") { value(org.hamcrest.Matchers.nullValue()) }
+            jsonPath("$.metrics[0].players[?(@.name == 'Ana')].verdict") { value("IMPROVED") }
+            jsonPath("$.metrics[0].players[?(@.name == 'Bia')].verdict") { value("NOISE") }
+        }
+
+        session("2026-09-04", "PRE_SEASON", from, "33", "28", "35", "33")
+        mvc.get(url) { with(coachJwt) }.andExpect {
+            jsonPath("$.metrics[0].typicalError") { isNumber() }
+            jsonPath("$.metrics[0].players[?(@.name == 'Ana')].verdict") { value("NOISE") }
+        }
+    }
+
+    @Test
+    fun `a comparison leaves out athletes without consent and is closed to other teams`() {
+        val from = idOf(save("""{"assessedOn":"2026-09-01","values":${values(Triple(ana, cmj, "30"))}}"""))
+        val to = idOf(save("""{"assessedOn":"2026-12-01","values":${values(Triple(ana, cmj, "31"))}}"""))
+        anaSubmission.consentPhysical = false
+        submissionRepository.saveAndFlush(anaSubmission)
+        mvc.get("${base()}/fitness/compare?from=$from&to=$to") { with(coachJwt) }.andExpect {
+            jsonPath("$.metrics.length()") { value(0) }
+        }
+        mvc.get("${base(foreign)}/fitness/compare?from=$from&to=$to") { with(coachJwt) }
+            .andExpect { status { is4xxClientError() } }
+    }
+
+    private fun growthOf(athlete: Athlete) = mvc.get("/api/v1/coach/athletes/${athlete.id}/growth") { with(coachJwt) }
+
+    private fun saveHeights(athlete: Athlete, father: String, mother: String) =
+        mvc.put("/api/v1/coach/athletes/${athlete.id}/parent-heights") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"fatherHeight":$father,"motherHeight":$mother}"""
+        }
+
+    private fun allowParentHeights() {
+        anaSubmission.consentParentHeights = true
+        submissionRepository.saveAndFlush(anaSubmission)
+    }
+
+    @Test
+    fun `a height keeps its decimal and the athlete shows it rounded`() {
+        val height = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "ALTURA" }.id!!
+        save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, height, "158.4"))}}""")
+        assertEquals(158, athleteRepository.findById(ana.id!!).orElseThrow().height)
+        growthOf(ana).andExpect {
+            status { isOk() }
+            jsonPath("$.heights[0].value") { value(158.4) }
+        }
+    }
+
+    @Test
+    fun `parents' heights need their own consent, and the %PAH appears once they are in`() {
+        val metrics = metricRepository.findAllByOrderByBuiltinDescNameAsc().associateBy { it.code }
+        val rows = values(Triple(ana, metrics.getValue("ALTURA").id!!, "160"), Triple(ana, metrics.getValue("PESO").id!!, "50"))
+        save("""{"assessedOn":"2026-09-01","values":$rows}""")
+        saveHeights(ana, "178", "164").andExpect { status { isBadRequest() } }
+        growthOf(ana).andExpect { jsonPath("$.maturity.status") { value("NO_PARENT_HEIGHTS") } }
+
+        allowParentHeights()
+        saveHeights(ana, "178", "164").andExpect { status { isOk() } }
+        growthOf(ana).andExpect {
+            jsonPath("$.fatherHeight") { value(178.0) }
+            jsonPath("$.maturity.status") { value("ESTIMATED") }
+            jsonPath("$.maturity.percentOfAdultHeight") { isNumber() }
+        }
+        mvc.get("${base()}/physical") { with(coachJwt) }.andExpect {
+            jsonPath("$[?(@.name == 'Ana')].maturity.status") { value("ESTIMATED") }
+            jsonPath("$[?(@.name == 'Rui')].maturity") { value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue())) }
+        }
+    }
+
+    @Test
+    fun `without the physical consent growth is locked, whatever the other answer`() {
+        allowParentHeights()
+        growthOf(rui).andExpect {
+            jsonPath("$.consent") { value(false) }
+            jsonPath("$.heights.length()") { value(0) }
+        }
+        saveHeights(rui, "178", "164").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a team below U13 does not show the %PAH`() {
+        val petizes = activityRepository.save(activity("PETIZES"))
+        val coach = team.coaches.first()
+        val rita = enrol("Rita", petizes, consent = true)
+        val young = teamOf("Petizes", petizes, coach, rita)
+        mvc.get("${base(young)}/physical") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].maturity") { value(org.hamcrest.Matchers.nullValue()) }
         }
     }
 

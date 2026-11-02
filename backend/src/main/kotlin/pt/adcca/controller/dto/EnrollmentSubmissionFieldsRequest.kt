@@ -14,5 +14,6 @@ interface EnrollmentSubmissionFieldsRequest {
     val consentData: Boolean
     val consentImage: Boolean?
     val consentPhysical: Boolean?
+    val consentParentHeights: Boolean?
     val observations: String?
 }

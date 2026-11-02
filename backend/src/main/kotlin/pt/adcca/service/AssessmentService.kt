@@ -5,6 +5,7 @@ import java.util.UUID
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.AssessmentProtocolDto
 import pt.adcca.controller.dto.AssessmentResponse
 import pt.adcca.controller.dto.AssessmentSummaryResponse
 import pt.adcca.controller.dto.AssessmentValueDto
@@ -14,6 +15,7 @@ import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Assessment
+import pt.adcca.model.AssessmentProtocol
 import pt.adcca.model.AssessmentValue
 import pt.adcca.model.AssessmentValueId
 import pt.adcca.model.Team
@@ -47,7 +49,15 @@ class AssessmentService(
         val values = valueRepository.findByIdAssessmentIdIn(assessments.map { it.id!! }).groupBy { it.id.assessmentId }
         return assessments.map { a ->
             val own = values[a.id].orEmpty()
-            AssessmentSummaryResponse(a.id!!, a.assessedOn, a.title, own.map { it.id.athleteId }.toSet().size, own.size)
+            AssessmentSummaryResponse(
+                a.id!!,
+                a.assessedOn,
+                a.title,
+                a.window,
+                a.retestOf,
+                own.map { it.id.athleteId }.toSet().size,
+                own.size,
+            )
         }
     }
 
@@ -85,8 +95,11 @@ class AssessmentService(
         coachId: UUID,
         request: SaveAssessmentRequest,
     ): AssessmentResponse {
-        val rows = validated(team, request.values.orEmpty())
+        val rows = withDecrement(validated(team, request.values.orEmpty()))
         assessment.title = request.title?.trim()?.ifBlank { null }
+        assessment.window = request.window
+        assessment.retestOf = validRetest(team, assessment, request)
+        assessment.protocol = request.protocol?.toModel()
         assessment.updatedBy = coachId
         try {
             val saved = assessmentRepository.saveAndFlush(assessment)
@@ -99,6 +112,34 @@ class AssessmentService(
             return toResponse(saved)
         } catch (e: OptimisticLockingFailureException) {
             throw ConflictException(Messages.ASSESSMENT_STALE).apply { initCause(e) }
+        }
+    }
+
+    /** A retest repeats an earlier session of the same team. */
+    private fun validRetest(team: Team, assessment: Assessment, request: SaveAssessmentRequest): UUID? {
+        val originalId = request.retestOf ?: return null
+        val original = assessmentRepository.findById(originalId).filter { it.teamId == team.id }
+            .orElseThrow { BadRequestException(Messages.ASSESSMENT_RETEST_INVALID) }
+        if (original.id == assessment.id || original.assessedOn > assessment.assessedOn) {
+            throw BadRequestException(Messages.ASSESSMENT_RETEST_INVALID)
+        }
+        return originalId
+    }
+
+    /** The decrement is worked out from the RSA's best and mean, never typed. */
+    private fun withDecrement(rows: List<AssessmentValueDto>): List<AssessmentValueDto> {
+        val metrics = metricRepository.findByCodeIn(
+            listOf(FitnessBattery.RSA_BEST, FitnessBattery.RSA_MEAN, FitnessBattery.RSA_DECREMENT),
+        ).associateBy { it.code }
+        val decrementId = metrics[FitnessBattery.RSA_DECREMENT]?.id ?: return rows
+        val typed = rows.filter { it.metricId != decrementId }
+        val best = typed.filter { it.metricId == metrics[FitnessBattery.RSA_BEST]?.id }
+            .associate { it.athleteId to it.value!! }
+        val mean = typed.filter { it.metricId == metrics[FitnessBattery.RSA_MEAN]?.id }
+            .associate { it.athleteId to it.value!! }
+        return typed + best.mapNotNull { (athleteId, fastest) ->
+            FitnessStats.decrementPercent(fastest, mean[athleteId])
+                ?.let { AssessmentValueDto(athleteId, decrementId, it) }
         }
     }
 
@@ -137,7 +178,7 @@ class AssessmentService(
             val kind = metrics[row.metricId]?.measurementKind
             val athlete = athletes[row.athleteId]
             if (kind != null && athlete != null) {
-                val reading = row.value!!.setScale(0, RoundingMode.HALF_UP).toInt()
+                val reading = row.value!!.setScale(1, RoundingMode.HALF_UP)
                 measurementService.upsertForDay(athlete, kind, reading, assessment.assessedOn, coachId)
             }
         }
@@ -150,11 +191,20 @@ class AssessmentService(
             id = assessment.id!!,
             assessedOn = assessment.assessedOn,
             title = assessment.title,
+            window = assessment.window,
+            retestOf = assessment.retestOf,
+            protocol = assessment.protocol?.toDto(),
             version = assessment.version,
             values = values.filter { consent[it.id.athleteId] == true }
                 .map { AssessmentValueDto(it.id.athleteId, it.id.metricId, it.value) },
         )
     }
+
+    private fun AssessmentProtocolDto.toModel() =
+        AssessmentProtocol(testVersion, startType, device, frameRate, surface, footwear, timeOfDay)
+
+    private fun AssessmentProtocol.toDto() =
+        AssessmentProtocolDto(testVersion, startType, device, frameRate, surface, footwear, timeOfDay)
 
     private fun find(teamId: UUID, assessmentId: UUID): Assessment =
         assessmentRepository.findById(assessmentId).filter { it.teamId == teamId }

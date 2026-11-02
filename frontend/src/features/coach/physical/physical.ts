@@ -1,6 +1,7 @@
 import type {
 	AssessmentValue,
 	CoachTodo,
+	MeasurementPoint,
 	MetricSeries,
 	SessionPoint,
 	WeekLoad,
@@ -17,6 +18,11 @@ export function shortDate(iso: string): string {
 /** A number as people write it here: a decimal comma, and no more than two decimals shown. */
 export function formatNumber(value: number, decimals = 2): string {
 	return value.toLocaleString("pt-PT", { maximumFractionDigits: decimals });
+}
+
+/** A date's points on a chart, oldest first. */
+export function measurementData(points: readonly MeasurementPoint[]): LineChartDataPoint[] {
+	return points.map((p) => ({ label: shortDate(p.date), value: p.value }));
 }
 
 export const formatLoad = (value: number): string => formatNumber(value, 0);
@@ -99,6 +105,8 @@ export function todoText(todo: CoachTodo): string {
 			return t("coach.todos.INJURY_OPEN", params);
 		case "PLAN_MISSING":
 			return t("coach.todos.PLAN_MISSING", params);
+		case "GROWTH_DUE":
+			return t("coach.todos.GROWTH_DUE", { ...params, count: todo.detail ?? "" });
 		default:
 			return "";
 	}
@@ -118,6 +126,8 @@ export function todoHref(todo: CoachTodo): string | null {
 			return `/treinador/atletas/${todo.athleteId}/fisico`;
 		case "PLAN_MISSING":
 			return `${team}/plano`;
+		case "GROWTH_DUE":
+			return `${team}/fisico/avaliacoes/nova`;
 		default:
 			return null;
 	}

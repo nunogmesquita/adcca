@@ -2,17 +2,24 @@ import { Link } from "react-router";
 import type { PhysicalAthlete } from "@/api/coachPhysical";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
+import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
+import { maturityLabel } from "../physical/fitness";
 import { formatChange, formatLoad } from "../physical/physical";
 
 interface PhysicalSquadListProps {
 	readonly athletes: readonly PhysicalAthlete[];
 	/** Where an athlete's report is. */
 	readonly reportHref: (athleteId: string) => string;
+	readonly showBirthQuarter?: boolean;
 }
 
 /** The squad with what matters for monitoring: who may be monitored, who is injured, whose load is off. */
-export function PhysicalSquadList({ athletes, reportHref }: PhysicalSquadListProps) {
+export function PhysicalSquadList({
+	athletes,
+	reportHref,
+	showBirthQuarter = false,
+}: PhysicalSquadListProps) {
 	return (
 		<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
 			{athletes.map((athlete) => (
@@ -26,6 +33,11 @@ export function PhysicalSquadList({ athletes, reportHref }: PhysicalSquadListPro
 					<div className="min-w-0 flex-1">
 						<p className="truncate font-medium text-on-surface">{athlete.name}</p>
 						<div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-light">
+							{showBirthQuarter && <span>{birthQuarterLabel(athlete.birthDate)}</span>}
+							{athlete.maturity && <span>{maturityLabel(athlete.maturity)}</span>}
+							{athlete.maturity?.growthPhase && (
+								<Badge variant="amber">{t("coach.physical.maturity.growthPhase")}</Badge>
+							)}
 							{athlete.consent ? (
 								athlete.weekLoad != null && (
 									<span>

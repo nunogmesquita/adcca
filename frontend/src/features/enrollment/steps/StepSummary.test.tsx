@@ -11,6 +11,7 @@ function show(over: Partial<React.ComponentProps<typeof StepSummary>> = {}) {
 		setConsentData: vi.fn(),
 		setConsentImage: vi.fn(),
 		setConsentPhysical: vi.fn(),
+		setConsentParentHeights: vi.fn(),
 	};
 	render(
 		<StepSummary
@@ -18,6 +19,7 @@ function show(over: Partial<React.ComponentProps<typeof StepSummary>> = {}) {
 			consentData
 			consentImage={false}
 			consentPhysical={false}
+			consentParentHeights={false}
 			showPhysicalConsent
 			observations=""
 			setObservations={vi.fn()}
@@ -85,5 +87,17 @@ describe("StepSummary physical declaration", () => {
 		expect(
 			screen.getByRole("checkbox", { name: /captação e divulgação de imagens/ }),
 		).toBeVisible();
+	});
+
+	it("asks about the parents' heights as its own optional line", async () => {
+		const { setConsentParentHeights, setConsentPhysical } = show();
+		await userEvent.click(screen.getByRole("checkbox", { name: /altura do pai e da mãe/ }));
+		expect(setConsentParentHeights).toHaveBeenCalledWith(true);
+		expect(setConsentPhysical).not.toHaveBeenCalled();
+	});
+
+	it("does not ask about the parents' heights outside the sports that record physical data", () => {
+		show({ showPhysicalConsent: false });
+		expect(screen.queryByRole("checkbox", { name: /altura do pai e da mãe/ })).toBeNull();
 	});
 });

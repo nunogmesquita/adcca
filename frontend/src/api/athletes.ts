@@ -101,6 +101,8 @@ export interface AthleteDetail {
 	photoUrl: string | null;
 	/** Whether the guardian lets the club record physical tests and the training-load report. */
 	physicalConsent: boolean;
+	/** The guardian's separate answer about recording the parents' heights. */
+	parentHeightsConsent: boolean;
 	createdAt: string;
 	/** Set while the athlete is archived. */
 	deletedAt: string | null;
@@ -198,6 +200,18 @@ export async function setPhysicalConsent(id: string, granted: boolean): Promise<
 		method: "PUT",
 		body: JSON.stringify({ granted }),
 	});
+	return response.json();
+}
+
+/** The same for the parents' heights; refusing removes the heights already kept. */
+export async function setParentHeightsConsent(
+	id: string,
+	granted: boolean,
+): Promise<AthleteDetail> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/athletes/${id}/parent-heights-consent`,
+		{ method: "PUT", body: JSON.stringify({ granted }) },
+	);
 	return response.json();
 }
 

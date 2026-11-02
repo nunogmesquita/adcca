@@ -125,6 +125,13 @@ class AthleteMergeService(
     }
 
     private fun repoint(keepId: UUID, otherId: UUID) {
+        // One row per athlete: the kept athlete's heights stay on a clash.
+        jdbc.update(
+            "DELETE FROM athlete_parent_heights WHERE athlete_id = ? " +
+                "AND EXISTS (SELECT 1 FROM athlete_parent_heights x WHERE x.athlete_id = ?)",
+            otherId,
+            keepId,
+        )
         PLAIN_TABLES.forEach { move("UPDATE $it SET athlete_id = ? WHERE athlete_id = ?", keepId, otherId) }
         move("UPDATE game_events SET athlete_id = ? WHERE athlete_id = ?", keepId, otherId)
         move("UPDATE game_events SET athlete_in_id = ? WHERE athlete_in_id = ?", keepId, otherId)
@@ -262,6 +269,7 @@ class AthleteMergeService(
             "equipment_orders",
             "athlete_measurements",
             "athlete_injuries",
+            "athlete_parent_heights",
         )
 
         /** Tables with one row per athlete and slot: the kept athlete's row stays on a clash. */

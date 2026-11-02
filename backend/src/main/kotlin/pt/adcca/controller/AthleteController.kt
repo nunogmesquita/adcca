@@ -96,6 +96,18 @@ class AthleteController(
         return athleteService.getAthleteById(id)
     }
 
+    /** The same for the parents' heights, a separate answer. */
+    @PutMapping("/athletes/{id}/parent-heights-consent")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun setParentHeightsConsent(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: SetPhysicalConsentRequest,
+    ): AthleteDetailResponse {
+        physicalConsentService.setParentHeights(id, request.granted == true, jwt?.getClaimAsString("email") ?: "admin")
+        return athleteService.getAthleteById(id)
+    }
+
     @GetMapping("/athletes/{id}")
     fun getAthlete(@PathVariable id: UUID): AthleteDetailResponse {
         val scope = coachScopeService.currentScope() ?: return athleteService.getAthleteById(id)

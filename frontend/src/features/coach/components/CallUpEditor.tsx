@@ -4,6 +4,7 @@ import { Field } from "@/components/form/Field";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
+import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { positionLabel } from "@/utils/playerPosition";
 import {
 	addGuest,
@@ -22,6 +23,7 @@ const NOTES_MAX = 1000;
 interface CallUpEditorProps {
 	/** False below the age where positions matter. */
 	readonly showPositions?: boolean;
+	readonly showBirthQuarter?: boolean;
 	readonly draft: CallUpDraft;
 	readonly onChange: (draft: CallUpDraft) => void;
 	/** Club athletes who could join this game as guests, matching the typed name. */
@@ -35,6 +37,7 @@ interface CallUpEditorProps {
 /** Two lists, called up and available: tap an athlete to move them. A tab per list on a phone. */
 export function CallUpEditor({
 	showPositions = true,
+	showBirthQuarter = false,
 	draft,
 	onChange,
 	searchGuests,
@@ -75,6 +78,7 @@ export function CallUpEditor({
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<PlayerList
 					showPositions={showPositions}
+					showBirthQuarter={showBirthQuarter}
 					title={t("coach.callUp.called")}
 					players={called}
 					emptyText={t("coach.callUp.noPlayers")}
@@ -83,6 +87,7 @@ export function CallUpEditor({
 				/>
 				<PlayerList
 					showPositions={showPositions}
+					showBirthQuarter={showBirthQuarter}
 					title={t("coach.callUp.available")}
 					players={available}
 					visible={tab === "available"}
@@ -164,6 +169,7 @@ export function CallUpEditor({
 
 function PlayerList({
 	showPositions,
+	showBirthQuarter,
 	title,
 	players,
 	visible,
@@ -172,6 +178,7 @@ function PlayerList({
 	footer,
 }: Readonly<{
 	showPositions: boolean;
+	showBirthQuarter: boolean;
 	title: string;
 	players: CallUpPlayer[];
 	visible: boolean;
@@ -213,6 +220,11 @@ function PlayerList({
 									</span>
 								)}
 							</span>
+							{showBirthQuarter && player.birthDate && (
+								<span className="text-xs text-text-light">
+									{birthQuarterLabel(player.birthDate)}
+								</span>
+							)}
 							{player.guest && <Badge variant="blue">{t("coach.callUp.guest")}</Badge>}
 							{player.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
 						</button>

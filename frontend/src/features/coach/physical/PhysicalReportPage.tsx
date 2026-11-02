@@ -13,6 +13,7 @@ import { Alert, Button, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { GrowthPanel } from "../components/GrowthPanel";
 import { InjuryLog } from "../components/InjuryLog";
 import { PhysicalReportSheet } from "../components/PhysicalReportSheet";
 import { ReportCharts } from "../components/ReportCharts";
@@ -91,6 +92,7 @@ export function PhysicalReportPage() {
 						<p className="text-sm text-text-light">{t("coach.physical.report.noSessions")}</p>
 					)}
 					<ReportCharts report={report} />
+					{report.allSeasons && <GrowthPanel athleteId={id} canEdit={canEdit} />}
 				</>
 			)}
 

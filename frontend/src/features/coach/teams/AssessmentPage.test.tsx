@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
 	fetchMetrics: vi.fn(),
 	fetchPhysicalOverview: vi.fn(),
 	fetchAssessment: vi.fn(),
+	fetchAssessments: vi.fn(async () => []),
 	createAssessment: vi.fn(),
 	updateAssessment: vi.fn(),
 	deleteAssessment: vi.fn(),

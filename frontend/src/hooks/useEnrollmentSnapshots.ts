@@ -21,6 +21,7 @@ export interface SnapshotValues {
 	consentData: boolean;
 	consentImage: boolean;
 	consentPhysical: boolean;
+	consentParentHeights: boolean;
 	observations: string;
 }
 
@@ -44,6 +45,7 @@ export interface SnapshotSetters {
 	setConsentData: (v: boolean) => void;
 	setConsentImage: (v: boolean) => void;
 	setConsentPhysical: (v: boolean) => void;
+	setConsentParentHeights: (v: boolean) => void;
 	setObservations: (v: string) => void;
 }
 
@@ -74,6 +76,7 @@ export function useEnrollmentSnapshots(values: SnapshotValues, setters: Snapshot
 			consentData: values.consentData,
 			consentImage: values.consentImage,
 			consentPhysical: values.consentPhysical,
+			consentParentHeights: values.consentParentHeights,
 			observations: values.observations,
 		}),
 		[
@@ -95,6 +98,7 @@ export function useEnrollmentSnapshots(values: SnapshotValues, setters: Snapshot
 			values.consentData,
 			values.consentImage,
 			values.consentPhysical,
+			values.consentParentHeights,
 			values.observations,
 		],
 	);
@@ -123,6 +127,8 @@ export function useEnrollmentSnapshots(values: SnapshotValues, setters: Snapshot
 			if (data.consentData !== undefined) setters.setConsentData(data.consentData);
 			if (data.consentImage !== undefined) setters.setConsentImage(data.consentImage);
 			if (data.consentPhysical !== undefined) setters.setConsentPhysical(data.consentPhysical);
+			if (data.consentParentHeights !== undefined)
+				setters.setConsentParentHeights(data.consentParentHeights);
 			if (data.observations !== undefined) setters.setObservations(data.observations);
 		},
 		[
@@ -143,6 +149,7 @@ export function useEnrollmentSnapshots(values: SnapshotValues, setters: Snapshot
 			setters.setConsentData,
 			setters.setConsentImage,
 			setters.setConsentPhysical,
+			setters.setConsentParentHeights,
 			setters.setObservations,
 			setters.setStep,
 			setters.validSteps,

@@ -23,6 +23,8 @@ interface LineChartCardProps {
 	formatValue?: (value: number) => string;
 	/** How an axis tick reads; euros unless told otherwise. */
 	formatTick?: (value: number) => string;
+	/** Fit the axis to the values instead of starting at zero, for slow change like a child's height. */
+	fitValues?: boolean;
 }
 
 export function LineChartCard({
@@ -31,6 +33,7 @@ export function LineChartCard({
 	color = "#4F4677",
 	formatValue = wholeEuros,
 	formatTick = (v) => `${v}€`,
+	fitValues = false,
 }: Readonly<LineChartCardProps>) {
 	const ct = useChartTheme();
 
@@ -47,6 +50,7 @@ export function LineChartCard({
 							axisLine={{ stroke: ct.axisLineStroke }}
 						/>
 						<YAxis
+							domain={fitValues ? ["auto", "auto"] : undefined}
 							tick={{ fontSize: 11, fill: ct.tickFill }}
 							tickLine={false}
 							axisLine={false}

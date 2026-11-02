@@ -101,6 +101,7 @@ export function PlantelPage() {
 					onSelect={setSelectedAthlete}
 					attendance={attendance}
 					showPositions={showPositions}
+					showBirthQuarter={ageRules != null}
 				/>
 			)}
 

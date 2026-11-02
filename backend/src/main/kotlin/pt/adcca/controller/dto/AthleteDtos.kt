@@ -60,6 +60,8 @@ data class AthleteDetailResponse(
     val photoUrl: String?,
     /** Whether the guardian lets the club record physical tests and the training-load report. */
     val physicalConsent: Boolean,
+    /** Whether the guardian lets the club record the parents' heights, for the %PAH. */
+    val parentHeightsConsent: Boolean,
     val createdAt: String,
     /** Set while the athlete is archived, with why. */
     val deletedAt: String? = null,

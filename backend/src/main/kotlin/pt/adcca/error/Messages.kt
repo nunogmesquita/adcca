@@ -454,11 +454,14 @@ object Messages {
     const val ATHLETE_HISTORY_FORBIDDEN = "Não tem acesso ao histórico deste atleta."
 
     // Assessments and metrics
+    const val PARENT_HEIGHTS_NO_CONSENT =
+        "As alturas dos pais só se registam com a autorização do encarregado de educação."
     const val ASSESSMENT_NOT_FOUND = "Avaliação não encontrada."
     const val ASSESSMENT_DATE_REQUIRED = "Indique a data da avaliação."
     const val ASSESSMENT_VALUE_INVALID = "Há um resultado inválido: indique o atleta, a prova e um valor."
     const val ASSESSMENT_NOT_IN_SQUAD = "Só se registam resultados de atletas do plantel."
     const val ASSESSMENT_NO_CONSENT = "%s não tem autorização do encarregado de educação para o registo físico."
+    const val ASSESSMENT_RETEST_INVALID = "Um reteste repete uma avaliação anterior da mesma equipa."
     const val ASSESSMENT_DUPLICATE = "Há resultados repetidos para o mesmo atleta e a mesma prova."
     const val ASSESSMENT_STALE =
         "Esta avaliação foi alterada entretanto. Recarregue a página para ver a versão mais recente."

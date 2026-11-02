@@ -4,12 +4,28 @@ import jakarta.persistence.Column
 import jakarta.persistence.Embeddable
 import jakarta.persistence.EmbeddedId
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
 import jakarta.persistence.Version
 import java.io.Serializable
 import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
+import pt.adcca.model.enums.TestWindow
+
+/** How a session was run, kept with its results: two set-ups don't give comparable numbers. */
+data class AssessmentProtocol(
+    val testVersion: String? = null,
+    val startType: String? = null,
+    val device: String? = null,
+    val frameRate: Int? = null,
+    val surface: String? = null,
+    val footwear: String? = null,
+    val timeOfDay: String? = null,
+)
 
 /** A dated testing session of a team. */
 @Entity
@@ -24,6 +40,18 @@ class Assessment(
 
     @Column(length = 120)
     var title: String? = null,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "test_window", length = 12)
+    var window: TestWindow? = null,
+
+    /** The session this one repeats days later, to measure the test's own noise. */
+    @Column(name = "retest_of")
+    var retestOf: UUID? = null,
+
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    var protocol: AssessmentProtocol? = null,
 
     @Column(name = "created_by")
     var createdBy: UUID? = null,

@@ -149,6 +149,7 @@ class AthleteService(
             documents = mapDocuments(athleteId),
             photoUrl = getPhotoUrl(athleteId),
             physicalConsent = PhysicalConsent.granted(submissions),
+            parentHeightsConsent = PhysicalConsent.parentHeightsGranted(submissions),
             createdAt = athlete.createdAt.toString(),
             deletedAt = athlete.deletedAt?.toString(),
             archivedReason = athlete.archivedReason?.name,

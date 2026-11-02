@@ -61,6 +61,7 @@ export interface PhysicalAthlete {
 	athleteId: string;
 	name: string;
 	jerseyNumber: number | null;
+	birthDate: string;
 	consent: boolean;
 	injury: {
 		id: string;
@@ -71,6 +72,18 @@ export interface PhysicalAthlete {
 	/** Null without consent and below the age these numbers are shown. */
 	weekLoad: number | null;
 	weekChangePercent: number | null;
+	/** Null without consent and for escalões that don't show it. */
+	maturity: Maturity | null;
+}
+
+export type MaturityStatus = "ESTIMATED" | "NO_PARENT_HEIGHTS" | "NO_MEASUREMENTS" | "OUT_OF_AGE";
+
+export interface Maturity {
+	status: MaturityStatus;
+	percentOfAdultHeight: number | null;
+	predictedAdultHeight: number | null;
+	/** In the fast-growth band: jump and sprint volume come down. */
+	growthPhase: boolean;
 }
 
 export async function fetchPhysicalOverview(teamId: string): Promise<PhysicalAthlete[]> {
@@ -111,10 +124,26 @@ export interface AssessmentValue {
 	value: number;
 }
 
+export type TestWindow = "PRE_SEASON" | "MID_SEASON" | "END_SEASON";
+
+/** How a session was run: without it two results can't be compared. */
+export interface AssessmentProtocol {
+	testVersion?: string | null;
+	startType?: string | null;
+	device?: string | null;
+	frameRate?: number | null;
+	surface?: string | null;
+	footwear?: string | null;
+	timeOfDay?: string | null;
+}
+
 export interface AssessmentSummary {
 	id: string;
 	assessedOn: string;
 	title: string | null;
+	window: TestWindow | null;
+	/** The session this one repeats, to measure the test's own noise. */
+	retestOf: string | null;
 	athletes: number;
 	values: number;
 }
@@ -123,6 +152,9 @@ export interface Assessment {
 	id: string;
 	assessedOn: string;
 	title: string | null;
+	window: TestWindow | null;
+	retestOf: string | null;
+	protocol: AssessmentProtocol | null;
 	version: number;
 	values: AssessmentValue[];
 }
@@ -130,6 +162,9 @@ export interface Assessment {
 export interface AssessmentInput {
 	assessedOn: string;
 	title: string | null;
+	window: TestWindow | null;
+	retestOf: string | null;
+	protocol: AssessmentProtocol | null;
 	/** The version that was loaded; left out for a new assessment. */
 	version?: number;
 	values: AssessmentValue[];
@@ -164,6 +199,85 @@ export async function updateAssessment(
 
 export async function deleteAssessment(teamId: string, id: string): Promise<void> {
 	await authFetch(`${team(teamId)}/assessments/${id}`, { method: "DELETE" });
+}
+
+// --- Two sessions compared ---
+
+export type FitnessVerdict = "IMPROVED" | "DECLINED" | "NOISE";
+
+export interface FitnessPlayerChange {
+	athleteId: string;
+	name: string;
+	before: number | null;
+	after: number | null;
+	change: number | null;
+	/** Null without both results, or with too few players to know what is noise. */
+	verdict: FitnessVerdict | null;
+	/** Against the club's results of this escalão and season. */
+	percentile: number | null;
+}
+
+export interface FitnessMetricComparison {
+	metricId: string;
+	name: string;
+	unit: string | null;
+	higherIsBetter: boolean;
+	smallestWorthwhileChange: number | null;
+	/** Null until the team has repeated this test in a retest. */
+	typicalError: number | null;
+	players: FitnessPlayerChange[];
+}
+
+export interface FitnessComparison {
+	fromDate: string;
+	toDate: string;
+	/** The two sessions were run differently, so they may not be comparable. */
+	protocolChanged: boolean;
+	metrics: FitnessMetricComparison[];
+}
+
+export async function fetchFitnessComparison(
+	teamId: string,
+	from: string,
+	to: string,
+): Promise<FitnessComparison> {
+	const response = await authFetch(`${team(teamId)}/fitness/compare?from=${from}&to=${to}`);
+	return response.json();
+}
+
+// --- Growth ---
+
+export interface MeasurementPoint {
+	date: string;
+	value: number;
+}
+
+export interface Growth {
+	athleteId: string;
+	consent: boolean;
+	parentHeightsConsent: boolean;
+	heights: MeasurementPoint[];
+	weights: MeasurementPoint[];
+	fatherHeight: number | null;
+	motherHeight: number | null;
+	/** Null for escalões that don't show it. */
+	maturity: Maturity | null;
+}
+
+export async function fetchGrowth(athleteId: string): Promise<Growth> {
+	const response = await authFetch(`${COACH}/athletes/${athleteId}/growth`);
+	return response.json();
+}
+
+export async function saveParentHeights(
+	athleteId: string,
+	input: { fatherHeight: number | null; motherHeight: number | null },
+): Promise<Growth> {
+	const response = await authFetch(
+		`${COACH}/athletes/${athleteId}/parent-heights`,
+		json("PUT", input),
+	);
+	return response.json();
 }
 
 // --- The physical report ---
@@ -224,6 +338,7 @@ export type TodoType =
 	| "RESULT_MISSING"
 	| "INJURY_OPEN"
 	| "PLAN_MISSING"
+	| "GROWTH_DUE"
 	| "PROFILE_INCOMPLETE";
 
 export interface CoachTodo {

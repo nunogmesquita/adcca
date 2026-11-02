@@ -17,6 +17,7 @@ class TeamPhysicalService(
     private val consentService: PhysicalConsentService,
     private val injuryService: InjuryService,
     private val reportService: PhysicalReportService,
+    private val growthService: GrowthService,
 ) {
 
     @Transactional(readOnly = true)
@@ -29,6 +30,11 @@ class TeamPhysicalService(
         val consent = consentService.grantedFor(ids)
         val injuries = injuryService.open(ids)
         val showLoad = AgeRules.of(team)?.loadNumbers ?: true
+        val maturity = if (AgeRules.of(team)?.maturity == true) {
+            growthService.maturity(squad.map { it.athlete })
+        } else {
+            emptyMap()
+        }
         return squad.map { member ->
             val id = member.athlete.id!!
             val load = if (consent[id] == true && showLoad) reportService.report(id, HistoryScope.ALL).load else null
@@ -36,6 +42,7 @@ class TeamPhysicalService(
                 athleteId = id,
                 name = member.athlete.name,
                 jerseyNumber = member.jerseyNumber,
+                birthDate = member.athlete.birthDate,
                 consent = consent[id] == true,
                 injury = injuries[id]?.let {
                     OpenInjuryResponse(
@@ -47,6 +54,7 @@ class TeamPhysicalService(
                 },
                 weekLoad = load?.weekLoad,
                 weekChangePercent = load?.weekChangePercent,
+                maturity = maturity[id],
             )
         }
     }

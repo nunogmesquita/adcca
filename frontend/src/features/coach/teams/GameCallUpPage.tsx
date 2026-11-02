@@ -95,6 +95,7 @@ export function GameCallUpPage() {
 			{error && <Alert>{error}</Alert>}
 			<CallUpEditor
 				showPositions={ageRules?.positions ?? true}
+				showBirthQuarter={ageRules != null}
 				draft={draft}
 				recordPlayers={event.game?.recordPlayers ?? true}
 				searchGuests={searchGuests}

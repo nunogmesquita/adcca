@@ -27,6 +27,7 @@ export interface EnrollmentPersistedState {
 	consentData: boolean;
 	consentImage: boolean;
 	consentPhysical: boolean;
+	consentParentHeights: boolean;
 	observations: string;
 }
 

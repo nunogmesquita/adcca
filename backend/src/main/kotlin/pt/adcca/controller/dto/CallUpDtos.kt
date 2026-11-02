@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.Size
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.model.enums.PlayerPosition
 
@@ -12,6 +13,7 @@ data class CallUpPlayerResponse(
     val jerseyNumber: Int?,
     val position: PlayerPosition?,
     val birthYear: Int,
+    val birthDate: LocalDate,
     val guest: Boolean,
     val called: Boolean,
     /** Has an open injury: cannot be called up. */

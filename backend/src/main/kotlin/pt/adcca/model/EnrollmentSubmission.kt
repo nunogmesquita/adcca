@@ -49,6 +49,19 @@ class EnrollmentSubmission(
     @Column(name = "consent_physical_wording")
     var consentPhysicalWording: String? = null,
 
+    /** Lets the club record the parents' heights, a separate answer because it is about the parents. */
+    @Column(name = "consent_parent_heights")
+    var consentParentHeights: Boolean? = null,
+
+    @Column(name = "consent_parent_heights_at")
+    var consentParentHeightsAt: Instant? = null,
+
+    @Column(name = "consent_parent_heights_by")
+    var consentParentHeightsBy: String? = null,
+
+    @Column(name = "consent_parent_heights_wording")
+    var consentParentHeightsWording: String? = null,
+
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 

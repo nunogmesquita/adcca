@@ -189,6 +189,7 @@ class EnrollmentService(
             observations = withDiscountClaims(request),
         )
         PhysicalConsent.record(submission, request.consentPhysical, PhysicalConsent.GUARDIAN_FORM)
+        PhysicalConsent.recordParentHeights(submission, request.consentParentHeights, PhysicalConsent.GUARDIAN_FORM)
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, request.selections))
         return submission

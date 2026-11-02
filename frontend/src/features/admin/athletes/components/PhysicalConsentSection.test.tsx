@@ -25,6 +25,24 @@ describe("PhysicalConsentSection", () => {
 		await waitFor(() => expect(onChange).toHaveBeenCalledWith(true));
 	});
 
+	it("records the parents' heights as a separate answer", async () => {
+		const onChange = vi.fn();
+		const onParentHeightsChange = vi.fn().mockResolvedValue(undefined);
+		render(
+			<PhysicalConsentSection
+				granted
+				onChange={onChange}
+				onParentHeightsChange={onParentHeightsChange}
+			/>,
+		);
+		expect(screen.getByText(/as alturas já guardadas são apagadas/)).toBeInTheDocument();
+		await userEvent.click(
+			screen.getByRole("switch", { name: "Autorização para as alturas dos pais" }),
+		);
+		await waitFor(() => expect(onParentHeightsChange).toHaveBeenCalledWith(true));
+		expect(onChange).not.toHaveBeenCalled();
+	});
+
 	it("shows why it could not be saved", async () => {
 		const onChange = vi.fn().mockRejectedValue(new Error("O atleta ainda não tem inscrições."));
 		render(<PhysicalConsentSection granted={false} onChange={onChange} />);

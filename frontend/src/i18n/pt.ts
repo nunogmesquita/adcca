@@ -932,6 +932,8 @@ export const pt = {
 				"Autorizo a captação e divulgação de imagens do meu educando, para efeitos publicitários, no âmbito das atividades da ADCCA.",
 			consentPhysical:
 				"Autorizo o registo dos testes físicos, carga de treino e lesões do meu educando, visíveis apenas à direção e treinadores.",
+			consentParentHeights:
+				"Autorizo o registo da altura do pai e da mãe do meu educando, usada apenas para estimar a sua altura final e visível apenas à direção e treinadores.",
 			observations: "Observações",
 			observationsHint: "Algo que o clube deva saber, por exemplo alergias ou horários.",
 			submitBtn: "Submeter inscrição",
@@ -1476,6 +1478,11 @@ export const pt = {
 					"Sem autorização para o registo de testes físicos e carga de treino. O encarregado pode dá-la na inscrição; se a deu em papel ou por email, registe-a aqui.",
 				switchLabel: "Autorização para a monitorização física",
 				error: "Não foi possível guardar a autorização.",
+				parentHeightsGranted:
+					"O encarregado de educação autorizou o registo das alturas dos pais, usadas para estimar a altura final do atleta.",
+				parentHeightsNotGranted:
+					"Sem autorização para registar as alturas dos pais. Se a retirar, as alturas já guardadas são apagadas.",
+				parentHeightsSwitchLabel: "Autorização para as alturas dos pais",
 			},
 			form: {
 				title: "Novo atleta",
@@ -4817,6 +4824,79 @@ export const pt = {
 				weekLoad: "{{load}} UA esta semana",
 				empty: "O plantel ainda não tem atletas.",
 			},
+			birthQuarter: "Nascido no {{quarter}}.º trimestre",
+			window: {
+				label: "Momento da época",
+				none: "Sem momento",
+				PRE_SEASON: "Pré-época",
+				MID_SEASON: "Meio da época",
+				END_SEASON: "Fim da época",
+			},
+			maturity: {
+				percent: "{{percent}}% da altura final",
+				growthPhase: "Fase de crescimento",
+				noParents: "Sem alturas dos pais",
+				noMeasurements: "Sem altura e peso",
+				outOfAge: "Fora da idade do cálculo",
+			},
+			protocol: {
+				title: "Protocolo",
+				hint: "Regista como o teste foi feito. Sem isto, dois resultados podem não ser comparáveis.",
+				testVersion: "Versão do teste",
+				startType: "Tipo de partida",
+				device: "Aparelho",
+				frameRate: "Imagens por segundo",
+				surface: "Piso",
+				footwear: "Calçado",
+				timeOfDay: "Hora do dia",
+			},
+			fitness: {
+				title: "Evolução nos testes",
+				empty: "A evolução aparece quando houver duas avaliações da equipa.",
+				errorLoad: "Não foi possível comparar as avaliações.",
+				from: "Antes",
+				to: "Depois",
+				test: "Teste",
+				player: "Jogador",
+				born: "Nascimento",
+				maturation: "Maturação",
+				evolution: "Evolução",
+				club: "No clube",
+				percentile: "P{{value}}",
+				clubEmpty: "—",
+				noResults: "Nenhum jogador tem resultados neste teste.",
+				protocolChanged:
+					"As duas avaliações têm protocolos diferentes: confirme se os resultados são comparáveis.",
+				noteSwc:
+					"Compara cada jogador consigo próprio. A equipa ainda não repetiu este teste num reteste, por isso a evolução usa só a menor mudança relevante.",
+				noteTe:
+					"Compara cada jogador consigo próprio. Só conta a mudança acima da menor mudança relevante e do erro do próprio teste, medido no reteste da equipa.",
+				noteClub:
+					"O clube compara com os jogadores do mesmo escalão nesta época. Não há tabelas de referência para futsal jovem.",
+				IMPROVED: "Melhoria real",
+				DECLINED: "Descida real",
+				NOISE: "Dentro do ruído",
+				unknown: "Sem base",
+			},
+			growth: {
+				title: "Crescimento",
+				heightChart: "Altura (cm)",
+				weightChart: "Peso (kg)",
+				loading: "A carregar o crescimento...",
+				errorLoad: "Não foi possível carregar o crescimento.",
+				errorSave: "Não foi possível guardar as alturas dos pais.",
+				predicted: "Altura final estimada: {{height}} cm",
+				method:
+					"Estimativa pelo método Khamis-Roche, criado com crianças norte-americanas, com uma margem de cerca de 5 cm. Serve para gerir a carga, não para selecionar jogadores.",
+				parents: "Alturas dos pais",
+				parentsHint: "Regista-se uma vez. Sem as duas, a estimativa não aparece.",
+				parentsLocked: "O encarregado de educação não autorizou o registo das alturas dos pais.",
+				father: "Altura do pai (cm)",
+				mother: "Altura da mãe (cm)",
+				save: "Guardar alturas",
+				saved: "Alturas guardadas.",
+				invalid: "Indique alturas entre 100 e 230 cm.",
+			},
 			assessments: {
 				title: "Avaliações físicas",
 				add: "Nova avaliação",
@@ -4824,6 +4904,7 @@ export const pt = {
 				row: "{{athletes}} atletas · {{values}} resultados",
 				untitled: "Avaliação de {{date}}",
 				open: "Abrir avaliação",
+				retest: "Reteste",
 			},
 			assessment: {
 				newTitle: "Nova avaliação",
@@ -4834,6 +4915,13 @@ export const pt = {
 				date: "Data",
 				titleField: "Título",
 				titlePlaceholder: "Ex.: Início de época",
+				timing: "Evite testar nas 72 horas antes de um jogo.",
+				retestOf: "Reteste de",
+				notRetest: "Não é um reteste",
+				retestHint:
+					"Um reteste repete a mesma avaliação dias depois, na pré-época, e mede o erro do próprio teste.",
+				battery: "Testes do escalão",
+				otherTests: "Outros testes",
 				metrics: "Provas",
 				addMetric: "Nova prova",
 				athlete: "Atleta",
@@ -4935,6 +5023,7 @@ export const pt = {
 			RESULT_MISSING: "Falta o resultado do jogo de {{date}} ({{team}})",
 			INJURY_OPEN: "{{athlete}} ({{team}}) está lesionado desde {{date}}",
 			PLAN_MISSING: "Por completar: {{team}} não tem bloco para esta semana",
+			GROWTH_DUE: "{{team}}: medir altura e peso de {{count}} jogadores (há mais de 3 meses)",
 		},
 		notACoach: {
 			message:
