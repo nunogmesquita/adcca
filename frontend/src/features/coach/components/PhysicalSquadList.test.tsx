@@ -64,6 +64,23 @@ describe("PhysicalSquadList", () => {
 		expect(screen.queryByText("Carga alta")).not.toBeInTheDocument();
 	});
 
+	it("says only unavailable without consent", () => {
+		show([
+			{
+				...base,
+				consent: false,
+				injury: {
+					id: "i1",
+					startedOn: "2026-10-10",
+					description: null,
+					expectedReturn: null,
+					stage: null,
+				},
+			},
+		]);
+		expect(screen.getByText("Indisponível desde 10/10/2026")).toBeInTheDocument();
+	});
+
 	it("shows an open injury with what happened and when they are due back", () => {
 		show([
 			{
@@ -73,10 +90,11 @@ describe("PhysicalSquadList", () => {
 					startedOn: "2026-10-10",
 					description: "Entorse",
 					expectedReturn: "2026-11-01",
+					stage: 3,
 				},
 			},
 		]);
-		expect(screen.getByText("Lesionado desde 10/10/2026")).toBeInTheDocument();
+		expect(screen.getByText("Etapa 3, desde 10/10/2026")).toBeInTheDocument();
 		expect(screen.getByText(/Entorse · Regresso previsto: 01\/11\/2026/)).toBeInTheDocument();
 	});
 });
