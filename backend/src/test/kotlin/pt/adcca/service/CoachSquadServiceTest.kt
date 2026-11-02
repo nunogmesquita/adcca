@@ -16,7 +16,6 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
-import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -27,7 +26,6 @@ import pt.adcca.model.Parent
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.model.TeamAthleteId
-import pt.adcca.model.enums.ClinicalStatus
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
@@ -61,7 +59,7 @@ class CoachSquadServiceTest {
     // --- getSquad ---
 
     @Test
-    fun `getSquad returns athletes with clinical status and photo`() {
+    fun `getSquad returns athletes with their injury and photo`() {
         val coachId = UUID.randomUUID()
         val athleteId = UUID.randomUUID()
         val teamId = UUID.randomUUID()
@@ -90,13 +88,13 @@ class CoachSquadServiceTest {
         assertEquals("Test Athlete", athlete.name)
         assertEquals(7, athlete.jerseyNumber)
         assertEquals("https://s3.example.com/photo.jpg", athlete.photoUrl)
-        assertNotNull(athlete.clinicalStatus)
-        assertEquals(ClinicalStatus.INJURED, athlete.clinicalStatus!!.status)
-        assertEquals("Entorse", athlete.clinicalStatus.injuryDescription)
+        assertNotNull(athlete.injury)
+        assertEquals("Entorse", athlete.injury!!.description)
+        assertEquals(0, athlete.injury.stage)
     }
 
     @Test
-    fun `getSquad returns athletes without clinical status`() {
+    fun `getSquad returns athletes without an injury`() {
         val coachId = UUID.randomUUID()
         val athleteId = UUID.randomUUID()
         val teamId = UUID.randomUUID()
@@ -109,7 +107,7 @@ class CoachSquadServiceTest {
         val result = service.getSquad(teamId, coachId)
 
         assertEquals(1, result.size)
-        assertNull(result[0].clinicalStatus)
+        assertNull(result[0].injury)
         assertNull(result[0].photoUrl)
     }
 
@@ -124,21 +122,6 @@ class CoachSquadServiceTest {
         stubActiveEnrollments(team, athleteId)
 
         assertEquals(emptyList<Any>(), service.getSquad(teamId, coachId))
-    }
-
-    @Test
-    fun `updateClinicalStatus refuses an athlete whose enrollment was cancelled`() {
-        val coachId = UUID.randomUUID()
-        val athleteId = UUID.randomUUID()
-        val teamId = UUID.randomUUID()
-        val team = createTeamWithAthlete(teamId, coachId, athleteId)
-
-        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        stubActiveEnrollments(team, athleteId)
-
-        assertThrows(NotFoundException::class.java) {
-            service.updateClinicalStatus(teamId, athleteId, coachId, UpdateClinicalStatusRequest(ClinicalStatus.AVAILABLE))
-        }
     }
 
     @Test
@@ -184,97 +167,6 @@ class CoachSquadServiceTest {
         assertEquals(1, result[0].jerseyNumber)
         assertEquals(10, result[1].jerseyNumber)
         assertNull(result[2].jerseyNumber)
-    }
-
-    // --- updateClinicalStatus ---
-
-    @Test
-    fun `updateClinicalStatus creates new clinical status`() {
-        val coachId = UUID.randomUUID()
-        val athleteId = UUID.randomUUID()
-        val teamId = UUID.randomUUID()
-        val team = createTeamWithAthlete(teamId, coachId, athleteId)
-
-        val request = UpdateClinicalStatusRequest(
-            status = ClinicalStatus.INJURED,
-            injuryDescription = "Rotura muscular",
-            expectedReturn = LocalDate.of(2026, 4, 1),
-            notes = "Repouso absoluto",
-        )
-
-        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        stubActiveEnrollments(team)
-        whenever(injuryService.setStatus(eq(athleteId), eq(coachId), eq(ClinicalStatus.INJURED), any())).thenReturn(
-            AthleteInjury(athleteId, LocalDate.now(), description = "Rotura muscular").apply { id = UUID.randomUUID() },
-        )
-        whenever(consentService.granted(athleteId)).thenReturn(true)
-        whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))).thenReturn(emptyMap())
-
-        val result = service.updateClinicalStatus(teamId, athleteId, coachId, request)
-
-        assertEquals(athleteId, result.athleteId)
-        assertNotNull(result.clinicalStatus)
-        assertEquals(ClinicalStatus.INJURED, result.clinicalStatus!!.status)
-        assertEquals("Rotura muscular", result.clinicalStatus.injuryDescription)
-    }
-
-    @Test
-    fun `updateClinicalStatus to available ends the injury`() {
-        val coachId = UUID.randomUUID()
-        val athleteId = UUID.randomUUID()
-        val teamId = UUID.randomUUID()
-        val team = createTeamWithAthlete(teamId, coachId, athleteId)
-
-        val request = UpdateClinicalStatusRequest(
-            status = ClinicalStatus.AVAILABLE,
-        )
-
-        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        stubActiveEnrollments(team)
-        whenever(injuryService.setStatus(eq(athleteId), eq(coachId), eq(ClinicalStatus.AVAILABLE), any()))
-            .thenReturn(null)
-        whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))).thenReturn(emptyMap())
-
-        val result = service.updateClinicalStatus(teamId, athleteId, coachId, request)
-
-        // Available means no open injury, so there is no status to show.
-        assertNull(result.clinicalStatus)
-    }
-
-    @Test
-    fun `updateClinicalStatus throws NotFoundException when athlete not in team`() {
-        val coachId = UUID.randomUUID()
-        val athleteId = UUID.randomUUID()
-        val otherAthleteId = UUID.randomUUID()
-        val teamId = UUID.randomUUID()
-        val team = createTeamWithAthlete(teamId, coachId, otherAthleteId)
-
-        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        stubActiveEnrollments(team)
-
-        val request = UpdateClinicalStatusRequest(status = ClinicalStatus.INJURED)
-
-        assertThrows(NotFoundException::class.java) {
-            service.updateClinicalStatus(teamId, athleteId, coachId, request)
-        }
-    }
-
-    @Test
-    fun `updateClinicalStatus throws ForbiddenException when coach not in team`() {
-        val coachId = UUID.randomUUID()
-        val otherCoachId = UUID.randomUUID()
-        val athleteId = UUID.randomUUID()
-        val teamId = UUID.randomUUID()
-        val team = createTeamWithAthlete(teamId, otherCoachId, athleteId)
-
-        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
-        stubActiveEnrollments(team)
-
-        val request = UpdateClinicalStatusRequest(status = ClinicalStatus.INJURED)
-
-        assertThrows(ForbiddenException::class.java) {
-            service.updateClinicalStatus(teamId, athleteId, coachId, request)
-        }
     }
 
     // --- Helpers ---

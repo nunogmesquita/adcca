@@ -14,6 +14,7 @@ import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.post
@@ -22,6 +23,7 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteEventType
+import pt.adcca.model.Document
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
@@ -31,20 +33,27 @@ import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
+import pt.adcca.model.enums.DocumentStatus
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteEventRepository
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.EquipmentOrderRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.StorageService
 
 /** Permanent delete: gone when nothing needs the record, anonymized when records do. */
 class PermanentDeletionIT : IntegrationTestBase() {
 
+    @Autowired private lateinit var documentRepository: DocumentRepository
+    @MockitoBean private lateinit var storageService: StorageService
     @Autowired private lateinit var mockMvc: MockMvc
     @Autowired private lateinit var jdbc: JdbcTemplate
     @Autowired private lateinit var parentRepository: ParentRepository
@@ -86,6 +95,25 @@ class PermanentDeletionIT : IntegrationTestBase() {
             UUID.randomUUID(),
             athlete.id,
         )
+        val injury = UUID.randomUUID()
+        jdbc.update(
+            "INSERT INTO athlete_injuries (id, athlete_id, started_on, created_at, updated_at) " +
+                "VALUES (?, ?, CURRENT_DATE, now(), now())",
+            injury,
+            athlete.id,
+        )
+        documentRepository.saveAndFlush(
+            Document(
+                entityType = EntityType.INJURY,
+                entityId = injury,
+                docType = DocumentType.MEDICAL_CLEARANCE,
+                fileName = "alta.pdf",
+                contentType = "application/pdf",
+                fileSize = 10,
+                s3Key = "injury/$injury/alta.pdf",
+                status = DocumentStatus.ACTIVE,
+            ),
+        )
 
         mockMvc.delete("/api/v1/admin/athletes/${athlete.id}/permanent").andExpect {
             jsonPath("$.outcome") { value("ANONYMIZED") }
@@ -97,6 +125,8 @@ class PermanentDeletionIT : IntegrationTestBase() {
         assertEquals(LocalDate.of(2015, 1, 1), erased.birthDate)
         assertNotNull(erased.anonymizedAt)
         assertEquals(0, count("athlete_measurements", athlete.id!!))
+        assertEquals(0, count("athlete_injuries", athlete.id!!))
+        assertEquals(0, documentRepository.findByEntityTypeAndEntityId(EntityType.INJURY, injury).size)
         mockMvc.post("/api/v1/enrollments/athletes/match") {
             contentType = MediaType.APPLICATION_JSON
             content = """{"name":"Outro","birthDate":"2015-06-06","cc":"123456789ZZ1"}"""

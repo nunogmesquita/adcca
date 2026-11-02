@@ -145,7 +145,7 @@ object Messages {
     const val GAME_RESULT_INVALID = "O resultado não pode ter valores negativos."
     const val CALL_UP_ONLY_GAME = "A convocatória só existe para jogos."
     const val CALL_UP_MAX = "O número máximo de convocados vai de 1 a 30."
-    const val CALL_UP_INJURED = "%s tem uma lesão em aberto e não pode ser convocado."
+    const val CALL_UP_INJURED = "%s ainda não está na etapa 7 do regresso e não pode ser convocado."
     const val CALL_UP_NOT_IN_SQUAD = "O atleta não pertence ao plantel. Adicione-o como convidado."
     const val CALL_UP_DUPLICATE = "Há atletas repetidos na convocatória."
     const val CALL_UP_STALE = "A convocatória foi alterada por %s. Recarregue para ver a versão mais recente."
@@ -450,7 +450,15 @@ object Messages {
     const val INJURY_NOT_FOUND = "Lesão não encontrada."
     const val INJURY_ALREADY_OPEN = "O atleta já tem uma lesão em aberto. Termine-a antes de registar outra."
     const val INJURY_DATES = "O fim da lesão não pode ser antes do início."
-    const val INJURY_SUSPENDED_GONE = "O estado 'suspenso' já não existe; só se registam lesões."
+    const val INJURY_NO_CONSENT =
+        "Sem autorização do encarregado de educação só se regista que o atleta está indisponível."
+    const val INJURY_ENDED = "Esta lesão já terminou."
+    const val INJURY_STAGE_INVALID = "Essa etapa não existe."
+    const val INJURY_NEEDS_CLEARANCE =
+        "Numa concussão, as etapas de contacto, o fim do registo e as convocatórias exigem a alta médica de um médico."
+    const val INJURY_CLEARANCE_INVALID = "Indique quem deu a alta, a função, a data e o ficheiro."
+    const val INJURY_CLEARANCE_FILE = "Carregue o ficheiro da alta médica."
+    const val INJURY_GATE_INVALID = "Indique o teste, a data e os dois lados."
     const val ATHLETE_HISTORY_FORBIDDEN = "Não tem acesso ao histórico deste atleta."
 
     // Assessments and metrics

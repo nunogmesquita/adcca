@@ -1,16 +1,22 @@
 package pt.adcca.controller
 
 import java.math.BigDecimal
+import java.net.URI
 import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.any
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.security.core.authority.SimpleGrantedAuthority
 import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.jwt
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
+import org.springframework.test.context.bean.override.mockito.MockitoBean
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
@@ -24,6 +30,10 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.Document
+import pt.adcca.model.enums.DocumentStatus
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
@@ -36,12 +46,15 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteInjuryRepository
+import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.service.InjuryService
+import pt.adcca.service.StorageService
 
 /** An athlete's injury log over HTTP, and the old status form that now opens and ends injuries. */
 class InjuryIT : IntegrationTestBase() {
@@ -56,6 +69,9 @@ class InjuryIT : IntegrationTestBase() {
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
+    @Autowired private lateinit var documentRepository: DocumentRepository
+    @Autowired private lateinit var injuryService: InjuryService
+    @MockitoBean private lateinit var storageService: StorageService
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
@@ -68,6 +84,8 @@ class InjuryIT : IntegrationTestBase() {
     @BeforeEach
     fun seed() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
+        whenever(storageService.generatePresignedDownloadUrl(any(), any()))
+            .thenReturn(URI("https://files.test/alta.pdf").toURL())
         coachRepository.findAll().forEach {
             it.cognitoSub = null
             coachRepository.save(it)
@@ -153,57 +171,215 @@ class InjuryIT : IntegrationTestBase() {
         start().andExpect { status { isForbidden() } }
     }
 
-    @Test
-    fun `the squad's status form opens and ends the injury`() {
-        val statusUrl = "/api/v1/admin/coaches/my-teams/${team.id}/squad/${ana.id}/clinical-status"
-        fun put(body: String) = mvc.put(statusUrl) {
+    private fun withdrawConsent() = submissionRepository.findByAthleteId(ana.id!!).forEach {
+        it.consentPhysical = false
+        submissionRepository.saveAndFlush(it)
+    }
+
+    private fun send(path: String, body: String): ResultActionsDsl = mvc.post(path) {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = body
+    }
+
+    private fun moveTo(id: String, stage: Int) = send("${url()}/$id/stage", """{"stage":$stage}""")
+
+    private fun end(id: String, body: String = """"kind":"ENTORSE"""") = mvc.put("${url()}/$id") {
+        with(coachJwt)
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"endedOn":"${LocalDate.now()}",$body}"""
+    }
+
+    private fun concussion() = idOf(start("""{"kind":"CONCUSSAO"}""").andExpect { status { isCreated() } })
+
+    /** A confirmed upload of the clearance, then the record of who gave it. */
+    private fun clear(id: String, role: String = "DOCTOR"): ResultActionsDsl {
+        val file = documentRepository.saveAndFlush(
+            Document(
+                entityType = EntityType.INJURY,
+                entityId = UUID.fromString(id),
+                docType = DocumentType.MEDICAL_CLEARANCE,
+                fileName = "alta.pdf",
+                contentType = "application/pdf",
+                fileSize = 10,
+                s3Key = "injury/$id/${UUID.randomUUID()}.pdf",
+                status = DocumentStatus.ACTIVE,
+            ),
+        )
+        return mvc.put("${url()}/$id/clearance") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = body
+            content = """{"name":"Dra. Reis","role":"$role","date":"${LocalDate.now()}","documentId":"${file.id}"}"""
         }
-        put("""{"status":"INJURED","injuryDescription":"Joelho"}""").andExpect {
-            status { isOk() }
-            jsonPath("$.clinicalStatus.status") { value("INJURED") }
-            jsonPath("$.clinicalStatus.injuryDescription") { value("Joelho") }
-        }
-        assertEquals(1, injuryRepository.findByAthleteIdAndEndedOnIsNull(ana.id!!).size)
-        put("""{"status":"INJURED","injuryDescription":"Joelho direito"}""").andExpect {
-            jsonPath("$.clinicalStatus.injuryDescription") { value("Joelho direito") }
-        }
-        assertEquals(1, injuryRepository.findByAthleteIdOrderByStartedOnDesc(ana.id!!).size)
+    }
 
-        put("""{"status":"AVAILABLE"}""").andExpect { jsonPath("$.clinicalStatus") { doesNotExist() } }
-        assertEquals(0, injuryRepository.findByAthleteIdAndEndedOnIsNull(ana.id!!).size)
-        put("""{"status":"SUSPENDED"}""").andExpect { status { isBadRequest() } }
+    private fun blockedFromGames() = injuryService.blockedFromGames(listOf(ana.id!!)).isNotEmpty()
+
+    @Test
+    fun `the stages are moved either way, with their history, and only stage 7 allows a call-up`() {
+        val id = idOf(start("""{"kind":"ENTORSE","bodyPart":"TORNOZELO","mechanism":"NON_CONTACT"}"""))
+        assertTrue(blockedFromGames())
+        moveTo(id, 6).andExpect { jsonPath("$.stage") { value(6) } }
+        assertTrue(blockedFromGames())
+        moveTo(id, 7).andExpect { status { isOk() } }
+        assertFalse(blockedFromGames())
+        moveTo(id, 5).andExpect {
+            jsonPath("$.history.length()") { value(4) }
+            jsonPath("$.history[3].stage") { value(5) }
+            jsonPath("$.history[3].changedBy") { value("Injury Me") }
+            jsonPath("$.bodyPart") { value("TORNOZELO") }
+        }
+        assertTrue(blockedFromGames())
+        moveTo(id, 8).andExpect { status { isBadRequest() } }
     }
 
     @Test
-    fun `without consent an athlete shows as unavailable, with no health detail, and cannot be called up`() {
-        submissionRepository.findByAthleteId(ana.id!!).forEach {
-            it.consentPhysical = false
-            submissionRepository.saveAndFlush(it)
+    fun `an open injury stops an athlete starting a session only until they are back with the group`() {
+        val id = idOf(start())
+        moveTo(id, 4)
+        assertEquals(setOf(ana.id), injuryService.outOfTraining(listOf(ana.id!!)))
+        moveTo(id, 5)
+        assertEquals(emptySet<UUID>(), injuryService.outOfTraining(listOf(ana.id!!)))
+    }
+
+    @Test
+    fun `an ended injury has no stage to move, and days lost and severity are worked out`() {
+        val started = LocalDate.now().minusDays(10)
+        val id = idOf(start("""{"startedOn":"$started"}"""))
+        mvc.get(url()) { with(coachJwt) }.andExpect {
+            jsonPath("$[0].daysLost") { value(10) }
+            jsonPath("$[0].severity") { value("MODERATE") }
         }
-        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/squad/${ana.id}/clinical-status") {
+        end(id)
+        moveTo(id, 3).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a gate test keeps both sides and gives the symmetry`() {
+        val id = idOf(start())
+        send("${url()}/$id/gate-tests", """{"test":"SINGLE_HOP","injuredSide":118,"healthySide":142}""").andExpect {
+            jsonPath("$.gateTests[0].symmetryPercent") { value(83) }
+        }
+        send("${url()}/$id/gate-tests", """{"test":"SINGLE_HOP","injuredSide":118}""")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a concussion stops before the contact stages until a doctor clears it`() {
+        val id = concussion()
+        moveTo(id, 3).andExpect { status { isOk() } }
+        moveTo(id, 4).andExpect { status { isBadRequest() } }
+        moveTo(id, 7).andExpect { status { isBadRequest() } }
+        clear(id, role = "PHYSIO").andExpect { jsonPath("$.needsClearance") { value(true) } }
+        moveTo(id, 4).andExpect { status { isBadRequest() } }
+
+        clear(id).andExpect {
+            jsonPath("$.needsClearance") { value(false) }
+            jsonPath("$.clearance.name") { value("Dra. Reis") }
+            jsonPath("$.clearance.fileUrl") { isString() }
+        }
+        moveTo(id, 7).andExpect { status { isOk() } }
+        assertFalse(blockedFromGames())
+    }
+
+    @Test
+    fun `an uncleared concussion cannot be ended, deleted or relabelled`() {
+        val id = concussion()
+        end(id, """"kind":"CONCUSSAO"""").andExpect { status { isBadRequest() } }
+        mvc.delete("${url()}/$id") { with(coachJwt) }.andExpect { status { isBadRequest() } }
+        mvc.put("${url()}/$id") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"status":"INJURED","injuryDescription":"Joelho","notes":"Nota"}"""
+            content = """{"kind":"ENTORSE"}"""
+        }.andExpect { status { isBadRequest() } }
+        mvc.put("${url()}/$id") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = "{}"
+        }.andExpect { status { isBadRequest() } }
+        assertTrue(blockedFromGames())
+    }
+
+    @Test
+    fun `calling an injury a concussion later sends the player back behind the gate`() {
+        val id = idOf(start("""{"kind":"CONTUSAO"}"""))
+        moveTo(id, 7)
+        mvc.put("${url()}/$id") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"kind":"CONCUSSAO"}"""
         }.andExpect {
-            status { isOk() }
-            jsonPath("$.physicalConsent") { value(false) }
-            jsonPath("$.clinicalStatus.status") { value("INJURED") }
-            jsonPath("$.clinicalStatus.injuryDescription") { doesNotExist() }
-            jsonPath("$.clinicalStatus.notes") { doesNotExist() }
+            jsonPath("$.stage") { value(3) }
+            jsonPath("$.needsClearance") { value(true) }
         }
+        assertTrue(blockedFromGames())
+    }
+
+    @Test
+    fun `a clearance needs a file that belongs to the injury`() {
+        val id = concussion()
+        mvc.put("${url()}/$id/clearance") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Dra. Reis","role":"DOCTOR","date":"${LocalDate.now()}","documentId":"${UUID.randomUUID()}"}"""
+        }.andExpect { status { isBadRequest() } }
+        mvc.put("${url()}/$id/clearance") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"role":"DOCTOR"}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `deleting an injury removes its clearance file`() {
+        val id = idOf(start())
+        clear(id)
+        val before = documentRepository.findByEntityTypeAndEntityId(EntityType.INJURY, UUID.fromString(id))
+        assertEquals(1, before.size)
+        mvc.delete("${url()}/$id") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        assertEquals(0, documentRepository.findByEntityTypeAndEntityId(EntityType.INJURY, UUID.fromString(id)).size)
+    }
+
+    @Test
+    fun `without consent an injury is a date and a flag, with no stage to move`() {
+        withdrawConsent()
+        val id = idOf(start("""{"description":"Joelho","kind":"ENTORSE","notes":"Nota"}""").andExpect {
+            status { isCreated() }
+            jsonPath("$.description") { doesNotExist() }
+            jsonPath("$.kind") { doesNotExist() }
+            jsonPath("$.stage") { doesNotExist() }
+        })
         val open = injuryRepository.findByAthleteIdAndEndedOnIsNull(ana.id!!).single()
         assertEquals(null, open.description)
-        assertEquals(null, open.notes)
+        assertEquals(null, open.kind)
+        moveTo(id, 3).andExpect { status { isBadRequest() } }
+        assertTrue(blockedFromGames())
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/squad") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].physicalConsent") { value(false) }
+            jsonPath("$[0].injury.stage") { doesNotExist() }
+            jsonPath("$[0].injury.description") { doesNotExist() }
+        }
+        end(id, """"kind":null""").andExpect { jsonPath("$.open") { value(false) } }
+    }
+
+    @Test
+    fun `losing consent keeps a concussion's gate, and a clearance can still be recorded`() {
+        val id = concussion()
+        withdrawConsent()
+        end(id, """"kind":null""").andExpect { status { isBadRequest() } }
+        mvc.get(url()) { with(coachJwt) }.andExpect {
+            jsonPath("$[0].kind") { doesNotExist() }
+            jsonPath("$[0].needsClearance") { value(true) }
+        }
+        clear(id).andExpect { jsonPath("$.needsClearance") { value(false) } }
+        end(id, """"kind":null""").andExpect { jsonPath("$.open") { value(false) } }
     }
 
     @Test
     fun `an open injury shows on the squad of every team the athlete plays in`() {
         start().andExpect { status { isCreated() } }
         mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/squad") { with(coachJwt) }.andExpect {
-            jsonPath("$[0].clinicalStatus.status") { value("INJURED") }
+            jsonPath("$[0].injury.stage") { value(0) }
         }
     }
 

@@ -75,7 +75,7 @@ class CallUpService(
         if (rows.map { it.first }.toSet().size != rows.size) throw BadRequestException(Messages.CALL_UP_DUPLICATE)
         val squadIds = squadService.activeSquad(team).map { it.athlete.id!! }.toSet()
         val athletes = athleteRepository.findAllById(rows.map { it.first }).associateBy { it.id!! }
-        val injured = injuryService.injuredIds(squadIds + rows.map { it.first })
+        val injured = injuryService.blockedFromGames(squadIds + rows.map { it.first })
         return rows.map { (athleteId, guest) ->
             val athlete = athletes[athleteId] ?: throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
             checkCanBeCalled(athlete.name, athleteId, guest, squadIds, injured)
@@ -83,7 +83,7 @@ class CallUpService(
         }
     }
 
-    /** A squad member, or a guest, who has no open injury. */
+    /** A squad member, or a guest, not held back by an injury. */
     private fun checkCanBeCalled(
         name: String,
         athleteId: UUID,
@@ -96,7 +96,7 @@ class CallUpService(
     }
 
     private fun injuredIds(team: Team): Set<UUID> =
-        injuryService.injuredIds(squadService.activeSquad(team).map { it.athlete.id!! })
+        injuryService.blockedFromGames(squadService.activeSquad(team).map { it.athlete.id!! })
 
     private fun toResponse(team: Team, event: TeamEvent, callUp: CallUp?): CallUpResponse {
         val called = callUp?.players.orEmpty().associateBy { it.athleteId }

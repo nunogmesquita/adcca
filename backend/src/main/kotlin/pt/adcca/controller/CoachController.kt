@@ -25,7 +25,6 @@ import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.TeamNivelResponse
 import pt.adcca.controller.dto.TeamTacticsResponse
-import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.controller.dto.UpdateCompetitionRequest
 import pt.adcca.controller.dto.UpdateTeamNivelRequest
@@ -83,18 +82,6 @@ class CoachController(
     ): List<SquadAthleteResponse> {
         val coach = coachAuthService.resolveCoach(jwt)
         return coachSquadService.getSquad(teamId, coach.id!!)
-    }
-
-    @PutMapping("/my-teams/{teamId}/squad/{athleteId}/clinical-status")
-    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
-    fun updateClinicalStatus(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-        @PathVariable athleteId: UUID,
-        @Valid @RequestBody request: UpdateClinicalStatusRequest,
-    ): SquadAthleteResponse {
-        val coach = coachAuthService.resolveCoach(jwt)
-        return coachSquadService.updateClinicalStatus(teamId, athleteId, coach.id!!, request)
     }
 
     @GetMapping("/my-teams/{teamId}/competition")

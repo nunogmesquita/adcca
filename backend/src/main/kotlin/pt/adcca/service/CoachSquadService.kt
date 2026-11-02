@@ -3,12 +3,10 @@ package pt.adcca.service
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.controller.dto.ClinicalStatusResponse
-import pt.adcca.controller.dto.InjuryRequest
 import pt.adcca.controller.dto.SquadAthleteResponse
+import pt.adcca.controller.dto.SquadInjuryResponse
 import pt.adcca.controller.dto.TeamNivelResponse
 import pt.adcca.controller.dto.TeamTacticsResponse
-import pt.adcca.controller.dto.UpdateClinicalStatusRequest
 import pt.adcca.controller.dto.UpdateRosterEntryRequest
 import pt.adcca.controller.dto.UpdateTeamNivelRequest
 import pt.adcca.controller.dto.UpdateTeamTacticsRequest
@@ -18,7 +16,6 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
-import pt.adcca.model.enums.ClinicalStatus
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.TeamRepository
@@ -51,36 +48,6 @@ class CoachSquadService(
                 ta.toSquadResponse(injuries[id], photoUrls[id], consent[id] == true)
             }
             .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
-    }
-
-    @Transactional
-    fun updateClinicalStatus(
-        teamId: UUID,
-        athleteId: UUID,
-        coachId: UUID,
-        request: UpdateClinicalStatusRequest,
-    ): SquadAthleteResponse {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException("Equipa não encontrada")
-
-        CoachTeamAccess.require(team, coachId)
-
-        val teamAthlete = activeSquad(team).find { it.athlete.id == athleteId }
-            ?: throw NotFoundException("Atleta não encontrado nesta equipa")
-
-        val injury = injuryService.setStatus(
-            athleteId,
-            coachId,
-            request.status,
-            InjuryRequest(
-                description = request.injuryDescription,
-                expectedReturn = request.expectedReturn,
-                notes = request.notes,
-            ),
-        )
-        val photoUrl = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId))[athleteId]
-
-        return teamAthlete.toSquadResponse(injury, photoUrl, consentService.granted(athleteId))
     }
 
     @Transactional
@@ -152,13 +119,11 @@ class CoachSquadService(
             photoUrl = photoUrl,
             height = athlete.height,
             weight = athlete.weight,
-            clinicalStatus = injury?.let {
-                ClinicalStatusResponse(
-                    status = ClinicalStatus.INJURED,
-                    injuryDescription = it.description.takeIf { consented },
+            injury = injury?.let {
+                SquadInjuryResponse(
+                    description = it.description.takeIf { consented },
                     expectedReturn = it.expectedReturn.takeIf { consented },
-                    notes = it.notes.takeIf { consented },
-                    updatedAt = it.updatedAt,
+                    stage = it.stage.takeIf { consented },
                 )
             },
             physicalConsent = consented,

@@ -8,6 +8,7 @@ import pt.adcca.model.AssessmentValueId
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.AthleteMeasurement
 import pt.adcca.model.AthleteParentHeights
+import pt.adcca.model.InjuryStageChange
 import pt.adcca.model.MetricDefinition
 import pt.adcca.model.enums.MeasurementKind
 
@@ -55,6 +56,11 @@ interface AssessmentValueRepository : JpaRepository<AssessmentValue, AssessmentV
     fun findByIdAthleteId(athleteId: UUID): List<AssessmentValue>
 
     fun deleteByIdAssessmentId(assessmentId: UUID)
+}
+
+interface InjuryStageChangeRepository : JpaRepository<InjuryStageChange, UUID> {
+
+    fun findByInjuryIdInOrderByChangedOnAscCreatedAtAsc(injuryIds: Collection<UUID>): List<InjuryStageChange>
 }
 
 interface AthleteInjuryRepository : JpaRepository<AthleteInjury, UUID> {

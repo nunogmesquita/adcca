@@ -12,4 +12,7 @@ enum class EntityType {
 
     /** The PDFs a coach uploaded to Documentação; the entity id is the uploading coach. */
     COACH_RESOURCE,
+
+    /** The clearance attached to an injury; the entity id is the injury. */
+    INJURY,
 }

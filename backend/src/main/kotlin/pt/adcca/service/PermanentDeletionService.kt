@@ -98,6 +98,8 @@ class PermanentDeletionService(
     private fun erase(athlete: Athlete): ErasureOutcome {
         val athleteId = athlete.id!!
         deleteDocuments(EntityType.ATHLETE, athleteId)
+        jdbc.queryForList("SELECT id FROM athlete_injuries WHERE athlete_id = ?", UUID::class.java, athleteId)
+            .forEach { deleteDocuments(EntityType.INJURY, it!!) }
         jdbc.update("DELETE FROM coach_children WHERE athlete_id = ?", athleteId)
         jdbc.update(
             "DELETE FROM duplicate_review WHERE new_athlete_id = ? OR matched_athlete_id = ?",
