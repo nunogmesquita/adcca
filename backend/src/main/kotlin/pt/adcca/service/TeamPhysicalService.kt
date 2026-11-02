@@ -50,6 +50,7 @@ class TeamPhysicalService(
                         it.startedOn,
                         it.description.takeIf { consent[id] == true },
                         it.expectedReturn.takeIf { consent[id] == true },
+                        it.stage.takeIf { consent[id] == true },
                     )
                 },
                 weekLoad = load?.weekLoad,

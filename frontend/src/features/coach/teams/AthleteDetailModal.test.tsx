@@ -1,12 +1,10 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type { SquadAthlete } from "@/api/coachTeams";
 import { AthleteDetailModal } from "./AthleteDetailModal";
 
-const api = vi.hoisted(() => ({ updateClinicalStatus: vi.fn() }));
-
-vi.mock("@/api/coachTeams", () => api);
+vi.mock("@/api/coachTeams", () => ({}));
 
 const athlete: SquadAthlete = {
 	athleteId: "a1",
@@ -18,49 +16,30 @@ const athlete: SquadAthlete = {
 	photoUrl: null,
 	height: 150,
 	weight: 42,
-	clinicalStatus: null,
+	injury: null,
 	physicalConsent: true,
+	emd: "VALID",
 };
 
-/** The clinical status is the second select: the first is the player's position. */
-function statusSelect() {
-	return screen.getAllByRole("combobox")[1];
-}
-
 function show(overrides: Partial<SquadAthlete> = {}) {
-	const onUpdated = vi.fn();
 	const onClose = vi.fn();
 	render(
-		<AthleteDetailModal
-			sport="Futsal"
-			athlete={{ ...athlete, ...overrides }}
-			teamId="t1"
-			onClose={onClose}
-			onUpdated={onUpdated}
-			onRosterEntrySaved={vi.fn()}
-		/>,
+		<MemoryRouter>
+			<AthleteDetailModal
+				sport="Futsal"
+				athlete={{ ...athlete, ...overrides }}
+				teamId="t1"
+				onClose={onClose}
+				onRosterEntrySaved={vi.fn()}
+			/>
+		</MemoryRouter>,
 	);
-	return { onUpdated, onClose };
+	return { onClose };
 }
 
-beforeEach(() => {
-	api.updateClinicalStatus.mockReset();
-});
-
-afterEach(() => {
-	cleanup();
-});
+afterEach(cleanup);
 
 describe("AthleteDetailModal", () => {
-	it("without consent records only that the athlete is unavailable", async () => {
-		show({ physicalConsent: false });
-		await userEvent.selectOptions(statusSelect(), "INJURED");
-		expect(screen.getByRole("option", { name: "Indisponível" })).toBeInTheDocument();
-		expect(screen.queryByLabelText("Descrição da lesão")).toBeNull();
-		expect(screen.queryByText("Notas")).toBeNull();
-		expect(screen.getByText(/Sem autorização do encarregado/)).toBeInTheDocument();
-	});
-
 	it("shows the athlete's sporting profile and no government ids", () => {
 		show();
 
@@ -81,47 +60,23 @@ describe("AthleteDetailModal", () => {
 		expect(screen.queryByText(/Masculino/)).toBeNull();
 	});
 
-	it("offers only available or injured, since an injury is open until it ends", () => {
-		show();
-		const options = within(statusSelect()).getAllByRole("option");
-		expect(options.map((o) => o.textContent)).toEqual(["Disponível", "Lesionado"]);
+	it("shows availability and leads to where injuries are managed", () => {
+		show({ injury: { description: "Entorse", expectedReturn: null, stage: 4 }, emd: "EXPIRED" });
+		expect(screen.getByText("Etapa 4")).toBeInTheDocument();
+		expect(screen.getByText("Entorse")).toBeInTheDocument();
+		expect(screen.getByText("EMD caducado")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Lesões e regresso" })).toHaveAttribute(
+			"href",
+			"/treinador/atletas/a1/fisico",
+		);
 	});
 
-	it("asks for injury details only when the athlete is injured", async () => {
-		show();
-		expect(screen.queryByLabelText("Descrição da lesão")).toBeNull();
-
-		await userEvent.selectOptions(statusSelect(), "INJURED");
-
-		expect(screen.getByLabelText("Descrição da lesão")).toBeInTheDocument();
-		expect(screen.getByLabelText("Data prevista de retorno")).toBeInTheDocument();
-	});
-
-	it("saves the status and hands the updated athlete back", async () => {
-		const updated = { ...athlete, clinicalStatus: { status: "INJURED" } };
-		api.updateClinicalStatus.mockResolvedValue(updated);
-		const { onUpdated } = show();
-
-		await userEvent.selectOptions(statusSelect(), "INJURED");
-		await userEvent.type(screen.getByLabelText("Descrição da lesão"), "Entorse");
-		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-
-		expect(api.updateClinicalStatus).toHaveBeenCalledWith("t1", "a1", {
-			status: "INJURED",
-			injuryDescription: "Entorse",
-			expectedReturn: null,
-			notes: null,
+	it("without consent says only that the athlete is unavailable", () => {
+		show({
+			physicalConsent: false,
+			injury: { description: null, expectedReturn: null, stage: null },
 		});
-		expect(onUpdated).toHaveBeenCalledWith(updated);
-	});
-
-	it("shows why saving failed and stays open", async () => {
-		api.updateClinicalStatus.mockRejectedValue(new Error("Não tem permissão"));
-		const { onUpdated } = show();
-
-		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
-
-		expect(await screen.findByRole("alert")).toHaveTextContent("Não tem permissão");
-		expect(onUpdated).not.toHaveBeenCalled();
+		expect(screen.getByText("Indisponível")).toBeInTheDocument();
+		expect(screen.getByText(/Sem autorização do encarregado/)).toBeInTheDocument();
 	});
 });

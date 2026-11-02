@@ -164,7 +164,7 @@ class AttendanceService(
         val saved = attendanceRepository.findByEventId(event.id!!)
         val squad = squadService.activeSquad(team)
         val athleteIds = squad.map { it.athlete.id!! } + saved.filter { it.guest }.mapNotNull { it.athleteId }
-        val injured = injuryService.injuredIds(athleteIds)
+        val injured = injuryService.outOfTraining(athleteIds)
         val consent = consentService.grantedFor(athleteIds)
         val savedByAthlete = saved.filter { it.athleteId != null }.associateBy { it.athleteId!! }
         val guestAthletes = athleteRepository.findAllById(saved.filter { it.guest }.mapNotNull { it.athleteId })

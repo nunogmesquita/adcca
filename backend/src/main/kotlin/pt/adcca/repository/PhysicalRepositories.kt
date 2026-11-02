@@ -5,9 +5,11 @@ import org.springframework.data.jpa.repository.JpaRepository
 import pt.adcca.model.Assessment
 import pt.adcca.model.AssessmentValue
 import pt.adcca.model.AssessmentValueId
+import pt.adcca.model.AthleteEmd
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.AthleteMeasurement
 import pt.adcca.model.AthleteParentHeights
+import pt.adcca.model.InjuryStageChange
 import pt.adcca.model.MetricDefinition
 import pt.adcca.model.enums.MeasurementKind
 
@@ -19,6 +21,13 @@ interface AthleteMeasurementRepository : JpaRepository<AthleteMeasurement, UUID>
     ): List<AthleteMeasurement>
 
     fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteMeasurement>
+}
+
+interface AthleteEmdRepository : JpaRepository<AthleteEmd, UUID> {
+
+    fun findByAthleteId(athleteId: UUID): AthleteEmd?
+
+    fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteEmd>
 }
 
 interface AthleteParentHeightsRepository : JpaRepository<AthleteParentHeights, UUID> {
@@ -57,9 +66,16 @@ interface AssessmentValueRepository : JpaRepository<AssessmentValue, AssessmentV
     fun deleteByIdAssessmentId(assessmentId: UUID)
 }
 
+interface InjuryStageChangeRepository : JpaRepository<InjuryStageChange, UUID> {
+
+    fun findByInjuryIdInOrderByChangedOnAscCreatedAtAsc(injuryIds: Collection<UUID>): List<InjuryStageChange>
+}
+
 interface AthleteInjuryRepository : JpaRepository<AthleteInjury, UUID> {
 
     fun findByAthleteIdOrderByStartedOnDesc(athleteId: UUID): List<AthleteInjury>
+
+    fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteInjury>
 
     fun findByAthleteIdInAndEndedOnIsNull(athleteIds: Collection<UUID>): List<AthleteInjury>
 

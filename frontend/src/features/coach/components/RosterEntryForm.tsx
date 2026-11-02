@@ -16,7 +16,7 @@ interface RosterEntryFormProps {
 	readonly onSaved: (updated: SquadAthlete) => void;
 }
 
-/** The player's shirt number and position, saved on their own so the clinical form stays separate. */
+/** The player's shirt number and position, saved on their own. */
 export function RosterEntryForm({
 	sport,
 	showPositions = true,

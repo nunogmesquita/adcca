@@ -4,8 +4,8 @@ import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameResultLine, gameTitle } from "../calendar/eventStyle";
+import { AvailabilityBadge } from "./AvailabilityBadge";
 import { dayTitle } from "./CalendarAgenda";
-import { ClinicalStatusBadge } from "./ClinicalStatusBadge";
 
 interface UtContextPanelProps {
 	readonly teamId: string;
@@ -66,7 +66,7 @@ export function UtContextPanel({ teamId, day, events }: UtContextPanelProps) {
 					{out.map((athlete) => (
 						<li key={athlete.athleteId} className="flex items-center justify-between gap-2">
 							<span className="min-w-0 truncate text-on-surface">{athlete.name}</span>
-							<ClinicalStatusBadge status="INJURED" />
+							<AvailabilityBadge injury={athlete.injury} />
 						</li>
 					))}
 				</ul>

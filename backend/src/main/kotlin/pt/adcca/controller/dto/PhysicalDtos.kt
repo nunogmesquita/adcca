@@ -3,12 +3,26 @@ package pt.adcca.controller.dto
 import jakarta.validation.Valid
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Size
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.model.enums.BodyPart
+import pt.adcca.model.enums.ClearanceRole
+import pt.adcca.model.enums.DiagnosedBy
+import pt.adcca.model.enums.GateTest
+import pt.adcca.model.enums.InjuryAction
+import pt.adcca.model.enums.InjuryContext
+import pt.adcca.model.enums.InjuryKind
+import pt.adcca.model.enums.InjuryMechanism
+import pt.adcca.model.enums.InjuryModification
+import pt.adcca.model.enums.InjurySeverity
 import pt.adcca.model.enums.TestWindow
 
 private const val MAX_FRAME_RATE = 1000L
+private const val MAX_MATCH_MINUTE = 80L
+private const val MAX_MINUTE_CAP = 120L
 
 data class InjuryRequest(
     val startedOn: LocalDate? = null,
@@ -19,8 +33,68 @@ data class InjuryRequest(
     val expectedReturn: LocalDate? = null,
     @field:Size(max = 2000)
     val notes: String? = null,
+    val bodyPart: BodyPart? = null,
+    val kind: InjuryKind? = null,
+    val mechanism: InjuryMechanism? = null,
+    val action: InjuryAction? = null,
+    val occurredIn: InjuryContext? = null,
+    @field:Min(0)
+    @field:Max(MAX_MATCH_MINUTE)
+    val matchMinute: Int? = null,
+    val diagnosedBy: DiagnosedBy? = null,
+    val parentNotified: Boolean? = null,
+    val modifications: List<InjuryModification>? = null,
+    @field:Min(1)
+    @field:Max(MAX_MINUTE_CAP)
+    val minuteCap: Int? = null,
 )
 
+data class InjuryStageRequest(val stage: Int? = null)
+
+data class InjuryGateRequest(
+    val test: GateTest? = null,
+    val testedOn: LocalDate? = null,
+    val injuredSide: BigDecimal? = null,
+    val healthySide: BigDecimal? = null,
+)
+
+data class InjuryClearanceRequest(
+    @field:Size(max = 120)
+    val name: String? = null,
+    val role: ClearanceRole? = null,
+    val date: LocalDate? = null,
+    val documentId: UUID? = null,
+)
+
+data class InjuryClearanceUploadRequest(
+    @field:NotBlank
+    @field:Size(max = 255)
+    val fileName: String? = null,
+    @field:NotBlank
+    val contentType: String? = null,
+    val fileSize: Long? = null,
+)
+
+data class InjuryStageChangeResponse(val stage: Int, val changedOn: LocalDate, val changedBy: String?)
+
+data class InjuryGateResponse(
+    val test: GateTest,
+    val testedOn: LocalDate,
+    val injuredSide: BigDecimal,
+    val healthySide: BigDecimal,
+    /** Injured side over healthy side; the spec's gate is 90%. */
+    val symmetryPercent: Int?,
+)
+
+data class InjuryClearanceResponse(
+    val name: String?,
+    val role: ClearanceRole?,
+    val date: LocalDate?,
+    /** A short-lived link to the file. */
+    val fileUrl: String?,
+)
+
+/** Without consent only the dates, and whether a clearance is owed, leave the server. */
 data class InjuryResponse(
     val id: UUID,
     val startedOn: LocalDate,
@@ -29,6 +103,24 @@ data class InjuryResponse(
     val expectedReturn: LocalDate?,
     val notes: String?,
     val open: Boolean,
+    val daysLost: Long,
+    val severity: InjurySeverity?,
+    val bodyPart: BodyPart?,
+    val kind: InjuryKind?,
+    val mechanism: InjuryMechanism?,
+    val action: InjuryAction?,
+    val occurredIn: InjuryContext?,
+    val matchMinute: Int?,
+    val diagnosedBy: DiagnosedBy?,
+    val parentNotified: Boolean,
+    val stage: Int?,
+    val modifications: List<InjuryModification>,
+    val minuteCap: Int?,
+    val gateTests: List<InjuryGateResponse>,
+    val clearance: InjuryClearanceResponse?,
+    /** A concussion still waiting for the doctor: its gate stays shut. */
+    val needsClearance: Boolean,
+    val history: List<InjuryStageChangeResponse>,
 )
 
 data class AttendanceStatsResponse(val sessions: Int, val attended: Int, val percent: Int?)
@@ -163,6 +255,8 @@ data class OpenInjuryResponse(
     val startedOn: LocalDate,
     val description: String?,
     val expectedReturn: LocalDate?,
+    /** Null without consent. */
+    val stage: Int?,
 )
 
 /** One squad athlete as the physical tab shows them. */

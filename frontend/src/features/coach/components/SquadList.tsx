@@ -6,7 +6,8 @@ import { birthQuarter, birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
 import { positionLabel } from "@/utils/playerPosition";
-import { ClinicalStatusBadge } from "./ClinicalStatusBadge";
+import { AvailabilityBadge } from "./AvailabilityBadge";
+import { EmdBadge } from "./EmdBadge";
 
 interface SquadListProps {
 	athletes: SquadAthlete[];
@@ -59,9 +60,7 @@ function SquadRow({
 	showPositions: boolean;
 	showBirthQuarter: boolean;
 }>) {
-	const clinical = athlete.clinicalStatus;
-	const status = clinical?.status ?? "AVAILABLE";
-	const note = returnNote(status, clinical?.injuryDescription, clinical?.expectedReturn);
+	const note = returnNote(athlete.injury?.description, athlete.injury?.expectedReturn);
 
 	return (
 		<button
@@ -88,7 +87,8 @@ function SquadRow({
 					</span>
 				)}
 				<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
-					<ClinicalStatusBadge status={status} />
+					<AvailabilityBadge injury={athlete.injury} />
+					{showBirthQuarter && <EmdBadge status={athlete.emd} />}
 					{showBirthQuarter && (
 						<span
 							className="text-[11px] text-text-light"
@@ -121,14 +121,11 @@ function SquadRow({
 }
 
 function returnNote(
-	status: string,
 	injury: string | null | undefined,
 	expectedReturn: string | null | undefined,
 ): string | null {
 	const back = expectedReturn
 		? `${t("coach.plantel.returnDate")} ${formatDate(expectedReturn)}`
 		: null;
-	if (status === "INJURED") return [injury, back].filter(Boolean).join(" · ") || null;
-	if (status === "RECOVERING") return back;
-	return null;
+	return [injury, back].filter(Boolean).join(" · ") || null;
 }

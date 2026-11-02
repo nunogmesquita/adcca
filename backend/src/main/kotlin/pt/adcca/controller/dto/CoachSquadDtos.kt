@@ -2,12 +2,9 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
-import jakarta.validation.constraints.NotNull
-import jakarta.validation.constraints.Size
-import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
-import pt.adcca.model.enums.ClinicalStatus
+import pt.adcca.model.enums.EmdStatus
 import pt.adcca.model.enums.PlayerPosition
 
 // --- Responses ---
@@ -22,30 +19,22 @@ data class SquadAthleteResponse(
     val photoUrl: String?,
     val height: Int?,
     val weight: Int?,
-    val clinicalStatus: ClinicalStatusResponse?,
+    /** The open injury, or null when available. */
+    val injury: SquadInjuryResponse?,
     /** Without it only "unavailable" can be recorded, with no health detail. */
     val physicalConsent: Boolean,
+    /** Null for sports without age rules. */
+    val emd: EmdStatus?,
 )
 
-data class ClinicalStatusResponse(
-    val status: ClinicalStatus,
-    val injuryDescription: String?,
+/** Without consent an injury says only that the athlete is unavailable. */
+data class SquadInjuryResponse(
+    val description: String?,
     val expectedReturn: LocalDate?,
-    val notes: String?,
-    val updatedAt: Instant?,
+    val stage: Int?,
 )
 
 // --- Requests ---
-
-data class UpdateClinicalStatusRequest(
-    @field:NotNull
-    val status: ClinicalStatus,
-    @field:Size(max = 500)
-    val injuryDescription: String? = null,
-    val expectedReturn: LocalDate? = null,
-    @field:Size(max = 2000)
-    val notes: String? = null,
-)
 
 /** A player's number and position on the team; both may be cleared. */
 data class UpdateRosterEntryRequest(

@@ -8,6 +8,7 @@ import {
 	updateExercise,
 	uploadDiagram,
 } from "@/api/coachLibrary";
+import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical";
 import {
 	createTemplate,
 	deletePlan,
@@ -36,6 +37,7 @@ import { UtContextPanel } from "../components/UtContextPanel";
 import { UtGoalsField } from "../components/UtGoalsField";
 import { UtLoadPanel } from "../components/UtLoadPanel";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
+import { ableCount } from "../physical/rtp";
 import { matchDayLabel } from "../plan/matchDay";
 import { seasonLabel } from "../plan/seasonPlan";
 import {
@@ -100,6 +102,28 @@ export function TrainingPlanPage() {
 	const [saving, setSaving] = useState(false);
 	const [justSaved, setJustSaved] = useState(false);
 	const [dialog, setDialog] = useState<Dialog | null>(null);
+	const [squad, setSquad] = useState<PhysicalAthlete[]>([]);
+
+	useEffect(() => {
+		let current = true;
+		fetchPhysicalOverview(teamId)
+			.then((athletes) => {
+				if (current) setSquad(athletes);
+			})
+			.catch(() => undefined);
+		return () => {
+			current = false;
+		};
+	}, [teamId]);
+
+	/** Only where the exercise has a control-chaos level and someone is on the way back. */
+	const ableText = (controlChaos: number | null | undefined) => {
+		if (controlChaos == null || !squad.some((a) => a.injury !== null)) return null;
+		return t("coach.plan.ableToTakePart", {
+			able: String(ableCount(squad, controlChaos)),
+			total: String(squad.length),
+		});
+	};
 	const referencial = useReferencial();
 
 	useEffect(() => {
@@ -306,6 +330,7 @@ export function TrainingPlanPage() {
 									onEdit={() => setDialog({ kind: "exercise", exercise, part })}
 									onMove={(direction) => change(moveExercise(draft, exercise.key, direction))}
 									onRemove={() => change(removeExercise(draft, exercise.key))}
+									ableText={ableText(exercise.content.details?.controlChaos)}
 									onToggleNotDone={
 										tagged ? () => change(toggleNotDone(draft, exercise.key)) : undefined
 									}

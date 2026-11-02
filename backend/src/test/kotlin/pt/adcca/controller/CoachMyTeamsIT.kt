@@ -150,15 +150,6 @@ class CoachMyTeamsIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `clinical status rejects an injury description over the column size`() {
-        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/squad/${enrolled.id}/clinical-status") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"status":"INJURED","injuryDescription":"${"x".repeat(501)}"}"""
-        }.andExpect { status { isBadRequest() } }
-    }
-
-    @Test
     fun `competition is saved, read and deleted on the team's own season`() {
         val path = "/api/v1/admin/coaches/my-teams/${team.id}/competition"
         mvc.put(path) {

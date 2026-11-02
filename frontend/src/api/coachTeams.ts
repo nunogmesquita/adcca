@@ -1,5 +1,6 @@
 import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
+import type { EmdStatus } from "./coachPhysical";
 import { API_BASE_URL } from "./http";
 import type { Nivel } from "./teams";
 
@@ -27,14 +28,6 @@ export interface MyTeam {
 	competitionSummary: CompetitionSummary | null;
 }
 
-export interface ClinicalStatus {
-	status: "AVAILABLE" | "INJURED" | "RECOVERING" | "SUSPENDED";
-	injuryDescription: string | null;
-	expectedReturn: string | null;
-	notes: string | null;
-	updatedAt: string | null;
-}
-
 export interface SquadAthlete {
 	athleteId: string;
 	name: string;
@@ -45,16 +38,16 @@ export interface SquadAthlete {
 	photoUrl: string | null;
 	height: number | null;
 	weight: number | null;
-	clinicalStatus: ClinicalStatus | null;
+	/** The open injury, or null when available; without consent it says only that. */
+	injury: {
+		description: string | null;
+		expectedReturn: string | null;
+		stage: number | null;
+	} | null;
 	/** Without it only "unavailable" can be recorded, with no health detail. */
 	physicalConsent: boolean;
-}
-
-export interface ClinicalStatusUpdate {
-	status: "AVAILABLE" | "INJURED" | "RECOVERING" | "SUSPENDED";
-	injuryDescription?: string | null;
-	expectedReturn?: string | null;
-	notes?: string | null;
+	/** Null for sports without age rules. */
+	emd: EmdStatus | null;
 }
 
 export interface TeamCompetition {
@@ -104,21 +97,6 @@ export async function fetchMyTeams(season?: string): Promise<MyTeam[]> {
 
 export async function fetchSquad(teamId: string): Promise<SquadAthlete[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/squad`);
-	return response.json();
-}
-
-export async function updateClinicalStatus(
-	teamId: string,
-	athleteId: string,
-	data: ClinicalStatusUpdate,
-): Promise<SquadAthlete> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/squad/${athleteId}/clinical-status`,
-		{
-			method: "PUT",
-			body: JSON.stringify(data),
-		},
-	);
 	return response.json();
 }
 

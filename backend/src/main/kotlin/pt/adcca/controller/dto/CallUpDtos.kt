@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.model.enums.EmdStatus
 import pt.adcca.model.enums.PlayerPosition
 
 /** One athlete who can be called up: a squad member, or a guest already on the call-up. */
@@ -16,8 +17,10 @@ data class CallUpPlayerResponse(
     val birthDate: LocalDate,
     val guest: Boolean,
     val called: Boolean,
-    /** Has an open injury: cannot be called up. */
+    /** Held back by an injury: cannot be called up. */
     val injured: Boolean,
+    /** A warning, never a block. Null for sports without age rules. */
+    val emd: EmdStatus?,
 )
 
 data class CallUpResponse(

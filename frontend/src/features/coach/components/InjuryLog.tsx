@@ -1,30 +1,52 @@
 import { useState } from "react";
-import type { Injury, InjuryInput } from "@/api/coachPhysical";
+import type { ClearanceRole, GateTestInput, Injury, InjuryInput } from "@/api/coachPhysical";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { injuryInput, kindLabel } from "../physical/rtp";
+import { ClearanceForm } from "./ClearanceForm";
 import { InjuryDialog } from "./InjuryDialog";
+import { ReturnToPlayPanel } from "./ReturnToPlayPanel";
 
 interface InjuryLogProps {
 	readonly injuries: readonly Injury[];
 	/** Only the coaches of the athlete's current squad write; everyone else reads. */
 	readonly canEdit: boolean;
+	/** Without the guardian's consent an injury is only dates. */
+	readonly detailed: boolean;
 	readonly onStart: (input: InjuryInput) => Promise<void>;
 	readonly onUpdate: (id: string, input: InjuryInput) => Promise<void>;
 	readonly onDelete: (id: string) => Promise<void>;
+	readonly onMoveStage: (id: string, stage: number) => Promise<void>;
+	readonly onGateTest: (id: string, input: GateTestInput) => Promise<void>;
+	readonly onClearance: (
+		id: string,
+		input: { name: string; role: ClearanceRole; date: string; file: File },
+	) => Promise<void>;
 }
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
 
 /** An athlete's injuries, newest first: register one, end it, correct it or remove it. */
-export function InjuryLog({ injuries, canEdit, onStart, onUpdate, onDelete }: InjuryLogProps) {
+export function InjuryLog({
+	injuries,
+	canEdit,
+	detailed,
+	onStart,
+	onUpdate,
+	onDelete,
+	onMoveStage,
+	onGateTest,
+	onClearance,
+}: InjuryLogProps) {
 	const [dialog, setDialog] = useState<{ injury: Injury | null } | null>(null);
 	const [deleting, setDeleting] = useState<Injury | null>(null);
 	const [error, setError] = useState<string | null>(null);
-	const hasOpen = injuries.some((i) => i.open);
+	const open = injuries.find((i) => i.open);
+	const hasOpen = open !== undefined;
 
 	const run = async (action: () => Promise<void>, fallback: string) => {
 		setError(null);
@@ -39,11 +61,8 @@ export function InjuryLog({ injuries, canEdit, onStart, onUpdate, onDelete }: In
 		run(
 			() =>
 				onUpdate(injury.id, {
-					startedOn: injury.startedOn,
+					...injuryInput(injury),
 					endedOn: todayIso() < injury.startedOn ? injury.startedOn : todayIso(),
-					description: injury.description,
-					expectedReturn: injury.expectedReturn,
-					notes: injury.notes,
 				}),
 			t("coach.physical.injuries.errorSave"),
 		);
@@ -72,7 +91,8 @@ export function InjuryLog({ injuries, canEdit, onStart, onUpdate, onDelete }: In
 						>
 							<div className="min-w-0 text-sm">
 								<p className="flex flex-wrap items-center gap-2 font-medium text-on-surface">
-									{injury.description ?? t("coach.physical.injuries.title")}
+									{injury.description ??
+										(injury.kind ? kindLabel(injury.kind) : t("coach.physical.injuries.title"))}
 									{injury.open && <Badge variant="red">{t("coach.physical.injuries.open")}</Badge>}
 								</p>
 								<p className="text-xs text-text-light">
@@ -91,16 +111,26 @@ export function InjuryLog({ injuries, canEdit, onStart, onUpdate, onDelete }: In
 							{canEdit && (
 								<div className="flex shrink-0 flex-wrap gap-1">
 									{injury.open && (
-										<Button size="sm" variant="outline" onClick={() => void end(injury)}>
+										<Button
+											size="sm"
+											variant="outline"
+											disabled={injury.needsClearance}
+											title={
+												injury.needsClearance ? t("coach.physical.injuries.endLocked") : undefined
+											}
+											onClick={() => void end(injury)}
+										>
 											{t("coach.physical.injuries.end")}
 										</Button>
 									)}
 									<Button size="sm" variant="ghost" onClick={() => setDialog({ injury })}>
 										{t("coach.physical.injuries.edit")}
 									</Button>
-									<Button size="sm" variant="ghost" onClick={() => setDeleting(injury)}>
-										{t("coach.physical.injuries.delete")}
-									</Button>
+									{!injury.needsClearance && (
+										<Button size="sm" variant="ghost" onClick={() => setDeleting(injury)}>
+											{t("coach.physical.injuries.delete")}
+										</Button>
+									)}
 								</div>
 							)}
 						</li>
@@ -108,9 +138,24 @@ export function InjuryLog({ injuries, canEdit, onStart, onUpdate, onDelete }: In
 				</ul>
 			)}
 
+			{open?.stage != null && (
+				<ReturnToPlayPanel
+					key={open.id}
+					injury={open}
+					canEdit={canEdit}
+					onMove={(stage) => onMoveStage(open.id, stage)}
+					onGateTest={(input) => onGateTest(open.id, input)}
+					onClearance={(input) => onClearance(open.id, input)}
+				/>
+			)}
+			{open?.stage == null && open?.needsClearance && canEdit && (
+				<ClearanceForm onSave={(input) => onClearance(open.id, input)} />
+			)}
+
 			{dialog && (
 				<InjuryDialog
 					injury={dialog.injury}
+					detailed={detailed}
 					onClose={() => setDialog(null)}
 					onSave={async (input) => {
 						await (dialog.injury ? onUpdate(dialog.injury.id, input) : onStart(input));

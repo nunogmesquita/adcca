@@ -23,12 +23,18 @@ class DocumentDtosTest {
     @Test
     fun `every entity type and document type passes validation`() {
         // Coach certificates, criminal records and equipment images used to fail with a 400.
-        EntityType.entries.forEach { entityType ->
-            DocumentType.entries.forEach { docType ->
+        (EntityType.entries - EntityType.INJURY).forEach { entityType ->
+            (DocumentType.entries - DocumentType.MEDICAL_CLEARANCE).forEach { docType ->
                 val violations = validator.validate(request(entityType.name, docType.name))
                 assertTrue(violations.isEmpty(), "$entityType/$docType: $violations")
             }
         }
+    }
+
+    @Test
+    fun `a clearance only comes through its injury, not this general door`() {
+        assertTrue(validator.validate(request("INJURY", "PHOTO")).isNotEmpty())
+        assertTrue(validator.validate(request("ATHLETE", "MEDICAL_CLEARANCE")).isNotEmpty())
     }
 
     @Test

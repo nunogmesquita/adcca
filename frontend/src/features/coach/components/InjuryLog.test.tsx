@@ -31,8 +31,11 @@ function show(injuries: Injury[], canEdit = true) {
 		onStart: vi.fn().mockResolvedValue(undefined),
 		onUpdate: vi.fn().mockResolvedValue(undefined),
 		onDelete: vi.fn().mockResolvedValue(undefined),
+		onMoveStage: vi.fn().mockResolvedValue(undefined),
+		onGateTest: vi.fn().mockResolvedValue(undefined),
+		onClearance: vi.fn().mockResolvedValue(undefined),
 	};
-	render(<InjuryLog injuries={injuries} canEdit={canEdit} {...h} />);
+	render(<InjuryLog injuries={injuries} canEdit={canEdit} detailed {...h} />);
 	return h;
 }
 
@@ -100,5 +103,42 @@ describe("InjuryLog", () => {
 		onUpdate.mockRejectedValue(new Error("Sem ligação"));
 		await userEvent.click(screen.getByRole("button", { name: "Terminar lesão" }));
 		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
+	});
+
+	it("sends the whole record back when ending an injury, so nothing is lost", async () => {
+		const structured = {
+			...open,
+			kind: "ENTORSE",
+			bodyPart: "JOELHO",
+			modifications: [],
+		} as Injury;
+		const h = show([structured]);
+		await userEvent.click(screen.getByRole("button", { name: "Terminar lesão" }));
+		await waitFor(() =>
+			expect(h.onUpdate).toHaveBeenCalledWith(
+				"i1",
+				expect.objectContaining({ kind: "ENTORSE", bodyPart: "JOELHO" }),
+			),
+		);
+	});
+
+	it("won't end or delete an uncleared concussion", () => {
+		const concussion = { ...open, kind: "CONCUSSAO", needsClearance: true } as Injury;
+		show([concussion]);
+		expect(screen.getByRole("button", { name: "Terminar lesão" })).toBeDisabled();
+		expect(screen.queryByRole("button", { name: "Apagar" })).not.toBeInTheDocument();
+	});
+
+	it("opens the way back for an open injury with a stage", () => {
+		show([
+			{ ...open, stage: 2, modifications: [], gateTests: [], history: [] } as unknown as Injury,
+		]);
+		expect(screen.getByText("Etapa atual: Muito controlado")).toBeInTheDocument();
+	});
+
+	it("still takes a clearance when consent is gone and a concussion is owed one", () => {
+		show([{ ...open, stage: null, needsClearance: true } as Injury]);
+		expect(screen.queryByText(/Etapa atual/)).not.toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Guardar alta" })).toBeInTheDocument();
 	});
 });

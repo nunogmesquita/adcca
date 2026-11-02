@@ -53,14 +53,4 @@ class CoachDtosValidationTest {
 
         assertEquals(setOf("points", "wins", "nextOpponents"), invalidFields(request))
     }
-
-    @Test
-    fun `an injury description over the column size is rejected`() {
-        val request = UpdateClinicalStatusRequest(
-            status = pt.adcca.model.enums.ClinicalStatus.INJURED,
-            injuryDescription = "x".repeat(501),
-        )
-
-        assertEquals(setOf("injuryDescription"), invalidFields(request))
-    }
 }

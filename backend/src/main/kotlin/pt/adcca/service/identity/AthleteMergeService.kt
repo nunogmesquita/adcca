@@ -125,13 +125,15 @@ class AthleteMergeService(
     }
 
     private fun repoint(keepId: UUID, otherId: UUID) {
-        // One row per athlete: the kept athlete's heights stay on a clash.
-        jdbc.update(
-            "DELETE FROM athlete_parent_heights WHERE athlete_id = ? " +
-                "AND EXISTS (SELECT 1 FROM athlete_parent_heights x WHERE x.athlete_id = ?)",
-            otherId,
-            keepId,
-        )
+        // One row per athlete: the kept athlete's stays on a clash.
+        ONE_ROW_TABLES.forEach { table ->
+            jdbc.update(
+                "DELETE FROM $table WHERE athlete_id = ? " +
+                    "AND EXISTS (SELECT 1 FROM $table x WHERE x.athlete_id = ?)",
+                otherId,
+                keepId,
+            )
+        }
         PLAIN_TABLES.forEach { move("UPDATE $it SET athlete_id = ? WHERE athlete_id = ?", keepId, otherId) }
         move("UPDATE game_events SET athlete_id = ? WHERE athlete_id = ?", keepId, otherId)
         move("UPDATE game_events SET athlete_in_id = ? WHERE athlete_in_id = ?", keepId, otherId)
@@ -270,7 +272,10 @@ class AthleteMergeService(
             "athlete_measurements",
             "athlete_injuries",
             "athlete_parent_heights",
+            "athlete_emd",
         )
+
+        private val ONE_ROW_TABLES = listOf("athlete_parent_heights", "athlete_emd")
 
         /** Tables with one row per athlete and slot: the kept athlete's row stays on a clash. */
         private val SLOT_TABLES = mapOf(

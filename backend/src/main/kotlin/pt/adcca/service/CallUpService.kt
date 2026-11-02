@@ -32,6 +32,7 @@ class CallUpService(
     private val injuryService: InjuryService,
     private val coachRepository: CoachRepository,
     private val squadService: CoachSquadService,
+    private val emdService: EmdService,
 ) {
 
     @Transactional(readOnly = true)
@@ -75,7 +76,7 @@ class CallUpService(
         if (rows.map { it.first }.toSet().size != rows.size) throw BadRequestException(Messages.CALL_UP_DUPLICATE)
         val squadIds = squadService.activeSquad(team).map { it.athlete.id!! }.toSet()
         val athletes = athleteRepository.findAllById(rows.map { it.first }).associateBy { it.id!! }
-        val injured = injuryService.injuredIds(squadIds + rows.map { it.first })
+        val injured = injuryService.blockedFromGames(squadIds + rows.map { it.first })
         return rows.map { (athleteId, guest) ->
             val athlete = athletes[athleteId] ?: throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
             checkCanBeCalled(athlete.name, athleteId, guest, squadIds, injured)
@@ -83,7 +84,7 @@ class CallUpService(
         }
     }
 
-    /** A squad member, or a guest, who has no open injury. */
+    /** A squad member, or a guest, not held back by an injury. */
     private fun checkCanBeCalled(
         name: String,
         athleteId: UUID,
@@ -96,11 +97,13 @@ class CallUpService(
     }
 
     private fun injuredIds(team: Team): Set<UUID> =
-        injuryService.injuredIds(squadService.activeSquad(team).map { it.athlete.id!! })
+        injuryService.blockedFromGames(squadService.activeSquad(team).map { it.athlete.id!! })
 
     private fun toResponse(team: Team, event: TeamEvent, callUp: CallUp?): CallUpResponse {
         val called = callUp?.players.orEmpty().associateBy { it.athleteId }
         val injured = injuredIds(team)
+        val everyone = squadService.activeSquad(team).map { it.athlete.id!! } + called.keys
+        val emd = if (AgeRules.of(team) == null) emptyMap() else emdService.statuses(everyone.toSet())
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber }).map {
             CallUpPlayerResponse(
                 athleteId = it.athlete.id!!,
@@ -112,6 +115,7 @@ class CallUpService(
                 guest = false,
                 called = it.athlete.id in called,
                 injured = it.athlete.id in injured,
+                emd = emd[it.athlete.id],
             )
         }
         val squadIds = squad.map { it.athleteId }.toSet()
@@ -127,6 +131,7 @@ class CallUpService(
                 guest = true,
                 called = true,
                 injured = it.id in injured,
+                emd = emd[it.id],
             )
         }
         return CallUpResponse(

@@ -1,18 +1,23 @@
 import { useCallback, useEffect, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
+	addGateTest,
 	deleteInjury,
 	fetchInjuries,
 	fetchPhysicalReport,
 	type Injury,
+	moveInjuryStage,
 	type PhysicalReport,
+	saveClearance,
 	startInjury,
 	updateInjury,
+	uploadClearance,
 } from "@/api/coachPhysical";
 import { Alert, Button, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { EmdPanel } from "../components/EmdPanel";
 import { GrowthPanel } from "../components/GrowthPanel";
 import { InjuryLog } from "../components/InjuryLog";
 import { PhysicalReportSheet } from "../components/PhysicalReportSheet";
@@ -81,6 +86,8 @@ export function PhysicalReportPage() {
 					<p className="mt-1 text-xs">{t("coach.physical.report.lockedHint")}</p>
 				</Alert>
 			)}
+			{report.allSeasons && <EmdPanel athleteId={id} canEdit={canEdit || base === "/admin"} />}
+
 			{report.consent && !report.allSeasons && (
 				<p className="text-sm text-text-light">{t("coach.physical.report.partial")}</p>
 			)}
@@ -100,6 +107,7 @@ export function PhysicalReportPage() {
 				<InjuryLog
 					injuries={injuries}
 					canEdit={canEdit}
+					detailed={report.consent}
 					onStart={async (input) => {
 						await startInjury(id, input);
 						await load();
@@ -110,6 +118,19 @@ export function PhysicalReportPage() {
 					}}
 					onDelete={async (injuryId) => {
 						await deleteInjury(id, injuryId);
+						await load();
+					}}
+					onMoveStage={async (injuryId, stage) => {
+						await moveInjuryStage(id, injuryId, stage);
+						await load();
+					}}
+					onGateTest={async (injuryId, input) => {
+						await addGateTest(id, injuryId, input);
+						await load();
+					}}
+					onClearance={async (injuryId, { file, ...clearance }) => {
+						const documentId = await uploadClearance(id, injuryId, file);
+						await saveClearance(id, injuryId, { ...clearance, documentId });
 						await load();
 					}}
 				/>

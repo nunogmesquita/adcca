@@ -10,7 +10,10 @@ import { useTeamContext } from "./TeamContext";
 
 type SortField = "jersey" | "name" | "status";
 
-const STATUS_ORDER = { INJURED: 0, RECOVERING: 1, SUSPENDED: 2, AVAILABLE: 3 } as const;
+/** Those furthest from coming back first; the available last. */
+const AVAILABLE_LAST = 99;
+const availabilityRank = (athlete: SquadAthlete) =>
+	athlete.injury ? (athlete.injury.stage ?? -1) : AVAILABLE_LAST;
 
 export function PlantelPage() {
 	const { teamId, teamName, sport, ageRules } = useTeamContext();
@@ -116,10 +119,6 @@ export function PlantelPage() {
 						setSquad((prev) => prev.map((a) => (a.athleteId === updated.athleteId ? updated : a)));
 						setSelectedAthlete(updated);
 					}}
-					onUpdated={(updated) => {
-						setSquad((prev) => prev.map((a) => (a.athleteId === updated.athleteId ? updated : a)));
-						setSelectedAthlete(null);
-					}}
 				/>
 			)}
 		</div>
@@ -132,9 +131,7 @@ function sortSquad(squad: SquadAthlete[], sortBy: SortField): SquadAthlete[] {
 			case "name":
 				return a.name.localeCompare(b.name, "pt");
 			case "status": {
-				const byStatus =
-					STATUS_ORDER[a.clinicalStatus?.status ?? "AVAILABLE"] -
-					STATUS_ORDER[b.clinicalStatus?.status ?? "AVAILABLE"];
+				const byStatus = availabilityRank(a) - availabilityRank(b);
 				return byStatus || a.name.localeCompare(b.name, "pt");
 			}
 			default:

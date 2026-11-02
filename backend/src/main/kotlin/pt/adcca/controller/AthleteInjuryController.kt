@@ -15,10 +15,17 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.DocumentResponse
+import pt.adcca.controller.dto.InjuryClearanceRequest
+import pt.adcca.controller.dto.InjuryClearanceUploadRequest
+import pt.adcca.controller.dto.InjuryGateRequest
 import pt.adcca.controller.dto.InjuryRequest
 import pt.adcca.controller.dto.InjuryResponse
+import pt.adcca.controller.dto.InjuryStageRequest
+import pt.adcca.controller.dto.UploadUrlResponse
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
+import pt.adcca.service.InjuryClearanceService
 import pt.adcca.service.InjuryService
 import pt.adcca.service.PhysicalAccessService
 
@@ -29,6 +36,7 @@ import pt.adcca.service.PhysicalAccessService
 class AthleteInjuryController(
     private val access: PhysicalAccessService,
     private val injuries: InjuryService,
+    private val clearances: InjuryClearanceService,
 ) {
 
     @GetMapping
@@ -55,6 +63,53 @@ class AthleteInjuryController(
         @PathVariable injuryId: UUID,
         @Valid @RequestBody request: InjuryRequest,
     ): InjuryResponse = injuries.update(athleteId, injuryId, access.forWriting(jwt, athleteId).coachId!!, request)
+
+    /** Moves the player along the stages, either way. */
+    @PostMapping("/{injuryId}/stage")
+    fun moveStage(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable athleteId: UUID,
+        @PathVariable injuryId: UUID,
+        @RequestBody request: InjuryStageRequest,
+    ): InjuryResponse = injuries.moveStage(athleteId, injuryId, access.forWriting(jwt, athleteId).coachId!!, request)
+
+    @PostMapping("/{injuryId}/gate-tests")
+    fun addGateTest(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable athleteId: UUID,
+        @PathVariable injuryId: UUID,
+        @RequestBody request: InjuryGateRequest,
+    ): InjuryResponse = injuries.addGateTest(athleteId, injuryId, access.forWriting(jwt, athleteId).coachId!!, request)
+
+    @PostMapping("/{injuryId}/clearance/upload-url")
+    fun requestClearanceUpload(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable athleteId: UUID,
+        @PathVariable injuryId: UUID,
+        @Valid @RequestBody request: InjuryClearanceUploadRequest,
+    ): UploadUrlResponse {
+        access.forWriting(jwt, athleteId)
+        return clearances.requestUpload(athleteId, injuryId, request)
+    }
+
+    @PostMapping("/{injuryId}/clearance/{documentId}/confirm")
+    fun confirmClearanceUpload(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable athleteId: UUID,
+        @PathVariable injuryId: UUID,
+        @PathVariable documentId: UUID,
+    ): DocumentResponse {
+        access.forWriting(jwt, athleteId)
+        return clearances.confirmUpload(athleteId, injuryId, documentId)
+    }
+
+    @PutMapping("/{injuryId}/clearance")
+    fun saveClearance(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable athleteId: UUID,
+        @PathVariable injuryId: UUID,
+        @Valid @RequestBody request: InjuryClearanceRequest,
+    ): InjuryResponse = clearances.save(athleteId, injuryId, access.forWriting(jwt, athleteId).coachId!!, request)
 
     @DeleteMapping("/{injuryId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
