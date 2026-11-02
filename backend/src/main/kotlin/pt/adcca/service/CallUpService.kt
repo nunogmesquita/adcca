@@ -32,6 +32,7 @@ class CallUpService(
     private val injuryService: InjuryService,
     private val coachRepository: CoachRepository,
     private val squadService: CoachSquadService,
+    private val emdService: EmdService,
 ) {
 
     @Transactional(readOnly = true)
@@ -101,6 +102,8 @@ class CallUpService(
     private fun toResponse(team: Team, event: TeamEvent, callUp: CallUp?): CallUpResponse {
         val called = callUp?.players.orEmpty().associateBy { it.athleteId }
         val injured = injuredIds(team)
+        val everyone = squadService.activeSquad(team).map { it.athlete.id!! } + called.keys
+        val emd = if (AgeRules.of(team) == null) emptyMap() else emdService.statuses(everyone.toSet())
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber }).map {
             CallUpPlayerResponse(
                 athleteId = it.athlete.id!!,
@@ -112,6 +115,7 @@ class CallUpService(
                 guest = false,
                 called = it.athlete.id in called,
                 injured = it.athlete.id in injured,
+                emd = emd[it.athlete.id],
             )
         }
         val squadIds = squad.map { it.athleteId }.toSet()
@@ -127,6 +131,7 @@ class CallUpService(
                 guest = true,
                 called = true,
                 injured = it.id in injured,
+                emd = emd[it.id],
             )
         }
         return CallUpResponse(

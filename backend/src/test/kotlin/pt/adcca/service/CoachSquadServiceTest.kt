@@ -45,6 +45,9 @@ class CoachSquadServiceTest {
     private lateinit var injuryService: InjuryService
 
     @Mock
+    private lateinit var emdService: EmdService
+
+    @Mock
     private lateinit var consentService: PhysicalConsentService
 
     @Mock

@@ -16,6 +16,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
+import pt.adcca.model.enums.EmdStatus
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.TeamRepository
@@ -28,6 +29,7 @@ class CoachSquadService(
     private val documentService: DocumentService,
     private val teamService: TeamService,
     private val consentService: PhysicalConsentService,
+    private val emdService: EmdService,
 ) {
 
     fun getSquad(teamId: UUID, coachId: UUID): List<SquadAthleteResponse> {
@@ -41,11 +43,12 @@ class CoachSquadService(
         val injuries = injuryService.open(ids)
         val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, ids)
         val consent = consentService.grantedFor(ids)
+        val emd = emdOf(team, ids)
 
         return squad
             .map { ta ->
                 val id = ta.athlete.id
-                ta.toSquadResponse(injuries[id], photoUrls[id], consent[id] == true)
+                ta.toSquadResponse(injuries[id], photoUrls[id], consent[id] == true, emd[id])
             }
             .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
     }
@@ -108,7 +111,15 @@ class CoachSquadService(
         return team.teamAthletes.filter { it.athlete.id in active }
     }
 
-    private fun TeamAthlete.toSquadResponse(injury: AthleteInjury?, photoUrl: String?, consented: Boolean) =
+    private fun emdOf(team: Team, ids: List<UUID>): Map<UUID, EmdStatus> =
+        if (AgeRules.of(team) == null) emptyMap() else emdService.statuses(ids)
+
+    private fun TeamAthlete.toSquadResponse(
+        injury: AthleteInjury?,
+        photoUrl: String?,
+        consented: Boolean,
+        emd: EmdStatus?,
+    ) =
         SquadAthleteResponse(
             athleteId = athlete.id!!,
             name = athlete.name,
@@ -127,6 +138,7 @@ class CoachSquadService(
                 )
             },
             physicalConsent = consented,
+            emd = emd,
         )
 
     private companion object {

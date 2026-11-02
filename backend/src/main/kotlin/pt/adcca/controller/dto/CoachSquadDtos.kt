@@ -4,6 +4,7 @@ import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
 import java.time.LocalDate
 import java.util.UUID
+import pt.adcca.model.enums.EmdStatus
 import pt.adcca.model.enums.PlayerPosition
 
 // --- Responses ---
@@ -22,6 +23,8 @@ data class SquadAthleteResponse(
     val injury: SquadInjuryResponse?,
     /** Without it only "unavailable" can be recorded, with no health detail. */
     val physicalConsent: Boolean,
+    /** Null for sports without age rules. */
+    val emd: EmdStatus?,
 )
 
 /** Without consent an injury says only that the athlete is unavailable. */

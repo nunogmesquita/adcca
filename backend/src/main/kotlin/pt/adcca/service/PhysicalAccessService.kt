@@ -35,6 +35,10 @@ class PhysicalAccessService(
         return PhysicalAccess(coachId, scope)
     }
 
+    /** Paperwork the admin records too: the coach's id, or null for the admin. */
+    fun forPaperwork(jwt: Jwt?, athleteId: UUID): UUID? =
+        if (isAdmin()) null else forWriting(jwt, athleteId).coachId
+
     private fun isAdmin(): Boolean =
         SecurityContextHolder.getContext().authentication?.authorities?.any { it.authority == "ROLE_ADMIN" } == true
 }
