@@ -11,6 +11,7 @@ import { CoachDashboard } from "@/features/coach/layout/CoachDashboard";
 import { CoachLayout } from "@/features/coach/layout/CoachLayout";
 import { registerOfflineApp } from "@/features/coach/live/offlineApp";
 import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
+import { GamePlanPage } from "@/features/coach/playbook/GamePlanPage";
 import { MoveEditorPage } from "@/features/coach/playbook/MoveEditorPage";
 import { MovesLibraryPage } from "@/features/coach/playbook/MovesLibraryPage";
 import { PlaybookPage } from "@/features/coach/playbook/PlaybookPage";
@@ -79,6 +80,7 @@ export function CoachApp() {
 							<Route path="convocatoria" element={<GameCallUpPage />} />
 							<Route path="funcoes" element={<GameFunctionsPage />} />
 							<Route path="aquecimento" element={<GameWarmupPage />} />
+							<Route path="plano-de-jogo" element={<GamePlanPage />} />
 							<Route path="ao-vivo" element={<LiveGamePage />} />
 							<Route path="estatisticas" element={<GameStatsPage />} />
 							<Route path="video" element={<VideoCodingPage />} />
