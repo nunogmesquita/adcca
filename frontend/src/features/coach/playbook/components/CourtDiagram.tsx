@@ -1,4 +1,4 @@
-import type { ReactNode, Ref } from "react";
+import type { ReactNode, Ref, SVGProps } from "react";
 import type { DiagramFrame } from "@/api/coachMoves";
 import {
 	courtOps,
@@ -19,6 +19,8 @@ interface CourtDiagramProps {
 	/** Drawn over the move, in the same metre coordinates: the editor's handles. */
 	readonly children?: ReactNode;
 	readonly svgRef?: Ref<SVGSVGElement>;
+	/** Events and attributes for the <svg> itself, for the editor. */
+	readonly svgProps?: SVGProps<SVGSVGElement>;
 }
 
 /** A step of a move drawn on the court, from the same shapes the printed caderno uses. */
@@ -29,6 +31,7 @@ export function CourtDiagram({
 	className = "",
 	children,
 	svgRef,
+	svgProps,
 }: CourtDiagramProps) {
 	const palette = PALETTES[theme];
 	const box = viewBox(frame.view);
@@ -42,6 +45,7 @@ export function CourtDiagram({
 			aria-hidden={label ? undefined : true}
 			focusable="false"
 			style={{ aspectRatio: `${box.w} / ${box.h}` }}
+			{...svgProps}
 		>
 			<DrawOps ops={courtOps(palette)} />
 			<DrawOps ops={frameOps(frame, palette)} />

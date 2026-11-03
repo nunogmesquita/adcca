@@ -11,6 +11,8 @@ import { CoachDashboard } from "@/features/coach/layout/CoachDashboard";
 import { CoachLayout } from "@/features/coach/layout/CoachLayout";
 import { registerOfflineApp } from "@/features/coach/live/offlineApp";
 import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
+import { MoveEditorPage } from "@/features/coach/playbook/MoveEditorPage";
+import { MovesLibraryPage } from "@/features/coach/playbook/MovesLibraryPage";
 import { CoachProfilePage } from "@/features/coach/profile/CoachProfilePage";
 import { ProfileGate } from "@/features/coach/profile/ProfileGate";
 import { WelcomePage } from "@/features/coach/profile/WelcomePage";
@@ -91,6 +93,8 @@ export function CoachApp() {
 					</Route>
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />
 					<Route path="biblioteca/referencial" element={<ReferencialPage />} />
+					<Route path="biblioteca/jogadas" element={<MovesLibraryPage />} />
+					<Route path="biblioteca/jogadas/:moveId" element={<MoveEditorPage />} />
 					<Route path="documentacao" element={<CoachResourcesPage />} />
 					<Route path="horarios" element={<AdminSchedulesPage />} />
 					<Route path="perfil" element={<CoachProfilePage />} />

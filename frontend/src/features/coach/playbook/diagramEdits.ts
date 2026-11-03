@@ -1,0 +1,147 @@
+import type { DiagramFrame, DiagramItem } from "@/api/coachMoves";
+import { MAX_FRAMES, MAX_ITEMS } from "@/api/coachMoves";
+import { COURT_LENGTH, COURT_WIDTH } from "./diagramGeometry";
+
+/** What a tap on the court adds. "SELECT" picks and drags what is there instead. */
+export type DiagramTool =
+	| "SELECT"
+	| "OURS"
+	| "THEIRS"
+	| "KEEPER"
+	| "BALL"
+	| "PASS"
+	| "RUN"
+	| "DRIBBLE"
+	| "SHOT"
+	| "BLOCK"
+	| "ZONE"
+	| "TEXT";
+
+export const ARROW_TOOLS = ["PASS", "RUN", "DRIBBLE", "SHOT"] as const;
+export type ArrowTool = (typeof ARROW_TOOLS)[number];
+
+export const isArrowTool = (tool: DiagramTool): tool is ArrowTool =>
+	(ARROW_TOOLS as readonly string[]).includes(tool);
+
+/** Our outfield players in the order a coach usually places them; then letters run out and it is "J". */
+const OUR_LABELS = ["FX", "AD", "AE", "PV"];
+const MARGIN = 3;
+
+export const emptyFrame = (): DiagramFrame => ({ view: "FULL", note: null, items: [] });
+
+/** Keeps a point within the court and the little room outside it the backend accepts. */
+export function clampPoint(x: number, y: number): [number, number] {
+	const round = (v: number) => Math.round(v * 10) / 10;
+	return [
+		round(Math.min(COURT_LENGTH + MARGIN, Math.max(-MARGIN, x))),
+		round(Math.min(COURT_WIDTH + MARGIN, Math.max(-MARGIN, y))),
+	];
+}
+
+/** The next free label for a player on that side: FX, AD, AE, PV for ours; 1 to 5, then GR, for theirs. */
+export function nextLabel(frame: DiagramFrame, tool: "OURS" | "THEIRS"): string {
+	const side = tool === "OURS" ? "OURS" : "THEIRS";
+	const used = new Set(
+		frame.items.filter((i) => i.kind === "PLAYER" && i.side === side).map((i) => i.label ?? ""),
+	);
+	const options = side === "OURS" ? OUR_LABELS : ["1", "2", "3", "4", "5", "GR"];
+	return options.find((label) => !used.has(label)) ?? (side === "OURS" ? "J" : "X");
+}
+
+/** The item a tap with `tool` makes at (x, y); arrows are made by dragging instead. */
+export function newItem(
+	frame: DiagramFrame,
+	tool: DiagramTool,
+	x: number,
+	y: number,
+): DiagramItem | null {
+	const [px, py] = clampPoint(x, y);
+	switch (tool) {
+		case "OURS":
+		case "THEIRS":
+			return { kind: "PLAYER", x: px, y: py, side: tool, label: nextLabel(frame, tool) };
+		case "KEEPER":
+			return { kind: "PLAYER", x: px, y: py, side: "OURS", label: "GR" };
+		case "BALL":
+			return { kind: "BALL", x: px, y: py };
+		case "BLOCK":
+			return { kind: "BLOCK", x: px, y: py, angle: 0 };
+		case "ZONE":
+			return { kind: "ZONE", x: px - 2, y: py - 2, w: 4, h: 4 };
+		case "TEXT":
+			return { kind: "TEXT", x: px, y: py, text: "Texto" };
+		default:
+			return null;
+	}
+}
+
+export function newArrow(
+	tool: ArrowTool,
+	from: [number, number],
+	to: [number, number],
+): DiagramItem {
+	const [x, y] = clampPoint(...from);
+	const [toX, toY] = clampPoint(...to);
+	return { kind: "ARROW", style: tool, x, y, toX, toY, bend: 0 };
+}
+
+export function addItem(frame: DiagramFrame, item: DiagramItem): DiagramFrame {
+	if (frame.items.length >= MAX_ITEMS) return frame;
+	return { ...frame, items: [...frame.items, item] };
+}
+
+export function updateItem(
+	frame: DiagramFrame,
+	index: number,
+	patch: Partial<DiagramItem>,
+): DiagramFrame {
+	return {
+		...frame,
+		items: frame.items.map((item, i) => (i === index ? { ...item, ...patch } : item)),
+	};
+}
+
+export function removeItem(frame: DiagramFrame, index: number): DiagramFrame {
+	return { ...frame, items: frame.items.filter((_, i) => i !== index) };
+}
+
+/** Moves an item by (dx, dy) metres; an arrow moves both of its ends. */
+export function moveItem(frame: DiagramFrame, index: number, dx: number, dy: number): DiagramFrame {
+	const item = frame.items[index];
+	if (!item) return frame;
+	const [x, y] = clampPoint(item.x + dx, item.y + dy);
+	if (item.kind !== "ARROW") return updateItem(frame, index, { x, y });
+	const [toX, toY] = clampPoint((item.toX ?? item.x) + dx, (item.toY ?? item.y) + dy);
+	return updateItem(frame, index, { x, y, toX, toY });
+}
+
+/**
+ * The step after `frame`: everyone stands where their run ended, the ball sits where the last pass,
+ * dribble or shot went, and the arrows are cleared for the next movement.
+ */
+export function nextStep(frame: DiagramFrame): DiagramFrame {
+	const arrows = frame.items.filter((i) => i.kind === "ARROW");
+	const near = (item: DiagramItem, arrow: DiagramItem) =>
+		Math.hypot(arrow.x - item.x, arrow.y - item.y) < 1.6;
+	const items = frame.items
+		.filter((i) => i.kind !== "ARROW")
+		.map((item) => {
+			const moves = arrows.filter(
+				(a) =>
+					near(item, a) &&
+					((item.kind === "PLAYER" && (a.style === "RUN" || a.style === "DRIBBLE")) ||
+						(item.kind === "BALL" && a.style !== "RUN")),
+			);
+			const last = moves[moves.length - 1];
+			return last ? { ...item, x: last.toX ?? item.x, y: last.toY ?? item.y } : item;
+		});
+	return { view: frame.view, note: null, items };
+}
+
+/** Adds a step after `index`, copying where everyone ended; at most four steps. */
+export function addStep(frames: DiagramFrame[], index: number): DiagramFrame[] {
+	if (frames.length >= MAX_FRAMES) return frames;
+	const from = frames[index];
+	const step = from ? nextStep(from) : emptyFrame();
+	return [...frames.slice(0, index + 1), step, ...frames.slice(index + 1)];
+}
