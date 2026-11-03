@@ -19,6 +19,7 @@ const TABS = [
 	{ path: "equipa-tecnica", key: "staff" as const },
 	{ path: "funcoes", key: "functions" as const },
 	{ path: "aquecimento", key: "warmup" as const },
+	{ path: "caderno", key: "playbook" as const },
 ];
 
 export function TeamDetailLayout() {
@@ -117,7 +118,8 @@ export function TeamDetailLayout() {
 				>
 					{TABS.filter(
 						(tab) =>
-							(tab.key !== "plan" || plans) && (tab.key !== "warmup" || teamContext.ageRules),
+							(tab.key !== "plan" || plans) &&
+							((tab.key !== "warmup" && tab.key !== "playbook") || teamContext.ageRules),
 					).map((tab) => (
 						<NavLink
 							key={tab.path}

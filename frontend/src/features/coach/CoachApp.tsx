@@ -13,6 +13,7 @@ import { registerOfflineApp } from "@/features/coach/live/offlineApp";
 import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
 import { MoveEditorPage } from "@/features/coach/playbook/MoveEditorPage";
 import { MovesLibraryPage } from "@/features/coach/playbook/MovesLibraryPage";
+import { PlaybookPage } from "@/features/coach/playbook/PlaybookPage";
 import { CoachProfilePage } from "@/features/coach/profile/CoachProfilePage";
 import { ProfileGate } from "@/features/coach/profile/ProfileGate";
 import { WelcomePage } from "@/features/coach/profile/WelcomePage";
@@ -90,6 +91,7 @@ export function CoachApp() {
 						<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
 						<Route path="funcoes" element={<FunctionsPage />} />
 						<Route path="aquecimento" element={<WarmupPage />} />
+						<Route path="caderno" element={<PlaybookPage />} />
 					</Route>
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />
 					<Route path="biblioteca/referencial" element={<ReferencialPage />} />
