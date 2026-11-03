@@ -425,6 +425,8 @@ object Messages {
     const val PLAYBOOK_STALE = "Outro treinador guardou este caderno. Recarregue a página."
     const val PLAYBOOK_INVALID = "Há um valor inválido no caderno: %s."
     const val PLAYBOOK_EXISTS = "Esta equipa já tem um caderno."
+    const val GAME_PLAN_STALE = "Outro treinador guardou este plano de jogo. Recarregue a página."
+    const val GAME_PLAN_INVALID = "Há um valor inválido no plano de jogo: %s."
     const val PLAYBOOK_NOT_FOUND = "Essa equipa não tem caderno."
 
     // Documentação, the coaches' shared manuals, studies and videos

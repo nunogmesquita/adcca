@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Instant
 import java.util.UUID
 import org.springframework.security.core.context.SecurityContextHolder
 import org.springframework.stereotype.Service
@@ -27,6 +28,7 @@ import pt.adcca.repository.TeamRepository
  * own. Each overwrite is kept as a version.
  */
 @Service
+@Suppress("TooManyFunctions")
 class TacticalMoveService(
     private val moveRepository: TacticalMoveRepository,
     private val versionRepository: TacticalMoveVersionRepository,
@@ -54,6 +56,28 @@ class TacticalMoveService(
         val byId = moveRepository.findAllById(ids.toSet()).associateBy { it.id!! }
         return summaries(ids.mapNotNull { byId[it] })
     }
+
+    /** A move as it was copied into a game plan at kickoff, shown like a library move. */
+    fun frozenSummary(moveId: UUID, content: MoveContent, at: Instant): MoveSummaryResponse =
+        MoveSummaryResponse(
+            id = moveId,
+            title = content.title,
+            moment = content.moment,
+            tactic = content.tactic,
+            keyPoints = content.keyPoints,
+            frames = content.frames,
+            principles = content.principles,
+            imageUrl = content.imageDocumentId?.let { documentService.getDownloadUrls(listOf(it))[it] },
+            authorName = null,
+            authorId = null,
+            forkedFromId = null,
+            updatedAt = at,
+        )
+
+    /** The current content of these moves, for a game plan to copy at kickoff. */
+    @Transactional(readOnly = true)
+    fun contents(ids: Collection<UUID>): Map<UUID, MoveContent> =
+        moveRepository.findAllById(ids.toSet()).associate { it.id!! to it.content() }
 
     @Transactional(readOnly = true)
     fun get(coachId: UUID, id: UUID): MoveResponse = toResponse(find(id), coachId)
