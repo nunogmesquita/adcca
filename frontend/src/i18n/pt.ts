@@ -4699,7 +4699,8 @@ export const pt = {
 			drawerTitle: "Plano de jogo",
 			drawerClose: "Fechar",
 			drawerEmpty: "Este jogo não tem plano de jogo.",
-			drawerOffline: "Só leitura. Guardado neste aparelho, funciona sem rede.",
+			drawerReadOnly: "Só leitura.",
+			drawerOffline: "Sem rede: a mostrar a cópia guardada neste aparelho.",
 			step: "Passo {{step}}",
 		},
 		playbook: {

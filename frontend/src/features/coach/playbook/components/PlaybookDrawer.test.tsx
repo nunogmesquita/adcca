@@ -39,6 +39,7 @@ describe("PlaybookDrawer", () => {
 		await userEvent.click(screen.getByRole("button", { name: /Canto 1/ }));
 		expect(screen.getByRole("heading", { name: "Canto 1" })).toBeTruthy();
 		expect(screen.getByText("Sinal: mão na cabeça")).toBeTruthy();
+		expect(screen.getByText("Só leitura.")).toBeTruthy();
 	});
 
 	it("reads the copy saved on the device when there is no network", async () => {
@@ -47,6 +48,7 @@ describe("PlaybookDrawer", () => {
 		render(<PlaybookDrawer teamId="t1" gameId="g1" onClose={() => {}} />);
 		expect(await screen.findByRole("heading", { name: "Jogo direto no pivô" })).toBeTruthy();
 		expect(store.loadSnapshot).toHaveBeenCalledWith("g1");
+		expect(screen.getByText(/Sem rede/)).toBeTruthy();
 	});
 
 	it("says when the game has no plan", async () => {

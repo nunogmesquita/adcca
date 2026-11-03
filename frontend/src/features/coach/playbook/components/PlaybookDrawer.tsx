@@ -19,13 +19,17 @@ interface PlaybookDrawerProps {
 export function PlaybookDrawer({ teamId, gameId, onClose }: PlaybookDrawerProps) {
 	const [plan, setPlan] = useState<GamePlan | null>(null);
 	const [loaded, setLoaded] = useState(false);
+	const [saved, setSaved] = useState(false);
 	const [open, setOpen] = useState(0);
 	const [step, setStep] = useState(0);
 
 	useEffect(() => {
 		let cancelled = false;
 		withinConnectionTime(fetchGamePlan(teamId, gameId))
-			.catch(async () => (await liveStore().loadSnapshot(gameId))?.plan ?? null)
+			.catch(async () => {
+				if (!cancelled) setSaved(true);
+				return (await liveStore().loadSnapshot(gameId))?.plan ?? null;
+			})
 			.then((found) => !cancelled && setPlan(found?.exists ? found : null))
 			.finally(() => !cancelled && setLoaded(true));
 		return () => {
@@ -163,7 +167,7 @@ export function PlaybookDrawer({ teamId, gameId, onClose }: PlaybookDrawerProps)
 					)}
 				</div>
 				<p className="border-t border-outline-variant px-5 py-3 text-sm text-on-surface-variant">
-					{t("coach.gamePlan.drawerOffline")}
+					{saved ? t("coach.gamePlan.drawerOffline") : t("coach.gamePlan.drawerReadOnly")}
 				</p>
 			</aside>
 		</>
