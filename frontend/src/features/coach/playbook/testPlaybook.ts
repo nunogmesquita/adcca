@@ -12,6 +12,7 @@ export const testMove = (over: Partial<MoveSummary> = {}): MoveSummary => ({
 		{ view: "FULL", note: "Posição inicial", items: [] },
 		{ view: "FULL", note: "Passe longo", items: [] },
 	],
+	principles: [],
 	imageUrl: null,
 	authorName: "Nuno",
 	authorId: "c1",

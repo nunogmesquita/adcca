@@ -24,6 +24,7 @@ data class MoveSummaryResponse(
     val tactic: String?,
     val keyPoints: List<String>,
     val frames: List<DiagramFrame>,
+    val principles: List<String>,
     val imageUrl: String?,
     val authorName: String?,
     val authorId: UUID?,

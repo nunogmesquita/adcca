@@ -16,6 +16,7 @@ const move: MoveSummary = {
 		{ view: "HALF_ATTACK", note: null, items: [] },
 		{ view: "HALF_ATTACK", note: null, items: [] },
 	],
+	principles: [],
 	imageUrl: null,
 	authorName: "Nuno",
 	authorId: "c1",

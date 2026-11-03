@@ -58,6 +58,7 @@ export interface MoveSummary {
 	tactic: string | null;
 	keyPoints: string[];
 	frames: DiagramFrame[];
+	principles: string[];
 	imageUrl: string | null;
 	authorName: string | null;
 	authorId: string | null;

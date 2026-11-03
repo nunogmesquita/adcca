@@ -155,6 +155,7 @@ class TacticalMoveService(
                 tactic = m.tactic,
                 keyPoints = m.keyPoints,
                 frames = m.frames,
+                principles = m.principles,
                 imageUrl = m.imageDocumentId?.let { urls[it] },
                 authorName = m.createdBy?.let { names[it] },
                 authorId = m.createdBy,
