@@ -8,6 +8,7 @@ import pt.adcca.controller.dto.MoveRequest
 import pt.adcca.controller.dto.MoveResponse
 import pt.adcca.controller.dto.MoveSummaryResponse
 import pt.adcca.controller.dto.MoveVersionResponse
+import pt.adcca.error.ConflictException
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -17,10 +18,13 @@ import pt.adcca.model.TacticalMoveVersion
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.TacticalMoveRepository
 import pt.adcca.repository.TacticalMoveVersionRepository
+import pt.adcca.repository.TeamPlaybookRepository
+import pt.adcca.repository.TeamRepository
 
 /**
- * The club's library of tactical moves. Every coach reads it and adds to it; a move is overwritten only by its
- * author or an admin, and everyone else copies it to have their own. Each overwrite is kept as a version.
+ * The club's library of tactical moves. Every coach reads it and adds to it; a move is overwritten by its
+ * author, an admin, or the staff of a team whose caderno shows it, and everyone else copies it to have their
+ * own. Each overwrite is kept as a version.
  */
 @Service
 class TacticalMoveService(
@@ -29,6 +33,8 @@ class TacticalMoveService(
     private val coachRepository: CoachRepository,
     private val documentService: DocumentService,
     private val validator: MoveContentValidator,
+    private val playbookRepository: TeamPlaybookRepository,
+    private val teamRepository: TeamRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -105,10 +111,16 @@ class TacticalMoveService(
     fun delete(coachId: UUID, id: UUID) {
         val move = find(id)
         if (move.createdBy != coachId) throw ForbiddenException(Messages.MOVE_ONLY_AUTHOR_DELETES)
+        if (teamsShowing(id).isNotEmpty()) throw ConflictException(Messages.MOVE_IN_USE)
         moveRepository.delete(move)
     }
 
-    private fun canEdit(move: TacticalMove, coachId: UUID): Boolean = move.createdBy == coachId || isAdmin()
+    private fun canEdit(move: TacticalMove, coachId: UUID): Boolean =
+        move.createdBy == coachId || isAdmin() ||
+            teamsShowing(move.id!!).any { it in teamRepository.findAccessibleIdsByCoachId(coachId) }
+
+    private fun teamsShowing(moveId: UUID): List<UUID> =
+        playbookRepository.findAll().filter { p -> p.content.chapters.any { moveId in it.moveIds } }.map { it.teamId }
 
     private fun requireEditable(move: TacticalMove, coachId: UUID) {
         if (!canEdit(move, coachId)) throw ForbiddenException(Messages.MOVE_NOT_EDITABLE)

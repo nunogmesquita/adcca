@@ -424,6 +424,8 @@ object Messages {
     const val PLAYBOOK_FUTSAL_ONLY = "O caderno tático é só para equipas de futsal."
     const val PLAYBOOK_STALE = "Outro treinador guardou este caderno. Recarregue a página."
     const val PLAYBOOK_INVALID = "Há um valor inválido no caderno: %s."
+    const val PLAYBOOK_EXISTS = "Esta equipa já tem um caderno."
+    const val PLAYBOOK_NOT_FOUND = "Essa equipa não tem caderno."
 
     // Documentação, the coaches' shared manuals, studies and videos
     const val COACH_RESOURCE_NOT_FOUND = "Documento não encontrado."
