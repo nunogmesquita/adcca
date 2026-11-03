@@ -76,8 +76,68 @@ export async function pdfSheet(landscape: boolean, assets: A4Assets): Promise<A4
 			pdf.setLineWidth(0.26);
 			pdf.line(x1, y1, x2, y2);
 		},
+		circle(cx, cy, r, fill, stroke, strokeWidth = 0.26) {
+			if (fill) pdf.setFillColor(fill);
+			if (stroke) {
+				pdf.setDrawColor(stroke);
+				pdf.setLineWidth(strokeWidth);
+			}
+			pdf.circle(cx, cy, r, fill && stroke ? "FD" : fill ? "F" : "S");
+		},
+		polygon(points, fill) {
+			const [first, ...rest] = points;
+			if (!first || rest.length < 2) return;
+			pdf.setFillColor(fill);
+			pdf.lines(
+				rest.map((p, i) => {
+					const prev = points[i] ?? first;
+					return [p[0] - prev[0], p[1] - prev[1]];
+				}),
+				first[0],
+				first[1],
+				[1, 1],
+				"F",
+				true,
+			);
+		},
+		polyline(points, color, lineWidth, dash, closed) {
+			const [first, ...rest] = points;
+			if (!first || rest.length < 1) return;
+			pdf.setDrawColor(color);
+			pdf.setLineWidth(lineWidth);
+			pdf.setLineCap(dash ? "butt" : "round");
+			pdf.setLineJoin("round");
+			if (dash) pdf.setLineDashPattern([...dash], 0);
+			pdf.lines(
+				rest.map((p, i) => {
+					const prev = points[i] ?? first;
+					return [p[0] - prev[0], p[1] - prev[1]];
+				}),
+				first[0],
+				first[1],
+				[1, 1],
+				"S",
+				Boolean(closed),
+			);
+			if (dash) pdf.setLineDashPattern([], 0);
+			pdf.setLineCap("butt");
+		},
+		clip(x, y, clipWidth, clipHeight, draw) {
+			pdf.saveGraphicsState();
+			pdf.rect(x, y, clipWidth, clipHeight, null);
+			pdf.clip();
+			pdf.discardPath();
+			draw();
+			pdf.restoreGraphicsState();
+		},
 		image(data, x, y, imageWidth, imageHeight) {
 			pdf.addImage(data, "PNG", x, y, imageWidth, imageHeight);
+		},
+		crest(x, y, crestHeight) {
+			if (!assets.crest) return 0;
+			const crestWidth = crestHeight * assets.crest.ratio;
+			sheet.image(assets.crest.data, x, y, crestWidth, crestHeight);
+			return crestWidth;
 		},
 		band(team, title, detail) {
 			const inner = width - 2 * MARGIN;

@@ -3,6 +3,9 @@ import { useSearchParams } from "react-router";
 import type { PlaybookChapter } from "@/api/coachPlaybook";
 import { Alert, Button, ButtonLink } from "@/components/ui";
 import { t } from "@/i18n";
+import { A4ExportDialog } from "../components/A4ExportDialog";
+import { playbookChoices } from "../print/playbookChoices";
+import { useReferencial } from "../referencial/useReferencial";
 import { useTeamContext } from "../teams/TeamContext";
 import { ChapterOrganiser } from "./components/ChapterOrganiser";
 import { ChapterPanel } from "./components/ChapterPanel";
@@ -21,6 +24,8 @@ export function PlaybookPage() {
 	const [organising, setOrganising] = useState(false);
 	const [picking, setPicking] = useState(false);
 	const [presenting, setPresenting] = useState(false);
+	const [printing, setPrinting] = useState(false);
+	const referencial = useReferencial();
 
 	if (loading) return <p className="text-sm text-text-light">{t("coach.playbook.loading")}</p>;
 	if (!playbook) return <Alert>{error ?? t("coach.playbook.errorLoad")}</Alert>;
@@ -76,6 +81,9 @@ export function PlaybookPage() {
 					</p>
 				</div>
 				<div className="flex flex-wrap gap-2">
+					<Button variant="outline" onClick={() => setPrinting(true)}>
+						{t("coach.playbook.print")}
+					</Button>
 					<Button onClick={present}>{t("coach.playbook.present")}</Button>
 				</div>
 			</div>
@@ -174,6 +182,13 @@ export function PlaybookPage() {
 						replaceChapter({ ...chapter, moves: [...chapter.moves, ...moves] });
 						setPicking(false);
 					}}
+				/>
+			) : null}
+
+			{printing ? (
+				<A4ExportDialog
+					sheets={playbookChoices(playbook, referencial, params.get("capitulo"))}
+					onClose={() => setPrinting(false)}
 				/>
 			) : null}
 

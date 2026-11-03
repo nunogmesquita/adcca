@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api/coachPlaybook", () => api);
 vi.mock("../teams/TeamContext", () => ({ useTeamContext: () => ({ teamId: "t1" }) }));
+vi.mock("../referencial/useReferencial", () => ({ useReferencial: () => null }));
 
 afterEach(cleanup);
 
@@ -71,5 +72,13 @@ describe("PlaybookPage", () => {
 		expect(screen.getByRole("link", { name: "Nova jogada" }).getAttribute("href")).toBe(
 			"/treinador/biblioteca/jogadas/nova?equipa=t1&capitulo=saida",
 		);
+	});
+
+	it("prints the whole caderno or the chapter in view", async () => {
+		api.fetchPlaybook.mockResolvedValue(testPlaybook());
+		renderPage("/?capitulo=saida");
+		await userEvent.click(await screen.findByRole("button", { name: "Imprimir" }));
+		expect(await screen.findByText("Caderno completo")).toBeTruthy();
+		expect(screen.getByText("Este capítulo")).toBeTruthy();
 	});
 });
