@@ -51,6 +51,9 @@ export function ChapterPanel({ chapter, number, onSave, disabled }: ChapterPanel
 					value={draft.principles}
 					onChange={(principles) => setDraft({ ...draft, principles })}
 					maxItems={6}
+					showLabel
+					addLabel={t("coach.playbook.addPrinciple")}
+					itemLabel={t("coach.playbook.principle")}
 				/>
 				<label className="flex flex-col gap-1.5 text-sm font-semibold">
 					{t("coach.playbook.body")}

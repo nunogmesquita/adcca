@@ -92,6 +92,9 @@ export function MoveDetailsForm({
 				value={value.keyPoints}
 				onChange={(keyPoints) => set({ keyPoints })}
 				maxItems={6}
+				showLabel
+				addLabel={t("coach.moves.fields.addKeyPoint")}
+				itemLabel={t("coach.moves.fields.keyPoint")}
 			/>
 
 			{referencial ? (
