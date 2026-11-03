@@ -8,7 +8,9 @@ import { prepareGame, pruneSnapshots, wantsSnapshot } from "./liveSnapshot";
 const games = vi.hoisted(() => ({ fetchCallUp: vi.fn() }));
 const live = vi.hoisted(() => ({ fetchLive: vi.fn() }));
 vi.mock("@/api/coachGames", () => games);
+const plans = vi.hoisted(() => ({ fetchGamePlan: vi.fn() }));
 vi.mock("@/api/coachLive", () => live);
+vi.mock("@/api/coachGamePlan", () => plans);
 
 const team = { teamId: "t1", teamName: "Iniciados A", sport: "Futsal", level: "Iniciados" };
 const event = {
@@ -43,6 +45,30 @@ describe("prepareGame", () => {
 			players: [player({}), player({ athleteId: "a2", name: "Rui", called: false, injured: true })],
 		});
 		live.fetchLive.mockResolvedValue({ events: [], lock: {} });
+		plans.fetchGamePlan.mockResolvedValue({
+			exists: false,
+			version: null,
+			opponentNote: null,
+			kickedOff: false,
+			moves: [],
+		});
+	});
+
+	it("keeps the game plan to read with no network, and opens without one when it fails", async () => {
+		const plan = {
+			exists: true,
+			version: 1,
+			opponentNote: "Pressionam alto.",
+			kickedOff: false,
+			moves: [],
+		};
+		plans.fetchGamePlan.mockResolvedValue(plan);
+		await prepareGame(store, team, event, "d");
+		expect((await store.loadSnapshot("g1"))?.plan).toEqual(plan);
+
+		plans.fetchGamePlan.mockRejectedValue(new Error("offline"));
+		await prepareGame(store, team, event, "d");
+		expect((await store.loadSnapshot("g1"))?.plan).toBeNull();
 	});
 
 	it("keeps names and shirt numbers of who is called up, and nothing else about them", async () => {

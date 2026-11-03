@@ -39,7 +39,30 @@ export interface A4Sheet {
 		stroke?: string,
 	): void;
 	line(x1: number, y1: number, x2: number, y2: number, color?: string): void;
+	/** A circle; with only `stroke`, an outline. Widths in millimetres. */
+	circle(
+		cx: number,
+		cy: number,
+		r: number,
+		fill?: string | null,
+		stroke?: string,
+		width?: number,
+	): void;
+	/** A filled shape through the points. */
+	polygon(points: readonly (readonly [number, number])[], fill: string): void;
+	/** A line through the points, optionally dashed (mm on, mm off) and closed. */
+	polyline(
+		points: readonly (readonly [number, number])[],
+		color: string,
+		width: number,
+		dash?: readonly number[],
+		closed?: boolean,
+	): void;
+	/** Draws inside a rectangle only: whatever `draw` paints outside it is cut off. */
+	clip(x: number, y: number, width: number, height: number, draw: () => void): void;
 	image(data: string, x: number, y: number, width: number, height: number): void;
+	/** The club crest, `height` mm tall from (x, y); returns its width, 0 when it couldn't be loaded. */
+	crest(x: number, y: number, height: number): number;
 	/** The red band on top: team, crest, title and detail. Returns where the sheet goes on. */
 	band(team: string, title: string, detail: string): number;
 	addPage(): void;

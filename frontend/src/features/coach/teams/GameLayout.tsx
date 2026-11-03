@@ -25,6 +25,7 @@ const TABS = [
 	{ to: "convocatoria", label: "coach.games.tabCallUp" },
 	{ to: "funcoes", label: "coach.games.tabFunctions" },
 	{ to: "aquecimento", label: "coach.games.tabWarmup" },
+	{ to: "plano-de-jogo", label: "coach.games.tabGamePlan" },
 	{ to: "ao-vivo", label: "coach.games.tabLive" },
 	{ to: "estatisticas", label: "coach.games.tabStats" },
 	{ to: "video", label: "coach.games.tabVideo" },
@@ -170,7 +171,7 @@ export function GameLayout() {
 			>
 				{TABS.filter(
 					(tab) =>
-						(tab.to !== "aquecimento" || team.ageRules) &&
+						((tab.to !== "aquecimento" && tab.to !== "plano-de-jogo") || team.ageRules) &&
 						(tab.to !== "video" || team.ageRules?.tagging),
 				).map((tab) => (
 					<NavLink

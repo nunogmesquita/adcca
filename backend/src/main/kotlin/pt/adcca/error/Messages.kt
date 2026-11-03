@@ -411,6 +411,24 @@ object Messages {
     const val EXERCISE_DIAGRAM_NOT_YOURS = "Só pode confirmar os esquemas que carregou."
     const val EXERCISE_ONLY_AUTHOR_DELETES = "Só quem criou o exercício o pode apagar."
 
+    // Caderno tático: the library of moves and each team's caderno
+    const val MOVE_NOT_FOUND = "Jogada não encontrada."
+    const val MOVE_VERSION_NOT_FOUND = "Versão da jogada não encontrada."
+    const val MOVE_TITLE_REQUIRED = "Indique o nome da jogada."
+    const val MOVE_FIELD_INVALID = "Há um valor inválido na jogada: %s."
+    const val MOVE_NEEDS_DRAWING = "Desenhe pelo menos um passo ou carregue uma imagem."
+    const val MOVE_NOT_EDITABLE =
+        "Só quem criou a jogada, um administrador ou a equipa técnica que a usa a pode alterar. Copie-a para editar."
+    const val MOVE_ONLY_AUTHOR_DELETES = "Só quem criou a jogada a pode apagar."
+    const val MOVE_IN_USE = "A jogada está num caderno. Tire-a de lá antes de a apagar."
+    const val PLAYBOOK_FUTSAL_ONLY = "O caderno tático é só para equipas de futsal."
+    const val PLAYBOOK_STALE = "Outro treinador guardou este caderno. Recarregue a página."
+    const val PLAYBOOK_INVALID = "Há um valor inválido no caderno: %s."
+    const val PLAYBOOK_EXISTS = "Esta equipa já tem um caderno."
+    const val GAME_PLAN_STALE = "Outro treinador guardou este plano de jogo. Recarregue a página."
+    const val GAME_PLAN_INVALID = "Há um valor inválido no plano de jogo: %s."
+    const val PLAYBOOK_NOT_FOUND = "Essa equipa não tem caderno."
+
     // Documentação, the coaches' shared manuals, studies and videos
     const val COACH_RESOURCE_NOT_FOUND = "Documento não encontrado."
     const val COACH_RESOURCE_TITLE_REQUIRED = "Indique o título do documento."

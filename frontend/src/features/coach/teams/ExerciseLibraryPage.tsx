@@ -78,6 +78,9 @@ export function ExerciseLibraryPage() {
 				subtitle={t("coach.library.hint")}
 				actions={
 					<>
+						<ButtonLink to="/treinador/biblioteca/jogadas" variant="outline">
+							{t("coach.moves.nav")}
+						</ButtonLink>
 						<ButtonLink to="/treinador/biblioteca/referencial" variant="outline">
 							{t("coach.referencial.title")}
 						</ButtonLink>

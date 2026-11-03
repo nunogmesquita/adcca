@@ -1,0 +1,204 @@
+import { useState } from "react";
+import { useSearchParams } from "react-router";
+import type { PlaybookChapter } from "@/api/coachPlaybook";
+import { Alert, Button, ButtonLink } from "@/components/ui";
+import { t } from "@/i18n";
+import { A4ExportDialog } from "../components/A4ExportDialog";
+import { playbookChoices } from "../print/playbookChoices";
+import { useReferencial } from "../referencial/useReferencial";
+import { useTeamContext } from "../teams/TeamContext";
+import { ChapterOrganiser } from "./components/ChapterOrganiser";
+import { ChapterPanel } from "./components/ChapterPanel";
+import { MovePickerDialog } from "./components/MovePickerDialog";
+import { MoveRow } from "./components/MoveRow";
+import { PlaybookIndex } from "./components/PlaybookIndex";
+import { PlaybookStart } from "./components/PlaybookStart";
+import { PresentationView } from "./components/PresentationView";
+import { usePlaybook } from "./usePlaybook";
+
+/** A futsal team's Caderno Tático: chapters with their princípios and moves, presented full screen. */
+export function PlaybookPage() {
+	const { teamId } = useTeamContext();
+	const { playbook, loading, saving, error, save, saveChapters, copyFrom } = usePlaybook(teamId);
+	const [params, setParams] = useSearchParams();
+	const [organising, setOrganising] = useState(false);
+	const [picking, setPicking] = useState(false);
+	const [presenting, setPresenting] = useState(false);
+	const [printing, setPrinting] = useState(false);
+	const referencial = useReferencial();
+
+	if (loading) return <p className="text-sm text-text-light">{t("coach.playbook.loading")}</p>;
+	if (!playbook) return <Alert>{error ?? t("coach.playbook.errorLoad")}</Alert>;
+
+	if (!playbook.exists) {
+		return (
+			<div className="space-y-4">
+				{error && <Alert>{error}</Alert>}
+				<PlaybookStart
+					teamId={teamId}
+					busy={saving}
+					onTemplate={() => void save(playbook.title, playbook.chapters)}
+					onCopy={(source) => void copyFrom(source)}
+				/>
+			</div>
+		);
+	}
+
+	const chapters = playbook.chapters;
+	const currentId = params.get("capitulo") ?? chapters[0]?.id ?? null;
+	const currentIndex = Math.max(
+		0,
+		chapters.findIndex((c) => c.id === currentId),
+	);
+	const chapter = chapters[currentIndex];
+	const moveCount = chapters.reduce((sum, c) => sum + c.moves.length, 0);
+
+	const pick = (id: string) => setParams({ capitulo: id }, { replace: true });
+	const replaceChapter = (next: PlaybookChapter) =>
+		void saveChapters(chapters.map((c) => (c.id === next.id ? next : c)));
+	const reorder = (index: number, by: number) => {
+		if (!chapter) return;
+		const moves = [...chapter.moves];
+		const [moved] = moves.splice(index, 1);
+		if (!moved) return;
+		moves.splice(index + by, 0, moved);
+		replaceChapter({ ...chapter, moves });
+	};
+
+	const present = () => {
+		// Asked from the click itself, as browsers only allow full screen after a gesture.
+		void document.documentElement.requestFullscreen?.().catch(() => {});
+		setPresenting(true);
+	};
+
+	return (
+		<div className="space-y-5">
+			<div className="flex flex-wrap items-end justify-between gap-4">
+				<div>
+					<h2 className="text-xl font-bold text-navy dark:text-on-surface">{playbook.title}</h2>
+					<p className="mt-1 text-sm text-on-surface-variant">
+						{t("coach.playbook.summary", { chapters: chapters.length, moves: moveCount })}
+					</p>
+				</div>
+				<div className="flex flex-wrap gap-2">
+					<Button variant="outline" onClick={() => setPrinting(true)}>
+						{t("coach.playbook.print")}
+					</Button>
+					<Button onClick={present}>{t("coach.playbook.present")}</Button>
+				</div>
+			</div>
+
+			{error && <Alert>{error}</Alert>}
+
+			<div className="flex flex-wrap items-start gap-6">
+				<div className="w-full md:w-72 md:shrink-0">
+					{organising ? (
+						<ChapterOrganiser
+							chapters={chapters}
+							disabled={saving}
+							onChange={(next) => void saveChapters(next)}
+							onDone={() => setOrganising(false)}
+						/>
+					) : (
+						<PlaybookIndex chapters={chapters} current={chapter?.id ?? null} onPick={pick}>
+							<button
+								type="button"
+								onClick={() => setOrganising(true)}
+								className="min-h-11 px-2.5 text-sm font-semibold text-primary"
+							>
+								{t("coach.playbook.organise")}
+							</button>
+						</PlaybookIndex>
+					)}
+				</div>
+
+				{chapter ? (
+					<section className="min-w-0 flex-1 basis-96" aria-label={chapter.title}>
+						<ChapterPanel
+							key={chapter.id}
+							chapter={chapter}
+							number={currentIndex + 1}
+							onSave={replaceChapter}
+							disabled={saving}
+						/>
+						<div className="mt-6 flex flex-wrap items-center justify-between gap-2">
+							<h3 className="text-lg font-semibold text-navy dark:text-on-surface">
+								{t("coach.playbook.moves")}
+							</h3>
+							<div className="flex flex-wrap gap-2">
+								<Button
+									size="sm"
+									variant="outline"
+									onClick={() => setPicking(true)}
+									disabled={saving}
+								>
+									{t("coach.playbook.addFromLibrary")}
+								</Button>
+								<ButtonLink
+									size="sm"
+									variant="outline"
+									to={`/treinador/biblioteca/jogadas/nova?equipa=${teamId}&capitulo=${chapter.id}`}
+								>
+									{t("coach.playbook.newMove")}
+								</ButtonLink>
+							</div>
+						</div>
+						{chapter.moves.length === 0 ? (
+							<p className="mt-3 text-sm text-on-surface-variant">
+								{t("coach.playbook.movesEmpty")}
+							</p>
+						) : (
+							<ol>
+								{chapter.moves.map((move, index) => (
+									<MoveRow
+										key={move.id}
+										move={move}
+										number={`${currentIndex + 1}.${index + 1}`}
+										to={`/treinador/biblioteca/jogadas/${move.id}?equipa=${teamId}`}
+										first={index === 0}
+										last={index === chapter.moves.length - 1}
+										onUp={() => reorder(index, -1)}
+										onDown={() => reorder(index, 1)}
+										onRemove={() =>
+											replaceChapter({
+												...chapter,
+												moves: chapter.moves.filter((m) => m.id !== move.id),
+											})
+										}
+										disabled={saving}
+									/>
+								))}
+							</ol>
+						)}
+					</section>
+				) : null}
+			</div>
+
+			{picking && chapter ? (
+				<MovePickerDialog
+					exclude={chapter.moves.map((m) => m.id)}
+					onClose={() => setPicking(false)}
+					onAdd={(moves) => {
+						replaceChapter({ ...chapter, moves: [...chapter.moves, ...moves] });
+						setPicking(false);
+					}}
+				/>
+			) : null}
+
+			{printing ? (
+				<A4ExportDialog
+					sheets={playbookChoices(playbook, referencial, params.get("capitulo"))}
+					onClose={() => setPrinting(false)}
+				/>
+			) : null}
+
+			{presenting ? (
+				<PresentationView
+					playbook={playbook}
+					startChapter={params.get("capitulo") ? currentIndex : undefined}
+					onExit={() => setPresenting(false)}
+				/>
+			) : null}
+		</div>
+	);
+}

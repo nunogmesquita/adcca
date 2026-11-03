@@ -1,4 +1,5 @@
 import type { TeamEvent } from "@/api/coachCalendar";
+import { fetchGamePlan, type GamePlan } from "@/api/coachGamePlan";
 import { fetchCallUp } from "@/api/coachGames";
 import { fetchLive } from "@/api/coachLive";
 import { withinConnectionTime } from "@/api/http";
@@ -18,6 +19,8 @@ export interface GameSnapshot {
 	level: string;
 	event: TeamEvent;
 	players: LivePlayer[];
+	/** The game's plan of moves, tactics only, to read with no network. */
+	plan?: GamePlan | null;
 	savedAt: string;
 }
 
@@ -45,9 +48,11 @@ export async function prepareGame(
 	event: TeamEvent,
 	device: string,
 ): Promise<GameSnapshot | null> {
-	const [callUp, live] = await Promise.all([
+	const [callUp, live, plan] = await Promise.all([
 		withinConnectionTime(fetchCallUp(team.teamId, event.id)),
 		withinConnectionTime(fetchLive(team.teamId, event.id, device)),
+		// A game with no plan, or one that fails to load, still opens offline.
+		withinConnectionTime(fetchGamePlan(team.teamId, event.id)).catch(() => null),
 	]);
 	if (clockOf(live.events).phase === "finished" && !(await hasLocalWork(store, event.id))) {
 		await store.forget(event.id);
@@ -61,6 +66,7 @@ export async function prepareGame(
 		gameId: event.id,
 		event: { ...event, notes: null },
 		players: toLivePlayers(callUp.players),
+		plan: plan?.exists ? plan : null,
 		savedAt: new Date().toISOString(),
 	};
 	await store.saveSnapshot(snapshot);

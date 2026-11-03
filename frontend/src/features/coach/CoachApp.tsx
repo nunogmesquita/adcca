@@ -11,6 +11,10 @@ import { CoachDashboard } from "@/features/coach/layout/CoachDashboard";
 import { CoachLayout } from "@/features/coach/layout/CoachLayout";
 import { registerOfflineApp } from "@/features/coach/live/offlineApp";
 import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
+import { GamePlanPage } from "@/features/coach/playbook/GamePlanPage";
+import { MoveEditorPage } from "@/features/coach/playbook/MoveEditorPage";
+import { MovesLibraryPage } from "@/features/coach/playbook/MovesLibraryPage";
+import { PlaybookPage } from "@/features/coach/playbook/PlaybookPage";
 import { CoachProfilePage } from "@/features/coach/profile/CoachProfilePage";
 import { ProfileGate } from "@/features/coach/profile/ProfileGate";
 import { WelcomePage } from "@/features/coach/profile/WelcomePage";
@@ -76,6 +80,7 @@ export function CoachApp() {
 							<Route path="convocatoria" element={<GameCallUpPage />} />
 							<Route path="funcoes" element={<GameFunctionsPage />} />
 							<Route path="aquecimento" element={<GameWarmupPage />} />
+							<Route path="plano-de-jogo" element={<GamePlanPage />} />
 							<Route path="ao-vivo" element={<LiveGamePage />} />
 							<Route path="estatisticas" element={<GameStatsPage />} />
 							<Route path="video" element={<VideoCodingPage />} />
@@ -88,9 +93,12 @@ export function CoachApp() {
 						<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
 						<Route path="funcoes" element={<FunctionsPage />} />
 						<Route path="aquecimento" element={<WarmupPage />} />
+						<Route path="caderno" element={<PlaybookPage />} />
 					</Route>
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />
 					<Route path="biblioteca/referencial" element={<ReferencialPage />} />
+					<Route path="biblioteca/jogadas" element={<MovesLibraryPage />} />
+					<Route path="biblioteca/jogadas/:moveId" element={<MoveEditorPage />} />
 					<Route path="documentacao" element={<CoachResourcesPage />} />
 					<Route path="horarios" element={<AdminSchedulesPage />} />
 					<Route path="perfil" element={<CoachProfilePage />} />
