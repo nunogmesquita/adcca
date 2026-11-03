@@ -128,7 +128,7 @@ export function PlaybookPage() {
 								</Button>
 								<ButtonLink
 									size="sm"
-									variant="secondary"
+									variant="outline"
 									to={`/treinador/biblioteca/jogadas/nova?equipa=${teamId}&capitulo=${chapter.id}`}
 								>
 									{t("coach.playbook.newMove")}

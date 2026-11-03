@@ -87,7 +87,7 @@ export function ChapterPanel({ chapter, number, onSave, disabled }: ChapterPanel
 						<p className="mt-2 text-base text-on-surface-variant">{chapter.subtitle}</p>
 					) : null}
 				</div>
-				<Button variant="secondary" size="sm" onClick={() => setDraft(chapter)} disabled={disabled}>
+				<Button variant="outline" size="sm" onClick={() => setDraft(chapter)} disabled={disabled}>
 					{t("coach.playbook.editChapter")}
 				</Button>
 			</div>
