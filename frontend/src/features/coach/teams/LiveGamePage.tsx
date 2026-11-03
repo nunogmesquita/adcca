@@ -46,6 +46,7 @@ import { type LivePlayer, playersById, toLivePlayers } from "../live/livePlayers
 import { liveStore } from "../live/liveQueue";
 import { playersOf } from "../live/liveStats";
 import { useLiveGame } from "../live/useLiveGame";
+import { PlaybookDrawer } from "../playbook/components/PlaybookDrawer";
 import { useGame } from "./GameContext";
 import { useTeamContext } from "./TeamContext";
 
@@ -65,6 +66,7 @@ export function LiveGamePage() {
 	const [completing, setCompleting] = useState<LiveEvent | null>(null);
 	const [screen, setScreen] = useState<"banco" | "observador">("banco");
 	const [showStats, setShowStats] = useState(false);
+	const [showPlan, setShowPlan] = useState(false);
 	const [dismissedReturns, setDismissedReturns] = useState(0);
 	const [toast, setToast] = useState<string | null>(null);
 	const [lockError, setLockError] = useState<string | null>(null);
@@ -221,11 +223,19 @@ export function LiveGamePage() {
 				</p>
 				<div className="flex items-center gap-2">
 					<SyncBadge state={live.sync} pending={live.pendingCount} />
+					{ageRules ? (
+						<Button variant="outline" onClick={() => setShowPlan(true)}>
+							{t("coach.gamePlan.drawer")}
+						</Button>
+					) : null}
 					<Button variant="outline" onClick={() => setShowStats(true)}>
 						{t("coach.live.stats")}
 					</Button>
 				</div>
 			</header>
+			{showPlan ? (
+				<PlaybookDrawer teamId={teamId} gameId={event.id} onClose={() => setShowPlan(false)} />
+			) : null}
 			<div className="mx-auto max-w-6xl space-y-4 p-4">
 				{!holding && (
 					<section className="space-y-3 rounded-xl border border-border bg-surface p-4">
