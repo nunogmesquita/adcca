@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import pt.adcca.model.ParentChangeActor
+import pt.adcca.service.familychanges.FamilyChangeLogService
+import pt.adcca.service.familychanges.FamilyFields
+
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -49,6 +53,7 @@ class AdminEnrollmentService(
     private val measurementService: AthleteMeasurementService,
     private val coachChildRule: CoachChildRule,
     private val cancelledInvoiceNotices: CancelledInvoiceNotices,
+    private val familyChangeLog: FamilyChangeLogService,
 ) {
 
     /**
@@ -228,13 +233,23 @@ class AdminEnrollmentService(
         // with the public enrollment path.
         val athlete = submission.athlete
         val identityBefore = athlete.toIdentity()
+        val athleteBefore = FamilyFields.of(athlete)
         athlete.applyFieldsFrom(request.athlete)
         athleteRepository.save(athlete)
         measurementService.reconcile(athlete)
         if (athlete.toIdentity() != identityBefore) duplicateCheck.afterCommit(athlete.id!!)
 
+        familyChangeLog.recordEdit(
+            athlete.parent.id!!,
+            athlete.id,
+            ParentChangeActor.ADMIN,
+            athleteBefore,
+            FamilyFields.of(athlete),
+        )
+
         // Update parent
         val parent = submission.parent
+        val parentBefore = FamilyFields.of(parent)
         parent.name = request.parent.name.trim()
         parent.email = request.parent.email.trim().lowercase()
         parent.phone = request.parent.phone
@@ -252,6 +267,7 @@ class AdminEnrollmentService(
             parent.coachChildDiscount = request.isCoachChild
         }
         parentRepository.save(parent)
+        familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, parentBefore, FamilyFields.of(parent))
 
         // Update submission fields
         submission.observations = request.observations?.trim()?.ifBlank { null }

@@ -1,5 +1,12 @@
 package pt.adcca.service.notifications
 
+import pt.adcca.controller.dto.EmailChangeRequestNotification
+import pt.adcca.controller.dto.ParentChangeNotification
+import pt.adcca.model.ParentChangeKind
+import pt.adcca.repository.ParentRepository
+import pt.adcca.service.familychanges.EmailChangeService
+import pt.adcca.service.familychanges.FamilyChangeLogService
+
 import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
@@ -37,6 +44,9 @@ class AdminNotificationService(
     private val settlementService: CancelledEnrollmentSettlementService,
     private val athleteRepository: AthleteRepository,
     private val kitGroupRepository: EquipmentKitGroupRepository,
+    private val familyChangeLog: FamilyChangeLogService,
+    private val emailChangeService: EmailChangeService,
+    private val parentRepository: ParentRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -56,13 +66,17 @@ class AdminNotificationService(
         val cancelledToSettle = cancelledToSettleItems()
         val parentArchived = parentArchivedItems()
         val kitsAbovePrice = kitsAbovePriceItems()
+        val parentChanges = parentChangeItems()
+        val emailChangeRequests = emailChangeRequestItems()
 
         return AdminNotificationsResponse(
             badgeCount = duplicates.size + ccNeedingAction + coachChildClaims.size + waitlist.size +
-                cancelledToSettle.size + kitsAbovePrice.size,
+                cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size + emailChangeRequests.size,
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),
             kitsAbovePrice = NotificationSection(kitsAbovePrice.size, kitsAbovePrice),
+            parentChanges = NotificationSection(parentChanges.size, parentChanges.take(MAX_PARENT_CHANGES)),
+            emailChangeRequests = NotificationSection(emailChangeRequests.size, emailChangeRequests),
             waitlist = NotificationSection(total = waitlist.size, items = waitlist.take(MAX_WAITLIST_ITEMS)),
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
             coachChildClaims = NotificationSection(total = coachChildClaims.size, items = coachChildClaims),
@@ -120,6 +134,43 @@ class AdminNotificationService(
             Instant.now().minus(PARENT_ARCHIVED_WINDOW),
         ).map { ParentArchivedNotification(it.id.toString(), it.name, it.deletedAt.toString()) }
 
+    /** What parents changed in the portal that no admin has marked seen yet. */
+    private fun parentChangeItems(): List<ParentChangeNotification> {
+        val entries = familyChangeLog.unseen()
+        val parents = parentRepository.findAllById(entries.map { it.parentId }.toSet()).associateBy { it.id }
+        val athletes = athleteRepository.findAllById(entries.mapNotNull { it.athleteId }.toSet()).associateBy { it.id }
+        return entries.filter { it.kind != ParentChangeKind.EMAIL_CHANGE_REQUEST }.map { entry ->
+            ParentChangeNotification(
+                id = entry.id.toString(),
+                parentId = entry.parentId.toString(),
+                parentName = parents[entry.parentId]?.name.orEmpty(),
+                athleteId = entry.athleteId?.toString(),
+                athleteName = entry.athleteId?.let { athletes[it]?.name },
+                kind = entry.kind.name,
+                fields = entry.changes.map { it.field },
+                outOfAgeGroup = entry.outOfAgeGroup,
+                createdAt = entry.createdAt?.toString(),
+            )
+        }
+    }
+
+    private fun emailChangeRequestItems(): List<EmailChangeRequestNotification> {
+        val requests = emailChangeService.allPending()
+        val parents = parentRepository.findAllById(requests.map { it.parentId }.toSet()).associateBy { it.id }
+        return requests.map { request ->
+            val parent = parents[request.parentId]
+            EmailChangeRequestNotification(
+                id = request.id.toString(),
+                parentId = request.parentId.toString(),
+                parentName = parent?.name.orEmpty(),
+                currentEmail = parent?.email.orEmpty(),
+                requestedEmail = request.requestedEmail.orEmpty(),
+                note = request.note,
+                createdAt = request.createdAt?.toString(),
+            )
+        }
+    }
+
     /** Kits priced above the sum of their active items: buying the kit would cost more. */
     private fun kitsAbovePriceItems(): List<KitAbovePriceNotification> =
         kitGroupRepository.findAllWithItems().mapNotNull { kit ->
@@ -137,6 +188,8 @@ class AdminNotificationService(
         val PARENT_ARCHIVED_WINDOW: Duration = Duration.ofDays(14)
 
         const val MAX_WAITLIST_ITEMS = 10
+
+        const val MAX_PARENT_CHANGES = 20
 
         /** The rest are reachable through the athletes list's CC filter. */
         const val MAX_CC_ITEMS = 10

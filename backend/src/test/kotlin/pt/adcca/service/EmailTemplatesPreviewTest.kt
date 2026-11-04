@@ -36,6 +36,13 @@ class EmailTemplatesPreviewTest {
     private val fixtures: Map<String, Map<String, Any?>> = mapOf(
         EmailService.TEMPLATE_PAYMENT_NOTIFICATION to invoiceVars,
         EmailService.TEMPLATE_PAYMENT_REMINDER to invoiceVars,
+        EmailService.TEMPLATE_EMAIL_CHANGE_RESULT to mapOf(
+            "parentName" to "Maria Silva",
+            "newEmail" to "maria.nova@exemplo.pt",
+            "applied" to true,
+            "toNewAddress" to true,
+            "reason" to null,
+        ),
         EmailService.TEMPLATE_PAYMENT_RECEIPT to invoiceVars,
         EmailService.TEMPLATE_INVOICE_CANCELLED to invoiceVars,
         EmailService.TEMPLATE_INVOICES_CANCELLED to mapOf(

@@ -13,6 +13,8 @@ data class AdminNotificationsResponse(
     val cancelledToSettle: NotificationSection<CancelledToSettleNotification>,
     val parentArchived: NotificationSection<ParentArchivedNotification>,
     val kitsAbovePrice: NotificationSection<KitAbovePriceNotification>,
+    val parentChanges: NotificationSection<ParentChangeNotification>,
+    val emailChangeRequests: NotificationSection<EmailChangeRequestNotification>,
 )
 
 /** A cancelled enrollment whose already-issued invoices still carry its charges. */
@@ -79,4 +81,29 @@ data class CcRenewalRequestResponse(
 data class NotificationSection<T>(
     val total: Int,
     val items: List<T>,
+)
+
+/** A parent's own change to the family's data, waiting for an admin to look at it. */
+data class ParentChangeNotification(
+    val id: String,
+    val parentId: String,
+    val parentName: String,
+    val athleteId: String?,
+    val athleteName: String?,
+    val kind: String,
+    val fields: List<String>,
+    /** The new birth date no longer fits one of the child's activities. */
+    val outOfAgeGroup: Boolean,
+    val createdAt: String?,
+)
+
+/** A parent's request to change their sign-in email. */
+data class EmailChangeRequestNotification(
+    val id: String,
+    val parentId: String,
+    val parentName: String,
+    val currentEmail: String,
+    val requestedEmail: String,
+    val note: String?,
+    val createdAt: String?,
 )

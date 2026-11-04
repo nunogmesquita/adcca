@@ -273,6 +273,7 @@ class AthleteMergeService(
             "athlete_injuries",
             "athlete_parent_heights",
             "athlete_emd",
+            "parent_change_log",
         )
 
         private val ONE_ROW_TABLES = listOf("athlete_parent_heights", "athlete_emd")

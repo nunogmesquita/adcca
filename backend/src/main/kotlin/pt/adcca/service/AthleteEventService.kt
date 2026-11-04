@@ -46,7 +46,7 @@ class AthleteEventService(
 
         fun parent(email: String) = "parent:${email.trim().lowercase()}"
 
-        private fun currentActor(): String {
+        fun currentActor(): String {
             val jwt = SecurityContextHolder.getContext().authentication?.principal as? Jwt ?: return SYSTEM
             return jwt.getClaimAsString("email")?.let { "admin:$it" } ?: "admin:${jwt.subject}"
         }

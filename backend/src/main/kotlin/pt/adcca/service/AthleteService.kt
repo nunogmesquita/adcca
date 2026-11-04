@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import pt.adcca.model.ParentChangeActor
+import pt.adcca.service.familychanges.FamilyChangeLogService
+import pt.adcca.service.familychanges.FamilyFields
+
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -45,6 +49,7 @@ class AthleteService(
     private val duplicateCheck: DuplicateCheck,
     private val ccExpiryService: CcExpiryService,
     private val measurementService: AthleteMeasurementService,
+    private val familyChangeLog: FamilyChangeLogService,
 ) {
 
     /** Admin typeahead: active athletes whose name contains [query]. Wildcards are matched literally. */
@@ -311,14 +316,24 @@ class AthleteService(
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
 
         val identityBefore = athlete.toIdentity()
+        val before = FamilyFields.of(athlete)
         applyAthleteFields(athlete, request)
         athleteRepository.save(athlete)
         measurementService.reconcile(athlete)
         if (athlete.toIdentity() != identityBefore) duplicateCheck.afterCommit(id)
+        familyChangeLog.recordEdit(athlete.parent.id!!, id, ParentChangeActor.ADMIN, before, FamilyFields.of(athlete))
 
         if (request.parent != null) {
+            val parentBefore = FamilyFields.of(athlete.parent)
             ParentFieldUpdater.apply(athlete.parent, request.parent!!)
             parentRepository.save(athlete.parent)
+            familyChangeLog.recordEdit(
+                athlete.parent.id!!,
+                null,
+                ParentChangeActor.ADMIN,
+                parentBefore,
+                FamilyFields.of(athlete.parent),
+            )
         }
 
         return getAthleteById(id)
