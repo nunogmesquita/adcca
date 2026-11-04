@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { getParentVerificationToken } from "@/api/parentVerification";
+import { recordActivity } from "@/auth/idleSession";
 import { LOGOUT_REASON_PARAM, parseLogoutReason } from "@/auth/logoutReason.ts";
 import { ChoiceCards } from "@/components/form";
 import { Alert, Button, Crest } from "@/components/ui";
@@ -99,7 +100,11 @@ export function LoginPage() {
 							{portalEnded && <Alert tone="warning">{t("auth.login.portalSessionEnded")}</Alert>}
 							<ParentVerificationGate
 								loadAthletes={false}
-								onVerified={() => navigate("/encarregado", { replace: true })}
+								onVerified={() => {
+									// A fresh sign-in starts the idle clock again, as the staff sign-in does.
+									recordActivity(Date.now());
+									navigate("/encarregado", { replace: true });
+								}}
 							/>
 							<p className="text-xs text-text-muted">
 								{t("auth.login.noEnrollmentYet")}{" "}
