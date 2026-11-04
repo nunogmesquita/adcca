@@ -1,10 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import {
+	applyEmailChange,
 	approveCoachChildClaim,
 	type CancelledToSettleNotification,
 	type CcExpiryNotification,
 	dismissCoachChildClaim,
+	markParentChangeSeen,
+	rejectEmailChange,
 	requestCcRenewal,
 } from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
@@ -14,8 +17,13 @@ import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { CoachChildClaimItem } from "./CoachChildClaimItem";
+import { EmailChangeRequestItem } from "./EmailChangeRequestItem";
 import { MergeAthletesDialog } from "./MergeAthletesDialog";
+import { ParentChangeItem } from "./ParentChangeItem";
 import { SettleInvoicesDialog } from "./SettleInvoicesDialog";
+
+/** A section a backend from before it existed does not send. */
+const NO_ITEMS = { total: 0, items: [] } as const;
 
 /**
  * Admin notification bell. Shows a badge with the number of items needing action and a panel with
@@ -36,6 +44,8 @@ export function NotificationBell() {
 		cancelledToSettle,
 		parentArchived,
 		kitsAbovePrice,
+		parentChanges = NO_ITEMS,
+		emailChangeRequests = NO_ITEMS,
 	} = notifications;
 	const isEmpty =
 		duplicates.total === 0 &&
@@ -44,7 +54,9 @@ export function NotificationBell() {
 		waitlist.total === 0 &&
 		cancelledToSettle.total === 0 &&
 		parentArchived.total === 0 &&
-		kitsAbovePrice.total === 0;
+		kitsAbovePrice.total === 0 &&
+		parentChanges.total === 0 &&
+		emailChangeRequests.total === 0;
 	const close = () => setOpen(false);
 
 	async function handleDismiss(id: string) {
@@ -189,6 +201,49 @@ export function NotificationBell() {
 														{t("admin.notifications.settleAction")}
 													</button>
 												</li>
+											))}
+										</ul>
+									</section>
+								)}
+								{emailChangeRequests.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.emailRequestsTitle")}
+											total={emailChangeRequests.total}
+										/>
+										<ul className="divide-y divide-border">
+											{emailChangeRequests.items.map((r) => (
+												<EmailChangeRequestItem
+													key={r.id}
+													request={r}
+													onNavigate={close}
+													onApply={async () => {
+														await applyEmailChange(r.id);
+														await refresh();
+													}}
+													onReject={async (reason) => {
+														await rejectEmailChange(r.id, reason);
+														await refresh();
+													}}
+												/>
+											))}
+										</ul>
+									</section>
+								)}
+								{parentChanges.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.parentChangesTitle")}
+											total={parentChanges.total}
+										/>
+										<ul className="divide-y divide-border">
+											{parentChanges.items.map((c) => (
+												<ParentChangeItem
+													key={c.id}
+													change={c}
+													onNavigate={close}
+													onSeen={() => handleClaim(c.id, markParentChangeSeen)}
+												/>
 											))}
 										</ul>
 									</section>

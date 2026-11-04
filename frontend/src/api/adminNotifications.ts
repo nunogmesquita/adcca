@@ -77,6 +77,72 @@ export interface AdminNotifications {
 	/** Informative only: not counted in the badge. */
 	parentArchived: NotificationSection<ParentArchivedNotification>;
 	kitsAbovePrice: NotificationSection<KitAbovePriceNotification>;
+	parentChanges: NotificationSection<ParentChangeNotification>;
+	emailChangeRequests: NotificationSection<EmailChangeRequestNotification>;
+}
+
+/** A parent's own change to the family's data, waiting for an admin to mark it seen. */
+export interface ParentChangeNotification {
+	id: string;
+	parentId: string;
+	parentName: string;
+	athleteId: string | null;
+	athleteName: string | null;
+	kind: "EDIT" | "CONSENT" | "DOCUMENT";
+	fields: string[];
+	/** The new birth date no longer fits one of the child's activities. */
+	outOfAgeGroup: boolean;
+	createdAt: string | null;
+}
+
+/** A parent's request to change their sign-in email. */
+export interface EmailChangeRequestNotification {
+	id: string;
+	parentId: string;
+	parentName: string;
+	currentEmail: string;
+	requestedEmail: string;
+	note: string | null;
+	createdAt: string | null;
+}
+
+/** One entry of a family's change history, as the admin parent page shows it. */
+export interface FamilyChange {
+	id: string;
+	kind: "EDIT" | "EMAIL_CHANGE_REQUEST" | "CONSENT" | "DOCUMENT";
+	actor: "PARENT" | "ADMIN";
+	athleteId: string | null;
+	athleteName: string | null;
+	changes: { field: string; from: string | null; to: string | null }[];
+	outOfAgeGroup: boolean;
+	requestedEmail: string | null;
+	note: string | null;
+	status: "PENDING" | "APPLIED" | "REJECTED" | null;
+	resolutionNote: string | null;
+	resolvedBy: string | null;
+	seenAt: string | null;
+	createdAt: string | null;
+}
+
+export async function fetchFamilyChanges(parentId: string): Promise<FamilyChange[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${parentId}/changes`);
+	return response.json();
+}
+
+export async function markParentChangeSeen(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/parent-changes/${id}/seen`, { method: "POST" });
+}
+
+export async function applyEmailChange(id: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/parent-changes/${id}/apply`, { method: "POST" });
+}
+
+export async function rejectEmailChange(id: string, reason: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/parent-changes/${id}/reject`, {
+		method: "POST",
+		headers: { "Content-Type": "application/json" },
+		body: JSON.stringify({ reason }),
+	});
 }
 
 export type InvoiceAdjustmentAction = "KEEP" | "DISABLE" | "CHANGE_VALUE" | "CREDIT";

@@ -39,8 +39,14 @@ function describe(change: PortalChange): string[] {
 	});
 }
 
-/** The family's change history: what changed, when, and whether the parent or the club did it. */
-export function ChangeHistory({ changes }: Readonly<{ changes: readonly PortalChange[] }>) {
+/**
+ * The family's change history: what changed, when, and whether the parent or the club did it. The
+ * portal says "Por si"; the admin parent page ([viewer] "club") says "Pelo encarregado".
+ */
+export function ChangeHistory({
+	changes,
+	viewer = "parent",
+}: Readonly<{ changes: readonly PortalChange[]; viewer?: "parent" | "club" }>) {
 	if (changes.length === 0)
 		return <p className="text-sm text-text-light">{t("parent.changes.empty")}</p>;
 	return (
@@ -57,7 +63,11 @@ export function ChangeHistory({ changes }: Readonly<{ changes: readonly PortalCh
 					<p className="mt-0.5 text-xs text-text-light">
 						{t("parent.changes.on", {
 							who:
-								change.actor === "PARENT" ? t("parent.changes.byYou") : t("parent.changes.byClub"),
+								change.actor === "ADMIN"
+									? t("parent.changes.byClub")
+									: viewer === "parent"
+										? t("parent.changes.byYou")
+										: t("parent.changes.byParent"),
 							date: formatDate(change.createdAt),
 						})}
 					</p>
