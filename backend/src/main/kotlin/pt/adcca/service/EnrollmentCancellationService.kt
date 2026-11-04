@@ -49,6 +49,9 @@ class EnrollmentCancellationService(
         enrollment.cancelledAt = Instant.now()
         enrollmentRepository.save(enrollment)
 
+        // An activity kept until this one had a place now simply stays.
+        enrollmentRepository.findByReplacedByEnrollmentId(enrollment.id!!).forEach { it.replacedByEnrollmentId = null }
+
         // A freed confirmed spot may allow the next waitlisted athlete(s) to be promoted.
         if (freedConfirmedSpot) {
             waitlistPromotionService.promoteForActivity(activityId)

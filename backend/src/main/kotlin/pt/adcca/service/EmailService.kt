@@ -426,6 +426,37 @@ class EmailService(
     }
 
     /** Tells a parent they became ([isNewGuardian]) or stopped being the athlete's guardian. */
+    /**
+     * Tells a parent how their request to change the sign-in email ended: once applied, both the new
+     * address and the old one hear it (the old one so a change nobody asked for is noticed);
+     * a rejection goes to the current address with the reason.
+     */
+    fun sendEmailChangeResult(
+        to: String,
+        parentName: String,
+        newEmail: String,
+        applied: Boolean,
+        toNewAddress: Boolean,
+        reason: String?,
+    ) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping email change result for {}", maskEmail(to))
+            return
+        }
+        val email = emailRenderer.render(
+            TEMPLATE_EMAIL_CHANGE_RESULT,
+            mapOf(
+                "parentName" to parentName,
+                "newEmail" to newEmail,
+                "applied" to applied,
+                "toNewAddress" to toNewAddress,
+                "reason" to reason,
+            ),
+        ) ?: return
+        sendEmail(to, email.subject, email.html)
+        log.info("Email change result sent to {}", maskEmail(to))
+    }
+
     fun sendGuardianChanged(parent: Parent, athleteName: String, isNewGuardian: Boolean) {
         if (!enabled) {
             log.debug("Email disabled, skipping guardian change for {}", parent.email)
@@ -762,6 +793,7 @@ class EmailService(
         const val TEMPLATE_OTP_VERIFICATION = "otp-verification"
         const val TEMPLATE_BIRTHDAY_CONGRATULATIONS = "birthday-congratulations"
         const val TEMPLATE_WAITLIST_OPENING = "waitlist-opening"
+        const val TEMPLATE_EMAIL_CHANGE_RESULT = "email-change-result"
         const val TEMPLATE_GUARDIAN_CHANGED = "guardian-changed"
         const val TEMPLATE_WAITLIST_RECEIVED = "waitlist-received"
         const val TEMPLATE_CC_RENEWAL_REQUEST = "cc-renewal-request"

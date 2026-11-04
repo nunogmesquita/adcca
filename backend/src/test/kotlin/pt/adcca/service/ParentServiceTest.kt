@@ -71,6 +71,9 @@ class ParentServiceTest {
     @Mock
     private lateinit var pendingPurchases: PendingPurchases
 
+    @Mock
+    private lateinit var familyChangeLog: pt.adcca.service.familychanges.FamilyChangeLogService
+
     @BeforeEach
     fun setUp() {
         lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())

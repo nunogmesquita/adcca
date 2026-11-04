@@ -117,6 +117,9 @@ class AdminEnrollmentServiceTest {
     @Mock
     private lateinit var cancelledInvoiceNotices: CancelledInvoiceNotices
 
+    @Mock
+    private lateinit var familyChangeLog: pt.adcca.service.familychanges.FamilyChangeLogService
+
     // --- getEnrollmentsBySeason ---
 
     @Test

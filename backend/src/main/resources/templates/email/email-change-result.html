@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="${applied} ? 'ADCCA - O seu email de acesso mudou' : 'ADCCA - Pedido de alteração de email'">ADCCA - O seu email de acesso mudou</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <th:block th:if="${applied and toNewAddress}">
+        <p>O seu email de acesso ao Portal do Encarregado passou a ser <strong th:text="${newEmail}">maria@exemplo.pt</strong>.
+            É também para aqui que enviamos as faturas e os recibos.</p>
+    </th:block>
+    <th:block th:if="${applied and not toNewAddress}">
+        <p>O email de acesso ao Portal do Encarregado deixou de ser este e passou a ser
+            <strong th:text="${newEmail}">maria@exemplo.pt</strong>, a seu pedido.</p>
+        <p>Se não pediu esta alteração, contacte o clube.</p>
+    </th:block>
+    <th:block th:unless="${applied}">
+        <p>Não foi possível mudar o seu email de acesso para <strong th:text="${newEmail}">maria@exemplo.pt</strong>.</p>
+        <p th:if="${reason != null}">Motivo: <span th:text="${reason}">o email já está associado a outro encarregado</span>.</p>
+        <p>Continue a entrar com este email. Se precisar, contacte o clube.</p>
+    </th:block>
+    <th:block th:replace="~{email/fragments :: portalLink}"></th:block>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
 	fetchPortalAthlete,
@@ -10,13 +10,26 @@ import {
 	type PortalScheduleSlot,
 } from "@/api/parentPortal";
 import { eurosWithCents } from "@/components/charts/chartTooltip";
-import { Avatar, BackButton, Badge, buttonClasses, PageHeader, Panel } from "@/components/ui";
+import {
+	Avatar,
+	BackButton,
+	Badge,
+	Button,
+	buttonClasses,
+	PageHeader,
+	Panel,
+} from "@/components/ui";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { initials } from "@/utils/initials";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
 import { AttendanceSummary } from "../components/AttendanceSummary";
+import { CancelEnrollmentDialog } from "../components/CancelEnrollmentDialog";
+import { ChildEditDialog } from "../components/ChildEditDialog";
+import { ConsentRow } from "../components/ConsentRow";
+import { DocumentReplaceDialog } from "../components/DocumentReplaceDialog";
+import { OriginalSubmissionDialog } from "../components/OriginalSubmissionDialog";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 import { addActivityPath, equipmentOrderPath, renewalPath } from "../portalLinks";
@@ -34,6 +47,7 @@ export function ParentChildPage() {
 	const athlete = usePortalData(() => fetchPortalAthlete(id), [id]);
 	const attendance = usePortalData(() => fetchPortalAttendance(id), [id]);
 	const orders = usePortalData(fetchPortalEquipmentOrders, []);
+	const { reload: reloadMe } = useParentPortal();
 
 	if (athlete.status !== "ready") {
 		return (
@@ -44,6 +58,10 @@ export function ParentChildPage() {
 		);
 	}
 	const child = athlete.data;
+	const refresh = () => {
+		athlete.reload();
+		reloadMe();
+	};
 	return (
 		<div className="max-w-3xl space-y-4">
 			<BackButton to="/encarregado/filhos" label={t("parent.child.back")} />
@@ -57,7 +75,7 @@ export function ParentChildPage() {
 				/>
 			</div>
 
-			<ActivitiesSection child={child} />
+			<ActivitiesSection child={child} onChanged={refresh} />
 
 			<DetailSection title={t("parent.child.attendance")}>
 				{attendance.status === "ready" ? (
@@ -67,8 +85,8 @@ export function ParentChildPage() {
 				)}
 			</DetailSection>
 
-			<PersonalSection child={child} />
-			<DocumentsSection child={child} />
+			<PersonalSection child={child} onChanged={refresh} />
+			<DocumentsSection child={child} onChanged={refresh} />
 			{orders.status === "ready" && (
 				<EquipmentSection
 					athleteId={child.id}
@@ -79,12 +97,21 @@ export function ParentChildPage() {
 	);
 }
 
-function ActivitiesSection({ child }: Readonly<{ child: PortalAthlete }>) {
+function ActivitiesSection({
+	child,
+	onChanged,
+}: Readonly<{ child: PortalAthlete; onChanged: () => void }>) {
 	const { me } = useParentPortal();
 	const [showEarlier, setShowEarlier] = useState(false);
+	const [cancelling, setCancelling] = useState<PortalEnrollment | null>(null);
+	const [original, setOriginal] = useState<string | null>(null);
 	const season = me.activeSeason;
 	const current = child.enrollments.filter((e) => e.season === season);
 	const earlier = child.enrollments.filter((e) => e.season !== season);
+	const live = current.filter((e) => e.status === "ACTIVE" || e.status === "WAITLISTED");
+	const originals = [
+		...new Map(current.filter((e) => e.hasOriginal).map((e) => [e.submissionId, e])).values(),
+	];
 	return (
 		<DetailSection
 			title={
@@ -114,6 +141,25 @@ function ActivitiesSection({ child }: Readonly<{ child: PortalAthlete }>) {
 						key={e.id}
 						enrollment={e}
 						team={child.teams.find((tm) => e.activity === tm.activity)}
+						actions={
+							!child.archived && (e.status === "ACTIVE" || e.status === "WAITLISTED") ? (
+								<div className="mt-3 flex gap-2">
+									<Link
+										to={addActivityPath(child.id)}
+										className={buttonClasses("outline", "md", "flex-1")}
+									>
+										{t("parent.cancel.change")}
+									</Link>
+									<Button
+										variant="outline"
+										className="flex-1 text-status-danger-text"
+										onClick={() => setCancelling(e)}
+									>
+										{t("parent.cancel.cancel")}
+									</Button>
+								</div>
+							) : undefined
+						}
 					/>
 				))}
 				{season && (
@@ -124,8 +170,34 @@ function ActivitiesSection({ child }: Readonly<{ child: PortalAthlete }>) {
 						{current.length === 0 ? t("parent.child.renew") : t("parent.child.addActivity")}
 					</Link>
 				)}
+				{originals.map((e) => (
+					<button
+						key={e.submissionId}
+						type="button"
+						onClick={() => setOriginal(e.submissionId)}
+						className="block min-h-11 cursor-pointer text-left text-sm text-on-surface-variant underline"
+					>
+						{t("parent.original.link", { date: formatDate(e.submittedAt) })}
+					</button>
+				))}
 				{showEarlier && earlier.map((e) => <EnrollmentCard key={e.id} enrollment={e} showSeason />)}
 			</div>
+			{cancelling && (
+				<CancelEnrollmentDialog
+					enrollmentId={cancelling.id}
+					activity={cancelling.activity}
+					childName={child.name}
+					isLast={live.length === 1}
+					onClose={() => setCancelling(null)}
+					onCancelled={() => {
+						setCancelling(null);
+						onChanged();
+					}}
+				/>
+			)}
+			{original && (
+				<OriginalSubmissionDialog submissionId={original} onClose={() => setOriginal(null)} />
+			)}
 		</DetailSection>
 	);
 }
@@ -134,10 +206,12 @@ function EnrollmentCard({
 	enrollment,
 	team,
 	showSeason = false,
+	actions,
 }: Readonly<{
 	enrollment: PortalEnrollment;
 	team?: PortalAthlete["teams"][number];
 	showSeason?: boolean;
+	actions?: ReactNode;
 }>) {
 	return (
 		<article className="rounded-lg border border-border p-3">
@@ -182,6 +256,7 @@ function EnrollmentCard({
 					}
 				/>
 			</dl>
+			{actions}
 		</article>
 	);
 }
@@ -207,14 +282,44 @@ export function scheduleLabel(slots: readonly PortalScheduleSlot[]): string {
 		.join("; ");
 }
 
-function PersonalSection({ child }: Readonly<{ child: PortalAthlete }>) {
+function PersonalSection({
+	child,
+	onChanged,
+}: Readonly<{ child: PortalAthlete; onChanged: () => void }>) {
+	const [editing, setEditing] = useState(false);
 	const address = [child.address, [child.zipCode, child.city].filter(Boolean).join(" ")]
 		.filter(Boolean)
 		.join(", ");
 	const height = child.measurements?.height;
 	const weight = child.measurements?.weight;
 	return (
-		<DetailSection title={t("parent.child.personal")}>
+		<DetailSection
+			title={t("parent.child.personal")}
+			action={
+				child.archived ? undefined : (
+					<button
+						type="button"
+						onClick={() => setEditing(true)}
+						className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-primary hover:underline"
+					>
+						<span aria-hidden="true" className="material-symbols-outlined text-[18px]">
+							edit
+						</span>
+						{t("parent.edit.edit")}
+					</button>
+				)
+			}
+		>
+			{editing && (
+				<ChildEditDialog
+					child={child}
+					onClose={() => setEditing(false)}
+					onSaved={() => {
+						setEditing(false);
+						onChanged();
+					}}
+				/>
+			)}
 			<dl className="grid grid-cols-2 gap-x-3 gap-y-3">
 				<DetailField label={t("parent.child.nif")} value={child.nif ?? "—"} />
 				<DetailField
@@ -246,18 +351,26 @@ function PersonalSection({ child }: Readonly<{ child: PortalAthlete }>) {
 	);
 }
 
-function DocumentsSection({ child }: Readonly<{ child: PortalAthlete }>) {
+function DocumentsSection({
+	child,
+	onChanged,
+}: Readonly<{ child: PortalAthlete; onChanged: () => void }>) {
+	const [replacing, setReplacing] = useState<"PHOTO" | "CITIZEN_CARD" | null>(null);
 	const has = (type: string) => child.documents.some((d) => d.docType === type);
 	const emdDate = formatDate(child.emd.expiresOn);
 	const emdVariant =
 		child.emd.status === "VALID" ? "green" : child.emd.status === "EXPIRING" ? "amber" : "red";
 	const rows = [
 		{
+			docType: "PHOTO" as const,
+			action: t("parent.docs.replace"),
 			icon: "photo_camera",
 			label: t("parent.child.photo"),
 			detail: has("PHOTO") ? t("parent.child.submitted") : t("parent.child.missing"),
 		},
 		{
+			docType: "CITIZEN_CARD" as const,
+			action: t("parent.docs.sendNew"),
 			icon: "badge",
 			label: t("parent.child.ccDocument"),
 			detail: child.ccValidity
@@ -279,6 +392,15 @@ function DocumentsSection({ child }: Readonly<{ child: PortalAthlete }>) {
 							<span className="block text-sm text-on-surface">{row.label}</span>
 							<span className="block text-xs text-text-light">{row.detail}</span>
 						</span>
+						{!child.archived && (
+							<button
+								type="button"
+								onClick={() => setReplacing(row.docType)}
+								className="min-h-11 cursor-pointer px-2 text-sm font-semibold text-primary hover:underline"
+							>
+								{row.action}
+							</button>
+						)}
 					</li>
 				))}
 				<li className="flex items-center gap-3 py-2.5">
@@ -294,40 +416,37 @@ function DocumentsSection({ child }: Readonly<{ child: PortalAthlete }>) {
 					</Badge>
 				</li>
 				<ConsentRow
-					label={t("parent.child.imageConsent")}
+					athleteId={child.id}
+					childName={child.name}
+					kind="image"
 					given={child.consents.image}
 					at={child.consents.givenAt}
+					editable={child.enrollments.length > 0}
+					onChanged={onChanged}
 				/>
 				<ConsentRow
-					label={t("parent.child.physicalConsent")}
+					athleteId={child.id}
+					childName={child.name}
+					kind="physical"
 					given={child.consents.physical}
 					at={child.consents.physicalAt ?? child.consents.givenAt}
+					editable={child.enrollments.length > 0}
+					onChanged={onChanged}
 				/>
 			</ul>
+			{replacing && (
+				<DocumentReplaceDialog
+					athleteId={child.id}
+					childName={child.name}
+					docType={replacing}
+					onClose={() => setReplacing(null)}
+					onSaved={() => {
+						setReplacing(null);
+						onChanged();
+					}}
+				/>
+			)}
 		</DetailSection>
-	);
-}
-
-function ConsentRow({
-	label,
-	given,
-	at,
-}: Readonly<{ label: string; given: boolean; at: string | null }>) {
-	const detail = !given
-		? t("parent.child.consentNotGiven")
-		: at
-			? t("parent.child.consentGiven", { date: formatDate(at) })
-			: t("parent.child.consentGivenNoDate");
-	return (
-		<li className="flex items-center gap-3 py-2.5">
-			<span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant">
-				{given ? "check_circle" : "do_not_disturb_on"}
-			</span>
-			<span className="flex-1">
-				<span className="block text-sm text-on-surface">{label}</span>
-				<span className="block text-xs text-text-light">{detail}</span>
-			</span>
-		</li>
 	);
 }
 

@@ -83,6 +83,8 @@ class PermanentDeletionService(
 
         deleteDocuments(EntityType.PARENT, parentId)
         otpChallengeRepository.deleteByEmail(parent.email)
+        jdbc.update("DELETE FROM parent_change_log WHERE parent_id = ?", parentId)
+        jdbc.update("UPDATE enrollment_submissions SET snapshot = NULL WHERE parent_id = ?", parentId)
         scrubGuardianNames(parentId)
         return if (parentHasHistory(parentId)) {
             anonymize(parent)
@@ -101,6 +103,9 @@ class PermanentDeletionService(
         jdbc.queryForList("SELECT id FROM athlete_injuries WHERE athlete_id = ?", UUID::class.java, athleteId)
             .forEach { deleteDocuments(EntityType.INJURY, it!!) }
         jdbc.update("DELETE FROM coach_children WHERE athlete_id = ?", athleteId)
+        // The change log and the submission copies hold the child's data as it was typed.
+        jdbc.update("DELETE FROM parent_change_log WHERE athlete_id = ?", athleteId)
+        jdbc.update("UPDATE enrollment_submissions SET snapshot = NULL WHERE athlete_id = ?", athleteId)
         jdbc.update(
             "DELETE FROM duplicate_review WHERE new_athlete_id = ? OR matched_athlete_id = ?",
             athleteId,

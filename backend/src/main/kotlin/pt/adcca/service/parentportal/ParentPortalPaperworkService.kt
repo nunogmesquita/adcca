@@ -1,0 +1,102 @@
+package pt.adcca.service.parentportal
+
+import java.util.UUID
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.PortalConsentUpdate
+import pt.adcca.controller.dto.PortalUploadRequest
+import pt.adcca.controller.dto.UploadUrlResponse
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.Athlete
+import pt.adcca.model.FieldChange
+import pt.adcca.model.Parent
+import pt.adcca.model.ParentChangeActor
+import pt.adcca.model.ParentChangeKind
+import pt.adcca.model.enums.DocumentStatus
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.DocumentRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.service.AthleteEventService
+import pt.adcca.service.DocumentService
+import pt.adcca.service.PhysicalConsentService
+import pt.adcca.service.familychanges.FamilyChangeLogService
+
+/**
+ * Consents and documents a parent manages in the portal. Withdrawing a consent is as easy as giving
+ * it, and each answer is kept with its time. A new photo or Cartão de Cidadão replaces the old file
+ * straight away, with no review; a new card also needs its expiry date, which ends the club's
+ * "send us the new card" reminders.
+ */
+@Service
+class ParentPortalPaperworkService(
+    private val physicalConsentService: PhysicalConsentService,
+    private val submissionRepository: EnrollmentSubmissionRepository,
+    private val documentService: DocumentService,
+    private val documentRepository: DocumentRepository,
+    private val athleteRepository: AthleteRepository,
+    private val changeLog: FamilyChangeLogService,
+) {
+
+    @Transactional
+    fun updateConsents(parent: Parent, athlete: Athlete, request: PortalConsentUpdate) {
+        val latest = submissionRepository.findByAthleteId(athlete.id!!).maxByOrNull { it.createdAt!! }
+            ?: throw BadRequestException(Messages.PHYSICAL_CONSENT_NO_ENROLLMENT)
+        val changes = mutableListOf<FieldChange>()
+        request.image?.takeIf { it != (latest.consentImage == true) }?.let { granted ->
+            changes += FieldChange("consentImage", (!granted).toString(), granted.toString())
+            latest.consentImage = granted
+            submissionRepository.save(latest)
+        }
+        request.physical?.takeIf { it != (latest.consentPhysical == true) }?.let { granted ->
+            changes += FieldChange("consentPhysical", (!granted).toString(), granted.toString())
+            physicalConsentService.set(athlete.id!!, granted, AthleteEventService.parent(parent.email))
+        }
+        changeLog.record(parent.id!!, athlete.id, ParentChangeKind.CONSENT, ParentChangeActor.PARENT, changes)
+    }
+
+    @Transactional
+    fun requestUpload(athlete: Athlete, request: PortalUploadRequest): UploadUrlResponse {
+        val docType = DocumentType.valueOf(request.docType)
+        val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(
+            EntityType.ATHLETE,
+            athlete.id!!,
+            docType,
+        )
+        return documentService.requestUpload(
+            entityType = EntityType.ATHLETE,
+            entityId = athlete.id!!,
+            docType = docType,
+            fileName = request.fileName,
+            contentType = request.contentType,
+            fileSize = request.fileSize!!,
+            publicUpload = true,
+            replaceDocumentId = existing?.takeIf { it.status == DocumentStatus.ACTIVE }?.id,
+        )
+    }
+
+    /** Marks the uploaded file as the child's; a new card also sets its expiry date. */
+    @Transactional
+    fun confirmUpload(parent: Parent, athlete: Athlete, documentId: UUID, ccValidity: java.time.LocalDate?) {
+        val document = documentRepository.findById(documentId).orElse(null)
+            ?.takeIf { it.entityType == EntityType.ATHLETE && it.entityId == athlete.id }
+            ?: throw NotFoundException(Messages.DOCUMENT_NOT_FOUND)
+        val isCard = document.docType == DocumentType.CITIZEN_CARD
+        if (isCard && ccValidity == null) throw BadRequestException(Messages.PARENT_PORTAL_CC_VALIDITY_REQUIRED)
+        if (isCard && ccValidity!!.isBefore(java.time.LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID))) {
+            throw BadRequestException(Messages.PARENT_PORTAL_CC_VALIDITY_PAST)
+        }
+        documentService.confirmUpload(documentId)
+        val changes = mutableListOf(FieldChange("document", null, document.docType.name))
+        if (isCard && ccValidity != athlete.ccValidity) {
+            changes += FieldChange("ccValidity", athlete.ccValidity?.toString(), ccValidity.toString())
+            athlete.ccValidity = ccValidity
+            athlete.ccRenewalRequestedAt = null
+            athleteRepository.save(athlete)
+        }
+        changeLog.record(parent.id!!, athlete.id, ParentChangeKind.DOCUMENT, ParentChangeActor.PARENT, changes)
+    }
+}

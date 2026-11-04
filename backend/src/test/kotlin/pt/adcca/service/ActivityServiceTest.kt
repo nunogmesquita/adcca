@@ -143,6 +143,9 @@ class ActivityServiceTest {
     @Mock
     private lateinit var cancelledInvoiceNotices: CancelledInvoiceNotices
 
+    @Mock
+    private lateinit var familyChangeLog: pt.adcca.service.familychanges.FamilyChangeLogService
+
     @org.junit.jupiter.api.BeforeEach
     fun defaultStatusResolution() {
         // New admin enrollments default to ACTIVE; capacity edge cases are covered elsewhere.

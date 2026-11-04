@@ -43,6 +43,8 @@ export interface EnrollmentSubmissionAdmin {
 	selections: EnrollmentSelectionAdmin[];
 	isCoachChild: boolean;
 	createdAt: string;
+	/** What the parent sent, frozen at submission; null for submissions made before it was kept. */
+	original: import("./parentPortal").PortalOriginal | null;
 }
 
 export interface CreateAdminEnrollmentRequest {

@@ -12,6 +12,8 @@ const EMPTY: AdminNotifications = {
 	cancelledToSettle: { total: 0, items: [] },
 	parentArchived: { total: 0, items: [] },
 	kitsAbovePrice: { total: 0, items: [] },
+	parentChanges: { total: 0, items: [] },
+	emailChangeRequests: { total: 0, items: [] },
 };
 
 /**

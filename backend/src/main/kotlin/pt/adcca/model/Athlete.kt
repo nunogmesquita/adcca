@@ -99,7 +99,11 @@ class Athlete(
     @Column(name = "cc_renewal_requested_at")
     var ccRenewalRequestedAt: java.time.Instant? = null,
 
-) : BaseEntity()
+) : BaseEntity() {
+    /** Bumped on every save, so a parent's stale edit is refused instead of overwriting the club's. */
+    @jakarta.persistence.Version
+    var version: Long = 0
+}
 
 enum class ArchivedReason {
     /** An admin archived the athlete (cancelling whatever was still live). */

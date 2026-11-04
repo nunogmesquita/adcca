@@ -2,7 +2,9 @@ package pt.adcca.controller
 
 import java.time.LocalDate
 import java.util.UUID
+import jakarta.validation.Valid
 import org.springframework.format.annotation.DateTimeFormat
+import org.springframework.http.HttpStatus
 import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
@@ -10,15 +12,23 @@ import org.springframework.http.ResponseEntity
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestHeader
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
+import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.config.OtpProperties
 import pt.adcca.controller.dto.PortalAthleteResponse
 import pt.adcca.controller.dto.PortalAttendanceResponse
 import pt.adcca.controller.dto.PortalCalendarResponse
+import pt.adcca.controller.dto.PortalAthleteUpdate
 import pt.adcca.controller.dto.PortalCamp
+import pt.adcca.controller.dto.PortalChange
+import pt.adcca.controller.dto.PortalConsentUpdate
+import pt.adcca.controller.dto.PortalEmailChangeRequest
+import pt.adcca.controller.dto.PortalParentUpdate
 import pt.adcca.controller.dto.PortalChildSummary
 import pt.adcca.controller.dto.PortalCreditsResponse
 import pt.adcca.controller.dto.PortalEquipmentOrder
@@ -27,13 +37,19 @@ import pt.adcca.controller.dto.PortalInvoiceSummary
 import pt.adcca.controller.dto.PortalMeResponse
 import pt.adcca.controller.dto.PortalSeasonsResponse
 import pt.adcca.controller.dto.PortalSessionResponse
+import pt.adcca.controller.dto.PortalUploadConfirm
+import pt.adcca.controller.dto.PortalUploadRequest
+import pt.adcca.controller.dto.UploadUrlResponse
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.parentportal.ParentPortalAuth
 import pt.adcca.service.parentportal.ParentPortalCalendarService
 import pt.adcca.service.parentportal.ParentPortalInvoiceService
+import pt.adcca.service.parentportal.ParentPortalPaperworkService
+import pt.adcca.service.familychanges.EmailChangeService
 import pt.adcca.service.parentportal.ParentPortalService
+import pt.adcca.service.parentportal.ParentSelfEditService
 
 /**
  * The parent portal (Portal do Encarregado). Every call carries the verification token a parent
@@ -50,6 +66,9 @@ class ParentPortalController(
     private val portalService: ParentPortalService,
     private val invoiceService: ParentPortalInvoiceService,
     private val calendarService: ParentPortalCalendarService,
+    private val selfEditService: ParentSelfEditService,
+    private val emailChangeService: EmailChangeService,
+    private val paperworkService: ParentPortalPaperworkService,
 ) {
 
     /** Swaps the token for a fresh one while the parent keeps using the portal, up to the session limit. */
@@ -140,6 +159,82 @@ class ParentPortalController(
     @GetMapping("/seasons")
     fun seasons(@RequestHeader(HEADER, required = false) token: String?): PortalSeasonsResponse =
         portalService.seasons(auth.parent(token))
+
+    @PutMapping("/me")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun updateMe(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @Valid @RequestBody request: PortalParentUpdate,
+    ) = selfEditService.updateParent(auth.parent(token), request)
+
+    @PostMapping("/me/email-change-request")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun requestEmailChange(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @Valid @RequestBody request: PortalEmailChangeRequest,
+    ) {
+        emailChangeService.request(auth.parent(token), request.email, request.note)
+    }
+
+    @PutMapping("/athletes/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun updateAthlete(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: PortalAthleteUpdate,
+    ) {
+        val parent = auth.parent(token)
+        selfEditService.updateAthlete(parent, auth.ownAthlete(parent, id), request)
+    }
+
+    @PutMapping("/athletes/{id}/consents")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun updateConsents(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @PathVariable id: UUID,
+        @RequestBody request: PortalConsentUpdate,
+    ) {
+        val parent = auth.parent(token)
+        paperworkService.updateConsents(parent, auth.ownAthlete(parent, id), request)
+    }
+
+    @PostMapping("/athletes/{id}/documents/upload-url")
+    fun requestUpload(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: PortalUploadRequest,
+    ): UploadUrlResponse {
+        val parent = auth.parent(token)
+        return paperworkService.requestUpload(activeChild(parent, id), request)
+    }
+
+    @PostMapping("/athletes/{id}/documents/{documentId}/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun confirmUpload(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @PathVariable id: UUID,
+        @PathVariable documentId: UUID,
+        @RequestBody request: PortalUploadConfirm,
+    ) {
+        val parent = auth.parent(token)
+        paperworkService.confirmUpload(parent, activeChild(parent, id), documentId, request.ccValidity)
+    }
+
+    @GetMapping("/submissions/{id}/original")
+    fun original(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @PathVariable id: UUID,
+    ): Map<String, Any?> = portalService.original(auth.parent(token), id)
+
+    @GetMapping("/changes")
+    fun changes(@RequestHeader(HEADER, required = false) token: String?): List<PortalChange> =
+        portalService.changes(auth.parent(token))
+
+    private fun activeChild(parent: pt.adcca.model.Parent, id: UUID): pt.adcca.model.Athlete {
+        val athlete = auth.ownAthlete(parent, id)
+        if (athlete.deletedAt != null) throw ForbiddenException(Messages.PARENT_PORTAL_CHILD_LOCKED)
+        return athlete
+    }
 
     private fun pdf(body: ByteArray, fileName: String): ResponseEntity<ByteArray> {
         val headers = HttpHeaders().apply {

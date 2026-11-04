@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import {
 	type ActiveSport,
@@ -6,6 +6,7 @@ import {
 	type EnrollmentSubmissionResponse,
 	fetchAthleteActiveSports,
 	fetchAthleteRenewalData,
+	fetchChangePreview,
 	submitAddActivity,
 } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
@@ -16,10 +17,12 @@ import { BackButton } from "@/components/ui";
 import { usePortalReturn } from "@/features/parent/usePortalReturn";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
+import { useAsync } from "@/hooks/useAsync";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
 import { useForwardPreselection, usePreselectedActivity } from "./activityPreselection";
+import { ChangePreviewPanel } from "./components/ChangePreviewPanel";
 import { StepActivities } from "./steps/StepActivities";
 
 type PageStep = "activities" | "confirm" | "success";
@@ -118,6 +121,13 @@ export function AddActivityPage() {
 		return activeSports.length > 0 && removals.length >= activeSports.length;
 	}, [selections, removals, activeSports]);
 
+	const [cancelAnyway, setCancelAnyway] = useState(false);
+	const preview = useAsync(
+		() => fetchChangePreview(id ?? "", { selections, removals }, getParentVerificationToken()),
+		[id, step === "confirm", selections, removals],
+		step === "confirm" && Boolean(id),
+	);
+
 	async function handleSubmit() {
 		if (!id) return;
 
@@ -126,7 +136,7 @@ export function AddActivityPage() {
 
 		try {
 			const response = await submitAddActivity(
-				{ athleteId: id, selections, removals },
+				{ athleteId: id, selections, removals, cancelRemovalsIfWaitlisted: cancelAnyway },
 				getParentVerificationToken(),
 			);
 			setResult(response);
@@ -202,6 +212,16 @@ export function AddActivityPage() {
 						removals={removals}
 						activities={activities}
 						willArchive={willArchive}
+						preview={
+							preview.status === "ready" ? (
+								<ChangePreviewPanel
+									preview={preview.data}
+									hasRemovals={removals.length > 0}
+									cancelAnyway={cancelAnyway}
+									onCancelAnywayChange={setCancelAnyway}
+								/>
+							) : null
+						}
 						submitting={submitting}
 						submitError={submitError}
 						onBack={() => goBack("activities")}
@@ -268,6 +288,7 @@ function ConfirmStep({
 	removals,
 	activities,
 	willArchive,
+	preview,
 	submitting,
 	submitError,
 	onBack,
@@ -278,6 +299,7 @@ function ConfirmStep({
 	removals: { sport: string; level: string }[];
 	activities: ActivityGroupResponse[];
 	willArchive: boolean;
+	preview: ReactNode;
 	submitting: boolean;
 	submitError: string | null;
 	onBack: () => void;
@@ -325,6 +347,8 @@ function ConfirmStep({
 					))}
 				</div>
 			)}
+
+			{preview}
 
 			{willArchive && (
 				<div className="border border-status-warning-text/30 bg-status-warning-bg px-4 py-3">

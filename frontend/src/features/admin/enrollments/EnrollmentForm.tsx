@@ -11,6 +11,7 @@ import { CheckboxField, Field, FormSection, SelectField } from "@/components/for
 import { BackLink, Button } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { FormError } from "@/features/admin/shared/FormError";
+import { OriginalSubmissionView } from "@/features/parent/components/OriginalSubmissionView";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
@@ -393,6 +394,16 @@ export function EnrollmentForm({
 						</div>
 					)}
 				</FormSection>
+				{!editing && enrollment.original && (
+					<FormSection title={t("admin.enrollments.form.sectionOriginal")}>
+						<p className="mb-3 text-xs text-text-light">
+							{t("admin.enrollments.form.originalIntro", {
+								date: formatDate(enrollment.original.takenAt ?? enrollment.createdAt),
+							})}
+						</p>
+						<OriginalSubmissionView original={enrollment.original} />
+					</FormSection>
+				)}
 			</form>
 
 			{showDeleteDialog && (

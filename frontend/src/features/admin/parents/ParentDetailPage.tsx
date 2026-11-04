@@ -25,6 +25,7 @@ import {
 	validatePhone,
 } from "@/utils/validation";
 import { ArchivedAthletesList } from "./components/ArchivedAthletesList";
+import { FamilyChangesSection } from "./FamilyChangesSection";
 import { ParentCoachLinks } from "./ParentCoachLinks";
 import { ParentCreditSection } from "./ParentCreditSection";
 import { ParentForm } from "./ParentForm";
@@ -424,6 +425,9 @@ export function ParentDetailPage() {
 					<DetailSection title={t("admin.parents.sections.credits")}>
 						<ParentCreditSection parentId={id as string} />
 					</DetailSection>
+
+					{/* What the parent or the club changed in the family's data */}
+					<FamilyChangesSection parentId={id as string} />
 
 					{/* Suspensions */}
 					<DetailSection title={t("admin.parents.sections.suspensions")}>

@@ -1,3 +1,4 @@
+import { uploadFileToS3 } from "./documents";
 import { API_BASE_URL, ApiError, throwIfNotOk } from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
 
@@ -41,6 +42,8 @@ export interface PortalAlert {
 
 export interface PortalMe {
 	id: string;
+	/** Sent back with an edit, so a change the club made meanwhile is not overwritten. */
+	version: number;
 	name: string;
 	email: string;
 	phone: string | null;
@@ -54,6 +57,8 @@ export interface PortalMe {
 	whatsAppConsent: boolean;
 	archived: boolean;
 	activeSeason: string | null;
+	/** A request to change the sign-in email still waiting for the club. */
+	pendingEmailChange: string | null;
 	children: PortalChildSummary[];
 	alerts: PortalAlert[];
 }
@@ -66,6 +71,8 @@ export interface PortalScheduleSlot {
 
 export interface PortalEnrollment {
 	id: string;
+	submissionId: string;
+	hasOriginal: boolean;
 	season: string;
 	activity: string;
 	status: string;
@@ -86,6 +93,7 @@ export interface PortalMeasurement {
 
 export interface PortalAthlete {
 	id: string;
+	version: number;
 	name: string;
 	birthDate: string;
 	gender: string;
@@ -279,3 +287,112 @@ export async function downloadPortalInvoicePdf(
 	link.click();
 	URL.revokeObjectURL(url);
 }
+
+// --- Edits (each save sends the version it loaded; a change the club made meanwhile answers 409) ---
+
+export const PORTAL_STALE = "PORTAL_STALE";
+
+export interface PortalParentUpdate {
+	version: number;
+	name: string;
+	phone: string | null;
+	nif: string | null;
+	cc: string | null;
+	ccValidity: string | null;
+	address: string | null;
+	postalCode: string | null;
+	city: string | null;
+	relation: string;
+	whatsAppConsent: boolean;
+}
+
+export interface PortalAthleteUpdate {
+	version: number;
+	name: string;
+	birthDate: string;
+	gender: string;
+	schoolYear: string | null;
+	nif: string | null;
+	cc: string | null;
+	ccValidity: string | null;
+	address: string | null;
+	zipCode: string | null;
+	city: string | null;
+	phone: string | null;
+}
+
+export interface PortalChange {
+	id: string;
+	kind: "EDIT" | "EMAIL_CHANGE_REQUEST" | "CONSENT" | "DOCUMENT";
+	actor: "PARENT" | "ADMIN";
+	athleteName: string | null;
+	changes: { field: string; from: string | null; to: string | null }[];
+	requestedEmail: string | null;
+	status: "PENDING" | "APPLIED" | "REJECTED" | null;
+	resolutionNote: string | null;
+	createdAt: string | null;
+}
+
+const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
+
+export async function updatePortalMe(update: PortalParentUpdate): Promise<void> {
+	await portalFetch("/me", { method: "PUT", ...json(update) });
+}
+
+export async function updatePortalAthlete(id: string, update: PortalAthleteUpdate): Promise<void> {
+	await portalFetch(`/athletes/${id}`, { method: "PUT", ...json(update) });
+}
+
+export async function requestEmailChange(email: string, note: string): Promise<void> {
+	await portalFetch("/me/email-change-request", { method: "POST", ...json({ email, note }) });
+}
+
+export const fetchPortalChanges = () => get<PortalChange[]>("/changes");
+
+export async function updatePortalConsents(
+	id: string,
+	consents: { image?: boolean; physical?: boolean },
+) {
+	await portalFetch(`/athletes/${id}/consents`, { method: "PUT", ...json(consents) });
+}
+
+/** Replaces the child's photo or Cartão de Cidadão; a new card needs its expiry date. */
+export async function replacePortalDocument(
+	athleteId: string,
+	docType: "PHOTO" | "CITIZEN_CARD",
+	file: File,
+	ccValidity?: string,
+): Promise<void> {
+	const response = await portalFetch(`/athletes/${athleteId}/documents/upload-url`, {
+		method: "POST",
+		...json({ docType, fileName: file.name, contentType: file.type, fileSize: file.size }),
+	});
+	const { documentId, uploadUrl } = (await response.json()) as {
+		documentId: string;
+		uploadUrl: string;
+	};
+	await uploadFileToS3(uploadUrl, file);
+	await portalFetch(`/athletes/${athleteId}/documents/${documentId}/confirm`, {
+		method: "POST",
+		...json({ ccValidity: ccValidity ?? null }),
+	});
+}
+
+/** The frozen copy of what was sent with a submission. */
+export interface PortalOriginal {
+	takenAt?: string;
+	season?: string;
+	athlete?: Record<string, string | null>;
+	parent?: Record<string, string | null>;
+	activities?: {
+		name: string;
+		status: string;
+		monthlyFee: string | null;
+		enrollmentFee: string | null;
+	}[];
+	consents?: Record<string, boolean | string | null>;
+	observations?: string | null;
+}
+
+export const fetchPortalOriginal = (submissionId: string) =>
+	get<PortalOriginal>(`/submissions/${submissionId}/original`);

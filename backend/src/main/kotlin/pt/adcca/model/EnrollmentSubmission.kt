@@ -65,6 +65,14 @@ class EnrollmentSubmission(
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 
+    /**
+     * What the parent sent, frozen at submission: child and parent data as typed, activities with
+     * their prices, consents with their wording. Null for submissions made before it existed.
+     */
+    @org.hibernate.annotations.JdbcTypeCode(org.hibernate.type.SqlTypes.JSON)
+    @Column(columnDefinition = "jsonb")
+    var snapshot: Map<String, Any?>? = null,
+
     @OneToMany(mappedBy = "submission", cascade = [CascadeType.ALL], orphanRemoval = true)
     var enrollments: MutableList<Enrollment> = mutableListOf(),
 

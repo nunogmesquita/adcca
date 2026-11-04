@@ -1,5 +1,9 @@
 package pt.adcca.service
 
+import pt.adcca.model.ParentChangeActor
+import pt.adcca.service.familychanges.FamilyChangeLogService
+import pt.adcca.service.familychanges.FamilyFields
+
 import java.math.BigDecimal
 import java.util.UUID
 import org.springframework.stereotype.Service
@@ -40,6 +44,7 @@ class ParentService(
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
     private val pendingPurchases: PendingPurchases,
+    private val familyChangeLog: FamilyChangeLogService,
 ) {
 
     @Transactional
@@ -255,10 +260,12 @@ class ParentService(
             throw BadRequestException(Messages.PARENT_EMAIL_EXISTS.format(normalizedEmail))
         }
 
+        val before = FamilyFields.of(parent)
         ParentFieldUpdater.apply(parent, request)
         request.coachChildDiscount?.let { parent.coachChildDiscount = it }
 
         val saved = parentRepository.save(parent)
+        familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, before, FamilyFields.of(parent))
         return mapToDetailResponse(saved)
     }
 
