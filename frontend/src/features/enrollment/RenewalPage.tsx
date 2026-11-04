@@ -4,6 +4,7 @@ import { fetchAthleteRenewalData } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { FormPageHeader } from "@/components/form";
 import { BackButton, Button } from "@/components/ui";
+import { usePortalReturn } from "@/features/parent/usePortalReturn";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
@@ -15,6 +16,7 @@ export function RenewalPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const forward = useForwardPreselection();
+	const portal = usePortalReturn();
 	const { season } = useActiveSeason();
 	const { nav, athleteForm, formState, hydrated } = useEnrollmentPageState({
 		storageKey: `enrollment:renewal:${id}`,
@@ -56,7 +58,7 @@ export function RenewalPage() {
 		// The record is only served to its verified parent; without a live token, verify again.
 		const token = getParentVerificationToken();
 		if (!token) {
-			navigate("/inscricoes/renovacao", { replace: true });
+			navigate(portal.verify("/inscricoes/renovacao"), { replace: true });
 			return;
 		}
 
@@ -110,6 +112,7 @@ export function RenewalPage() {
 		setParentCcValidity,
 		setParentRelation,
 		setParentWhatsApp,
+		portal.verify,
 	]);
 
 	const stepsProps = buildEnrollmentStepsProps({
@@ -117,7 +120,7 @@ export function RenewalPage() {
 		athleteForm,
 		formState,
 		onAthleteBack: () => navigate(forward("/inscricoes/renovacao")),
-		onConclude: () => navigate("/"),
+		onConclude: () => navigate(portal.done("/")),
 	});
 
 	const pageHeader = (
@@ -144,7 +147,7 @@ export function RenewalPage() {
 				{pageHeader}
 				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-danger-text">{loadError}</p>
-					<BackButton to={forward("/inscricoes/renovacao")} />
+					<BackButton to={portal.done(forward("/inscricoes/renovacao"))} />
 				</div>
 			</div>
 		);
@@ -159,7 +162,7 @@ export function RenewalPage() {
 						{t("enrollment.renewal.alreadyEnrolled")}
 					</p>
 					<div className="flex items-center justify-between gap-4">
-						<BackButton to={forward("/inscricoes/renovacao")} />
+						<BackButton to={portal.done(forward("/inscricoes/renovacao"))} />
 						<Button onClick={() => navigate(forward(`/inscricoes/adicionar/${id}`))}>
 							{t("enrollment.stepType.addActivity")}
 						</Button>

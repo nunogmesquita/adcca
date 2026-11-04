@@ -11,6 +11,7 @@ import { EnrollmentSuccess, FormPageHeader, Stepper, type StepperStep } from "@/
 import { BackButton } from "@/components/ui";
 import { AthletePicker, activeAthletes } from "@/features/enrollment/components/AthletePicker";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
+import { usePortalReturn } from "@/features/parent/usePortalReturn";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
@@ -38,6 +39,7 @@ interface EquipmentFormState {
 
 export function EquipmentOrderPage() {
 	const navigate = useNavigate();
+	const portal = usePortalReturn();
 	const { athleteId: urlAthleteId } = useParams<{ athleteId?: string }>();
 	// Submission is email-OTP gated, so every visitor starts at the verification step — even when a
 	// deep link carries an athleteId (the server still enforces ownership on submit).
@@ -161,7 +163,7 @@ export function EquipmentOrderPage() {
 						</p>
 						<ParentVerificationGate onVerified={handleVerified} />
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
-						<BackButton to="/inscricoes" />
+						<BackButton to={portal.done("/inscricoes")} />
 					</div>
 				)}
 
@@ -180,7 +182,7 @@ export function EquipmentOrderPage() {
 							}}
 						/>
 						{loadError && <p className="mt-4 text-sm text-primary">{loadError}</p>}
-						<BackButton to="/inscricoes" />
+						<BackButton to={portal.done("/inscricoes")} />
 					</div>
 				)}
 
@@ -219,7 +221,7 @@ export function EquipmentOrderPage() {
 					<EnrollmentSuccess
 						title={t("equipment.stepSummary.successTitle")}
 						subtitle={t("equipment.stepSummary.successMessage")}
-						onConclude={() => navigate("/")}
+						onConclude={() => navigate(portal.done("/"))}
 					/>
 				)}
 			</div>
