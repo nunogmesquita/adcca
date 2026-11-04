@@ -52,4 +52,26 @@ class ParentVerificationTokenServiceTest {
         // Same secret, but already expired.
         assertNull(service.verifiedEmailOrNull(token))
     }
+
+    @Test
+    fun `refresh issues a new token for the same email while the session lasts`() {
+        val fresh = service.refresh(service.issue("maria@test.com"))
+
+        assertEquals("maria@test.com", service.verifiedEmailOrNull(fresh))
+    }
+
+    @Test
+    fun `refresh refuses once the session limit since the code has passed`() {
+        val ended = ParentVerificationTokenService(
+            OtpProperties(jwtSecret = "test-secret-at-least-32-bytes-long-xx", sessionMaxHours = 0),
+        )
+
+        assertNull(ended.refresh(ended.issue("maria@test.com")))
+    }
+
+    @Test
+    fun `refresh refuses an invalid token`() {
+        assertNull(service.refresh("not-a-jwt"))
+        assertNull(service.refresh(null))
+    }
 }
