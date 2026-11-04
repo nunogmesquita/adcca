@@ -184,6 +184,7 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "POST /api/v1/enrollments",
             "POST /api/v1/enrollments/add-activity",
             "POST /api/v1/enrollments/athletes/match",
+            "POST /api/v1/enrollments/athletes/{id}/change-preview",
             "POST /api/v1/enrollments/parent-cancel",
             "POST /api/v1/parent/athletes/{id}/documents/upload-url",
             "POST /api/v1/parent/athletes/{id}/documents/{documentId}/confirm",

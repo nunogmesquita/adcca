@@ -20,6 +20,8 @@ import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.EnrollmentSubmissionResponse
+import pt.adcca.controller.dto.ChangePreviewRequest
+import pt.adcca.controller.dto.ChangePreviewResponse
 import pt.adcca.controller.dto.OtpConfirmRequest
 import pt.adcca.controller.dto.OtpRequestRequest
 import pt.adcca.controller.dto.OtpTokenResponse
@@ -39,6 +41,7 @@ class EnrollmentController(
     private val otpService: OtpService,
     private val parentEnrollmentGuard: ParentEnrollmentGuard,
     private val otpProperties: OtpProperties,
+    private val changePreviewService: pt.adcca.service.ChangePreviewService,
 ) {
 
     @PostMapping("/athletes/match")
@@ -125,6 +128,17 @@ class EnrollmentController(
     ): EnrollmentSubmissionResponse {
         parentEnrollmentGuard.requireAthleteOwnership(token, request.athleteId)
         return enrollmentService.addActivities(request)
+    }
+
+    /** What adding and removing activities would cost, before confirming (gated + ownership-checked). */
+    @PostMapping("/athletes/{id}/change-preview")
+    fun changePreview(
+        @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: ChangePreviewRequest,
+    ): ChangePreviewResponse {
+        parentEnrollmentGuard.requireAthleteOwnership(token, id)
+        return changePreviewService.preview(id, request.selections, request.removals)
     }
 
     /** Prefill data for renewing one of the verified parent's own athletes (gated + ownership-checked). */

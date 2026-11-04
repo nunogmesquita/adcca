@@ -102,6 +102,7 @@ class SecurityConfiguration(
             .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/add-activity").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/parent-cancel").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/athletes/match").permitAll()
+            .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/athletes/*/change-preview").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/athletes/*/renewal").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/athletes/*/active-sports").permitAll()
             // The parent portal: every call carries the same verification token, resolved to the
