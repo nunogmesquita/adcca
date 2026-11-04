@@ -1,5 +1,7 @@
 package pt.adcca.service
 
+import pt.adcca.service.familychanges.SubmissionSnapshot
+
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -92,6 +94,7 @@ class EnrollmentService(
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
         val submission = buildSubmission(request, athlete, parent, activeSeason.name)
+        submission.snapshot = SubmissionSnapshot.of(submission)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
@@ -144,6 +147,7 @@ class EnrollmentService(
 
         // Build submission and enrollments
         val submission = buildSubmission(request, athlete, parent, activeSeason.name)
+        submission.snapshot = SubmissionSnapshot.of(submission)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
         // Side effects
@@ -258,6 +262,7 @@ class EnrollmentService(
 
             val submission =
                 buildAddActivitySubmission(athlete, parent, activeSeason.name, latestSubmission, request.selections)
+            submission.snapshot = SubmissionSnapshot.of(submission)
             val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
             // Team assignment, but not the enrollment-confirmation email: a single

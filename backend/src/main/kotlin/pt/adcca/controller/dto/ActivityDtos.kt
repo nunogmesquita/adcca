@@ -172,6 +172,8 @@ data class EnrollmentSubmissionAdminResponse(
     val selections: List<EnrollmentSelectionAdmin>,
     val isCoachChild: Boolean,
     val createdAt: String,
+    /** What the parent sent, frozen at submission; null for submissions made before it was kept. */
+    val original: Map<String, Any?>? = null,
 )
 
 data class AthleteAdminResponse(

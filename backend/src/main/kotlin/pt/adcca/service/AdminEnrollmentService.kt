@@ -3,6 +3,7 @@ package pt.adcca.service
 import pt.adcca.model.ParentChangeActor
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
+import pt.adcca.service.familychanges.SubmissionSnapshot
 
 import java.time.Instant
 import java.time.LocalDate
@@ -184,6 +185,7 @@ class AdminEnrollmentService(
             buildEnrollment(submission, athlete, sel.sport, sel.level, season)
         }
         submission.enrollments.addAll(enrollments)
+        submission.snapshot = SubmissionSnapshot.of(submission)
 
         val saved = enrollmentSubmissionRepository.save(submission)
 
@@ -486,6 +488,7 @@ class AdminEnrollmentService(
             },
             isCoachChild = coachChildRule.applies(submission.parent),
             createdAt = submission.createdAt.toString(),
+            original = submission.snapshot,
         )
     }
 }
