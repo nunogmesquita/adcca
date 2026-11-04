@@ -1,0 +1,313 @@
+package pt.adcca.service.parentportal
+
+import java.math.BigDecimal
+import java.time.LocalDate
+import java.time.ZoneId
+import java.util.UUID
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
+import pt.adcca.controller.dto.PortalActivityLabel
+import pt.adcca.controller.dto.PortalAlert
+import pt.adcca.controller.dto.PortalAlertKind
+import pt.adcca.controller.dto.PortalAthleteResponse
+import pt.adcca.controller.dto.PortalAttendanceMonth
+import pt.adcca.controller.dto.PortalAttendanceResponse
+import pt.adcca.controller.dto.PortalAttendanceSession
+import pt.adcca.controller.dto.PortalAttendanceStatus
+import pt.adcca.controller.dto.PortalCamp
+import pt.adcca.controller.dto.PortalCampKind
+import pt.adcca.controller.dto.PortalChildSummary
+import pt.adcca.controller.dto.PortalConsents
+import pt.adcca.controller.dto.PortalCredit
+import pt.adcca.controller.dto.PortalCreditsResponse
+import pt.adcca.controller.dto.PortalDocument
+import pt.adcca.controller.dto.PortalEmd
+import pt.adcca.controller.dto.PortalEnrollment
+import pt.adcca.controller.dto.PortalEquipmentOrder
+import pt.adcca.controller.dto.PortalMeResponse
+import pt.adcca.controller.dto.PortalMeasurement
+import pt.adcca.controller.dto.PortalMeasurements
+import pt.adcca.controller.dto.PortalOrderLine
+import pt.adcca.controller.dto.PortalSeasonsResponse
+import pt.adcca.controller.dto.PortalTeam
+import pt.adcca.controller.dto.ScheduleSlotPublicResponse
+import pt.adcca.model.Athlete
+import pt.adcca.model.Enrollment
+import pt.adcca.model.Parent
+import pt.adcca.model.enums.AttendanceStatus
+import pt.adcca.model.enums.DocumentStatus
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EmdStatus
+import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.enums.EntityType
+import pt.adcca.model.enums.MeasurementKind
+import pt.adcca.repository.AthleteEmdRepository
+import pt.adcca.repository.AthleteMeasurementRepository
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.ColoniasEnrollmentRepository
+import pt.adcca.repository.DocumentRepository
+import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.EquipmentOrderRepository
+import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import pt.adcca.repository.ParentCreditRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.SessionAttendanceRepository
+import pt.adcca.repository.TeamAthleteRepository
+import pt.adcca.repository.TeamEventRepository
+import pt.adcca.service.EmdService
+import pt.adcca.service.PhysicalConsent
+import pt.adcca.service.cc.CcExpiryService
+
+/** The parent portal's read-only views of one family: the parent, the children, orders and camps. */
+@Service
+@Suppress("LongParameterList", "TooManyFunctions")
+class ParentPortalService(
+    private val athleteRepository: AthleteRepository,
+    private val enrollmentRepository: EnrollmentRepository,
+    private val submissionRepository: EnrollmentSubmissionRepository,
+    private val teamAthleteRepository: TeamAthleteRepository,
+    private val seasonRepository: SeasonRepository,
+    private val emdService: EmdService,
+    private val emdRepository: AthleteEmdRepository,
+    private val measurementRepository: AthleteMeasurementRepository,
+    private val documentRepository: DocumentRepository,
+    private val attendanceRepository: SessionAttendanceRepository,
+    private val eventRepository: TeamEventRepository,
+    private val creditRepository: ParentCreditRepository,
+    private val equipmentOrderRepository: EquipmentOrderRepository,
+    private val feriasRepository: FeriasDesportivasEnrollmentRepository,
+    private val coloniasRepository: ColoniasEnrollmentRepository,
+) {
+
+    @Transactional(readOnly = true)
+    fun me(parent: Parent): PortalMeResponse {
+        val season = activeSeason()
+        val children = children(parent)
+        val enrollments = enrollmentRepository.findByAthleteIdIn(children.map { it.id!! }).groupBy { it.athlete.id }
+        val summaries = children.map { child ->
+            val current = enrollments[child.id].orEmpty()
+                .filter { it.activity.season == season && it.status in LIVE }
+            PortalChildSummary(
+                id = child.id!!,
+                name = child.name,
+                birthDate = child.birthDate,
+                archived = child.deletedAt != null,
+                activities = current.map { PortalActivityLabel(it.label(), it.status == EnrollmentStatus.WAITLISTED) },
+                renewable = season != null && current.isEmpty(),
+            )
+        }
+        return PortalMeResponse(
+            id = parent.id!!, name = parent.name, email = parent.email, phone = parent.phone, nif = parent.nif,
+            cc = parent.cc, ccValidity = parent.ccValidity, address = parent.address,
+            postalCode = parent.postalCode, city = parent.city, relation = parent.relation.name,
+            whatsAppConsent = parent.whatsAppConsent, archived = parent.deletedAt != null,
+            activeSeason = season, children = summaries,
+            alerts = alerts(children.filter { it.deletedAt == null }),
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun athlete(athlete: Athlete): PortalAthleteResponse {
+        val id = athlete.id!!
+        val season = activeSeason()
+        val submissions = submissionRepository.findByAthleteId(id)
+        val latest = submissions.maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }
+        val physical = PhysicalConsent.granted(submissions)
+        val emd = emdRepository.findByAthleteId(id)
+        // A team may train on its own days; the activity's timetable then lists every team's slots.
+        val teamSchedules = teamAthleteRepository.findByIdAthleteId(id)
+            .mapNotNull { ta -> ta.team.schedule?.let { ta.team.activity.id to it } }
+            .toMap()
+        return PortalAthleteResponse(
+            id = id, name = athlete.name, birthDate = athlete.birthDate, gender = athlete.gender.name,
+            schoolYear = athlete.schoolYear, nif = athlete.nif, cc = athlete.cc, ccValidity = athlete.ccValidity,
+            address = athlete.address, zipCode = athlete.zipCode, city = athlete.city, phone = athlete.phone,
+            archived = athlete.deletedAt != null,
+            enrollments = enrollmentRepository.findByAthleteId(id)
+                .sortedWith(compareByDescending<Enrollment> { it.activity.season }.thenBy { it.activity.sport })
+                .map { it.toPortal(teamSchedules[it.activity.id]) },
+            teams = season?.let { s ->
+                teamAthleteRepository.findByAthleteIdAndSeason(id, s).map {
+                    PortalTeam(it.team.name, "${it.team.activity.sport} ${it.team.activity.level}", it.jerseyNumber)
+                }
+            }.orEmpty(),
+            emd = PortalEmd(emdService.statuses(listOf(id))[id] ?: EmdStatus.MISSING, emd?.expiresOn),
+            consents = PortalConsents(
+                image = latest?.consentImage == true,
+                physical = physical,
+                physicalAt = latest?.consentPhysicalAt,
+                givenAt = latest?.createdAt,
+            ),
+            measurements = if (physical) measurements(id) else null,
+            documents = documentRepository.findByEntityTypeAndEntityId(EntityType.ATHLETE, id)
+                .filter { it.status == DocumentStatus.ACTIVE && it.docType in PARENT_DOCUMENTS }
+                .map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt) },
+        )
+    }
+
+    /** Attendance of [athlete] in [season] (the active one by default), month by month and per session. */
+    @Transactional(readOnly = true)
+    fun attendance(athlete: Athlete, season: String?): PortalAttendanceResponse {
+        val wanted = season ?: activeSeason()
+        val teams = teamAthleteRepository.findByIdAthleteId(athlete.id!!)
+            .filter { wanted == null || it.team.activity.season == wanted }
+            .associate { it.team.id!! to it.team.name }
+        val rows = attendanceRepository.findByAthleteId(athlete.id!!)
+        val events = eventRepository.findAllById(rows.map { it.eventId }).filter { it.teamId in teams }
+            .associateBy { it.id!! }
+        val sessions = rows.mapNotNull { row ->
+            val event = events[row.eventId] ?: return@mapNotNull null
+            PortalAttendanceSession(
+                date = event.startsAt.atZone(LISBON).toLocalDate(),
+                team = teams.getValue(event.teamId),
+                status = row.status.toPortal(),
+            )
+        }.sortedByDescending { it.date }
+        val months = sessions.groupBy { it.date.toString().substring(0, MONTH_KEY_LENGTH) }
+            .map { (month, list) ->
+                PortalAttendanceMonth(
+                    month = month,
+                    present = list.count { it.status == PortalAttendanceStatus.PRESENT },
+                    late = list.count { it.status == PortalAttendanceStatus.LATE },
+                    excused = list.count { it.status == PortalAttendanceStatus.EXCUSED },
+                    absent = list.count { it.status == PortalAttendanceStatus.ABSENT },
+                )
+            }.sortedByDescending { it.month }
+        return PortalAttendanceResponse(months, sessions)
+    }
+
+    @Transactional(readOnly = true)
+    fun credits(parent: Parent): PortalCreditsResponse {
+        val credits = creditRepository.findByParentId(parent.id!!).sortedByDescending { it.createdAt }
+        return PortalCreditsResponse(
+            available = credits.fold(BigDecimal.ZERO) { sum, c -> sum + c.remaining },
+            credits = credits.map { PortalCredit(it.amount, it.remaining, it.reason, it.createdAt) },
+        )
+    }
+
+    @Transactional(readOnly = true)
+    fun equipmentOrders(parent: Parent): List<PortalEquipmentOrder> {
+        val childIds = children(parent).mapNotNull { it.id }.toSet()
+        val orders = equipmentOrderRepository.findByParentId(parent.id!!) +
+            childIds.flatMap { equipmentOrderRepository.findByAthleteId(it) }
+        return orders.distinctBy { it.id }.sortedByDescending { it.createdAt }.map { order ->
+            PortalEquipmentOrder(
+                id = order.id!!,
+                athleteId = order.athlete?.id,
+                athleteName = order.athlete?.name ?: order.recipientName,
+                createdAt = order.createdAt,
+                status = order.status.name,
+                paymentStatus = order.paymentStatus.name,
+                lines = order.kits.map { PortalOrderLine(it.group, null, it.quantity) } +
+                    order.items.filter { !it.isKitItem }.map { PortalOrderLine(it.name, it.size, it.quantity) },
+                total = order.overrideAmount ?: order.totalAmount,
+            )
+        }
+    }
+
+    @Transactional(readOnly = true)
+    fun camps(parent: Parent): List<PortalCamp> {
+        val ferias = feriasRepository.findByParentId(parent.id!!).map {
+            PortalCamp(
+                id = it.id!!, kind = PortalCampKind.FERIAS_DESPORTIVAS, edition = it.edition.name,
+                startDate = it.edition.startDate, endDate = it.edition.endDate,
+                childName = it.athlete?.name ?: it.childName, athleteId = it.athlete?.id,
+                status = it.status.name, waitlisted = it.waitlisted, amount = it.totalAmount,
+            )
+        }
+        val colonias = coloniasRepository.findByParentId(parent.id!!).map {
+            PortalCamp(
+                id = it.id!!, kind = PortalCampKind.COLONIAS, edition = it.edition.name,
+                startDate = it.edition.startDate, endDate = it.edition.endDate,
+                childName = it.athlete?.name ?: it.childName, athleteId = it.athlete?.id,
+                status = it.status.name, waitlisted = it.waitlisted, amount = it.amount,
+            )
+        }
+        return (ferias + colonias).sortedByDescending { it.startDate }
+    }
+
+    /** The active season first, then every other season the family has an enrolment in. */
+    @Transactional(readOnly = true)
+    fun seasons(parent: Parent): PortalSeasonsResponse {
+        val active = activeSeason()
+        val own = enrollmentRepository.findByAthleteIdIn(children(parent).map { it.id!! })
+            .map { it.activity.season }
+        return PortalSeasonsResponse(active, (listOfNotNull(active) + own).distinct().sortedDescending())
+    }
+
+    fun children(parent: Parent): List<Athlete> =
+        athleteRepository.findByParentId(parent.id!!)
+            .filter { it.anonymizedAt == null }
+            .sortedWith(compareBy<Athlete> { it.deletedAt != null }.thenBy { it.name })
+
+    fun activeSeason(): String? = seasonRepository.findByIsActiveTrue().map { it.name }.orElse(null)
+
+    private fun alerts(children: List<Athlete>): List<PortalAlert> {
+        val today = LocalDate.now(BusinessTime.ZONE_ID)
+        val ids = children.mapNotNull { it.id }
+        val emds = emdRepository.findByAthleteIdIn(ids).associateBy { it.athleteId }
+        val statuses = emdService.statuses(ids)
+        val enrolled = enrollmentRepository.findByAthleteIdIn(ids)
+            .filter { it.status == EnrollmentStatus.ACTIVE && it.activity.season == activeSeason() }
+            .map { it.athlete.id }.toSet()
+        return children.filter { it.id in enrolled }.flatMap { child ->
+            val cc = child.ccValidity?.let { validity ->
+                when {
+                    validity.isBefore(
+                        today,
+                    ) -> PortalAlert(PortalAlertKind.CC_EXPIRED, child.id!!, child.name, validity)
+                    validity.isBefore(today.plusDays(CcExpiryService.WARNING_DAYS)) ->
+                        PortalAlert(PortalAlertKind.CC_EXPIRING, child.id!!, child.name, validity)
+                    else -> null
+                }
+            }
+            val emdDate = emds[child.id]?.expiresOn
+            val emd = when (statuses[child.id]) {
+                EmdStatus.EXPIRING -> PortalAlert(PortalAlertKind.EMD_EXPIRING, child.id!!, child.name, emdDate)
+                EmdStatus.EXPIRED -> PortalAlert(PortalAlertKind.EMD_EXPIRED, child.id!!, child.name, emdDate)
+                EmdStatus.MISSING -> PortalAlert(PortalAlertKind.EMD_MISSING, child.id!!, child.name, null)
+                else -> null
+            }
+            listOfNotNull(cc, emd)
+        }
+    }
+
+    private fun measurements(athleteId: UUID): PortalMeasurements {
+        fun latest(kind: MeasurementKind) = measurementRepository
+            .findByAthleteIdAndKindOrderByMeasuredOnDescCreatedAtDesc(athleteId, kind)
+            .firstOrNull()?.let { PortalMeasurement(it.value, it.measuredOn) }
+        return PortalMeasurements(latest(MeasurementKind.HEIGHT), latest(MeasurementKind.WEIGHT))
+    }
+
+    private fun Enrollment.toPortal(teamSchedule: List<pt.adcca.model.ScheduleSlot>?) = PortalEnrollment(
+        id = id!!,
+        season = activity.season,
+        activity = label(),
+        status = status.name,
+        monthlyFee = activity.price,
+        schedule = (teamSchedule ?: activity.schedule)
+            .map { ScheduleSlotPublicResponse(it.weekday.name, it.startTime, it.endTime) },
+        location = activity.location,
+        startDate = effectiveStartDate,
+        cancelledAt = cancelledAt,
+        submittedAt = submission.createdAt,
+    )
+
+    private fun Enrollment.label() = "${activity.sport} ${activity.level}"
+
+    private fun AttendanceStatus.toPortal() = when (this) {
+        AttendanceStatus.PRESENT -> PortalAttendanceStatus.PRESENT
+        AttendanceStatus.LATE -> PortalAttendanceStatus.LATE
+        AttendanceStatus.EXCUSED, AttendanceStatus.INJURED -> PortalAttendanceStatus.EXCUSED
+        AttendanceStatus.ABSENT -> PortalAttendanceStatus.ABSENT
+    }
+
+    private companion object {
+        val LIVE = setOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.WAITLISTED)
+        val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
+        val LISBON: ZoneId = ZoneId.of("Europe/Lisbon")
+        const val MONTH_KEY_LENGTH = 7
+    }
+}

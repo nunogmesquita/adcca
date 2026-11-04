@@ -5,6 +5,7 @@ import org.springframework.context.annotation.Bean
 import org.springframework.context.annotation.Configuration
 import org.springframework.context.annotation.Profile
 import org.springframework.core.convert.converter.Converter
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpMethod
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity
 import org.springframework.security.config.annotation.web.builders.HttpSecurity
@@ -103,6 +104,9 @@ class SecurityConfiguration(
             .requestMatchers(HttpMethod.POST, "/api/v1/enrollments/athletes/match").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/athletes/*/renewal").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/enrollments/athletes/*/active-sports").permitAll()
+            // The parent portal: every call carries the same verification token, resolved to the
+            // parent by ParentPortalAuth, and every query is scoped to that parent.
+            .requestMatchers("/api/v1/parent", "/api/v1/parent/**").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/v1/documents/public-upload-url").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/v1/documents/*/confirm").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/webhooks/**").permitAll()
@@ -181,7 +185,8 @@ class SecurityConfiguration(
             UploadGrantService.HEADER,
             CoachScopeService.PANEL_HEADER,
         )
-        configuration.exposedHeaders = listOf(FlowIdFilter.FLOW_ID_HEADER)
+        // Content-Disposition carries a PDF's file name; the portal downloads PDFs through fetch.
+        configuration.exposedHeaders = listOf(FlowIdFilter.FLOW_ID_HEADER, HttpHeaders.CONTENT_DISPOSITION)
         configuration.allowCredentials = true
         val source = UrlBasedCorsConfigurationSource()
         source.registerCorsConfiguration("/**", configuration)

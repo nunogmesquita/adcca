@@ -1,0 +1,223 @@
+package pt.adcca.controller.dto
+
+import java.math.BigDecimal
+import java.time.Instant
+import java.time.LocalDate
+import java.util.UUID
+import pt.adcca.model.enums.EmdStatus
+import pt.adcca.model.enums.HomeAway
+import pt.adcca.model.enums.TeamEventType
+
+// What the parent portal shows a family about itself. Nothing internal to the club travels here:
+// no fee overrides, admin observations, coach notes, wellness or effort scores.
+
+data class PortalSessionResponse(val token: String, val expiresInMinutes: Long)
+
+data class PortalMeResponse(
+    val id: UUID,
+    val name: String,
+    val email: String,
+    val phone: String?,
+    val nif: String?,
+    val cc: String?,
+    val ccValidity: LocalDate?,
+    val address: String?,
+    val postalCode: String?,
+    val city: String?,
+    val relation: String,
+    val whatsAppConsent: Boolean,
+    val archived: Boolean,
+    /** The season enrolments go to now, or null when the club has none active. */
+    val activeSeason: String?,
+    val children: List<PortalChildSummary>,
+    val alerts: List<PortalAlert>,
+)
+
+data class PortalChildSummary(
+    val id: UUID,
+    val name: String,
+    val birthDate: LocalDate,
+    val archived: Boolean,
+    /** Activities in the active season, waitlisted ones included. */
+    val activities: List<PortalActivityLabel>,
+    /** True when the child has nothing in the active season, so the portal offers renewal. */
+    val renewable: Boolean,
+)
+
+data class PortalActivityLabel(val name: String, val waitlisted: Boolean)
+
+enum class PortalAlertKind { CC_EXPIRING, CC_EXPIRED, EMD_EXPIRING, EMD_EXPIRED, EMD_MISSING }
+
+data class PortalAlert(
+    val kind: PortalAlertKind,
+    val athleteId: UUID,
+    val athleteName: String,
+    val date: LocalDate?,
+)
+
+data class PortalAthleteResponse(
+    val id: UUID,
+    val name: String,
+    val birthDate: LocalDate,
+    val gender: String,
+    val schoolYear: String?,
+    val nif: String?,
+    val cc: String?,
+    val ccValidity: LocalDate?,
+    val address: String?,
+    val zipCode: String?,
+    val city: String?,
+    val phone: String?,
+    val archived: Boolean,
+    val enrollments: List<PortalEnrollment>,
+    val teams: List<PortalTeam>,
+    val emd: PortalEmd,
+    val consents: PortalConsents,
+    /** Present only while physical consent is given. */
+    val measurements: PortalMeasurements?,
+    val documents: List<PortalDocument>,
+)
+
+data class PortalEnrollment(
+    val id: UUID,
+    val season: String,
+    val activity: String,
+    val status: String,
+    val monthlyFee: BigDecimal,
+    val schedule: List<ScheduleSlotPublicResponse>,
+    val location: String,
+    val startDate: LocalDate,
+    val cancelledAt: Instant?,
+    val submittedAt: Instant?,
+)
+
+data class PortalTeam(val name: String, val activity: String, val jerseyNumber: Int?)
+
+data class PortalEmd(val status: EmdStatus, val expiresOn: LocalDate?)
+
+data class PortalConsents(
+    val image: Boolean,
+    val physical: Boolean,
+    val physicalAt: Instant?,
+    val givenAt: Instant?,
+)
+
+data class PortalMeasurements(val height: PortalMeasurement?, val weight: PortalMeasurement?)
+
+data class PortalMeasurement(val value: BigDecimal, val measuredOn: LocalDate)
+
+data class PortalDocument(val id: UUID, val docType: String, val uploadedAt: Instant?)
+
+data class PortalAttendanceResponse(
+    val months: List<PortalAttendanceMonth>,
+    val sessions: List<PortalAttendanceSession>,
+)
+
+data class PortalAttendanceMonth(
+    val month: String,
+    val present: Int,
+    val late: Int,
+    val excused: Int,
+    val absent: Int,
+)
+
+/** EXCUSED here also covers an injured athlete, so the parent sees no injury detail. */
+enum class PortalAttendanceStatus { PRESENT, LATE, EXCUSED, ABSENT }
+
+data class PortalAttendanceSession(val date: LocalDate, val team: String, val status: PortalAttendanceStatus)
+
+data class PortalInvoiceSummary(
+    val id: UUID,
+    val referenceMonth: String,
+    val season: String,
+    val offCycle: Boolean,
+    val netAmount: BigDecimal,
+    val status: String,
+    val dueDate: LocalDate?,
+    val paidAt: Instant?,
+    val hasReceipt: Boolean,
+)
+
+data class PortalInvoiceDetail(
+    val summary: PortalInvoiceSummary,
+    val grossAmount: BigDecimal,
+    val creditApplied: BigDecimal,
+    val lineItems: List<PortalInvoiceLine>,
+    /** Payable instruments; only for invoices waiting for payment. */
+    val multibanco: PortalMultibanco?,
+    val mbway: PortalMbway?,
+    val hasPaymentNote: Boolean,
+)
+
+data class PortalInvoiceLine(val description: String, val amount: BigDecimal, val type: String)
+
+data class PortalMultibanco(
+    val entity: String?,
+    val reference: String?,
+    val amount: BigDecimal,
+    val expiresAt: Instant?,
+)
+
+data class PortalMbway(val payLinkUrl: String, val expiresAt: Instant?)
+
+data class PortalCreditsResponse(val available: BigDecimal, val credits: List<PortalCredit>)
+
+data class PortalCredit(val amount: BigDecimal, val remaining: BigDecimal, val reason: String, val createdAt: Instant?)
+
+data class PortalEquipmentOrder(
+    val id: UUID,
+    val athleteId: UUID?,
+    val athleteName: String?,
+    val createdAt: Instant?,
+    val status: String,
+    val paymentStatus: String,
+    val lines: List<PortalOrderLine>,
+    val total: BigDecimal,
+)
+
+data class PortalOrderLine(val name: String, val size: String?, val quantity: Int)
+
+enum class PortalCampKind { FERIAS_DESPORTIVAS, COLONIAS }
+
+data class PortalCamp(
+    val id: UUID,
+    val kind: PortalCampKind,
+    val edition: String,
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val childName: String,
+    val athleteId: UUID?,
+    val status: String,
+    val waitlisted: Boolean,
+    val amount: BigDecimal,
+)
+
+data class PortalCalendarResponse(
+    val from: LocalDate,
+    val to: LocalDate,
+    val entries: List<PortalCalendarEntry>,
+    val blackouts: List<PortalBlackout>,
+)
+
+data class PortalCalendarEntry(
+    val type: TeamEventType,
+    val title: String,
+    val startsAt: Instant,
+    val endsAt: Instant,
+    val location: String?,
+    val athletes: List<PortalCalendarAthlete>,
+    val game: PortalGame?,
+)
+
+data class PortalCalendarAthlete(val id: UUID, val name: String)
+
+data class PortalGame(val opponent: String, val homeAway: HomeAway, val venue: String?)
+
+data class PortalBlackout(
+    val name: String,
+    val startDate: LocalDate,
+    val endDate: LocalDate,
+    val activities: List<String>,
+)
+
+data class PortalSeasonsResponse(val active: String?, val seasons: List<String>)
