@@ -7,6 +7,7 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.time.Instant
 import java.time.LocalDate
 import pt.adcca.model.enums.ParentRelation
@@ -63,4 +64,8 @@ class Parent(
     @OneToMany(mappedBy = "parent", cascade = [CascadeType.PERSIST, CascadeType.MERGE])
     var athletes: MutableList<Athlete> = mutableListOf(),
 
-) : BaseEntity()
+) : BaseEntity() {
+    /** Bumped on every save, so a parent's stale edit is refused instead of overwriting the club's. */
+    @Version
+    var version: Long = 0
+}
