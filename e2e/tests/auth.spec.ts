@@ -9,3 +9,11 @@ for (const area of ["/admin", "/treinador"]) {
 		await expect(page.getByLabel("Palavra-passe")).toBeVisible();
 	});
 }
+
+test("/encarregado sends signed-out parents to the code sign-in", async ({ page }) => {
+	await page.goto("/encarregado");
+	await expect(page).toHaveURL(/\/login\?perfil=encarregado$/);
+	await expect(page.getByRole("radio", { name: /Encarregado de educação/ })).toBeChecked();
+	await expect(page.getByLabel("Palavra-passe")).toHaveCount(0);
+	await expect(page.getByRole("button", { name: "Enviar código" })).toBeVisible();
+});
