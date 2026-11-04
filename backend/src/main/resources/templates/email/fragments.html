@@ -74,5 +74,12 @@
     </p>
 </th:block>
 
+<!--/* A line pointing to the parent portal, where the family sees its invoices, receipts and children. */-->
+<p th:fragment="portalLink">
+    Pode ver as faturas, os recibos e os dados dos seus filhos no
+    <a th:href="|${assetBaseUrl}/login?perfil=encarregado|" href="#" style="color:#b30909;">Portal do Encarregado</a>,
+    com o email onde recebeu esta mensagem.
+</p>
+
 </body>
 </html>

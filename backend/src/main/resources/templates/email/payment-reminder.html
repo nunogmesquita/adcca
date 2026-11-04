@@ -13,6 +13,7 @@
     <th:block th:replace="~{email/fragments :: paymentOptions}"></th:block>
     <p th:if="${noteNumber != null}">Em anexo segue a Nota de Pagamento n.º <span th:text="${noteNumber}">2026/7</span>.</p>
     <p>Caso já tenha efetuado o pagamento, por favor ignore este email.</p>
+    <th:block th:replace="~{email/fragments :: portalLink}"></th:block>
     <p>Obrigado,<br>ADCCA</p>
 </th:block>
 </body>
