@@ -38,6 +38,9 @@ const AdminApp = lazy(() =>
 const CoachApp = lazy(() =>
 	import("./features/coach/CoachApp").then((m) => ({ default: m.CoachApp })),
 );
+const ParentApp = lazy(() =>
+	import("./features/parent/ParentApp").then((m) => ({ default: m.ParentApp })),
+);
 
 function PanelLoading() {
 	return <p className="p-6 text-sm text-text-light">{t("common.loading")}</p>;
@@ -99,6 +102,15 @@ function AppRoutes() {
 							<AdminApp />
 						</Suspense>
 					</ProtectedRoute>
+				}
+			/>
+			{/* The parent portal: signed in with the emailed code, not a Cognito account */}
+			<Route
+				path="encarregado/*"
+				element={
+					<Suspense fallback={<PanelLoading />}>
+						<ParentApp />
+					</Suspense>
 				}
 			/>
 			<Route
