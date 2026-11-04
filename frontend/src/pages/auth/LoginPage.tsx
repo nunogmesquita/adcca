@@ -1,20 +1,39 @@
 import type React from "react";
 import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
+import { getParentVerificationToken } from "@/api/parentVerification";
+import { recordActivity } from "@/auth/idleSession";
 import { LOGOUT_REASON_PARAM, parseLogoutReason } from "@/auth/logoutReason.ts";
+import { ChoiceCards } from "@/components/form";
 import { Alert, Button, Crest } from "@/components/ui";
+import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
+
+/** `/login?perfil=encarregado` opens the parent option, as the portal and its emails link it. */
+export const PARENT_LOGIN_PARAM = "perfil";
+export const PARENT_LOGIN_VALUE = "encarregado";
+/** Set when the portal sends a parent back because the session ended. */
+export const PORTAL_ENDED_PARAM = "sessao";
+
+type Who = "parent" | "staff";
 
 export function LoginPage() {
 	const { user, login } = useAuth();
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const logoutReason = parseLogoutReason(searchParams.get(LOGOUT_REASON_PARAM));
+	const portalEnded = searchParams.get(PORTAL_ENDED_PARAM) !== null;
+	const [who, setWho] = useState<Who>(
+		searchParams.get(PARENT_LOGIN_PARAM) === PARENT_LOGIN_VALUE || portalEnded ? "parent" : "staff",
+	);
 	const [email, setEmail] = useState("");
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+
+	if (who === "parent" && getParentVerificationToken())
+		return <Navigate to="/encarregado" replace />;
 
 	if (user) {
 		if (user.isAdmin) return <Navigate to="/admin" replace />;
@@ -42,7 +61,7 @@ export function LoginPage() {
 
 	return (
 		<div className="flex min-h-screen items-center justify-center bg-surface-dim px-4">
-			<div className="w-full max-w-sm">
+			<div className="w-full max-w-md">
 				<Link
 					to="/"
 					className="mb-4 inline-flex items-center text-xs font-medium text-text-muted transition hover:text-primary"
@@ -56,55 +75,96 @@ export function LoginPage() {
 						<p className="mt-1 text-xs text-text-muted">{t("auth.login.subtitle")}</p>
 					</div>
 
-					<form onSubmit={handleSubmit} className="space-y-4">
-						<div>
-							<label className="text-label mb-1 block text-on-surface-variant" htmlFor="email">
-								{t("auth.login.emailLabel")}
-							</label>
-							<input
-								id="email"
-								type="email"
-								value={email}
-								onChange={(e) => setEmail(e.target.value)}
-								placeholder={t("auth.login.emailPlaceholder")}
-								required
-								className="form-input"
+					<ChoiceCards
+						legend={t("auth.login.who")}
+						name="who"
+						className="mb-6"
+						value={who}
+						onChange={setWho}
+						options={[
+							{
+								value: "parent",
+								label: t("auth.login.parentOption"),
+								description: t("auth.login.parentHint"),
+							},
+							{
+								value: "staff",
+								label: t("auth.login.staffOption"),
+								description: t("auth.login.staffHint"),
+							},
+						]}
+					/>
+
+					{who === "parent" ? (
+						<div className="space-y-4">
+							{portalEnded && <Alert tone="warning">{t("auth.login.portalSessionEnded")}</Alert>}
+							<ParentVerificationGate
+								loadAthletes={false}
+								onVerified={() => {
+									// A fresh sign-in starts the idle clock again, as the staff sign-in does.
+									recordActivity(Date.now());
+									navigate("/encarregado", { replace: true });
+								}}
 							/>
+							<p className="text-xs text-text-muted">
+								{t("auth.login.noEnrollmentYet")}{" "}
+								<Link to="/inscricoes" className="font-medium text-primary hover:underline">
+									{t("auth.login.newEnrollment")}
+								</Link>
+								. {t("auth.login.portalFromFirstEnrollment")}
+							</p>
 						</div>
-						<div>
-							<label className="text-label mb-1 block text-on-surface-variant" htmlFor="password">
-								{t("auth.login.passwordLabel")}
-							</label>
-							<input
-								id="password"
-								type="password"
-								value={password}
-								onChange={(e) => setPassword(e.target.value)}
-								placeholder="••••••••"
-								required
-								className="form-input"
-							/>
-						</div>
+					) : (
+						<form onSubmit={handleSubmit} className="space-y-4">
+							<div>
+								<label className="text-label mb-1 block text-on-surface-variant" htmlFor="email">
+									{t("auth.login.emailLabel")}
+								</label>
+								<input
+									id="email"
+									type="email"
+									value={email}
+									onChange={(e) => setEmail(e.target.value)}
+									placeholder={t("auth.login.emailPlaceholder")}
+									required
+									className="form-input"
+								/>
+							</div>
+							<div>
+								<label className="text-label mb-1 block text-on-surface-variant" htmlFor="password">
+									{t("auth.login.passwordLabel")}
+								</label>
+								<input
+									id="password"
+									type="password"
+									value={password}
+									onChange={(e) => setPassword(e.target.value)}
+									placeholder="••••••••"
+									required
+									className="form-input"
+								/>
+							</div>
 
-						{logoutReason && !error && (
-							<Alert tone="warning">
-								{logoutReason === "inatividade"
-									? t("auth.login.idleLogout")
-									: t("common.sessionExpired")}
-							</Alert>
-						)}
+							{logoutReason && !error && (
+								<Alert tone="warning">
+									{logoutReason === "inatividade"
+										? t("auth.login.idleLogout")
+										: t("common.sessionExpired")}
+								</Alert>
+							)}
 
-						{error && <Alert>{error}</Alert>}
+							{error && <Alert>{error}</Alert>}
 
-						<Button
-							type="submit"
-							loading={loading}
-							loadingText={t("auth.login.submitting")}
-							className="w-full"
-						>
-							{t("auth.login.submitBtn")}
-						</Button>
-					</form>
+							<Button
+								type="submit"
+								loading={loading}
+								loadingText={t("auth.login.submitting")}
+								className="w-full"
+							>
+								{t("auth.login.submitBtn")}
+							</Button>
+						</form>
+					)}
 				</div>
 			</div>
 		</div>

@@ -8,8 +8,9 @@ import {
 	remindInvoice,
 	resendInvoiceEmail,
 } from "@/api/invoices";
-import { Badge, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatReferenceMonth, InvoiceStatusBadge } from "../shared/InvoiceStatusBadge";
 import { InvoicePaymentDetails } from "./components/InvoicePaymentDetails";
 
 interface ParentInvoiceSectionProps {
@@ -77,7 +78,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 					>
 						<div className="flex items-center gap-3">
 							<span className="text-sm font-medium text-on-surface">
-								{formatMonth(inv.referenceMonth)}
+								{formatReferenceMonth(inv.referenceMonth)}
 							</span>
 							<InvoiceStatusBadge status={inv.status} />
 						</div>
@@ -158,43 +159,4 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 			))}
 		</div>
 	);
-}
-
-function InvoiceStatusBadge({ status }: Readonly<{ status: string }>) {
-	const variants: Record<string, "green" | "amber" | "red" | "gray"> = {
-		PAID: "green",
-		SENT: "amber",
-		OVERDUE: "red",
-		DRAFT: "gray",
-		CANCELLED: "gray",
-		SUSPENDED: "gray",
-	};
-	const labels: Record<string, string> = {
-		PAID: t("admin.parents.invoices.statusPaid"),
-		SENT: t("admin.parents.invoices.statusSent"),
-		OVERDUE: t("admin.parents.invoices.statusOverdue"),
-		DRAFT: t("admin.parents.invoices.statusDraft"),
-		CANCELLED: t("admin.parents.invoices.statusCancelled"),
-		SUSPENDED: t("admin.parents.invoices.statusSuspended"),
-	};
-	return <Badge variant={variants[status] ?? "gray"}>{labels[status] ?? status}</Badge>;
-}
-
-function formatMonth(referenceMonth: string): string {
-	const [year, month] = referenceMonth.split("-");
-	const months = [
-		"Jan",
-		"Fev",
-		"Mar",
-		"Abr",
-		"Mai",
-		"Jun",
-		"Jul",
-		"Ago",
-		"Set",
-		"Out",
-		"Nov",
-		"Dez",
-	];
-	return `${months[Number(month) - 1]} ${year}`;
 }

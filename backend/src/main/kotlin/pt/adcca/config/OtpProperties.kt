@@ -39,8 +39,14 @@ data class OtpProperties(
      */
     val requestIntervalSeconds: Long = 60,
 
-    /** Lifetime of the issued verification token (JWT), in minutes. */
-    val tokenTtlMinutes: Long = 20,
+    /**
+     * Lifetime of the issued verification token (JWT), in minutes. The parent portal renews it while
+     * the parent is active, as the admin panel does with its 1-hour token.
+     */
+    val tokenTtlMinutes: Long = 60,
+
+    /** How long after typing the code a parent may keep renewing the token, in hours. */
+    val sessionMaxHours: Long = 12,
 
     /**
      * HS256 signing secret for the self-issued verification token. MUST be >= 32 bytes.

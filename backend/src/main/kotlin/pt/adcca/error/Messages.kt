@@ -51,6 +51,13 @@ object Messages {
     const val OTP_CODE_REQUIRED = "Código é obrigatório"
     const val ENROLLMENT_ID_REQUIRED = "ID da inscrição é obrigatório"
 
+    // Parent portal
+    const val PARENT_PORTAL_SESSION_EXPIRED = "A sessão terminou. Peça um novo código para entrar."
+    const val PARENT_PORTAL_NOT_A_PARENT = "Não encontramos inscrições feitas com este email."
+    const val PARENT_PORTAL_INVOICE_NOT_FOUND = "Fatura não encontrada"
+    const val PARENT_PORTAL_NO_RECEIPT = "Esta fatura ainda não tem recibo"
+    const val PARENT_PORTAL_NO_PAYMENT_NOTE = "Esta fatura não tem nota de pagamento"
+
     // Season
     const val SEASON_NOT_FOUND = "Época não encontrada"
     const val SEASON_NO_ACTIVE = "Nenhuma época ativa definida"

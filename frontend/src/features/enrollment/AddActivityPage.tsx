@@ -13,6 +13,7 @@ import { EnrollmentOutcomeList, FormPageHeader, WhatsAppGroupLinks } from "@/com
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
 import { BackButton } from "@/components/ui";
+import { usePortalReturn } from "@/features/parent/usePortalReturn";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useStepHistory } from "@/hooks/useStepHistory";
@@ -29,6 +30,7 @@ export function AddActivityPage() {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const forward = useForwardPreselection();
+	const portal = usePortalReturn();
 	const { season } = useActiveSeason();
 
 	const preselect = usePreselectedActivity();
@@ -68,7 +70,7 @@ export function AddActivityPage() {
 		// The athlete is only served to its verified parent; without a live token, verify again.
 		const token = getParentVerificationToken();
 		if (!token) {
-			navigate("/inscricoes/adicionar", { replace: true });
+			navigate(portal.verify("/inscricoes/adicionar"), { replace: true });
 			return;
 		}
 
@@ -89,7 +91,7 @@ export function AddActivityPage() {
 				);
 			})
 			.finally(() => setLoadingData(false));
-	}, [id, navigate]);
+	}, [id, navigate, portal.verify]);
 
 	const enrolledKeys = useMemo(
 		() => new Set(activeSports.map((s) => `${s.sport}::${s.level}`)),
@@ -163,7 +165,7 @@ export function AddActivityPage() {
 				{pageHeader}
 				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-danger-text">{loadError}</p>
-					<BackButton to={forward("/inscricoes/adicionar")} />
+					<BackButton to={portal.done(forward("/inscricoes/adicionar"))} />
 				</div>
 			</div>
 		);
@@ -215,7 +217,7 @@ export function AddActivityPage() {
 								? t("enrollment.addActivity.successArchivedMessage", { name: athleteName })
 								: t("enrollment.addActivity.successChangesMessage", { name: athleteName })
 						}
-						onConclude={() => navigate("/")}
+						onConclude={() => navigate(portal.done("/"))}
 					>
 						<EnrollmentOutcomeList outcomes={result.enrollments ?? []} />
 						{result.whatsappLinks.length > 0 && <WhatsAppGroupLinks links={result.whatsappLinks} />}

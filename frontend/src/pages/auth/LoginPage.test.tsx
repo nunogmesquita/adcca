@@ -63,4 +63,29 @@ describe("LoginPage", () => {
 
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
 	});
+
+	it("opens the parent option from the portal link and asks for the email, not a password", () => {
+		render(
+			<MemoryRouter initialEntries={["/login?perfil=encarregado"]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByRole("radio", { name: /Encarregado de educação/ })).toBeChecked();
+		expect(screen.queryByLabelText("Palavra-passe")).not.toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Fazer uma inscrição" })).toHaveAttribute(
+			"href",
+			"/inscricoes",
+		);
+	});
+
+	it("says the portal session ended when sent back from it", () => {
+		render(
+			<MemoryRouter initialEntries={["/login?perfil=encarregado&sessao=terminou"]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByText(/A sessão do portal terminou/)).toBeInTheDocument();
+	});
 });

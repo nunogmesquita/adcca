@@ -1,0 +1,50 @@
+import { cleanup, render, screen } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
+import { afterEach, describe, expect, it } from "vitest";
+import { ChildCard } from "./ChildCard";
+
+afterEach(cleanup);
+
+describe("ChildCard", () => {
+	it("shows the activities, marking a waitlisted one, and opens the child", () => {
+		render(
+			<MemoryRouter>
+				<ChildCard
+					child={{
+						id: "c1",
+						name: "Inês Ferreira",
+						birthDate: "2013-05-01",
+						archived: false,
+						renewable: false,
+						activities: [
+							{ name: "Voleibol Iniciadas", waitlisted: false },
+							{ name: "Xadrez", waitlisted: true },
+						],
+					}}
+				/>
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByRole("link")).toHaveAttribute("href", "/encarregado/filhos/c1");
+		expect(screen.getByText(/Voleibol Iniciadas, Xadrez \(lista de espera\)/)).toBeInTheDocument();
+	});
+
+	it("says a child left the club", () => {
+		render(
+			<MemoryRouter>
+				<ChildCard
+					child={{
+						id: "c2",
+						name: "Rui",
+						birthDate: "2012-01-01",
+						archived: true,
+						renewable: true,
+						activities: [],
+					}}
+				/>
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByText(/Saiu do clube/)).toBeInTheDocument();
+	});
+});
