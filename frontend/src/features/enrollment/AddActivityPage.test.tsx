@@ -25,6 +25,14 @@ vi.mock("@/api/client", () => ({
 	SCHEDULES_CONTENT_FALLBACK: { siblingDiscount: 0, multiActivityDiscount: 0, infoItems: [] },
 	fetchActiveSeason: vi.fn().mockResolvedValue({ name: "2026/2027" }),
 	submitAddActivity: vi.fn(),
+	fetchChangePreview: vi.fn().mockResolvedValue({
+		monthlyBefore: 30,
+		monthlyAfter: 25,
+		joinMonthPercentage: 100,
+		joinStartDate: "2026-11-02",
+		enrollmentFeeIncrease: 0,
+		waitlisted: [],
+	}),
 }));
 
 vi.mock("@/api/parentVerification", () => ({
@@ -96,6 +104,7 @@ describe("AddActivityPage", () => {
 					athleteId: "a1",
 					selections: [{ sport: "Voleibol", level: "INFANTIS" }],
 					removals: [{ sport: "Futsal", level: "BENJAMINS" }],
+					cancelRemovalsIfWaitlisted: false,
 				},
 				"verified-token",
 			),

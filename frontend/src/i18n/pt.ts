@@ -1021,6 +1021,24 @@ export const pt = {
 		},
 
 		addActivity: {
+			preview: {
+				title: "O que passa a pagar",
+				monthly: "Mensalidade",
+				monthlyChange: "{{after}} em vez de {{before}}",
+				monthlySame: "{{after}}",
+				joinMonth: "No mês em que entra",
+				join100: "Mês inteiro (entra até dia 9)",
+				join50: "Metade do mês (entra entre os dias 10 e 20)",
+				join0: "Nada este mês, paga a partir do seguinte",
+				enrollmentFee: "Inscrição",
+				enrollmentFeeIncrease: "Mais {{amount}} (a diferença para a inscrição já paga)",
+				enrollmentFeePaid: "Já paga",
+				beforeDiscounts: "Valores de tabela, antes de descontos de irmãos ou de várias atividades.",
+				waitlisted: "{{activities}} está cheia. Fica em lista de espera.",
+				keepUntilPlace:
+					"Mantém as atividades que quer deixar até haver vaga; nessa altura são canceladas e avisamos por email.",
+				cancelAnyway: "Cancelar já as atividades que quero deixar, mesmo sem vaga na nova",
+			},
 			searchTitle: "Alterar atividades",
 			searchSubtitle:
 				"Junte, troque ou remova atividades de um atleta já inscrito na época {{season}}.",

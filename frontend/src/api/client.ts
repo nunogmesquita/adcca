@@ -374,6 +374,36 @@ export interface AddActivityRequest {
 	athleteId: string;
 	selections: ActivitySelection[];
 	removals: ActivitySelection[];
+	/** When an added activity is full, cancel the removals now instead of keeping them until a place opens. */
+	cancelRemovalsIfWaitlisted?: boolean;
+}
+
+/** What a change of activities costs, at list price (before discounts). */
+export interface ChangePreview {
+	monthlyBefore: number;
+	monthlyAfter: number;
+	/** Share of the join month the new activities pay: 100, 50 or 0. */
+	joinMonthPercentage: number;
+	joinStartDate: string;
+	enrollmentFeeIncrease: number;
+	/** Activities that are full: the child would wait for a place. */
+	waitlisted: string[];
+}
+
+export async function fetchChangePreview(
+	athleteId: string,
+	change: { selections: ActivitySelection[]; removals: ActivitySelection[] },
+	token?: string,
+): Promise<ChangePreview> {
+	const response = await publicFetch(
+		`${API_BASE_URL}/api/v1/enrollments/athletes/${athleteId}/change-preview`,
+		{
+			method: "POST",
+			headers: verifiedHeaders(token),
+			body: JSON.stringify(change),
+		},
+	);
+	return response.json();
 }
 
 export async function submitAddActivity(
