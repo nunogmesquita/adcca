@@ -59,6 +59,13 @@ class Enrollment(
     var cancelledAt: Instant? = null,
 
     /**
+     * The waitlisted enrollment that will take this one's place: the parent swapped to a full
+     * activity and keeps this one until that gets a place, then this one is cancelled.
+     */
+    @Column(name = "replaced_by_enrollment_id")
+    var replacedByEnrollmentId: java.util.UUID? = null,
+
+    /**
      * When an admin decided what happens to the invoices that already carried this cancelled
      * enrollment's charges; null while that is still open.
      */

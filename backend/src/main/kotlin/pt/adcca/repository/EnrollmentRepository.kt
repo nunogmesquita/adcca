@@ -8,6 +8,8 @@ import pt.adcca.model.EnrollmentStatus
 
 interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     fun findByAthleteId(athleteId: UUID): List<Enrollment>
+
+    fun findByReplacedByEnrollmentId(enrollmentId: UUID): List<Enrollment>
     fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<Enrollment>
     fun findByActivityId(activityId: UUID): List<Enrollment>
 

@@ -242,9 +242,23 @@ class EnrollmentService(
         val activeSeason = seasonRepository.findByIsActiveTrue()
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
+        // A swap to a full activity keeps the old one until the new one has a place, unless the
+        // parent chose to cancel it anyway.
+        val keepRemovals = request.removals.isNotEmpty() && !request.cancelRemovalsIfWaitlisted &&
+            anyWaitlisted(activeSeason.name, request.selections)
+        val kept = if (keepRemovals) liveMatching(athlete.id!!, activeSeason.name, request.removals) else emptyList()
+
         // Apply removals first: cancel matching live (ACTIVE/WAITLISTED) enrollments. Stale removals
         // (no matching live enrollment) are silently skipped — the desired end state already holds.
-        val removedLabels = applyRemovals(athlete.id!!, activeSeason.name, request.removals)
+        val removedLabels = if (keepRemovals) {
+            emptyList()
+        } else {
+            applyRemovals(
+                athlete.id!!,
+                activeSeason.name,
+                request.removals,
+            )
+        }
 
         val response: EnrollmentSubmissionResponse
         val addedLabels: List<String>
@@ -269,6 +283,9 @@ class EnrollmentService(
             // change-summary email covers both adds and removes below.
             applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent, sendConfirmationEmail = false)
 
+            savedSubmission.enrollments.firstOrNull { it.status == EnrollmentStatus.WAITLISTED }?.let { waiting ->
+                kept.forEach { it.replacedByEnrollmentId = waiting.id }
+            }
             addedLabels = savedSubmission.enrollments.map { it.emailLabel(waitlistRankOf(it)) }
             response = buildResponse(savedSubmission, athlete, parent)
         }
@@ -321,6 +338,24 @@ class EnrollmentService(
      * cancellation runs the shared side effects (free spot, waitlist promotion).
      * Removals with no matching live enrollment are ignored (idempotent).
      */
+    /** Whether any of [selections] would only get a waitlist place right now. */
+    private fun anyWaitlisted(season: String, selections: List<ActivitySelectionRequest>): Boolean =
+        selections.any { sel ->
+            activityRepository.findBySeasonAndSportAndLevel(season = season, sport = sel.sport, level = sel.level)
+                .firstOrNull()
+                ?.let { enrollmentStatusResolver.resolve(it) == EnrollmentStatus.WAITLISTED } == true
+        }
+
+    private fun liveMatching(
+        athleteId: UUID,
+        season: String,
+        removals: List<ActivitySelectionRequest>,
+    ): List<Enrollment> {
+        val keys = removals.map { "${it.sport}::${it.level}" }.toSet()
+        return enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season)
+            .filter { "${it.activity.sport}::${it.activity.level}" in keys }
+    }
+
     private fun applyRemovals(
         athleteId: UUID,
         season: String,

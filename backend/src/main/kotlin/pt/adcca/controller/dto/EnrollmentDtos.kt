@@ -189,6 +189,12 @@ data class AddActivityRequest(
 
     // Activities to remove (cancel). May be empty when the request only adds activities.
     val removals: List<@Valid ActivitySelectionRequest> = emptyList(),
+
+    /**
+     * When an added activity is full, the removals are kept until it has a place, unless the parent
+     * chose to cancel them anyway.
+     */
+    val cancelRemovalsIfWaitlisted: Boolean = false,
 )
 
 data class RenewEnrollmentRequest(
@@ -227,3 +233,20 @@ data class RenewEnrollmentRequest(
     @field:Size(max = 2000)
     override val observations: String? = null,
 ) : EnrollmentSubmissionFieldsRequest
+
+data class ChangePreviewRequest(
+    val selections: List<@Valid ActivitySelectionRequest> = emptyList(),
+    val removals: List<@Valid ActivitySelectionRequest> = emptyList(),
+)
+
+/** What a change of activities costs: list prices, before discounts. */
+data class ChangePreviewResponse(
+    val monthlyBefore: java.math.BigDecimal,
+    val monthlyAfter: java.math.BigDecimal,
+    /** Share of the join month the new activities pay: 100, 50 or 0. */
+    val joinMonthPercentage: Int,
+    val joinStartDate: java.time.LocalDate,
+    val enrollmentFeeIncrease: java.math.BigDecimal,
+    /** Activities that are full: the child would wait for a place. */
+    val waitlisted: List<String>,
+)
