@@ -64,6 +64,8 @@ object Messages {
     const val PARENT_PORTAL_EMAIL_SAME = "Este já é o seu email de acesso."
     const val PARENT_PORTAL_EMAIL_REQUEST_PENDING = "Já tem um pedido de alteração de email à espera da secretaria."
     const val PARENT_CHANGE_NOT_FOUND = "Alteração não encontrada"
+    const val PARENT_PORTAL_CC_VALIDITY_REQUIRED = "Indique a validade do novo Cartão de Cidadão."
+    const val PARENT_PORTAL_CC_VALIDITY_PAST = "A validade do novo Cartão de Cidadão tem de ser uma data futura."
     const val PARENT_CHANGE_NOT_PENDING = "Este pedido já foi tratado."
 
     // Season

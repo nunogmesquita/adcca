@@ -46,6 +46,7 @@ class ParentPortalWritesIT : IntegrationTestBase() {
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var changeLogRepository: ParentChangeLogRepository
+    @Autowired private lateinit var documentRepository: pt.adcca.repository.DocumentRepository
 
     private val season = "2026/2027"
     private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
@@ -256,6 +257,78 @@ class ParentPortalWritesIT : IntegrationTestBase() {
             jsonPath("$[0].changes[0].field") { value("phone") }
             jsonPath("$[0].changes[0].to") { value("914000000") }
         }
+    }
+
+    @Test
+    fun `a parent withdraws and gives consents, each answer kept`() {
+        val parent = parent()
+        val child = athlete(parent)
+        enroll(parent, child, activity(birthYears = emptyList()))
+        val token = tokenService.issue(parent.email)
+
+        mockMvc.put("/api/v1/parent/athletes/${child.id}/consents") {
+            header(HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"physical":true,"image":true}"""
+        }.andExpect { status { isNoContent() } }
+        mockMvc.put("/api/v1/parent/athletes/${child.id}/consents") {
+            header(HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"physical":false}"""
+        }.andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }.andExpect {
+            jsonPath("$.consents.physical") { value(false) }
+            jsonPath("$.consents.image") { value(true) }
+            jsonPath("$.measurements") { doesNotExist() }
+        }
+        val kinds = changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).map { it.kind.name }
+        assertThat(kinds).containsExactly("CONSENT", "CONSENT")
+    }
+
+    @Test
+    fun `a new citizen card needs its expiry date`() {
+        val parent = parent()
+        val child = athlete(parent)
+        val document = documentRepository.saveAndFlush(
+            pt.adcca.model.Document(
+                entityType = pt.adcca.model.enums.EntityType.ATHLETE,
+                entityId = child.id!!,
+                docType = pt.adcca.model.enums.DocumentType.CITIZEN_CARD,
+                fileName = "cc.jpg",
+                contentType = "image/jpeg",
+                s3Key = "documents/ATHLETE/${child.id}/CITIZEN_CARD/x.jpg",
+            ),
+        )
+
+        mockMvc.post("/api/v1/parent/athletes/${child.id}/documents/${document.id}/confirm") {
+            header(HEADER, tokenService.issue(parent.email))
+            contentType = MediaType.APPLICATION_JSON
+            content = "{}"
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("Indique a validade do novo Cartão de Cidadão.") }
+        }
+    }
+
+    @Test
+    fun `the original submission is served to its family only`() {
+        val parent = parent()
+        val child = athlete(parent)
+        val submission = submissionRepository.saveAndFlush(
+            EnrollmentSubmission(athlete = child, parent = parent, season = season, consentCancel = true, consentData = true)
+                .apply { snapshot = mapOf("format" to 1, "athlete" to mapOf("name" to "Tomás")) },
+        )
+
+        mockMvc.get("/api/v1/parent/submissions/${submission.id}/original") {
+            header(HEADER, tokenService.issue(parent.email))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.athlete.name") { value("Tomás") }
+        }
+        mockMvc.get("/api/v1/parent/submissions/${submission.id}/original") {
+            header(HEADER, tokenService.issue(parent().email))
+        }.andExpect { status { isNotFound() } }
     }
 
     private fun parent(): Parent = parentRepository.saveAndFlush(

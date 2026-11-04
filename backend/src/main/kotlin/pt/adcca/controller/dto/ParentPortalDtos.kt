@@ -92,6 +92,9 @@ data class PortalAthleteResponse(
 
 data class PortalEnrollment(
     val id: UUID,
+    /** The submission it came from; its original copy is at /parent/submissions/{id}. */
+    val submissionId: UUID,
+    val hasOriginal: Boolean,
     val season: String,
     val activity: String,
     val status: String,
@@ -336,3 +339,27 @@ data class PortalChange(
     val createdAt: Instant?,
 )
 
+data class PortalConsentUpdate(
+    val image: Boolean? = null,
+    val physical: Boolean? = null,
+)
+
+data class PortalUploadRequest(
+    @field:Pattern(regexp = "^(PHOTO|CITIZEN_CARD)$", message = Messages.UPLOAD_NOT_ALLOWED)
+    val docType: String,
+
+    @field:NotBlank
+    @field:Size(max = 255)
+    val fileName: String,
+
+    @field:NotBlank
+    val contentType: String,
+
+    @field:NotNull
+    val fileSize: Long?,
+)
+
+data class PortalUploadConfirm(
+    /** Required for a Cartão de Cidadão: the new card's expiry date. */
+    val ccValidity: LocalDate? = null,
+)

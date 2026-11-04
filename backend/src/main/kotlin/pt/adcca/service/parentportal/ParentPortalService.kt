@@ -7,6 +7,8 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.BusinessTime
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
 import pt.adcca.controller.dto.PortalActivityLabel
 import pt.adcca.controller.dto.PortalAlert
 import pt.adcca.controller.dto.PortalAlertKind
@@ -269,6 +271,15 @@ class ParentPortalService(
         }
     }
 
+    /** The frozen copy of a submission of one of [parent]'s children; 404 for another family's. */
+    @Transactional(readOnly = true)
+    fun original(parent: Parent, submissionId: UUID): Map<String, Any?> {
+        val submission = submissionRepository.findById(submissionId).orElse(null)
+            ?.takeIf { it.athlete.parent.id == parent.id || it.parent.id == parent.id }
+            ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
+        return submission.snapshot ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
+    }
+
     fun children(parent: Parent): List<Athlete> =
         athleteRepository.findByParentId(parent.id!!)
             .filter { it.anonymizedAt == null }
@@ -315,6 +326,8 @@ class ParentPortalService(
 
     private fun Enrollment.toPortal(teamSchedule: List<pt.adcca.model.ScheduleSlot>?) = PortalEnrollment(
         id = id!!,
+        submissionId = submission.id!!,
+        hasOriginal = submission.snapshot != null,
         season = activity.season,
         activity = label(),
         status = status.name,
