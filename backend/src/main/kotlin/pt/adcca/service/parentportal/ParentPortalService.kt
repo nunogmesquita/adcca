@@ -12,6 +12,8 @@ import pt.adcca.controller.dto.PortalAlert
 import pt.adcca.controller.dto.PortalAlertKind
 import pt.adcca.controller.dto.PortalAthleteResponse
 import pt.adcca.controller.dto.PortalAttendanceMonth
+import pt.adcca.controller.dto.PortalChange
+import pt.adcca.controller.dto.FieldChangeResponse
 import pt.adcca.controller.dto.PortalAttendanceResponse
 import pt.adcca.controller.dto.PortalAttendanceSession
 import pt.adcca.controller.dto.PortalAttendanceStatus
@@ -35,6 +37,8 @@ import pt.adcca.controller.dto.ScheduleSlotPublicResponse
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.Parent
+import pt.adcca.model.ParentChangeKind
+import pt.adcca.model.ParentChangeStatus
 import pt.adcca.model.enums.AttendanceStatus
 import pt.adcca.model.enums.DocumentStatus
 import pt.adcca.model.enums.DocumentType
@@ -51,6 +55,7 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.EquipmentOrderRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import pt.adcca.repository.ParentChangeLogRepository
 import pt.adcca.repository.ParentCreditRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
@@ -79,6 +84,7 @@ class ParentPortalService(
     private val equipmentOrderRepository: EquipmentOrderRepository,
     private val feriasRepository: FeriasDesportivasEnrollmentRepository,
     private val coloniasRepository: ColoniasEnrollmentRepository,
+    private val changeLogRepository: ParentChangeLogRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -99,11 +105,17 @@ class ParentPortalService(
             )
         }
         return PortalMeResponse(
-            id = parent.id!!, name = parent.name, email = parent.email, phone = parent.phone, nif = parent.nif,
+            id = parent.id!!, version = parent.version, name = parent.name, email = parent.email,
+            phone = parent.phone, nif = parent.nif,
             cc = parent.cc, ccValidity = parent.ccValidity, address = parent.address,
             postalCode = parent.postalCode, city = parent.city, relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent, archived = parent.deletedAt != null,
             activeSeason = season, children = summaries,
+            pendingEmailChange = changeLogRepository.findByParentIdAndKindAndStatus(
+                parent.id!!,
+                ParentChangeKind.EMAIL_CHANGE_REQUEST,
+                ParentChangeStatus.PENDING,
+            ).firstOrNull()?.requestedEmail,
             alerts = alerts(children.filter { it.deletedAt == null }),
         )
     }
@@ -121,7 +133,8 @@ class ParentPortalService(
             .mapNotNull { ta -> ta.team.schedule?.let { ta.team.activity.id to it } }
             .toMap()
         return PortalAthleteResponse(
-            id = id, name = athlete.name, birthDate = athlete.birthDate, gender = athlete.gender.name,
+            id = id, version = athlete.version, name = athlete.name, birthDate = athlete.birthDate,
+            gender = athlete.gender.name,
             schoolYear = athlete.schoolYear, nif = athlete.nif, cc = athlete.cc, ccValidity = athlete.ccValidity,
             address = athlete.address, zipCode = athlete.zipCode, city = athlete.city, phone = athlete.phone,
             archived = athlete.deletedAt != null,
@@ -235,6 +248,25 @@ class ParentPortalService(
         val own = enrollmentRepository.findByAthleteIdIn(children(parent).map { it.id!! })
             .map { it.activity.season }
         return PortalSeasonsResponse(active, (listOfNotNull(active) + own).distinct().sortedDescending())
+    }
+
+    /** The family's change history, newest first: the parent's saves, the club's, and email requests. */
+    @Transactional(readOnly = true)
+    fun changes(parent: Parent): List<PortalChange> {
+        val names = athleteRepository.findByParentId(parent.id!!).associate { it.id to it.name }
+        return changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).map { entry ->
+            PortalChange(
+                id = entry.id!!,
+                kind = entry.kind.name,
+                actor = entry.actor.name,
+                athleteName = entry.athleteId?.let { names[it] },
+                changes = entry.changes.map { FieldChangeResponse(it.field, it.from, it.to) },
+                requestedEmail = entry.requestedEmail,
+                status = entry.status?.name,
+                resolutionNote = entry.resolutionNote,
+                createdAt = entry.createdAt,
+            )
+        }
     }
 
     fun children(parent: Parent): List<Athlete> =

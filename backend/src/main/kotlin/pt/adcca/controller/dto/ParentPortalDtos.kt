@@ -3,7 +3,14 @@ package pt.adcca.controller.dto
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
+import jakarta.validation.constraints.Email
+import jakarta.validation.constraints.NotBlank
+import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Past
+import jakarta.validation.constraints.Pattern
+import jakarta.validation.constraints.Size
 import java.util.UUID
+import pt.adcca.error.Messages
 import pt.adcca.model.enums.EmdStatus
 import pt.adcca.model.enums.HomeAway
 import pt.adcca.model.enums.TeamEventType
@@ -15,6 +22,8 @@ data class PortalSessionResponse(val token: String, val expiresInMinutes: Long)
 
 data class PortalMeResponse(
     val id: UUID,
+    /** Sent back with an edit, so a change the club made meanwhile is not overwritten. */
+    val version: Long,
     val name: String,
     val email: String,
     val phone: String?,
@@ -29,6 +38,8 @@ data class PortalMeResponse(
     val archived: Boolean,
     /** The season enrolments go to now, or null when the club has none active. */
     val activeSeason: String?,
+    /** A request to change the sign-in email still waiting for the club. */
+    val pendingEmailChange: String?,
     val children: List<PortalChildSummary>,
     val alerts: List<PortalAlert>,
 )
@@ -57,6 +68,7 @@ data class PortalAlert(
 
 data class PortalAthleteResponse(
     val id: UUID,
+    val version: Long,
     val name: String,
     val birthDate: LocalDate,
     val gender: String,
@@ -221,3 +233,106 @@ data class PortalBlackout(
 )
 
 data class PortalSeasonsResponse(val active: String?, val seasons: List<String>)
+
+/** The parent's own data as the portal edits it; the sign-in email changes only by request. */
+// Phone, NIF, CC and postal code are checked in ParentSelfEditService, and only when changed: an old
+// record may hold a value from before these checks, which must not block saving another field.
+data class PortalParentUpdate(
+    @field:NotNull
+    val version: Long?,
+
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    @field:Size(max = 255)
+    val name: String,
+
+    @field:Size(max = 9)
+    val phone: String? = null,
+
+    @field:Size(max = 9)
+    val nif: String? = null,
+
+    @field:Size(max = 14)
+    val cc: String? = null,
+
+    val ccValidity: LocalDate? = null,
+
+    @field:Size(max = 255)
+    val address: String? = null,
+
+    @field:Size(max = 20)
+    val postalCode: String? = null,
+
+    @field:Size(max = 120)
+    val city: String? = null,
+
+    @field:Pattern(
+        regexp = "^(PAI|MAE|TUTOR|OUTRO)$",
+        message = Messages.PARENT_RELATION_INVALID,
+    )
+    val relation: String,
+
+    val whatsAppConsent: Boolean = false,
+)
+
+/** A child's data as the portal edits it. */
+data class PortalAthleteUpdate(
+    @field:NotNull
+    val version: Long?,
+
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    @field:Size(max = 255)
+    val name: String,
+
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
+    @field:Past(message = Messages.ATHLETE_BIRTH_DATE_PAST)
+    val birthDate: LocalDate,
+
+    @field:Pattern(regexp = "^[MF]$", message = Messages.ATHLETE_GENDER_INVALID)
+    val gender: String,
+
+    @field:Size(max = 50)
+    val schoolYear: String? = null,
+
+    @field:Size(max = 9)
+    val nif: String? = null,
+
+    @field:Size(max = 14)
+    val cc: String? = null,
+
+    val ccValidity: LocalDate? = null,
+
+    @field:Size(max = 255)
+    val address: String? = null,
+
+    @field:Size(max = 10)
+    val zipCode: String? = null,
+
+    @field:Size(max = 100)
+    val city: String? = null,
+
+    @field:Size(max = 9)
+    val phone: String? = null,
+)
+
+data class PortalEmailChangeRequest(
+    @field:NotBlank(message = Messages.PARENT_EMAIL_REQUIRED)
+    @field:Email(message = Messages.PARENT_EMAIL_INVALID)
+    @field:Size(max = 255)
+    val email: String,
+
+    @field:Size(max = 500)
+    val note: String? = null,
+)
+
+data class PortalChange(
+    val id: UUID,
+    val kind: String,
+    val actor: String,
+    val athleteName: String?,
+    val changes: List<FieldChangeResponse>,
+    val requestedEmail: String?,
+    val status: String?,
+    val resolutionNote: String?,
+    val createdAt: Instant?,
+)
+
