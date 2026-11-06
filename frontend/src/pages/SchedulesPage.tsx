@@ -9,6 +9,7 @@ import { enrollmentLink } from "@/features/enrollment/activityPreselection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 import { formatPercent } from "@/utils/formatPercent";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel } from "../data/constants";
@@ -80,6 +81,15 @@ export function SchedulesPage() {
 			return matchBirth && matchSchool && matchSport;
 		});
 	}, [activities, birthYear, schoolYear, sport]);
+
+	// The "season starts in September" band only makes sense before the first training.
+	const seasonStarted = useMemo(() => {
+		const first = activities
+			.map((a) => a.startDate)
+			.filter((d): d is string => !!d)
+			.sort()[0];
+		return first !== undefined && first <= todayIso();
+	}, [activities]);
 
 	const regularActivities = filtered.filter((a) => a.program === "Regular");
 	const hoopiActivities = filtered.filter((a) => a.program === "Hoopi");
@@ -242,11 +252,13 @@ export function SchedulesPage() {
 				</Section>
 			)}
 
-			<NextStep
-				title={t("pages.schedules.seasonStartTitle")}
-				description={t("pages.schedules.seasonStartDesc")}
-				actions={[{ label: t("pages.schedules.seasonStartCta"), to: "/inscricoes" }]}
-			/>
+			{!seasonStarted && (
+				<NextStep
+					title={t("pages.schedules.seasonStartTitle")}
+					description={t("pages.schedules.seasonStartDesc")}
+					actions={[{ label: t("pages.schedules.seasonStartCta"), to: "/inscricoes" }]}
+				/>
+			)}
 		</div>
 	);
 }

@@ -156,3 +156,27 @@ describe("SchedulesPage sport groups", () => {
 		expect(groups.filter((g) => g === "Ginástica")).toHaveLength(1);
 	});
 });
+
+describe("SchedulesPage season start band", () => {
+	function withStart(startDate: string) {
+		mocks.mockUsePublicActivities.mockReturnValue({
+			activities: [activity({ id: "1", startDate })],
+			loading: false,
+		});
+		mocks.mockUseSchedulesContent.mockReturnValue({
+			content: { siblingDiscount: 0, multiActivityDiscount: 0, infoItems: [] },
+			loading: false,
+		});
+		renderPage();
+	}
+
+	it("announces the start while the first training is still ahead", () => {
+		withStart("2999-09-01");
+		expect(screen.getByText("A época começa em setembro")).toBeInTheDocument();
+	});
+
+	it("drops the announcement once the season has started", () => {
+		withStart("2000-09-01");
+		expect(screen.queryByText("A época começa em setembro")).not.toBeInTheDocument();
+	});
+});
