@@ -3214,6 +3214,7 @@ export const pt = {
 			teamWithNumber: "{{team}}, n.º {{number}}",
 			teamPending: "A definir pelo clube; o horário vem com a equipa",
 			monthlyFee: "Mensalidade",
+			monthlyTotal: "Total por mês, com descontos",
 			trainings: "Treinos",
 			since: "Desde",
 			cancelledOn: "Cancelada a {{date}}",

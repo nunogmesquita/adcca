@@ -108,6 +108,8 @@ export interface PortalAthlete {
 	city: string | null;
 	phone: string | null;
 	archived: boolean;
+	/** What the active enrollments cost a month, with discounts and any override. */
+	monthlyTotal?: number | null;
 	enrollments: PortalEnrollment[];
 	teams: { name: string; activity: string; jerseyNumber: number | null }[];
 	emd: { status: EmdStatus; expiresOn: string | null };

@@ -162,6 +162,14 @@ function ActivitiesSection({
 						}
 					/>
 				))}
+				{child.monthlyTotal != null && current.length > 1 && (
+					<p className="flex justify-between rounded-lg bg-bg-light px-3 py-2 text-sm">
+						<span className="text-text-light">{t("parent.child.monthlyTotal")}</span>
+						<span className="font-semibold text-on-surface">
+							{eurosWithCents(child.monthlyTotal)}
+						</span>
+					</p>
+				)}
 				{season && (
 					<Link
 						to={current.length === 0 ? renewalPath(child.id) : addActivityPath(child.id)}
