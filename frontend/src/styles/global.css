@@ -295,9 +295,12 @@ layer(base);
 		transition: border-color 0.2s;
 	}
 
+	/* Focus is the text colour, not the brand red: red is also the error border, and a field
+	 * the visitor has just filled in must not look wrong while they are still in it. */
 	.form-input:focus {
 		outline: none;
-		border-color: var(--color-primary);
+		border-color: var(--color-on-surface);
+		box-shadow: 0 0 0 1px var(--color-on-surface);
 	}
 
 	.form-input[aria-invalid="true"] {

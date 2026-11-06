@@ -532,7 +532,7 @@ export function CoachDetailPage() {
 								type="number"
 								step="0.01"
 								min="0"
-								className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
+								className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-on-surface focus:outline-none"
 								value={form.monthlyPayment ?? ""}
 								onChange={(e) =>
 									setForm({
@@ -574,7 +574,7 @@ export function CoachDetailPage() {
 							<select
 								value=""
 								onChange={(e) => addSport(e.target.value)}
-								className="rounded border border-border bg-surface px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+								className="rounded border border-border bg-surface px-3 py-1.5 text-sm focus:border-on-surface focus:outline-none"
 								disabled={availableToAdd.length === 0}
 							>
 								<option value="">

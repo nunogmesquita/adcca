@@ -139,7 +139,7 @@ export function CreateTeamDialog({
 										setActivityId("");
 										setSelectedSlots(new Set());
 									}}
-									className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
+									className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
 									aria-label={t("admin.teams.sport")}
 								>
 									{sports.map((s) => (
@@ -164,7 +164,7 @@ export function CreateTeamDialog({
 										setActivityId(e.target.value);
 										setSelectedSlots(new Set());
 									}}
-									className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-primary focus:outline-none"
+									className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
 									aria-label={t("admin.teams.levelActivity")}
 									required
 								>
@@ -189,7 +189,7 @@ export function CreateTeamDialog({
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							placeholder={t("admin.teams.teamNamePlaceholder")}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
 							autoFocus
 							required
 						/>

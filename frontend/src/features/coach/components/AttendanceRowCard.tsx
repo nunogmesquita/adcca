@@ -179,7 +179,7 @@ export function AttendanceRowCard({
 					maxLength={NOTE_MAX}
 					onChange={(e) => onChange({ ...row, note: e.target.value })}
 					placeholder={`${t("coach.attendance.note")}: ${t("coach.attendance.notePlaceholder")}`}
-					className="min-h-10 w-full rounded border border-border bg-surface px-2 text-sm text-on-surface focus:border-primary focus:outline-none"
+					className="min-h-10 w-full rounded border border-border bg-surface px-2 text-sm text-on-surface focus:border-on-surface focus:outline-none"
 				/>
 			</label>
 		</li>
