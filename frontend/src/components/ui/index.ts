@@ -48,7 +48,6 @@ export { PhotoGallery } from "./PhotoGallery";
 export { PhotoGrid } from "./PhotoGrid";
 export { PrintSheet } from "./PrintSheet";
 export { largestVariant, ResponsiveImage } from "./ResponsiveImage";
-export { RichTextEditor } from "./RichTextEditor";
 export { Section, SectionHeader } from "./Section";
 export { StatCard } from "./StatCard";
 export { ThemeToggle } from "./ThemeToggle";

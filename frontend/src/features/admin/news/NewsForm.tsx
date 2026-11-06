@@ -10,7 +10,8 @@ import {
 	uploadNewsImage,
 } from "@/api/news";
 import { DateInput } from "@/components/form/DateInput";
-import { Button, RichTextEditor } from "@/components/ui";
+import { Button } from "@/components/ui";
+import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
