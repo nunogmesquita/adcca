@@ -158,7 +158,7 @@ export function SchedulesPage() {
 				title={t("pages.schedules.heroTitle")}
 				subtitle={t("pages.schedules.subtitle")}
 				aside={
-					<ButtonLink to="/inscricoes" variant="secondary" size="lg">
+					<ButtonLink to="/inscricoes" variant="primary" size="lg">
 						{t("pages.schedules.heroCta")}
 						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
 							arrow_forward
