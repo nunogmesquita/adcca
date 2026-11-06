@@ -1,25 +1,25 @@
 import { t } from "@/i18n";
 
 const SPONSORS = [
-	{ src: "/sponsors/bruma.png", name: "Bruma", href: "https://www.bruma.pt/" },
-	{ src: "/sponsors/ferfichapa.png", name: "Ferfichapa", href: "https://www.perfichapa.com/" },
+	{ src: "/sponsors/bruma.webp", name: "Bruma", href: "https://www.bruma.pt/" },
+	{ src: "/sponsors/ferfichapa.webp", name: "Ferfichapa", href: "https://www.perfichapa.com/" },
 	{
-		src: "/sponsors/formacao_saraiva.png",
+		src: "/sponsors/formacao_saraiva.webp",
 		name: "Formação Saraiva",
 		href: "https://www.formacaosaraiva.pt/",
 	},
 	{
-		src: "/sponsors/kanimambo.png",
+		src: "/sponsors/kanimambo.webp",
 		name: "Kanimambo",
 		href: "https://www.facebook.com/kanimambostirso/",
 	},
-	{ src: "/sponsors/medsky.png", name: "Medsky", href: "https://www.medsky.pt/" },
+	{ src: "/sponsors/medsky.webp", name: "Medsky", href: "https://www.medsky.pt/" },
 	{
-		src: "/sponsors/twins_socks.png",
+		src: "/sponsors/twins_socks.webp",
 		name: "Twins Socks",
 		href: "https://www.facebook.com/twinssocks/",
 	},
-	{ src: "/sponsors/groove.jpeg", name: "Groove", href: "https://groovespot.pt/" },
+	{ src: "/sponsors/groove.webp", name: "Groove", href: "https://groovespot.pt/" },
 ] as const;
 
 /**
