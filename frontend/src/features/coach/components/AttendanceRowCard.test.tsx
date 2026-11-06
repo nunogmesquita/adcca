@@ -135,4 +135,21 @@ describe("AttendanceRowCard", () => {
 		await userEvent.type(screen.getByRole("textbox", { name: /Nota/ }), "x");
 		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ note: "x" }));
 	});
+
+	it("in a lean sheet shows no shirt, effort, consent note or injured choice, only who came", () => {
+		show({ physicalConsent: true, rpe: 6 }, { lean: true, wellnessEnabled: true });
+		expect(screen.queryByText("7")).toBeNull();
+		expect(screen.queryByText("Como chegou")).toBeNull();
+		expect(screen.queryByText(/Sem autorização/)).toBeNull();
+		expect(screen.queryByRole("radio", { name: "Lesionado" })).toBeNull();
+		for (const label of ["Presente", "Falta", "Falta justificada", "Atraso"]) {
+			expect(screen.getByRole("radio", { name: label })).toBeInTheDocument();
+		}
+		expect(screen.getByRole("textbox")).toBeInTheDocument();
+	});
+
+	it("in a lean sheet still shows an injured choice that was already saved", () => {
+		show({ status: "INJURED" }, { lean: true });
+		expect(screen.getByRole("radio", { name: "Lesionado" })).toBeChecked();
+	});
 });

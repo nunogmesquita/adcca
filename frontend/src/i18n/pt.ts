@@ -3803,6 +3803,12 @@ export const pt = {
 			teamsStat: "Equipas",
 			athletesStat: "Atletas",
 			allTeams: "Ver todas",
+			sessionsTitle: "Treinos",
+			sessionsToday: "Hoje",
+			sessionsNone: "Sem treinos nos próximos dias.",
+			sessionsError: "Não foi possível carregar os treinos.",
+			attendanceTaken: "Presenças registadas",
+			attendanceOpen: "Registar presenças",
 		},
 		myTeams: {
 			title: "Minhas Equipas",
@@ -4573,6 +4579,9 @@ export const pt = {
 			loading: "A carregar as presenças...",
 			errorLoad: "Não foi possível carregar as presenças.",
 			errorSave: "Não foi possível guardar as presenças.",
+			errorSaveOffline:
+				"Sem ligação: as presenças não foram guardadas. Continuam neste dispositivo; volte a tentar guardar.",
+			markAllPresent: "Marcar todos presentes",
 			errorSearch: "Não foi possível pesquisar.",
 			openSheet: "Presenças",
 			sessionLine: "{{day}} · {{start}}–{{end}} · {{minutes}} min",
@@ -4580,6 +4589,7 @@ export const pt = {
 			saved: "Presenças guardadas",
 			unsaved: "Alterações por guardar",
 			notRecorded: "Ainda não guardou as presenças desta UT.",
+			notRecordedSession: "Ainda não guardou as presenças desta sessão.",
 			summary: "{{present}} de {{total}} presentes",
 			totalLoad: "Carga total: {{load}} UA",
 			status: {

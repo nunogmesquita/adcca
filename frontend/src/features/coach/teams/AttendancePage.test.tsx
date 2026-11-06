@@ -47,12 +47,10 @@ const sheet = (overrides: Partial<AttendanceSheet> = {}): AttendanceSheet => ({
 	...overrides,
 });
 
-function show() {
+function show(sport = "Futsal") {
 	render(
 		<MemoryRouter initialEntries={["/treinador/equipas/t1/presencas/e1"]}>
-			<TeamProvider
-				value={{ teamId: "t1", teamName: "Iniciados A", sport: "Futsal", level: "Iniciados" }}
-			>
+			<TeamProvider value={{ teamId: "t1", teamName: "Iniciados A", sport, level: "Iniciados" }}>
 				<Routes>
 					<Route
 						path="/treinador/equipas/:teamId/presencas/:eventId"
@@ -69,6 +67,7 @@ beforeEach(() => {
 		fn.mockReset();
 	api.fetchAttendance.mockImplementation(() => Promise.resolve(sheet()));
 	api.fetchGuestCandidates.mockResolvedValue([]);
+	extras.fetchMedia.mockReset();
 	extras.fetchMedia.mockResolvedValue([]);
 	sessionStorage.clear();
 });
@@ -166,5 +165,41 @@ describe("AttendancePage", () => {
 		show();
 		expect(await screen.findByRole("link", { name: "Treino em vídeo" })).toBeInTheDocument();
 		expect(screen.queryByLabelText(/Início do jogo no vídeo/)).not.toBeInTheDocument();
+	});
+
+	describe("for a sport without effort or video", () => {
+		it("shows no UT, training plan tab or video links, and marks everyone present in one tap", async () => {
+			api.fetchAttendance.mockImplementation(() =>
+				Promise.resolve(sheet({ rows: [row("Ana", { status: "ABSENT" }), row("Rui")] })),
+			);
+			show("Xadrez");
+
+			expect(await screen.findByRole("heading", { name: "Presenças" })).toBeInTheDocument();
+			expect(screen.queryByRole("link", { name: "Plano" })).toBeNull();
+			expect(screen.queryByText(/Vídeo/i)).toBeNull();
+			expect(screen.getByText("Ainda não guardou as presenças desta sessão.")).toBeInTheDocument();
+			expect(extras.fetchMedia).not.toHaveBeenCalled();
+			expect(screen.getByText("1 de 2 presentes")).toBeInTheDocument();
+
+			await userEvent.click(screen.getByRole("button", { name: "Marcar todos presentes" }));
+			expect(screen.getByText("2 de 2 presentes")).toBeInTheDocument();
+		});
+
+		it("says the sheet stays on the device when there is no signal to save", async () => {
+			api.fetchAttendance.mockImplementation(() =>
+				Promise.resolve(sheet({ rows: [row("Ana", { status: "ABSENT" })] })),
+			);
+			api.saveAttendance.mockRejectedValue(new TypeError("Failed to fetch"));
+			show("Xadrez");
+			await screen.findByText("0 de 1 presentes");
+
+			await userEvent.click(screen.getByRole("radio", { name: "Presente" }));
+			await userEvent.click(screen.getByRole("button", { name: "Guardar presenças" }));
+
+			expect(
+				await screen.findByText(/Sem ligação: as presenças não foram guardadas/),
+			).toBeInTheDocument();
+			expect(sessionStorage.getItem("adcca-attendance-draft-e1")).not.toBeNull();
+		});
 	});
 });

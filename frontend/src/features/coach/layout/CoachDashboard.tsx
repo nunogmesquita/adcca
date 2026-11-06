@@ -4,15 +4,23 @@ import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
 import { Alert, EmptyState, PageHeader, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
+import { coachIsSimple } from "@/utils/sportRules";
 import { CoachTodos } from "../components/CoachTodos";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";
+import { TodaySessions } from "../components/TodaySessions";
 import { useActiveSeasonTeams } from "../hooks/useActiveSeasonTeams";
+import { useUpcomingSessions } from "../hooks/useUpcomingSessions";
 import { OfflineGames } from "../live/components/OfflineGames";
+import { useCoachProfile } from "../profile/CoachProfileContext";
 
 export function CoachDashboard() {
 	const { user } = useAuth();
 	const { teams, loading, error, notACoach } = useActiveSeasonTeams();
+	const { profile } = useCoachProfile();
+	// A coach of sports without games and physical data starts from today's trainings.
+	const simple = coachIsSimple(profile?.sports);
+	const upcoming = useUpcomingSessions(simple && !notACoach);
 	const athletes = teams.reduce((total, team) => total + team.athleteCount, 0);
 	const [todos, setTodos] = useState<CoachTodo[] | null>(null);
 	const [todoError, setTodoError] = useState<string | null>(null);
@@ -33,13 +41,29 @@ export function CoachDashboard() {
 				subtitle={t("coach.dashboard.subtitle")}
 			/>
 
-			<OfflineGames />
+			{!simple && <OfflineGames />}
 			{notACoach && <NotACoachNotice />}
 			{error && <Alert>{error}</Alert>}
 			{loading && <p className="text-sm text-text-light">{t("coach.myTeams.loading")}</p>}
 
 			{!loading && !error && !notACoach && (
 				<>
+					{simple && (
+						<section aria-labelledby="coach-sessions-heading">
+							<h2
+								id="coach-sessions-heading"
+								className="mb-3 text-lg font-semibold text-on-surface"
+							>
+								{t("coach.dashboard.sessionsTitle")}
+							</h2>
+							<TodaySessions
+								sessions={upcoming.sessions}
+								error={upcoming.error}
+								today={upcoming.today}
+							/>
+						</section>
+					)}
+
 					<div className="grid grid-cols-2 gap-4 lg:grid-cols-3">
 						<StatCard
 							label={t("coach.dashboard.teamsStat")}

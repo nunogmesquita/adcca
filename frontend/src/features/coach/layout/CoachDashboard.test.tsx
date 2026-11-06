@@ -15,6 +15,12 @@ const teams = vi.hoisted(() => ({
 
 const todoApi = vi.hoisted(() => ({ fetchCoachTodos: vi.fn() }));
 vi.mock("@/api/coachPhysical", () => todoApi);
+const sessionApi = vi.hoisted(() => ({ fetchMySessions: vi.fn() }));
+vi.mock("@/api/coachSessions", () => sessionApi);
+const profileState = vi.hoisted(() => ({ sports: [] as string[] }));
+vi.mock("../profile/CoachProfileContext", () => ({
+	useCoachProfile: () => ({ profile: { sports: profileState.sports } }),
+}));
 vi.mock("@/auth/AuthContext", () => ({
 	useAuth: () => ({ user: { name: "Rui", isAdmin: false } }),
 }));
@@ -43,7 +49,9 @@ function show() {
 beforeEach(() => {
 	todoApi.fetchCoachTodos.mockReset();
 	todoApi.fetchCoachTodos.mockResolvedValue([]);
-	teams.profile = null;
+	sessionApi.fetchMySessions.mockReset();
+	sessionApi.fetchMySessions.mockResolvedValue([]);
+	profileState.sports = [];
 	teams.state = { teams: [], loading: false, error: null, notACoach: false };
 });
 
@@ -136,5 +144,42 @@ describe("CoachDashboard", () => {
 
 		expect(screen.getByRole("status")).toHaveTextContent("não está associada a um treinador");
 		expect(screen.queryByText("Equipas")).toBeNull();
+	});
+});
+
+describe("CoachDashboard for a simple sport", () => {
+	it("starts from the coming trainings, each leading to its attendance", async () => {
+		profileState.sports = ["Xadrez"];
+		teams.state.teams = [team("a", "Xadrez A", 8)];
+		sessionApi.fetchMySessions.mockResolvedValue([
+			{
+				eventId: "e9",
+				teamId: "a",
+				teamName: "Xadrez A",
+				sport: "Xadrez",
+				level: "Sub-10",
+				title: null,
+				startsAt: new Date().toISOString(),
+				endsAt: new Date(Date.now() + 3600_000).toISOString(),
+				location: "Sala 2",
+				attendanceTaken: false,
+			},
+		]);
+
+		show();
+
+		expect(await screen.findByRole("heading", { name: "Treinos" })).toBeInTheDocument();
+		expect(await screen.findByRole("link", { name: /Xadrez A.*Sala 2/ })).toHaveAttribute(
+			"href",
+			"/treinador/equipas/a/presencas/e9",
+		);
+	});
+
+	it("does not ask for the coming trainings of a futsal coach", () => {
+		profileState.sports = ["Futsal"];
+		show();
+
+		expect(sessionApi.fetchMySessions).not.toHaveBeenCalled();
+		expect(screen.queryByRole("heading", { name: "Treinos" })).toBeNull();
 	});
 });

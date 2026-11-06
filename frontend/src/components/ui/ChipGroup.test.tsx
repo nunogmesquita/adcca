@@ -50,4 +50,27 @@ describe("ChipGroup", () => {
 		expect(screen.getByRole("radio", { name: "2016" })).toBeChecked();
 		expect(screen.getByRole("status")).toHaveTextContent("2016");
 	});
+
+	it("scrolls sideways on a phone by default, and wraps when asked to", () => {
+		const { rerender } = render(
+			<ChipGroup legend="Ano" name="y" options={YEARS} value={null} onChange={() => undefined} />,
+		);
+		expect(screen.getByRole("group", { name: "Ano" }).lastElementChild).toHaveClass(
+			"overflow-x-auto",
+		);
+
+		rerender(
+			<ChipGroup
+				legend="Ano"
+				name="y"
+				options={YEARS}
+				value={null}
+				onChange={() => undefined}
+				wrap
+			/>,
+		);
+		const row = screen.getByRole("group", { name: "Ano" }).lastElementChild;
+		expect(row).toHaveClass("flex-wrap");
+		expect(row).not.toHaveClass("overflow-x-auto");
+	});
 });

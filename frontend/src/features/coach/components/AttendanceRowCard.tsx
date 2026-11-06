@@ -31,6 +31,8 @@ interface AttendanceRowCardProps {
 	readonly onChange: (row: AttendanceRow) => void;
 	/** Only guests and trial children can be taken off the sheet. */
 	readonly onRemove?: () => void;
+	/** For sports with no shirts, effort or injuries: just who came, and a note. */
+	readonly lean?: boolean;
 	/** Unique on the page, so the radio groups don't share a name. */
 	readonly index: number;
 }
@@ -42,6 +44,7 @@ export function AttendanceRowCard({
 	wellnessEnabled,
 	onChange,
 	onRemove,
+	lean = false,
 	index,
 }: AttendanceRowCardProps) {
 	const minutesId = useId();
@@ -56,15 +59,17 @@ export function AttendanceRowCard({
 	return (
 		<li className="rounded-xl border border-border bg-surface p-4">
 			<div className="flex items-start gap-3">
-				<span className="w-9 shrink-0 pt-0.5 text-center font-display text-2xl leading-none text-primary">
-					{row.jerseyNumber ?? "–"}
-				</span>
+				{!lean && (
+					<span className="w-9 shrink-0 pt-0.5 text-center font-display text-2xl leading-none text-primary">
+						{row.jerseyNumber ?? "–"}
+					</span>
+				)}
 				<div className="min-w-0 flex-1">
 					<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
 						<span className="text-sm font-semibold text-on-surface">{row.name}</span>
 						{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
 						{row.trial && <Badge variant="purple">{t("coach.attendance.trial")}</Badge>}
-						{row.injured && (
+						{row.injured && !lean && (
 							<Badge variant="red">
 								{row.physicalConsent
 									? t("coach.attendance.injured")
@@ -94,8 +99,11 @@ export function AttendanceRowCard({
 				<ChipGroup<AttendanceStatus>
 					legend={t("coach.attendance.statusFor", { name: row.name })}
 					hideLegend
+					wrap={lean}
 					name={`status-${index}`}
-					options={ATTENDANCE_STATUSES.map((value) => ({
+					options={ATTENDANCE_STATUSES.filter(
+						(value) => !lean || value !== "INJURED" || row.status === "INJURED",
+					).map((value) => ({
 						value,
 						label: t(`coach.attendance.status.${value}`),
 					}))}
@@ -104,10 +112,10 @@ export function AttendanceRowCard({
 				/>
 			</div>
 
-			{didTrain && !row.physicalConsent && !row.trial && (
+			{!lean && didTrain && !row.physicalConsent && !row.trial && (
 				<p className="mt-3 text-xs text-text-light">{t("coach.attendance.noConsent")}</p>
 			)}
-			{didTrain && row.physicalConsent && (
+			{!lean && didTrain && row.physicalConsent && (
 				<div className="mt-3 space-y-3">
 					{row.status === "LATE" && (
 						<div className="max-w-40">

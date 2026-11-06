@@ -16,6 +16,8 @@ interface SquadListProps {
 	attendance?: ReadonlyMap<string, AttendanceSummary>;
 	/** False below the age where positions matter. */
 	showPositions?: boolean;
+	/** False for sports without numbered shirts. */
+	showJersey?: boolean;
 	showBirthQuarter?: boolean;
 }
 
@@ -28,6 +30,7 @@ export function SquadList({
 	onSelect,
 	attendance,
 	showPositions = true,
+	showJersey = true,
 	showBirthQuarter = false,
 }: Readonly<SquadListProps>) {
 	return (
@@ -39,6 +42,7 @@ export function SquadList({
 						onSelect={() => onSelect(athlete)}
 						summary={attendance?.get(athlete.athleteId)}
 						showPositions={showPositions}
+						showJersey={showJersey}
 						showBirthQuarter={showBirthQuarter}
 					/>
 				</li>
@@ -52,12 +56,14 @@ function SquadRow({
 	onSelect,
 	summary,
 	showPositions,
+	showJersey,
 	showBirthQuarter,
 }: Readonly<{
 	athlete: SquadAthlete;
 	onSelect: () => void;
 	summary?: AttendanceSummary;
 	showPositions: boolean;
+	showJersey: boolean;
 	showBirthQuarter: boolean;
 }>) {
 	const note = returnNote(athlete.injury?.description, athlete.injury?.expectedReturn);
@@ -69,9 +75,11 @@ function SquadRow({
 			aria-label={`${athlete.name}: ${t("coach.plantel.viewDetails")}`}
 			className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-justify transition hover:bg-surface-dim focus-visible:bg-surface-dim"
 		>
-			<span className="w-9 shrink-0 text-center font-display text-2xl leading-none text-primary">
-				{athlete.jerseyNumber ?? "—"}
-			</span>
+			{showJersey && (
+				<span className="w-9 shrink-0 text-center font-display text-2xl leading-none text-primary">
+					{athlete.jerseyNumber ?? "—"}
+				</span>
+			)}
 			<Avatar
 				initial={initials(athlete.name)}
 				photoUrl={athlete.photoUrl}

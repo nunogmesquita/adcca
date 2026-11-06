@@ -10,10 +10,12 @@ import {
 import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { hasFullCoachFeatures } from "@/utils/sportRules";
 import {
 	addGuest,
 	addTrial,
 	isDirty,
+	markAllPresent,
 	presentCount,
 	removeVisitor,
 	toInputs,
@@ -49,7 +51,9 @@ function writeDraft(eventId: string, rows: AttendanceRow[] | null) {
 
 /** Who came to one training: status, effort and (if the team uses it) wellness, per athlete. */
 export function AttendancePage() {
-	const { teamId } = useTeamContext();
+	const { teamId, sport } = useTeamContext();
+	// Sports without effort, shirts or video get just who came, and a note.
+	const lean = !hasFullCoachFeatures(sport);
 	const { eventId = "" } = useParams<{ eventId: string }>();
 	const [sheet, setSheet] = useState<AttendanceSheet | null>(null);
 	const [rows, setRows] = useState<AttendanceRow[]>([]);
@@ -83,11 +87,12 @@ export function AttendancePage() {
 	}, [teamId, eventId]);
 
 	useEffect(() => {
+		if (lean) return;
 		// Video links are an extra: the attendance sheet works without them.
 		fetchMedia(teamId, eventId)
 			.then(setMedia)
 			.catch(() => undefined);
-	}, [teamId, eventId]);
+	}, [teamId, eventId, lean]);
 
 	const search = useCallback((query: string) => fetchGuestCandidates(teamId, query), [teamId]);
 
@@ -108,7 +113,9 @@ export function AttendancePage() {
 			writeDraft(eventId, null);
 			setJustSaved(true);
 		} catch (err) {
-			setError(err instanceof Error ? err.message : t("coach.attendance.errorSave"));
+			// fetch throws a TypeError with no signal; the draft stays on this device, and saying so beats "Failed to fetch".
+			if (err instanceof TypeError) setError(t("coach.attendance.errorSaveOffline"));
+			else setError(err instanceof Error ? err.message : t("coach.attendance.errorSave"));
 		} finally {
 			setSaving(false);
 		}
@@ -124,7 +131,8 @@ export function AttendancePage() {
 	let status = "";
 	if (dirty) status = t("coach.attendance.unsaved");
 	else if (justSaved) status = t("coach.attendance.saved");
-	else if (!sheet.recorded) status = t("coach.attendance.notRecorded");
+	else if (!sheet.recorded)
+		status = t(lean ? "coach.attendance.notRecordedSession" : "coach.attendance.notRecorded");
 
 	return (
 		<div className="space-y-5">
@@ -141,7 +149,8 @@ export function AttendancePage() {
 			<header>
 				<h2 className="text-lg font-semibold text-on-surface">
 					{t("coach.attendance.title")}
-					{sheet.utNumber != null &&
+					{!lean &&
+						sheet.utNumber != null &&
 						` · ${t("coach.calendar.utLabel", { number: String(sheet.utNumber) })}`}
 				</h2>
 				<p className="mt-1 text-sm text-text-light first-letter:uppercase">
@@ -157,11 +166,11 @@ export function AttendancePage() {
 						present: String(presentCount(rows)),
 						total: String(rows.length),
 					})}
-					{load > 0 && ` · ${t("coach.attendance.totalLoad", { load: String(load) })}`}
+					{!lean && load > 0 && ` · ${t("coach.attendance.totalLoad", { load: String(load) })}`}
 				</p>
 			</header>
 
-			<TrainingTabs eventId={eventId} />
+			{!lean && <TrainingTabs eventId={eventId} />}
 
 			{error && <Alert>{error}</Alert>}
 
@@ -173,28 +182,41 @@ export function AttendancePage() {
 						index={index}
 						minutes={sheet.durationMinutes}
 						wellnessEnabled={sheet.wellnessEnabled}
+						lean={lean}
 						onChange={(next) => change(rows.map((r, i) => (i === index ? next : r)))}
 						onRemove={row.guest || row.trial ? () => change(removeVisitor(rows, index)) : undefined}
 					/>
 				))}
 			</ul>
 
-			<Button variant="outline" onClick={() => setAdding(true)}>
-				{t("coach.attendance.addGuest")}
-			</Button>
+			<div className="flex flex-wrap gap-2">
+				{lean && (
+					<Button
+						variant="outline"
+						onClick={() => change(markAllPresent(rows, sheet.durationMinutes))}
+					>
+						{t("coach.attendance.markAllPresent")}
+					</Button>
+				)}
+				<Button variant="outline" onClick={() => setAdding(true)}>
+					{t("coach.attendance.addGuest")}
+				</Button>
+			</div>
 
-			<MediaLinksPanel
-				links={media}
-				isGame={false}
-				onAdd={async (input) => {
-					const created = await addMedia(teamId, eventId, input);
-					setMedia((list) => [...list, created]);
-				}}
-				onRemove={async (id) => {
-					await removeMedia(teamId, eventId, id);
-					setMedia((list) => list.filter((l) => l.id !== id));
-				}}
-			/>
+			{!lean && (
+				<MediaLinksPanel
+					links={media}
+					isGame={false}
+					onAdd={async (input) => {
+						const created = await addMedia(teamId, eventId, input);
+						setMedia((list) => [...list, created]);
+					}}
+					onRemove={async (id) => {
+						await removeMedia(teamId, eventId, id);
+						setMedia((list) => list.filter((l) => l.id !== id));
+					}}
+				/>
+			)}
 
 			<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
 				<p role="status" className="text-sm text-text-light">

@@ -19,6 +19,8 @@ interface ChipGroupProps<T extends string> {
 	/** Extra context under the question. */
 	readonly hint?: string;
 	readonly className?: string;
+	/** Wrap onto more lines on a phone instead of scrolling sideways, so every choice stays in view. */
+	readonly wrap?: boolean;
 }
 
 /**
@@ -37,6 +39,7 @@ export function ChipGroup<T extends string>({
 	error,
 	hint,
 	className = "",
+	wrap = false,
 }: ChipGroupProps<T>) {
 	return (
 		<fieldset className={`min-w-0 ${className}`}>
@@ -44,7 +47,13 @@ export function ChipGroup<T extends string>({
 				{legend}
 			</legend>
 			{hint && <p className="text-body-sm -mt-2 mb-3 text-text-muted">{hint}</p>}
-			<div className="-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0">
+			<div
+				className={
+					wrap
+						? "flex flex-wrap gap-2"
+						: "-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+				}
+			>
 				{options.map((option) => (
 					<label key={option.value} className="relative shrink-0">
 						<input

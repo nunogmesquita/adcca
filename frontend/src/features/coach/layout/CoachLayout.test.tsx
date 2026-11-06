@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoachLayout } from "./CoachLayout";
@@ -12,8 +12,12 @@ const auth = vi.hoisted(() => ({
 	},
 }));
 
+const profile = vi.hoisted(() => ({ sports: [] as string[] }));
+
 vi.mock("@/api/coachProfile", () => ({
-	fetchMyProfile: vi.fn().mockResolvedValue({ id: "c1", profileComplete: true }),
+	fetchMyProfile: vi.fn(() =>
+		Promise.resolve({ id: "c1", profileComplete: true, sports: profile.sports }),
+	),
 }));
 
 vi.mock("@/auth/AuthContext", () => ({
@@ -45,6 +49,33 @@ describe("CoachLayout", () => {
 		for (const name of ["Início", "Equipas", "Atletas", "Atividades", "Horários", "EE"]) {
 			expect(within(sidebar).getByRole("link", { name })).toBeInTheDocument();
 		}
+	});
+
+	it("offers the exercise library and documents to a futsal coach", async () => {
+		profile.sports = ["Futsal"];
+		renderLayout();
+
+		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0];
+		await waitFor(() =>
+			expect(within(sidebar).getByRole("link", { name: /Biblioteca/ })).toBeInTheDocument(),
+		);
+		expect(within(sidebar).getByRole("link", { name: /Documentação/ })).toBeInTheDocument();
+		profile.sports = [];
+	});
+
+	it("leaves the exercise library and documents out for a coach of a simple sport", async () => {
+		profile.sports = ["Xadrez"];
+		renderLayout();
+
+		const sidebar = screen.getAllByRole("navigation", { name: "Navegação principal" })[0];
+		await waitFor(() =>
+			expect(within(sidebar).queryByRole("link", { name: /Biblioteca/ })).toBeNull(),
+		);
+		expect(within(sidebar).queryByRole("link", { name: /Documentação/ })).toBeNull();
+		for (const name of ["Equipas", "Atletas", "Atividades", "Horários", "EE"]) {
+			expect(within(sidebar).getByRole("link", { name })).toBeInTheDocument();
+		}
+		profile.sports = [];
 	});
 
 	it("keeps four destinations in the phone's bottom bar", () => {

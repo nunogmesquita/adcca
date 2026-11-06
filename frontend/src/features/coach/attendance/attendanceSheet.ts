@@ -16,6 +16,11 @@ export function withStatus(
 	return { ...row, status, rpe: null, minutes: null, loadAu: null, wellness: null };
 }
 
+/** Marks everyone present, for the common class where nearly all came; absences are then set one by one. */
+export function markAllPresent(rows: AttendanceRow[], session: number): AttendanceRow[] {
+	return rows.map((row) => (row.status === "PRESENT" ? row : withStatus(row, "PRESENT", session)));
+}
+
 /** [session] is the training's length: a late athlete counts the minutes they trained instead. */
 export function withEffort(row: AttendanceRow, rpe: number | null, session: number): AttendanceRow {
 	return { ...row, rpe, loadAu: rpe == null ? null : rpe * (row.minutes ?? session) };
