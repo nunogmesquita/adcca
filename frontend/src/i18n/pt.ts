@@ -3294,6 +3294,9 @@ export const pt = {
 			lead: "Desconto de {{percent}}%",
 			rest: "para atletas inscritos em mais do que uma atividade.",
 		},
+		infoTip: {
+			more: "Mais informação: {{name}}",
+		},
 		formField: {
 			missing: "Preencha este campo.",
 			chooseOne: "Escolha uma opção.",
