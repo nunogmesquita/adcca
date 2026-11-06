@@ -213,7 +213,7 @@ function CarouselSlide({
 			type="button"
 			aria-label={article.title}
 			onClick={onRead}
-			className="group grid w-full cursor-pointer grid-cols-1 gap-8 text-justify md:grid-cols-2 md:items-center"
+			className="group grid w-full cursor-pointer grid-cols-1 gap-8 text-start md:grid-cols-2 md:items-center"
 		>
 			<NewsImage article={article} />
 			<div className="flex flex-col gap-4">

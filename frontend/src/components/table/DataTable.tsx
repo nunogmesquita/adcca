@@ -460,7 +460,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 				/>
 			) : (
 				<div className="overflow-x-auto rounded-xl border border-border bg-surface">
-					<table className="w-full min-w-max text-justify text-sm lg:min-w-0 lg:table-fixed">
+					<table className="w-full min-w-max text-start text-sm lg:min-w-0 lg:table-fixed">
 						<thead className="border-b border-border bg-bg-light">
 							<tr>
 								{selectable && (

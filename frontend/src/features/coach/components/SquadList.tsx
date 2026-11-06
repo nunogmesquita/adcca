@@ -73,7 +73,7 @@ function SquadRow({
 			type="button"
 			onClick={onSelect}
 			aria-label={`${athlete.name}: ${t("coach.plantel.viewDetails")}`}
-			className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-justify transition hover:bg-surface-dim focus-visible:bg-surface-dim"
+			className="flex w-full cursor-pointer items-center gap-3 px-4 py-3 text-start transition hover:bg-surface-dim focus-visible:bg-surface-dim"
 		>
 			{showJersey && (
 				<span className="w-9 shrink-0 text-center font-display text-2xl leading-none text-primary">

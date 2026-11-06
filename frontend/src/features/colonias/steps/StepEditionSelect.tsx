@@ -33,7 +33,7 @@ export function StepEditionSelect({
 							key={edition.id}
 							type="button"
 							onClick={() => setSelectedEditionId(edition.id)}
-							className={`w-full border-2 p-4 text-justify transition cursor-pointer ${
+							className={`w-full border-2 p-4 text-start transition cursor-pointer ${
 								selectedEditionId === edition.id
 									? "border-primary bg-primary/5"
 									: "border-outline bg-surface hover:border-primary/50"

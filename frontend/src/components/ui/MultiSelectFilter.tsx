@@ -55,7 +55,7 @@ export function MultiSelectFilter({
 									type="button"
 									key={opt.key}
 									onClick={() => toggle(opt.key)}
-									className="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-justify text-sm hover:bg-bg-light"
+									className="flex w-full cursor-pointer items-center gap-2 px-3 py-1.5 text-start text-sm hover:bg-bg-light"
 								>
 									<span
 										className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isChecked ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}

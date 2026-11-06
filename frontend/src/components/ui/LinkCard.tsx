@@ -67,7 +67,7 @@ export function LinkCard({
 			<button
 				type="button"
 				onClick={onClick}
-				className={`${classes} w-full cursor-pointer text-justify`}
+				className={`${classes} w-full cursor-pointer text-start`}
 			>
 				{content}
 			</button>

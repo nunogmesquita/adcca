@@ -128,7 +128,7 @@ export function SiblingsSection({
 										setSiblingConfirm({ action: "link", siblingId: a.id, siblingName: a.name })
 									}
 									disabled={linkingId === a.id}
-									className="w-full text-justify rounded px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+									className="w-full text-start rounded px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
 								>
 									<span className="font-medium">{a.name}</span>
 									<span className="ml-2 text-xs text-text-light">
@@ -196,7 +196,7 @@ function SiblingCard({
 				className="flex items-center gap-3 hover:opacity-75 transition cursor-pointer"
 			>
 				<Avatar initial={sibling.name.charAt(0)} size="sm" />
-				<div className="text-justify">
+				<div className="text-start">
 					<p className="text-sm font-medium text-on-surface">{sibling.name}</p>
 					<p className="text-xs text-text-light">
 						{sibling.gender === "M" ? "M" : "F"} · {formatDate(sibling.birthDate)}

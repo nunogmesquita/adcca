@@ -39,7 +39,7 @@ export function AthletePicker({
 							<button
 								type="button"
 								onClick={() => onSelect(a.id)}
-								className="flex w-full items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-justify hover:bg-bg-light"
+								className="flex w-full items-center justify-between gap-3 rounded-lg border border-border px-4 py-3 text-start hover:bg-bg-light"
 							>
 								<span className="font-medium text-on-surface">
 									{a.name}

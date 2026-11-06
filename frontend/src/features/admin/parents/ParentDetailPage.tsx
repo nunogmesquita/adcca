@@ -295,7 +295,7 @@ export function ParentDetailPage() {
 									<button
 										type="button"
 										onClick={() => navigate(`${panelBase}/atletas/${a.id}`)}
-										className="text-sm font-medium text-primary hover:underline cursor-pointer text-justify"
+										className="text-sm font-medium text-primary hover:underline cursor-pointer text-start"
 									>
 										{a.name}
 									</button>
