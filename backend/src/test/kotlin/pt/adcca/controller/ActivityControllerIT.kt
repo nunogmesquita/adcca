@@ -52,6 +52,30 @@ class ActivityControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should show the public only what Horarios needs`() {
+        val activity = activityRepository.save(Activity(
+            sport = "Futsal",
+            level = "IT Infantis",
+            season = "2026/2027",
+            price = BigDecimal("28.00"),
+            location = "Pavilhão",
+            whatsappGroupLink = "https://chat.whatsapp.com/members-only",
+            maxAthletes = 20,
+        ))
+
+        mockMvc.get("/api/v1/activities/all?season=2026/2027")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${activity.id}')].level") { value("IT Infantis") }
+                jsonPath("$[?(@.id == '${activity.id}')].whatsappGroupLink") { doesNotExist() }
+                jsonPath("$[?(@.id == '${activity.id}')].maxAthletes") { doesNotExist() }
+                jsonPath("$[?(@.id == '${activity.id}')].enrolledAthleteCount") { doesNotExist() }
+                jsonPath("$[?(@.id == '${activity.id}')].coachId") { doesNotExist() }
+                jsonPath("$[?(@.id == '${activity.id}')].kitName") { doesNotExist() }
+            }
+    }
+
+    @Test
     fun `Should return empty list for unknown season`() {
         // When / Then
         mockMvc.get("/api/v1/activities/all?season=2099/2100")

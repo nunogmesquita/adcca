@@ -417,8 +417,48 @@ fun Activity.toAdminResponse(
     waitlistedAthleteCount = waitlistedAthleteCount,
 )
 
-/** Public view: the WhatsApp group invite is members-only, and no counts. */
-fun Activity.toPublicResponse(): ActivityResponse = toAdminResponse().copy(whatsappGroupLink = null)
+/**
+ * An activity as the public Horários page shows it. Only what visitors see: no coach id, kit,
+ * WhatsApp invite, capacity or enrolment counts, so a field added to the admin view never
+ * becomes public by accident.
+ */
+data class ActivityPublicResponse(
+    val id: String,
+    val sport: String,
+    val level: String,
+    val season: String,
+    val schedule: List<ScheduleSlotResponse>,
+    val coach: String?,
+    val price: Double,
+    val location: String,
+    val program: String,
+    val birthYears: List<Int>,
+    val schoolYears: List<String>,
+    val startDate: String?,
+    val note: String?,
+    val insuranceFee: Double?,
+    val annualEnrollmentFee: Double?,
+)
+
+fun Activity.toPublicResponse(): ActivityPublicResponse = toAdminResponse().let {
+    ActivityPublicResponse(
+        id = it.id,
+        sport = it.sport,
+        level = it.level,
+        season = it.season,
+        schedule = it.schedule,
+        coach = it.coach,
+        price = it.price,
+        location = it.location,
+        program = it.program,
+        birthYears = it.birthYears,
+        schoolYears = it.schoolYears,
+        startDate = it.startDate,
+        note = it.note,
+        insuranceFee = it.insuranceFee,
+        annualEnrollmentFee = it.annualEnrollmentFee,
+    )
+}
 
 /** The activity's school years that are still valid [SchoolYear] names (stale values are dropped). */
 fun Activity.validSchoolYears(): List<String> =
