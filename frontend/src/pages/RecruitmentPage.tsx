@@ -18,7 +18,7 @@ export function RecruitmentPage() {
 						<h2 className="text-headline-xl text-on-surface">
 							{t("pages.recruitment.introTitle")}
 						</h2>
-						<p className="text-body-lg mt-3 max-w-[60ch] text-on-surface-variant">
+						<p className="text-body-lg text-prose mt-3 max-w-[60ch] text-on-surface-variant">
 							{t("pages.recruitment.intro")}
 						</p>
 					</div>

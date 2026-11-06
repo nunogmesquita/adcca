@@ -180,7 +180,7 @@ export function NewsSection() {
 							/>
 						)}
 						<p className="text-label text-primary">{formatNewsDate(selectedArticle.publishedAt)}</p>
-						<HtmlContent html={selectedArticle.body} className="leading-7" />
+						<HtmlContent html={selectedArticle.body} className="text-prose leading-7" />
 						{selectedArticle.externalLink && (
 							<a
 								href={selectedArticle.externalLink}
