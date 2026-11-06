@@ -98,6 +98,17 @@ function handler(event) {
 			defaultRootObject: "index.html",
 			// Visitors are in Portugal: North America and Europe edges are enough, at the lowest price.
 			priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
+			// A missing file (OAC makes S3 answer 403) is a 404 with the site's own "Fora de jogo"
+			// page, not S3's AccessDenied XML naming the bucket. The status stays 404, so a stale
+			// /assets chunk still fails as an error rather than loading HTML as a script.
+			errorResponses: [
+				{
+					httpStatus: 403,
+					responseHttpStatus: 404,
+					responsePagePath: "/index.html",
+					ttl: cdk.Duration.minutes(1),
+				},
+			],
 		});
 
 		// No BucketDeployment here, deliberately.
