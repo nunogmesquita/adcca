@@ -1,6 +1,6 @@
 import type { AdminActivity } from "@/api/activities";
 import { fetchAdminActivities } from "@/api/activities";
-import { weekdayLabel } from "@/data/constants";
+import { weekdayLabel, weekdayShortLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { AthleteCountBadge } from "../shared/AthleteCountBadge";
@@ -21,7 +21,7 @@ export const ACTIVITIES_COLUMNS: AdminListConfig<AdminActivity, ActivitySortFiel
 	{ key: "level", card: "subtitle", label: t("admin.activities.config.colLevel") },
 	{ key: "schedule", card: "hidden", label: t("admin.activities.config.colSchedule") },
 	{ key: "coach", card: "hidden", label: t("admin.activities.config.colCoach") },
-	{ key: "price", card: "hidden", label: t("admin.activities.config.colPrice") },
+	{ key: "price", card: "hidden", priority: "low", label: t("admin.activities.config.colPrice") },
 	{ key: "program", priority: "low", label: t("admin.activities.config.colProgram") },
 	{ key: "location", priority: "low", label: t("admin.activities.config.colLocation") },
 	{ key: "enrolledAthleteCount", card: "amount", label: t("admin.activities.config.colAthletes") },
@@ -151,9 +151,12 @@ export function renderActivityCell(a: AdminActivity, field: ActivitySortField) {
 			return (
 				<div className="space-y-0.5">
 					{a.schedule.map((s) => (
-						<div key={`${s.weekday}-${s.startTime}`} className="text-xs text-text-light">
-							<span className="font-medium text-on-surface">{weekdayLabel(s.weekday)}</span>{" "}
-							{s.startTime}-{s.endTime}
+						<div
+							key={`${s.weekday}-${s.startTime}`}
+							className="whitespace-nowrap text-xs text-text-light"
+						>
+							<span className="font-medium text-on-surface">{weekdayShortLabel(s.weekday)}</span>{" "}
+							{s.startTime}–{s.endTime}
 						</div>
 					))}
 				</div>

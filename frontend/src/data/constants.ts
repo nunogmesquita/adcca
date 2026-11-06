@@ -52,5 +52,8 @@ export const WEEKDAYS = [
 // --- Label lookup helpers ---
 
 export const weekdayLabel = (key: string) => WEEKDAYS.find((w) => w.key === key)?.label ?? key;
+/** "Seg", for tables where the full name would crowd the times out. */
+export const weekdayShortLabel = (key: string) =>
+	WEEKDAYS.find((w) => w.key === key)?.shortLabel.slice(0, 3) ?? key;
 export const schoolYearLabel = (key: string) =>
 	SCHOOL_YEARS.find((s) => s.key === key)?.label ?? key;
