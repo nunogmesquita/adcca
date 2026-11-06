@@ -20,8 +20,10 @@ import pt.adcca.controller.dto.CreateFinancialEntryRequest
 import pt.adcca.controller.dto.FinancialEntryResponse
 import pt.adcca.controller.dto.UpdateFinancialEntryRequest
 import pt.adcca.controller.dto.toResponse
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.service.FinancialEntryService
+import pt.adcca.service.PaymentAttachmentService
 import pt.adcca.service.RecurringEntryService
 
 @RestController
@@ -31,6 +33,7 @@ import pt.adcca.service.RecurringEntryService
 class FinancialEntryController(
     private val entryService: FinancialEntryService,
     private val recurringEntryService: RecurringEntryService,
+    private val attachments: PaymentAttachmentService,
 ) {
 
     @GetMapping
@@ -40,12 +43,18 @@ class FinancialEntryController(
         @RequestParam(required = false) from: LocalDate?,
         @RequestParam(required = false) to: LocalDate?,
         @RequestParam(required = false) recurring: Boolean?,
-    ): List<FinancialEntryResponse> =
-        entryService.findAll(categoryId, type, from, to, recurring).map { it.toResponse() }
+        @RequestParam(required = false) withoutAttachment: Boolean?,
+    ): List<FinancialEntryResponse> {
+        val entries = entryService.findAll(categoryId, type, from, to, recurring, withoutAttachment)
+        val counts = attachments.counts(EntityType.FINANCIAL_ENTRY, entries.mapNotNull { it.id })
+        return entries.map { it.toResponse(counts[it.id] ?: 0) }
+    }
 
     @GetMapping("/{id}")
     fun getById(@PathVariable id: UUID): FinancialEntryResponse =
-        entryService.findById(id).toResponse()
+        entryService.findById(id).let {
+            it.toResponse(attachments.counts(EntityType.FINANCIAL_ENTRY, listOf(id))[id] ?: 0)
+        }
 
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
@@ -75,7 +84,7 @@ class FinancialEntryController(
             amount = request.amount,
             date = request.date,
             recurrenceEnd = request.recurrenceEnd,
-        ).toResponse()
+        ).let { it.toResponse(attachments.counts(EntityType.FINANCIAL_ENTRY, listOf(id))[id] ?: 0) }
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

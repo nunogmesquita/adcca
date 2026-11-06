@@ -18,6 +18,8 @@ data class InvoiceResponse(
     val sentAt: String?,
     val paidAt: String?,
     val createdAt: String?,
+    /** How many invoice files (the certified fatura, say) are attached. */
+    val attachmentCount: Int = 0,
 )
 
 data class InvoiceDetailResponse(
@@ -36,6 +38,7 @@ data class InvoiceDetailResponse(
     val sentAt: String?,
     val paidAt: String?,
     val createdAt: String?,
+    val attachmentCount: Int = 0,
     val lineItems: List<InvoiceLineItemResponse>,
     val payments: List<PaymentInstrumentResponse>,
 )
