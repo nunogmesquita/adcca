@@ -4,6 +4,7 @@ import {
 	addGuest,
 	addTrial,
 	isDirty,
+	markAllPresent,
 	presentCount,
 	removeVisitor,
 	toInputs,
@@ -128,5 +129,13 @@ describe("attendanceSheet", () => {
 		const rows = [row("Ana"), ...addTrial([], "Miguel")];
 		expect(removeVisitor(rows, 0)).toHaveLength(2);
 		expect(removeVisitor(rows, 1)).toHaveLength(1);
+	});
+
+	it("marks everyone present, dropping what only makes sense for those who were away", () => {
+		const rows = [row("Ana", { status: "ABSENT" }), row("Rui", { status: "LATE", minutes: 30 })];
+		const all = markAllPresent(rows, 60);
+		expect(all.map((r) => r.status)).toEqual(["PRESENT", "PRESENT"]);
+		expect(all[1]?.minutes).toBeNull();
+		expect(rows[0]?.status).toBe("ABSENT");
 	});
 });
