@@ -56,6 +56,9 @@ interface TeamRepository : JpaRepository<Team, UUID> {
     )
     fun findByActivityIdWithDetails(activityId: UUID): List<Team>
 
+    @Query("SELECT t FROM Team t WHERE t.activity.id IN :activityIds")
+    fun findByActivityIdIn(activityIds: Collection<UUID>): List<Team>
+
     fun existsByActivityIdAndName(activityId: UUID, name: String): Boolean
 
     @Query(

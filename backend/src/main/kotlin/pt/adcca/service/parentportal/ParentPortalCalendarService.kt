@@ -33,7 +33,9 @@ import pt.adcca.service.SeasonHolidays
  *
  * A team whose coach planned its trainings shows those events. A team without planned trainings,
  * or an activity the child has no team in yet (Xadrez, for one), shows its weekly timetable
- * instead, so the agenda is never empty just because nobody generated the season. Coach notes on
+ * instead, so the agenda is never empty just because nobody generated the season. An activity
+ * that trains in teams shows nothing until the child is put in one: its timetable is every team's
+ * slots, not the child's. Coach notes on
  * events stay out.
  */
 @Service
@@ -44,6 +46,7 @@ class ParentPortalCalendarService(
     private val eventRepository: TeamEventRepository,
     private val blackoutRepository: SeasonBlackoutRepository,
     private val gameDetailsService: GameDetailsService,
+    private val teamRepository: pt.adcca.repository.TeamRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -68,7 +71,11 @@ class ParentPortalCalendarService(
                 val start = enrollments.firstOrNull { it.activity.id == team.activity.id }?.effectiveStartDate
                 entries += teamEntries(team, child, maxOf(from, start ?: from), to, off)
             }
-            enrollments.filter { e -> teams.none { it.activity.id == e.activity.id } }.forEach { enrollment ->
+            val unplaced = enrollments.filter { e -> teams.none { it.activity.id == e.activity.id } }
+            // An activity with teams lists every team's slots; the child has none of them until placed.
+            val withTeams = teamRepository.findByActivityIdIn(unplaced.map { it.activity.id!! }.toSet())
+                .map { it.activity.id }.toSet()
+            unplaced.filter { it.activity.id !in withTeams }.forEach { enrollment ->
                 val off = SeasonHolidays.of(season)
                 blackouts += off.map { it to enrollment.activity.label() }
                 val start = maxOf(from, enrollment.effectiveStartDate, enrollment.activity.startDate ?: from)

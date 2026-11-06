@@ -100,6 +100,8 @@ data class PortalEnrollment(
     val status: String,
     val monthlyFee: BigDecimal,
     val schedule: List<ScheduleSlotPublicResponse>,
+    /** The activity trains in teams and the club has not put the child in one yet: no timetable to show. */
+    val teamPending: Boolean = false,
     val location: String,
     val startDate: LocalDate,
     val cancelledAt: Instant?,

@@ -87,6 +87,7 @@ class ParentPortalService(
     private val feriasRepository: FeriasDesportivasEnrollmentRepository,
     private val coloniasRepository: ColoniasEnrollmentRepository,
     private val changeLogRepository: ParentChangeLogRepository,
+    private val teamRepository: pt.adcca.repository.TeamRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -131,18 +132,27 @@ class ParentPortalService(
         val physical = PhysicalConsent.granted(submissions)
         val emd = emdRepository.findByAthleteId(id)
         // A team may train on its own days; the activity's timetable then lists every team's slots.
-        val teamSchedules = teamAthleteRepository.findByIdAthleteId(id)
+        val memberships = teamAthleteRepository.findByIdAthleteId(id)
+        val teamSchedules = memberships
             .mapNotNull { ta -> ta.team.schedule?.let { ta.team.activity.id to it } }
             .toMap()
+        val enrollments = enrollmentRepository.findByAthleteId(id)
+        // An activity with teams but none of them the child's yet: the club still has to choose one.
+        val placed = memberships.map { it.team.activity.id }.toSet()
+        val withTeams = teamRepository.findByActivityIdIn(enrollments.map { it.activity.id!! }.toSet())
+            .map { it.activity.id }.toSet()
         return PortalAthleteResponse(
             id = id, version = athlete.version, name = athlete.name, birthDate = athlete.birthDate,
             gender = athlete.gender.name,
             schoolYear = athlete.schoolYear, nif = athlete.nif, cc = athlete.cc, ccValidity = athlete.ccValidity,
             address = athlete.address, zipCode = athlete.zipCode, city = athlete.city, phone = athlete.phone,
             archived = athlete.deletedAt != null,
-            enrollments = enrollmentRepository.findByAthleteId(id)
+            enrollments = enrollments
                 .sortedWith(compareByDescending<Enrollment> { it.activity.season }.thenBy { it.activity.sport })
-                .map { it.toPortal(teamSchedules[it.activity.id]) },
+                .map { e ->
+                    val pending = e.activity.id in withTeams && e.activity.id !in placed
+                    e.toPortal(teamSchedules[e.activity.id], pending)
+                },
             teams = season?.let { s ->
                 teamAthleteRepository.findByAthleteIdAndSeason(id, s).map {
                     PortalTeam(it.team.name, "${it.team.activity.sport} ${it.team.activity.level}", it.jerseyNumber)
@@ -324,7 +334,10 @@ class ParentPortalService(
         return PortalMeasurements(latest(MeasurementKind.HEIGHT), latest(MeasurementKind.WEIGHT))
     }
 
-    private fun Enrollment.toPortal(teamSchedule: List<pt.adcca.model.ScheduleSlot>?) = PortalEnrollment(
+    private fun Enrollment.toPortal(
+        teamSchedule: List<pt.adcca.model.ScheduleSlot>?,
+        teamPending: Boolean,
+    ) = PortalEnrollment(
         id = id!!,
         submissionId = submission.id!!,
         hasOriginal = submission.snapshot != null,
@@ -332,8 +345,14 @@ class ParentPortalService(
         activity = label(),
         status = status.name,
         monthlyFee = activity.price,
-        schedule = (teamSchedule ?: activity.schedule)
-            .map { ScheduleSlotPublicResponse(it.weekday.name, it.startTime, it.endTime) },
+        // Until the child has a team, the activity's timetable is every team's slots, not theirs.
+        schedule = if (teamPending) {
+            emptyList()
+        } else {
+            (teamSchedule ?: activity.schedule)
+                .map { ScheduleSlotPublicResponse(it.weekday.name, it.startTime, it.endTime) }
+        },
+        teamPending = teamPending,
         location = activity.location,
         startDate = effectiveStartDate,
         cancelledAt = cancelledAt,

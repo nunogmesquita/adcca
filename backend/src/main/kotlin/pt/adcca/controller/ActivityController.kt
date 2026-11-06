@@ -14,11 +14,14 @@ import pt.adcca.controller.dto.validSchoolYears
 import pt.adcca.model.Activity
 import pt.adcca.service.ActivityEnrollmentCounts
 import pt.adcca.service.ActivityService
+import pt.adcca.service.TeamTimetable
+import pt.adcca.service.TeamTimetableService
 
 @RestController
 @RequestMapping("/api/v1/activities")
 class ActivityController(
     private val activityService: ActivityService,
+    private val teamTimetableService: TeamTimetableService,
 ) {
 
     /**
@@ -35,7 +38,12 @@ class ActivityController(
         } else {
             activityService.getActivitiesForActiveSeason()
         }
-        return groupActivities(activities, activityService.enrollmentCounts(activities.mapNotNull { it.id }))
+        val ids = activities.mapNotNull { it.id }
+        return groupActivities(
+            activities,
+            activityService.enrollmentCounts(ids),
+            teamTimetableService.splitByTeam(ids),
+        )
     }
 
     /**
@@ -57,6 +65,7 @@ class ActivityController(
 private fun groupActivities(
     activities: List<Activity>,
     counts: Map<UUID, ActivityEnrollmentCounts>,
+    teamTimetables: Map<UUID, List<TeamTimetable>> = emptyMap(),
 ): List<ActivityGroupResponse> {
     return activities
         .groupBy { "${it.sport}::${it.level}" }
@@ -71,16 +80,11 @@ private fun groupActivities(
                 location = first.location,
                 birthYears = group.flatMap { it.birthYears }.distinct().sorted(),
                 schoolYears = group.flatMap { it.validSchoolYears() }.distinct(),
-                scheduleOptions = group.map { activity ->
-                    ScheduleOptionResponse(
-                        slots = activity.schedule.map { slot ->
-                            ScheduleSlotPublicResponse(
-                                weekday = slot.weekday.name,
-                                startTime = slot.startTime,
-                                endTime = slot.endTime,
-                            )
-                        },
-                    )
+                scheduleOptions = group.flatMap { activity ->
+                    // Teams on their own days are shown one by one rather than as the activity's sum.
+                    teamTimetables[activity.id]
+                        ?.map { ScheduleOptionResponse(slots = it.slots.map(::publicSlot), team = it.teamName) }
+                        ?: listOf(ScheduleOptionResponse(slots = activity.schedule.map(::publicSlot)))
                 },
                 note = group.firstNotNullOfOrNull { it.note },
                 insuranceFee = first.insuranceFee?.toDouble(),
@@ -90,5 +94,11 @@ private fun groupActivities(
             )
         }
 }
+
+private fun publicSlot(slot: pt.adcca.model.ScheduleSlot) = ScheduleSlotPublicResponse(
+    weekday = slot.weekday.name,
+    startTime = slot.startTime,
+    endTime = slot.endTime,
+)
 
 private fun Activity.isFull(enrolled: Int): Boolean = maxAthletes?.let { enrolled >= it } ?: false
