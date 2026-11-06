@@ -88,6 +88,7 @@ class ParentPortalService(
     private val coloniasRepository: ColoniasEnrollmentRepository,
     private val changeLogRepository: ParentChangeLogRepository,
     private val teamRepository: pt.adcca.repository.TeamRepository,
+    private val feeCalculationService: pt.adcca.service.FeeCalculationService,
 ) {
 
     @Transactional(readOnly = true)
@@ -137,6 +138,11 @@ class ParentPortalService(
             .mapNotNull { ta -> ta.team.schedule?.let { ta.team.activity.id to it } }
             .toMap()
         val enrollments = enrollmentRepository.findByAthleteId(id)
+        // What is billed, with discounts and overrides, rather than the activity's list price.
+        val payments = feeCalculationService.getAthletePayments(id)
+        val fees = payments.enrollments.associate {
+            UUID.fromString(it.enrollmentId) to it.feeBreakdown.totalMonthlyFee
+        }
         // An activity with teams but none of them the child's yet: the club still has to choose one.
         val placed = memberships.map { it.team.activity.id }.toSet()
         val withTeams = teamRepository.findByActivityIdIn(enrollments.map { it.activity.id!! }.toSet())
@@ -147,11 +153,12 @@ class ParentPortalService(
             schoolYear = athlete.schoolYear, nif = athlete.nif, cc = athlete.cc, ccValidity = athlete.ccValidity,
             address = athlete.address, zipCode = athlete.zipCode, city = athlete.city, phone = athlete.phone,
             archived = athlete.deletedAt != null,
+            monthlyTotal = payments.totalMonthlyFee.takeIf { payments.enrollments.isNotEmpty() },
             enrollments = enrollments
                 .sortedWith(compareByDescending<Enrollment> { it.activity.season }.thenBy { it.activity.sport })
                 .map { e ->
                     val pending = e.activity.id in withTeams && e.activity.id !in placed
-                    e.toPortal(teamSchedules[e.activity.id], pending)
+                    e.toPortal(teamSchedules[e.activity.id], pending, fees[e.id])
                 },
             teams = season?.let { s ->
                 teamAthleteRepository.findByAthleteIdAndSeason(id, s).map {
@@ -337,6 +344,7 @@ class ParentPortalService(
     private fun Enrollment.toPortal(
         teamSchedule: List<pt.adcca.model.ScheduleSlot>?,
         teamPending: Boolean,
+        billedFee: java.math.BigDecimal?,
     ) = PortalEnrollment(
         id = id!!,
         submissionId = submission.id!!,
@@ -344,7 +352,7 @@ class ParentPortalService(
         season = activity.season,
         activity = label(),
         status = status.name,
-        monthlyFee = activity.price,
+        monthlyFee = billedFee ?: activity.price,
         // Until the child has a team, the activity's timetable is every team's slots, not theirs.
         schedule = if (teamPending) {
             emptyList()

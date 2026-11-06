@@ -279,6 +279,23 @@ class ParentPortalIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a child's monthly fee is what is billed, with an override, not the list price`() {
+        val parent = parent()
+        val child = athlete(parent, "Com Desconto")
+        enroll(parent, child, activity())
+        val enrollment = enrollmentRepository.findByAthleteId(child.id!!).single()
+        enrollment.feeOverrideAmount = BigDecimal("21.50")
+        enrollmentRepository.saveAndFlush(enrollment)
+
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, tokenService.issue(parent.email)) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.enrollments[0].monthlyFee") { value(21.5) }
+                jsonPath("$.monthlyTotal") { value(21.5) }
+            }
+    }
+
+    @Test
     fun `refresh swaps a valid token for a new one`() {
         val parent = parent()
         mockMvc.post("/api/v1/parent/session/refresh") { header(HEADER, tokenService.issue(parent.email)) }
