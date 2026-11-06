@@ -3243,7 +3243,7 @@ export const pt = {
 			submitted: "Entregue",
 			missing: "Em falta",
 			emd: "Exame médico",
-			emdBy: "Registado pelo treinador",
+			emdBy: "Entregue ao treinador, que o regista aqui",
 			emdStatus: {
 				VALID: "Válido até {{date}}",
 				EXPIRING: "Válido até {{date}}",

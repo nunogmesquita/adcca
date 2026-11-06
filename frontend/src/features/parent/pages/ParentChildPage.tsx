@@ -374,14 +374,14 @@ function DocumentsSection({
 	const rows = [
 		{
 			docType: "PHOTO" as const,
-			action: t("parent.docs.replace"),
+			action: has("PHOTO") ? t("parent.docs.replace") : t("parent.docs.send"),
 			icon: "photo_camera",
 			label: t("parent.child.photo"),
 			detail: has("PHOTO") ? t("parent.child.submitted") : t("parent.child.missing"),
 		},
 		{
 			docType: "CITIZEN_CARD" as const,
-			action: t("parent.docs.sendNew"),
+			action: has("CITIZEN_CARD") ? t("parent.docs.sendNew") : t("parent.docs.send"),
 			icon: "badge",
 			label: t("parent.child.ccDocument"),
 			detail: child.ccValidity
