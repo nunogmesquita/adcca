@@ -55,8 +55,8 @@ layer(base);
 	--color-status-warning-text: #b45309;
 	--color-status-neutral-bg: #f0f0f0;
 	--color-status-neutral-text: #4a4a4a;
-	--color-status-info-bg: #ede9fe;
-	--color-status-info-text: #7c3aed;
+	--color-status-info-bg: #e9ebf1;
+	--color-status-info-text: #22293c;
 	--color-status-accent-bg: #dbeafe;
 	--color-status-accent-text: #1d4ed8;
 
@@ -160,8 +160,8 @@ layer(base);
 	--color-status-warning-text: #fbbf24;
 	--color-status-neutral-bg: rgba(148, 163, 184, 0.1);
 	--color-status-neutral-text: #94a3b8;
-	--color-status-info-bg: rgba(124, 58, 237, 0.15);
-	--color-status-info-text: #a78bfa;
+	--color-status-info-bg: rgba(160, 170, 196, 0.15);
+	--color-status-info-text: #c9cfdd;
 	--color-status-accent-bg: rgba(59, 130, 246, 0.15);
 	--color-status-accent-text: #60a5fa;
 }

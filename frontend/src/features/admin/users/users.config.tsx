@@ -10,7 +10,7 @@ export type UserSortField = "email" | "name" | "type" | "status" | "createdAt";
 const GROUPS: UserGroup[] = ["ADMIN", "COACH"];
 const STATUSES: UserStatus[] = ["ACTIVE", "PENDING", "DISABLED"];
 
-const groupBadgeVariant: Record<UserGroup, "purple" | "blue"> = { ADMIN: "purple", COACH: "blue" };
+const groupBadgeVariant: Record<UserGroup, "navy" | "blue"> = { ADMIN: "navy", COACH: "blue" };
 const statusBadgeVariant: Record<UserStatus, "green" | "amber" | "gray"> = {
 	ACTIVE: "green",
 	PENDING: "amber",

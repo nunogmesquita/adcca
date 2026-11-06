@@ -127,7 +127,7 @@ export function GameLayout() {
 							{game.homeAway === "HOME" ? t("coach.games.home") : t("coach.games.away")}
 						</Badge>
 						{game.competition && <span>{game.competition}</span>}
-						{!game.official && <Badge variant="purple">{t("coach.games.friendly")}</Badge>}
+						{!game.official && <Badge variant="navy">{t("coach.games.friendly")}</Badge>}
 					</p>
 				</div>
 				{score && result && (

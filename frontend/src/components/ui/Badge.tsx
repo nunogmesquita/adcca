@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-type BadgeVariant = "primary" | "amber" | "green" | "red" | "gray" | "purple" | "blue";
+type BadgeVariant = "primary" | "amber" | "green" | "red" | "gray" | "navy" | "blue";
 
 interface BadgeProps {
 	variant?: BadgeVariant;
@@ -15,7 +15,7 @@ const variantClasses: Record<BadgeVariant, string> = {
 	green: "bg-status-success-bg text-status-success-text",
 	red: "bg-status-danger-bg text-status-danger-text",
 	gray: "bg-status-neutral-bg text-status-neutral-text",
-	purple: "bg-status-info-bg text-status-info-text",
+	navy: "bg-status-info-bg text-status-info-text",
 	blue: "bg-status-accent-bg text-status-accent-text",
 };
 

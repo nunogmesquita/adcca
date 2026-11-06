@@ -68,7 +68,7 @@ export function AttendanceRowCard({
 					<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
 						<span className="text-sm font-semibold text-on-surface">{row.name}</span>
 						{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
-						{row.trial && <Badge variant="purple">{t("coach.attendance.trial")}</Badge>}
+						{row.trial && <Badge variant="navy">{t("coach.attendance.trial")}</Badge>}
 						{row.injured && !lean && (
 							<Badge variant="red">
 								{row.physicalConsent

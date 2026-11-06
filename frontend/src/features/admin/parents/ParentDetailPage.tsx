@@ -311,7 +311,7 @@ export function ParentDetailPage() {
 												: "—"}
 										</span>
 										{a.hasAthleteOverride && (
-											<Badge variant="purple">{t("admin.parents.detail.fixed")}</Badge>
+											<Badge variant="navy">{t("admin.parents.detail.fixed")}</Badge>
 										)}
 										<button
 											type="button"
@@ -346,12 +346,12 @@ export function ParentDetailPage() {
 																	{ef.monthlyFee.toFixed(2)} EUR
 																</span>
 																{ef.isOverridden && (
-																	<Badge variant="purple">{t("admin.parents.detail.fixed")}</Badge>
+																	<Badge variant="navy">{t("admin.parents.detail.fixed")}</Badge>
 																)}
 															</div>
 														</div>
 														{ef.isOverridden ? (
-															<p className="text-xs text-purple-600">
+															<p className="text-xs text-status-info-text">
 																{t("admin.parents.detail.fixedByAdmin")}
 																{ef.overrideNote && (
 																	<span className="text-text-light italic">
