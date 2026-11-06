@@ -93,7 +93,7 @@ class WarmupService(
     private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.require(team, coachId)
+        CoachTeamAccess.requireFullFeatures(team, coachId)
         return team
     }
 

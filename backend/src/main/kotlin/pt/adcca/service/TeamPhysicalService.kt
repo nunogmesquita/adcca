@@ -24,7 +24,7 @@ class TeamPhysicalService(
     fun overview(teamId: UUID, coachId: UUID): List<PhysicalAthleteResponse> {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.require(team, coachId)
+        CoachTeamAccess.requireFullFeatures(team, coachId)
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
         val ids = squad.map { it.athlete.id!! }
         val consent = consentService.grantedFor(ids)

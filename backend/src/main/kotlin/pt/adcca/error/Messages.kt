@@ -439,6 +439,7 @@ object Messages {
     const val MOVE_ONLY_AUTHOR_DELETES = "Só quem criou a jogada a pode apagar."
     const val MOVE_IN_USE = "A jogada está num caderno. Tire-a de lá antes de a apagar."
     const val PLAYBOOK_FUTSAL_ONLY = "O caderno tático é só para equipas de futsal."
+    const val FULL_FEATURES_ONLY = "Esta funcionalidade só existe para equipas de futsal e voleibol."
     const val PLAYBOOK_STALE = "Outro treinador guardou este caderno. Recarregue a página."
     const val PLAYBOOK_INVALID = "Há um valor inválido no caderno: %s."
     const val PLAYBOOK_EXISTS = "Esta equipa já tem um caderno."
