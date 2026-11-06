@@ -56,9 +56,7 @@ class TeamCalendarService(
         if (to.isBefore(from) || ChronoUnit.DAYS.between(from, to) > MAX_RANGE_DAYS) {
             throw BadRequestException(Messages.CALENDAR_RANGE.format(MAX_RANGE_DAYS))
         }
-        val numbers = CalendarRules.utNumbers(
-            eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.TRAINING),
-        )
+        val numbers = utNumbers(team)
         val events = eventRepository
             .findByTeamIdAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAt(
                 teamId,
@@ -225,9 +223,7 @@ class TeamCalendarService(
                 gameDetailsService.remove(saved.id!!)
                 null
             }
-            val numbers = CalendarRules.utNumbers(
-                eventRepository.findByTeamIdAndTypeOrderByStartsAt(event.teamId, TeamEventType.TRAINING),
-            )
+            val numbers = utNumbers(accessibleTeam(event.teamId, coachId))
             return saved.toResponse(numbers[saved.id], game)
         } catch (e: OptimisticLockingFailureException) {
             throw ConflictException(Messages.EVENT_STALE_ANON).apply { initCause(e) }
@@ -265,6 +261,16 @@ class TeamCalendarService(
     private fun blackoutsOf(team: Team): List<BlackoutResponse> =
         SeasonHolidays.of(team.activity.season) +
             blackoutRepository.findByTeamIdOrderByStartDate(team.id!!).map { it.toResponse() }
+
+    /** Trainings are numbered (UT 1, UT 2...) for the sports that plan by them; the others just have sessions. */
+    private fun utNumbers(team: Team): Map<UUID, Int> =
+        if (SportRules.hasFullCoachFeatures(team.activity.sport)) {
+            CalendarRules.utNumbers(
+                eventRepository.findByTeamIdAndTypeOrderByStartsAt(team.id!!, TeamEventType.TRAINING),
+            )
+        } else {
+            emptyMap()
+        }
 
     private fun startOf(day: LocalDate): Instant = day.atStartOfDay(CalendarRules.LISBON).toInstant()
 
