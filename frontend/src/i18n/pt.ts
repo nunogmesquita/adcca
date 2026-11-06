@@ -4035,6 +4035,7 @@ export const pt = {
 		},
 		tactics: {
 			label: "Táticas da equipa",
+			add: "Adicionar tática",
 			save: "Guardar táticas",
 			saveError: "Não foi possível guardar as táticas.",
 		},
