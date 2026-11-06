@@ -38,11 +38,9 @@ function athlete(
 	};
 }
 
-function show() {
+function show(sport = "Futsal") {
 	return render(
-		<TeamProvider
-			value={{ teamId: "t1", teamName: "Iniciados A", sport: "Futsal", level: "Iniciados" }}
-		>
+		<TeamProvider value={{ teamId: "t1", teamName: "Iniciados A", sport, level: "Iniciados" }}>
 			<PlantelPage />
 		</TeamProvider>,
 	);
@@ -115,5 +113,16 @@ describe("PlantelPage", () => {
 
 		expect(await screen.findByText(/atletas/i)).toBeInTheDocument();
 		expect(screen.queryByRole("list")).toBeNull();
+	});
+
+	it("shows a team of a simple sport by name, with no shirt numbers, sorting or standings", async () => {
+		api.fetchSquad.mockResolvedValue([athlete("Rita", 7), athlete("Ana", null)]);
+		show("Xadrez");
+
+		expect(await screen.findByText("Rita")).toBeInTheDocument();
+		expect(names()).toEqual(["Rita", "Ana"].sort());
+		expect(screen.queryByText("7")).toBeNull();
+		expect(screen.queryByRole("option", { name: /camisola/i })).toBeNull();
+		expect(screen.queryByText("Classificação")).toBeNull();
 	});
 });

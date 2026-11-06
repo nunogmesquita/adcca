@@ -3,6 +3,7 @@ import { type AttendanceSummary, fetchAttendanceSummary } from "@/api/coachAtten
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { hasFullCoachFeatures, hasJerseyNumbers, hasPositions } from "@/utils/sportRules";
 import { SquadList } from "../components/SquadList";
 import { AthleteDetailModal } from "./AthleteDetailModal";
 import { CompetitionCard } from "./CompetitionCard";
@@ -17,11 +18,12 @@ const availabilityRank = (athlete: SquadAthlete) =>
 
 export function PlantelPage() {
 	const { teamId, teamName, sport, ageRules } = useTeamContext();
-	const showPositions = ageRules?.positions ?? true;
+	const showPositions = ageRules?.positions ?? hasPositions(sport);
+	const showJersey = hasJerseyNumbers(sport);
 	const [squad, setSquad] = useState<SquadAthlete[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [sortBy, setSortBy] = useState<SortField>("jersey");
+	const [sortBy, setSortBy] = useState<SortField>(showJersey ? "jersey" : "name");
 	const [attendance, setAttendance] = useState<Map<string, AttendanceSummary>>(new Map());
 	const [selectedAthlete, setSelectedAthlete] = useState<SquadAthlete | null>(null);
 
@@ -80,7 +82,7 @@ export function PlantelPage() {
 							className="rounded-md border border-border bg-surface px-2 py-1 text-xs text-text-muted"
 							aria-label={t("coach.plantel.sortLabel")}
 						>
-							<option value="jersey">{t("coach.plantel.sortJersey")}</option>
+							{showJersey && <option value="jersey">{t("coach.plantel.sortJersey")}</option>}
 							<option value="name">{t("coach.plantel.sortName")}</option>
 							<option value="status">{t("coach.plantel.sortStatus")}</option>
 						</select>
@@ -90,7 +92,7 @@ export function PlantelPage() {
 
 			{error && <Alert>{error}</Alert>}
 
-			{!loading && !error && <CompetitionCard />}
+			{!loading && !error && hasFullCoachFeatures(sport) && <CompetitionCard />}
 
 			{loading && <p className="text-sm text-text-light">{t("coach.plantel.loading")}</p>}
 
@@ -104,6 +106,7 @@ export function PlantelPage() {
 					onSelect={setSelectedAthlete}
 					attendance={attendance}
 					showPositions={showPositions}
+					showJersey={showJersey}
 					showBirthQuarter={ageRules != null}
 				/>
 			)}
