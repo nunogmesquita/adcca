@@ -11,6 +11,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Team
@@ -288,7 +289,7 @@ class TeamService(
         val activity = activityRepository.findByIdWithLevel(activityId)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(activityId))
 
-        val defaultName = activity.level.lowercase().replaceFirstChar { it.uppercase() }
+        val defaultName = defaultTeamName(activity)
 
         val existingTeams = teamRepository.findByActivityIdWithDetails(activityId)
         val defaultTeam = existingTeams.find { it.name == defaultName }
@@ -308,32 +309,39 @@ class TeamService(
     }
 
     /**
-     * Assigns an athlete to the default team of an activity.
-     * Creates the default team if it doesn't exist.
+     * Places a newly enrolled athlete in their activity's team when the choice is obvious: the
+     * default team (created here for an activity with no teams yet), or the activity's only team.
+     * When the activity has two or more teams and none is the default, the athlete is left
+     * unplaced: the admin chooses the team, and the athlete shows as "por distribuir" until then.
+     * Returns whether the athlete is in a team afterwards.
      */
     @Transactional
-    fun assignAthleteToDefaultTeam(activityId: UUID, athleteId: UUID) {
-        val defaultTeam = getOrCreateDefaultTeam(activityId)
+    fun assignAthleteToDefaultTeam(activityId: UUID, athleteId: UUID): Boolean {
+        val activity = activityRepository.findByIdWithLevel(activityId)
+            ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(activityId))
+        val existingTeams = teamRepository.findByActivityIdWithDetails(activityId)
+        val target = when {
+            existingTeams.isEmpty() -> getOrCreateDefaultTeam(activityId)
+            else -> existingTeams.find { it.name == defaultTeamName(activity) } ?: existingTeams.singleOrNull()
+        } ?: return false
 
-        if (teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(
-                teamId = defaultTeam.id!!,
-                athleteId = athleteId,
-            )
-        ) {
-            return // Already in default team
+        if (teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = target.id!!, athleteId = athleteId)) {
+            return true
         }
 
         val athlete = athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
 
-        val teamAthlete = TeamAthlete(
-            id = TeamAthleteId(teamId = defaultTeam.id!!, athleteId = athleteId),
-            team = defaultTeam,
-            athlete = athlete,
-            jerseyNumber = null,
+        target.teamAthletes.add(
+            TeamAthlete(
+                id = TeamAthleteId(teamId = target.id!!, athleteId = athleteId),
+                team = target,
+                athlete = athlete,
+                jerseyNumber = null,
+            ),
         )
-        defaultTeam.teamAthletes.add(teamAthlete)
-        teamRepository.save(defaultTeam)
+        teamRepository.save(target)
+        return true
     }
 
     fun getTeamsByCoach(coachId: UUID, season: String?): List<MyTeamResponse> {
@@ -425,3 +433,7 @@ private fun requireSportUses(sport: String, jerseyNumbers: Boolean, positions: B
         throw BadRequestException(Messages.ROSTER_SPORT_NO_POSITIONS.format(sport))
     }
 }
+
+/** The default team of an activity is named after its level ("INFANTIS" -> "Infantis"). */
+private fun defaultTeamName(activity: Activity): String =
+    activity.level.lowercase().replaceFirstChar { it.uppercase() }
