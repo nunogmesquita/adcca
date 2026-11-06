@@ -36,16 +36,10 @@ class DocumentController(
     fun requestUploadUrl(
         @Valid @RequestBody request: RequestUploadUrlRequest,
     ): UploadUrlResponse {
-        val entityType = EntityType.valueOf(request.entityType)
-        val docType = DocumentType.valueOf(request.docType)
-        // Invoice files have their own endpoints, which check the owner and the cap.
-        if (entityType in ATTACHMENT_ENTITY_TYPES || docType == DocumentType.INVOICE_DOCUMENT) {
-            throw BadRequestException(Messages.ATTACHMENT_OWN_ENDPOINT)
-        }
         return documentService.requestUpload(
-            entityType = entityType,
+            entityType = EntityType.valueOf(request.entityType),
             entityId = UUID.fromString(request.entityId),
-            docType = docType,
+            docType = DocumentType.valueOf(request.docType),
             fileName = request.fileName,
             contentType = request.contentType,
             fileSize = request.fileSize,

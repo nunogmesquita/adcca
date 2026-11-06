@@ -23,8 +23,8 @@ class DocumentDtosTest {
     @Test
     fun `every entity type and document type passes validation`() {
         // Coach certificates, criminal records and equipment images used to fail with a 400.
-        (EntityType.entries - EntityType.INJURY).forEach { entityType ->
-            (DocumentType.entries - DocumentType.MEDICAL_CLEARANCE).forEach { docType ->
+        (EntityType.entries - OWN_DOOR_ENTITY_TYPES).forEach { entityType ->
+            (DocumentType.entries - OWN_DOOR_DOCUMENT_TYPES).forEach { docType ->
                 val violations = validator.validate(request(entityType.name, docType.name))
                 assertTrue(violations.isEmpty(), "$entityType/$docType: $violations")
             }
@@ -38,7 +38,20 @@ class DocumentDtosTest {
     }
 
     @Test
+    fun `invoice files only come through their entry or invoice, not this general door`() {
+        assertTrue(validator.validate(request("FINANCIAL_ENTRY", "PHOTO")).isNotEmpty())
+        assertTrue(validator.validate(request("INVOICE", "PHOTO")).isNotEmpty())
+        assertTrue(validator.validate(request("ATHLETE", "INVOICE_DOCUMENT")).isNotEmpty())
+    }
+
+    @Test
     fun `unknown types are rejected`() {
         assertEquals(2, validator.validate(request("INVOICE", "PASSPORT")).size)
+    }
+
+    private companion object {
+        /** Kept out of the general door: each has endpoints of its own that check the owner. */
+        val OWN_DOOR_ENTITY_TYPES = setOf(EntityType.INJURY, EntityType.FINANCIAL_ENTRY, EntityType.INVOICE)
+        val OWN_DOOR_DOCUMENT_TYPES = setOf(DocumentType.MEDICAL_CLEARANCE, DocumentType.INVOICE_DOCUMENT)
     }
 }
