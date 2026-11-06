@@ -85,7 +85,10 @@ describe("SchedulesPage info block", () => {
 	});
 
 	it("omits a discount row when its percentage is 0", () => {
-		mocks.mockUsePublicActivities.mockReturnValue({ activities: [], loading: false });
+		mocks.mockUsePublicActivities.mockReturnValue({
+			activities: [activity({ sport: "Xadrez" })],
+			loading: false,
+		});
 		mocks.mockUseSchedulesContent.mockReturnValue({
 			content: { siblingDiscount: 0, multiActivityDiscount: 20, infoItems: [] },
 			loading: false,

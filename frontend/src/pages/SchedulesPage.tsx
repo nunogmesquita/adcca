@@ -167,10 +167,6 @@ export function SchedulesPage() {
 				}
 			/>
 
-			<div className="container pt-6">
-				<MultiActivityDiscountNote />
-			</div>
-
 			{loading ? (
 				<Section>
 					<p className="text-body-md text-text-muted">{t("common.loading")}</p>
@@ -215,6 +211,7 @@ export function SchedulesPage() {
 					</div>
 
 					<Section tone="dim" spacing="md">
+						<MultiActivityDiscountNote className="mb-6" />
 						<p className="text-body-sm mb-2 text-text-muted" aria-live="polite">
 							{activeFilters > 0
 								? t("pages.schedules.showingFiltered", { count: filtered.length })
