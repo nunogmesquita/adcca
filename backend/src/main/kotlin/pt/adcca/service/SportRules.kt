@@ -7,6 +7,11 @@ object SportRules {
     const val FUTSAL = "Futsal"
     const val VOLEIBOL = "Voleibol"
 
+    /** Sports whose coaches get the whole portal (planning, games, physical data); the rest get attendance only. */
+    private val FULL_COACH_FEATURES = setOf(FUTSAL, VOLEIBOL)
+
+    fun hasFullCoachFeatures(sport: String): Boolean = sport in FULL_COACH_FEATURES
+
     /** Licences (TPTD, UEFA, Declaração de Vínculo) are for futsal coaches only, never for staff. */
     fun hasLicences(kind: CoachKind, sports: Collection<String>): Boolean =
         kind == CoachKind.COACH && FUTSAL in sports
