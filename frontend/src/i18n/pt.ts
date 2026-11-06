@@ -3835,7 +3835,7 @@ export const pt = {
 			welcome: "Bem-vindo",
 			subtitle: "Painel do treinador: as suas equipas e atletas desta época.",
 			teamsStat: "Equipas",
-			athletesStat: "Atletas",
+			athletesStat: "Atletas nas equipas",
 			allTeams: "Ver todas",
 			sessionsTitle: "Treinos",
 			sessionsToday: "Hoje",

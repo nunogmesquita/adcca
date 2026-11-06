@@ -73,7 +73,8 @@ export function CoachDashboard() {
 						<StatCard
 							label={t("coach.dashboard.athletesStat")}
 							value={String(athletes)}
-							to="/treinador/atletas"
+							// The Atletas page lists everyone in the coach's activities; this counts team rosters.
+							to="/treinador/equipas"
 						/>
 					</div>
 
