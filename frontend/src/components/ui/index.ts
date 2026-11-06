@@ -3,6 +3,8 @@ export { ActionMenu } from "./ActionMenu";
 export { AddButton } from "./AddButton";
 export { Alert } from "./Alert";
 export { ArchivedBadge } from "./ArchivedBadge";
+export type { AttachmentItem } from "./AttachmentList";
+export { AttachmentList } from "./AttachmentList";
 export { Avatar } from "./Avatar";
 export { BackButton } from "./BackButton";
 export { BackLink } from "./BackLink";
