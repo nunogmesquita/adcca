@@ -75,6 +75,12 @@ describe("StepActivities full activities", () => {
 		);
 	}
 
+	it("lists a timetable two activities share only once", () => {
+		const slots = [{ weekday: "MONDAY", startTime: "17:15", endTime: "18:15" }];
+		showFull({ scheduleOptions: [{ slots }, { slots }] });
+		expect(screen.getAllByText(/17:15-18:15/)).toHaveLength(1);
+	});
+
 	it("lists an activity's timetable team by team and says the club picks the team", () => {
 		showFull({
 			scheduleOptions: [

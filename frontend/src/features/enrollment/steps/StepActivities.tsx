@@ -99,14 +99,27 @@ function findConflict(
 	return null;
 }
 
+/**
+ * Two activities of the same sport and level can share a timetable; listing it twice says nothing
+ * new and gives React two rows with one key.
+ */
+function uniqueOptions(options: ActivityGroupResponse["scheduleOptions"]) {
+	const seen = new Set<string>();
+	return options.flatMap((option) => {
+		const key = `${option.team ?? ""}${option.slots.map((s) => `${s.weekday}${s.startTime}${s.endTime}`).join(",")}`;
+		if (seen.has(key)) return [];
+		seen.add(key);
+		return [{ option, key }];
+	});
+}
+
 // --- Sub-components ---
 
 function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGroupResponse }>) {
 	return (
 		<>
 			<div className="mt-2 space-y-1">
-				{activity.scheduleOptions.map((option) => {
-					const optionKey = `${option.team ?? ""}${option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",")}`;
+				{uniqueOptions(activity.scheduleOptions).map(({ option, key: optionKey }) => {
 					return (
 						<div
 							key={`${activity.sport}-${activity.level}-${optionKey}`}
