@@ -3,6 +3,7 @@ import { FormPageHeader } from "@/components/form";
 import { VerifyEmailDialog } from "@/features/shared/components/VerifyEmailDialog";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
 import { useForwardPreselection } from "./activityPreselection";
@@ -10,6 +11,7 @@ import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
 
 export function EnrollmentPage() {
+	usePageMeta({ title: t("enrollment.pageTitle") });
 	const navigate = useNavigate();
 	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();

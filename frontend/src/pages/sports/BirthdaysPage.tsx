@@ -1,9 +1,11 @@
 import { ContactForm } from "@/components/ContactForm";
 import { PageHero } from "@/components/ui";
 import { ProgramOverview } from "@/features/programs/ProgramOverview";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 export function BirthdaysPage() {
+	usePageMeta({ title: t("pages.birthdays.title"), description: t("pages.birthdays.subtitle") });
 	return (
 		<div>
 			<PageHero

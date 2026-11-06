@@ -1,5 +1,6 @@
 import { ContactForm } from "@/components/ContactForm";
 import { PageHero, PhotoGallery, Section } from "@/components/ui";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 import { telUrl } from "@/utils/contactLinks";
 
@@ -10,6 +11,7 @@ const FACILITY_PHOTOS = [
 ];
 
 export function ContactsPage() {
+	usePageMeta({ title: t("pages.contacts.title"), description: t("pages.contacts.subtitle") });
 	const { contacts } = pt.pages;
 	return (
 		<div>

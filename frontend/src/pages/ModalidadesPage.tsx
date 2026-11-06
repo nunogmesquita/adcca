@@ -4,9 +4,14 @@ import { conquistaSummary } from "@/features/conquistas/conquistaSummary";
 import { ModalidadeCard } from "@/features/modalidades/ModalidadeCard";
 import { MODALIDADES } from "@/features/modalidades/modalidades";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 export function ModalidadesPage() {
+	usePageMeta({
+		title: t("pages.modalidades.heroTitle"),
+		description: t("pages.modalidades.heroDescription"),
+	});
 	const { season } = useActiveSeason();
 	const [lightbox, setLightbox] = useState<string | null>(null);
 

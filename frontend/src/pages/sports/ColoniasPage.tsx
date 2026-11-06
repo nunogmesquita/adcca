@@ -3,6 +3,7 @@ import { PageHero, PhotoGallery } from "@/components/ui";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
 import { ProgramOverview } from "@/features/programs/ProgramOverview";
 import { useEditionsOpen } from "@/features/programs/useEditionsOpen";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 const galleryImages = Array.from({ length: 15 }, (_, i) => ({
@@ -11,6 +12,7 @@ const galleryImages = Array.from({ length: 15 }, (_, i) => ({
 }));
 
 export function ColoniasPage() {
+	usePageMeta({ title: t("pages.colonias.title"), description: t("pages.colonias.subtitle") });
 	const open = useEditionsOpen(fetchOpenColoniasEditions);
 
 	return (

@@ -1,6 +1,7 @@
 import { ContactForm } from "@/components/ContactForm";
 import { PageHero, PhotoGallery } from "@/components/ui";
 import { ProgramOverview } from "@/features/programs/ProgramOverview";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 const galleryImages = [
@@ -10,6 +11,7 @@ const galleryImages = [
 ];
 
 export function RentalPage() {
+	usePageMeta({ title: t("pages.rental.title"), description: t("pages.rental.subtitle") });
 	return (
 		<div>
 			<PageHero

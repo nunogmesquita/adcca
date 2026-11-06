@@ -11,6 +11,7 @@ import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useAsync } from "@/hooks/useAsync";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
@@ -44,6 +45,7 @@ interface ColoniasFormState {
 }
 
 export function ColoniasEnrollmentPage() {
+	usePageMeta({ title: t("colonias.pageTitle"), description: t("colonias.pageSubtitle") });
 	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("childType");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);

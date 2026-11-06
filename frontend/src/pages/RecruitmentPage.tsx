@@ -1,8 +1,13 @@
 import { PageHero, Section } from "@/components/ui";
 import { RecruitmentForm } from "@/features/recruitment/RecruitmentForm";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 export function RecruitmentPage() {
+	usePageMeta({
+		title: t("pages.recruitment.title"),
+		description: t("pages.recruitment.subtitle"),
+	});
 	return (
 		<div>
 			<PageHero

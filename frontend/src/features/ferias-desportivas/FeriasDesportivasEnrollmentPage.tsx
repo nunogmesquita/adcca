@@ -21,6 +21,7 @@ import { isProgramStep, programSteps } from "@/features/shared/programSteps";
 import { VerifiedAthleteStep } from "@/features/shared/steps/VerifiedAthleteStep";
 import { useAsync } from "@/hooks/useAsync";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
@@ -66,6 +67,7 @@ interface FeriasFormState {
 }
 
 export function FeriasDesportivasEnrollmentPage() {
+	usePageMeta({ title: t("ferias.pageTitle"), description: t("ferias.pageSubtitle") });
 	const navigate = useNavigate();
 	const [step, setStep] = useState<Step>("editionCards");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);

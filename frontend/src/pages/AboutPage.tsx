@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ImageLightbox, NextStep, PageHero, ResponsiveImage, Section } from "@/components/ui";
 import { TrustStrip } from "@/features/club/TrustStrip";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 const BOARD = [
@@ -31,6 +32,7 @@ const BOARD = [
 ] as const;
 
 export function AboutPage() {
+	usePageMeta({ title: t("navigation.about"), description: t("pages.about.subtitle") });
 	const [photoOpen, setPhotoOpen] = useState(false);
 
 	return (

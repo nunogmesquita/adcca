@@ -7,6 +7,7 @@ import { ActivityCard } from "@/features/activities/ActivityCard";
 import { availableBirthYears, sortBySportThenAge } from "@/features/activities/activityFinder";
 import { enrollmentLink } from "@/features/enrollment/activityPreselection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -38,6 +39,10 @@ const SCHOOL_YEAR_ORDER = [
 ];
 
 export function SchedulesPage() {
+	usePageMeta({
+		title: t("pages.schedules.heroTitle"),
+		description: t("pages.schedules.subtitle"),
+	});
 	const { season } = useActiveSeason();
 	const s = season ?? "";
 	const { activities, loading } = usePublicActivities();

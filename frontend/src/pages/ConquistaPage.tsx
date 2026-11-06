@@ -2,7 +2,7 @@ import { Link, useParams } from "react-router";
 import { BannerRail, PhotoGrid, ResponsiveImage, Section } from "@/components/ui";
 import { CONQUISTAS_PATH, findTitle, neighbouringTitles } from "@/features/conquistas/conquistas";
 import { titleBanner } from "@/features/conquistas/titleBanners";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { t } from "@/i18n";
 import { NotFoundPage } from "./NotFoundPage";
 
@@ -13,7 +13,7 @@ const PAGE_LINK =
 export function ConquistaPage() {
 	const { slug } = useParams();
 	const title = findTitle(slug);
-	useDocumentTitle(title?.name);
+	usePageMeta({ title: title?.name });
 
 	if (!title) return <NotFoundPage />;
 

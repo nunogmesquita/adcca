@@ -1,9 +1,11 @@
 import { NextStep, PageHero } from "@/components/ui";
 import { ProgramOverview } from "@/features/programs/ProgramOverview";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 import { whatsAppUrl } from "@/utils/contactLinks";
 
 export function ExtensionPage() {
+	usePageMeta({ title: t("pages.extension.title"), description: t("pages.extension.subtitle") });
 	return (
 		<div>
 			<PageHero
