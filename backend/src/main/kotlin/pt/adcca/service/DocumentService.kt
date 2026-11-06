@@ -104,6 +104,16 @@ class DocumentService(
             .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
             .entityType
 
+    /** The document, once it is known to be [docType] of this owner; anything else is not found. */
+    @Transactional(readOnly = true)
+    fun requireOwned(documentId: UUID, entityType: EntityType, entityId: UUID, docType: DocumentType): Document {
+        val document = documentRepository.findById(documentId).orElse(null)
+        val owned = document != null && document.entityType == entityType &&
+            document.entityId == entityId && document.docType == docType
+        if (!owned) throw NotFoundException(Messages.ATTACHMENT_NOT_FOUND)
+        return document!!
+    }
+
     fun getDocuments(entityType: EntityType, entityId: UUID): List<DocumentResponse> {
         return documentRepository.findByEntityTypeAndEntityId(entityType, entityId)
             .filter { it.status == DocumentStatus.ACTIVE }
