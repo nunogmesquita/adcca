@@ -53,4 +53,17 @@ describe("PageHeader", () => {
 		expect(screen.getByRole("button", { name: t("table.moreActions") })).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Imprimir" })).toBeNull();
 	});
+
+	it("wraps a long compact title instead of cutting it with an ellipsis", () => {
+		render(
+			<PageHeader
+				compact
+				title="Encarregados de Educação"
+				actions={<button type="button">+</button>}
+			/>,
+		);
+		const heading = screen.getByRole("heading", { level: 1, name: "Encarregados de Educação" });
+		expect(heading).not.toHaveClass("truncate");
+		expect(heading).toHaveClass("break-words");
+	});
 });
