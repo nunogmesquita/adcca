@@ -2,7 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
 import { NumberInput } from "@/components/form/NumberInput";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { Button, Dialog, DialogFooter, InfoTip } from "@/components/ui";
 import { t } from "@/i18n";
 import { Feedback } from "./Feedback";
 
@@ -79,18 +79,26 @@ export function DiscountsSection({
 					/>
 
 					<div className="flex flex-wrap items-center justify-between gap-2">
-						<label className="flex cursor-pointer items-center gap-3" htmlFor="cumulative-toggle">
-							<input
-								id="cumulative-toggle"
-								type="checkbox"
-								checked={anyPairActive()}
-								onChange={handleCumulativeToggle}
-								className="checkbox-primary"
-							/>
-							<span className="text-sm text-on-surface">
-								{t("admin.settings.discounts.cumulative")}
-							</span>
-						</label>
+						<div className="flex items-center gap-2">
+							<label className="flex cursor-pointer items-center gap-3" htmlFor="cumulative-toggle">
+								<input
+									id="cumulative-toggle"
+									type="checkbox"
+									checked={anyPairActive()}
+									onChange={handleCumulativeToggle}
+									className="checkbox-primary"
+								/>
+								<span className="text-sm text-on-surface">
+									{t("admin.settings.discounts.cumulative")}
+								</span>
+							</label>
+							<InfoTip
+								title={t("admin.settings.discounts.cumulativeInfoTitle")}
+								example={t("admin.settings.discounts.cumulativeInfoExample")}
+							>
+								{t("admin.settings.discounts.cumulativeInfo")}
+							</InfoTip>
+						</div>
 
 						{anyPairActive() && (
 							<button

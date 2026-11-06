@@ -2842,6 +2842,11 @@ export const pt = {
 				coachChildDiscount: "Desconto filho de treinador (%)",
 				cumulative: "Descontos cumulativos",
 				cumulativeConfig: "Configurar",
+				cumulativeInfoTitle: "Quando há mais do que um desconto",
+				cumulativeInfo:
+					"Só se somam os pares de descontos marcados em Configurar. Nos outros pares, aplica-se apenas o maior.",
+				cumulativeInfoExample:
+					"Irmãos (10%) com Múltiplas atividades (5%): se o par estiver marcado, aplicam-se os dois; se não, só os 10%.",
 				cumulativeDialogTitle: "Descontos cumulativos",
 				cumulativeDialogDesc: "Seleciona quais os descontos que se acumulam entre si.",
 				pairSiblingMulti: "Irmãos + Múltiplas atividades",
