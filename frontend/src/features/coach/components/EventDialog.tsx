@@ -186,6 +186,7 @@ export function EventDialog({
 						{planHref && (
 							<Link
 								to={planHref}
+								onClick={onClose}
 								className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
 							>
 								<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -197,6 +198,7 @@ export function EventDialog({
 						{attendanceHref && (
 							<Link
 								to={attendanceHref}
+								onClick={onClose}
 								className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
 							>
 								<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
@@ -213,13 +215,13 @@ export function EventDialog({
 							type="button"
 							variant="outline"
 							onClick={() => setConfirmingDelete(true)}
-							className="mr-auto"
+							className="mr-auto text-status-danger-text"
 						>
 							{t("coach.calendar.eventDelete")}
 						</Button>
 					)}
 					<Button type="button" variant="outline" onClick={onClose}>
-						{t("common.cancel")}
+						{t("common.close")}
 					</Button>
 					<Button
 						type="submit"

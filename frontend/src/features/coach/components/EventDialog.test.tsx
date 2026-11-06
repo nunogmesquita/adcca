@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { training } from "./calendarFixtures";
 import { EventDialog } from "./EventDialog";
@@ -80,15 +81,33 @@ describe("EventDialog", () => {
 
 	it("only offers to cancel an existing event, and asks first", async () => {
 		const { onDelete } = show();
-		expect(screen.queryByRole("button", { name: "Cancelar evento" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Desmarcar evento" })).not.toBeInTheDocument();
 		cleanup();
 		const shown = show({ event: training("a", "2026-10-13", 1) });
-		await userEvent.click(screen.getByRole("button", { name: "Cancelar evento" }));
-		expect(screen.getByText("Cancelar este evento?")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
+		expect(screen.getByText("Desmarcar este evento?")).toBeInTheDocument();
 		expect(shown.onDelete).not.toHaveBeenCalled();
-		await userEvent.click(screen.getByRole("button", { name: "Cancelar evento", description: "" }));
+		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento", description: "" }));
 		await waitFor(() => expect(shown.onDelete).toHaveBeenCalled());
 		expect(onDelete).not.toHaveBeenCalled();
+	});
+
+	it("closes as it opens the training's attendance, so it doesn't linger over the sheet", async () => {
+		const onClose = vi.fn();
+		render(
+			<MemoryRouter>
+				<EventDialog
+					event={training("a", "2026-10-13", 1)}
+					defaults={defaults}
+					onSave={vi.fn()}
+					onClose={onClose}
+					attendanceHref="/treinador/equipas/t1/presencas/a"
+				/>
+			</MemoryRouter>,
+		);
+		expect(screen.getByRole("button", { name: "Fechar" })).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("link", { name: /Presenças|presenças/ }));
+		expect(onClose).toHaveBeenCalled();
 	});
 
 	it("asks for the game's details when the event is a game, and sends them", async () => {

@@ -146,9 +146,9 @@ describe("CalendarPage", () => {
 		);
 
 		await userEvent.click(await screen.findByRole("button", { name: /UT 1/ }));
-		await userEvent.click(screen.getByRole("button", { name: "Cancelar evento" }));
+		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
 		await userEvent.click(
-			screen.getAllByRole("button", { name: "Cancelar evento" }).at(-1) as HTMLElement,
+			screen.getAllByRole("button", { name: "Desmarcar evento" }).at(-1) as HTMLElement,
 		);
 		await waitFor(() => expect(api.deleteEvent).toHaveBeenCalledWith("t1", "a"));
 	});
