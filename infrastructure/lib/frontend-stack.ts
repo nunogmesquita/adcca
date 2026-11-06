@@ -96,6 +96,8 @@ function handler(event) {
 				functionAssociations: [{ function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
 			},
 			defaultRootObject: "index.html",
+			// Visitors are in Portugal: North America and Europe edges are enough, at the lowest price.
+			priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
 		});
 
 		// No BucketDeployment here, deliberately.
