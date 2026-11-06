@@ -133,3 +133,26 @@ describe("SchedulesPage info block", () => {
 		expect(screen.getByRole("heading", { name: "Iniciação" })).toBeInTheDocument();
 	});
 });
+
+describe("SchedulesPage sport groups", () => {
+	it("shows one heading per sport even when the API interleaves them", () => {
+		mocks.mockUsePublicActivities.mockReturnValue({
+			activities: [
+				activity({ id: "1", sport: "Futsal", level: "Petizes", birthYears: [2021] }),
+				activity({ id: "2", sport: "Ginástica", level: "1º CEB", birthYears: [2018] }),
+				activity({ id: "3", sport: "Futsal", level: "Juniores", birthYears: [2008] }),
+			],
+			loading: false,
+		});
+		mocks.mockUseSchedulesContent.mockReturnValue({
+			content: { siblingDiscount: 0, multiActivityDiscount: 0, infoItems: [] },
+			loading: false,
+		});
+
+		renderPage();
+
+		const groups = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+		expect(groups.filter((g) => g === "Futsal")).toHaveLength(1);
+		expect(groups.filter((g) => g === "Ginástica")).toHaveLength(1);
+	});
+});

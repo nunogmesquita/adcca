@@ -4,7 +4,7 @@ import { SelectField } from "@/components/form";
 import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNote";
 import { Button, ButtonLink, CheckList, NextStep, PageHero, Section } from "@/components/ui";
 import { ActivityCard } from "@/features/activities/ActivityCard";
-import { availableBirthYears } from "@/features/activities/activityFinder";
+import { availableBirthYears, sortBySportThenAge } from "@/features/activities/activityFinder";
 import { enrollmentLink } from "@/features/enrollment/activityPreselection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
@@ -73,7 +73,7 @@ export function SchedulesPage() {
 	);
 
 	const filtered = useMemo(() => {
-		return activities.filter((a) => {
+		return sortBySportThenAge(activities).filter((a) => {
 			const matchBirth = !birthYear || a.birthYears.includes(Number(birthYear));
 			const matchSchool = !schoolYear || a.schoolYears.includes(schoolYear);
 			const matchSport = !sport || a.sport === sport;
