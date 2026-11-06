@@ -1,7 +1,9 @@
 package pt.adcca.service
 
 import java.util.UUID
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.ForbiddenException
+import pt.adcca.error.Messages
 import pt.adcca.model.Team
 
 /**
@@ -19,5 +21,13 @@ object CoachTeamAccess {
 
     fun require(team: Team, coachId: UUID) {
         if (!canAccess(team, coachId)) throw ForbiddenException(FORBIDDEN)
+    }
+
+    /** Opens a team for the planning, game and physical features, which only some sports have. */
+    fun requireFullFeatures(team: Team, coachId: UUID) {
+        require(team, coachId)
+        if (!SportRules.hasFullCoachFeatures(team.activity.sport)) {
+            throw BadRequestException(Messages.FULL_FEATURES_ONLY)
+        }
     }
 }
