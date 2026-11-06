@@ -64,6 +64,41 @@ describe("LoginPage", () => {
 		expect(screen.queryByRole("status")).not.toBeInTheDocument();
 	});
 
+	it("links staff to the password recovery page, and only on the staff tab", async () => {
+		render(
+			<MemoryRouter>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByRole("link", { name: "Esqueceu-se da palavra-passe?" })).toHaveAttribute(
+			"href",
+			"/recuperar-password",
+		);
+
+		cleanup();
+		render(
+			<MemoryRouter initialEntries={["/login?perfil=encarregado"]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+		expect(
+			screen.queryByRole("link", { name: "Esqueceu-se da palavra-passe?" }),
+		).not.toBeInTheDocument();
+	});
+
+	it("tells staff the password was changed after a reset", () => {
+		render(
+			<MemoryRouter initialEntries={["/login?palavra-passe=alterada"]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByRole("status")).toHaveTextContent(
+			"Palavra-passe alterada. Entre com a nova palavra-passe.",
+		);
+	});
+
 	it("opens the parent option from the portal link and asks for the email, not a password", () => {
 		render(
 			<MemoryRouter initialEntries={["/login?perfil=encarregado"]}>

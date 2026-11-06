@@ -60,6 +60,17 @@ interface AuthContextValue {
 	completeNewPassword: (newPassword: string, attributes?: Record<string, string>) => Promise<void>;
 	updateProfile: (attrs: { name: string }) => Promise<void>;
 	changePassword: (oldPassword: string, newPassword: string) => Promise<void>;
+	/**
+	 * Asks Cognito to email a reset code. Answers the same for an unknown, disabled or not yet
+	 * activated address as for a real one, so the page cannot be used to find out who has an account.
+	 */
+	requestPasswordReset: (email: string) => Promise<PasswordResetRequestResult>;
+	/** Sets the new password with the emailed code, then ends every session of that account. */
+	confirmPasswordReset: (
+		email: string,
+		code: string,
+		newPassword: string,
+	) => Promise<PasswordResetConfirmResult>;
 	logout: (reason?: LogoutReason) => void;
 	/**
 	 * The ID token, refreshed when needed; null when nobody is signed in. Throws SessionExpiredError
@@ -72,6 +83,19 @@ export type LoginResult =
 	| { status: "SUCCESS" }
 	| { status: "NEW_PASSWORD_REQUIRED" }
 	| { status: "ERROR"; message: string };
+
+export type PasswordResetRequestResult =
+	| { status: "SENT" }
+	| { status: "RATE_LIMITED" }
+	| { status: "ERROR" };
+
+export type PasswordResetConfirmResult =
+	| { status: "SUCCESS" }
+	| { status: "CODE_INVALID" }
+	| { status: "CODE_EXPIRED" }
+	| { status: "RATE_LIMITED" }
+	| { status: "WEAK_PASSWORD" }
+	| { status: "ERROR" };
 
 const AuthContext = createContext<AuthContextValue | null>(null);
 
@@ -148,6 +172,90 @@ function getValidSession(user: CognitoUser): Promise<CognitoUserSession> {
 			}
 			resolve(session);
 		});
+	});
+}
+
+const normalizeEmail = (email: string) => email.trim().toLowerCase();
+
+/** Cognito answers these when the address has no usable account; the page treats them as sent. */
+const NEUTRAL_RESET_ERRORS = new Set([
+	"UserNotFoundException",
+	"NotAuthorizedException",
+	"InvalidParameterException",
+	"CodeDeliveryFailureException",
+]);
+
+function performForgotPassword(email: string): Promise<PasswordResetRequestResult> {
+	return new Promise((resolve) => {
+		new CognitoUser({ Username: normalizeEmail(email), Pool: userPool }).forgotPassword({
+			onSuccess: () => resolve({ status: "SENT" }),
+			inputVerificationCode: () => resolve({ status: "SENT" }),
+			onFailure: (err: CognitoError) => {
+				if (err.code === "LimitExceededException") resolve({ status: "RATE_LIMITED" });
+				else if (err.code && NEUTRAL_RESET_ERRORS.has(err.code)) resolve({ status: "SENT" });
+				else resolve({ status: "ERROR" });
+			},
+		});
+	});
+}
+
+function performConfirmPassword(
+	email: string,
+	code: string,
+	newPassword: string,
+): Promise<PasswordResetConfirmResult> {
+	return new Promise((resolve) => {
+		new CognitoUser({ Username: normalizeEmail(email), Pool: userPool }).confirmPassword(
+			code.trim(),
+			newPassword,
+			{
+				onSuccess: () => resolve({ status: "SUCCESS" }),
+				onFailure: (err: CognitoError) => {
+					switch (err.code) {
+						case "CodeMismatchException":
+							resolve({ status: "CODE_INVALID" });
+							break;
+						case "ExpiredCodeException":
+							resolve({ status: "CODE_EXPIRED" });
+							break;
+						case "LimitExceededException":
+						case "TooManyFailedAttemptsException":
+						case "TooManyRequestsException":
+							resolve({ status: "RATE_LIMITED" });
+							break;
+						case "InvalidPasswordException":
+							resolve({ status: "WEAK_PASSWORD" });
+							break;
+						default:
+							resolve({ status: "ERROR" });
+					}
+				},
+			},
+		);
+	});
+}
+
+/**
+ * Signs in with the new password only to end every session of the account (a reset does not touch
+ * the refresh tokens of other devices), then forgets this sign-in. Best effort: the password is
+ * already changed, so a failure here must not look like a failed reset.
+ */
+function endAllSessions(email: string, newPassword: string): Promise<void> {
+	return new Promise((resolve) => {
+		const username = normalizeEmail(email);
+		const authUser = new CognitoUser({ Username: username, Pool: userPool });
+		const done = () => {
+			authUser.signOut();
+			resolve();
+		};
+		authUser.authenticateUser(
+			new AuthenticationDetails({ Username: username, Password: newPassword }),
+			{
+				onSuccess: () => authUser.globalSignOut({ onSuccess: done, onFailure: done }),
+				onFailure: done,
+				newPasswordRequired: done,
+			},
+		);
 	});
 }
 
@@ -326,6 +434,24 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		[],
 	);
 
+	const requestPasswordReset = useCallback(
+		(email: string): Promise<PasswordResetRequestResult> => performForgotPassword(email),
+		[],
+	);
+
+	const confirmPasswordReset = useCallback(
+		async (
+			email: string,
+			code: string,
+			newPassword: string,
+		): Promise<PasswordResetConfirmResult> => {
+			const result = await performConfirmPassword(email, code, newPassword);
+			if (result.status === "SUCCESS") await endAllSessions(email, newPassword);
+			return result;
+		},
+		[],
+	);
+
 	const getToken = useCallback(async (): Promise<string | null> => {
 		const currentUser = userPool.getCurrentUser();
 		if (!currentUser) return null;
@@ -343,6 +469,8 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			completeNewPassword,
 			updateProfile,
 			changePassword,
+			requestPasswordReset,
+			confirmPasswordReset,
 			logout,
 			getToken,
 		}),
@@ -354,6 +482,8 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			completeNewPassword,
 			updateProfile,
 			changePassword,
+			requestPasswordReset,
+			confirmPasswordReset,
 			logout,
 			getToken,
 		],

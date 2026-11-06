@@ -65,6 +65,20 @@ export class AuthStack extends cdk.Stack {
 				fromName: "ADCCA",
 				sesRegion: this.region,
 			}),
+			// The code Cognito emails for "Esqueceu-se da palavra-passe?" (ForgotPassword). Without this it
+			// would be Cognito's English default. Cognito rejects a body without {####}; the code lasts 1 h.
+			userVerification: {
+				emailStyle: cognito.VerificationEmailStyle.CODE,
+				emailSubject: "ADCCA - Recuperar palavra-passe",
+				emailBody: [
+					"<p>Olá,</p>",
+					"<p>Recebemos um pedido para recuperar a palavra-passe da sua conta ADCCA.</p>",
+					"<p>Código de verificação: <strong>{####}</strong></p>",
+					"<p>O código é válido durante 1 hora. Introduza-o na página de recuperação de palavra-passe, juntamente com a nova palavra-passe.</p>",
+					"<p>Se não pediu esta recuperação, ignore este email: a sua palavra-passe não foi alterada.</p>",
+					"<p>Obrigado,<br>ADCCA</p>",
+				].join("\n"),
+			},
 			userInvitation: {
 				emailSubject: "ADCCA - A sua conta foi criada",
 				// Cognito sends this as HTML, so newlines collapse — use markup for paragraphs.
