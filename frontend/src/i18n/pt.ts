@@ -4573,6 +4573,9 @@ export const pt = {
 			loading: "A carregar as presenças...",
 			errorLoad: "Não foi possível carregar as presenças.",
 			errorSave: "Não foi possível guardar as presenças.",
+			errorSaveOffline:
+				"Sem ligação: as presenças não foram guardadas. Continuam neste dispositivo; volte a tentar guardar.",
+			markAllPresent: "Marcar todos presentes",
 			errorSearch: "Não foi possível pesquisar.",
 			openSheet: "Presenças",
 			sessionLine: "{{day}} · {{start}}–{{end}} · {{minutes}} min",
