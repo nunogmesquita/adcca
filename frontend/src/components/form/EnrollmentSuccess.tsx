@@ -22,7 +22,12 @@ export function EnrollmentSuccess({
 	return (
 		<div className="space-y-6">
 			<div className="text-center space-y-3">
-				<div className="text-5xl">✅</div>
+				<span
+					className="material-symbols-outlined mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-status-success-bg text-[32px] text-status-success-text"
+					aria-hidden="true"
+				>
+					check
+				</span>
 				<h2 className="text-headline-lg text-on-surface">{title}</h2>
 				{subtitle && <p className="text-body-md text-on-surface-variant">{subtitle}</p>}
 			</div>

@@ -143,8 +143,11 @@ export function PhotoAvatar({
 					</div>
 				)}
 				<div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition rounded-full flex items-center justify-center">
-					<span className="text-white opacity-0 group-hover:opacity-100 transition text-xs font-medium">
-						{uploading ? "..." : "📷"}
+					<span
+						className="material-symbols-outlined text-[20px] text-white opacity-0 transition group-hover:opacity-100"
+						aria-hidden="true"
+					>
+						{uploading ? "hourglass_top" : "photo_camera"}
 					</span>
 				</div>
 			</button>
