@@ -232,7 +232,8 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 			);
 		case "selections":
 			return (
-				<div className="flex flex-wrap gap-1">
+				// Inline, so on a phone card the date can follow the chips on the same line.
+				<span className="inline-flex flex-wrap gap-1 align-middle">
 					{e.selections.map((s) => (
 						<span key={s.enrollmentId} className="group relative cursor-default">
 							<Badge>{s.sport}</Badge>
@@ -241,7 +242,7 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 							</span>
 						</span>
 					))}
-				</div>
+				</span>
 			);
 		case "isCoachChild":
 			return e.isCoachChild ? t("common.yes") : t("common.no");
