@@ -41,3 +41,17 @@ export function hasJerseyNumbers(sport: string): boolean {
 export function hasPositions(sport: string): boolean {
 	return sport === FUTSAL;
 }
+
+/** The sports whose coaches get the whole portal (planning, games, physical data); the rest get attendance only. */
+export function hasFullCoachFeatures(sport: string): boolean {
+	return sport === FUTSAL || sport === VOLEIBOL;
+}
+
+/**
+ * A coach who trains only sports without the whole portal gets the lean one. A coach with no sport
+ * yet, or with any full-feature sport among several, keeps everything.
+ */
+export function coachIsSimple(sports: readonly string[] | null | undefined): boolean {
+	const own = sports ?? [];
+	return own.length > 0 && !own.some(hasFullCoachFeatures);
+}
