@@ -14,4 +14,5 @@ enum class DocumentType {
     EXERCISE_DIAGRAM,
     COACH_RESOURCE,
     MEDICAL_CLEARANCE,
+    INVOICE_DOCUMENT,
 }

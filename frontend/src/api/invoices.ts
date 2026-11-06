@@ -19,6 +19,8 @@ export interface InvoiceListItem {
 	sentAt: string | null;
 	paidAt: string | null;
 	createdAt: string | null;
+	/** How many invoice files (the certified fatura, say) are attached. */
+	attachmentCount: number;
 }
 
 export interface InvoiceLineItem {

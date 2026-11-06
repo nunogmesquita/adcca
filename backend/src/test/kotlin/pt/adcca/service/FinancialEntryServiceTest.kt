@@ -20,6 +20,7 @@ import pt.adcca.error.ConflictException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.model.enums.FinancialSystemKey
 import pt.adcca.repository.FinancialCategoryRepository
@@ -36,6 +37,9 @@ class FinancialEntryServiceTest {
 
     @Mock
     private lateinit var categoryRepository: FinancialCategoryRepository
+
+    @Mock
+    private lateinit var attachments: PaymentAttachmentService
 
     private fun createCategory(
         name: String = "Manutenção",
@@ -233,6 +237,7 @@ class FinancialEntryServiceTest {
         service.delete(entry.id!!)
 
         verify(entryRepository).delete(entry)
+        verify(attachments).deleteAllFor(EntityType.FINANCIAL_ENTRY, entry.id!!)
         verify(entryRepository, never()).deleteByParentEntryIdAndDateAfter(any(), any())
     }
 

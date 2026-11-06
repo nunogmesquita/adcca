@@ -23,10 +23,12 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.service.InvoiceCancellationService
 import pt.adcca.service.InvoiceGenerationService
+import pt.adcca.service.PaymentAttachmentService
 import pt.adcca.service.PaymentNoticeService
 import pt.adcca.service.PaymentReminderService
 import pt.adcca.service.ReminderResult
@@ -42,6 +44,7 @@ class InvoiceController(
     private val invoiceCancellationService: InvoiceCancellationService,
     private val paymentNoticeService: PaymentNoticeService,
     private val transactionRepository: IfthenpayTransactionRepository,
+    private val attachments: PaymentAttachmentService,
 ) {
 
     @GetMapping
@@ -58,7 +61,8 @@ class InvoiceController(
             status != null -> invoiceRepository.findByStatus(InvoiceStatus.valueOf(status))
             else -> invoiceRepository.findAll()
         }
-        return invoices.map { it.toResponse() }
+        val counts = attachments.counts(EntityType.INVOICE, invoices.mapNotNull { it.id })
+        return invoices.map { it.toResponse(counts[it.id] ?: 0) }
     }
 
     @GetMapping("/{id}")
@@ -104,7 +108,7 @@ class InvoiceController(
         return invoice?.toDetailResponse()
     }
 
-    private fun Invoice.toResponse() = InvoiceResponse(
+    private fun Invoice.toResponse(attachmentCount: Int) = InvoiceResponse(
         id = id.toString(),
         parentId = parent.id.toString(),
         parentName = parent.name,
@@ -120,6 +124,7 @@ class InvoiceController(
         sentAt = sentAt?.toString(),
         paidAt = paidAt?.toString(),
         createdAt = createdAt?.toString(),
+        attachmentCount = attachmentCount,
     )
 
     private fun Invoice.toDetailResponse() = InvoiceDetailResponse(
@@ -138,6 +143,7 @@ class InvoiceController(
         sentAt = sentAt?.toString(),
         paidAt = paidAt?.toString(),
         createdAt = createdAt?.toString(),
+        attachmentCount = attachments.counts(EntityType.INVOICE, listOf(id!!))[id] ?: 0,
         lineItems = lineItems.map {
             InvoiceLineItemResponse(
                 id = it.id?.toString(),

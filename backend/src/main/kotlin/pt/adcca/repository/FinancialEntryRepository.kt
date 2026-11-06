@@ -26,8 +26,18 @@ interface FinancialEntryRepository : JpaRepository<FinancialEntry, UUID>, JpaSpe
         dateTo: LocalDate,
     ): Boolean
 
+    /** Future copies of a template go with it, except the ones that already hold an invoice file. */
     @Modifying
-    @Query("DELETE FROM FinancialEntry e WHERE e.parentEntry.id = :parentEntryId AND e.date > :afterDate")
+    @Query(
+        """
+        DELETE FROM FinancialEntry e
+        WHERE e.parentEntry.id = :parentEntryId AND e.date > :afterDate
+        AND NOT EXISTS (
+            SELECT d.id FROM Document d
+            WHERE d.entityId = e.id AND d.entityType = pt.adcca.model.enums.EntityType.FINANCIAL_ENTRY
+        )
+        """,
+    )
     fun deleteByParentEntryIdAndDateAfter(parentEntryId: UUID, afterDate: LocalDate)
 
     @Query(

@@ -13,8 +13,12 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
+import pt.adcca.model.Document
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
+import pt.adcca.model.enums.DocumentStatus
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.FinancialCategoryType
 import pt.adcca.repository.FinancialCategoryRepository
 import pt.adcca.repository.FinancialEntryRepository
@@ -23,6 +27,7 @@ import pt.adcca.repository.FinancialEntryRepository
 class FinancialEntryService(
     private val entryRepository: FinancialEntryRepository,
     private val categoryRepository: FinancialCategoryRepository,
+    private val attachments: PaymentAttachmentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -32,8 +37,9 @@ class FinancialEntryService(
         dateFrom: LocalDate? = null,
         dateTo: LocalDate? = null,
         recurring: Boolean? = null,
+        withoutAttachment: Boolean? = null,
     ): List<FinancialEntry> {
-        val spec = buildSpecification(categoryId, type, dateFrom, dateTo, recurring)
+        val spec = buildSpecification(categoryId, type, dateFrom, dateTo, recurring, withoutAttachment)
         return entryRepository.findAll(spec)
     }
 
@@ -102,6 +108,7 @@ class FinancialEntryService(
             // This is a recurring template — delete future generated children
             entryRepository.deleteByParentEntryIdAndDateAfter(id, LocalDate.now())
         }
+        attachments.deleteAllFor(EntityType.FINANCIAL_ENTRY, id)
         entryRepository.delete(entry)
     }
 
@@ -112,8 +119,9 @@ class FinancialEntryService(
         dateFrom: LocalDate?,
         dateTo: LocalDate?,
         recurring: Boolean?,
+        withoutAttachment: Boolean?,
     ): Specification<FinancialEntry> {
-        return Specification { root: Root<FinancialEntry>, _: CriteriaQuery<*>, cb: CriteriaBuilder ->
+        return Specification { root: Root<FinancialEntry>, query: CriteriaQuery<*>?, cb: CriteriaBuilder ->
             val predicates = mutableListOf<Predicate>()
 
             categoryId?.let {
@@ -136,7 +144,23 @@ class FinancialEntryService(
                 predicates.add(cb.equal(root.get<Boolean>("isRecurring"), it))
             }
 
+            if (withoutAttachment == true && query != null) {
+                predicates.add(cb.not(cb.exists(hasAttachment(query, root, cb))))
+            }
+
             if (predicates.isEmpty()) null else cb.and(*predicates.toTypedArray())
         }
     }
+
+    /** Whether the entry has a confirmed invoice file; negate it to find the entries still without one. */
+    private fun hasAttachment(query: CriteriaQuery<*>, entry: Root<FinancialEntry>, cb: CriteriaBuilder) =
+        query.subquery(Long::class.java).also { sub ->
+            val document = sub.from(Document::class.java)
+            sub.select(cb.literal(1L)).where(
+                cb.equal(document.get<EntityType>("entityType"), EntityType.FINANCIAL_ENTRY),
+                cb.equal(document.get<UUID>("entityId"), entry.get<UUID>("id")),
+                cb.equal(document.get<DocumentType>("docType"), DocumentType.INVOICE_DOCUMENT),
+                cb.equal(document.get<DocumentStatus>("status"), DocumentStatus.ACTIVE),
+            )
+        }
 }

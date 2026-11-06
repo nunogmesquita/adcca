@@ -1,8 +1,10 @@
-import { type SubmitEvent, useEffect, useMemo, useState } from "react";
+import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from "react";
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
+import { MAX_ATTACHMENTS } from "@/api/paymentAttachments";
 import { DateInput } from "@/components/form/DateInput";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { AttachmentList, Button, ConfirmDialog } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
+import { useAttachments } from "@/features/admin/shared/useAttachments";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { selectableEntryCategories } from "./selectableEntryCategories";
@@ -10,14 +12,20 @@ import { selectableEntryCategories } from "./selectableEntryCategories";
 interface EntryFormDialogProps {
 	open: boolean;
 	onClose: () => void;
-	onSave: (data: {
-		categoryId: string;
-		description: string;
-		amount: number;
-		date: string;
-		isRecurring: boolean;
-		recurrenceEnd: string | null;
-	}) => Promise<void>;
+	/** [files] are the invoice files picked while creating; an existing entry manages its own. */
+	onSave: (
+		data: {
+			categoryId: string;
+			description: string;
+			amount: number;
+			date: string;
+			isRecurring: boolean;
+			recurrenceEnd: string | null;
+		},
+		files: File[],
+	) => Promise<void>;
+	/** Called with the new file count whenever an existing entry's invoice files change. */
+	onAttachmentCount?: (entryId: string, count: number) => void;
 	categories: FinancialCategory[];
 	entry?: FinancialEntry | null;
 	/** Offers a delete button; only makes sense for an entry that already exists. */
@@ -42,6 +50,7 @@ export function EntryFormDialog({
 	categories,
 	entry,
 	onDelete,
+	onAttachmentCount,
 }: Readonly<EntryFormDialogProps>) {
 	const isEditing = !!entry;
 
@@ -59,6 +68,15 @@ export function EntryFormDialog({
 	const [error, setError] = useState<string | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 	const [deleting, setDeleting] = useState(false);
+	const [stagedFiles, setStagedFiles] = useState<File[]>([]);
+	const attachments = useAttachments(
+		"entry",
+		entry?.id ?? null,
+		useCallback(
+			(count: number) => entry && onAttachmentCount?.(entry.id, count),
+			[entry, onAttachmentCount],
+		),
+	);
 
 	// biome-ignore lint/correctness/useExhaustiveDependencies: open triggers form reset on dialog open
 	useEffect(() => {
@@ -77,6 +95,7 @@ export function EntryFormDialog({
 			setIsRecurring(false);
 			setRecurrenceEnd("");
 		}
+		setStagedFiles([]);
 		setError(null);
 	}, [entry, open, selectable]);
 
@@ -86,14 +105,17 @@ export function EntryFormDialog({
 		setSaving(true);
 		setError(null);
 		try {
-			await onSave({
-				categoryId,
-				description: description.trim(),
-				amount: Number.parseFloat(amount),
-				date,
-				isRecurring,
-				recurrenceEnd: recurrenceEnd || null,
-			});
+			await onSave(
+				{
+					categoryId,
+					description: description.trim(),
+					amount: Number.parseFloat(amount),
+					date,
+					isRecurring,
+					recurrenceEnd: recurrenceEnd || null,
+				},
+				stagedFiles,
+			);
 			onClose();
 		} catch (err) {
 			setError(
@@ -241,6 +263,29 @@ export function EntryFormDialog({
 							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
 						/>
 					</div>
+				)}
+
+				{isEditing ? (
+					<AttachmentList
+						items={attachments.files.map((f) => ({
+							id: f.id,
+							name: f.fileName,
+							href: f.downloadUrl,
+						}))}
+						max={MAX_ATTACHMENTS}
+						busy={attachments.busy}
+						error={attachments.error}
+						onAdd={attachments.add}
+						onRemove={attachments.remove}
+					/>
+				) : (
+					<AttachmentList
+						items={stagedFiles.map((f, index) => ({ id: String(index), name: f.name }))}
+						max={MAX_ATTACHMENTS}
+						busy={saving}
+						onAdd={(file) => setStagedFiles((prev) => [...prev, file])}
+						onRemove={(id) => setStagedFiles((prev) => prev.filter((_, i) => String(i) !== id))}
+					/>
 				)}
 
 				{error && <p className="text-sm text-primary">{error}</p>}

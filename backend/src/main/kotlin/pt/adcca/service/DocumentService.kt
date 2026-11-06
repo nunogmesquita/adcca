@@ -98,6 +98,22 @@ class DocumentService(
             .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
             .entityId
 
+    @Transactional(readOnly = true)
+    fun entityTypeOf(documentId: UUID): EntityType =
+        documentRepository.findById(documentId)
+            .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
+            .entityType
+
+    /** The document, once it is known to be [docType] of this owner; anything else is not found. */
+    @Transactional(readOnly = true)
+    fun requireOwned(documentId: UUID, entityType: EntityType, entityId: UUID, docType: DocumentType): Document {
+        val document = documentRepository.findById(documentId).orElse(null)
+        val owned = document != null && document.entityType == entityType &&
+            document.entityId == entityId && document.docType == docType
+        if (!owned) throw NotFoundException(Messages.ATTACHMENT_NOT_FOUND)
+        return document!!
+    }
+
     fun getDocuments(entityType: EntityType, entityId: UUID): List<DocumentResponse> {
         return documentRepository.findByEntityTypeAndEntityId(entityType, entityId)
             .filter { it.status == DocumentStatus.ACTIVE }
@@ -270,7 +286,8 @@ class DocumentService(
         (entityType == EntityType.NEWS && docType == DocumentType.NEWS_IMAGE) ||
             docType == DocumentType.EXERCISE_DIAGRAM ||
             docType == DocumentType.COACH_RESOURCE ||
-            docType == DocumentType.MEDICAL_CLEARANCE
+            docType == DocumentType.MEDICAL_CLEARANCE ||
+            docType == DocumentType.INVOICE_DOCUMENT
 
     private fun toResponse(document: Document): DocumentResponse {
         val downloadUrl = if (document.status == DocumentStatus.ACTIVE) {

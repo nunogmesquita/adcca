@@ -58,9 +58,11 @@ data class FinancialEntryResponse(
     val parentEntryId: String?,
     val coachId: String?,
     val createdAt: String?,
+    /** How many invoice files are attached. */
+    val attachmentCount: Int = 0,
 )
 
-fun FinancialEntry.toResponse() = FinancialEntryResponse(
+fun FinancialEntry.toResponse(attachmentCount: Int = 0) = FinancialEntryResponse(
     id = id.toString(),
     categoryId = category.id.toString(),
     categoryName = category.name,
@@ -73,4 +75,5 @@ fun FinancialEntry.toResponse() = FinancialEntryResponse(
     parentEntryId = parentEntry?.id?.toString(),
     coachId = coach?.id?.toString(),
     createdAt = createdAt?.toString(),
+    attachmentCount = attachmentCount,
 )

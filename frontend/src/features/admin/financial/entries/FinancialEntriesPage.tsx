@@ -9,8 +9,9 @@ import {
 	updateEntry,
 } from "@/api/financial";
 import { apiErrorMessage } from "@/api/http";
+import { uploadAttachment } from "@/api/paymentAttachments";
 import { DataTable } from "@/components/table/DataTable";
-import { Button, EmptyState } from "@/components/ui";
+import { Alert, Button, EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -44,15 +45,25 @@ export function FinancialEntriesPage() {
 	});
 	const [generatingRecurring, setGeneratingRecurring] = useState(false);
 	const [recurringMessage, setRecurringMessage] = useState<string | null>(null);
+	const [attachFailure, setAttachFailure] = useState<string | null>(null);
 
-	async function handleCreate(data: {
-		categoryId: string;
-		description: string;
-		amount: number;
-		date: string;
-		isRecurring: boolean;
-		recurrenceEnd: string | null;
-	}) {
+	function setAttachmentCount(entryId: string, count: number) {
+		list.setItems((prev) =>
+			prev.map((e) => (e.id === entryId ? { ...e, attachmentCount: count } : e)),
+		);
+	}
+
+	async function handleCreate(
+		data: {
+			categoryId: string;
+			description: string;
+			amount: number;
+			date: string;
+			isRecurring: boolean;
+			recurrenceEnd: string | null;
+		},
+		files: File[],
+	) {
 		const created = await createEntry({
 			categoryId: data.categoryId,
 			description: data.description,
@@ -61,7 +72,24 @@ export function FinancialEntriesPage() {
 			isRecurring: data.isRecurring,
 			recurrenceEnd: data.recurrenceEnd,
 		});
-		list.setItems((prev) => [created, ...prev]);
+		// The entry exists now, so a file that fails to send must not make the dialog save it again.
+		const failed: string[] = [];
+		for (const file of files) {
+			try {
+				await uploadAttachment("entry", created.id, file);
+			} catch {
+				failed.push(file.name);
+			}
+		}
+		setAttachFailure(
+			failed.length > 0
+				? t("admin.financial.entries.attachFailed", { names: failed.join(", ") })
+				: null,
+		);
+		list.setItems((prev) => [
+			{ ...created, attachmentCount: files.length - failed.length },
+			...prev,
+		]);
 	}
 
 	async function handleUpdate(data: {
@@ -79,7 +107,11 @@ export function FinancialEntriesPage() {
 			date: data.date,
 			recurrenceEnd: data.recurrenceEnd,
 		});
-		list.setItems((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+		list.setItems((prev) =>
+			prev.map((e) =>
+				e.id === updated.id ? { ...updated, attachmentCount: e.attachmentCount } : e,
+			),
+		);
 	}
 
 	async function handleDelete() {
@@ -190,6 +222,7 @@ export function FinancialEntriesPage() {
 			{recurringMessage && (
 				<p className="mb-4 text-sm text-status-success-text">{recurringMessage}</p>
 			)}
+			{attachFailure && <Alert className="mb-4">{attachFailure}</Alert>}
 			{content}
 
 			<EntryFormDialog
@@ -206,6 +239,7 @@ export function FinancialEntriesPage() {
 				categories={categories}
 				entry={editingEntry}
 				onDelete={handleDelete}
+				onAttachmentCount={setAttachmentCount}
 			/>
 		</AdminListPage>
 	);
