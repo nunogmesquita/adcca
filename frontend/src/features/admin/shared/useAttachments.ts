@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { apiErrorMessage } from "@/api/http";
 import {
 	type Attachment,
@@ -18,13 +18,16 @@ export function useAttachments(
 	const [files, setFiles] = useState<Attachment[]>([]);
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// Held in a ref so a caller passing a new function each render does not reload the list.
+	const countChanged = useRef(onCountChange);
+	countChanged.current = onCountChange;
 
 	const reload = useCallback(async () => {
 		if (!ownerId) return;
 		const loaded = await fetchAttachments(owner, ownerId);
 		setFiles(loaded);
-		onCountChange?.(loaded.length);
-	}, [owner, ownerId, onCountChange]);
+		countChanged.current?.(loaded.length);
+	}, [owner, ownerId]);
 
 	useEffect(() => {
 		setFiles([]);

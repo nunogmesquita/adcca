@@ -2825,6 +2825,8 @@ export const pt = {
 				date: "Data",
 				category: "Categoria",
 				recurring: "Recorrente",
+				attachFailed:
+					"Registo criado, mas não foi possível anexar: {{names}}. Abra o registo para tentar de novo.",
 				recurrenceEnd: "Fim recorrência",
 				generateRecurring: "Gerar registos do mês",
 				generateRecurringHint:

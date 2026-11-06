@@ -11,6 +11,7 @@ import {
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatReferenceMonth, InvoiceStatusBadge } from "../shared/InvoiceStatusBadge";
+import { InvoiceAttachments } from "./components/InvoiceAttachments";
 import { InvoicePaymentDetails } from "./components/InvoicePaymentDetails";
 
 interface ParentInvoiceSectionProps {
@@ -81,6 +82,11 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								{formatReferenceMonth(inv.referenceMonth)}
 							</span>
 							<InvoiceStatusBadge status={inv.status} />
+							{inv.attachmentCount > 0 && (
+								<span className="text-xs" title={t("components.attachments.attached")}>
+									📎
+								</span>
+							)}
 						</div>
 						<div className="flex items-center gap-3">
 							<span className="text-sm font-semibold text-on-surface">
@@ -114,6 +120,14 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								dueDate={detail.dueDate}
 								paymentNoteNumber={detail.paymentNoteNumber}
 								payments={detail.payments}
+							/>
+							<InvoiceAttachments
+								invoiceId={inv.id}
+								onCountChange={(count) =>
+									setInvoices((prev) =>
+										prev.map((i) => (i.id === inv.id ? { ...i, attachmentCount: count } : i)),
+									)
+								}
 							/>
 							<div className="flex items-center gap-2 pt-2">
 								{(inv.status === "SENT" || inv.status === "OVERDUE") && (

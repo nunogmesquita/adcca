@@ -35,11 +35,22 @@ export function buildEntriesConfig(
 				placeholder: t("common.all"),
 				options: categories.map((c) => ({ value: c.id, label: c.name })),
 			},
+			{
+				key: "invoice",
+				label: t("components.attachments.filter"),
+				placeholder: t("common.all"),
+				options: [
+					{ value: "without", label: t("components.attachments.withoutInvoice") },
+					{ value: "with", label: t("components.attachments.withInvoice") },
+				],
+			},
 		],
 		matchesSearch: (e, q) => e.description.toLowerCase().includes(q),
 		matchesFilter: (e, key, value) => {
 			if (key === "type") return e.categoryType === value;
 			if (key === "category") return e.categoryId === value;
+			if (key === "invoice")
+				return value === "with" ? e.attachmentCount > 0 : e.attachmentCount === 0;
 			return true;
 		},
 		getSortValue: (e, field) => {
@@ -87,7 +98,16 @@ export function renderEntryCell(e: FinancialEntry, field: EntrySortField) {
 				</span>
 			);
 		case "description":
-			return <span className="font-medium text-on-surface">{e.description}</span>;
+			return (
+				<span className="font-medium text-on-surface">
+					{e.description}
+					{e.attachmentCount > 0 && (
+						<span className="ml-2 text-xs" title={t("components.attachments.attached")}>
+							📎
+						</span>
+					)}
+				</span>
+			);
 		case "amount":
 			return (
 				<span
