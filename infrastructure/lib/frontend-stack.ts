@@ -38,6 +38,8 @@ export class FrontendStack extends cdk.Stack {
 			// Presigned S3 URLs (photos, news images) and generated blobs (PDFs)
 			`img-src 'self' data: blob: https://*.s3.${this.region}.amazonaws.com`,
 			`connect-src 'self' ${props.apiUrl} https://cognito-idp.${this.region}.amazonaws.com https://*.s3.${this.region}.amazonaws.com https://fonts.googleapis.com https://fonts.gstatic.com`,
+			// The Contactos page embeds Google Maps
+			"frame-src https://www.google.com https://maps.google.com",
 			"object-src 'none'",
 			"base-uri 'self'",
 			"form-action 'self'",
