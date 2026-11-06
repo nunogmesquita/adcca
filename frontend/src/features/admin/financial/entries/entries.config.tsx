@@ -3,6 +3,7 @@ import { fetchEntries } from "@/api/financial";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
+import { formatDate } from "@/utils/schoolYear";
 
 export type EntrySortField = "date" | "category" | "description" | "amount";
 
@@ -67,7 +68,7 @@ export function buildEntriesConfig(
 			}
 		},
 		exportMapper: (e) => ({
-			date: e.date,
+			date: formatDate(e.date),
 			category: e.categoryName,
 			description: e.description,
 			amount: money(e.amount),
@@ -80,7 +81,7 @@ export function renderEntryCell(e: FinancialEntry, field: EntrySortField) {
 		case "date":
 			return (
 				<span className="text-on-surface-variant">
-					{e.date}
+					{formatDate(e.date)}
 					{e.isRecurring && (
 						<span className="ml-2 text-xs" title={t("admin.financial.entries.recurring")}>
 							🔄

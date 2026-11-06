@@ -10,6 +10,7 @@ import { DateInput } from "@/components/form/DateInput";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
+import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
 import { statusLabel } from "@/features/admin/shared/statusLabel";
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
@@ -148,7 +149,9 @@ export function FeriasEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.billingMonth")}
-								value={enrollment.billingMonth}
+								value={
+									enrollment.billingMonth ? formatReferenceMonth(enrollment.billingMonth) : "—"
+								}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.status")}

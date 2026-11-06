@@ -2267,7 +2267,7 @@ export const pt = {
 			openEdition: "Abrir",
 			closeEdition: "Fechar",
 			editEdition: "Editar edição",
-			spots: "{{count}}/{{max}} vagas",
+			spots: "{{count}} de {{max}} vagas ocupadas",
 			tabs: {
 				september: "Setembro",
 				christmas: "Natal",
@@ -2427,7 +2427,7 @@ export const pt = {
 			openAction: "Abrir inscrições",
 			closeAction: "Fechar inscrições",
 			editEdition: "Editar edição",
-			spotsLabel: "{{count}}/{{max}} vagas",
+			spotsLabel: "{{count}} de {{max}} vagas ocupadas",
 			enrollmentsLabel: "{{count}} inscrições",
 			enrollmentDetail: {
 				backLabel: "Voltar às Colónias",

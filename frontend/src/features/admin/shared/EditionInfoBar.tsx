@@ -1,10 +1,11 @@
 import { Badge, Button } from "@/components/ui";
+import { formatDate } from "@/utils/schoolYear";
 
 interface EditionInfoBarProps {
 	name: string;
 	startDate: string;
 	endDate: string;
-	/** e.g. "12/30 vagas" or null if no capacity */
+	/** e.g. "12 de 30 vagas ocupadas", or nothing without a capacity. */
 	capacityLabel?: string;
 	isOpen: boolean;
 	openLabel: string;
@@ -41,7 +42,7 @@ export function EditionInfoBar({
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-1 text-sm">
 				<span className="font-medium text-on-surface">{name}</span>
 				<span className="text-text-light">
-					{startDate} — {endDate}
+					{formatDate(startDate)} — {formatDate(endDate)}
 				</span>
 				{capacityLabel && <span className="text-text-light">{capacityLabel}</span>}
 				<Badge variant={isOpen ? "green" : "red"} className="rounded-full px-2">

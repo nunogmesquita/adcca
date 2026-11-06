@@ -18,6 +18,7 @@ import { apiErrorMessage } from "@/api/http";
 import { BackLink, Badge, Button, ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { toQuantity } from "@/utils/quantity";
@@ -216,7 +217,7 @@ export function EquipmentOrderDetailPage() {
 					)}
 					<div>
 						<dt className="text-text-light">{t("admin.equipment.billingMonth")}</dt>
-						<dd className="font-medium">{order.billingMonth}</dd>
+						<dd className="font-medium">{formatReferenceMonth(order.billingMonth)}</dd>
 					</div>
 					<div>
 						<dt className="text-text-light">{t("common.total")}</dt>
