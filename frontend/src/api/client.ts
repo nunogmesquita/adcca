@@ -26,6 +26,8 @@ export interface ActivityGroupResponse {
 	schoolYears: string[];
 	scheduleOptions: {
 		slots: { weekday: string; startTime: string; endTime: string }[];
+		/** The team these slots are for, when the activity trains in teams on their own days. */
+		team?: string | null;
 	}[];
 	note: string | null;
 	/** Every activity of the group is at capacity. */

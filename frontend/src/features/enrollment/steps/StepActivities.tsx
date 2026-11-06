@@ -105,18 +105,26 @@ function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGrou
 		<>
 			<div className="mt-2 space-y-1">
 				{activity.scheduleOptions.map((option) => {
-					const optionKey = option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",");
+					const optionKey = `${option.team ?? ""}${option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",")}`;
 					return (
 						<div
 							key={`${activity.sport}-${activity.level}-${optionKey}`}
 							className="text-xs text-text-muted"
 						>
+							{option.team && (
+								<span className="font-medium text-on-surface-variant">{option.team}: </span>
+							)}
 							{option.slots
 								.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
 								.join(" | ")}
 						</div>
 					);
 				})}
+				{activity.scheduleOptions.some((o) => o.team) && (
+					<p className="text-xs text-text-muted">
+						{t("enrollment.stepActivities.teamChosenByClub")}
+					</p>
+				)}
 			</div>
 			<div className="mt-1 text-xs text-text-muted">
 				{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}

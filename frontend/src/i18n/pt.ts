@@ -856,6 +856,7 @@ export const pt = {
 		},
 
 		stepActivities: {
+			teamChosenByClub: "Treina numa destas equipas; o clube escolhe qual depois da inscrição.",
 			title: "Atividades",
 			subtitle:
 				"Escolha as atividades em que quer inscrever {{article}} {{name}} ({{count}} disponíveis para a idade).",
@@ -3211,6 +3212,7 @@ export const pt = {
 			hideEarlierSeasons: "Esconder épocas anteriores",
 			team: "Equipa",
 			teamWithNumber: "{{team}}, n.º {{number}}",
+			teamPending: "A definir pelo clube; o horário vem com a equipa",
 			monthlyFee: "Mensalidade",
 			trainings: "Treinos",
 			since: "Desde",

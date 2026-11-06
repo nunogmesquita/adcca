@@ -227,6 +227,9 @@ function EnrollmentCard({
 				</Badge>
 			</div>
 			<dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+				{!team && enrollment.teamPending && (
+					<DetailField label={t("parent.child.team")} value={t("parent.child.teamPending")} />
+				)}
 				{team && (
 					<DetailField
 						label={t("parent.child.team")}

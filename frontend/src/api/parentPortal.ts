@@ -78,6 +78,8 @@ export interface PortalEnrollment {
 	status: string;
 	monthlyFee: number;
 	schedule: PortalScheduleSlot[];
+	/** The activity trains in teams and the club has not chosen the child's yet. */
+	teamPending?: boolean;
 	location: string;
 	startDate: string;
 	cancelledAt: string | null;
