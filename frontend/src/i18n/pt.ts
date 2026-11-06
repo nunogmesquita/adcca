@@ -1557,6 +1557,8 @@ export const pt = {
 				noActiveEnrollments: "Sem inscrições ativas.",
 				noTeams: "Sem equipas criadas para esta atividade.",
 				noTeam: "— Sem equipa —",
+				ownLevel: "Escalão do atleta ({{level}})",
+				otherLevels: "Outros escalões (jogar acima)",
 				jersey: "Nº {{number}}",
 			},
 			siblings: {

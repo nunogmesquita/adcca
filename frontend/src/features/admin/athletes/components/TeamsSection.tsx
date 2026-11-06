@@ -85,11 +85,29 @@ export function TeamsSection({
 									className="w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none disabled:opacity-50"
 								>
 									<option value="">{t("admin.athletes.teams.noTeam")}</option>
-									{teams.map((team) => (
-										<option key={team.id} value={team.id}>
-											{team.name} — {team.level}
-										</option>
-									))}
+									{/* The athlete's own escalão first; the rest stay possible for playing up. */}
+									{teams.some((team) => team.level === sel.level) && (
+										<optgroup label={t("admin.athletes.teams.ownLevel", { level: sel.level })}>
+											{teams
+												.filter((team) => team.level === sel.level)
+												.map((team) => (
+													<option key={team.id} value={team.id}>
+														{team.name}
+													</option>
+												))}
+										</optgroup>
+									)}
+									{teams.some((team) => team.level !== sel.level) && (
+										<optgroup label={t("admin.athletes.teams.otherLevels")}>
+											{teams
+												.filter((team) => team.level !== sel.level)
+												.map((team) => (
+													<option key={team.id} value={team.id}>
+														{team.name} — {team.level}
+													</option>
+												))}
+										</optgroup>
+									)}
 								</select>
 							)}
 							{currentMembership && <MembershipDetails membership={currentMembership} />}
