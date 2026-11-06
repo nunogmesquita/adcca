@@ -416,6 +416,10 @@ export function CoachDetailPage() {
 					/>
 					<CheckboxField
 						label={t("admin.coaches.securityManager.label")}
+						info={{
+							title: t("admin.coaches.securityManager.label"),
+							text: t("admin.coaches.securityManager.info"),
+						}}
 						checked={form.securityManager ?? false}
 						editing={editing}
 						onChange={changeSecurityManager}

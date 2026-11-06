@@ -286,6 +286,10 @@ export function CreateCoachForm({
 					)}
 					<CheckboxField
 						label={t("admin.coaches.securityManager.label")}
+						info={{
+							title: t("admin.coaches.securityManager.label"),
+							text: t("admin.coaches.securityManager.info"),
+						}}
 						checked={securityManager}
 						onChange={changeSecurityManager}
 					/>

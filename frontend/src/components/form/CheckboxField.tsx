@@ -1,3 +1,4 @@
+import { InfoTip } from "@/components/ui/InfoTip";
 import { t } from "@/i18n";
 
 interface CheckboxFieldProps {
@@ -5,6 +6,8 @@ interface CheckboxFieldProps {
 	checked: boolean;
 	editing?: boolean;
 	onChange: (value: boolean) => void;
+	/** An explanation behind an "i" next to the label, for a flag whose name alone can mislead. */
+	info?: { title: string; text: string };
 }
 
 export function CheckboxField({
@@ -12,11 +15,16 @@ export function CheckboxField({
 	checked,
 	editing = true,
 	onChange,
+	info,
 }: Readonly<CheckboxFieldProps>) {
+	const tip = info && <InfoTip title={info.title}>{info.text}</InfoTip>;
 	if (!editing) {
 		return (
 			<div>
-				<p className="text-label mb-1 text-on-surface-variant">{label}</p>
+				<p className="text-label mb-1 flex items-center gap-1.5 text-on-surface-variant">
+					{label}
+					{tip}
+				</p>
 				<p className="text-body-md text-on-surface">{checked ? t("common.yes") : t("common.no")}</p>
 			</div>
 		);
@@ -33,6 +41,7 @@ export function CheckboxField({
 				/>
 				{label}
 			</label>
+			{tip}
 		</div>
 	);
 }

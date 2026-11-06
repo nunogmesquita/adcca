@@ -1721,6 +1721,7 @@ export const pt = {
 			},
 			securityManager: {
 				label: "Gestor de Segurança",
+				info: "Marca quem é Gestor de Segurança, seja qual for o tipo ou a modalidade; não é uma função numa equipa. Só o Gestor guarda o Diploma SBV e o Curso de Gestor de Segurança: ao desmarcar, esses dois documentos são apagados.",
 				dropTitle: "Deixar de ser Gestor de Segurança?",
 				dropMessage: "Ao guardar, o Diploma SBV e o Curso de Gestor de Segurança serão apagados.",
 				dropConfirm: "Retirar",
