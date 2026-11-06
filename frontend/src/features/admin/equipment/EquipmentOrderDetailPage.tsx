@@ -664,7 +664,8 @@ function OverrideSection({
 					)}
 				</div>
 			)}
-			<div className="flex items-end gap-3">
+			{/* On a phone the fields stack, so the reason has room and the buttons stay inside the card. */}
+			<div className="flex flex-wrap items-end gap-3">
 				<div className="space-y-1">
 					<label htmlFor="override-amount" className="text-xs font-medium text-text-muted">
 						{t("admin.equipment.overrideAmountLabel")}
@@ -680,7 +681,7 @@ function OverrideSection({
 						className="w-32 rounded border border-border bg-surface px-3 py-1.5 text-sm"
 					/>
 				</div>
-				<div className="flex-1 space-y-1">
+				<div className="min-w-48 flex-1 basis-48 space-y-1">
 					<label htmlFor="override-reason" className="text-xs font-medium text-text-muted">
 						{t("admin.equipment.overrideReasonInput")}
 					</label>
@@ -693,14 +694,16 @@ function OverrideSection({
 						className="w-full rounded border border-border bg-surface px-3 py-1.5 text-sm"
 					/>
 				</div>
-				<Button size="sm" onClick={handleSave} disabled={!isDirty || saving}>
-					{saving ? t("common.saving") : t("common.save")}
-				</Button>
-				{hasOverride && (
-					<Button size="sm" variant="ghost" onClick={handleRemove} disabled={saving}>
-						{t("common.remove")}
+				<div className="flex items-center gap-2">
+					<Button size="sm" onClick={handleSave} disabled={!isDirty || saving}>
+						{saving ? t("common.saving") : t("common.save")}
 					</Button>
-				)}
+					{hasOverride && (
+						<Button size="sm" variant="ghost" onClick={handleRemove} disabled={saving}>
+							{t("common.remove")}
+						</Button>
+					)}
+				</div>
 			</div>
 		</div>
 	);
