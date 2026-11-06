@@ -22,6 +22,7 @@ export function BirthdaysPage() {
 			<ContactForm
 				subject={t("pages.birthdays.contactSubject")}
 				translationPrefix="pages.birthdays"
+				messageRequired
 			/>
 		</div>
 	);

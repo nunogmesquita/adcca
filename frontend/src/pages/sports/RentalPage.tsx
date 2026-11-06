@@ -28,7 +28,11 @@ export function RentalPage() {
 				images={galleryImages}
 				columns={3}
 			/>
-			<ContactForm subject={t("pages.rental.contactSubject")} translationPrefix="pages.rental" />
+			<ContactForm
+				subject={t("pages.rental.contactSubject")}
+				translationPrefix="pages.rental"
+				messageRequired
+			/>
 		</div>
 	);
 }

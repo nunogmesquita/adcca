@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 
 import { pt } from "@/i18n";
@@ -36,5 +37,26 @@ describe("ContactForm direct contacts", () => {
 			"href",
 			`https://wa.me/351915448873?text=${encodeURIComponent(pt.pages.birthdays.whatsAppMessage)}`,
 		);
+	});
+});
+
+describe("ContactForm message", () => {
+	async function fillNameAndPhone() {
+		await userEvent.type(screen.getByLabelText(/^Nome/), "Ana");
+		await userEvent.type(screen.getByLabelText(/^Telefone/), "912345678");
+	}
+
+	it("sends a general message with only name and phone", async () => {
+		render(<ContactForm />);
+		await fillNameAndPhone();
+		expect(screen.getByRole("button", { name: /Enviar mensagem/ })).toBeEnabled();
+	});
+
+	it("waits for the date and time on a booking page", async () => {
+		render(<ContactForm translationPrefix="pages.rental" messageRequired />);
+		await fillNameAndPhone();
+		expect(screen.getByRole("button", { name: /Enviar mensagem/ })).toBeDisabled();
+		await userEvent.type(screen.getByLabelText(/^Mensagem/), "Sábado 10h, 10 jogadores");
+		expect(screen.getByRole("button", { name: /Enviar mensagem/ })).toBeEnabled();
 	});
 });
