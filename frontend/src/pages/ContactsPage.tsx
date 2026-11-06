@@ -37,7 +37,7 @@ export function ContactsPage() {
 							title={t("pages.contacts.headquarters")}
 							description={t("pages.contacts.headquartersDesc")}
 							mapSrc={contacts.headquartersMapUrl}
-							mapQuery="Rua Adriano Pinto Basto Famalicao"
+							mapQuery="Rua Adriano Pinto Basto 161, 4760-901 Vila Nova de Famalicão"
 							address={contacts.headquartersAddress}
 						/>
 					</li>
