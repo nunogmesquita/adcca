@@ -3803,6 +3803,12 @@ export const pt = {
 			teamsStat: "Equipas",
 			athletesStat: "Atletas",
 			allTeams: "Ver todas",
+			sessionsTitle: "Treinos",
+			sessionsToday: "Hoje",
+			sessionsNone: "Sem treinos nos próximos dias.",
+			sessionsError: "Não foi possível carregar os treinos.",
+			attendanceTaken: "Presenças registadas",
+			attendanceOpen: "Registar presenças",
 		},
 		myTeams: {
 			title: "Minhas Equipas",
