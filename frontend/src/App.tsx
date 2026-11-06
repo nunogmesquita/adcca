@@ -16,6 +16,7 @@ import { FeriasDesportivasEnrollmentPage } from "./features/ferias-desportivas/F
 import { PaymentResultPage } from "./features/payment/PaymentResultPage";
 import { AboutPage } from "./pages/AboutPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
+import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
 import { ConquistaPage } from "./pages/ConquistaPage";
 import { ConquistasPage } from "./pages/ConquistasPage";
@@ -92,6 +93,7 @@ function AppRoutes() {
 			{/* Auth pages */}
 			<Route path="login" element={<LoginPage />} />
 			<Route path="alterar-password" element={<ChangePasswordPage />} />
+			<Route path="recuperar-password" element={<ForgotPasswordPage />} />
 
 			{/* Admin and coach panels (protected), each its own chunk: public visitors never load them */}
 			<Route

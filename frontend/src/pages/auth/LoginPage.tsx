@@ -15,6 +15,9 @@ export const PARENT_LOGIN_PARAM = "perfil";
 export const PARENT_LOGIN_VALUE = "encarregado";
 /** Set when the portal sends a parent back because the session ended. */
 export const PORTAL_ENDED_PARAM = "sessao";
+/** Set when the forgotten-password page sends staff back after a successful reset. */
+export const PASSWORD_RESET_PARAM = "palavra-passe";
+export const PASSWORD_RESET_VALUE = "alterada";
 
 type Who = "parent" | "staff";
 
@@ -24,6 +27,7 @@ export function LoginPage() {
 	const [searchParams] = useSearchParams();
 	const logoutReason = parseLogoutReason(searchParams.get(LOGOUT_REASON_PARAM));
 	const portalEnded = searchParams.get(PORTAL_ENDED_PARAM) !== null;
+	const passwordChanged = searchParams.get(PASSWORD_RESET_PARAM) === PASSWORD_RESET_VALUE;
 	const [who, setWho] = useState<Who>(
 		searchParams.get(PARENT_LOGIN_PARAM) === PARENT_LOGIN_VALUE || portalEnded ? "parent" : "staff",
 	);
@@ -144,6 +148,20 @@ export function LoginPage() {
 									className="form-input"
 								/>
 							</div>
+
+							<div className="-mt-2 text-right">
+								<Link
+									to="/recuperar-password"
+									state={{ email }}
+									className="text-xs font-medium text-primary hover:underline"
+								>
+									{t("auth.login.forgotPassword")}
+								</Link>
+							</div>
+
+							{passwordChanged && !error && (
+								<Alert tone="success">{t("auth.login.passwordChanged")}</Alert>
+							)}
 
 							{logoutReason && !error && (
 								<Alert tone="warning">
