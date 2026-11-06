@@ -42,7 +42,11 @@ import { PlanWeekPage } from "@/features/coach/teams/PlanWeekPage";
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
-import { FullFeatureGate, TeamHomeRedirect } from "@/features/coach/teams/TeamFeatureGate";
+import {
+	AgeRulesGate,
+	FullFeatureGate,
+	TeamHomeRedirect,
+} from "@/features/coach/teams/TeamFeatureGate";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
 import { VideoCodingPage } from "@/features/coach/teams/VideoCodingPage";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
@@ -95,8 +99,10 @@ export function CoachApp() {
 							<Route path="fisico" element={<PhysicalPage />} />
 							<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
 							<Route path="funcoes" element={<FunctionsPage />} />
-							<Route path="aquecimento" element={<WarmupPage />} />
-							<Route path="caderno" element={<PlaybookPage />} />
+							<Route element={<AgeRulesGate />}>
+								<Route path="aquecimento" element={<WarmupPage />} />
+								<Route path="caderno" element={<PlaybookPage />} />
+							</Route>
 						</Route>
 					</Route>
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />

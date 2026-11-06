@@ -57,10 +57,10 @@ describe("SquadList", () => {
 		expect(screen.queryByText("Fixo")).toBeNull();
 	});
 
-	it("shows a dash for an athlete without a number", () => {
+	it("leaves the number blank for an athlete without one, rather than a red dash", () => {
 		render(<SquadList athletes={[athlete({ jerseyNumber: null })]} onSelect={() => {}} />);
 
-		expect(screen.getByText("—")).toBeInTheDocument();
+		expect(screen.queryByText("—")).not.toBeInTheDocument();
 	});
 
 	it("explains an injury and when the athlete is expected back", () => {

@@ -87,7 +87,9 @@ describe("EventDialog", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
 		expect(screen.getByText("Desmarcar este evento?")).toBeInTheDocument();
 		expect(shown.onDelete).not.toHaveBeenCalled();
-		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento", description: "" }));
+		await userEvent.click(
+			screen.getByRole("button", { name: "Desmarcar evento", description: "" }),
+		);
 		await waitFor(() => expect(shown.onDelete).toHaveBeenCalled());
 		expect(onDelete).not.toHaveBeenCalled();
 	});

@@ -2,16 +2,18 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { PanelBaseProvider } from "@/contexts/ReadOnlyContext";
-import { TeamProvider } from "./TeamContext";
-import { FullFeatureGate, TeamHomeRedirect } from "./TeamFeatureGate";
+import { type TeamContextValue, TeamProvider } from "./TeamContext";
+import { AgeRulesGate, FullFeatureGate, TeamHomeRedirect } from "./TeamFeatureGate";
 
 afterEach(cleanup);
 
-function show(sport: string, path: string) {
+function show(sport: string, path: string, ageRules?: TeamContextValue["ageRules"]) {
 	render(
 		<MemoryRouter initialEntries={[path]}>
 			<PanelBaseProvider base="/treinador">
-				<TeamProvider value={{ teamId: "t1", teamName: "Equipa", sport, level: "Sub-10" }}>
+				<TeamProvider
+					value={{ teamId: "t1", teamName: "Equipa", sport, level: "Sub-10", ageRules }}
+				>
 					<Routes>
 						<Route path="/treinador/equipas/t1">
 							<Route index element={<TeamHomeRedirect />} />
@@ -19,6 +21,9 @@ function show(sport: string, path: string) {
 							<Route path="plantel" element={<p>Plantel</p>} />
 							<Route element={<FullFeatureGate />}>
 								<Route path="fisico" element={<p>Físico</p>} />
+								<Route element={<AgeRulesGate />}>
+									<Route path="aquecimento" element={<p>Aquecimento</p>} />
+								</Route>
 							</Route>
 						</Route>
 					</Routes>
@@ -50,5 +55,21 @@ describe("FullFeatureGate", () => {
 		show("Ginástica", "/treinador/equipas/t1/fisico");
 		expect(screen.getByText("Calendário")).toBeInTheDocument();
 		expect(screen.queryByText("Físico")).toBeNull();
+	});
+});
+
+describe("AgeRulesGate", () => {
+	it("sends a volleyball team, which has no futsal age rules, from the warm-up to its roster", () => {
+		show("Voleibol", "/treinador/equipas/t1/aquecimento");
+		expect(screen.getByText("Plantel")).toBeInTheDocument();
+	});
+
+	it("opens the warm-up of a team with age rules", () => {
+		show(
+			"Futsal",
+			"/treinador/equipas/t1/aquecimento",
+			{} as NonNullable<TeamContextValue["ageRules"]>,
+		);
+		expect(screen.getByText("Aquecimento")).toBeInTheDocument();
 	});
 });

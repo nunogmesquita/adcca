@@ -77,7 +77,7 @@ function SquadRow({
 		>
 			{showJersey && (
 				<span className="w-9 shrink-0 text-center font-display text-2xl leading-none text-primary">
-					{athlete.jerseyNumber ?? "—"}
+					{athlete.jerseyNumber ?? ""}
 				</span>
 			)}
 			<Avatar
