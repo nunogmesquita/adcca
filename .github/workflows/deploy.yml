@@ -159,6 +159,15 @@ jobs:
         working-directory: infrastructure
         run: npx cdk deploy --all --require-approval never --concurrency 2
 
+      # The policy denies replacing the RDS instance (a deploy that would replace it fails and
+      # rolls back). It is kept in the repo and re-applied here, so lifting it by hand for a
+      # planned replacement (see docs/runbook-rds-encryption.md) can never stick.
+      - name: Apply database stack policy
+        run: |
+          aws cloudformation set-stack-policy \
+            --stack-name AdccaDatabase \
+            --stack-policy-body file://infrastructure/stack-policies/database.json
+
       # ── 2. Read stack outputs ───────────────────
       - name: Read stack outputs
         id: outputs

@@ -121,6 +121,17 @@ export class CicdStack extends cdk.Stack {
 			}),
 		);
 
+		// Re-apply the database stack policy (stack-policies/database.json) after every deploy,
+		// so the guard against replacing the RDS instance lives in the repo and is restored
+		// even if it was lifted by hand for a planned replacement.
+		this.deployRole.addToPolicy(
+			new iam.PolicyStatement({
+				sid: "ApplyDatabaseStackPolicy",
+				actions: ["cloudformation:SetStackPolicy"],
+				resources: [`arn:aws:cloudformation:${this.region}:${this.account}:stack/AdccaDatabase/*`],
+			}),
+		);
+
 		// Push/pull backend images to ECR (auth token is account-wide).
 		this.deployRole.addToPolicy(
 			new iam.PolicyStatement({
