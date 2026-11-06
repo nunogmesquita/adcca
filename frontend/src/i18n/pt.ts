@@ -2037,6 +2037,9 @@ export const pt = {
 				kitLabel: "Kit de equipamento",
 				noKit: "Sem kit",
 				createKit: "Criar kit",
+				kitInfoTitle: "O que faz o kit da atividade",
+				kitInfo:
+					"Não cria nenhuma encomenda nem muda preços. Quando o encarregado de educação encomenda equipamento para um atleta inscrito nesta atividade, o kit aparece como opção, ao preço definido no próprio kit.",
 				birthYearsLabel: "Anos de nascimento",
 				birthYearsPlaceholder: "ex.: 2009-2012, 2015",
 				duplicate: "Duplicar atividade",
