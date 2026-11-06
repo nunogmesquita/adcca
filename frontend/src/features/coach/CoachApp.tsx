@@ -42,6 +42,7 @@ import { PlanWeekPage } from "@/features/coach/teams/PlanWeekPage";
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
+import { FullFeatureGate, TeamHomeRedirect } from "@/features/coach/teams/TeamFeatureGate";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
 import { VideoCodingPage } from "@/features/coach/teams/VideoCodingPage";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
@@ -65,35 +66,38 @@ export function CoachApp() {
 					<Route path="atividades/:id" element={<ActivityDetailPage />} />
 					<Route path="equipas" element={<MinhasEquipasPage />} />
 					<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
-						<Route index element={<Navigate to="plantel" replace />} />
+						<Route index element={<TeamHomeRedirect />} />
 						<Route path="calendario" element={<CalendarPage />} />
-						<Route path="plano" element={<PlanLayout />}>
-							<Route index element={<Navigate to="epoca" replace />} />
-							<Route path="epoca" element={<PlanSeasonPage />} />
-							<Route path="mes" element={<PlanMonthPage />} />
-							<Route path="semana" element={<PlanWeekPage />} />
-						</Route>
-						<Route path="jogos" element={<GamesPage />} />
-						<Route path="estatisticas" element={<SeasonStatsPage />} />
-						<Route path="jogos/:eventId" element={<GameLayout />}>
-							<Route index element={<Navigate to="convocatoria" replace />} />
-							<Route path="convocatoria" element={<GameCallUpPage />} />
-							<Route path="funcoes" element={<GameFunctionsPage />} />
-							<Route path="aquecimento" element={<GameWarmupPage />} />
-							<Route path="plano-de-jogo" element={<GamePlanPage />} />
-							<Route path="ao-vivo" element={<LiveGamePage />} />
-							<Route path="estatisticas" element={<GameStatsPage />} />
-							<Route path="video" element={<VideoCodingPage />} />
-						</Route>
-						<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
 						<Route path="presencas/:eventId" element={<AttendancePage />} />
 						<Route path="plantel" element={<PlantelPage />} />
-						<Route path="equipa-tecnica" element={<StaffPage />} />
-						<Route path="fisico" element={<PhysicalPage />} />
-						<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
-						<Route path="funcoes" element={<FunctionsPage />} />
-						<Route path="aquecimento" element={<WarmupPage />} />
-						<Route path="caderno" element={<PlaybookPage />} />
+						{/* Only futsal and volleyball teams have the rest; others are sent to their calendar. */}
+						<Route element={<FullFeatureGate />}>
+							<Route path="plano" element={<PlanLayout />}>
+								<Route index element={<Navigate to="epoca" replace />} />
+								<Route path="epoca" element={<PlanSeasonPage />} />
+								<Route path="mes" element={<PlanMonthPage />} />
+								<Route path="semana" element={<PlanWeekPage />} />
+							</Route>
+							<Route path="jogos" element={<GamesPage />} />
+							<Route path="estatisticas" element={<SeasonStatsPage />} />
+							<Route path="jogos/:eventId" element={<GameLayout />}>
+								<Route index element={<Navigate to="convocatoria" replace />} />
+								<Route path="convocatoria" element={<GameCallUpPage />} />
+								<Route path="funcoes" element={<GameFunctionsPage />} />
+								<Route path="aquecimento" element={<GameWarmupPage />} />
+								<Route path="plano-de-jogo" element={<GamePlanPage />} />
+								<Route path="ao-vivo" element={<LiveGamePage />} />
+								<Route path="estatisticas" element={<GameStatsPage />} />
+								<Route path="video" element={<VideoCodingPage />} />
+							</Route>
+							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
+							<Route path="equipa-tecnica" element={<StaffPage />} />
+							<Route path="fisico" element={<PhysicalPage />} />
+							<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
+							<Route path="funcoes" element={<FunctionsPage />} />
+							<Route path="aquecimento" element={<WarmupPage />} />
+							<Route path="caderno" element={<PlaybookPage />} />
+						</Route>
 					</Route>
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />
 					<Route path="biblioteca/referencial" element={<ReferencialPage />} />

@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { liveStore } from "../live/liveQueue";
@@ -83,6 +83,18 @@ describe("TeamDetailLayout", () => {
 		expect(tabs).toHaveTextContent("Equipa técnica");
 		expect(tabs).not.toHaveTextContent("Macrociclo");
 		expect(screen.getByText("Conteúdo do plantel")).toBeInTheDocument();
+	});
+
+	it("gives a team of a simple sport only the calendar and the roster", async () => {
+		api.fetchTeamById.mockResolvedValue({ ...team, sport: "Xadrez", level: "Sub-10" });
+		show();
+		expect(await screen.findByRole("heading", { name: "Iniciados A" })).toBeInTheDocument();
+		const tabs = screen.getByRole("navigation", { name: "Secções da equipa" });
+		expect(
+			within(tabs)
+				.getAllByRole("link")
+				.map((l) => l.textContent),
+		).toEqual(["Calendário", "Plantel"]);
 	});
 
 	it("opens the staff tab", async () => {

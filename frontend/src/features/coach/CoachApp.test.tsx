@@ -42,7 +42,14 @@ vi.mock("@/features/coach/teams/MinhasEquipasPage", () => ({
 vi.mock("@/features/coach/teams/PlantelPage", () => ({ PlantelPage: () => <p>página plantel</p> }));
 vi.mock("@/features/coach/teams/TeamDetailLayout", async () => {
 	const { Outlet } = await import("react-router");
-	return { TeamDetailLayout: () => <Outlet /> };
+	const { TeamProvider } = await import("@/features/coach/teams/TeamContext");
+	return {
+		TeamDetailLayout: () => (
+			<TeamProvider value={{ teamId: "t1", teamName: "Equipa", sport: "Futsal", level: "Sub-10" }}>
+				<Outlet />
+			</TeamProvider>
+		),
+	};
 });
 vi.mock("@/features/coach/profile/WelcomePage", () => ({
 	WelcomePage: () => <p>página boas-vindas</p>,

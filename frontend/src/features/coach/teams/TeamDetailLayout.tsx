@@ -5,21 +5,23 @@ import { fetchTeamById } from "@/api/teams";
 import { Alert } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { hasFullCoachFeatures } from "@/utils/sportRules";
 import { TeamHubHeader } from "../components/TeamHubHeader";
 import { liveStore } from "../live/liveQueue";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 
+/** `full` tabs exist for futsal and volleyball teams only; the others get the calendar and the roster. */
 const TABS = [
-	{ path: "calendario", key: "calendar" as const },
-	{ path: "plano", key: "plan" as const },
-	{ path: "jogos", key: "games" as const },
-	{ path: "estatisticas", key: "stats" as const },
-	{ path: "plantel", key: "plantel" as const },
-	{ path: "fisico", key: "physical" as const },
-	{ path: "equipa-tecnica", key: "staff" as const },
-	{ path: "funcoes", key: "functions" as const },
-	{ path: "aquecimento", key: "warmup" as const },
-	{ path: "caderno", key: "playbook" as const },
+	{ path: "calendario", key: "calendar" as const, full: false },
+	{ path: "plano", key: "plan" as const, full: true },
+	{ path: "jogos", key: "games" as const, full: true },
+	{ path: "estatisticas", key: "stats" as const, full: true },
+	{ path: "plantel", key: "plantel" as const, full: false },
+	{ path: "fisico", key: "physical" as const, full: true },
+	{ path: "equipa-tecnica", key: "staff" as const, full: true },
+	{ path: "funcoes", key: "functions" as const, full: true },
+	{ path: "aquecimento", key: "warmup" as const, full: true },
+	{ path: "caderno", key: "playbook" as const, full: true },
 ];
 
 export function TeamDetailLayout() {
@@ -87,6 +89,7 @@ export function TeamDetailLayout() {
 		return <Alert>{error ?? t("coach.team.notFound")}</Alert>;
 	}
 
+	const fullFeatures = hasFullCoachFeatures(teamContext.sport);
 	const plans = (teamContext.ageRules?.planning ?? "NONE") !== "NONE";
 
 	return (
@@ -118,6 +121,7 @@ export function TeamDetailLayout() {
 				>
 					{TABS.filter(
 						(tab) =>
+							(!tab.full || fullFeatures) &&
 							(tab.key !== "plan" || plans) &&
 							((tab.key !== "warmup" && tab.key !== "playbook") || teamContext.ageRules),
 					).map((tab) => (
