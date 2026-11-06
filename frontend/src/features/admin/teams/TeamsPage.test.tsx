@@ -280,7 +280,7 @@ describe("AdminTeams", () => {
 		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getAllByText(/Atletas disponíveis/).length).toBeGreaterThan(0);
+			expect(screen.getAllByText(/Por distribuir/).length).toBeGreaterThan(0);
 		});
 		expect(screen.getAllByText("Martim Silva").length).toBeGreaterThan(0);
 	});

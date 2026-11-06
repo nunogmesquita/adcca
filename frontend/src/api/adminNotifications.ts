@@ -66,6 +66,15 @@ export interface KitAbovePriceNotification {
 	itemsTotal: number;
 }
 
+/** An athlete enrolled in an activity with teams, waiting for the admin to choose one. */
+export interface UnplacedAthleteNotification {
+	enrollmentId: string;
+	athleteId: string;
+	athleteName: string;
+	sport: string;
+	level: string;
+}
+
 /** Everything the admin notification bell shows; badgeCount counts only items needing action now. */
 export interface AdminNotifications {
 	badgeCount: number;
@@ -79,6 +88,8 @@ export interface AdminNotifications {
 	kitsAbovePrice: NotificationSection<KitAbovePriceNotification>;
 	parentChanges: NotificationSection<ParentChangeNotification>;
 	emailChangeRequests: NotificationSection<EmailChangeRequestNotification>;
+	/** Dashboard only: not counted in the badge. */
+	unplaced?: NotificationSection<UnplacedAthleteNotification>;
 }
 
 /** A parent's own change to the family's data, waiting for an admin to mark it seen. */

@@ -1335,6 +1335,7 @@ export const pt = {
 				duplicates: "Possíveis atletas duplicados",
 				coachChildClaims: "Pedidos de filho de treinador",
 				kitsAbovePrice: "Kits mais caros do que as peças",
+				unplaced: "Atletas por distribuir pelas equipas",
 			},
 			today: {
 				title: "Hoje no clube",
@@ -2697,7 +2698,7 @@ export const pt = {
 			filterLevelAll: "Todos",
 			emptyState: "Nenhuma equipa criada para esta modalidade.",
 			createFirst: "Criar primeira equipa",
-			availableAthletes: "Atletas disponíveis ({{count}})",
+			availableAthletes: "Por distribuir ({{count}})",
 			dragHint: 'Arraste para uma equipa ou use o botão "+" na equipa',
 			deleteTitle: "Eliminar equipa",
 			deleteMessage: 'Tem a certeza que pretende eliminar a equipa "{{name}}"?',

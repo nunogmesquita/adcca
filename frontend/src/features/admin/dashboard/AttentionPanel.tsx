@@ -11,6 +11,7 @@ const ICONS: Record<AttentionKey, string> = {
 	duplicates: "content_copy",
 	coachChildClaims: "family_restroom",
 	kitsAbovePrice: "checkroom",
+	unplaced: "group_add",
 };
 
 /** Items shown when a group is opened; the rest are counted. */

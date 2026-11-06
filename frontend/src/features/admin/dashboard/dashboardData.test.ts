@@ -254,6 +254,36 @@ describe("attentionGroups", () => {
 		expect(groups[1]?.seeAllTo).toBe("/admin/atletas?cc=alert");
 	});
 
+	it("lists athletes waiting for a team, linking to their sport and level on Equipas", () => {
+		const groups = attentionGroups(
+			{
+				...notifications,
+				ccExpiry: empty,
+				unplaced: {
+					total: 1,
+					items: [
+						{
+							enrollmentId: "e1",
+							athleteId: "a1",
+							athleteName: "Rui",
+							sport: "Futsal",
+							level: "Infantis",
+						},
+					],
+				},
+			},
+			[],
+		);
+
+		expect(groups.map((g) => g.key)).toEqual(["unplaced"]);
+		expect(groups[0]?.items[0]).toEqual({
+			id: "e1",
+			label: "Rui",
+			detail: "Futsal · Infantis",
+			to: "/admin/equipas?modalidade=Futsal&escalao=Infantis",
+		});
+	});
+
 	it("still lists activities without a coach when notifications failed to load", () => {
 		expect(attentionGroups(null, [activity({ coach: null })]).map((g) => g.key)).toEqual([
 			"noCoach",
