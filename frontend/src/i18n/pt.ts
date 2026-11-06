@@ -4589,6 +4589,7 @@ export const pt = {
 			saved: "Presenças guardadas",
 			unsaved: "Alterações por guardar",
 			notRecorded: "Ainda não guardou as presenças desta UT.",
+			notRecordedSession: "Ainda não guardou as presenças desta sessão.",
 			summary: "{{present}} de {{total}} presentes",
 			totalLoad: "Carga total: {{load}} UA",
 			status: {

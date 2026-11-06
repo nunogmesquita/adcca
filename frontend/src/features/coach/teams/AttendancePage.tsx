@@ -131,7 +131,8 @@ export function AttendancePage() {
 	let status = "";
 	if (dirty) status = t("coach.attendance.unsaved");
 	else if (justSaved) status = t("coach.attendance.saved");
-	else if (!sheet.recorded) status = t("coach.attendance.notRecorded");
+	else if (!sheet.recorded)
+		status = t(lean ? "coach.attendance.notRecordedSession" : "coach.attendance.notRecorded");
 
 	return (
 		<div className="space-y-5">

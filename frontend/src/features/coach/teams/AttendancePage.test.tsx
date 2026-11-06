@@ -177,6 +177,7 @@ describe("AttendancePage", () => {
 			expect(await screen.findByRole("heading", { name: "Presenças" })).toBeInTheDocument();
 			expect(screen.queryByRole("link", { name: "Plano" })).toBeNull();
 			expect(screen.queryByText(/Vídeo/i)).toBeNull();
+			expect(screen.getByText("Ainda não guardou as presenças desta sessão.")).toBeInTheDocument();
 			expect(extras.fetchMedia).not.toHaveBeenCalled();
 			expect(screen.getByText("1 de 2 presentes")).toBeInTheDocument();
 

@@ -99,6 +99,7 @@ export function AttendanceRowCard({
 				<ChipGroup<AttendanceStatus>
 					legend={t("coach.attendance.statusFor", { name: row.name })}
 					hideLegend
+					wrap={lean}
 					name={`status-${index}`}
 					options={ATTENDANCE_STATUSES.filter(
 						(value) => !lean || value !== "INJURED" || row.status === "INJURED",
