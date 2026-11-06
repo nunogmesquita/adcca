@@ -38,6 +38,8 @@ export interface FinancialEntry {
 	parentEntryId: string | null;
 	coachId: string | null;
 	createdAt: string | null;
+	/** How many invoice files are attached. */
+	attachmentCount: number;
 }
 
 export interface CreateEntryRequest {
