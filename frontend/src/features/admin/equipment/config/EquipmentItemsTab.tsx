@@ -10,6 +10,7 @@ import {
 } from "@/api/equipment";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { EquipmentItemForm, type ItemFormData } from "./EquipmentItemForm";
 
 export function EquipmentItemsTab() {
@@ -206,7 +207,7 @@ function ItemRow({
 			<div className="flex-1 min-w-0">
 				<p className="text-sm font-medium text-on-surface truncate">{item.name}</p>
 				<p className="text-xs text-text-light">
-					{item.price.toFixed(2)} EUR
+					{money(item.price)}
 					{item.availableSizes && item.availableSizes.length > 0 && (
 						<span className="ml-2">
 							{t("common.sizesCount", { count: String(item.availableSizes.length) })}

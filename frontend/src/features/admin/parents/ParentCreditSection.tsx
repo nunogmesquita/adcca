@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { addParentCredit, fetchParentBalance, type ParentBalance } from "@/api/credits";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 interface ParentCreditSectionProps {
 	parentId: string;
@@ -39,7 +40,7 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 			<div className="flex flex-wrap items-center justify-between gap-2">
 				<div>
 					<span className="text-sm font-semibold text-on-surface">
-						{t("admin.parents.credits.balance", { amount: balance.availableBalance.toFixed(2) })}
+						{t("admin.parents.credits.balance", { amount: money(balance.availableBalance) })}
 					</span>
 				</div>
 				<Button size="sm" variant="outline" onClick={() => setShowAdd(true)}>
@@ -61,9 +62,9 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 								</span>
 							</div>
 							<div className="flex gap-3">
-								<span className="text-on-surface font-medium">{c.amount.toFixed(2)} EUR</span>
+								<span className="text-on-surface font-medium">{money(c.amount)}</span>
 								<span className="text-text-light">
-									{t("admin.parents.credits.remaining", { amount: c.remaining.toFixed(2) })}
+									{t("admin.parents.credits.remaining", { amount: money(c.remaining) })}
 								</span>
 							</div>
 						</div>

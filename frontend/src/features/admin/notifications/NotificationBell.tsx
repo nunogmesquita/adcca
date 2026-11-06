@@ -16,6 +16,7 @@ import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { CoachChildClaimItem } from "./CoachChildClaimItem";
 import { EmailChangeRequestItem } from "./EmailChangeRequestItem";
 import { MergeAthletesDialog } from "./MergeAthletesDialog";
@@ -266,8 +267,8 @@ export function NotificationBell() {
 													</Link>
 													<p className="text-xs text-text-light">
 														{t("admin.notifications.kitsAbovePriceLine", {
-															price: kit.price.toFixed(2),
-															total: kit.itemsTotal.toFixed(2),
+															price: money(kit.price),
+															total: money(kit.itemsTotal),
 														})}
 													</p>
 												</li>

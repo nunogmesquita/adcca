@@ -11,6 +11,7 @@ import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { formatDate } from "@/utils/schoolYear";
 import { yesterdayIso } from "@/utils/validation";
 
@@ -142,7 +143,7 @@ export function ColoniasEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelAmount")}
-								value={t("common.currency.eurSymbol", { amount: enrollment.amount.toFixed(2) })}
+								value={money(enrollment.amount)}
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelBillingMonth")}

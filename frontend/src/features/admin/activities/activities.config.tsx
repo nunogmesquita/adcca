@@ -2,6 +2,7 @@ import type { AdminActivity } from "@/api/activities";
 import { fetchAdminActivities } from "@/api/activities";
 import { weekdayLabel } from "@/data/constants";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { AthleteCountBadge } from "../shared/AthleteCountBadge";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -119,7 +120,7 @@ export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField>
 			.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
 			.join(", "),
 		coach: a.coach ?? "A definir",
-		price: `${a.price} EUR`,
+		price: money(a.price),
 		program: a.program,
 		location: a.location,
 		enrolledAthleteCount: String(a.enrolledAthleteCount),
@@ -135,7 +136,7 @@ export function renderActivityCell(a: AdminActivity, field: ActivitySortField) {
 		case "coach":
 			return <span className="text-text-light">{a.coach ?? "A definir"}</span>;
 		case "price":
-			return `${a.price} EUR`;
+			return money(a.price);
 		case "program":
 			return (
 				<span

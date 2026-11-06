@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Debtor } from "@/api/dashboard";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 interface TopDebtorsProps {
 	debtors: Debtor[];
@@ -36,7 +37,7 @@ export function TopDebtors({ debtors }: Readonly<TopDebtorsProps>) {
 									</Link>
 								</td>
 								<td className="py-2 text-right font-medium text-primary">
-									{t("common.currency.eurSymbol", { amount: debtor.amountOwed.toFixed(2) })}
+									{money(debtor.amountOwed)}
 								</td>
 							</tr>
 						))}

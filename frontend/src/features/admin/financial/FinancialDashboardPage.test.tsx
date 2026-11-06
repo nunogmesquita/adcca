@@ -98,10 +98,10 @@ describe("FinancialDashboardPage", () => {
 			expect(screen.getByText("Receita total")).toBeInTheDocument();
 		});
 		expect(screen.getByText("Receita extra")).toBeInTheDocument();
-		expect(screen.getByText("300.00 €")).toBeInTheDocument(); // custom revenue
-		expect(screen.getByText("500.00 €")).toBeInTheDocument(); // costs
+		expect(screen.getByText("300,00 €")).toBeInTheDocument(); // custom revenue
+		expect(screen.getByText("500,00 €")).toBeInTheDocument(); // costs
 		expect(screen.getByText("Resultado líquido")).toBeInTheDocument();
-		expect(screen.getByText("1000.00 €")).toBeInTheDocument(); // net P/L
+		expect(screen.getByText("1000,00 €")).toBeInTheDocument(); // net P/L
 	});
 
 	it("should render chart titles", async () => {

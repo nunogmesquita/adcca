@@ -13,6 +13,7 @@ import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailS
 import { statusLabel } from "@/features/admin/shared/statusLabel";
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { yesterdayIso } from "@/utils/validation";
 
@@ -155,9 +156,7 @@ export function FeriasEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.totalAmount")}
-								value={t("common.currency.eurSymbol", {
-									amount: enrollment.totalAmount.toFixed(2),
-								})}
+								value={money(enrollment.totalAmount)}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.createdAt")}
@@ -187,13 +186,9 @@ export function FeriasEnrollmentDetailPage() {
 											<tr key={tier.tierId} className="border-b border-border/50">
 												<td className="py-2 pr-4 text-on-surface">{tier.label}</td>
 												<td className="py-2 pr-4">{tier.quantity}</td>
-												<td className="py-2 pr-4">
-													{t("common.currency.eurSymbol", { amount: tier.unitPrice.toFixed(2) })}
-												</td>
+												<td className="py-2 pr-4">{money(tier.unitPrice)}</td>
 												<td className="py-2 font-medium">
-													{t("common.currency.eurSymbol", {
-														amount: (tier.unitPrice * tier.quantity).toFixed(2),
-													})}
+													{money(tier.unitPrice * tier.quantity)}
 												</td>
 											</tr>
 										))}

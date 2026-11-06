@@ -3,6 +3,7 @@ import { fetchParents } from "@/api/parents";
 import { ArchivedBadge, Badge } from "@/components/ui";
 import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type ParentSortField =
@@ -61,7 +62,7 @@ export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
 		relation: relationLabel(p.relation),
 		athleteCount: String(p.athleteCount),
 		athleteNames: p.athleteNames.join(", "),
-		totalMonthlyFee: p.totalMonthlyFee != null ? `${p.totalMonthlyFee.toFixed(2)} EUR` : "",
+		totalMonthlyFee: p.totalMonthlyFee != null ? `${money(p.totalMonthlyFee)}` : "",
 	}),
 };
 
@@ -105,7 +106,7 @@ export function renderParentCell(
 			);
 		case "totalMonthlyFee":
 			return row.totalMonthlyFee != null ? (
-				<span className="font-medium text-on-surface">{row.totalMonthlyFee.toFixed(2)} EUR</span>
+				<span className="font-medium text-on-surface">{money(row.totalMonthlyFee)}</span>
 			) : (
 				<span className="text-text-light">—</span>
 			);

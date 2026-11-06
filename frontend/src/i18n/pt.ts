@@ -74,7 +74,7 @@ export const pt = {
 		downloadPdf: "Descarregar PDF",
 		print: "Imprimir",
 		noCoach: "Sem treinador",
-		pricePerMonth: "{{price}} €/mês",
+		pricePerMonth: "{{price}}/mês",
 		featureComingSoon: "Esta funcionalidade estará disponível em breve.",
 		viewImage: "Ver {{alt}}",
 		errorActions: {
@@ -108,10 +108,10 @@ export const pt = {
 			conclude: "Concluir",
 		},
 		currency: {
-			eur: "{{amount}} EUR",
-			eurSymbol: "{{amount}} €",
+			eur: "{{amount}}",
+			eurSymbol: "{{amount}}",
 			eurHidden: "€****",
-			eurPrefix: "€{{amount}}",
+			eurPrefix: "{{amount}}",
 		},
 		units: {
 			cm: "{{value}} cm",
@@ -435,7 +435,7 @@ export const pt = {
 			cardCoachTbd: "A definir",
 			cardLocation: "Local",
 			cardBirthYears: "Nascimento",
-			cardPrice: "{{price}} €/mês",
+			cardPrice: "{{price}}/mês",
 			hoopiPrefix: "Projeto Hoopi - {{sport}}",
 		},
 		about: {
@@ -1133,7 +1133,7 @@ export const pt = {
 				"Escolha os dias que pretende. Se escolher todos os dias de uma semana, aplica-se o preço semanal.",
 			tbd: "Por definir",
 			weekPrefix: "Semana",
-			weekPriceLabel: "{{price}} EUR (semana)",
+			weekPriceLabel: "{{price}} (semana)",
 			fullWeeks: "{{count}} semana(s) completa(s)",
 			individualDays: "{{count}} dia(s) avulso(s)",
 		},
@@ -1244,7 +1244,7 @@ export const pt = {
 			rejectConfirm: "Recusar pedido",
 			parentArchivedLine: "Removeu a última atividade a {{date}}.",
 			kitsAbovePriceTitle: "Kits mais caros que os artigos",
-			kitsAbovePriceLine: "{{price}} € pelo kit, {{total}} € pelos artigos avulso.",
+			kitsAbovePriceLine: "{{price}} pelo kit, {{total}} pelos artigos avulso.",
 			settle: {
 				title: "Acertar faturas de {{name}}",
 				intro:
@@ -1597,7 +1597,7 @@ export const pt = {
 				fixValue: "Fixar valor",
 				errorApplyOverride: "Erro ao aplicar override",
 				errorRemoveOverride: "Erro ao remover override",
-				monthlyFee: "{{amount}} EUR/mês",
+				monthlyFee: "{{amount}}/mês",
 			},
 			pdf: {
 				print: "Imprimir",
@@ -1911,7 +1911,7 @@ export const pt = {
 				fixedByAdmin: "Valor fixado pelo administrador",
 				baseLabel: "Base",
 				totalLabel: "Total {{name}}",
-				monthlyFee: "{{amount}} EUR/mês",
+				monthlyFee: "{{amount}}/mês",
 			},
 			invoices: {
 				loadingInvoices: "A carregar faturas...",
@@ -1951,13 +1951,13 @@ export const pt = {
 			},
 			credits: {
 				errorLoading: "Erro ao carregar créditos.",
-				balance: "Saldo: {{amount}} EUR",
+				balance: "Saldo: {{amount}}",
 				addCredit: "Adicionar crédito",
 				addCreditTitle: "Adicionar crédito",
 				amountLabel: "Valor (EUR)",
 				reasonLabel: "Motivo",
 				addBtn: "Adicionar",
-				remaining: "Restante: {{amount}} EUR",
+				remaining: "Restante: {{amount}}",
 			},
 			suspensions: {
 				activeSuspensions: "{{count}} suspensão(ões) ativa(s)",
@@ -2014,8 +2014,8 @@ export const pt = {
 			deleteConfirm: "Tem a certeza que pretende eliminar a atividade",
 			deleteForce: "Eliminar mesmo assim",
 			coachTbd: "A definir",
-			priceEurMonth: "{{price}} EUR/mês",
-			priceEur: "{{price}} EUR",
+			priceEurMonth: "{{price}}/mês",
+			priceEur: "{{price}}",
 			detail: {
 				title: "Informações da atividade",
 				sport: "Modalidade",
@@ -2582,9 +2582,9 @@ export const pt = {
 			},
 			recipientNameLabel: "Nome do destinatário",
 			recipientNamePlaceholder: "Ex: João Silva",
-			overrideActive: "Valor personalizado: {{amount}} EUR",
+			overrideActive: "Valor personalizado: {{amount}}",
 			overrideReasonLabel: "Motivo",
-			overrideOriginal: "Valor original: {{amount}} EUR",
+			overrideOriginal: "Valor original: {{amount}}",
 			overrideAmountLabel: "Valor (EUR)",
 			overrideReasonInput: "Motivo (opcional)",
 			overrideReasonPlaceholder: "Ex: Oferta, desconto...",
@@ -2669,7 +2669,7 @@ export const pt = {
 					'Tem a certeza que pretende remover o kit "{{name}}"? Os artigos ficam no catálogo e as atividades deixam de ter este kit.',
 				kitNameLabel: "Nome do kit",
 				kitPriceLabel: "Preço do kit",
-				kitItemsSum: "Soma dos artigos: {{amount}} €",
+				kitItemsSum: "Soma dos artigos: {{amount}}",
 				kitPriceAboveSum:
 					"O preço do kit é superior à soma dos artigos: comprar o kit fica mais caro do que os artigos avulso.",
 				kitUsedIn: "Usado em: {{list}}",
@@ -3484,7 +3484,7 @@ export const pt = {
 	},
 
 	invoiceDecision: {
-		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} € desta inscrição",
+		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} desta inscrição",
 		action: {
 			KEEP: "Manter como está",
 			DISABLE: "Retirar a inscrição da fatura",
@@ -3668,7 +3668,7 @@ export const pt = {
 			sizeAriaLabel: "Tamanho para {{name}}",
 			kitSizeAriaLabel: "Tamanho de {{item}} no kit {{kit}}",
 			qtyAriaLabel: "Quantidade para {{name}}",
-			totalLabel: "Total: {{price}} EUR",
+			totalLabel: "Total: {{price}}",
 			kitSelect: "Selecionar kit {{name}}",
 			kitDeselect: "Remover kit {{name}}",
 			kitQtyFixed: "Qtd: 1",

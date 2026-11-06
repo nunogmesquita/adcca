@@ -18,6 +18,7 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import {
 	validationMessages as msg,
 	validateEmail,
@@ -306,7 +307,7 @@ export function ParentDetailPage() {
 										<span className="text-sm font-semibold text-on-surface">
 											{a.totalMonthlyFee != null
 												? t("admin.parents.detail.monthlyFee", {
-														amount: a.totalMonthlyFee.toFixed(2),
+														amount: money(a.totalMonthlyFee),
 													})
 												: "—"}
 										</span>
@@ -343,7 +344,7 @@ export function ParentDetailPage() {
 															</span>
 															<div className="flex items-center gap-2">
 																<span className="text-xs font-semibold text-on-surface">
-																	{ef.monthlyFee.toFixed(2)} EUR
+																	{money(ef.monthlyFee)}
 																</span>
 																{ef.isOverridden && (
 																	<Badge variant="navy">{t("admin.parents.detail.fixed")}</Badge>
@@ -366,7 +367,7 @@ export function ParentDetailPage() {
 																	<span className="text-text-light">
 																		{t("admin.parents.detail.baseLabel")}
 																	</span>
-																	<span>{ef.basePrice.toFixed(2)} EUR</span>
+																	<span>{money(ef.basePrice)}</span>
 																</div>
 																{ef.discounts.map((d) => (
 																	<div
@@ -376,7 +377,7 @@ export function ParentDetailPage() {
 																		<span>
 																			{d.label} ({d.percentage}%)
 																		</span>
-																		<span>-{d.amount.toFixed(2)} EUR</span>
+																		<span>-{money(d.amount)}</span>
 																	</div>
 																))}
 															</div>
@@ -390,7 +391,7 @@ export function ParentDetailPage() {
 													<span className="text-on-surface">
 														{a.totalMonthlyFee != null
 															? t("admin.parents.detail.monthlyFee", {
-																	amount: a.totalMonthlyFee.toFixed(2),
+																	amount: money(a.totalMonthlyFee),
 																})
 															: "—"}
 													</span>

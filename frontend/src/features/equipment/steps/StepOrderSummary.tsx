@@ -1,6 +1,7 @@
 import type { AthleteKit, EquipmentItem } from "@/api/equipment";
 import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import {
 	hasSelection,
 	isKitSelected,
@@ -47,9 +48,7 @@ export function StepOrderSummary({
 						<div key={kit.name} className="space-y-1.5">
 							<div className="flex justify-between gap-4 text-sm font-medium">
 								<span>{t("admin.equipment.kitPrefix", { name: kit.name })}</span>
-								<span className="whitespace-nowrap">
-									{t("common.currency.eur", { amount: kit.price.toFixed(2) })}
-								</span>
+								<span className="whitespace-nowrap">{money(kit.price)}</span>
 							</div>
 							{kit.items.map((item) => {
 								const size = selection.kits[kit.name]?.[item.id];
@@ -85,9 +84,7 @@ export function StepOrderSummary({
 									× {sel.quantity}
 								</span>
 								<span className="whitespace-nowrap">
-									{t("common.currency.eur", {
-										amount: ((item?.price ?? 0) * sel.quantity).toFixed(2),
-									})}
+									{money((item?.price ?? 0) * sel.quantity)}
 								</span>
 							</div>
 						);
@@ -96,9 +93,7 @@ export function StepOrderSummary({
 
 				<div className="border-t border-outline pt-3 flex justify-between gap-4 text-base font-semibold">
 					<span>{t("equipment.stepSummary.totalLabel")}</span>
-					<span className="whitespace-nowrap">
-						{t("common.currency.eur", { amount: totalPrice.toFixed(2) })}
-					</span>
+					<span className="whitespace-nowrap">{money(totalPrice)}</span>
 				</div>
 			</div>
 

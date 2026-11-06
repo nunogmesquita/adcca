@@ -1,6 +1,7 @@
 import { fetchColoniasEnrollmentsByEdition } from "@/api/adminColonias";
 import type { ColoniasEnrollmentResponse } from "@/api/colonias";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
 import { statusLabel } from "../shared/statusLabel";
@@ -57,10 +58,7 @@ export function createColoniasEnrollmentsConfig(
 					collapsed: true,
 				},
 			],
-			summary: (enrollments) =>
-				t("common.currency.eur", {
-					amount: enrollments.reduce((sum, e) => sum + (e.amount ?? 0), 0).toFixed(2),
-				}),
+			summary: (enrollments) => money(enrollments.reduce((sum, e) => sum + (e.amount ?? 0), 0)),
 		},
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
@@ -112,7 +110,7 @@ export function createColoniasEnrollmentsConfig(
 			parentName: e.parentName,
 			parentEmail: e.parentEmail,
 			schoolYear: e.schoolYear ?? "",
-			amount: t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) }),
+			amount: money(e.amount),
 			status: statusLabel(e.status),
 			createdAt: formatDateTime(e.createdAt),
 		}),
@@ -139,11 +137,7 @@ export function renderColoniasEnrollmentCell(
 		case "schoolYear":
 			return <span className="text-text-light">{e.schoolYear ?? "—"}</span>;
 		case "amount":
-			return (
-				<span className="font-medium">
-					{t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) })}
-				</span>
-			);
+			return <span className="font-medium">{money(e.amount)}</span>;
 		case "status":
 			return <EnrollmentStatusBadge status={e.status} />;
 		case "createdAt":

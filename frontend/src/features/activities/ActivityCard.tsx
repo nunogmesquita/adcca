@@ -2,6 +2,7 @@ import type { ActivityResponse } from "@/api/client";
 import { ButtonLink } from "@/components/ui";
 import { weekdayLabel } from "@/data/constants";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { formatBirthYears } from "./formatBirthYears";
 
 interface ActivityCardProps {
@@ -72,7 +73,7 @@ export function ActivityCard({
 
 			<footer className="mt-auto flex items-center justify-between gap-3 pt-5">
 				<span className="text-headline-sm tabular-nums text-on-surface">
-					{t("pages.schedules.cardPrice", { price: activity.price })}
+					{t("pages.schedules.cardPrice", { price: money(activity.price) })}
 				</span>
 				{enrollTo && (
 					<ButtonLink

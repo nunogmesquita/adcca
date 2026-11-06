@@ -1,6 +1,7 @@
 import type { PaymentInstrument } from "@/api/invoices";
 import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 interface InvoicePaymentDetailsProps {
 	dueDate: string | null;
@@ -51,7 +52,7 @@ export function InvoicePaymentDetails({
 							<Badge variant={STATUS_VARIANT[payment.status] ?? "gray"}>
 								{t(`admin.parents.invoices.instrumentStatus.${payment.status}`)}
 							</Badge>
-							<span className="text-text-muted">{payment.amount.toFixed(2)} EUR</span>
+							<span className="text-text-muted">{money(payment.amount)}</span>
 							{payment.reference && (
 								<span className="text-text-muted">
 									{t("admin.parents.invoices.entityReference", {

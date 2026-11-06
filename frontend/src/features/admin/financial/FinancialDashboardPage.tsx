@@ -10,6 +10,7 @@ import { apiErrorMessage } from "@/api/http";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button, PageHeader } from "@/components/ui";
 import { pt, t } from "@/i18n";
+import { money } from "@/utils/money";
 import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
 import { DashboardCards } from "./components/DashboardCards";
 import { FinancialReportExportDialog } from "./components/FinancialReportExportDialog";
@@ -195,25 +196,21 @@ export function FinancialDashboardPage() {
 				<div className="grid grid-cols-2 gap-4 sm:grid-cols-4">
 					<MetricCard
 						label={t("admin.financial.totalRevenue")}
-						value={t("common.currency.eurSymbol", {
-							amount: (metrics.totalInvoiceRevenue + metrics.totalCustomRevenue).toFixed(2),
-						})}
+						value={money(metrics.totalInvoiceRevenue + metrics.totalCustomRevenue)}
 						accent="green"
 					/>
 					<MetricCard
 						label={t("admin.financial.customRevenue")}
-						value={t("common.currency.eurSymbol", {
-							amount: metrics.totalCustomRevenue.toFixed(2),
-						})}
+						value={money(metrics.totalCustomRevenue)}
 					/>
 					<MetricCard
 						label={t("admin.financial.customCosts")}
-						value={t("common.currency.eurSymbol", { amount: metrics.totalCustomCosts.toFixed(2) })}
+						value={money(metrics.totalCustomCosts)}
 						accent="red"
 					/>
 					<MetricCard
 						label={t("admin.financial.netProfitLoss")}
-						value={t("common.currency.eurSymbol", { amount: metrics.netProfitLoss.toFixed(2) })}
+						value={money(metrics.netProfitLoss)}
 						accent={metrics.netProfitLoss >= 0 ? "green" : "red"}
 					/>
 				</div>

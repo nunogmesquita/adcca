@@ -21,6 +21,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { useForwardPreselection, usePreselectedActivity } from "./activityPreselection";
 import { ChangePreviewPanel } from "./components/ChangePreviewPanel";
 import { StepActivities } from "./steps/StepActivities";
@@ -273,7 +274,7 @@ function ChangeCard({
 			<div className="mt-0.5 text-xs font-medium text-secondary-ink">{level}</div>
 			{activity && (
 				<div className="mt-1 text-xs text-text-muted">
-					{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
+					{activity.location} · {t("common.pricePerMonth", { price: money(activity.price) })}
 				</div>
 			)}
 		</div>

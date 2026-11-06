@@ -2,6 +2,7 @@ import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { fetchEntries } from "@/api/financial";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 export type EntrySortField = "date" | "category" | "description" | "amount";
 
@@ -69,7 +70,7 @@ export function buildEntriesConfig(
 			date: e.date,
 			category: e.categoryName,
 			description: e.description,
-			amount: t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) }),
+			amount: money(e.amount),
 		}),
 	};
 }
@@ -116,7 +117,7 @@ export function renderEntryCell(e: FinancialEntry, field: EntrySortField) {
 					}
 				>
 					{e.categoryType === "COST" ? "-" : ""}
-					{t("common.currency.eurSymbol", { amount: e.amount.toFixed(2) })}
+					{money(e.amount)}
 				</span>
 			);
 	}

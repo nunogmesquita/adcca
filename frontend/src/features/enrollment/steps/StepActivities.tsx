@@ -6,6 +6,7 @@ import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNot
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { isPastDate, timesOverlap, yesterdayIso } from "@/utils/validation";
 import type { PreselectedActivity } from "../activityPreselection";
 
@@ -127,7 +128,7 @@ function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGrou
 				)}
 			</div>
 			<div className="mt-1 text-xs text-text-muted">
-				{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
+				{activity.location} · {t("common.pricePerMonth", { price: money(activity.price) })}
 			</div>
 			{activity.note?.trim() && (
 				<p className="mt-2 whitespace-pre-line text-xs text-on-surface-variant">

@@ -54,10 +54,10 @@ describe("StepItemSelect", () => {
 		render(<Harness />);
 
 		expect(screen.getByRole("button", { name: /Selecionar kit Futsal/ })).toHaveTextContent(
-			"30.00",
+			"30,00",
 		);
 		expect(screen.getByRole("button", { name: /Selecionar kit Voleibol/ })).toHaveTextContent(
-			"28.00",
+			"28,00",
 		);
 	});
 
@@ -80,7 +80,7 @@ describe("StepItemSelect", () => {
 		expect(current.kits).toEqual({ Futsal: { shirt: "8" }, Voleibol: { shirt: "10" } });
 		expect(next()).toHaveAttribute("data-complete", "true");
 		// Both kits are charged in full although they share the shirt: 30 + 28.
-		expect(screen.getByText("Total: 58.00 EUR")).toBeInTheDocument();
+		expect(screen.getByText("Total: 58,00 €")).toBeInTheDocument();
 	});
 
 	it("says a kit or item is needed when continuing with nothing chosen", async () => {

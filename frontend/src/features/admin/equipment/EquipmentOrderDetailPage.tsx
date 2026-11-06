@@ -19,6 +19,7 @@ import { BackLink, Badge, Button, ConfirmDialog } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { toQuantity } from "@/utils/quantity";
 import {
 	formatDateTime,
@@ -219,9 +220,7 @@ export function EquipmentOrderDetailPage() {
 					</div>
 					<div>
 						<dt className="text-text-light">{t("common.total")}</dt>
-						<dd className="font-medium">
-							{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
-						</dd>
+						<dd className="font-medium">{money(order.totalAmount)}</dd>
 					</div>
 				</dl>
 			</DetailSection>
@@ -488,7 +487,7 @@ function EditableItemsSection({
 									<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
 									{availableItems.map((item) => (
 										<option key={item.id} value={item.id}>
-											{item.name} ({t("common.currency.eur", { amount: item.price.toFixed(2) })})
+											{item.name} ({money(item.price)})
 										</option>
 									))}
 								</select>
@@ -544,7 +543,7 @@ function EditableItemsSection({
 											{kit.quantity > 1 && ` × ${kit.quantity}`}
 										</td>
 										<td className="pt-3 pb-1 text-right text-xs font-semibold whitespace-nowrap">
-											{t("common.currency.eur", { amount: (kit.price * kit.quantity).toFixed(2) })}
+											{money(kit.price * kit.quantity)}
 										</td>
 									</tr>
 									{groupItems.map((item) => (
@@ -573,9 +572,7 @@ function EditableItemsSection({
 								<td className="py-2 pr-4 font-medium">{item.name}</td>
 								<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
 								<td className="py-2 pr-4 text-center">{item.quantity}</td>
-								<td className="py-2 text-right">
-									{t("common.currency.eur", { amount: (item.price * item.quantity).toFixed(2) })}
-								</td>
+								<td className="py-2 text-right">{money(item.price * item.quantity)}</td>
 							</tr>
 						))}
 					</tbody>
@@ -584,9 +581,7 @@ function EditableItemsSection({
 							<td colSpan={3} className="pt-3 font-semibold">
 								{t("common.total")}
 							</td>
-							<td className="pt-3 text-right font-semibold">
-								{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
-							</td>
+							<td className="pt-3 text-right font-semibold">{money(order.totalAmount)}</td>
 						</tr>
 					</tfoot>
 				</table>
@@ -651,7 +646,7 @@ function OverrideSection({
 				<div className="rounded-lg border border-status-warning-text/20 bg-status-warning-bg p-3 text-sm">
 					<p className="font-medium text-status-warning-text">
 						{t("admin.equipment.overrideActive", {
-							amount: (order.overrideAmount as number).toFixed(2),
+							amount: money(order.overrideAmount as number),
 						})}
 					</p>
 					{order.overrideReason && (
@@ -662,7 +657,7 @@ function OverrideSection({
 					{order.overrideAmount !== order.totalAmount && (
 						<p className="text-xs text-amber-600 mt-1">
 							{t("admin.equipment.overrideOriginal", {
-								amount: order.totalAmount.toFixed(2),
+								amount: money(order.totalAmount),
 							})}
 						</p>
 					)}

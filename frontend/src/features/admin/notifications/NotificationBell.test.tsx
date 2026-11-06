@@ -338,6 +338,6 @@ describe("NotificationBell", () => {
 			"href",
 			"/admin/equipamentos?config=kits",
 		);
-		expect(screen.getByText("45.00 € pelo kit, 40.00 € pelos artigos avulso.")).toBeInTheDocument();
+		expect(screen.getByText("45,00 € pelo kit, 40,00 € pelos artigos avulso.")).toBeInTheDocument();
 	});
 });

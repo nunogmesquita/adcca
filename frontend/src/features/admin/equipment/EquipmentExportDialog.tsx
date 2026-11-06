@@ -10,6 +10,7 @@ import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { PAYMENT_STATUS_LABELS, STATUS_LABELS } from "./equipmentOrders.utils";
 
 type ExportMode = "per-order" | "per-item";
@@ -54,7 +55,7 @@ export function EquipmentExportDialog({
 					.join(", "),
 				status: STATUS_LABELS[order.status] ?? order.status,
 				paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
-				total: t("common.currency.eur", { amount: order.totalAmount.toFixed(2) }),
+				total: money(order.totalAmount),
 			})),
 		[filteredOrders],
 	);

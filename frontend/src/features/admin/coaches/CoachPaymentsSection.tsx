@@ -12,6 +12,7 @@ import { formatDate } from "@/features/admin/equipment/equipmentOrders.utils";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 
 interface CoachPaymentsSectionProps {
 	coachId: string;
@@ -159,7 +160,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 							</div>
 							<div className="flex items-center gap-3">
 								<span className="mr-auto text-sm font-semibold text-on-surface sm:mr-0">
-									{t("common.currency.eurPrefix", { amount: p.amount.toFixed(2) })}
+									{money(p.amount)}
 								</span>
 								<button
 									type="button"

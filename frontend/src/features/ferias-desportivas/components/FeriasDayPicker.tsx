@@ -2,6 +2,7 @@ import { useMemo } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { t } from "@/i18n";
 import { formatDayLabel, parseLocalDate } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { editionWeeks, feriasPricing } from "../feriasPricing";
 
 interface FeriasDayPickerProps {
@@ -99,7 +100,7 @@ export function FeriasDayPicker({
 							{isFullWeekPossible && allWeekSelected && pricing && (
 								<span className="ml-auto text-xs font-medium text-status-success-text">
 									{t("ferias.stepDaySelect.weekPriceLabel", {
-										price: pricing.weekPrice.toFixed(2),
+										price: money(pricing.weekPrice),
 									})}
 								</span>
 							)}
@@ -135,7 +136,7 @@ export function FeriasDayPicker({
 							<span>
 								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
 							</span>
-							<span>{(pricing.fullWeeks * pricing.weekPrice).toFixed(2)} EUR</span>
+							<span>{money(pricing.fullWeeks * pricing.weekPrice)}</span>
 						</div>
 					)}
 					{pricing.individualDays > 0 && (
@@ -145,12 +146,12 @@ export function FeriasDayPicker({
 									count: String(pricing.individualDays),
 								})}
 							</span>
-							<span>{(pricing.individualDays * pricing.dayPrice).toFixed(2)} EUR</span>
+							<span>{money(pricing.individualDays * pricing.dayPrice)}</span>
 						</div>
 					)}
 					<div className="flex justify-between text-base font-semibold text-on-surface pt-1">
 						<span>{t("common.total")}</span>
-						<span>{pricing.total.toFixed(2)} EUR</span>
+						<span>{money(pricing.total)}</span>
 					</div>
 				</div>
 			)}

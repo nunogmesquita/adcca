@@ -107,9 +107,9 @@ describe("FinancialEntriesPage", () => {
 		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getByText("200.00 €")).toBeInTheDocument();
+			expect(screen.getByText("200,00 €")).toBeInTheDocument();
 		});
-		expect(screen.getByText("-500.00 €")).toBeInTheDocument();
+		expect(screen.getByText("-500,00 €")).toBeInTheDocument();
 	});
 
 	it("should open create dialog", async () => {
