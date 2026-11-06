@@ -41,6 +41,8 @@ interface EventDialogProps {
 	readonly attendanceHref?: string;
 	/** Where to plan this training; shown next to the attendance link. */
 	readonly planHref?: string;
+	/** The kinds of event to offer; all of them when left out. An existing event keeps its own kind. */
+	readonly eventTypes?: readonly TeamEventType[];
 }
 
 /** Creates or edits one calendar event; times are entered in Lisbon time. */
@@ -52,6 +54,7 @@ export function EventDialog({
 	onClose,
 	attendanceHref,
 	planHref,
+	eventTypes = EVENT_TYPES,
 }: EventDialogProps) {
 	const initial = event
 		? { start: lisbonParts(event.startsAt), end: lisbonParts(event.endsAt) }
@@ -117,7 +120,12 @@ export function EventDialog({
 					label={t("coach.calendar.eventKind")}
 					value={type}
 					onChange={(v) => setType(v as TeamEventType)}
-					options={EVENT_TYPES.map((value) => ({ value, label: eventTypeLabel(value) }))}
+					options={(eventTypes.includes(type) ? eventTypes : [type, ...eventTypes]).map(
+						(value) => ({
+							value,
+							label: eventTypeLabel(value),
+						}),
+					)}
 				/>
 				{type === "GAME" && <GameFields value={game} onChange={setGame} />}
 				<Field

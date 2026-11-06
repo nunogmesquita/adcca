@@ -48,6 +48,7 @@ const calendar = (configured = true, events = [training("a", "2026-10-13", 1)]):
 
 function show(
 	schedule: { weekday: string; startTime: string; endTime: string }[] | undefined = undefined,
+	sport = "Futsal",
 ) {
 	render(
 		<MemoryRouter>
@@ -55,7 +56,7 @@ function show(
 				value={{
 					teamId: "t1",
 					teamName: "Iniciados A",
-					sport: "Futsal",
+					sport,
 					level: "Iniciados",
 					schedule,
 				}}
@@ -200,5 +201,29 @@ describe("CalendarPage", () => {
 		api.fetchSeasonSettings.mockImplementation(() => Promise.reject(new Error("Sem permissão")));
 		show();
 		expect(await screen.findByText("Sem permissão")).toBeInTheDocument();
+	});
+
+	describe("for a sport without planning", () => {
+		it("offers the agenda, week and month, but no season plan or notes", async () => {
+			show(undefined, "Xadrez");
+			await screen.findByText("UT 1");
+			expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
+				"Agenda",
+				"Semana",
+				"Mês",
+			]);
+			await userEvent.click(screen.getByRole("tab", { name: "Mês" }));
+			expect(screen.queryByRole("textbox", { name: /Objetivos/ })).toBeNull();
+		});
+
+		it("opens a training to its attendance, with no plan link and no game among the kinds", async () => {
+			show(undefined, "Xadrez");
+			await userEvent.click(await screen.findByRole("button", { name: /UT 1/ }));
+			const dialog = screen.getByRole("dialog");
+			expect(within(dialog).getByRole("link", { name: "Presenças" })).toBeInTheDocument();
+			expect(within(dialog).queryByRole("link", { name: /Abrir plano|plano/i })).toBeNull();
+			expect(within(dialog).queryByRole("option", { name: "Jogo" })).toBeNull();
+			expect(within(dialog).getByRole("option", { name: "Treino" })).toBeInTheDocument();
+		});
 	});
 });

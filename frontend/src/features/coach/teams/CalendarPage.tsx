@@ -14,6 +14,7 @@ import {
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { hasFullCoachFeatures } from "@/utils/sportRules";
 import {
 	addDays,
 	addMonths,
@@ -37,6 +38,9 @@ import { useTeamContext } from "./TeamContext";
 
 type View = "agenda" | "week" | "month" | "season";
 const VIEWS: View[] = ["agenda", "week", "month", "season"];
+/** The season plan and the notes per week and month are planning; simple sports have none of it. */
+const LEAN_VIEWS: View[] = ["agenda", "week", "month"];
+const LEAN_EVENT_TYPES = ["TRAINING", "MEETING_PARENTS", "OTHER"] as const;
 
 const rangeFormat = new Intl.DateTimeFormat("pt-PT", {
 	day: "numeric",
@@ -65,7 +69,8 @@ function viewLabel(view: View): string {
 
 /** A team's calendar: agenda, week (microcycle), month (mesocycle) and season (macrocycle). */
 export function CalendarPage() {
-	const { teamId, schedule, ageRules } = useTeamContext();
+	const { teamId, sport, schedule, ageRules } = useTeamContext();
+	const lean = !hasFullCoachFeatures(sport);
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const today = todayIso();
 	const [view, setView] = useState<View>(() =>
@@ -149,7 +154,7 @@ export function CalendarPage() {
 					aria-label={t("coach.calendar.views")}
 					className="inline-flex gap-1 rounded-lg bg-surface-container p-1"
 				>
-					{VIEWS.map((v) => (
+					{(lean ? LEAN_VIEWS : VIEWS).map((v) => (
 						<button
 							key={v}
 							type="button"
@@ -186,7 +191,7 @@ export function CalendarPage() {
 
 			{notice && <Alert tone="success">{notice}</Alert>}
 
-			{view === "week" && !plans && (
+			{view === "week" && !plans && !lean && (
 				<WeekNoteField
 					teamId={teamId}
 					day={focus}
@@ -194,7 +199,7 @@ export function CalendarPage() {
 				/>
 			)}
 
-			{view === "month" && (
+			{view === "month" && !lean && (
 				<PeriodNoteField
 					period={title}
 					value={notes.find((n) => n.key === month)?.note ?? ""}
@@ -290,7 +295,8 @@ export function CalendarPage() {
 					}
 					onClose={() => setEditing(null)}
 					attendanceHref={editing.event ? `../presencas/${editing.event.id}` : undefined}
-					planHref={editing.event ? `../treinos/${editing.event.id}` : undefined}
+					planHref={editing.event && !lean ? `../treinos/${editing.event.id}` : undefined}
+					eventTypes={lean ? LEAN_EVENT_TYPES : undefined}
 				/>
 			)}
 		</div>
