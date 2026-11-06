@@ -57,8 +57,10 @@ export function LineChartCard({
 							tickFormatter={(v) => formatTick(Number(v))}
 						/>
 						<Tooltip {...tooltipRow(formatValue, false)} contentStyle={tooltipStyle(ct)} />
+						{/* Straight segments: the points are monthly totals or single measurements, and a curve
+						    would invent values between them (overshooting past a peak). */}
 						<Line
-							type="monotone"
+							type="linear"
 							dataKey="value"
 							stroke={color}
 							strokeWidth={2}
