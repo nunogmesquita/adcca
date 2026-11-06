@@ -119,7 +119,12 @@ export function ParentsPage() {
 				/>
 
 				<DataTable
-					columns={parentsConfig.columns}
+					// Coaches are not shown what families pay.
+					columns={
+						readOnly
+							? parentsConfig.columns.filter((c) => c.key !== "totalMonthlyFee")
+							: parentsConfig.columns
+					}
 					rows={list.sorted}
 					renderCell={(row, key) => renderParentCell(row, key, coachParentIds)}
 					sortField={list.sortField}

@@ -533,6 +533,7 @@ export function AthleteDetailPage() {
 				editing={editing}
 				onChange={setForm}
 				parentHref={`${panelBase}/encarregados-educacao/${athlete.parent.id}`}
+				hideIdentity={readOnly}
 			/>
 
 			{!readOnly && (

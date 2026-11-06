@@ -16,6 +16,8 @@ interface ParentFormProps {
 	onChange: (form: UpdateParentRequest) => void;
 	/** The discount applies because the parent is an active coach, not because of the flag. */
 	coachChildAutomatic?: boolean;
+	/** Leaves out NIF and CC, which coaches are not shown, instead of listing them as blank. */
+	hideIdentity?: boolean;
 }
 
 export function ParentForm({
@@ -23,6 +25,7 @@ export function ParentForm({
 	editing,
 	onChange,
 	coachChildAutomatic = false,
+	hideIdentity = false,
 }: Readonly<ParentFormProps>) {
 	function set(patch: Partial<UpdateParentRequest>) {
 		onChange({ ...form, ...patch });
@@ -58,30 +61,34 @@ export function ParentForm({
 					validate={validatePhone}
 					errorMessage={msg.invalidPhone}
 				/>
-				<Field
-					label={t("admin.parents.form.nifLabel")}
-					value={form.nif ?? ""}
-					editing={editing}
-					onChange={(v) => set({ nif: v || undefined })}
-					maxLength={9}
-					digitsOnly
-					validate={validateNif}
-					errorMessage={msg.invalidNif}
-				/>
-				<Field
-					label={t("admin.parents.form.ccLabel")}
-					value={form.cc ?? ""}
-					editing={editing}
-					onChange={(v) => set({ cc: v || undefined })}
-					maxLength={13}
-				/>
-				<Field
-					label={t("admin.parents.form.ccValidityLabel")}
-					value={form.ccValidity ?? ""}
-					type="date"
-					editing={editing}
-					onChange={(v) => set({ ccValidity: v || undefined })}
-				/>
+				{!hideIdentity && (
+					<>
+						<Field
+							label={t("admin.parents.form.nifLabel")}
+							value={form.nif ?? ""}
+							editing={editing}
+							onChange={(v) => set({ nif: v || undefined })}
+							maxLength={9}
+							digitsOnly
+							validate={validateNif}
+							errorMessage={msg.invalidNif}
+						/>
+						<Field
+							label={t("admin.parents.form.ccLabel")}
+							value={form.cc ?? ""}
+							editing={editing}
+							onChange={(v) => set({ cc: v || undefined })}
+							maxLength={13}
+						/>
+						<Field
+							label={t("admin.parents.form.ccValidityLabel")}
+							value={form.ccValidity ?? ""}
+							type="date"
+							editing={editing}
+							onChange={(v) => set({ ccValidity: v || undefined })}
+						/>
+					</>
+				)}
 				<SelectField
 					label={t("admin.parents.form.relationLabel")}
 					value={form.relation}

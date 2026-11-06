@@ -276,6 +276,7 @@ export function ParentDetailPage() {
 					editing={editing}
 					onChange={setForm}
 					coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
+					hideIdentity={readOnly}
 				/>
 			)}
 
@@ -304,23 +305,28 @@ export function ParentDetailPage() {
 										<span className="text-xs text-text-light">
 											{a.activeSports.join(", ") || "—"}
 										</span>
-										<span className="text-sm font-semibold text-on-surface">
-											{a.totalMonthlyFee != null
-												? t("admin.parents.detail.monthlyFee", {
-														amount: money(a.totalMonthlyFee),
-													})
-												: "—"}
-										</span>
-										{a.hasAthleteOverride && (
-											<Badge variant="navy">{t("admin.parents.detail.fixed")}</Badge>
+										{/* Coaches are not shown what families pay. */}
+										{!readOnly && (
+											<>
+												<span className="text-sm font-semibold text-on-surface">
+													{a.totalMonthlyFee != null
+														? t("admin.parents.detail.monthlyFee", {
+																amount: money(a.totalMonthlyFee),
+															})
+														: "—"}
+												</span>
+												{a.hasAthleteOverride && (
+													<Badge variant="navy">{t("admin.parents.detail.fixed")}</Badge>
+												)}
+												<button
+													type="button"
+													onClick={() => setExpandedAthlete(expandedAthlete === a.id ? null : a.id)}
+													className="text-xs text-text-light cursor-pointer px-1"
+												>
+													{expandedAthlete === a.id ? "▲" : "▼"}
+												</button>
+											</>
 										)}
-										<button
-											type="button"
-											onClick={() => setExpandedAthlete(expandedAthlete === a.id ? null : a.id)}
-											className="text-xs text-text-light cursor-pointer px-1"
-										>
-											{expandedAthlete === a.id ? "▲" : "▼"}
-										</button>
 									</div>
 								</div>
 

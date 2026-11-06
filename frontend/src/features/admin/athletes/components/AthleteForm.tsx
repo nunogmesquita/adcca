@@ -41,9 +41,17 @@ interface AthleteFormProps {
 	onChange: (form: UpdateAthleteRequest) => void;
 	/** The guardian's own page, when the form is showing a saved athlete. */
 	parentHref?: string;
+	/** Leaves out NIF and CC, which coaches are not shown, instead of listing them as blank. */
+	hideIdentity?: boolean;
 }
 
-export function AthleteForm({ form, editing, onChange, parentHref }: Readonly<AthleteFormProps>) {
+export function AthleteForm({
+	form,
+	editing,
+	onChange,
+	parentHref,
+	hideIdentity = false,
+}: Readonly<AthleteFormProps>) {
 	const parent = form.parent ?? {
 		name: "",
 		email: "",
@@ -113,35 +121,39 @@ export function AthleteForm({ form, editing, onChange, parentHref }: Readonly<At
 						validate={validatePhone}
 						errorMessage={msg.invalidPhone}
 					/>
-					<Field
-						label={t("admin.shared.fieldLabels.nif")}
-						value={form.nif ?? ""}
-						editing={editing}
-						onChange={(v) => set({ nif: v || null })}
-						maxLength={9}
-						digitsOnly
-						validate={validateNif}
-						errorMessage={msg.invalidNif}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.cc")}
-						value={form.cc ?? ""}
-						editing={editing}
-						onChange={(v) => set({ cc: v || null })}
-						maxLength={13}
-						validate={validateCc}
-						errorMessage={msg.invalidCc}
-					/>
-					<div>
-						<Field
-							label={t("admin.shared.fieldLabels.ccValidity")}
-							value={form.ccValidity ?? ""}
-							type="date"
-							editing={editing}
-							onChange={(v) => set({ ccValidity: v || null })}
-						/>
-						{editing && <CcValidityWarning ccValidity={form.ccValidity} />}
-					</div>
+					{!hideIdentity && (
+						<>
+							<Field
+								label={t("admin.shared.fieldLabels.nif")}
+								value={form.nif ?? ""}
+								editing={editing}
+								onChange={(v) => set({ nif: v || null })}
+								maxLength={9}
+								digitsOnly
+								validate={validateNif}
+								errorMessage={msg.invalidNif}
+							/>
+							<Field
+								label={t("admin.shared.fieldLabels.cc")}
+								value={form.cc ?? ""}
+								editing={editing}
+								onChange={(v) => set({ cc: v || null })}
+								maxLength={13}
+								validate={validateCc}
+								errorMessage={msg.invalidCc}
+							/>
+							<div>
+								<Field
+									label={t("admin.shared.fieldLabels.ccValidity")}
+									value={form.ccValidity ?? ""}
+									type="date"
+									editing={editing}
+									onChange={(v) => set({ ccValidity: v || null })}
+								/>
+								{editing && <CcValidityWarning ccValidity={form.ccValidity} />}
+							</div>
+						</>
+					)}
 					<Field
 						label={t("admin.shared.fieldLabels.address")}
 						value={form.address ?? ""}
@@ -220,32 +232,36 @@ export function AthleteForm({ form, editing, onChange, parentHref }: Readonly<At
 						validate={validatePhone}
 						errorMessage={msg.invalidPhone}
 					/>
-					<Field
-						label={t("admin.shared.fieldLabels.nif")}
-						value={parent.nif ?? ""}
-						editing={editing}
-						onChange={(v) => setParent({ nif: v || null })}
-						maxLength={9}
-						digitsOnly
-						validate={validateNif}
-						errorMessage={msg.invalidNif}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.cc")}
-						value={parent.cc ?? ""}
-						editing={editing}
-						onChange={(v) => setParent({ cc: v || null })}
-						maxLength={13}
-						validate={validateCc}
-						errorMessage={msg.invalidCc}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.ccValidity")}
-						value={parent.ccValidity ?? ""}
-						type="date"
-						editing={editing}
-						onChange={(v) => setParent({ ccValidity: v || null })}
-					/>
+					{!hideIdentity && (
+						<>
+							<Field
+								label={t("admin.shared.fieldLabels.nif")}
+								value={parent.nif ?? ""}
+								editing={editing}
+								onChange={(v) => setParent({ nif: v || null })}
+								maxLength={9}
+								digitsOnly
+								validate={validateNif}
+								errorMessage={msg.invalidNif}
+							/>
+							<Field
+								label={t("admin.shared.fieldLabels.cc")}
+								value={parent.cc ?? ""}
+								editing={editing}
+								onChange={(v) => setParent({ cc: v || null })}
+								maxLength={13}
+								validate={validateCc}
+								errorMessage={msg.invalidCc}
+							/>
+							<Field
+								label={t("admin.shared.fieldLabels.ccValidity")}
+								value={parent.ccValidity ?? ""}
+								type="date"
+								editing={editing}
+								onChange={(v) => setParent({ ccValidity: v || null })}
+							/>
+						</>
+					)}
 					<SelectField
 						label={t("admin.shared.fieldLabels.relation")}
 						value={parent.relation}
