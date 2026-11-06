@@ -163,9 +163,7 @@ function ActivityCard({
 							</span>
 						)}
 					</div>
-					<div className="mt-0.5 text-xs font-medium text-secondary-ink">
-						{activity.levelDisplayName}
-					</div>
+					<div className="mt-0.5 text-xs font-medium text-secondary-ink">{activity.level}</div>
 					<ActivityScheduleDetails activity={activity} />
 				</div>
 				<span
@@ -217,9 +215,7 @@ function EnrolledActivityCard({
 							</span>
 						)}
 					</div>
-					<div className="mt-0.5 text-xs font-medium text-secondary-ink">
-						{activity.levelDisplayName}
-					</div>
+					<div className="mt-0.5 text-xs font-medium text-secondary-ink">{activity.level}</div>
 					<ActivityScheduleDetails activity={activity} />
 					{markedForRemoval && (
 						<div className="mt-1 text-xs font-semibold text-status-danger-text">
@@ -255,11 +251,11 @@ function ConflictDialog({
 				<>
 					<p className="text-body-md text-on-surface-variant">
 						{t("enrollment.stepActivities.conflictMessage", {
-							incoming: conflict.incoming.levelDisplayName
-								? `${conflict.incoming.sport} (${conflict.incoming.levelDisplayName})`
+							incoming: conflict.incoming.level
+								? `${conflict.incoming.sport} (${conflict.incoming.level})`
 								: conflict.incoming.sport,
-							existing: conflict.existing.levelDisplayName
-								? `${conflict.existing.sport} (${conflict.existing.levelDisplayName})`
+							existing: conflict.existing.level
+								? `${conflict.existing.sport} (${conflict.existing.level})`
 								: conflict.existing.sport,
 							schedule: `${weekdayLabel(conflict.weekday)} ${conflict.startTime}-${conflict.endTime}`,
 						})}

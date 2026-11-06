@@ -19,7 +19,6 @@ export async function fetchActiveSeason(): Promise<ActiveSeason> {
 export interface ActivityGroupResponse {
 	sport: string;
 	level: string;
-	levelDisplayName: string;
 	program: string;
 	price: number;
 	location: string;

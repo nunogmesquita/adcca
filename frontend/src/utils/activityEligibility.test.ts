@@ -10,7 +10,6 @@ function activity(
 	return {
 		sport: "Futsal",
 		level,
-		levelDisplayName: level,
 		program: "Regular",
 		price: 25,
 		location: "Pav",
