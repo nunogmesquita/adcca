@@ -32,6 +32,7 @@ export { ErrorToast } from "./ErrorToast";
 export { HtmlContent } from "./HtmlContent";
 export { ImageLightbox } from "./ImageLightbox";
 export { ImagePickerField } from "./ImagePickerField";
+export { InfoTip } from "./InfoTip";
 export { LinkCard } from "./LinkCard";
 export { Meter } from "./Meter";
 export { MultiSelectChips } from "./MultiSelectChips";

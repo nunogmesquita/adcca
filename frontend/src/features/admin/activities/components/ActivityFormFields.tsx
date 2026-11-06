@@ -4,7 +4,7 @@ import { createCoach, createSport } from "@/api/admin";
 import type { Coach } from "@/api/coaches";
 import type { KitGroupResponse } from "@/api/equipment";
 import { CheckboxField, Field, SelectField } from "@/components/form";
-import { AddButton, Button } from "@/components/ui";
+import { AddButton, Button, InfoTip } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { parseBirthYears } from "../birthYears";
@@ -266,12 +266,17 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				nullable
 				nullLabel={t("admin.activities.form.noKit")}
 				action={
-					<Link
-						to="/admin/equipamentos"
-						className="shrink-0 text-xs font-medium text-primary hover:underline"
-					>
-						{t("admin.activities.form.createKit")}
-					</Link>
+					<div className="flex shrink-0 items-center gap-3">
+						<InfoTip title={t("admin.activities.form.kitInfoTitle")}>
+							{t("admin.activities.form.kitInfo")}
+						</InfoTip>
+						<Link
+							to="/admin/equipamentos"
+							className="text-xs font-medium text-primary hover:underline"
+						>
+							{t("admin.activities.form.createKit")}
+						</Link>
+					</div>
 				}
 			/>
 

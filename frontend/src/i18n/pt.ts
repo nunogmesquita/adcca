@@ -1753,6 +1753,7 @@ export const pt = {
 			},
 			securityManager: {
 				label: "Gestor de Segurança",
+				info: "Marca quem é Gestor de Segurança, seja qual for o tipo ou a modalidade; não é uma função numa equipa. Só o Gestor guarda o Diploma SBV e o Curso de Gestor de Segurança: ao desmarcar, esses dois documentos são apagados.",
 				dropTitle: "Deixar de ser Gestor de Segurança?",
 				dropMessage: "Ao guardar, o Diploma SBV e o Curso de Gestor de Segurança serão apagados.",
 				dropConfirm: "Retirar",
@@ -2069,6 +2070,9 @@ export const pt = {
 				kitLabel: "Kit de equipamento",
 				noKit: "Sem kit",
 				createKit: "Criar kit",
+				kitInfoTitle: "O que faz o kit da atividade",
+				kitInfo:
+					"Não cria nenhuma encomenda nem muda preços. Quando o encarregado de educação encomenda equipamento para um atleta inscrito nesta atividade, o kit aparece como opção, ao preço definido no próprio kit.",
 				birthYearsLabel: "Anos de nascimento",
 				birthYearsPlaceholder: "ex.: 2009-2012, 2015",
 				duplicate: "Duplicar atividade",
@@ -2880,6 +2884,11 @@ export const pt = {
 				coachChildDiscount: "Desconto filho de treinador (%)",
 				cumulative: "Descontos cumulativos",
 				cumulativeConfig: "Configurar",
+				cumulativeInfoTitle: "Quando há mais do que um desconto",
+				cumulativeInfo:
+					"Só se somam os pares de descontos marcados em Configurar. Nos outros pares, aplica-se apenas o maior.",
+				cumulativeInfoExample:
+					"Irmãos (10%) com Múltiplas atividades (5%): se o par estiver marcado, aplicam-se os dois; se não, só os 10%.",
 				cumulativeDialogTitle: "Descontos cumulativos",
 				cumulativeDialogDesc: "Seleciona quais os descontos que se acumulam entre si.",
 				pairSiblingMulti: "Irmãos + Múltiplas atividades",
@@ -3704,6 +3713,9 @@ export const pt = {
 		multiActivityDiscount: {
 			lead: "Desconto de {{percent}}%",
 			rest: "para atletas inscritos em mais do que uma atividade.",
+		},
+		infoTip: {
+			more: "Mais informação: {{name}}",
 		},
 		formField: {
 			missing: "Preencha este campo.",
