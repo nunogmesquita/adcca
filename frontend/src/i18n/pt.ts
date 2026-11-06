@@ -204,7 +204,7 @@ export const pt = {
 			title: "O clube em números",
 			athletesValue: "300+",
 			athletes: "atletas",
-			sportsValue: "8",
+			sportsValue: "9",
 			sports: "modalidades",
 			years: "anos de história",
 		},
@@ -513,7 +513,7 @@ export const pt = {
 		},
 		modalidades: {
 			heroTitle: "Modalidades",
-			heroDescription: "Seis modalidades, para miúdos e graúdos.",
+			heroDescription: "Nove modalidades, para miúdos e graúdos.",
 			detailsToggle: "Sobre a modalidade",
 			enlargePhoto: "Ver a fotografia de {{sport}} em grande",
 			viewSchedules: "Horários de {{sport}}",
