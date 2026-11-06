@@ -339,7 +339,7 @@ export function FeriasEditionForm() {
 										value={dailyPrograms[date] ?? ""}
 										onChange={(e) => updateDailyProgram(date, e.target.value)}
 										placeholder={t("admin.feriasDesportivas.editionForm.dailyProgramPlaceholder")}
-										className="flex-1 rounded border border-border px-3 py-1.5 text-sm placeholder:text-text-muted focus:border-primary focus:outline-none focus:ring-1 focus:ring-primary"
+										className="flex-1 rounded border border-border px-3 py-1.5 text-sm placeholder:text-text-muted focus:border-on-surface focus:outline-none focus:ring-1 focus:ring-primary"
 									/>
 								</div>
 							))}

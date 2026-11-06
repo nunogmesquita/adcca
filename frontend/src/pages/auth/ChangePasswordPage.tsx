@@ -59,7 +59,7 @@ export function ChangePasswordPage() {
 			<div className="w-full max-w-sm border border-outline bg-surface p-8">
 				<div className="mb-6 text-center">
 					<h1 className="text-headline-lg text-on-surface">{t("auth.changePassword.title")}</h1>
-					<p className="mt-1 text-justify text-xs text-text-muted">
+					<p className="mt-1 text-start text-xs text-text-muted">
 						{t("auth.changePassword.subtitle")}
 					</p>
 				</div>

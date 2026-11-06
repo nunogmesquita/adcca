@@ -147,7 +147,7 @@ describe("Field", () => {
 
 		// Then
 		const input = screen.getByLabelText(/CC/);
-		expect(input.className).toContain("border-primary");
+		expect(input.className).toContain("border-status-danger-text");
 	});
 });
 

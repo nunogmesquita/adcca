@@ -5,13 +5,16 @@ import { firstSeason, sportsWithResults, titlesOf } from "@/features/conquistas/
 import { SportChapter } from "@/features/conquistas/SportChapter";
 import { titleBanner } from "@/features/conquistas/titleBanners";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
-import { useDocumentTitle } from "@/hooks/useDocumentTitle";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { t } from "@/i18n";
 
 export function ConquistasPage() {
 	const { season } = useActiveSeason();
 	const { hash } = useLocation();
-	useDocumentTitle(t("pages.conquistas.title"));
+	usePageMeta({
+		title: t("pages.conquistas.title"),
+		description: t("pages.conquistas.description", { since: firstSeason() ?? "" }),
+	});
 
 	// Arriving from another page, e.g. /modalidades/conquistas#futsal from a sport's card.
 	useEffect(() => {

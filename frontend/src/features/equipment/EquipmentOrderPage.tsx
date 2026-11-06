@@ -13,6 +13,7 @@ import { AthletePicker, activeAthletes } from "@/features/enrollment/components/
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { usePortalReturn } from "@/features/parent/usePortalReturn";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { emptySelection, type OrderSelection, toOrderLines } from "./orderSelection";
@@ -38,6 +39,7 @@ interface EquipmentFormState {
 }
 
 export function EquipmentOrderPage() {
+	usePageMeta({ title: t("equipment.pageTitle"), description: t("equipment.pageSubtitle") });
 	const navigate = useNavigate();
 	const portal = usePortalReturn();
 	const { athleteId: urlAthleteId } = useParams<{ athleteId?: string }>();

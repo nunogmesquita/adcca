@@ -1,0 +1,6 @@
+User-agent: *
+Disallow: /admin
+Disallow: /treinador
+Disallow: /login
+Disallow: /alterar-password
+Disallow: /pagamento/

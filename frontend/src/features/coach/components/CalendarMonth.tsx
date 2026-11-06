@@ -60,7 +60,7 @@ export function CalendarMonth({
 								aria-label={`${day}: ${t("coach.calendar.eventCount", { count: String(dayEvents.length) })}`}
 								aria-pressed={selected === day}
 								title={off.map((b) => b.name).join(", ") || undefined}
-								className={`flex min-h-16 cursor-pointer flex-col items-stretch gap-1 p-1 text-justify transition md:min-h-28 ${
+								className={`flex min-h-16 cursor-pointer flex-col items-stretch gap-1 p-1 text-start transition md:min-h-28 ${
 									inMonth ? "bg-surface" : "bg-surface-dim text-text-muted"
 								} ${off.length > 0 ? "bg-status-warning-bg/40" : ""} ${selected === day ? "outline-2 -outline-offset-2 outline-primary" : ""}`}
 							>

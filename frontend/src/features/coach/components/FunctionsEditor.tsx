@@ -52,7 +52,7 @@ export function FunctionsEditor({ doc, onChange }: FunctionsEditorProps) {
 							maxLength={NAME_MAX}
 							onChange={(e) => onChange(renameMoment(doc, moment.id, e.target.value))}
 							aria-label={t("coach.functions.momentName")}
-							className="min-h-10 min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 text-base font-semibold text-on-surface hover:border-border focus:border-primary focus:outline-none"
+							className="min-h-10 min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 text-base font-semibold text-on-surface hover:border-border focus:border-on-surface focus:outline-none"
 						/>
 						<IconButton
 							icon="arrow_upward"
@@ -142,7 +142,7 @@ function ColumnLabel({
 							maxLength={LABEL_MAX}
 							onChange={(e) => onChange(renameVacantColumn(doc, column.id, e.target.value))}
 							aria-label={t("coach.functions.vacantName")}
-							className="min-h-10 min-w-[9rem] flex-1 rounded border border-border bg-surface px-2 text-sm font-medium text-on-surface focus:border-primary focus:outline-none"
+							className="min-h-10 min-w-[9rem] flex-1 rounded border border-border bg-surface px-2 text-sm font-medium text-on-surface focus:border-on-surface focus:outline-none"
 						/>
 						<IconButton
 							icon="close"
@@ -246,7 +246,7 @@ function AddByName({
 				placeholder={inputLabel}
 				// biome-ignore lint/a11y/noAutofocus: the field appears because the user asked for it
 				autoFocus
-				className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm text-on-surface focus:border-primary focus:outline-none"
+				className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm text-on-surface focus:border-on-surface focus:outline-none"
 			/>
 			<button
 				type="button"

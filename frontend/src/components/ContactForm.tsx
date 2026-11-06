@@ -28,15 +28,18 @@ interface ContactFormProps {
 	subject?: string;
 	/** Which page's title, intro, message hint and WhatsApp message to use */
 	translationPrefix?: keyof typeof PAGE_COPY;
+	/** A booking request means nothing without its date and time, so the message is required. */
+	messageRequired?: boolean;
 }
 
 /**
  * "Fala connosco" band: direct ways to reach the club beside a short message form. The message
- * goes to the club by email; only name and phone are required.
+ * goes to the club by email; name and phone are required, and the message too on booking pages.
  */
 export function ContactForm({
 	subject = t("components.contactForm.defaultSubject"),
 	translationPrefix = "pages.contacts",
+	messageRequired = false,
 }: ContactFormProps = {}) {
 	const page = PAGE_COPY[translationPrefix];
 	const [form, setForm] = useState<ContactFormData>({
@@ -48,7 +51,10 @@ export function ContactForm({
 	const [status, setStatus] = useState<FormStatus>("idle");
 	const ids = useId();
 
-	const isValid = form.name.trim() !== "" && form.phone.trim() !== "";
+	const isValid =
+		form.name.trim() !== "" &&
+		form.phone.trim() !== "" &&
+		(!messageRequired || form.message.trim() !== "");
 
 	function handleChange(field: keyof ContactFormData, value: string) {
 		setForm((prev) => ({ ...prev, [field]: value }));
@@ -176,10 +182,11 @@ export function ContactForm({
 								id={`${ids}-message`}
 								label={t("components.contactForm.message")}
 								hint={page.contactMessagePlaceholder}
-								optional
+								optional={!messageRequired}
 							>
 								<textarea
 									id={`${ids}-message`}
+									required={messageRequired}
 									value={form.message}
 									onChange={(e) => handleChange("message", e.target.value)}
 									rows={4}

@@ -8,6 +8,7 @@ import { FERIAS_TYPE_ICONS } from "@/features/programs/feriasTypeIcons";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
 import { ProgramOverview } from "@/features/programs/ProgramOverview";
 import { useEditionsOpen } from "@/features/programs/useEditionsOpen";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 const galleryImages = [1, 2].map((n) => ({
@@ -16,6 +17,10 @@ const galleryImages = [1, 2].map((n) => ({
 }));
 
 export function FeriasDesportivasPage() {
+	usePageMeta({
+		title: t("pages.feriasDesportivas.title"),
+		description: t("pages.feriasDesportivas.subtitle"),
+	});
 	const open = useEditionsOpen(fetchOpenFeriasDesportivasEditions);
 
 	return (

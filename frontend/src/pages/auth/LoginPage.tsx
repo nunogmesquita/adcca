@@ -68,7 +68,7 @@ export function LoginPage() {
 			<div className="w-full max-w-md">
 				<Link
 					to="/"
-					className="mb-4 inline-flex items-center text-xs font-medium text-text-muted transition hover:text-primary"
+					className="mb-2 inline-flex min-h-11 items-center text-xs font-medium text-text-muted transition hover:text-primary"
 				>
 					{t("common.back")}
 				</Link>
@@ -149,11 +149,11 @@ export function LoginPage() {
 								/>
 							</div>
 
-							<div className="-mt-2 text-right">
+							<div className="-mt-4 text-right">
 								<Link
 									to="/recuperar-password"
 									state={{ email }}
-									className="text-xs font-medium text-primary hover:underline"
+									className="inline-flex min-h-11 items-center text-xs font-medium text-primary hover:underline"
 								>
 									{t("auth.login.forgotPassword")}
 								</Link>

@@ -193,7 +193,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 						{t("admin.coaches.payments.descriptionLabel")}
 						<input
 							type="text"
-							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none"
 							value={form.description}
 							onChange={(e) => setForm({ ...form, description: e.target.value })}
 							placeholder={t("admin.coaches.payments.descriptionPlaceholder")}
@@ -205,7 +205,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 							type="number"
 							step="0.01"
 							min="0"
-							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none"
 							value={form.amount}
 							onChange={(e) => setForm({ ...form, amount: e.target.value })}
 							placeholder={t("admin.coaches.payments.amountPlaceholder")}
@@ -214,7 +214,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 					<label className="block text-xs font-medium text-text-muted">
 						{t("admin.coaches.payments.dateLabel")}
 						<DateInput
-							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-primary focus:outline-none"
+							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none"
 							value={form.date}
 							onChange={(e) => setForm({ ...form, date: e.target.value })}
 						/>

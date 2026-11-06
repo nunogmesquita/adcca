@@ -6,7 +6,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ActivityGroupResponse
-import pt.adcca.controller.dto.ActivityResponse
+import pt.adcca.controller.dto.ActivityPublicResponse
 import pt.adcca.controller.dto.ScheduleOptionResponse
 import pt.adcca.controller.dto.ScheduleSlotPublicResponse
 import pt.adcca.controller.dto.toPublicResponse
@@ -44,7 +44,7 @@ class ActivityController(
     @GetMapping("/all")
     fun getAllActivities(
         @RequestParam(required = false) season: String?,
-    ): List<ActivityResponse> {
+    ): List<ActivityPublicResponse> {
         val activities = if (season != null) {
             activityService.getActivitiesBySeason(season)
         } else {

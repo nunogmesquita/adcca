@@ -91,7 +91,7 @@ export function SeasonStatsView({
 						{t("coach.season.players")}
 					</h3>
 					<div className="overflow-x-auto rounded-lg border border-border">
-						<table className="w-full text-justify text-sm">
+						<table className="w-full text-start text-sm">
 							<thead className="bg-surface-container text-xs text-text-light">
 								<tr>
 									<th className="px-3 py-2 font-medium">{t("coach.stats.player")}</th>

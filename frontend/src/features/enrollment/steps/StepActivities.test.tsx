@@ -13,7 +13,6 @@ afterEach(() => {
 const futsal: ActivityGroupResponse = {
 	sport: "Futsal",
 	level: "BENJAMINS",
-	levelDisplayName: "Benjamins",
 	program: "Regular",
 	price: 25,
 	location: "Pavilhão",
@@ -175,5 +174,29 @@ describe("StepActivities as the first step", () => {
 		expect(
 			screen.getByText(/A atividade de Futsal que escolheu não está aberta/),
 		).toBeInTheDocument();
+	});
+});
+
+describe("StepActivities activity cards", () => {
+	it("names the level, so two groups of one sport can be told apart", () => {
+		render(
+			<StepActivities
+				activities={[
+					{ ...futsal, level: "Petizes", birthYears: [2016] },
+					{ ...futsal, level: "Infantis", birthYears: [2016] },
+				]}
+				loading={false}
+				birthYear={2016}
+				schoolYear="ANO_4"
+				selections={[]}
+				setSelections={vi.fn()}
+				athleteName=""
+				athleteGender=""
+				onBack={vi.fn()}
+				onNext={vi.fn()}
+			/>,
+		);
+		expect(screen.getByText("Petizes")).toBeInTheDocument();
+		expect(screen.getByText("Infantis")).toBeInTheDocument();
 	});
 });

@@ -1,4 +1,5 @@
 import { ButtonLink, CourtLines } from "@/components/ui";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { t } from "@/i18n";
 
 export type PaymentResultVariant = "success" | "error" | "cancelled";
@@ -13,6 +14,7 @@ interface PaymentResultPageProps {
  * separately, so the parent is told to expect the receipt by email.
  */
 export function PaymentResultPage({ variant }: Readonly<PaymentResultPageProps>) {
+	usePageMeta({ noindex: true });
 	return (
 		<section className="relative isolate flex min-h-[70svh] items-center overflow-hidden bg-navy">
 			<CourtLines className="pointer-events-none absolute inset-0 -z-10 m-auto w-[min(1100px,140%)] text-white/10" />

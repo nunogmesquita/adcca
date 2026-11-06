@@ -56,7 +56,7 @@ export function FilterBar({
 				value={search}
 				onChange={(e) => onSearchChange(e.target.value)}
 				placeholder={searchPlaceholder}
-				className="min-h-11 w-full rounded-lg border border-border bg-bg-light py-1.5 pl-10 pr-3 text-sm text-on-surface placeholder:text-text-muted focus:border-primary focus:outline-none md:h-9 md:min-h-0 md:pl-3"
+				className="min-h-11 w-full rounded-lg border border-border bg-bg-light py-1.5 pl-10 pr-3 text-sm text-on-surface placeholder:text-text-muted focus:border-on-surface focus:outline-none md:h-9 md:min-h-0 md:pl-3"
 			/>
 		</div>
 	);
@@ -162,7 +162,7 @@ export function FilterSelect({
 					id={id}
 					value={value}
 					onChange={(e) => onChange(e.target.value)}
-					className="min-h-11 w-full truncate rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:border-primary focus:outline-none md:h-9 md:min-h-0"
+					className="min-h-11 w-full truncate rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm font-normal focus:border-on-surface focus:outline-none md:h-9 md:min-h-0"
 				>
 					<option value="">{placeholder}</option>
 					{options.map((opt) => (

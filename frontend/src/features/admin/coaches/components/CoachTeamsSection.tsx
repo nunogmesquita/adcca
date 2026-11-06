@@ -43,7 +43,7 @@ export function CoachTeamsSection({ coachId }: Readonly<CoachTeamsSectionProps>)
 				<EmptyState variant="card" message={t("admin.coaches.teams.empty")} />
 			)}
 			{teams && teams.length > 0 && (
-				<table className="w-full text-justify text-sm">
+				<table className="w-full text-start text-sm">
 					<thead>
 						<tr className="text-label text-on-surface-variant">
 							<th className="py-2 pr-4 font-medium">{t("admin.coaches.teams.team")}</th>

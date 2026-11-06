@@ -73,7 +73,6 @@ const mockRenewalData = {
 const futsal: ActivityGroupResponse = {
 	sport: "Futsal",
 	level: "BENJAMINS",
-	levelDisplayName: "Benjamins",
 	program: "Regular",
 	price: 25,
 	location: "Pavilhão",

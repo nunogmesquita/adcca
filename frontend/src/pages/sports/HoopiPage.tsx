@@ -1,8 +1,10 @@
 import { NextStep, PageHero } from "@/components/ui";
 import { ProgramOverview } from "@/features/programs/ProgramOverview";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 export function HoopiPage() {
+	usePageMeta({ title: t("pages.hoopi.title"), description: t("pages.hoopi.subtitle") });
 	return (
 		<div>
 			<PageHero

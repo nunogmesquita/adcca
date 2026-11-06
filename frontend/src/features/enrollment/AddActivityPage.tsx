@@ -270,9 +270,7 @@ function ChangeCard({
 	return (
 		<div className={`border-2 p-4 ${cls}`}>
 			<div className="text-headline-sm text-on-surface">{label}</div>
-			<div className="mt-0.5 text-xs font-medium text-secondary-ink">
-				{activity?.levelDisplayName ?? level}
-			</div>
+			<div className="mt-0.5 text-xs font-medium text-secondary-ink">{level}</div>
 			{activity && (
 				<div className="mt-1 text-xs text-text-muted">
 					{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}

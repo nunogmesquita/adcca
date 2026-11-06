@@ -1,8 +1,13 @@
 import { PageHero, Section } from "@/components/ui";
 import { RecruitmentForm } from "@/features/recruitment/RecruitmentForm";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 export function RecruitmentPage() {
+	usePageMeta({
+		title: t("pages.recruitment.title"),
+		description: t("pages.recruitment.subtitle"),
+	});
 	return (
 		<div>
 			<PageHero
@@ -18,7 +23,7 @@ export function RecruitmentPage() {
 						<h2 className="text-headline-xl text-on-surface">
 							{t("pages.recruitment.introTitle")}
 						</h2>
-						<p className="text-body-lg mt-3 max-w-[60ch] text-on-surface-variant">
+						<p className="text-body-lg text-prose mt-3 max-w-[60ch] text-on-surface-variant">
 							{t("pages.recruitment.intro")}
 						</p>
 					</div>

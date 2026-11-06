@@ -87,7 +87,7 @@ export function SelectField({
 							onChange={(e) => onChange(e.target.value)}
 							required={required}
 							disabled={disabled}
-							className={`w-full appearance-none border border-outline px-3 py-2.5 pr-10 text-sm text-on-surface transition focus:border-primary focus:outline-none ${disabled ? "bg-surface-variant cursor-not-allowed" : "bg-surface"}`}
+							className={`w-full appearance-none border border-outline px-3 py-2.5 pr-10 text-sm text-on-surface transition focus:border-on-surface focus:outline-none ${disabled ? "bg-surface-variant cursor-not-allowed" : "bg-surface"}`}
 						>
 							{(nullable || placeholder) && (
 								<option value="">{nullLabel ?? placeholder ?? "\u2014"}</option>

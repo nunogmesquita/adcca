@@ -38,6 +38,8 @@ export class FrontendStack extends cdk.Stack {
 			// Presigned S3 URLs (photos, news images) and generated blobs (PDFs)
 			`img-src 'self' data: blob: https://*.s3.${this.region}.amazonaws.com`,
 			`connect-src 'self' ${props.apiUrl} https://cognito-idp.${this.region}.amazonaws.com https://*.s3.${this.region}.amazonaws.com https://fonts.googleapis.com https://fonts.gstatic.com`,
+			// The Contactos page embeds Google Maps
+			"frame-src https://www.google.com https://maps.google.com",
 			"object-src 'none'",
 			"base-uri 'self'",
 			"form-action 'self'",
@@ -94,6 +96,19 @@ function handler(event) {
 				functionAssociations: [{ function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
 			},
 			defaultRootObject: "index.html",
+			// Visitors are in Portugal: North America and Europe edges are enough, at the lowest price.
+			priceClass: cloudfront.PriceClass.PRICE_CLASS_100,
+			// A missing file (OAC makes S3 answer 403) is a 404 with the site's own "Fora de jogo"
+			// page, not S3's AccessDenied XML naming the bucket. The status stays 404, so a stale
+			// /assets chunk still fails as an error rather than loading HTML as a script.
+			errorResponses: [
+				{
+					httpStatus: 403,
+					responseHttpStatus: 404,
+					responsePagePath: "/index.html",
+					ttl: cdk.Duration.minutes(1),
+				},
+			],
 		});
 
 		// No BucketDeployment here, deliberately.

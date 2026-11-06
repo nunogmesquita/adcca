@@ -204,7 +204,7 @@ export const pt = {
 			title: "O clube em números",
 			athletesValue: "300+",
 			athletes: "atletas",
-			sportsValue: "8",
+			sportsValue: "9",
 			sports: "modalidades",
 			years: "anos de história",
 		},
@@ -366,7 +366,7 @@ export const pt = {
 			activityMapUrl:
 				"https://maps.google.com/maps?q=Col%C3%A9gio%20das%20Caldinhas&t=m&z=15&output=embed&iwloc=near",
 			headquartersMapUrl:
-				"https://maps.google.com/maps?q=Rua%20Adriano%20Pinto%20Basto%20Famalicao&t=m&z=15&output=embed&iwloc=near",
+				"https://maps.google.com/maps?q=Rua%20Adriano%20Pinto%20Basto%20161%2C%204760-901%20Vila%20Nova%20de%20Famalic%C3%A3o&t=m&z=15&output=embed&iwloc=near",
 			facilitiesAltPavilhao: "Pavilhão ADCCA",
 			facilitiesAltInterior: "Pavilhão interior",
 			facilitiesAltVista: "Pavilhão vista",
@@ -513,7 +513,7 @@ export const pt = {
 		},
 		modalidades: {
 			heroTitle: "Modalidades",
-			heroDescription: "Seis modalidades, para miúdos e graúdos.",
+			heroDescription: "Nove modalidades, para miúdos e graúdos.",
 			detailsToggle: "Sobre a modalidade",
 			enlargePhoto: "Ver a fotografia de {{sport}} em grande",
 			viewSchedules: "Horários de {{sport}}",

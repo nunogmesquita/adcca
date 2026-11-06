@@ -48,7 +48,6 @@ function activity(sport: string, level: string): ActivityGroupResponse {
 	return {
 		sport,
 		level,
-		levelDisplayName: level,
 		program: "Regular",
 		price: 25,
 		location: "Pavilhão",

@@ -109,7 +109,7 @@ export function SiblingsSection({
 						placeholder={t("admin.athletes.siblings.searchPlaceholder")}
 						value={siblingSearch}
 						onChange={(e) => setSiblingSearch(e.target.value)}
-						className="w-full rounded border border-border px-3 py-1.5 text-sm focus:border-primary focus:outline-none"
+						className="w-full rounded border border-border px-3 py-1.5 text-sm focus:border-on-surface focus:outline-none"
 					/>
 					<div className="mt-2 max-h-48 overflow-y-auto space-y-1">
 						{allAthletes
@@ -128,7 +128,7 @@ export function SiblingsSection({
 										setSiblingConfirm({ action: "link", siblingId: a.id, siblingName: a.name })
 									}
 									disabled={linkingId === a.id}
-									className="w-full text-justify rounded px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
+									className="w-full text-start rounded px-3 py-2 text-sm hover:bg-bg-light disabled:opacity-50 cursor-pointer"
 								>
 									<span className="font-medium">{a.name}</span>
 									<span className="ml-2 text-xs text-text-light">
@@ -196,7 +196,7 @@ function SiblingCard({
 				className="flex items-center gap-3 hover:opacity-75 transition cursor-pointer"
 			>
 				<Avatar initial={sibling.name.charAt(0)} size="sm" />
-				<div className="text-justify">
+				<div className="text-start">
 					<p className="text-sm font-medium text-on-surface">{sibling.name}</p>
 					<p className="text-xs text-text-light">
 						{sibling.gender === "M" ? "M" : "F"} · {formatDate(sibling.birthDate)}

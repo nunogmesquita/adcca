@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ImageLightbox, NextStep, PageHero, ResponsiveImage, Section } from "@/components/ui";
 import { TrustStrip } from "@/features/club/TrustStrip";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 
 const BOARD = [
@@ -31,6 +32,7 @@ const BOARD = [
 ] as const;
 
 export function AboutPage() {
+	usePageMeta({ title: t("navigation.about"), description: t("pages.about.subtitle") });
 	const [photoOpen, setPhotoOpen] = useState(false);
 
 	return (
@@ -56,7 +58,7 @@ export function AboutPage() {
 				<div className="grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16">
 					<div className="flex max-w-[68ch] flex-col gap-5 lg:col-span-7">
 						{pt.pages.about.intro.map((paragraph) => (
-							<p key={paragraph} className="text-body-lg text-on-surface-variant">
+							<p key={paragraph} className="text-body-lg text-prose text-on-surface-variant">
 								{paragraph}
 							</p>
 						))}
@@ -96,13 +98,13 @@ export function AboutPage() {
 				<div className="grid grid-cols-1 gap-10 md:grid-cols-2 md:gap-16">
 					<div>
 						<h2 className="text-headline-xl text-on-surface">{t("pages.about.missionTitle")}</h2>
-						<p className="text-body-lg mt-4 text-on-surface-variant">
+						<p className="text-body-lg text-prose mt-4 text-on-surface-variant">
 							{t("pages.about.missionText")}
 						</p>
 					</div>
 					<div>
 						<h2 className="text-headline-xl text-on-surface">{t("pages.about.visionTitle")}</h2>
-						<p className="text-body-lg mt-4 text-on-surface-variant">
+						<p className="text-body-lg text-prose mt-4 text-on-surface-variant">
 							{t("pages.about.visionText")}
 						</p>
 					</div>

@@ -175,7 +175,7 @@ export function FeriasEnrollmentDetailPage() {
 							<div className="overflow-x-auto">
 								<table className="w-full text-sm">
 									<thead>
-										<tr className="border-b border-border text-justify text-xs text-text-light">
+										<tr className="border-b border-border text-start text-xs text-text-light">
 											<th className="pb-2 pr-4">{t("admin.feriasDesportivas.detail.tierLabel")}</th>
 											<th className="pb-2 pr-4">{t("admin.feriasDesportivas.detail.tierQty")}</th>
 											<th className="pb-2 pr-4">{t("admin.feriasDesportivas.detail.tierPrice")}</th>

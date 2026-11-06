@@ -119,7 +119,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 						{data.totalMonthlyFee.toFixed(2)} EUR
 					</span>
 					{data.athleteFeeOverride && (
-						<span className="rounded bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-700">
+						<span className="rounded bg-status-info-bg px-2 py-0.5 text-xs font-medium text-status-info-text">
 							{t("admin.athletes.payments.fixedValue")}
 						</span>
 					)}
@@ -217,7 +217,7 @@ function EnrollmentPaymentCard({
 						</span>
 					)}
 					{feeBreakdown.isOverridden && (
-						<span className="rounded bg-purple-100 px-2 py-0.5 text-xs text-purple-700">
+						<span className="rounded bg-status-info-bg px-2 py-0.5 text-xs text-status-info-text">
 							{t("admin.athletes.payments.fixedValue")}
 						</span>
 					)}
@@ -243,10 +243,10 @@ function EnrollmentPaymentCard({
 						{feeBreakdown.isOverridden ? (
 							<div className="space-y-1">
 								<div className="flex justify-between text-sm font-semibold">
-									<span className="text-purple-700">
+									<span className="text-status-info-text">
 										{t("admin.athletes.payments.fixedByAdmin")}
 									</span>
-									<span className="text-purple-700">
+									<span className="text-status-info-text">
 										{feeBreakdown.totalMonthlyFee.toFixed(2)} EUR
 									</span>
 								</div>

@@ -65,7 +65,7 @@ export function ChangePasswordSection() {
 						value={currentPassword}
 						onChange={(e) => setCurrentPassword(e.target.value)}
 						required
-						className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
+						className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-on-surface focus:outline-none"
 					/>
 				</div>
 				<div>
@@ -79,7 +79,7 @@ export function ChangePasswordSection() {
 						onChange={(e) => setNewPassword(e.target.value)}
 						required
 						minLength={PASSWORD_MIN_LENGTH}
-						className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
+						className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-on-surface focus:outline-none"
 					/>
 				</div>
 				<div>
@@ -96,7 +96,7 @@ export function ChangePasswordSection() {
 						onChange={(e) => setConfirmPassword(e.target.value)}
 						required
 						minLength={PASSWORD_MIN_LENGTH}
-						className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-primary focus:outline-none"
+						className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-on-surface focus:outline-none"
 					/>
 				</div>
 				{passwordMsg && <Feedback ok={passwordMsg.ok} text={passwordMsg.text} />}

@@ -41,7 +41,7 @@ export function GameCard({ event, to }: GameCardProps) {
 					</Badge>
 					{game.competition && <span>{game.competition}</span>}
 					{game.round && <span>J{game.round}</span>}
-					{!game.official && <Badge variant="purple">{t("coach.games.friendly")}</Badge>}
+					{!game.official && <Badge variant="navy">{t("coach.games.friendly")}</Badge>}
 				</p>
 			</div>
 			<div className="shrink-0 text-right">

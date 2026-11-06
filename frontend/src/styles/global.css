@@ -55,8 +55,8 @@ layer(base);
 	--color-status-warning-text: #b45309;
 	--color-status-neutral-bg: #f0f0f0;
 	--color-status-neutral-text: #4a4a4a;
-	--color-status-info-bg: #ede9fe;
-	--color-status-info-text: #7c3aed;
+	--color-status-info-bg: #e9ebf1;
+	--color-status-info-text: #22293c;
 	--color-status-accent-bg: #dbeafe;
 	--color-status-accent-text: #1d4ed8;
 
@@ -83,29 +83,13 @@ layer(base);
 		background-color: var(--color-surface-dim);
 	}
 
-	/* The public site's text is justified, with hyphenation (lang="pt") to keep the word gaps even on
-	 * narrow screens. It is inherited, so any wrapped text gets it; utilities such as text-center or
-	 * text-right still win where set. The panels are short labels and lists, so they stay left-aligned. */
-	.public-site {
+	/* Long body paragraphs on the public site are justified, with hyphenation (lang="pt") to keep
+	 * the word gaps even. Only text marked .text-prose gets it: cards, steps, hero subtitles, the
+	 * footer and anything short stay start-aligned, because a narrow justified line only gains wide
+	 * gaps between its words. The panels never use it. */
+	.public-site .text-prose {
 		text-align: justify;
 		hyphens: auto;
-	}
-
-	/* Headings and field labels (dt, th) are short: justified, a wrapped heading or a label followed
-	 * by its input on the next line only gains wide gaps between its words. An inline label sits on
-	 * its container's line, so a field's wrapper (anything holding a label) is not justified either. */
-	:is(h1, h2, h3, h4, h5, h6, label, legend, dt, th),
-	:has(> label, > legend) {
-		text-align: start;
-		hyphens: manual;
-	}
-
-	/* What people type stays as typed, and the footer's short link and contact lines would only
-	 * gain wide gaps. */
-	:is(input, textarea, select),
-	footer li {
-		text-align: start;
-		hyphens: manual;
 	}
 
 	img {
@@ -176,8 +160,8 @@ layer(base);
 	--color-status-warning-text: #fbbf24;
 	--color-status-neutral-bg: rgba(148, 163, 184, 0.1);
 	--color-status-neutral-text: #94a3b8;
-	--color-status-info-bg: rgba(124, 58, 237, 0.15);
-	--color-status-info-text: #a78bfa;
+	--color-status-info-bg: rgba(160, 170, 196, 0.15);
+	--color-status-info-text: #c9cfdd;
 	--color-status-accent-bg: rgba(59, 130, 246, 0.15);
 	--color-status-accent-text: #60a5fa;
 }
@@ -311,9 +295,12 @@ layer(base);
 		transition: border-color 0.2s;
 	}
 
+	/* Focus is the text colour, not the brand red: red is also the error border, and a field
+	 * the visitor has just filled in must not look wrong while they are still in it. */
 	.form-input:focus {
 		outline: none;
-		border-color: var(--color-primary);
+		border-color: var(--color-on-surface);
+		box-shadow: 0 0 0 1px var(--color-on-surface);
 	}
 
 	.form-input[aria-invalid="true"] {

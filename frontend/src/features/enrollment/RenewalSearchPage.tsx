@@ -4,12 +4,14 @@ import type { AthleteSearchResult } from "@/api/client";
 import { FormPageHeader } from "@/components/form";
 import { BackButton } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { t } from "@/i18n";
 import { useForwardPreselection } from "./activityPreselection";
 import { AthletePicker } from "./components/AthletePicker";
 import { ParentVerificationGate } from "./components/ParentVerificationGate";
 
 export function RenewalSearchPage() {
+	usePageMeta({ title: t("enrollment.pageTitle") });
 	const navigate = useNavigate();
 	const forward = useForwardPreselection();
 	const { season } = useActiveSeason();

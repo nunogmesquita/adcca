@@ -68,7 +68,7 @@ export function AttendanceRowCard({
 					<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
 						<span className="text-sm font-semibold text-on-surface">{row.name}</span>
 						{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
-						{row.trial && <Badge variant="purple">{t("coach.attendance.trial")}</Badge>}
+						{row.trial && <Badge variant="navy">{t("coach.attendance.trial")}</Badge>}
 						{row.injured && !lean && (
 							<Badge variant="red">
 								{row.physicalConsent
@@ -179,7 +179,7 @@ export function AttendanceRowCard({
 					maxLength={NOTE_MAX}
 					onChange={(e) => onChange({ ...row, note: e.target.value })}
 					placeholder={`${t("coach.attendance.note")}: ${t("coach.attendance.notePlaceholder")}`}
-					className="min-h-10 w-full rounded border border-border bg-surface px-2 text-sm text-on-surface focus:border-primary focus:outline-none"
+					className="min-h-10 w-full rounded border border-border bg-surface px-2 text-sm text-on-surface focus:border-on-surface focus:outline-none"
 				/>
 			</label>
 		</li>

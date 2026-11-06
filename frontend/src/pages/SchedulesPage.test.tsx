@@ -85,7 +85,10 @@ describe("SchedulesPage info block", () => {
 	});
 
 	it("omits a discount row when its percentage is 0", () => {
-		mocks.mockUsePublicActivities.mockReturnValue({ activities: [], loading: false });
+		mocks.mockUsePublicActivities.mockReturnValue({
+			activities: [activity({ sport: "Xadrez" })],
+			loading: false,
+		});
 		mocks.mockUseSchedulesContent.mockReturnValue({
 			content: { siblingDiscount: 0, multiActivityDiscount: 20, infoItems: [] },
 			loading: false,
@@ -131,5 +134,52 @@ describe("SchedulesPage info block", () => {
 
 		expect(screen.getAllByRole("article")).toHaveLength(1);
 		expect(screen.getByRole("heading", { name: "Iniciação" })).toBeInTheDocument();
+	});
+});
+
+describe("SchedulesPage sport groups", () => {
+	it("shows one heading per sport even when the API interleaves them", () => {
+		mocks.mockUsePublicActivities.mockReturnValue({
+			activities: [
+				activity({ id: "1", sport: "Futsal", level: "Petizes", birthYears: [2021] }),
+				activity({ id: "2", sport: "Ginástica", level: "1º CEB", birthYears: [2018] }),
+				activity({ id: "3", sport: "Futsal", level: "Juniores", birthYears: [2008] }),
+			],
+			loading: false,
+		});
+		mocks.mockUseSchedulesContent.mockReturnValue({
+			content: { siblingDiscount: 0, multiActivityDiscount: 0, infoItems: [] },
+			loading: false,
+		});
+
+		renderPage();
+
+		const groups = screen.getAllByRole("heading", { level: 2 }).map((h) => h.textContent);
+		expect(groups.filter((g) => g === "Futsal")).toHaveLength(1);
+		expect(groups.filter((g) => g === "Ginástica")).toHaveLength(1);
+	});
+});
+
+describe("SchedulesPage season start band", () => {
+	function withStart(startDate: string) {
+		mocks.mockUsePublicActivities.mockReturnValue({
+			activities: [activity({ id: "1", startDate })],
+			loading: false,
+		});
+		mocks.mockUseSchedulesContent.mockReturnValue({
+			content: { siblingDiscount: 0, multiActivityDiscount: 0, infoItems: [] },
+			loading: false,
+		});
+		renderPage();
+	}
+
+	it("announces the start while the first training is still ahead", () => {
+		withStart("2999-09-01");
+		expect(screen.getByText("A época começa em setembro")).toBeInTheDocument();
+	});
+
+	it("drops the announcement once the season has started", () => {
+		withStart("2000-09-01");
+		expect(screen.queryByText("A época começa em setembro")).not.toBeInTheDocument();
 	});
 });

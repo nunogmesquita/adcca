@@ -4,11 +4,13 @@ import { SelectField } from "@/components/form";
 import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNote";
 import { Button, ButtonLink, CheckList, NextStep, PageHero, Section } from "@/components/ui";
 import { ActivityCard } from "@/features/activities/ActivityCard";
-import { availableBirthYears } from "@/features/activities/activityFinder";
+import { availableBirthYears, sortBySportThenAge } from "@/features/activities/activityFinder";
 import { enrollmentLink } from "@/features/enrollment/activityPreselection";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
+import { usePageMeta } from "@/hooks/usePageMeta";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 import { formatPercent } from "@/utils/formatPercent";
 import type { ActivityResponse } from "../api/client";
 import { schoolYearLabel } from "../data/constants";
@@ -37,6 +39,10 @@ const SCHOOL_YEAR_ORDER = [
 ];
 
 export function SchedulesPage() {
+	usePageMeta({
+		title: t("pages.schedules.heroTitle"),
+		description: t("pages.schedules.subtitle"),
+	});
 	const { season } = useActiveSeason();
 	const s = season ?? "";
 	const { activities, loading } = usePublicActivities();
@@ -73,13 +79,22 @@ export function SchedulesPage() {
 	);
 
 	const filtered = useMemo(() => {
-		return activities.filter((a) => {
+		return sortBySportThenAge(activities).filter((a) => {
 			const matchBirth = !birthYear || a.birthYears.includes(Number(birthYear));
 			const matchSchool = !schoolYear || a.schoolYears.includes(schoolYear);
 			const matchSport = !sport || a.sport === sport;
 			return matchBirth && matchSchool && matchSport;
 		});
 	}, [activities, birthYear, schoolYear, sport]);
+
+	// The "season starts in September" band only makes sense before the first training.
+	const seasonStarted = useMemo(() => {
+		const first = activities
+			.map((a) => a.startDate)
+			.filter((d): d is string => !!d)
+			.sort()[0];
+		return first !== undefined && first <= todayIso();
+	}, [activities]);
 
 	const regularActivities = filtered.filter((a) => a.program === "Regular");
 	const hoopiActivities = filtered.filter((a) => a.program === "Hoopi");
@@ -148,7 +163,7 @@ export function SchedulesPage() {
 				title={t("pages.schedules.heroTitle")}
 				subtitle={t("pages.schedules.subtitle")}
 				aside={
-					<ButtonLink to="/inscricoes" variant="secondary" size="lg">
+					<ButtonLink to="/inscricoes" variant="primary" size="lg">
 						{t("pages.schedules.heroCta")}
 						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
 							arrow_forward
@@ -156,10 +171,6 @@ export function SchedulesPage() {
 					</ButtonLink>
 				}
 			/>
-
-			<div className="container pt-6">
-				<MultiActivityDiscountNote />
-			</div>
 
 			{loading ? (
 				<Section>
@@ -205,6 +216,7 @@ export function SchedulesPage() {
 					</div>
 
 					<Section tone="dim" spacing="md">
+						<MultiActivityDiscountNote className="mb-6" />
 						<p className="text-body-sm mb-2 text-text-muted" aria-live="polite">
 							{activeFilters > 0
 								? t("pages.schedules.showingFiltered", { count: filtered.length })
@@ -242,11 +254,13 @@ export function SchedulesPage() {
 				</Section>
 			)}
 
-			<NextStep
-				title={t("pages.schedules.seasonStartTitle")}
-				description={t("pages.schedules.seasonStartDesc")}
-				actions={[{ label: t("pages.schedules.seasonStartCta"), to: "/inscricoes" }]}
-			/>
+			{!seasonStarted && (
+				<NextStep
+					title={t("pages.schedules.seasonStartTitle")}
+					description={t("pages.schedules.seasonStartDesc")}
+					actions={[{ label: t("pages.schedules.seasonStartCta"), to: "/inscricoes" }]}
+				/>
+			)}
 		</div>
 	);
 }

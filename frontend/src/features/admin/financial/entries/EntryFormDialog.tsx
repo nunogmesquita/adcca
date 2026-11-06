@@ -164,7 +164,7 @@ export function EntryFormDialog({
 						id="entry-category"
 						value={categoryId}
 						onChange={(e) => setCategoryId(e.target.value)}
-						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
 						required
 					>
 						{selectable.map((c) => (
@@ -191,7 +191,7 @@ export function EntryFormDialog({
 						type="text"
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
-						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
 						autoFocus
 						required
 					/>
@@ -212,7 +212,7 @@ export function EntryFormDialog({
 							min="0.01"
 							value={amount}
 							onChange={(e) => setAmount(e.target.value)}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
 							required
 						/>
 					</div>
@@ -227,7 +227,7 @@ export function EntryFormDialog({
 							id="entry-date"
 							value={date}
 							onChange={(e) => setDate(e.target.value)}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
 							required
 						/>
 					</div>
@@ -260,7 +260,7 @@ export function EntryFormDialog({
 							id="entry-recurrence-end"
 							value={recurrenceEnd}
 							onChange={(e) => setRecurrenceEnd(e.target.value)}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-primary focus:outline-none"
+							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
 						/>
 					</div>
 				)}

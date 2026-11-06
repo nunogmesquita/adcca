@@ -124,7 +124,7 @@ export function Field({
 					step={step}
 					placeholder={placeholder}
 					required={required}
-					className={`mt-1 w-full border bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:outline-none ${showError ? "border-primary" : "border-outline focus:border-primary"}`}
+					className={`mt-1 w-full border bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:outline-none ${showError ? "border-status-danger-text" : "border-outline focus:border-on-surface"}`}
 				/>
 			</label>
 			{showError && errorMessage && (

@@ -20,11 +20,13 @@ export function ProgramOverview({ paragraphs, highlights, outro, aside }: Progra
 			<div className={hasSide ? "grid grid-cols-1 gap-10 lg:grid-cols-12 lg:gap-16" : ""}>
 				<div className={`flex max-w-[68ch] flex-col gap-5 ${hasSide ? "lg:col-span-7" : ""}`}>
 					{paragraphs.map((paragraph) => (
-						<p key={paragraph} className="text-body-lg text-on-surface-variant">
+						<p key={paragraph} className="text-body-lg text-prose text-on-surface-variant">
 							{paragraph}
 						</p>
 					))}
-					{outro && <p className="text-body-lg font-semibold text-on-surface">{outro}</p>}
+					{outro && (
+						<p className="text-body-lg text-prose font-semibold text-on-surface">{outro}</p>
+					)}
 				</div>
 
 				{hasSide && (
