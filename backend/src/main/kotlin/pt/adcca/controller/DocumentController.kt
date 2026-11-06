@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.RequestUploadUrlRequest
 import pt.adcca.controller.dto.UploadUrlResponse
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
 import pt.adcca.model.enums.DocumentType
@@ -35,10 +36,16 @@ class DocumentController(
     fun requestUploadUrl(
         @Valid @RequestBody request: RequestUploadUrlRequest,
     ): UploadUrlResponse {
+        val entityType = EntityType.valueOf(request.entityType)
+        val docType = DocumentType.valueOf(request.docType)
+        // Invoice files have their own endpoints, which check the owner and the cap.
+        if (entityType in ATTACHMENT_ENTITY_TYPES || docType == DocumentType.INVOICE_DOCUMENT) {
+            throw BadRequestException(Messages.ATTACHMENT_OWN_ENDPOINT)
+        }
         return documentService.requestUpload(
-            entityType = EntityType.valueOf(request.entityType),
+            entityType = entityType,
             entityId = UUID.fromString(request.entityId),
-            docType = DocumentType.valueOf(request.docType),
+            docType = docType,
             fileName = request.fileName,
             contentType = request.contentType,
             fileSize = request.fileSize,
@@ -94,6 +101,7 @@ class DocumentController(
 
     private companion object {
         val PUBLIC_ENTITY_TYPES = setOf(EntityType.ATHLETE, EntityType.PARENT)
+        val ATTACHMENT_ENTITY_TYPES = setOf(EntityType.FINANCIAL_ENTRY, EntityType.INVOICE)
 
         /** What the enrollment form collects: a photo and the citizen card. */
         val PUBLIC_DOCUMENT_TYPES = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
@@ -118,6 +126,9 @@ class DocumentController(
     @DeleteMapping("/admin/documents/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteDocument(@PathVariable id: UUID) {
+        if (documentService.entityTypeOf(id) in ATTACHMENT_ENTITY_TYPES) {
+            throw BadRequestException(Messages.ATTACHMENT_OWN_ENDPOINT)
+        }
         documentService.deleteDocument(id)
     }
 }

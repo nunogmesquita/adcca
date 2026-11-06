@@ -15,4 +15,10 @@ enum class EntityType {
 
     /** The clearance attached to an injury; the entity id is the injury. */
     INJURY,
+
+    /** The invoice files attached to a manual financial entry (cost or revenue, coach pay included). */
+    FINANCIAL_ENTRY,
+
+    /** The invoice files attached to a parent invoice, such as the certified fatura. */
+    INVOICE,
 }

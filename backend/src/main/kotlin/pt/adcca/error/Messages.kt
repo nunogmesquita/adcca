@@ -398,6 +398,9 @@ object Messages {
         "[Declarado pelo encarregado] Tem irmão(s) inscrito(s) — verificar desconto de irmão."
     const val CLAIMED_COACH_CHILD_DISCOUNT =
         "[Declarado pelo encarregado] É filho(a) de treinador — verificar desconto."
+    const val ATTACHMENT_OWN_ENDPOINT = "Os anexos de faturas são geridos na própria entrada ou fatura"
+    const val ATTACHMENT_LIMIT = "Cada registo aceita no máximo %d faturas anexadas"
+    const val ATTACHMENT_NOT_FOUND = "Anexo não encontrado"
     const val UPLOAD_NOT_ALLOWED = "Não tem permissão para enviar documentos para este registo"
     const val RATE_LIMITED = "Demasiados pedidos. Tente novamente dentro de alguns minutos."
     const val EDITION_DATES_INVALID = "A data de fim não pode ser anterior à data de início"
