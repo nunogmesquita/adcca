@@ -11,6 +11,8 @@ import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
+import org.mockito.kotlin.never
+import org.mockito.kotlin.verify
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.jdbc.core.JdbcTemplate
@@ -160,11 +162,26 @@ class PermanentDeletionIT : IntegrationTestBase() {
             },
         )
 
+        // An attached fatura is a tax document, so it outlives the anonymized parent with its invoice.
+        val fatura = documentRepository.saveAndFlush(
+            Document(
+                entityType = EntityType.INVOICE,
+                entityId = invoice.id!!,
+                docType = DocumentType.INVOICE_DOCUMENT,
+                fileName = "fatura.pdf",
+                contentType = "application/pdf",
+                s3Key = "documents/INVOICE/${invoice.id}/INVOICE_DOCUMENT/fatura.pdf",
+                status = DocumentStatus.ACTIVE,
+            ),
+        )
+
         mockMvc.delete("/api/v1/admin/parents/${parent.id}/permanent").andExpect {
             status { isOk() }
             jsonPath("$.outcome") { value("ANONYMIZED") }
         }
 
+        assertTrue(documentRepository.existsById(fatura.id!!))
+        verify(storageService, never()).deleteObject(fatura.s3Key)
         val erased = parentRepository.findByIdIncludingDeleted(parent.id!!).get()
         assertEquals("EE removido", erased.name)
         assertTrue(erased.email.endsWith("@anonimizado.invalid"))
