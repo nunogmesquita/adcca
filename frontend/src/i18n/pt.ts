@@ -5848,6 +5848,8 @@ export const pt = {
 			empty: "Está tudo em dia.",
 			errorLoad: "Não foi possível carregar a lista.",
 			ATTENDANCE_MISSING: "Falta registar as presenças do treino de {{date}} ({{team}})",
+			ATTENDANCE_MISSING_MANY:
+				"{{team}}: {{count}} treinos sem presenças registadas, o último a {{date}}",
 			CALL_UP_MISSING: "O jogo de {{date}} ({{team}}) ainda não tem convocatória",
 			RESULT_MISSING: "Falta o resultado do jogo de {{date}} ({{team}})",
 			INJURY_OPEN: "{{athlete}} ({{team}}) está lesionado desde {{date}}",

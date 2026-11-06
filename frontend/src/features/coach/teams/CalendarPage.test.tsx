@@ -169,7 +169,7 @@ describe("CalendarPage", () => {
 		);
 	});
 
-	it("asks the coach to confirm the training period before anything is generated", async () => {
+	it("asks the coach to confirm the training period, starting today once the season is under way", async () => {
 		api.fetchSeasonSettings.mockResolvedValue(settings(false));
 		api.fetchCalendar.mockImplementation(() => Promise.resolve(calendar(false, [])));
 		api.saveSeasonSettings.mockResolvedValue(settings(true));
@@ -182,7 +182,7 @@ describe("CalendarPage", () => {
 
 		await waitFor(() =>
 			expect(api.saveSeasonSettings).toHaveBeenCalledWith("t1", {
-				trainingStart: "2026-09-01",
+				trainingStart: "2026-10-14",
 				trainingEnd: "2027-07-31",
 			}),
 		);

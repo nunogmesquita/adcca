@@ -106,7 +106,12 @@ export function CalendarPage() {
 					<Alert tone="warning">{t("coach.calendar.setupNoSchedule")}</Alert>
 				) : (
 					<TrainingPeriodForm
-						initialStart={settings.defaultStart}
+						// A season set up after it started begins today; an earlier date back-fills it.
+						initialStart={
+							today > settings.defaultStart && today < settings.defaultEnd
+								? today
+								: settings.defaultStart
+						}
 						initialEnd={settings.defaultEnd}
 						submitLabel={t("coach.calendar.setupConfirm")}
 						onSubmit={generate}

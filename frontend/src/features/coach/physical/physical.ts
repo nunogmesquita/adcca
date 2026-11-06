@@ -96,7 +96,9 @@ export function todoText(todo: CoachTodo): string {
 	};
 	switch (todo.type) {
 		case "ATTENDANCE_MISSING":
-			return t("coach.todos.ATTENDANCE_MISSING", params);
+			return Number(todo.detail) > 1
+				? t("coach.todos.ATTENDANCE_MISSING_MANY", { ...params, count: todo.detail ?? "" })
+				: t("coach.todos.ATTENDANCE_MISSING", params);
 		case "CALL_UP_MISSING":
 			return t("coach.todos.CALL_UP_MISSING", params);
 		case "RESULT_MISSING":
@@ -110,6 +112,35 @@ export function todoText(todo: CoachTodo): string {
 		default:
 			return "";
 	}
+}
+
+/**
+ * One line per team for trainings without attendance, however many: a season generated from
+ * September onwards would otherwise list every past training. The line names the most recent one
+ * and leads to it; [CoachTodo.detail] carries how many there are.
+ */
+export function groupMissingAttendance(todos: readonly CoachTodo[]): CoachTodo[] {
+	const missing = new Map<string, CoachTodo[]>();
+	for (const todo of todos) {
+		if (todo.type !== "ATTENDANCE_MISSING") continue;
+		const key = todo.teamId ?? "";
+		missing.set(key, [...(missing.get(key) ?? []), todo]);
+	}
+	const shown = new Set<string>();
+	const result: CoachTodo[] = [];
+	for (const todo of todos) {
+		if (todo.type !== "ATTENDANCE_MISSING") {
+			result.push(todo);
+			continue;
+		}
+		const key = todo.teamId ?? "";
+		if (shown.has(key)) continue;
+		shown.add(key);
+		const group = missing.get(key) ?? [todo];
+		const latest = group.reduce((a, b) => ((b.date ?? "") > (a.date ?? "") ? b : a));
+		result.push(group.length > 1 ? { ...latest, detail: String(group.length) } : latest);
+	}
+	return result;
 }
 
 /** Where a to-do leads, or null for those the dashboard shows elsewhere. */
