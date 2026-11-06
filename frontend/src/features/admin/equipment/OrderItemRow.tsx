@@ -1,6 +1,7 @@
 import type { EquipmentItem } from "@/api/equipment";
 import { QuantityStepper } from "@/components/form/QuantityStepper";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 const MAX_QUANTITY = 99;
 
@@ -40,7 +41,7 @@ export function OrderItemRow({
 				<div className="min-w-0">
 					<span className="block text-sm font-medium text-on-surface">{item.name}</span>
 					<span className="text-xs text-text-light">
-						{t("common.currency.eur", { amount: item.price.toFixed(2) })}
+						{money(item.price)}
 						{item.sport && ` · ${item.sport}`}
 					</span>
 				</div>

@@ -226,7 +226,8 @@ export function AttendancePage() {
 					onClick={save}
 					loading={saving}
 					loadingText={t("common.saving")}
-					disabled={saving || !dirty}
+					// An unrecorded sheet saves as suggested: most days everyone came and nothing needs changing.
+					disabled={saving || (!dirty && sheet.recorded)}
 				>
 					{t("coach.attendance.save")}
 				</Button>

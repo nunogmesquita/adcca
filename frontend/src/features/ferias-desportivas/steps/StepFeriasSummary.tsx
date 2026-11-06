@@ -3,6 +3,7 @@ import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { feriasPricing } from "../feriasPricing";
 
 interface StepFeriasSummaryProps {
@@ -79,11 +80,7 @@ export function StepFeriasSummary({
 							<span>
 								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
 							</span>
-							<span>
-								{t("common.currency.eur", {
-									amount: (pricing.fullWeeks * pricing.weekPrice).toFixed(2),
-								})}
-							</span>
+							<span>{money(pricing.fullWeeks * pricing.weekPrice)}</span>
 						</div>
 					)}
 					{pricing.individualDays > 0 && (
@@ -93,18 +90,14 @@ export function StepFeriasSummary({
 									count: String(pricing.individualDays),
 								})}
 							</span>
-							<span>
-								{t("common.currency.eur", {
-									amount: (pricing.individualDays * pricing.dayPrice).toFixed(2),
-								})}
-							</span>
+							<span>{money(pricing.individualDays * pricing.dayPrice)}</span>
 						</div>
 					)}
 				</div>
 
 				<div className="border-t border-outline pt-3 flex justify-between text-base font-semibold">
 					<span>{t("ferias.stepSummary.totalLabel")}</span>
-					<span>{t("common.currency.eur", { amount: pricing.total.toFixed(2) })}</span>
+					<span>{money(pricing.total)}</span>
 				</div>
 			</div>
 

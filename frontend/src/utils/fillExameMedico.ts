@@ -1,5 +1,3 @@
-import { zipSync } from "fflate";
-import { PDFDocument } from "pdf-lib";
 import { ageAt } from "./dateUtils";
 import { mergeAndPrint, safeName, triggerDownload } from "./pdfUtils";
 
@@ -21,7 +19,7 @@ export function isEligibleForExameMedico(birthDate: string): boolean {
 export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array> {
 	const response = await fetch("/docs/exame_medico.pdf");
 	const pdfBytes = await response.arrayBuffer();
-	const pdfDoc = await PDFDocument.load(pdfBytes);
+	const pdfDoc = await (await import("pdf-lib")).PDFDocument.load(pdfBytes);
 	const form = pdfDoc.getForm();
 
 	const setText = (name: string, value: string | null | undefined) => {
@@ -75,6 +73,7 @@ export async function downloadExameMedicoZip(
 	for (const entry of entries) {
 		files[entry.filename] = await fillExameMedico(entry.data);
 	}
+	const { zipSync } = await import("fflate");
 	const zipped = zipSync(files);
 	triggerDownload(zipped, zipName);
 }

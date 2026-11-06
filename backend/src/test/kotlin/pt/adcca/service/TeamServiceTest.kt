@@ -987,6 +987,40 @@ class TeamServiceTest {
         assertEquals(0, defaultTeam.teamAthletes.size) // Not added again
     }
 
+    @Test
+    fun `Should place the athlete in the activity's only team even when it has another name`() {
+        val activity = createActivity(level = "INFANTIS")
+        val onlyTeam = createTeam(name = "Infantis A", activity = activity)
+        val athlete = createAthlete()
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(listOf(onlyTeam))
+        whenever(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(onlyTeam.id!!, athlete.id!!)).thenReturn(false)
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        val placed = teamService.assignAthleteToDefaultTeam(activityId = activity.id!!, athleteId = athlete.id!!)
+
+        assertTrue(placed)
+        assertEquals(athlete.id, onlyTeam.teamAthletes.single().athlete.id)
+    }
+
+    @Test
+    fun `Should leave the athlete unplaced when the activity has named teams and no default one`() {
+        val activity = createActivity(level = "INFANTIS")
+        val teamA = createTeam(name = "Infantis A", activity = activity)
+        val teamB = createTeam(name = "Infantis B", activity = activity)
+        val athlete = createAthlete()
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(listOf(teamA, teamB))
+
+        val placed = teamService.assignAthleteToDefaultTeam(activityId = activity.id!!, athleteId = athlete.id!!)
+
+        assertFalse(placed)
+        assertTrue(teamA.teamAthletes.isEmpty())
+        assertTrue(teamB.teamAthletes.isEmpty())
+        verify(teamRepository, never()).save(any<Team>())
+    }
+
     // --- Available athletes tests ---
 
     private fun createEnrollment(athlete: Athlete, activity: Activity): Enrollment {

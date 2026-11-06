@@ -97,6 +97,22 @@ describe("TeamDetailLayout", () => {
 		).toEqual(["Calendário", "Plantel"]);
 	});
 
+	it("scrolls the open section's tab into view, for a phone where most tabs sit off to the right", async () => {
+		const scrolled: string[] = [];
+		const original = Element.prototype.scrollIntoView;
+		Element.prototype.scrollIntoView = function (this: Element) {
+			scrolled.push(this.textContent ?? "");
+		};
+		try {
+			api.fetchTeamById.mockResolvedValue(team);
+			show();
+			await screen.findByText("Conteúdo do plantel");
+			expect(scrolled).toContain("Plantel");
+		} finally {
+			Element.prototype.scrollIntoView = original;
+		}
+	});
+
 	it("opens the staff tab", async () => {
 		api.fetchTeamById.mockResolvedValue(team);
 		show("/treinador/equipas/t1/equipa-tecnica");

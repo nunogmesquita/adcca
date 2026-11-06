@@ -75,6 +75,41 @@ class ActivityControllerIT : IntegrationTestBase() {
             }
     }
 
+    @Autowired
+    private lateinit var teamRepository: pt.adcca.repository.TeamRepository
+
+    @Test
+    fun `Should list an activity's timetable team by team when its teams train on their own days`() {
+        val activity = activityRepository.save(Activity(
+            sport = "Futsal",
+            level = "IT Duas Equipas",
+            season = "2026/2027",
+            price = BigDecimal("28.00"),
+            location = "Pavilhão",
+            schedule = listOf(
+                pt.adcca.model.ScheduleSlot(pt.adcca.model.enums.Weekday.MONDAY, "18:15", "19:15"),
+                pt.adcca.model.ScheduleSlot(pt.adcca.model.enums.Weekday.MONDAY, "19:15", "20:15"),
+            ),
+        ))
+        teamRepository.save(pt.adcca.model.Team(
+            name = "B", activity = activity,
+            schedule = listOf(pt.adcca.model.ScheduleSlot(pt.adcca.model.enums.Weekday.MONDAY, "19:15", "20:15")),
+        ))
+        teamRepository.save(pt.adcca.model.Team(
+            name = "A", activity = activity,
+            schedule = listOf(pt.adcca.model.ScheduleSlot(pt.adcca.model.enums.Weekday.MONDAY, "18:15", "19:15")),
+        ))
+
+        mockMvc.get("/api/v1/activities?season=2026/2027")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.level == 'IT Duas Equipas')].scheduleOptions[0].team") { value("A") }
+                jsonPath("$[?(@.level == 'IT Duas Equipas')].scheduleOptions[0].slots[0].startTime") { value("18:15") }
+                jsonPath("$[?(@.level == 'IT Duas Equipas')].scheduleOptions[1].team") { value("B") }
+                jsonPath("$[?(@.level == 'IT Duas Equipas')].scheduleOptions.length()") { value(2) }
+            }
+    }
+
     @Test
     fun `Should return empty list for unknown season`() {
         // When / Then

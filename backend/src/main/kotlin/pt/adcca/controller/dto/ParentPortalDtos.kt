@@ -81,6 +81,8 @@ data class PortalAthleteResponse(
     val city: String?,
     val phone: String?,
     val archived: Boolean,
+    /** What the child's active enrollments cost a month, with discounts and any override; null without any. */
+    val monthlyTotal: BigDecimal? = null,
     val enrollments: List<PortalEnrollment>,
     val teams: List<PortalTeam>,
     val emd: PortalEmd,
@@ -98,8 +100,11 @@ data class PortalEnrollment(
     val season: String,
     val activity: String,
     val status: String,
+    /** The billed monthly fee for an active enrollment (discounts, overrides); the list price otherwise. */
     val monthlyFee: BigDecimal,
     val schedule: List<ScheduleSlotPublicResponse>,
+    /** The activity trains in teams and the club has not put the child in one yet: no timetable to show. */
+    val teamPending: Boolean = false,
     val location: String,
     val startDate: LocalDate,
     val cancelledAt: Instant?,

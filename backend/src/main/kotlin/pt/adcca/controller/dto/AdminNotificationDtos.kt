@@ -13,6 +13,8 @@ data class AdminNotificationsResponse(
     val cancelledToSettle: NotificationSection<CancelledToSettleNotification>,
     val parentArchived: NotificationSection<ParentArchivedNotification>,
     val kitsAbovePrice: NotificationSection<KitAbovePriceNotification>,
+    /** Athletes in an activity with teams but in none of them. Shown on the dashboard, not in the badge. */
+    val unplaced: NotificationSection<UnplacedAthleteNotification>,
     val parentChanges: NotificationSection<ParentChangeNotification>,
     val emailChangeRequests: NotificationSection<EmailChangeRequestNotification>,
 )
@@ -39,6 +41,15 @@ data class KitAbovePriceNotification(
     val name: String,
     val price: java.math.BigDecimal,
     val itemsTotal: java.math.BigDecimal,
+)
+
+/** An athlete enrolled in an activity with teams, waiting for the admin to choose one. */
+data class UnplacedAthleteNotification(
+    val enrollmentId: String,
+    val athleteId: String,
+    val athleteName: String,
+    val sport: String,
+    val level: String,
 )
 
 /** An athlete waiting for a place in an activity, with their place in the queue. */

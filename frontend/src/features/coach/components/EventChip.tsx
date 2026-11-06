@@ -22,7 +22,9 @@ export function EventChip({ event, onSelect, detailed = false }: EventChipProps)
 			<span className="shrink-0 tabular-nums">{detailed ? `${start}–${end}` : start}</span>
 			<span className="min-w-0 flex-1 truncate">{eventLabel(event)}</span>
 			{detailed && event.location && (
-				<span className="hidden shrink-0 truncate opacity-80 sm:inline">{event.location}</span>
+				<span className="hidden min-w-0 max-w-[45%] truncate opacity-80 sm:inline">
+					{event.location}
+				</span>
 			)}
 		</button>
 	);

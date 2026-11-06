@@ -6,6 +6,7 @@ import {
 	formatLoad,
 	formatNumber,
 	gridFromValues,
+	groupMissingAttendance,
 	hooperSeries,
 	metricData,
 	parseResult,
@@ -111,5 +112,27 @@ describe("physical helpers", () => {
 		expect(todoText(injured)).toBe("Ana (Iniciados A) está lesionado desde 13/10/2026");
 		expect(todoHref(injured)).toBe("/treinador/atletas/a1/fisico");
 		expect(todoHref(todo({ type: "PROFILE_INCOMPLETE" }))).toBeNull();
+	});
+
+	it("folds a team's trainings without attendance into one line naming the latest", () => {
+		const grouped = groupMissingAttendance([
+			todo({ eventId: "e1", date: "2026-09-07" }),
+			todo({ type: "PLAN_MISSING", eventId: null }),
+			todo({ eventId: "e2", date: "2026-11-04" }),
+			todo({ eventId: "e3", date: "2026-10-01" }),
+			todo({ teamId: "t2", teamName: "Infantis B", eventId: "e4", date: "2026-11-02" }),
+		]);
+
+		expect(grouped.map((g) => [g.type, g.eventId, g.detail])).toEqual([
+			["ATTENDANCE_MISSING", "e2", "3"],
+			["PLAN_MISSING", null, null],
+			["ATTENDANCE_MISSING", "e4", null],
+		]);
+		expect(todoText(grouped[0] as CoachTodo)).toBe(
+			"Iniciados A: 3 treinos sem presenças registadas, o último a 04/11/2026",
+		);
+		expect(todoText(grouped[2] as CoachTodo)).toBe(
+			"Falta registar as presenças do treino de 02/11/2026 (Infantis B)",
+		);
 	});
 });

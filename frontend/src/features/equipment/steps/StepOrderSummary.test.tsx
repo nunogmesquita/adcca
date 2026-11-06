@@ -55,7 +55,7 @@ describe("StepOrderSummary", () => {
 
 		expect(screen.getByText("Kit Futsal")).toBeInTheDocument();
 		// kit 30 + bag 20
-		expect(screen.getByText("50.00 EUR")).toBeInTheDocument();
+		expect(screen.getByText("50,00 €")).toBeInTheDocument();
 	});
 
 	it("lists the items of the kit with the size chosen for each", () => {
@@ -76,10 +76,10 @@ describe("StepOrderSummary", () => {
 	it("keeps every price on one line", () => {
 		renderSummary(withBag(2, toggleKit("Futsal", emptySelection(extras))));
 
-		for (const price of ["30.00 EUR", "40.00 EUR"]) {
+		for (const price of ["30,00 €", "40,00 €"]) {
 			expect(screen.getAllByText(price)[0]).toHaveClass("whitespace-nowrap");
 		}
-		expect(screen.getByText("70.00 EUR")).toHaveClass("whitespace-nowrap");
+		expect(screen.getByText("70,00 €")).toHaveClass("whitespace-nowrap");
 	});
 
 	it("will not confirm an order with nothing in it", () => {

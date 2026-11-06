@@ -4,6 +4,7 @@ import type {
 	InvoiceToSettle,
 } from "@/api/adminNotifications";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 /** The admin's pick for one invoice: the action and, when it needs one, the amount being typed. */
 export interface InvoiceChoice {
@@ -72,7 +73,7 @@ export function InvoiceDecisionFields({
 							{t("invoiceDecision.invoiceLine", {
 								month: invoice.referenceMonth,
 								status: invoice.status,
-								amount: invoice.enrollmentAmount.toFixed(2),
+								amount: money(invoice.enrollmentAmount),
 							})}
 						</p>
 						<select

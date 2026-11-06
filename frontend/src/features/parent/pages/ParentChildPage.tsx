@@ -162,6 +162,14 @@ function ActivitiesSection({
 						}
 					/>
 				))}
+				{child.monthlyTotal != null && current.length > 1 && (
+					<p className="flex justify-between rounded-lg bg-bg-light px-3 py-2 text-sm">
+						<span className="text-text-light">{t("parent.child.monthlyTotal")}</span>
+						<span className="font-semibold text-on-surface">
+							{eurosWithCents(child.monthlyTotal)}
+						</span>
+					</p>
+				)}
 				{season && (
 					<Link
 						to={current.length === 0 ? renewalPath(child.id) : addActivityPath(child.id)}
@@ -227,6 +235,9 @@ function EnrollmentCard({
 				</Badge>
 			</div>
 			<dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+				{!team && enrollment.teamPending && (
+					<DetailField label={t("parent.child.team")} value={t("parent.child.teamPending")} />
+				)}
 				{team && (
 					<DetailField
 						label={t("parent.child.team")}
@@ -363,14 +374,14 @@ function DocumentsSection({
 	const rows = [
 		{
 			docType: "PHOTO" as const,
-			action: t("parent.docs.replace"),
+			action: has("PHOTO") ? t("parent.docs.replace") : t("parent.docs.send"),
 			icon: "photo_camera",
 			label: t("parent.child.photo"),
 			detail: has("PHOTO") ? t("parent.child.submitted") : t("parent.child.missing"),
 		},
 		{
 			docType: "CITIZEN_CARD" as const,
-			action: t("parent.docs.sendNew"),
+			action: has("CITIZEN_CARD") ? t("parent.docs.sendNew") : t("parent.docs.send"),
 			icon: "badge",
 			label: t("parent.child.ccDocument"),
 			detail: child.ccValidity

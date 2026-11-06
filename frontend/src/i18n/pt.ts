@@ -74,7 +74,7 @@ export const pt = {
 		downloadPdf: "Descarregar PDF",
 		print: "Imprimir",
 		noCoach: "Sem treinador",
-		pricePerMonth: "{{price}} €/mês",
+		pricePerMonth: "{{price}}/mês",
 		featureComingSoon: "Esta funcionalidade estará disponível em breve.",
 		viewImage: "Ver {{alt}}",
 		errorActions: {
@@ -108,10 +108,10 @@ export const pt = {
 			conclude: "Concluir",
 		},
 		currency: {
-			eur: "{{amount}} EUR",
-			eurSymbol: "{{amount}} €",
+			eur: "{{amount}}",
+			eurSymbol: "{{amount}}",
 			eurHidden: "€****",
-			eurPrefix: "€{{amount}}",
+			eurPrefix: "{{amount}}",
 		},
 		units: {
 			cm: "{{value}} cm",
@@ -435,7 +435,7 @@ export const pt = {
 			cardCoachTbd: "A definir",
 			cardLocation: "Local",
 			cardBirthYears: "Nascimento",
-			cardPrice: "{{price}} €/mês",
+			cardPrice: "{{price}}/mês",
 			hoopiPrefix: "Projeto Hoopi - {{sport}}",
 		},
 		about: {
@@ -856,6 +856,7 @@ export const pt = {
 		},
 
 		stepActivities: {
+			teamChosenByClub: "Treina numa destas equipas; o clube escolhe qual depois da inscrição.",
 			title: "Atividades",
 			subtitle:
 				"Escolha as atividades em que quer inscrever {{article}} {{name}} ({{count}} disponíveis para a idade).",
@@ -1132,7 +1133,7 @@ export const pt = {
 				"Escolha os dias que pretende. Se escolher todos os dias de uma semana, aplica-se o preço semanal.",
 			tbd: "Por definir",
 			weekPrefix: "Semana",
-			weekPriceLabel: "{{price}} EUR (semana)",
+			weekPriceLabel: "{{price}} (semana)",
 			fullWeeks: "{{count}} semana(s) completa(s)",
 			individualDays: "{{count}} dia(s) avulso(s)",
 		},
@@ -1243,7 +1244,7 @@ export const pt = {
 			rejectConfirm: "Recusar pedido",
 			parentArchivedLine: "Removeu a última atividade a {{date}}.",
 			kitsAbovePriceTitle: "Kits mais caros que os artigos",
-			kitsAbovePriceLine: "{{price}} € pelo kit, {{total}} € pelos artigos avulso.",
+			kitsAbovePriceLine: "{{price}} pelo kit, {{total}} pelos artigos avulso.",
 			settle: {
 				title: "Acertar faturas de {{name}}",
 				intro:
@@ -1335,6 +1336,7 @@ export const pt = {
 				duplicates: "Possíveis atletas duplicados",
 				coachChildClaims: "Pedidos de filho de treinador",
 				kitsAbovePrice: "Kits mais caros do que as peças",
+				unplaced: "Atletas por distribuir pelas equipas",
 			},
 			today: {
 				title: "Hoje no clube",
@@ -1555,6 +1557,8 @@ export const pt = {
 				noActiveEnrollments: "Sem inscrições ativas.",
 				noTeams: "Sem equipas criadas para esta atividade.",
 				noTeam: "— Sem equipa —",
+				ownLevel: "Escalão do atleta ({{level}})",
+				otherLevels: "Outros escalões (jogar acima)",
 				jersey: "Nº {{number}}",
 			},
 			siblings: {
@@ -1595,7 +1599,7 @@ export const pt = {
 				fixValue: "Fixar valor",
 				errorApplyOverride: "Erro ao aplicar override",
 				errorRemoveOverride: "Erro ao remover override",
-				monthlyFee: "{{amount}} EUR/mês",
+				monthlyFee: "{{amount}}/mês",
 			},
 			pdf: {
 				print: "Imprimir",
@@ -1909,7 +1913,7 @@ export const pt = {
 				fixedByAdmin: "Valor fixado pelo administrador",
 				baseLabel: "Base",
 				totalLabel: "Total {{name}}",
-				monthlyFee: "{{amount}} EUR/mês",
+				monthlyFee: "{{amount}}/mês",
 			},
 			invoices: {
 				loadingInvoices: "A carregar faturas...",
@@ -1949,13 +1953,13 @@ export const pt = {
 			},
 			credits: {
 				errorLoading: "Erro ao carregar créditos.",
-				balance: "Saldo: {{amount}} EUR",
+				balance: "Saldo: {{amount}}",
 				addCredit: "Adicionar crédito",
 				addCreditTitle: "Adicionar crédito",
 				amountLabel: "Valor (EUR)",
 				reasonLabel: "Motivo",
 				addBtn: "Adicionar",
-				remaining: "Restante: {{amount}} EUR",
+				remaining: "Restante: {{amount}}",
 			},
 			suspensions: {
 				activeSuspensions: "{{count}} suspensão(ões) ativa(s)",
@@ -2012,8 +2016,8 @@ export const pt = {
 			deleteConfirm: "Tem a certeza que pretende eliminar a atividade",
 			deleteForce: "Eliminar mesmo assim",
 			coachTbd: "A definir",
-			priceEurMonth: "{{price}} EUR/mês",
-			priceEur: "{{price}} EUR",
+			priceEurMonth: "{{price}}/mês",
+			priceEur: "{{price}}",
 			detail: {
 				title: "Informações da atividade",
 				sport: "Modalidade",
@@ -2265,7 +2269,7 @@ export const pt = {
 			openEdition: "Abrir",
 			closeEdition: "Fechar",
 			editEdition: "Editar edição",
-			spots: "{{count}}/{{max}} vagas",
+			spots: "{{count}} de {{max}} vagas ocupadas",
 			tabs: {
 				september: "Setembro",
 				christmas: "Natal",
@@ -2425,7 +2429,7 @@ export const pt = {
 			openAction: "Abrir inscrições",
 			closeAction: "Fechar inscrições",
 			editEdition: "Editar edição",
-			spotsLabel: "{{count}}/{{max}} vagas",
+			spotsLabel: "{{count}} de {{max}} vagas ocupadas",
 			enrollmentsLabel: "{{count}} inscrições",
 			enrollmentDetail: {
 				backLabel: "Voltar às Colónias",
@@ -2580,9 +2584,9 @@ export const pt = {
 			},
 			recipientNameLabel: "Nome do destinatário",
 			recipientNamePlaceholder: "Ex: João Silva",
-			overrideActive: "Valor personalizado: {{amount}} EUR",
+			overrideActive: "Valor personalizado: {{amount}}",
 			overrideReasonLabel: "Motivo",
-			overrideOriginal: "Valor original: {{amount}} EUR",
+			overrideOriginal: "Valor original: {{amount}}",
 			overrideAmountLabel: "Valor (EUR)",
 			overrideReasonInput: "Motivo (opcional)",
 			overrideReasonPlaceholder: "Ex: Oferta, desconto...",
@@ -2667,7 +2671,7 @@ export const pt = {
 					'Tem a certeza que pretende remover o kit "{{name}}"? Os artigos ficam no catálogo e as atividades deixam de ter este kit.',
 				kitNameLabel: "Nome do kit",
 				kitPriceLabel: "Preço do kit",
-				kitItemsSum: "Soma dos artigos: {{amount}} €",
+				kitItemsSum: "Soma dos artigos: {{amount}}",
 				kitPriceAboveSum:
 					"O preço do kit é superior à soma dos artigos: comprar o kit fica mais caro do que os artigos avulso.",
 				kitUsedIn: "Usado em: {{list}}",
@@ -2697,7 +2701,7 @@ export const pt = {
 			filterLevelAll: "Todos",
 			emptyState: "Nenhuma equipa criada para esta modalidade.",
 			createFirst: "Criar primeira equipa",
-			availableAthletes: "Atletas disponíveis ({{count}})",
+			availableAthletes: "Por distribuir ({{count}})",
 			dragHint: 'Arraste para uma equipa ou use o botão "+" na equipa',
 			deleteTitle: "Eliminar equipa",
 			deleteMessage: 'Tem a certeza que pretende eliminar a equipa "{{name}}"?',
@@ -3210,7 +3214,9 @@ export const pt = {
 			hideEarlierSeasons: "Esconder épocas anteriores",
 			team: "Equipa",
 			teamWithNumber: "{{team}}, n.º {{number}}",
+			teamPending: "A definir pelo clube; o horário vem com a equipa",
 			monthlyFee: "Mensalidade",
+			monthlyTotal: "Total por mês, com descontos",
 			trainings: "Treinos",
 			since: "Desde",
 			cancelledOn: "Cancelada a {{date}}",
@@ -3237,7 +3243,7 @@ export const pt = {
 			submitted: "Entregue",
 			missing: "Em falta",
 			emd: "Exame médico",
-			emdBy: "Registado pelo treinador",
+			emdBy: "Entregue ao treinador, que o regista aqui",
 			emdStatus: {
 				VALID: "Válido até {{date}}",
 				EXPIRING: "Válido até {{date}}",
@@ -3480,7 +3486,7 @@ export const pt = {
 	},
 
 	invoiceDecision: {
-		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} € desta inscrição",
+		invoiceLine: "Fatura de {{month}} · {{status}} · {{amount}} desta inscrição",
 		action: {
 			KEEP: "Manter como está",
 			DISABLE: "Retirar a inscrição da fatura",
@@ -3664,7 +3670,7 @@ export const pt = {
 			sizeAriaLabel: "Tamanho para {{name}}",
 			kitSizeAriaLabel: "Tamanho de {{item}} no kit {{kit}}",
 			qtyAriaLabel: "Quantidade para {{name}}",
-			totalLabel: "Total: {{price}} EUR",
+			totalLabel: "Total: {{price}}",
 			kitSelect: "Selecionar kit {{name}}",
 			kitDeselect: "Remover kit {{name}}",
 			kitQtyFixed: "Qtd: 1",
@@ -3831,7 +3837,7 @@ export const pt = {
 			welcome: "Bem-vindo",
 			subtitle: "Painel do treinador: as suas equipas e atletas desta época.",
 			teamsStat: "Equipas",
-			athletesStat: "Atletas",
+			athletesStat: "Atletas nas equipas",
 			allTeams: "Ver todas",
 			sessionsTitle: "Treinos",
 			sessionsToday: "Hoje",
@@ -4031,6 +4037,7 @@ export const pt = {
 		},
 		tactics: {
 			label: "Táticas da equipa",
+			add: "Adicionar tática",
 			save: "Guardar táticas",
 			saveError: "Não foi possível guardar as táticas.",
 		},
@@ -4730,11 +4737,11 @@ export const pt = {
 			eventNew: "Novo evento",
 			eventEdit: "Evento",
 			eventSave: "Guardar evento",
-			eventDelete: "Cancelar evento",
-			eventDeleteTitle: "Cancelar este evento?",
+			eventDelete: "Desmarcar evento",
+			eventDeleteTitle: "Desmarcar este evento?",
 			eventDeleteMessage:
 				"O evento deixa de existir e os treinos seguintes são renumerados. Isto não se pode desfazer.",
-			eventDeleteConfirm: "Cancelar evento",
+			eventDeleteConfirm: "Desmarcar evento",
 			eventKeep: "Manter",
 			eventEndBeforeStart: "O fim tem de ser depois do início.",
 			blackoutAdd: "Marcar dias sem treino",
@@ -5845,6 +5852,8 @@ export const pt = {
 			empty: "Está tudo em dia.",
 			errorLoad: "Não foi possível carregar a lista.",
 			ATTENDANCE_MISSING: "Falta registar as presenças do treino de {{date}} ({{team}})",
+			ATTENDANCE_MISSING_MANY:
+				"{{team}}: {{count}} treinos sem presenças registadas, o último a {{date}}",
 			CALL_UP_MISSING: "O jogo de {{date}} ({{team}}) ainda não tem convocatória",
 			RESULT_MISSING: "Falta o resultado do jogo de {{date}} ({{team}})",
 			INJURY_OPEN: "{{athlete}} ({{team}}) está lesionado desde {{date}}",

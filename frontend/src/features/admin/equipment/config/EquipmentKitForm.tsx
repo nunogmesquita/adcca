@@ -4,6 +4,7 @@ import type { EquipmentItem, KitGroupResponse } from "@/api/equipment";
 import { Button } from "@/components/ui";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 export interface KitFormData {
 	name: string;
@@ -115,7 +116,7 @@ export function EquipmentKitForm({
 								)}
 								<span className="text-sm text-on-surface-variant truncate">{item.name}</span>
 							</span>
-							<span className="text-xs text-text-light">{item.price.toFixed(2)} EUR</span>
+							<span className="text-xs text-text-light">{money(item.price)}</span>
 						</label>
 					))}
 				</div>
@@ -145,7 +146,7 @@ export function EquipmentKitForm({
 					<span className="text-xs text-text-light">EUR</span>
 				</div>
 				<p className="mt-1 text-xs text-text-light">
-					{t("admin.equipment.config.kitItemsSum", { amount: itemsSum.toFixed(2) })}
+					{t("admin.equipment.config.kitItemsSum", { amount: money(itemsSum) })}
 				</p>
 				{aboveSum && (
 					<p role="alert" className="mt-1 text-xs text-status-warning-text">

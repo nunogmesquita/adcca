@@ -1,9 +1,9 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
-import { t } from "@/i18n";
 import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/layout";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
+import { PageLoading } from "./components/ui/PageLoading";
 import { ColoniasEnrollmentPage } from "./features/colonias/ColoniasEnrollmentPage";
 import { AddActivityPage } from "./features/enrollment/AddActivityPage";
 import { AddActivitySearchPage } from "./features/enrollment/AddActivitySearchPage";
@@ -42,10 +42,6 @@ const CoachApp = lazy(() =>
 const ParentApp = lazy(() =>
 	import("./features/parent/ParentApp").then((m) => ({ default: m.ParentApp })),
 );
-
-function PanelLoading() {
-	return <p className="p-6 text-sm text-text-light">{t("common.loading")}</p>;
-}
 
 export function App() {
 	return (
@@ -100,7 +96,7 @@ function AppRoutes() {
 				path="admin/*"
 				element={
 					<ProtectedRoute requiredRole="ADMIN">
-						<Suspense fallback={<PanelLoading />}>
+						<Suspense fallback={<PageLoading />}>
 							<AdminApp />
 						</Suspense>
 					</ProtectedRoute>
@@ -110,7 +106,7 @@ function AppRoutes() {
 			<Route
 				path="encarregado/*"
 				element={
-					<Suspense fallback={<PanelLoading />}>
+					<Suspense fallback={<PageLoading />}>
 						<ParentApp />
 					</Suspense>
 				}
@@ -119,7 +115,7 @@ function AppRoutes() {
 				path="treinador/*"
 				element={
 					<ProtectedRoute requiredRole="COACH">
-						<Suspense fallback={<PanelLoading />}>
+						<Suspense fallback={<PageLoading />}>
 							<CoachApp />
 						</Suspense>
 					</ProtectedRoute>

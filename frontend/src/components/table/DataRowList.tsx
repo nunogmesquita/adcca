@@ -251,13 +251,15 @@ function DataRow<K extends string, R extends { id: string }>({
 						<div className="min-w-0 truncate text-xs text-text-light">
 							{line.map((col, i) => (
 								<span key={col.key}>
-									{i > 0 && <span aria-hidden="true"> · </span>}
 									{col.card ? (
 										<span className="sr-only">{col.label}: </span>
 									) : (
 										<span className="text-text-muted">{col.label} </span>
 									)}
 									{renderCell(row, col.key)}
+									{/* After the value, not before the next: when a cell wraps (chips), the next line
+									    must not start with a stray dot. */}
+									{i < line.length - 1 && <span aria-hidden="true"> · </span>}
 								</span>
 							))}
 						</div>

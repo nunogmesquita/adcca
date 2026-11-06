@@ -19,3 +19,14 @@ export function FullFeatureGate() {
 	if (hasFullCoachFeatures(sport)) return <Outlet />;
 	return <Navigate to={`${base}/equipas/${teamId}/calendario`} replace />;
 }
+
+/**
+ * The warm-up and the caderno tático are built from the futsal age rules; a team without them
+ * (volleyball, for one) has neither tab, and an old link or typed address lands on its roster.
+ */
+export function AgeRulesGate() {
+	const { teamId, ageRules } = useTeamContext();
+	const base = usePanelBase();
+	if (ageRules) return <Outlet />;
+	return <Navigate to={`${base}/equipas/${teamId}/plantel`} replace />;
+}

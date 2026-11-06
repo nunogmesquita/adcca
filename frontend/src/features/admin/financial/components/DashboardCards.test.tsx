@@ -21,9 +21,9 @@ const mockData: FinancialDashboard = {
 
 describe("DashboardCards", () => {
 	it.each([
-		{ label: "Receita este mês", value: "1500.50 €" },
-		{ label: "Dívida pendente", value: "320.00 €" },
-		{ label: "Crédito disponível", value: "45.00 €" },
+		{ label: "Receita este mês", value: "1500,50 €" },
+		{ label: "Dívida pendente", value: "320,00 €" },
+		{ label: "Crédito disponível", value: "45,00 €" },
 	])("should render card '$label' with value '$value'", ({ label, value }) => {
 		render(<DashboardCards data={mockData} />);
 		expect(screen.getByText(label)).toBeInTheDocument();

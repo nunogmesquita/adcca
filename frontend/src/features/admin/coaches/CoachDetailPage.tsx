@@ -30,6 +30,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
+import { money } from "@/utils/money";
 import { FUTSAL, hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
@@ -781,7 +782,6 @@ function getPaymentDisplayValue(
 	monthlyPayment: number | null | undefined,
 ): string {
 	if (!showPayment) return t("common.currency.eurHidden");
-	if (monthlyPayment != null)
-		return t("common.currency.eurPrefix", { amount: monthlyPayment.toFixed(2) });
+	if (monthlyPayment != null) return money(monthlyPayment);
 	return t("admin.coaches.monthlyPayment.notDefined");
 }

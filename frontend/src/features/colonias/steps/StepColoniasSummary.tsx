@@ -1,6 +1,7 @@
 import type { ColoniasEdition } from "@/api/colonias";
 import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 interface StepColoniasSummaryProps {
 	childName: string;
@@ -50,7 +51,7 @@ export function StepColoniasSummary({
 				/>
 				<div className="border-t border-outline pt-3 flex justify-between text-base font-semibold">
 					<span>{t("colonias.stepSummary.total")}</span>
-					<span>{t("common.currency.eur", { amount: edition?.price.toFixed(2) ?? "0.00" })}</span>
+					<span>{money(edition?.price ?? 0)}</span>
 				</div>
 			</div>
 

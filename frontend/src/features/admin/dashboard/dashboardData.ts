@@ -209,7 +209,8 @@ export type AttentionKey =
 	| "cancelledToSettle"
 	| "duplicates"
 	| "coachChildClaims"
-	| "kitsAbovePrice";
+	| "kitsAbovePrice"
+	| "unplaced";
 
 export interface AttentionItem {
 	id: string;
@@ -259,7 +260,9 @@ export function attentionGroups(
 			waitlist: notifications.waitlist ?? empty,
 			cancelledToSettle: notifications.cancelledToSettle ?? empty,
 			kitsAbovePrice: notifications.kitsAbovePrice ?? empty,
+			unplaced: notifications.unplaced ?? empty,
 		};
+		const unplaced = n.unplaced ?? empty;
 		groups.push(
 			{
 				key: "ccExpiry",
@@ -314,6 +317,17 @@ export function attentionGroups(
 					to: `/admin/encarregados-educacao/${i.parentId}`,
 				})),
 				inBell: true,
+			},
+			{
+				key: "unplaced",
+				total: unplaced.total,
+				items: unplaced.items.map((i) => ({
+					id: i.enrollmentId,
+					label: i.athleteName,
+					detail: `${i.sport} · ${i.level}`,
+					to: `/admin/equipas?${new URLSearchParams({ modalidade: i.sport, escalao: i.level })}`,
+				})),
+				inBell: false,
 			},
 			{
 				key: "kitsAbovePrice",

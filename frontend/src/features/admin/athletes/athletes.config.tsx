@@ -3,6 +3,7 @@ import { fetchAthletes } from "@/api/athletes";
 import { ArchivedBadge, Badge } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -25,9 +26,19 @@ export type AthleteSortField =
 
 export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField>["columns"] = [
 	{ key: "name", label: t("admin.athletes.columns.name"), toggleable: false },
-	{ key: "birthDate", card: "hidden", label: t("admin.athletes.columns.birthDate") },
+	{
+		key: "birthDate",
+		priority: "low",
+		card: "hidden",
+		label: t("admin.athletes.columns.birthDate"),
+	},
 	{ key: "gender", label: t("admin.athletes.columns.gender"), defaultVisible: false },
-	{ key: "schoolYear", card: "hidden", label: t("admin.athletes.columns.schoolYear") },
+	{
+		key: "schoolYear",
+		card: "hidden",
+		priority: "low",
+		label: t("admin.athletes.columns.schoolYear"),
+	},
 	{ key: "phone", label: t("admin.athletes.columns.phone"), defaultVisible: false },
 	{
 		key: "isCaldinhasStudent",
@@ -154,10 +165,7 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 		activeSports: a.activeSports.join(", "),
 		enrollmentCount: String(a.enrollmentCount),
 		siblingCount: String(a.siblingCount),
-		totalMonthlyFee:
-			a.totalMonthlyFee != null
-				? t("common.currency.eur", { amount: a.totalMonthlyFee.toFixed(2) })
-				: "",
+		totalMonthlyFee: a.totalMonthlyFee != null ? money(a.totalMonthlyFee) : "",
 	}),
 };
 
@@ -208,9 +216,7 @@ export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 			);
 		case "totalMonthlyFee":
 			return a.totalMonthlyFee != null ? (
-				<span className="font-medium text-on-surface">
-					{t("common.currency.eur", { amount: a.totalMonthlyFee.toFixed(2) })}
-				</span>
+				<span className="font-medium text-on-surface">{money(a.totalMonthlyFee)}</span>
 			) : (
 				<span className="text-text-light">—</span>
 			);

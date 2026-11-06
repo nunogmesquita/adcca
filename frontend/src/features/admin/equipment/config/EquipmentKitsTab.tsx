@@ -10,6 +10,7 @@ import {
 } from "@/api/equipment";
 import { Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { EquipmentKitForm, type KitFormData } from "./EquipmentKitForm";
 
 export function EquipmentKitsTab() {
@@ -161,7 +162,7 @@ function KitRow({
 					{t("admin.equipment.kitPrefix", { name: kit.name })}
 				</p>
 				<p className="text-xs text-text-light">
-					{kit.price.toFixed(2)} EUR
+					{money(kit.price)}
 					<span className="ml-2">
 						• {t("admin.equipment.itemsCount", { count: String(kit.itemIds.length) })}
 					</span>

@@ -75,6 +75,30 @@ describe("StepActivities full activities", () => {
 		);
 	}
 
+	it("lists a timetable two activities share only once", () => {
+		const slots = [{ weekday: "MONDAY", startTime: "17:15", endTime: "18:15" }];
+		showFull({ scheduleOptions: [{ slots }, { slots }] });
+		expect(screen.getAllByText(/17:15-18:15/)).toHaveLength(1);
+	});
+
+	it("lists an activity's timetable team by team and says the club picks the team", () => {
+		showFull({
+			scheduleOptions: [
+				{
+					team: "Infantis A",
+					slots: [{ weekday: "MONDAY", startTime: "19:15", endTime: "20:15" }],
+				},
+				{
+					team: "Infantis B",
+					slots: [{ weekday: "WEDNESDAY", startTime: "17:15", endTime: "18:15" }],
+				},
+			],
+		});
+		expect(screen.getByText("Infantis A:")).toBeInTheDocument();
+		expect(screen.getByText("Infantis B:")).toBeInTheDocument();
+		expect(screen.getByText(/o clube escolhe qual depois da inscrição/)).toBeInTheDocument();
+	});
+
 	it("labels a full activity with a waiting list and lets the parent choose it", () => {
 		showFull({ full: true, waitlistEnabled: true });
 		expect(screen.getByText("Lotado – lista de espera")).toBeInTheDocument();

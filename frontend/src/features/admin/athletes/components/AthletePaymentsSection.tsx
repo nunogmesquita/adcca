@@ -10,6 +10,7 @@ import {
 } from "@/api/admin.ts";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 interface AthletePaymentsSectionProps {
 	athleteId: string;
@@ -116,7 +117,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 				</span>
 				<div className="flex items-center gap-2">
 					<span className="text-base font-semibold text-on-surface">
-						{data.totalMonthlyFee.toFixed(2)} EUR
+						{money(data.totalMonthlyFee)}
 					</span>
 					{data.athleteFeeOverride && (
 						<span className="rounded bg-status-info-bg px-2 py-0.5 text-xs font-medium text-status-info-text">
@@ -225,7 +226,7 @@ function EnrollmentPaymentCard({
 				<div className="flex items-center gap-3">
 					<span className="text-sm font-semibold text-on-surface">
 						{t("admin.athletes.payments.monthlyFee", {
-							amount: feeBreakdown.totalMonthlyFee.toFixed(2),
+							amount: money(feeBreakdown.totalMonthlyFee),
 						})}
 					</span>
 					<span className="text-xs text-text-light">{expanded ? "▲" : "▼"}</span>
@@ -247,7 +248,7 @@ function EnrollmentPaymentCard({
 										{t("admin.athletes.payments.fixedByAdmin")}
 									</span>
 									<span className="text-status-info-text">
-										{feeBreakdown.totalMonthlyFee.toFixed(2)} EUR
+										{money(feeBreakdown.totalMonthlyFee)}
 									</span>
 								</div>
 								{feeBreakdown.overrideNote && (
@@ -260,23 +261,21 @@ function EnrollmentPaymentCard({
 							<div className="space-y-1">
 								<div className="flex justify-between text-sm">
 									<span className="text-text-muted">{t("admin.athletes.payments.baseValue")}</span>
-									<span className="text-on-surface">{feeBreakdown.basePrice.toFixed(2)} EUR</span>
+									<span className="text-on-surface">{money(feeBreakdown.basePrice)}</span>
 								</div>
 								{feeBreakdown.discounts.map((d) => (
 									<div key={d.label} className="flex justify-between text-sm">
 										<span className="text-status-success-text">
 											{d.label} ({d.percentage}%)
 										</span>
-										<span className="text-status-success-text">-{d.amount.toFixed(2)} EUR</span>
+										<span className="text-status-success-text">-{money(d.amount)}</span>
 									</div>
 								))}
 								<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-1 mt-1">
 									<span className="text-on-surface">
 										{t("admin.athletes.payments.totalMonthlyLabel")}
 									</span>
-									<span className="text-on-surface">
-										{feeBreakdown.totalMonthlyFee.toFixed(2)} EUR
-									</span>
+									<span className="text-on-surface">{money(feeBreakdown.totalMonthlyFee)}</span>
 								</div>
 							</div>
 						)}

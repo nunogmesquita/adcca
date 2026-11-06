@@ -1,5 +1,6 @@
 import { schoolYearLabel } from "@/data/constants";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import type { ScheduleBlock } from "./schedule.utils";
 
 /** What the schedule knows about one block; the desktop tooltip and the touch sheet share it. */
@@ -37,7 +38,7 @@ export function ScheduleBlockDetails({ block }: Readonly<{ block: ScheduleBlock 
 			)}
 			<p>
 				<span className="font-medium">{t("admin.schedules.tooltipPrice")}</span>{" "}
-				{t("common.pricePerMonth", { price: activity.price })}
+				{t("common.pricePerMonth", { price: money(activity.price) })}
 			</p>
 			{activity.note && <p className="mt-1 italic text-status-warning-text">⚠️ {activity.note}</p>}
 		</div>

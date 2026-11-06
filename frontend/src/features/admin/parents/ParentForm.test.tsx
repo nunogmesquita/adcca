@@ -36,3 +36,12 @@ describe("ParentForm coach-child flag", () => {
 		expect(screen.queryByText(/treinador ativo/)).toBeNull();
 	});
 });
+
+describe("ParentForm for a coach", () => {
+	it("leaves out NIF and CC instead of listing them as blank", () => {
+		render(<ParentForm form={form} editing={false} onChange={vi.fn()} hideIdentity />);
+		expect(screen.queryByText("NIF")).not.toBeInTheDocument();
+		expect(screen.queryByText("CC")).not.toBeInTheDocument();
+		expect(screen.getByText("Rui Silva")).toBeInTheDocument();
+	});
+});

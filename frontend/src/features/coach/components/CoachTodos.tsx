@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import type { CoachTodo } from "@/api/coachPhysical";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
-import { todoHref, todoText } from "../physical/physical";
+import { groupMissingAttendance, todoHref, todoText } from "../physical/physical";
 
 interface CoachTodosProps {
 	readonly todos: readonly CoachTodo[] | null;
@@ -14,7 +14,7 @@ export function CoachTodos({ todos, error }: CoachTodosProps) {
 	if (error) return <Alert>{error}</Alert>;
 	if (todos === null) return null;
 	// The unfinished profile is shown above, in its own notice.
-	const items = todos.filter((todo) => todoHref(todo) !== null);
+	const items = groupMissingAttendance(todos).filter((todo) => todoHref(todo) !== null);
 
 	return (
 		<section aria-labelledby="coach-todos-heading" className="space-y-3">

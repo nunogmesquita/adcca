@@ -2,6 +2,7 @@ import type { EquipmentOrderResponse } from "@/api/equipment";
 import { fetchAllEquipmentOrders } from "@/api/equipment";
 import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import type { AdminListConfig } from "../shared/useAdminList";
 import {
 	formatDate,
@@ -56,10 +57,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 				collapsed: true,
 			},
 		],
-		summary: (orders) =>
-			t("common.currency.eur", {
-				amount: orders.reduce((sum, o) => sum + o.totalAmount, 0).toFixed(2),
-			}),
+		summary: (orders) => money(orders.reduce((sum, o) => sum + o.totalAmount, 0)),
 	},
 	defaultSortField: "createdAt",
 	defaultSortDir: "desc",
@@ -126,7 +124,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 				return `${i.name}${size} x${i.quantity}`;
 			})
 			.join(", "),
-		totalAmount: t("common.currency.eur", { amount: order.totalAmount.toFixed(2) }),
+		totalAmount: money(order.totalAmount),
 		status: STATUS_LABELS[order.status] ?? order.status,
 		paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
 		createdAt: formatDate(order.createdAt),
@@ -143,11 +141,7 @@ export function renderEquipmentOrderCell(
 		case "parentName":
 			return order.parentName ?? "—";
 		case "totalAmount":
-			return (
-				<span className="font-medium">
-					{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
-				</span>
-			);
+			return <span className="font-medium">{money(order.totalAmount)}</span>;
 		case "status":
 			return (
 				<Badge

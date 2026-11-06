@@ -1,5 +1,6 @@
 import { DndContext, type DragEndEvent, PointerSensor, useSensor, useSensors } from "@dnd-kit/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "react-router";
 import {
 	type AdminActivity,
 	type Coach,
@@ -29,9 +30,11 @@ import { t } from "@/i18n";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 
 export function TeamsPage() {
+	// The dashboard's "por distribuir" rows link here with the athlete's sport and level.
+	const [searchParams] = useSearchParams();
 	const [sports, setSports] = useState<string[]>([]);
-	const [sport, setSport] = useState("");
-	const [levelFilter, setLevelFilter] = useState<string>("all");
+	const [sport, setSport] = useState(searchParams.get("modalidade") ?? "");
+	const [levelFilter, setLevelFilter] = useState<string>(searchParams.get("escalao") ?? "all");
 	const [teams, setTeams] = useState<Team[]>([]);
 	const [activities, setActivities] = useState<AdminActivity[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);

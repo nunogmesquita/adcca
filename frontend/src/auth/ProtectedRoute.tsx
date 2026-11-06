@@ -1,6 +1,6 @@
 import type React from "react";
 import { Navigate } from "react-router";
-import { t } from "@/i18n";
+import { PageLoading } from "@/components/ui/PageLoading";
 import { useAuth } from "./AuthContext";
 
 interface ProtectedRouteProps {
@@ -18,13 +18,7 @@ export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRou
 		return <>{children}</>;
 	}
 
-	if (loading) {
-		return (
-			<div className="flex min-h-screen items-center justify-center">
-				<div className="text-sm text-text-light">{t("common.loading")}</div>
-			</div>
-		);
-	}
+	if (loading) return <PageLoading />;
 
 	if (!user) {
 		return <Navigate to="/login" replace />;

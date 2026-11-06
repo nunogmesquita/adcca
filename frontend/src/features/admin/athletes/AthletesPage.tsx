@@ -305,7 +305,12 @@ export function AthletesPage() {
 				/>
 
 				<DataTable
-					columns={athletesConfig.columns}
+					// Coaches are not shown what families pay.
+					columns={
+						readOnly
+							? athletesConfig.columns.filter((c) => c.key !== "totalMonthlyFee")
+							: athletesConfig.columns
+					}
 					rows={list.sorted}
 					renderCell={renderAthleteCell}
 					sortField={list.sortField}

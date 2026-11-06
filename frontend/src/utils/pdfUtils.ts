@@ -1,4 +1,4 @@
-import { PDFDocument } from "pdf-lib";
+// pdf-lib is loaded only when a PDF is built, so the pages that merely link to one stay light.
 
 export function triggerDownload(bytes: Uint8Array, filename: string) {
 	const blob = new Blob([bytes.buffer as ArrayBuffer], {
@@ -20,10 +20,10 @@ export async function mergeAndPrint(
 	dataList: unknown[],
 	fillFn: (data: unknown) => Promise<Uint8Array>,
 ): Promise<void> {
-	const merged = await PDFDocument.create();
+	const merged = await (await import("pdf-lib")).PDFDocument.create();
 	for (const data of dataList) {
 		const bytes = await fillFn(data);
-		const src = await PDFDocument.load(bytes);
+		const src = await (await import("pdf-lib")).PDFDocument.load(bytes);
 		const pages = await merged.copyPages(src, src.getPageIndices());
 		for (const page of pages) merged.addPage(page);
 	}

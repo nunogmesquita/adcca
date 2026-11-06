@@ -146,9 +146,9 @@ describe("CalendarPage", () => {
 		);
 
 		await userEvent.click(await screen.findByRole("button", { name: /UT 1/ }));
-		await userEvent.click(screen.getByRole("button", { name: "Cancelar evento" }));
+		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
 		await userEvent.click(
-			screen.getAllByRole("button", { name: "Cancelar evento" }).at(-1) as HTMLElement,
+			screen.getAllByRole("button", { name: "Desmarcar evento" }).at(-1) as HTMLElement,
 		);
 		await waitFor(() => expect(api.deleteEvent).toHaveBeenCalledWith("t1", "a"));
 	});
@@ -169,7 +169,7 @@ describe("CalendarPage", () => {
 		);
 	});
 
-	it("asks the coach to confirm the training period before anything is generated", async () => {
+	it("asks the coach to confirm the training period, starting today once the season is under way", async () => {
 		api.fetchSeasonSettings.mockResolvedValue(settings(false));
 		api.fetchCalendar.mockImplementation(() => Promise.resolve(calendar(false, [])));
 		api.saveSeasonSettings.mockResolvedValue(settings(true));
@@ -182,7 +182,7 @@ describe("CalendarPage", () => {
 
 		await waitFor(() =>
 			expect(api.saveSeasonSettings).toHaveBeenCalledWith("t1", {
-				trainingStart: "2026-09-01",
+				trainingStart: "2026-10-14",
 				trainingEnd: "2027-07-31",
 			}),
 		);

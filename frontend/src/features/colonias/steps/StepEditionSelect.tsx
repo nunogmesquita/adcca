@@ -3,6 +3,7 @@ import { FormStep, NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
+import { money } from "@/utils/money";
 
 interface StepEditionSelectProps {
 	editions: ColoniasEdition[];
@@ -47,7 +48,7 @@ export function StepEditionSelect({
 							</div>
 							<div className="mt-1 flex items-center gap-3">
 								<span className="text-sm font-semibold text-on-surface">
-									{t("common.currency.eur", { amount: edition.price.toFixed(2) })}
+									{money(edition.price)}
 								</span>
 								{remaining !== null && (
 									<span

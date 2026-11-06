@@ -15,6 +15,7 @@ import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { KitLinesEditor } from "./KitLinesEditor";
 import {
 	emptyKitLines,
@@ -290,7 +291,7 @@ export function CreateEquipmentOrderForm({
 
 					{totalPrice > 0 && (
 						<div className="text-right text-sm font-semibold text-on-surface">
-							{t("equipment.stepItems.totalLabel", { price: totalPrice.toFixed(2) })}
+							{t("equipment.stepItems.totalLabel", { price: money(totalPrice) })}
 						</div>
 					)}
 				</div>
@@ -328,9 +329,7 @@ export function CreateEquipmentOrderForm({
 												{t("admin.equipment.kitPrefix", { name: line.kitName })} ×{line.quantity}
 											</span>
 											<span className="font-medium">
-												{t("common.currency.eur", {
-													amount: ((kit?.price ?? 0) * line.quantity).toFixed(2),
-												})}
+												{money((kit?.price ?? 0) * line.quantity)}
 											</span>
 										</li>
 									);
@@ -345,11 +344,7 @@ export function CreateEquipmentOrderForm({
 												{item.name}
 												{size} ×{sel.quantity}
 											</span>
-											<span className="font-medium">
-												{t("common.currency.eur", {
-													amount: (item.price * sel.quantity).toFixed(2),
-												})}
-											</span>
+											<span className="font-medium">{money(item.price * sel.quantity)}</span>
 										</li>
 									);
 								})}
@@ -357,7 +352,7 @@ export function CreateEquipmentOrderForm({
 						</div>
 						<div className="flex justify-between border-t border-border pt-2 text-sm font-semibold">
 							<span>{t("common.total")}</span>
-							<span>{t("common.currency.eur", { amount: totalPrice.toFixed(2) })}</span>
+							<span>{money(totalPrice)}</span>
 						</div>
 					</div>
 					<DialogFooter>

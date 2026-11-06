@@ -84,7 +84,30 @@ describe("AttendancePage", () => {
 		expect(screen.getByText("Ainda não guardou as presenças desta UT.")).toBeInTheDocument();
 	});
 
-	it("only offers to save once something changed, then saves what was marked", async () => {
+	it("saves an unrecorded sheet as suggested, without changing anything", async () => {
+		api.saveAttendance.mockImplementation(() =>
+			Promise.resolve(
+				sheet({ recorded: true, rows: [row("Ana", { saved: true }), row("Rui", { saved: true })] }),
+			),
+		);
+		show();
+		const save = await screen.findByRole("button", { name: "Guardar presenças" });
+		expect(save).toBeEnabled();
+		await userEvent.click(save);
+
+		await waitFor(() => expect(api.saveAttendance).toHaveBeenCalled());
+		const inputs = api.saveAttendance.mock.calls[0]?.[2];
+		expect(inputs.map((i: { status: string }) => i.status)).toEqual(["PRESENT", "PRESENT"]);
+		expect(await screen.findByText("Presenças guardadas")).toBeInTheDocument();
+		expect(save).toBeDisabled();
+	});
+
+	it("once recorded, only offers to save after something changed", async () => {
+		api.fetchAttendance.mockImplementation(() =>
+			Promise.resolve(
+				sheet({ recorded: true, rows: [row("Ana", { saved: true }), row("Rui", { saved: true })] }),
+			),
+		);
 		api.saveAttendance.mockImplementation(() =>
 			Promise.resolve(
 				sheet({

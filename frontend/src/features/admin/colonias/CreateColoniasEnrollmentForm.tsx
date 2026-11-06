@@ -1,6 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { createAdminColoniasEnrollment, fetchAdminColoniasEdition } from "@/api/adminColonias";
 import {
 	type AthleteListItem,
@@ -152,6 +152,9 @@ export function CreateColoniasEnrollmentForm() {
 			setLoading(false);
 		}
 	}
+
+	// Without an edition (a reload or a typed address) there is nothing to load: back to the list.
+	if (!editionId) return <Navigate to="/admin/colonias" replace />;
 
 	if (!edition) {
 		return (

@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { type EquipmentOrderResponse, fetchAllEquipmentOrders } from "@/api/equipment";
 import { Badge, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import {
 	formatDate,
 	PAYMENT_STATUS_LABELS,
@@ -108,7 +109,7 @@ export function EquipmentOrdersSection({
 								{PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "—"}
 							</Badge>
 							<span className="text-sm font-semibold text-on-surface">
-								{t("common.currency.eur", { amount: order.totalAmount.toFixed(2) })}
+								{money(order.totalAmount)}
 							</span>
 						</div>
 					</div>

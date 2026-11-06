@@ -21,4 +21,10 @@ describe("TeamTacticsField", () => {
 		await userEvent.click(save);
 		await waitFor(() => expect(onChange).toHaveBeenCalledWith(["GR+4x0"]));
 	});
+
+	it("adds a tactic, not a task", () => {
+		render(<TeamTacticsField teamId="t" tactics={["GR+3x1"]} onChange={vi.fn()} />);
+		expect(screen.getByRole("button", { name: /Adicionar tática/ })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /Adicionar tarefa/ })).not.toBeInTheDocument();
+	});
 });

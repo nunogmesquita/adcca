@@ -108,6 +108,36 @@ class AdminNotificationControllerIT : IntegrationTestBase() {
         }
     }
 
+    @Autowired private lateinit var teamRepository: pt.adcca.repository.TeamRepository
+
+    @Test
+    fun `lists athletes whose activity has teams but who are in none, without counting them in the badge`() {
+        activeSeason()
+        val activity = activityRepository.saveAndFlush(
+            pt.adcca.model.Activity(
+                sport = "Futsal", level = "Por Distribuir", season = "2026/2027",
+                price = java.math.BigDecimal("30.00"), location = "Pav",
+            ),
+        )
+        teamRepository.saveAndFlush(pt.adcca.model.Team(name = "Equipa A", activity = activity))
+        teamRepository.saveAndFlush(pt.adcca.model.Team(name = "Equipa B", activity = activity))
+        val a = athlete("Sem Equipa")
+        val submission = submissionRepository.saveAndFlush(
+            pt.adcca.model.EnrollmentSubmission(
+                athlete = a, parent = a.parent, season = "2026/2027", consentCancel = true, consentData = true,
+            ),
+        )
+        val enrollment = enrollmentRepository.saveAndFlush(
+            pt.adcca.model.Enrollment(submission = submission, athlete = a, activity = activity),
+        )
+
+        mockMvc.get("/api/v1/admin/notifications").andExpect {
+            status { isOk() }
+            jsonPath("$.unplaced.items[?(@.enrollmentId == '${enrollment.id}')].athleteName") { value("Sem Equipa") }
+            jsonPath("$.unplaced.items[?(@.enrollmentId == '${enrollment.id}')].level") { value("Por Distribuir") }
+        }
+    }
+
     @Autowired private lateinit var invoiceRepository: pt.adcca.repository.InvoiceRepository
     @Autowired private lateinit var kitGroupRepository: pt.adcca.repository.EquipmentKitGroupRepository
     @Autowired private lateinit var itemRepository: pt.adcca.repository.EquipmentItemRepository

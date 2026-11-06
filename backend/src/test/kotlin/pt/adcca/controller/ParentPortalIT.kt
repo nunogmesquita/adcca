@@ -250,6 +250,52 @@ class ParentPortalIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a child not yet in one of the activity's teams shows no timetable and no agenda trainings`() {
+        val parent = parent()
+        val child = athlete(parent, "Sem Equipa")
+        val activity = activity(
+            listOf(ScheduleSlot(Weekday.MONDAY, "18:15", "19:15"), ScheduleSlot(Weekday.MONDAY, "19:15", "20:15")),
+        )
+        enroll(parent, child, activity, start = LocalDate.of(2026, 9, 1))
+        teamRepository.saveAndFlush(
+            Team(name = "A", activity = activity, schedule = listOf(ScheduleSlot(Weekday.MONDAY, "18:15", "19:15"))),
+        )
+        teamRepository.saveAndFlush(
+            Team(name = "B", activity = activity, schedule = listOf(ScheduleSlot(Weekday.MONDAY, "19:15", "20:15"))),
+        )
+
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, tokenService.issue(parent.email)) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.enrollments[0].teamPending") { value(true) }
+                jsonPath("$.enrollments[0].schedule.length()") { value(0) }
+            }
+        mockMvc.get("/api/v1/parent/calendar?from=2026-11-30&to=2026-12-06") {
+            header(HEADER, tokenService.issue(parent.email))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.entries.length()") { value(0) }
+        }
+    }
+
+    @Test
+    fun `a child's monthly fee is what is billed, with an override, not the list price`() {
+        val parent = parent()
+        val child = athlete(parent, "Com Desconto")
+        enroll(parent, child, activity())
+        val enrollment = enrollmentRepository.findByAthleteId(child.id!!).single()
+        enrollment.feeOverrideAmount = BigDecimal("21.50")
+        enrollmentRepository.saveAndFlush(enrollment)
+
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, tokenService.issue(parent.email)) }
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.enrollments[0].monthlyFee") { value(21.5) }
+                jsonPath("$.monthlyTotal") { value(21.5) }
+            }
+    }
+
+    @Test
     fun `refresh swaps a valid token for a new one`() {
         val parent = parent()
         mockMvc.post("/api/v1/parent/session/refresh") { header(HEADER, tokenService.issue(parent.email)) }

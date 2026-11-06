@@ -27,6 +27,8 @@ data class ActivityGroupResponse(
  */
 data class ScheduleOptionResponse(
     val slots: List<ScheduleSlotPublicResponse>,
+    /** The team these slots belong to, when the activity trains in teams on their own days. */
+    val team: String? = null,
 )
 
 data class ScheduleSlotPublicResponse(

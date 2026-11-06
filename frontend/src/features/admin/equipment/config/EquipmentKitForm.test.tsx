@@ -51,7 +51,7 @@ describe("EquipmentKitForm", () => {
 
 		await userEvent.click(screen.getByText("Camisola"));
 		expect(price().value).toBe("25.00");
-		expect(screen.getByText("Soma dos artigos: 25.00 €")).toBeInTheDocument();
+		expect(screen.getByText("Soma dos artigos: 25,00 €")).toBeInTheDocument();
 
 		await userEvent.click(screen.getByText("Calções"));
 		expect(price().value).toBe("40.00");
@@ -60,7 +60,7 @@ describe("EquipmentKitForm", () => {
 		await userEvent.type(price(), "35");
 		await userEvent.click(screen.getByText("Calções"));
 		expect(price().value).toBe("35");
-		expect(screen.getByText("Soma dos artigos: 25.00 €")).toBeInTheDocument();
+		expect(screen.getByText("Soma dos artigos: 25,00 €")).toBeInTheDocument();
 	});
 
 	it("warns when the price is above the sum of the items, and still saves", async () => {

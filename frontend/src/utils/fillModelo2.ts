@@ -1,5 +1,3 @@
-import { zipSync } from "fflate";
-import { PDFDocument } from "pdf-lib";
 import { mergeAndPrint, safeName, triggerDownload } from "./pdfUtils";
 
 export interface Modelo2Data {
@@ -26,7 +24,7 @@ export interface Modelo2Data {
 export async function fillModelo2(data: Modelo2Data): Promise<Uint8Array> {
 	const response = await fetch("/docs/modelo2.pdf");
 	const pdfBytes = await response.arrayBuffer();
-	const pdfDoc = await PDFDocument.load(pdfBytes);
+	const pdfDoc = await (await import("pdf-lib")).PDFDocument.load(pdfBytes);
 	const form = pdfDoc.getForm();
 
 	const setText = (name: string, value: string | null | undefined) => {
@@ -149,6 +147,7 @@ export async function downloadModelo2Zip(
 	for (const entry of entries) {
 		files[entry.filename] = await fillModelo2(entry.data);
 	}
+	const { zipSync } = await import("fflate");
 	const zipped = zipSync(files);
 	triggerDownload(zipped, zipName);
 }

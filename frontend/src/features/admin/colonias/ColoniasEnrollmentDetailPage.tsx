@@ -10,8 +10,10 @@ import { DateInput } from "@/components/form/DateInput";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
+import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { money } from "@/utils/money";
+import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
 import { yesterdayIso } from "@/utils/validation";
 
 const config = {
@@ -113,7 +115,7 @@ export function ColoniasEnrollmentDetailPage() {
 								/>
 								<DetailField
 									label={t("admin.colonias.detail.labelSchoolYear")}
-									value={enrollment.schoolYear ?? "—"}
+									value={formatSchoolYear(enrollment.schoolYear) || "—"}
 								/>
 							</div>
 						)}
@@ -142,11 +144,13 @@ export function ColoniasEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelAmount")}
-								value={t("common.currency.eurSymbol", { amount: enrollment.amount.toFixed(2) })}
+								value={money(enrollment.amount)}
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelBillingMonth")}
-								value={enrollment.billingMonth}
+								value={
+									enrollment.billingMonth ? formatReferenceMonth(enrollment.billingMonth) : "—"
+								}
 							/>
 						</div>
 					</DetailSection>

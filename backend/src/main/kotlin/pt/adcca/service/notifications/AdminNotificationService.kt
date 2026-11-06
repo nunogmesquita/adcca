@@ -18,6 +18,7 @@ import pt.adcca.controller.dto.CcExpiryNotification
 import pt.adcca.controller.dto.KitAbovePriceNotification
 import pt.adcca.controller.dto.NotificationSection
 import pt.adcca.controller.dto.ParentArchivedNotification
+import pt.adcca.controller.dto.UnplacedAthleteNotification
 import pt.adcca.controller.dto.WaitlistNotification
 import pt.adcca.model.ArchivedReason
 import pt.adcca.model.DuplicateMatchType
@@ -68,6 +69,7 @@ class AdminNotificationService(
         val kitsAbovePrice = kitsAbovePriceItems()
         val parentChanges = parentChangeItems()
         val emailChangeRequests = emailChangeRequestItems()
+        val unplaced = unplacedItems()
 
         return AdminNotificationsResponse(
             badgeCount = duplicates.size + ccNeedingAction + coachChildClaims.size + waitlist.size +
@@ -75,6 +77,7 @@ class AdminNotificationService(
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),
             kitsAbovePrice = NotificationSection(kitsAbovePrice.size, kitsAbovePrice),
+            unplaced = NotificationSection(unplaced.size, unplaced.take(MAX_UNPLACED_ITEMS)),
             parentChanges = NotificationSection(parentChanges.size, parentChanges.take(MAX_PARENT_CHANGES)),
             emailChangeRequests = NotificationSection(emailChangeRequests.size, emailChangeRequests),
             waitlist = NotificationSection(total = waitlist.size, items = waitlist.take(MAX_WAITLIST_ITEMS)),
@@ -108,6 +111,20 @@ class AdminNotificationService(
                 athleteName = enrollment.athlete.name,
                 activity = "${enrollment.activity.sport} - ${enrollment.activity.level}",
                 position = position,
+            )
+        }
+    }
+
+    /** Athletes of the active season whose activity has teams, none of them theirs yet. */
+    private fun unplacedItems(): List<UnplacedAthleteNotification> {
+        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
+        return enrollmentRepository.findUnplacedBySeason(season.name).map { enrollment ->
+            UnplacedAthleteNotification(
+                enrollmentId = enrollment.id.toString(),
+                athleteId = enrollment.athlete.id.toString(),
+                athleteName = enrollment.athlete.name,
+                sport = enrollment.activity.sport,
+                level = enrollment.activity.level,
             )
         }
     }
@@ -188,6 +205,8 @@ class AdminNotificationService(
         val PARENT_ARCHIVED_WINDOW: Duration = Duration.ofDays(14)
 
         const val MAX_WAITLIST_ITEMS = 10
+
+        const val MAX_UNPLACED_ITEMS = 20
 
         const val MAX_PARENT_CHANGES = 20
 

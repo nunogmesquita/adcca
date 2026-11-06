@@ -3,6 +3,7 @@ import type { AthleteKit, EquipmentItem, OrderItemDto } from "@/api/equipment";
 import { FormStep, NavButtons, QuantityStepper, useFormStep } from "@/components/form";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import {
 	hasSelection,
 	isKitSelected,
@@ -94,9 +95,7 @@ export function StepItemSelect({
 											? t("equipment.stepItems.kitDeselect", { name: kit.name })
 											: t("equipment.stepItems.kitSelect", { name: kit.name })}
 									</span>
-									<span className="ml-2 text-xs font-normal opacity-75">
-										({t("common.currency.eur", { amount: kit.price.toFixed(2) })})
-									</span>
+									<span className="ml-2 text-xs font-normal opacity-75">({money(kit.price)})</span>
 								</button>
 
 								{/* Kit items — size only, no price */}
@@ -135,7 +134,7 @@ export function StepItemSelect({
 
 			{totalPrice > 0 && (
 				<div className="text-right text-sm font-semibold text-on-surface">
-					{t("equipment.stepItems.totalLabel", { price: totalPrice.toFixed(2) })}
+					{t("equipment.stepItems.totalLabel", { price: money(totalPrice) })}
 				</div>
 			)}
 
@@ -274,9 +273,7 @@ function ExtraItemGrid({
 						<div className="flex min-w-0 flex-1 flex-col justify-between">
 							<div>
 								<span className="text-sm font-medium text-on-surface">{item.name}</span>
-								<div className="text-xs font-medium text-secondary-ink">
-									{t("common.currency.eur", { amount: item.price.toFixed(2) })}
-								</div>
+								<div className="text-xs font-medium text-secondary-ink">{money(item.price)}</div>
 							</div>
 							<div className="mt-1 flex flex-wrap items-center gap-2">
 								{hasSizes && (

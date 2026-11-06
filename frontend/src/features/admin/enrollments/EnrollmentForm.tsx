@@ -243,7 +243,9 @@ export function EnrollmentForm({
 
 			{/* Header */}
 			<div className="mb-8">
-				<h1 className="text-2xl font-semibold text-on-surface">{enrollment.athlete.name}</h1>
+				<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide break-words text-on-surface sm:text-4xl">
+					{enrollment.athlete.name}
+				</h1>
 				<p className="text-sm text-text-light mt-1">
 					{enrollment.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} ·{" "}
 					{formatDate(enrollment.athlete.birthDate)} ·{" "}

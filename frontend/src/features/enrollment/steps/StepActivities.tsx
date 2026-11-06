@@ -6,6 +6,7 @@ import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNot
 import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { isPastDate, timesOverlap, yesterdayIso } from "@/utils/validation";
 import type { PreselectedActivity } from "../activityPreselection";
 
@@ -98,28 +99,49 @@ function findConflict(
 	return null;
 }
 
+/**
+ * Two activities of the same sport and level can share a timetable; listing it twice says nothing
+ * new and gives React two rows with one key.
+ */
+function uniqueOptions(options: ActivityGroupResponse["scheduleOptions"]) {
+	const seen = new Set<string>();
+	return options.flatMap((option) => {
+		const key = `${option.team ?? ""}${option.slots.map((s) => `${s.weekday}${s.startTime}${s.endTime}`).join(",")}`;
+		if (seen.has(key)) return [];
+		seen.add(key);
+		return [{ option, key }];
+	});
+}
+
 // --- Sub-components ---
 
 function ActivityScheduleDetails({ activity }: Readonly<{ activity: ActivityGroupResponse }>) {
 	return (
 		<>
 			<div className="mt-2 space-y-1">
-				{activity.scheduleOptions.map((option) => {
-					const optionKey = option.slots.map((s) => `${s.weekday}${s.startTime}`).join(",");
+				{uniqueOptions(activity.scheduleOptions).map(({ option, key: optionKey }) => {
 					return (
 						<div
 							key={`${activity.sport}-${activity.level}-${optionKey}`}
 							className="text-xs text-text-muted"
 						>
+							{option.team && (
+								<span className="font-medium text-on-surface-variant">{option.team}: </span>
+							)}
 							{option.slots
 								.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
 								.join(" | ")}
 						</div>
 					);
 				})}
+				{activity.scheduleOptions.some((o) => o.team) && (
+					<p className="text-xs text-text-muted">
+						{t("enrollment.stepActivities.teamChosenByClub")}
+					</p>
+				)}
 			</div>
 			<div className="mt-1 text-xs text-text-muted">
-				{activity.location} · {t("common.pricePerMonth", { price: String(activity.price) })}
+				{activity.location} · {t("common.pricePerMonth", { price: money(activity.price) })}
 			</div>
 			{activity.note?.trim() && (
 				<p className="mt-2 whitespace-pre-line text-xs text-on-surface-variant">

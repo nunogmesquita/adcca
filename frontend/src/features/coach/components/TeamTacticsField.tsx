@@ -41,6 +41,7 @@ export function TeamTacticsField({ teamId, tactics, onChange }: TeamTacticsField
 				value={draft}
 				onChange={setDraft}
 				maxItems={MAX_TACTICS}
+				addLabel={t("coach.tactics.add")}
 			/>
 			{error && <Alert>{error}</Alert>}
 			<Button

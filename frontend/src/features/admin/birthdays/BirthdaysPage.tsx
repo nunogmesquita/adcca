@@ -395,13 +395,18 @@ export function BirthdaysPage() {
 													>
 														{e.type}
 													</span>
-													<span className="font-medium text-on-surface">{e.name}</span>
-													<span className="text-text-light">
-														{t("admin.birthdays.yearsOld", { age: String(ageAt(e.birthDate)) })}
+													{/* Name and age on one line, the sports under them, so a phone never splits "9 anos". */}
+													<span className="min-w-0 flex-1">
+														<span className="font-medium text-on-surface">{e.name}</span>{" "}
+														<span className="whitespace-nowrap text-text-light">
+															{t("admin.birthdays.yearsOld", { age: String(ageAt(e.birthDate)) })}
+														</span>
+														{e.detail && (
+															<span className="block truncate text-xs text-text-light">
+																{e.detail}
+															</span>
+														)}
 													</span>
-													{e.detail && (
-														<span className="ml-auto text-xs text-text-light">{e.detail}</span>
-													)}
 												</Link>
 											)),
 										)}

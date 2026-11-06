@@ -1,5 +1,6 @@
 import type { FinancialDashboard } from "@/api/dashboard";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 interface DashboardCardsProps {
 	data: FinancialDashboard;
@@ -13,13 +14,10 @@ export function DashboardCards({ data }: Readonly<DashboardCardsProps>) {
 
 	return (
 		<div className="grid grid-cols-2 gap-4 sm:grid-cols-3 lg:grid-cols-5">
-			<Card
-				label={t("admin.financial.revenueThisMonth")}
-				value={t("common.currency.eurSymbol", { amount: data.revenueThisMonth.toFixed(2) })}
-			/>
+			<Card label={t("admin.financial.revenueThisMonth")} value={money(data.revenueThisMonth)} />
 			<Card
 				label={t("admin.financial.outstandingDebt")}
-				value={t("common.currency.eurSymbol", { amount: data.outstandingDebt.toFixed(2) })}
+				value={money(data.outstandingDebt)}
 				accent="red"
 			/>
 			<Card
@@ -33,7 +31,7 @@ export function DashboardCards({ data }: Readonly<DashboardCardsProps>) {
 			/>
 			<Card
 				label={t("admin.financial.creditAvailable")}
-				value={t("common.currency.eurSymbol", { amount: data.creditBalanceOutstanding.toFixed(2) })}
+				value={money(data.creditBalanceOutstanding)}
 			/>
 		</div>
 	);

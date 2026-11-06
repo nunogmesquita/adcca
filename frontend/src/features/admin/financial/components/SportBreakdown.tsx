@@ -1,5 +1,6 @@
 import type { SportRevenue } from "@/api/dashboard";
 import { t } from "@/i18n";
+import { wholeMoney } from "@/utils/money";
 
 interface SportBreakdownProps {
 	data: SportRevenue[];
@@ -34,7 +35,7 @@ export function SportBreakdown({ data }: Readonly<SportBreakdownProps>) {
 								<div className="h-full rounded bg-secondary" style={{ width: `${pct}%` }} />
 							</div>
 							<span className="text-xs font-medium text-on-surface w-16 text-right">
-								{t("common.currency.eurSymbol", { amount: item.revenue.toFixed(0) })}
+								{wholeMoney(item.revenue)}
 							</span>
 						</div>
 					);

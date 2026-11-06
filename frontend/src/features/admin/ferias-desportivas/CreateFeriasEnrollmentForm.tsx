@@ -1,6 +1,6 @@
 import type React from "react";
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useSearchParams } from "react-router";
+import { Navigate, useNavigate, useSearchParams } from "react-router";
 import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/adminFeriasDesportivas";
 import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/api/athletes";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
@@ -117,6 +117,9 @@ export function CreateFeriasEnrollmentForm() {
 			setLoading(false);
 		}
 	}
+
+	// Without an edition (a reload or a typed address) there is nothing to load: back to the list.
+	if (!editionId) return <Navigate to="/admin/ferias-desportivas" replace />;
 
 	if (!edition) {
 		return (

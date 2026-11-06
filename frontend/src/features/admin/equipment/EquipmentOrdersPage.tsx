@@ -19,6 +19,7 @@ import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { BulkStatusDialog } from "./BulkStatusDialog";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
 import { EquipmentConfigDialog } from "./EquipmentConfigDialog";
@@ -76,15 +77,15 @@ export function EquipmentOrdersPage() {
 			const itemsDetail = order.items
 				.map((item) => {
 					const size = item.size ?? "—";
-					const subtotal = (item.price * item.quantity).toFixed(2);
-					return `${item.name} | ${size} | x${item.quantity} | ${t("common.currency.eur", { amount: subtotal })}`;
+					const subtotal = money(item.price * item.quantity);
+					return `${item.name} | ${size} | x${item.quantity} | ${subtotal}`;
 				})
 				.join("\n");
 			return {
 				recipient,
 				parentName: order.parentName ?? "—",
 				items: itemsDetail,
-				orderTotal: t("common.currency.eur", { amount: order.totalAmount.toFixed(2) }),
+				orderTotal: money(order.totalAmount),
 				status: STATUS_LABELS[order.status] ?? order.status,
 				paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
 				createdAt: formatDate(order.createdAt),

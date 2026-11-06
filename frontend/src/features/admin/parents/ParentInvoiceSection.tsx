@@ -10,6 +10,7 @@ import {
 } from "@/api/invoices";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { formatReferenceMonth, InvoiceStatusBadge } from "../shared/InvoiceStatusBadge";
 import { InvoiceAttachments } from "./components/InvoiceAttachments";
 import { InvoicePaymentDetails } from "./components/InvoicePaymentDetails";
@@ -89,9 +90,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 							)}
 						</div>
 						<div className="flex items-center gap-3">
-							<span className="text-sm font-semibold text-on-surface">
-								{inv.netAmount.toFixed(2)} EUR
-							</span>
+							<span className="text-sm font-semibold text-on-surface">{money(inv.netAmount)}</span>
 							<span className="text-xs text-text-light">{expandedId === inv.id ? "▲" : "▼"}</span>
 						</div>
 					</button>
@@ -102,19 +101,19 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								{detail.lineItems.map((item, idx) => (
 									<div key={item.id ?? idx} className="flex justify-between text-sm">
 										<span className="text-text-muted">{item.description}</span>
-										<span className="text-on-surface">{item.amount.toFixed(2)} EUR</span>
+										<span className="text-on-surface">{money(item.amount)}</span>
 									</div>
 								))}
 							</div>
 							{detail.creditApplied > 0 && (
 								<div className="flex justify-between text-sm text-status-success-text">
 									<span>{t("admin.parents.invoices.creditApplied")}</span>
-									<span>-{detail.creditApplied.toFixed(2)} EUR</span>
+									<span>-{money(detail.creditApplied)}</span>
 								</div>
 							)}
 							<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-2">
 								<span>{t("common.total")}</span>
-								<span>{detail.netAmount.toFixed(2)} EUR</span>
+								<span>{money(detail.netAmount)}</span>
 							</div>
 							<InvoicePaymentDetails
 								dueDate={detail.dueDate}

@@ -17,6 +17,7 @@ import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
 import { formatBirthYears, parseBirthYears } from "./birthYears";
@@ -339,7 +340,7 @@ export function ActivityDetailPage() {
 								<DetailField label={t("admin.activities.detail.level")} value={activity.level} />
 								<DetailField
 									label={t("admin.activities.detail.price")}
-									value={t("admin.activities.priceEurMonth", { price: String(activity.price) })}
+									value={t("admin.activities.priceEurMonth", { price: money(activity.price) })}
 								/>
 								<DetailField
 									label={t("admin.activities.detail.location")}
@@ -418,14 +419,14 @@ export function ActivityDetailPage() {
 								{activity.insuranceFee != null && (
 									<DetailField
 										label={t("admin.activities.detail.insurance")}
-										value={t("admin.activities.priceEur", { price: String(activity.insuranceFee) })}
+										value={t("admin.activities.priceEur", { price: money(activity.insuranceFee) })}
 									/>
 								)}
 								{activity.annualEnrollmentFee != null && (
 									<DetailField
 										label={t("admin.activities.detail.annualFee")}
 										value={t("admin.activities.priceEur", {
-											price: String(activity.annualEnrollmentFee),
+											price: money(activity.annualEnrollmentFee),
 										})}
 									/>
 								)}

@@ -1,6 +1,7 @@
 import { fetchFeriasEnrollmentsByEdition } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
 import { statusLabel } from "../shared/statusLabel";
@@ -74,9 +75,7 @@ export function createFeriasEnrollmentsConfig(
 				},
 			],
 			summary: (enrollments) =>
-				t("common.currency.eur", {
-					amount: enrollments.reduce((sum, e) => sum + (e.totalAmount ?? 0), 0).toFixed(2),
-				}),
+				money(enrollments.reduce((sum, e) => sum + (e.totalAmount ?? 0), 0)),
 		},
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
@@ -145,7 +144,7 @@ export function createFeriasEnrollmentsConfig(
 				(e.selectedDays ?? []).length > 0
 					? t("admin.feriasDesportivas.daysCount", { count: String(e.selectedDays.length) })
 					: "-",
-			totalAmount: t("common.currency.eur", { amount: e.totalAmount.toFixed(2) }),
+			totalAmount: money(e.totalAmount),
 			status: statusLabel(e.status),
 			createdAt: formatDateTime(e.createdAt),
 		}),
@@ -180,11 +179,7 @@ export function renderFeriasEnrollmentCell(
 				</span>
 			);
 		case "totalAmount":
-			return (
-				<span className="font-medium">
-					{t("common.currency.eurSymbol", { amount: e.totalAmount.toFixed(2) })}
-				</span>
-			);
+			return <span className="font-medium">{money(e.totalAmount)}</span>;
 		case "status":
 			return <EnrollmentStatusBadge status={e.status} />;
 		case "createdAt":

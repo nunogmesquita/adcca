@@ -173,6 +173,20 @@ class TeamCalendarIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `trainings of a sport without planning carry no UT number`() {
+        val me = coachRepository.findAll().first { it.cognitoSub == "team-calendar-sub" }
+        val chess = teamOf("Xadrez Iniciação", me, sport = "Xadrez")
+        put("${base(chess)}/settings", """{"trainingStart":"2026-12-14","trainingEnd":"2026-12-20"}""")
+        post("${base(chess)}/generate", "").andExpect { status { isOk() } }
+
+        mvc.get("${base(chess)}?from=2026-12-01&to=2026-12-31") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.events.length()") { value(2) }
+            jsonPath("$.events[0].utNumber") { doesNotExist() }
+        }
+    }
+
+    @Test
     fun `an event must end after it starts and needs a type and times`() {
         post("${base(team)}/events", """{"type":"OTHER","startsAt":"2026-10-10T18:00:00Z","endsAt":"2026-10-10T17:00:00Z"}""")
             .andExpect { status { isBadRequest() } }
@@ -246,10 +260,10 @@ class TeamCalendarIT : IntegrationTestBase() {
         return Regex("\"id\":\"([^\"]+)\"").find(response)!!.groupValues[1]
     }
 
-    private fun teamOf(name: String, vararg staff: Coach): Team {
+    private fun teamOf(name: String, vararg staff: Coach, sport: String = "Futsal"): Team {
         val activity = activityRepository.save(
             Activity(
-                sport = "Futsal",
+                sport = sport,
                 level = name.uppercase(),
                 season = "2026/2027",
                 price = BigDecimal("30.00"),

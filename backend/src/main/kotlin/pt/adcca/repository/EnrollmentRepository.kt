@@ -62,6 +62,24 @@ interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
     )
     fun findWaitlistedBySeason(season: String): List<Enrollment>
 
+    /**
+     * Active enrollments of [season] in an activity that has teams, whose athlete is in none of
+     * them: they wait for the admin to choose a team. Oldest first.
+     */
+    @Query(
+        """
+        SELECT e FROM Enrollment e
+        JOIN FETCH e.athlete a
+        JOIN FETCH e.activity act
+        WHERE act.season = :season AND a.deletedAt IS NULL
+        AND e.status = pt.adcca.model.EnrollmentStatus.ACTIVE
+        AND EXISTS (SELECT t.id FROM Team t WHERE t.activity = act)
+        AND NOT EXISTS (SELECT ta.id FROM TeamAthlete ta WHERE ta.team.activity = act AND ta.athlete = a)
+        ORDER BY e.createdAt ASC
+        """,
+    )
+    fun findUnplacedBySeason(season: String): List<Enrollment>
+
     /** Cancelled enrollments of [season] whose issued invoices nobody has settled yet, newest first. */
     @Query(
         """

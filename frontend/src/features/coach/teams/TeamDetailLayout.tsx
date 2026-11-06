@@ -1,5 +1,5 @@
-import { useEffect, useState } from "react";
-import { NavLink, Outlet, useParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { NavLink, Outlet, useLocation, useParams } from "react-router";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { fetchTeamById } from "@/api/teams";
 import { Alert } from "@/components/ui";
@@ -115,10 +115,7 @@ export function TeamDetailLayout() {
 				/>
 
 				{/* Tab navigation */}
-				<nav
-					aria-label={t("coach.team.sections")}
-					className="mt-4 flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
-				>
+				<TabStrip>
 					{TABS.filter(
 						(tab) =>
 							(!tab.full || fullFeatures) &&
@@ -139,7 +136,7 @@ export function TeamDetailLayout() {
 							{t(`coach.team.${tab.key}`)}
 						</NavLink>
 					))}
-				</nav>
+				</TabStrip>
 
 				{/* Content — override ReadOnly to false for coach-owned team pages */}
 				<div className="mt-6">
@@ -149,5 +146,46 @@ export function TeamDetailLayout() {
 				</div>
 			</div>
 		</TeamProvider>
+	);
+}
+
+/**
+ * The team's sections in one row. On a phone most of them sit off to the right, so the open one is
+ * scrolled into view and a fade on the edge says there is more.
+ */
+function TabStrip({ children }: Readonly<{ children: React.ReactNode }>) {
+	const ref = useRef<HTMLElement>(null);
+	const { pathname } = useLocation();
+	const [moreRight, setMoreRight] = useState(false);
+
+	const measure = () => {
+		const nav = ref.current;
+		if (nav) setMoreRight(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1);
+	};
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the open section changes
+	useEffect(() => {
+		const active = ref.current?.querySelector<HTMLElement>('[aria-current="page"]');
+		active?.scrollIntoView?.({ inline: "center", block: "nearest" });
+		measure();
+	}, [pathname]);
+
+	return (
+		<div className="relative mt-4">
+			<nav
+				ref={ref}
+				aria-label={t("coach.team.sections")}
+				onScroll={measure}
+				className="flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
+			>
+				{children}
+			</nav>
+			{moreRight && (
+				<span
+					aria-hidden="true"
+					className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-surface-dim to-transparent"
+				/>
+			)}
+		</div>
 	);
 }

@@ -1,4 +1,4 @@
-import { render, screen } from "@testing-library/react";
+import { render, screen, within } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import type { AthleteDetail } from "@/api/athletes";
 import type { Team } from "@/api/teams";
@@ -46,10 +46,14 @@ function renderSection(teams: Team[]) {
 }
 
 describe("TeamsSection", () => {
-	it("should offer the teams of every level of the sport, not only the enrolled level", () => {
-		renderSection([team("t1", "Equipa A", "Petizes"), team("t2", "Equipa B", "Traquinas")]);
+	it("offers the athlete's own escalão first and other escalões apart, for playing up", () => {
+		renderSection([team("t2", "Equipa B", "Traquinas"), team("t1", "Equipa A", "Petizes")]);
 
-		expect(screen.getByRole("option", { name: "Equipa A — Petizes" })).toBeInTheDocument();
-		expect(screen.getByRole("option", { name: "Equipa B — Traquinas" })).toBeInTheDocument();
+		const own = screen.getByRole("group", { name: "Escalão do atleta (Petizes)" });
+		expect(within(own).getByRole("option", { name: "Equipa A" })).toBeInTheDocument();
+		const others = screen.getByRole("group", { name: "Outros escalões (jogar acima)" });
+		expect(
+			within(others).getByRole("option", { name: "Equipa B — Traquinas" }),
+		).toBeInTheDocument();
 	});
 });

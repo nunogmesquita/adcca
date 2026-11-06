@@ -1,7 +1,8 @@
 import type { AdminActivity } from "@/api/activities";
 import { fetchAdminActivities } from "@/api/activities";
-import { weekdayLabel } from "@/data/constants";
+import { weekdayLabel, weekdayShortLabel } from "@/data/constants";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 import { AthleteCountBadge } from "../shared/AthleteCountBadge";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -20,7 +21,7 @@ export const ACTIVITIES_COLUMNS: AdminListConfig<AdminActivity, ActivitySortFiel
 	{ key: "level", card: "subtitle", label: t("admin.activities.config.colLevel") },
 	{ key: "schedule", card: "hidden", label: t("admin.activities.config.colSchedule") },
 	{ key: "coach", card: "hidden", label: t("admin.activities.config.colCoach") },
-	{ key: "price", card: "hidden", label: t("admin.activities.config.colPrice") },
+	{ key: "price", card: "hidden", priority: "low", label: t("admin.activities.config.colPrice") },
 	{ key: "program", priority: "low", label: t("admin.activities.config.colProgram") },
 	{ key: "location", priority: "low", label: t("admin.activities.config.colLocation") },
 	{ key: "enrolledAthleteCount", card: "amount", label: t("admin.activities.config.colAthletes") },
@@ -119,7 +120,7 @@ export const activitiesConfig: AdminListConfig<AdminActivity, ActivitySortField>
 			.map((s) => `${weekdayLabel(s.weekday)} ${s.startTime}-${s.endTime}`)
 			.join(", "),
 		coach: a.coach ?? "A definir",
-		price: `${a.price} EUR`,
+		price: money(a.price),
 		program: a.program,
 		location: a.location,
 		enrolledAthleteCount: String(a.enrolledAthleteCount),
@@ -135,7 +136,7 @@ export function renderActivityCell(a: AdminActivity, field: ActivitySortField) {
 		case "coach":
 			return <span className="text-text-light">{a.coach ?? "A definir"}</span>;
 		case "price":
-			return `${a.price} EUR`;
+			return money(a.price);
 		case "program":
 			return (
 				<span
@@ -150,9 +151,12 @@ export function renderActivityCell(a: AdminActivity, field: ActivitySortField) {
 			return (
 				<div className="space-y-0.5">
 					{a.schedule.map((s) => (
-						<div key={`${s.weekday}-${s.startTime}`} className="text-xs text-text-light">
-							<span className="font-medium text-on-surface">{weekdayLabel(s.weekday)}</span>{" "}
-							{s.startTime}-{s.endTime}
+						<div
+							key={`${s.weekday}-${s.startTime}`}
+							className="whitespace-nowrap text-xs text-text-light"
+						>
+							<span className="font-medium text-on-surface">{weekdayShortLabel(s.weekday)}</span>{" "}
+							{s.startTime}–{s.endTime}
 						</div>
 					))}
 				</div>
