@@ -1,6 +1,6 @@
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CreateFeriasEnrollmentForm } from "./CreateFeriasEnrollmentForm";
 
@@ -62,5 +62,17 @@ describe("CreateFeriasEnrollmentForm", () => {
 				}),
 			),
 		);
+	});
+
+	it("goes back to the list when opened without an edition, rather than loading forever", async () => {
+		render(
+			<MemoryRouter initialEntries={["/admin/ferias-desportivas/new"]}>
+				<Routes>
+					<Route path="/admin/ferias-desportivas/new" element={<CreateFeriasEnrollmentForm />} />
+					<Route path="/admin/ferias-desportivas" element={<p>Lista</p>} />
+				</Routes>
+			</MemoryRouter>,
+		);
+		expect(await screen.findByText("Lista")).toBeInTheDocument();
 	});
 });
