@@ -211,9 +211,6 @@ export function ColoniasEditionForm() {
 						<Button variant="danger" onClick={() => setShowDelete(true)}>
 							{t("admin.colonias.editionForm.deleteTitle")}
 						</Button>
-						<p className="mt-2 text-xs text-text-light">
-							{t("admin.colonias.editionForm.deleteMessage")}
-						</p>
 					</div>
 				)}
 			</AdminEntityForm>
