@@ -163,7 +163,7 @@ parents / staff
   (`CLOUDFLARE_IPV4_RANGES` in `backend-stack.ts`), so the Elastic IP is not reachable directly
   and the `CF-Connecting-IP` header the rate limiter trusts cannot be spoofed.
 - **Backend:** Kotlin / Spring Boot 4.1 in Docker, image in ECR (immutable git-SHA tags, last 5
-  kept). Flyway migrates the live schema on every container start (currently at **V15**).
+  kept). Flyway migrates the live schema on every container start (squashed to a single baseline `V1` on 2026-11-07; new migrations start at V2).
 - **The instance is cattle.** Everything on it comes from user-data (`userDataCausesReplacement:
   true`): Docker, Caddy, `adcca-refresh.sh` (runs the container) and `adcca-watchdog.sh` (restarts
   an unhealthy or missing backend). The AMI is pinned in `cdk.context.json`.

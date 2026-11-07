@@ -10,9 +10,12 @@ import org.springframework.core.io.support.PathMatchingResourcePatternResolver
 class CoachResourceSeedTest {
 
     private val seed: String = PathMatchingResourcePatternResolver()
-        .getResources("classpath:db/migration/V*__seed_coach_resources.sql")
+        .getResources("classpath:db/migration/V1__initial_schema.sql")
         .single()
         .getContentAsString(Charsets.UTF_8)
+        .lines()
+        .filter { it.startsWith("INSERT INTO public.coach_resources ") }
+        .joinToString("\n")
 
     @Test
     fun `every entry is a distinct https link`() {
