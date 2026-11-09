@@ -4247,6 +4247,7 @@ export const pt = {
 			tabVideo: "Vídeo",
 			tabLive: "Ao vivo",
 			tabStats: "Estatísticas",
+			tabEffort: "Esforço",
 			sections: "Secções do jogo",
 			functionsTeam: "A usar as funções da equipa. Se as alterar, ficam só para este jogo.",
 			functionsOverride: "Versão só para este jogo. As funções da equipa não mudam.",
@@ -4295,9 +4296,12 @@ export const pt = {
 		effort: {
 			title: "Esforço do jogo",
 			hint: "Opcional. Pergunte a cada jogador, de 0 a 10, como foi o esforço. A carga é o esforço vezes os minutos jogados.",
+			hintTyped:
+				"Opcional. Pergunte a cada jogador, de 0 a 10, como foi o esforço, e acerte os minutos que jogou (0 se não jogou). A carga é o esforço vezes os minutos.",
 			minutes: "Minutos",
 			effort: "Esforço",
 			load: "Carga",
+			empty: "Ainda não há convocados. O esforço pede-se a quem foi convocado.",
 			noConsent: "Sem autorização",
 			save: "Guardar esforço",
 			saved: "Esforço guardado",
@@ -5874,9 +5878,11 @@ export const pt = {
 				"{{team}}: {{count}} treinos sem presenças registadas, o último a {{date}}",
 			CALL_UP_MISSING: "O jogo de {{date}} ({{team}}) ainda não tem convocatória",
 			RESULT_MISSING: "Falta o resultado do jogo de {{date}} ({{team}})",
+			EFFORT_MISSING: "Falta o esforço do jogo de {{date}} ({{team}})",
 			INJURY_OPEN: "{{athlete}} ({{team}}) está lesionado desde {{date}}",
 			PLAN_MISSING: "Por completar: {{team}} não tem bloco para esta semana",
 			GROWTH_DUE: "{{team}}: medir altura e peso de {{count}} jogadores (há mais de 3 meses)",
+			EMD_DUE: "{{team}}: {{count}} jogadores sem exame médico desportivo válido",
 		},
 		notACoach: {
 			message:

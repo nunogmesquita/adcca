@@ -26,6 +26,7 @@ import { CalendarPage } from "@/features/coach/teams/CalendarPage";
 import { ExerciseLibraryPage } from "@/features/coach/teams/ExerciseLibraryPage";
 import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
 import { GameCallUpPage } from "@/features/coach/teams/GameCallUpPage";
+import { GameEffortPage } from "@/features/coach/teams/GameEffortPage";
 import { GameFunctionsPage } from "@/features/coach/teams/GameFunctionsPage";
 import { GameLayout } from "@/features/coach/teams/GameLayout";
 import { GameStatsPage } from "@/features/coach/teams/GameStatsPage";
@@ -98,6 +99,9 @@ export function CoachApp() {
 								<Route element={<FeatureGate need={(f) => f.liveGame} inGame />}>
 									<Route path="ao-vivo" element={<LiveGamePage />} />
 									<Route path="estatisticas" element={<GameStatsPage />} />
+								</Route>
+								<Route element={<FeatureGate need={(f) => !f.liveGame} inGame />}>
+									<Route path="esforco" element={<GameEffortPage />} />
 								</Route>
 								<Route element={<FeatureGate need={(f) => f.video} inGame />}>
 									<Route path="video" element={<VideoCodingPage />} />

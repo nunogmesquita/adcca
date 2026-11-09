@@ -506,9 +506,11 @@ export type TodoType =
 	| "ATTENDANCE_MISSING"
 	| "CALL_UP_MISSING"
 	| "RESULT_MISSING"
+	| "EFFORT_MISSING"
 	| "INJURY_OPEN"
 	| "PLAN_MISSING"
 	| "GROWTH_DUE"
+	| "EMD_DUE"
 	| "PROFILE_INCOMPLETE";
 
 export interface CoachTodo {

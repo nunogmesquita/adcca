@@ -30,7 +30,8 @@ type TabLabel =
 	| "coach.games.tabGamePlan"
 	| "coach.games.tabLive"
 	| "coach.games.tabStats"
-	| "coach.games.tabVideo";
+	| "coach.games.tabVideo"
+	| "coach.games.tabEffort";
 
 const TABS: { to: string; label: TabLabel; shows: (features: TeamFeatures) => boolean }[] = [
 	{ to: "convocatoria", label: "coach.games.tabCallUp", shows: () => true },
@@ -40,6 +41,7 @@ const TABS: { to: string; label: TabLabel; shows: (features: TeamFeatures) => bo
 	{ to: "ao-vivo", label: "coach.games.tabLive", shows: (f) => f.liveGame },
 	{ to: "estatisticas", label: "coach.games.tabStats", shows: (f) => f.liveGame },
 	{ to: "video", label: "coach.games.tabVideo", shows: (f) => f.video },
+	{ to: "esforco", label: "coach.games.tabEffort", shows: (f) => !f.liveGame },
 ];
 
 const OUTCOME_VARIANT = { win: "green", draw: "amber", loss: "red" } as const;
