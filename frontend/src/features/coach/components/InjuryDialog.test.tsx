@@ -117,4 +117,20 @@ describe("InjuryDialog", () => {
 		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 		expect(screen.getByLabelText("Início")).toBeInTheDocument();
 	});
+
+	it("offers a volleyball player volleyball's terms and no futsal ones", () => {
+		render(
+			<InjuryDialog
+				injury={null}
+				detailed
+				onSave={vi.fn()}
+				onClose={vi.fn()}
+				sports={["Voleibol"]}
+			/>,
+		);
+		expect(screen.getAllByText("Receção de salto de ataque").length).toBeGreaterThan(0);
+		expect(screen.queryByText("Mudança de direção")).toBeNull();
+		expect(screen.getByLabelText("Sem mergulhos")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Só guarda-redes")).toBeNull();
+	});
 });

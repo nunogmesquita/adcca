@@ -14,6 +14,7 @@ import type {
 	InjurySeverity,
 } from "@/api/coachPhysical";
 import { t } from "@/i18n";
+import { VOLEIBOL } from "@/utils/sportRules";
 
 export const LAST_STAGE = 7;
 /** From here a concussion needs the doctor. */
@@ -46,6 +47,14 @@ export const INJURY_KINDS: readonly InjuryKind[] = [
 ];
 export const MECHANISMS: readonly InjuryMechanism[] = ["CONTACT", "NON_CONTACT", "OVERUSE"];
 export const ACTIONS: readonly InjuryAction[] = ["LANDING", "CUTTING", "COLLISION", "BALL_IMPACT"];
+const VOLLEYBALL_ACTIONS: readonly InjuryAction[] = [
+	"SPIKE_LANDING",
+	"BLOCK_LANDING",
+	"NET_CONTACT",
+	"BALL_TO_HAND",
+	"DIVE",
+	"COLLISION",
+];
 export const CONTEXTS: readonly InjuryContext[] = ["GAME", "TRAINING", "OTHER"];
 export const DIAGNOSED_BY: readonly DiagnosedBy[] = ["SELF", "COACH", "PHYSIO", "DOCTOR"];
 export const MODIFICATIONS: readonly InjuryModification[] = [
@@ -55,6 +64,43 @@ export const MODIFICATIONS: readonly InjuryModification[] = [
 	"MINUTE_CAP",
 	"GOALKEEPER_ONLY",
 ];
+const VOLLEYBALL_MODIFICATIONS: readonly InjuryModification[] = [
+	"NO_JUMPS",
+	"NO_BLOCK_SPIKE",
+	"NO_DIVING",
+	"MINUTE_CAP",
+];
+
+const unique = <T>(lists: readonly (readonly T[])[]): T[] => [...new Set(lists.flat())];
+
+/**
+ * What an injury may say the player was doing, and what they may not do, in the terms of the
+ * athlete's sports; both sports' terms for a player of both, futsal's when none is known. A value
+ * already on the injury is always kept.
+ */
+export function injuryTerms(
+	sports: readonly string[],
+	injury?: { action: InjuryAction | null; modifications: readonly InjuryModification[] } | null,
+): {
+	actions: InjuryAction[];
+	modifications: InjuryModification[];
+	sets: boolean;
+	minutes: boolean;
+} {
+	const volleyball = sports.includes(VOLEIBOL);
+	const futsal = sports.length === 0 || sports.some((s) => s !== VOLEIBOL);
+	const actions = unique([
+		futsal ? ACTIONS : [],
+		volleyball ? VOLLEYBALL_ACTIONS : [],
+		injury?.action ? [injury.action] : [],
+	]);
+	const modifications = unique([
+		futsal ? MODIFICATIONS : [],
+		volleyball ? VOLLEYBALL_MODIFICATIONS : [],
+		injury?.modifications ?? [],
+	]);
+	return { actions, modifications, sets: volleyball, minutes: futsal };
+}
 export const CLEARANCE_ROLES: readonly ClearanceRole[] = ["DOCTOR", "PHYSIO", "OTHER"];
 export const GATE_TESTS: readonly GateTestKind[] = [
 	"SINGLE_HOP",
@@ -98,6 +144,11 @@ const LABELS = {
 		CUTTING: () => t("coach.physical.rtp.action.CUTTING"),
 		COLLISION: () => t("coach.physical.rtp.action.COLLISION"),
 		BALL_IMPACT: () => t("coach.physical.rtp.action.BALL_IMPACT"),
+		SPIKE_LANDING: () => t("coach.physical.rtp.action.SPIKE_LANDING"),
+		BLOCK_LANDING: () => t("coach.physical.rtp.action.BLOCK_LANDING"),
+		NET_CONTACT: () => t("coach.physical.rtp.action.NET_CONTACT"),
+		BALL_TO_HAND: () => t("coach.physical.rtp.action.BALL_TO_HAND"),
+		DIVE: () => t("coach.physical.rtp.action.DIVE"),
 	},
 	context: {
 		GAME: () => t("coach.physical.rtp.context.GAME"),
@@ -116,6 +167,8 @@ const LABELS = {
 		NO_SHOTS: () => t("coach.physical.rtp.modification.NO_SHOTS"),
 		MINUTE_CAP: () => t("coach.physical.rtp.modification.MINUTE_CAP"),
 		GOALKEEPER_ONLY: () => t("coach.physical.rtp.modification.GOALKEEPER_ONLY"),
+		NO_BLOCK_SPIKE: () => t("coach.physical.rtp.modification.NO_BLOCK_SPIKE"),
+		NO_DIVING: () => t("coach.physical.rtp.modification.NO_DIVING"),
 	},
 	role: {
 		DOCTOR: () => t("coach.physical.rtp.role.DOCTOR"),
@@ -211,6 +264,7 @@ export function injuryInput(injury: Injury): InjuryInput {
 		action: injury.action,
 		occurredIn: injury.occurredIn,
 		matchMinute: injury.matchMinute,
+		matchSet: injury.matchSet,
 		diagnosedBy: injury.diagnosedBy,
 		parentNotified: injury.parentNotified,
 		modifications: injury.modifications,

@@ -331,7 +331,12 @@ function InjuryRecord({ injury }: Readonly<{ injury: Injury }>) {
 					context: contextLabel(injury.occurredIn),
 					minute: String(injury.matchMinute),
 				})
-			: contextLabel(injury.occurredIn));
+			: injury.matchSet != null
+				? t("coach.physical.rtp.inGameSet", {
+						context: contextLabel(injury.occurredIn),
+						set: String(injury.matchSet),
+					})
+				: contextLabel(injury.occurredIn));
 	const what = [
 		injury.kind && kindLabel(injury.kind),
 		injury.bodyPart && bodyPartLabel(injury.bodyPart),

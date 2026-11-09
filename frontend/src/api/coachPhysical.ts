@@ -36,7 +36,16 @@ export type InjuryKind =
 	| "CONCUSSAO"
 	| "OUTRA";
 export type InjuryMechanism = "CONTACT" | "NON_CONTACT" | "OVERUSE";
-export type InjuryAction = "LANDING" | "CUTTING" | "COLLISION" | "BALL_IMPACT";
+export type InjuryAction =
+	| "LANDING"
+	| "CUTTING"
+	| "COLLISION"
+	| "BALL_IMPACT"
+	| "SPIKE_LANDING"
+	| "BLOCK_LANDING"
+	| "NET_CONTACT"
+	| "BALL_TO_HAND"
+	| "DIVE";
 export type InjuryContext = "GAME" | "TRAINING" | "OTHER";
 export type DiagnosedBy = "SELF" | "COACH" | "PHYSIO" | "DOCTOR";
 export type InjuryModification =
@@ -44,7 +53,9 @@ export type InjuryModification =
 	| "NO_JUMPS"
 	| "NO_SHOTS"
 	| "MINUTE_CAP"
-	| "GOALKEEPER_ONLY";
+	| "GOALKEEPER_ONLY"
+	| "NO_BLOCK_SPIKE"
+	| "NO_DIVING";
 export type InjurySeverity = "MINIMAL" | "MILD" | "MODERATE" | "SEVERE";
 export type ClearanceRole = "DOCTOR" | "PHYSIO" | "OTHER";
 export type GateTestKind = "SINGLE_HOP" | "TRIPLE_HOP" | "CALF_RAISES" | "SINGLE_LEG_SQUAT";
@@ -74,6 +85,8 @@ export interface Injury {
 	action: InjuryAction | null;
 	occurredIn: InjuryContext | null;
 	matchMinute: number | null;
+	/** The set, for a game without a clock (volleyball). */
+	matchSet: number | null;
 	diagnosedBy: DiagnosedBy | null;
 	parentNotified: boolean;
 	stage: number | null;
@@ -103,6 +116,8 @@ export interface InjuryInput {
 	action?: InjuryAction | null;
 	occurredIn?: InjuryContext | null;
 	matchMinute?: number | null;
+	/** The set, for a game without a clock (volleyball). */
+	matchSet?: number | null;
 	diagnosedBy?: DiagnosedBy | null;
 	parentNotified?: boolean;
 	modifications?: InjuryModification[];
@@ -493,6 +508,8 @@ export interface PhysicalReport {
 	sessions: SessionPoint[];
 	metrics: MetricSeries[];
 	injuries: Injury[];
+	/** The sports of the athlete's teams in their latest season. */
+	sports?: string[];
 }
 
 export async function fetchPhysicalReport(athleteId: string): Promise<PhysicalReport> {

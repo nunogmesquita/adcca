@@ -5,6 +5,7 @@ import {
 	canDoExercise,
 	daysOnStage,
 	injuryInput,
+	injuryTerms,
 	keyed,
 	latestSymmetry,
 	stageMeaning,
@@ -98,5 +99,25 @@ describe("stage names", () => {
 describe("keyed", () => {
 	it("keeps keys apart for identical rows", () => {
 		expect(keyed(["a", "a", "b"], (x) => x).map((r) => r.key)).toEqual(["a-1", "a-2", "b-1"]);
+	});
+});
+
+describe("injuryTerms", () => {
+	it("offers each sport its own terms, both for a player of both, and futsal's when unknown", () => {
+		expect(injuryTerms([]).actions).toContain("CUTTING");
+		const volleyball = injuryTerms(["Voleibol"]);
+		expect(volleyball.actions).toContain("SPIKE_LANDING");
+		expect(volleyball.actions).not.toContain("CUTTING");
+		expect(volleyball.modifications).not.toContain("GOALKEEPER_ONLY");
+		expect(volleyball).toMatchObject({ sets: true, minutes: false });
+		const both = injuryTerms(["Futsal", "Voleibol"]);
+		expect(both.actions).toEqual(expect.arrayContaining(["CUTTING", "DIVE"]));
+		expect(both).toMatchObject({ sets: true, minutes: true });
+	});
+
+	it("keeps what an injury already says", () => {
+		const terms = injuryTerms(["Voleibol"], { action: "CUTTING", modifications: ["NO_SHOTS"] });
+		expect(terms.actions).toContain("CUTTING");
+		expect(terms.modifications).toContain("NO_SHOTS");
 	});
 });
