@@ -516,7 +516,7 @@ export const pt = {
 		},
 		modalidades: {
 			heroTitle: "Modalidades",
-			heroDescription: "Nove modalidades, para miúdos e graúdos.",
+			heroDescription: "Desporto para todos os gostos",
 			detailsToggle: "Sobre a modalidade",
 			enlargePhoto: "Ver a fotografia de {{sport}} em grande",
 			viewSchedules: "Horários de {{sport}}",
