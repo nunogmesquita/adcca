@@ -88,7 +88,7 @@ const updateInLibrary = async (id: string, input: Parameters<typeof createExerci
 
 /** The plan of one training: objectives, material, exercises in three parts, and the notes after. */
 export function TrainingPlanPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, sport } = useTeamContext();
 	const features = useTeamFeatures();
 	const tagged = features.tagging;
 	const { profile } = useCoachProfile();
@@ -151,8 +151,16 @@ export function TrainingPlanPage() {
 		setJustSaved(false);
 	};
 
-	const searchLibrary = useCallback(fetchExercises, []);
-	const loadTemplates = useCallback(fetchTemplates, []);
+	// The team's own sport's library and templates only.
+	const searchLibrary = useCallback(
+		(filters: Parameters<typeof fetchExercises>[0]) => fetchExercises({ ...filters, sport }),
+		[sport],
+	);
+	const loadTemplates = useCallback(() => fetchTemplates(sport), [sport]);
+	const createInLibrary = useCallback(
+		(input: Parameters<typeof createExercise>[0]) => inLibrary({ ...input, sport }),
+		[sport],
+	);
 
 	const event = calendar?.events.find((e) => e.id === eventId && e.type === "TRAINING");
 	if (calendarLoading || (!saved && !loadError)) {
@@ -424,8 +432,9 @@ export function TrainingPlanPage() {
 					key={dialog.exercise?.key ?? "new"}
 					exercise={dialog.exercise}
 					defaultPart={dialog.part}
+					sport={sport}
 					upload={uploadDiagram}
-					createInLibrary={inLibrary}
+					createInLibrary={createInLibrary}
 					updateInLibrary={updateInLibrary}
 					onClose={closeDialog}
 					onSave={(exercise) => {
@@ -456,7 +465,7 @@ export function TrainingPlanPage() {
 				<SaveTemplateDialog
 					onClose={closeDialog}
 					onSave={async (name) => {
-						await createTemplate(toTemplateInput(draft, name));
+						await createTemplate({ ...toTemplateInput(draft, name), sport });
 						closeDialog();
 					}}
 				/>

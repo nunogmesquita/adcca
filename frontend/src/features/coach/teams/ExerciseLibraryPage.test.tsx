@@ -18,8 +18,11 @@ vi.mock("@/api/coachLibrary", async (actual) => ({
 	...(await actual<typeof import("@/api/coachLibrary")>()),
 	...api,
 }));
+const profile = vi.hoisted(() => ({
+	current: { id: "c1", sports: [] as string[], teamSports: [] as string[] },
+}));
 vi.mock("../profile/CoachProfileContext", () => ({
-	useCoachProfile: () => ({ profile: { id: "c1" } }),
+	useCoachProfile: () => ({ profile: profile.current }),
 }));
 
 const summary: ExerciseSummary = {
@@ -78,7 +81,9 @@ describe("ExerciseLibraryPage", () => {
 		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Rondo 4x2");
 		await userEvent.type(screen.getByLabelText("Pesquisar"), "rondo");
-		await waitFor(() => expect(api.fetchExercises).toHaveBeenLastCalledWith({ q: "rondo" }));
+		await waitFor(() =>
+			expect(api.fetchExercises).toHaveBeenLastCalledWith({ q: "rondo", sport: "Futsal" }),
+		);
 	});
 
 	it("creates an exercise and refreshes the list", async () => {
@@ -120,5 +125,17 @@ describe("ExerciseLibraryPage", () => {
 		api.fetchExercises.mockRejectedValue(new Error("Sem ligação"));
 		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
+	});
+
+	it("gives a coach of futsal and volleyball one library per sport", async () => {
+		profile.current = { id: "c1", sports: [], teamSports: ["Voleibol", "Futsal", "Xadrez"] };
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		await screen.findByText("Rondo 4x2");
+		expect(api.fetchExercises).toHaveBeenLastCalledWith({ sport: "Futsal" });
+		expect(screen.queryByRole("radio", { name: "Xadrez" })).toBeNull();
+		await userEvent.click(screen.getByRole("radio", { name: "Voleibol" }));
+		await waitFor(() => expect(api.fetchExercises).toHaveBeenLastCalledWith({ sport: "Voleibol" }));
+		expect(screen.queryByRole("link", { name: /Referencial/ })).toBeNull();
+		profile.current = { id: "c1", sports: [], teamSports: [] };
 	});
 });

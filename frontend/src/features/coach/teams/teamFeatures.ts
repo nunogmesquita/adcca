@@ -28,6 +28,16 @@ const LEAN: TeamFeatures = {
 };
 
 /**
+ * The sports with an exercise library among a coach's: those whose teams plan, futsal first.
+ * Futsal when the coach has none, as the library was before it had sports.
+ */
+export function librarySports(sports: readonly string[]): string[] {
+	const planning = [...new Set(sports)].filter((s) => featuresOfSport(s).full);
+	planning.sort((a, b) => Number(b === FUTSAL) - Number(a === FUTSAL) || a.localeCompare(b, "pt"));
+	return planning.length > 0 ? planning : [FUTSAL];
+}
+
+/**
  * What a team has when the backend could not say, as when a futsal game opens with no connection:
  * the sport's features without anything an escalão adds. The backend's `TeamFeatures` is the rule.
  */

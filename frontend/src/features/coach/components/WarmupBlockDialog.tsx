@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { FUTSAL } from "@/utils/sportRules";
 import { exerciseVolume } from "../library/exerciseForm";
 import { LibraryPicker } from "./LibraryPicker";
 
@@ -39,7 +40,12 @@ export function WarmupBlockDialog({
 	const [sourceExerciseId, setSource] = useState(block?.sourceExerciseId ?? null);
 	const [picking, setPicking] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const search = useCallback(fetchExercises, []);
+	// The warm-up is futsal's, so its blocks come from the futsal library.
+	const search = useCallback(
+		(filters: Parameters<typeof fetchExercises>[0]) =>
+			fetchExercises({ ...filters, sport: FUTSAL }),
+		[],
+	);
 
 	const pick = async (id: string) => {
 		setPicking(false);

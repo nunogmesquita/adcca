@@ -5305,6 +5305,7 @@ export const pt = {
 			volume: "Volume: {{minutes}} min",
 			area: "{{area}} m² por jogador",
 			workRest: "Trabalho e pausa {{ratio}}",
+			sport: "Modalidade",
 			unclassified: "Por classificar",
 			allMoments: "Todos os momentos",
 			allPrinciples: "Todos os princípios",
