@@ -106,6 +106,7 @@ export function PhysicalReportPage() {
 			{(report.allSeasons || injuries.length > 0) && (
 				<InjuryLog
 					injuries={injuries}
+					sports={report.sports ?? []}
 					canEdit={canEdit}
 					detailed={report.consent}
 					onStart={async (input) => {

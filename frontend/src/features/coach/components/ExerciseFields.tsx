@@ -18,10 +18,18 @@ interface ExerciseFieldsProps {
 	readonly onChange: (form: ExerciseForm) => void;
 	readonly upload: (file: File) => Promise<UploadedDiagram>;
 	readonly disabled?: boolean;
+	/** The futsal referencial and numerical relations; other sports leave them out. */
+	readonly futsal?: boolean;
 }
 
 /** Everything that describes an exercise, as the library and the training plan both edit it. */
-export function ExerciseFields({ form, onChange, upload, disabled }: ExerciseFieldsProps) {
+export function ExerciseFields({
+	form,
+	onChange,
+	upload,
+	disabled,
+	futsal = true,
+}: ExerciseFieldsProps) {
 	const set = <K extends keyof ExerciseForm>(key: K, value: ExerciseForm[K]) =>
 		onChange({ ...form, [key]: value });
 	const input = toExerciseInput(form);
@@ -64,6 +72,7 @@ export function ExerciseFields({ form, onChange, upload, disabled }: ExerciseFie
 				details={form.details}
 				onChange={(details) => set("details", details)}
 				disabled={disabled}
+				referencial={futsal}
 			/>
 			<SelectField
 				label={t("coach.library.fields.part")}
@@ -85,13 +94,15 @@ export function ExerciseFields({ form, onChange, upload, disabled }: ExerciseFie
 				maxLength={160}
 				onChange={(v) => set("space", v)}
 			/>
-			<Field
-				label={t("coach.library.details.numericalRelation")}
-				value={form.numericalRelation}
-				maxLength={40}
-				placeholder="GR+3x2+GR"
-				onChange={(v) => set("numericalRelation", v)}
-			/>
+			{futsal && (
+				<Field
+					label={t("coach.library.details.numericalRelation")}
+					value={form.numericalRelation}
+					maxLength={40}
+					placeholder="GR+3x2+GR"
+					onChange={(v) => set("numericalRelation", v)}
+				/>
+			)}
 			<div className="grid grid-cols-2 gap-4">
 				{numeric("lengthMeters", t("coach.library.fields.lengthMeters"))}
 				{numeric("widthMeters", t("coach.library.fields.widthMeters"))}

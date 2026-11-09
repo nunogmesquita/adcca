@@ -140,6 +140,9 @@ class InjuryService(
         injury.action = request.action
         injury.occurredIn = request.occurredIn
         injury.matchMinute = request.matchMinute
+        injury.matchSet = request.matchSet?.also {
+            if (it !in 1..SetResult.MAX_SETS) throw BadRequestException(Messages.INJURY_SET_INVALID)
+        }
         injury.diagnosedBy = request.diagnosedBy
         injury.parentNotified = request.parentNotified == true
         injury.modifications = request.modifications.orEmpty().distinct()

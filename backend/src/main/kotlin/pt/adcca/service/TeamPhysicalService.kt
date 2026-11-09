@@ -24,13 +24,14 @@ class TeamPhysicalService(
     fun overview(teamId: UUID, coachId: UUID): List<PhysicalAthleteResponse> {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFullFeatures(team, coachId)
+        CoachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL)
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
         val ids = squad.map { it.athlete.id!! }
         val consent = consentService.grantedFor(ids)
         val injuries = injuryService.open(ids)
-        val showLoad = AgeRules.of(team)?.loadNumbers ?: true
-        val maturity = if (AgeRules.of(team)?.maturity == true) {
+        val features = TeamFeatures.of(team)
+        val showLoad = features.loadNumbers
+        val maturity = if (features.maturity) {
             growthService.maturity(squad.map { it.athlete })
         } else {
             emptyMap()

@@ -26,6 +26,7 @@ import { CalendarPage } from "@/features/coach/teams/CalendarPage";
 import { ExerciseLibraryPage } from "@/features/coach/teams/ExerciseLibraryPage";
 import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
 import { GameCallUpPage } from "@/features/coach/teams/GameCallUpPage";
+import { GameEffortPage } from "@/features/coach/teams/GameEffortPage";
 import { GameFunctionsPage } from "@/features/coach/teams/GameFunctionsPage";
 import { GameLayout } from "@/features/coach/teams/GameLayout";
 import { GameStatsPage } from "@/features/coach/teams/GameStatsPage";
@@ -42,11 +43,7 @@ import { PlanWeekPage } from "@/features/coach/teams/PlanWeekPage";
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
-import {
-	AgeRulesGate,
-	FullFeatureGate,
-	TeamHomeRedirect,
-} from "@/features/coach/teams/TeamFeatureGate";
+import { FeatureGate, TeamHomeRedirect } from "@/features/coach/teams/TeamFeatureGate";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
 import { VideoCodingPage } from "@/features/coach/teams/VideoCodingPage";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
@@ -74,35 +71,52 @@ export function CoachApp() {
 						<Route path="calendario" element={<CalendarPage />} />
 						<Route path="presencas/:eventId" element={<AttendancePage />} />
 						<Route path="plantel" element={<PlantelPage />} />
-						{/* Only futsal and volleyball teams have the rest; others are sent to their calendar. */}
-						<Route element={<FullFeatureGate />}>
+						{/* The rest depends on the team's features; a team without one lands on its calendar. */}
+						<Route element={<FeatureGate need={(f) => f.full} />}>
 							<Route path="plano" element={<PlanLayout />}>
 								<Route index element={<Navigate to="epoca" replace />} />
 								<Route path="epoca" element={<PlanSeasonPage />} />
 								<Route path="mes" element={<PlanMonthPage />} />
 								<Route path="semana" element={<PlanWeekPage />} />
 							</Route>
+							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
+							<Route path="equipa-tecnica" element={<StaffPage />} />
+							<Route path="funcoes" element={<FunctionsPage />} />
+						</Route>
+						<Route element={<FeatureGate need={(f) => f.games} />}>
 							<Route path="jogos" element={<GamesPage />} />
 							<Route path="estatisticas" element={<SeasonStatsPage />} />
 							<Route path="jogos/:eventId" element={<GameLayout />}>
 								<Route index element={<Navigate to="convocatoria" replace />} />
 								<Route path="convocatoria" element={<GameCallUpPage />} />
 								<Route path="funcoes" element={<GameFunctionsPage />} />
-								<Route path="aquecimento" element={<GameWarmupPage />} />
-								<Route path="plano-de-jogo" element={<GamePlanPage />} />
-								<Route path="ao-vivo" element={<LiveGamePage />} />
-								<Route path="estatisticas" element={<GameStatsPage />} />
-								<Route path="video" element={<VideoCodingPage />} />
+								<Route element={<FeatureGate need={(f) => f.warmup} inGame />}>
+									<Route path="aquecimento" element={<GameWarmupPage />} />
+								</Route>
+								<Route element={<FeatureGate need={(f) => f.playbook} inGame />}>
+									<Route path="plano-de-jogo" element={<GamePlanPage />} />
+								</Route>
+								<Route element={<FeatureGate need={(f) => f.liveGame} inGame />}>
+									<Route path="ao-vivo" element={<LiveGamePage />} />
+									<Route path="estatisticas" element={<GameStatsPage />} />
+								</Route>
+								<Route element={<FeatureGate need={(f) => !f.liveGame} inGame />}>
+									<Route path="esforco" element={<GameEffortPage />} />
+								</Route>
+								<Route element={<FeatureGate need={(f) => f.video} inGame />}>
+									<Route path="video" element={<VideoCodingPage />} />
+								</Route>
 							</Route>
-							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
-							<Route path="equipa-tecnica" element={<StaffPage />} />
+						</Route>
+						<Route element={<FeatureGate need={(f) => f.physical} />}>
 							<Route path="fisico" element={<PhysicalPage />} />
 							<Route path="fisico/avaliacoes/:assessmentId" element={<AssessmentPage />} />
-							<Route path="funcoes" element={<FunctionsPage />} />
-							<Route element={<AgeRulesGate />}>
-								<Route path="aquecimento" element={<WarmupPage />} />
-								<Route path="caderno" element={<PlaybookPage />} />
-							</Route>
+						</Route>
+						<Route element={<FeatureGate need={(f) => f.warmup} />}>
+							<Route path="aquecimento" element={<WarmupPage />} />
+						</Route>
+						<Route element={<FeatureGate need={(f) => f.playbook} />}>
+							<Route path="caderno" element={<PlaybookPage />} />
 						</Route>
 					</Route>
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />

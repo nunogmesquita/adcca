@@ -3,6 +3,7 @@ import type { CallUp, CallUpPlayer } from "@/api/coachGames";
 import {
 	addGuest,
 	calledCount,
+	copyFrom,
 	isDirty,
 	maxOf,
 	overMax,
@@ -120,5 +121,28 @@ describe("callUpDraft", () => {
 		const draft = toDraft(callUp([player("a")]), clock);
 		expect(isDirty(draft, draft)).toBe(false);
 		expect(isDirty(toggle(draft, "a"), draft)).toBe(true);
+	});
+
+	it("copies another game's players, kit and meeting place, but never an injured player", () => {
+		const here = toDraft(
+			callUp([player("a"), player("b", { injured: true }), player("c", { called: true })], {
+				meetingTime: "2026-10-17T08:00:00Z",
+			}),
+			clock,
+		);
+		const other = callUp(
+			[
+				player("a", { called: true }),
+				player("b", { called: true }),
+				player("c"),
+				player("g", { guest: true, called: true }),
+			],
+			{ meetingPlace: "Pavilhão", kit: "Azul" },
+		);
+		const copied = copyFrom(here, other);
+		expect(copied.players.filter((p) => p.called).map((p) => p.athleteId)).toEqual(["a", "g"]);
+		expect(copied.meetingPlace).toBe("Pavilhão");
+		expect(copied.kit).toBe("Azul");
+		expect(copied.meetingTime).toBe("08:00");
 	});
 });

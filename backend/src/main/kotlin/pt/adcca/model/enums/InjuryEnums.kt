@@ -6,15 +6,18 @@ enum class InjuryKind { ENTORSE, MUSCULAR, CONTUSAO, FRATURA, TENDAO, CONCUSSAO,
 
 enum class InjuryMechanism { CONTACT, NON_CONTACT, OVERUSE }
 
-/** What the player was doing, in futsal's own terms. */
-enum class InjuryAction { LANDING, CUTTING, COLLISION, BALL_IMPACT }
+/** What the player was doing, in futsal's terms and then volleyball's; the frontend offers each sport its own. */
+enum class InjuryAction {
+    LANDING, CUTTING, COLLISION, BALL_IMPACT,
+    SPIKE_LANDING, BLOCK_LANDING, NET_CONTACT, BALL_TO_HAND, DIVE,
+}
 
 enum class InjuryContext { GAME, TRAINING, OTHER }
 
 enum class DiagnosedBy { SELF, COACH, PHYSIO, DOCTOR }
 
-/** What a limited player may not do, or may only do. */
-enum class InjuryModification { NO_CONTACT, NO_JUMPS, NO_SHOTS, MINUTE_CAP, GOALKEEPER_ONLY }
+/** What a limited player may not do, or may only do; the last two are volleyball's. */
+enum class InjuryModification { NO_CONTACT, NO_JUMPS, NO_SHOTS, MINUTE_CAP, GOALKEEPER_ONLY, NO_BLOCK_SPIKE, NO_DIVING }
 
 enum class ClearanceRole { DOCTOR, PHYSIO, OTHER }
 

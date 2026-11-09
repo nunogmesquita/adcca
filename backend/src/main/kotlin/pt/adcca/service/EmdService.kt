@@ -15,7 +15,7 @@ import pt.adcca.repository.AthleteEmdRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.TeamRepository
 
-/** The exame médico-desportivo of athletes in the sports with age rules. It warns; it does not block. */
+/** The exame médico-desportivo of athletes on teams that ask for one ([TeamFeatures.emd]). It warns, never blocks. */
 @Service
 class EmdService(
     private val emdRepository: AthleteEmdRepository,
@@ -33,7 +33,7 @@ class EmdService(
     fun get(athleteId: UUID): EmdResponse {
         requireAthlete(athleteId)
         val emd = emdRepository.findByAthleteId(athleteId)
-        val applies = teamRepository.findByAthleteId(athleteId).any { AgeRules.of(it) != null }
+        val applies = teamRepository.findByAthleteId(athleteId).any { TeamFeatures.of(it).emd }
         return EmdResponse(applies, emd?.expiresOn, emd?.fit, statusOf(emd))
     }
 

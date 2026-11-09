@@ -21,6 +21,9 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteInjury
 import pt.adcca.model.AthleteMeasurement
 import pt.adcca.model.CallUp
+import pt.adcca.model.CalledUpPlayer
+import pt.adcca.model.GameEffort
+import pt.adcca.model.GameEffortId
 import pt.adcca.model.Coach
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
@@ -49,6 +52,7 @@ import pt.adcca.repository.CallUpRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.GameDetailsRepository
+import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SessionAttendanceRepository
@@ -74,6 +78,7 @@ class CoachTodoIT : IntegrationTestBase() {
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
     @Autowired private lateinit var blockRepository: TrainingBlockRepository
     @Autowired private lateinit var measurementRepository: AthleteMeasurementRepository
+    @Autowired private lateinit var effortRepository: GameEffortRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var me: Coach
@@ -209,8 +214,37 @@ class CoachTodoIT : IntegrationTestBase() {
         mvc.get("/api/v1/coach/todos").andExpect { status { isUnauthorized() } }
     }
 
-    private fun activity(level: String) = Activity(
-        sport = "Futsal",
+    @Test
+    fun `a volleyball game of the last week with a call-up asks for its effort`() {
+        val volleyball = activityRepository.save(activity("Infantis", sport = "Voleibol"))
+        val rita = enrol("Rita", volleyball)
+        val own = teamOf("Infantis", volleyball, me, rita)
+        val game = at(-1, own, TeamEventType.GAME)
+        gameRepository.saveAndFlush(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
+        callUpRepository.saveAndFlush(CallUp(game.id!!).apply { players.add(CalledUpPlayer(rita.id!!)) })
+        todos().andExpect { jsonPath("$[?(@.type=='EFFORT_MISSING')].eventId") { value(game.id.toString()) } }
+        effortRepository.saveAndFlush(GameEffort(GameEffortId(game.id!!, rita.id!!), rpe = 5, minutes = 60))
+        todos().andExpect { jsonPath("$[?(@.type=='EFFORT_MISSING')]") { isEmpty() } }
+    }
+
+    @Test
+    fun `a team that asks for the medical exam counts the players still without a valid one`() {
+        todos().andExpect {
+            jsonPath("$[?(@.type=='EMD_DUE')].teamName") { value("Iniciados A") }
+            jsonPath("$[?(@.type=='EMD_DUE')].detail") { value("1") }
+        }
+    }
+
+    @Test
+    fun `a futsal game asks for no effort to-do, since its stats page asks for it`() {
+        val game = at(-1, team, TeamEventType.GAME)
+        gameRepository.saveAndFlush(GameDetails(game.id!!, HomeAway.HOME, "Rivais"))
+        callUpRepository.saveAndFlush(CallUp(game.id!!).apply { players.add(CalledUpPlayer(ana.id!!)) })
+        todos().andExpect { jsonPath("$[?(@.type=='EFFORT_MISSING')]") { isEmpty() } }
+    }
+
+    private fun activity(level: String, sport: String = "Futsal") = Activity(
+        sport = sport,
         level = level,
         season = SEASON,
         price = BigDecimal("30.00"),

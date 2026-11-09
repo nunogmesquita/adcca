@@ -1,6 +1,7 @@
 package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.Size
+import pt.adcca.model.SetScore
 import pt.adcca.model.enums.AnalysisMode
 import pt.adcca.model.enums.HomeAway
 
@@ -12,6 +13,8 @@ data class GameResultDto(
     val extraTimeAgainst: Int? = null,
     val penaltiesFor: Int? = null,
     val penaltiesAgainst: Int? = null,
+    /** A volleyball result, set by set; the goals then are the sets won, worked out on save. */
+    val sets: List<SetScore>? = null,
 )
 
 data class GameDetailsRequest(

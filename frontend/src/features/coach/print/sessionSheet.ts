@@ -31,7 +31,11 @@ export interface SessionSheetData {
 	readonly diagrams: ReadonlyMap<string, { data: string; ratio: number }>;
 	/** How many players the team has, for the attendance line. */
 	readonly squadSize?: number;
+	/** The prevention boxes to tick; futsal's FIFA 11+, Nordic and Copenhagen when left out. */
+	readonly prevention?: readonly string[];
 }
+
+const FUTSAL_PREVENTION = ["11+", "Nordic", "Copenhagen"];
 
 function description(content: ExerciseContent): string[] {
 	const details = content.details;
@@ -227,12 +231,17 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 			sheet.addPage();
 			y = sheet.band(team, t("coach.plan.title"), ut);
 		}
-		handFill(sheet, y + 2, data.squadSize);
+		handFill(sheet, y + 2, data.squadSize, data.prevention ?? FUTSAL_PREVENTION);
 	}
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
 }
 
-function handFill(sheet: A4Sheet, y: number, squadSize?: number) {
+function handFill(
+	sheet: A4Sheet,
+	y: number,
+	squadSize: number | undefined,
+	prevention: readonly string[],
+) {
 	const left = sheet.margin;
 	const inner = sheet.width - 2 * left;
 	sheet.box(left, y, inner, FILL_HEIGHT - 4, null, RULE);
@@ -248,7 +257,7 @@ function handFill(sheet: A4Sheet, y: number, squadSize?: number) {
 	blank(left + 2, t("coach.print.present"), squadSize ? `de ${squadSize}` : "");
 	blank(left + third, t("coach.print.actual"), "min");
 	let x = left + 2 * third;
-	for (const label of ["11+", "Nordic", "Copenhagen"]) {
+	for (const label of prevention) {
 		sheet.box(x, row, 3.5, 3.5, null, RULE);
 		sheet.text(label, x + 4.5, row, { size: 9.5 });
 		x += 7 + sheet.textWidth(label, { size: 9.5 });

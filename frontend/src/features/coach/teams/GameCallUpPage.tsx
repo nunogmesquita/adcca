@@ -4,19 +4,21 @@ import { type CallUp, fetchCallUp, saveCallUp } from "@/api/coachGames";
 import { type FunctionDoc, fetchFunctionDoc } from "@/api/coachTeams";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
-import { type CallUpDraft, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
+import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { CallUpEditor } from "../components/CallUpEditor";
 import { CallUpSheet } from "../components/CallUpSheet";
 import { useGame } from "./GameContext";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const clock = (instant: string) => lisbonParts(instant).time;
 
 /** The call-up of a game: pick the squad, set the meeting, save, and print it. */
 export function GameCallUpPage() {
-	const { teamId, teamName, ageRules } = useTeamContext();
-	const { event } = useGame();
+	const { teamId, teamName } = useTeamContext();
+	const features = useTeamFeatures();
+	const { event, sameDayGames = [] } = useGame();
+	const [copying, setCopying] = useState(false);
 	const [callUp, setCallUp] = useState<CallUp | null>(null);
 	const [saved, setSaved] = useState<CallUpDraft | null>(null);
 	const [draft, setDraft] = useState<CallUpDraft | null>(null);
@@ -93,9 +95,39 @@ export function GameCallUpPage() {
 	return (
 		<div className="space-y-5">
 			{error && <Alert>{error}</Alert>}
+			{sameDayGames.length > 0 && (
+				<div className="flex flex-wrap items-center gap-2 text-sm">
+					<span className="text-text-light">{t("coach.callUp.copyFrom")}</span>
+					{sameDayGames.map((other) => (
+						<Button
+							key={other.id}
+							variant="outline"
+							size="sm"
+							disabled={copying}
+							onClick={async () => {
+								setCopying(true);
+								setError(null);
+								try {
+									setDraft(copyFrom(draft, await fetchCallUp(teamId, other.id)));
+									setJustSaved(false);
+								} catch (err) {
+									setError(err instanceof Error ? err.message : t("coach.callUp.errorLoad"));
+								} finally {
+									setCopying(false);
+								}
+							}}
+						>
+							{t("coach.callUp.copyGame", {
+								time: clock(other.startsAt),
+								opponent: other.game?.opponent ?? "",
+							})}
+						</Button>
+					))}
+				</div>
+			)}
 			<CallUpEditor
-				showPositions={ageRules?.positions ?? true}
-				showBirthQuarter={ageRules != null}
+				showPositions={features.showPositions}
+				showBirthQuarter={features.growth}
 				draft={draft}
 				recordPlayers={event.game?.recordPlayers ?? true}
 				searchGuests={searchGuests}

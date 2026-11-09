@@ -7,6 +7,7 @@ import {
 	removeStaffMember,
 	setStaffFunctions,
 	type TeamStaffMember,
+	teamStaffFunctions,
 } from "@/api/coachTeams";
 import { Alert, Button, ConfirmDialog, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
@@ -16,12 +17,13 @@ import { StaffMemberCard } from "../components/StaffMemberCard";
 import { TeamNivelField } from "../components/TeamNivelField";
 import { TeamTacticsField } from "../components/TeamTacticsField";
 import { useCoachProfile } from "../profile/CoachProfileContext";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** The team's technical staff: who is on it and what each person does. */
 export function StaffPage() {
-	const { teamId, onStaffChange, nivel, ageRules, tactics, onNivelChange, onTacticsChange } =
+	const { teamId, onStaffChange, nivel, tactics, onNivelChange, onTacticsChange } =
 		useTeamContext();
+	const features = useTeamFeatures();
 	const { profile } = useCoachProfile();
 	const [staff, setStaff] = useState<TeamStaffMember[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -75,14 +77,14 @@ export function StaffPage() {
 
 	return (
 		<div className="space-y-6">
-			{ageRules?.tagging && (
+			{features.tagging && (
 				<TeamNivelField
 					teamId={teamId}
 					nivel={nivel ?? null}
 					onChange={(next) => onNivelChange?.(next)}
 				/>
 			)}
-			{ageRules?.tactics && (
+			{features.tactics && (
 				<TeamTacticsField
 					teamId={teamId}
 					tactics={tactics ?? []}
@@ -129,6 +131,7 @@ export function StaffPage() {
 						setAdding(false);
 					}}
 					onClose={() => setAdding(false)}
+					goalkeeper={features.goalkeeper}
 				/>
 			)}
 
@@ -136,7 +139,10 @@ export function StaffPage() {
 				<StaffFunctionsDialog
 					name={editing.name}
 					initial={editing.functions}
-					options={editing.kind === "STAFF" ? editing.roles.map((r) => r.function) : undefined}
+					options={teamStaffFunctions(
+						features.goalkeeper,
+						editing.kind === "STAFF" ? editing.roles.map((r) => r.function) : undefined,
+					)}
 					onSave={async (functions) => {
 						setStaff(await setStaffFunctions(teamId, editing.coachId, functions));
 						setEditing(null);

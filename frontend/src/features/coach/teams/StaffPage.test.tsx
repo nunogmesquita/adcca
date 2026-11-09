@@ -2,9 +2,9 @@ import { cleanup, render, screen, waitFor, within } from "@testing-library/react
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamStaffMember } from "@/api/coachTeams";
-import type { AgeRules } from "@/api/teams";
 import { StaffPage } from "./StaffPage";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
+import { featuresOfSport } from "./teamFeatures";
 
 const api = vi.hoisted(() => ({
 	fetchStaff: vi.fn(),
@@ -25,7 +25,10 @@ const api = vi.hoisted(() => ({
 		"OUTRO",
 	],
 }));
-vi.mock("@/api/coachTeams", () => api);
+vi.mock("@/api/coachTeams", async (actual) => ({
+	...api,
+	teamStaffFunctions: (await actual<typeof import("@/api/coachTeams")>()).teamStaffFunctions,
+}));
 vi.mock("../profile/CoachProfileContext", () => ({
 	useCoachProfile: () => ({ profile: { id: "me" } }),
 }));
@@ -82,12 +85,12 @@ afterEach(cleanup);
 
 describe("StaffPage", () => {
 	it("offers the level only to teams whose escalão has one", async () => {
-		show({ nivel: "INTERMEDIARIO", ageRules: { tagging: true } as AgeRules });
+		show({ nivel: "INTERMEDIARIO", features: { ...featuresOfSport("Futsal"), tagging: true } });
 		expect(await screen.findByRole("combobox", { name: /Nível de desempenho/ })).toHaveValue(
 			"INTERMEDIARIO",
 		);
 		cleanup();
-		show({ nivel: null, ageRules: { tagging: false } as AgeRules });
+		show({ nivel: null, features: featuresOfSport("Futsal") });
 		expect(await screen.findByRole("heading", { name: "Equipa técnica" })).toBeInTheDocument();
 		expect(screen.queryByText(/Nível de desempenho/)).toBeNull();
 	});

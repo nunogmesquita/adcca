@@ -1,5 +1,6 @@
 import { createContext, useContext } from "react";
-import type { AgeRules, Nivel } from "@/api/teams";
+import type { AgeRules, Nivel, TeamFeatures } from "@/api/teams";
+import { featuresOfSport } from "./teamFeatures";
 
 export interface TeamContextValue {
 	teamId: string;
@@ -10,6 +11,8 @@ export interface TeamContextValue {
 	nivel?: Nivel | null;
 	/** What the team's escalão records. Unknown when opened with no connection. */
 	ageRules?: AgeRules | null;
+	/** What the coach portal has for this team; read it with `useTeamFeatures`. */
+	features?: TeamFeatures;
 	/** The tactics it plays. Unknown when opened with no connection. */
 	tactics?: string[];
 	/** When the team usually trains, shown when its calendar is first set up. */
@@ -37,4 +40,10 @@ export function useTeamContext(): TeamContextValue {
 		throw new Error("useTeamContext must be used within a TeamProvider");
 	}
 	return ctx;
+}
+
+/** The team's features, or its sport's when they are unknown (opened with no connection). */
+export function useTeamFeatures(): TeamFeatures {
+	const { features, sport } = useTeamContext();
+	return features ?? featuresOfSport(sport);
 }

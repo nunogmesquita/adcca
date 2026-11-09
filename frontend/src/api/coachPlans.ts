@@ -80,6 +80,7 @@ export interface TemplateSummary {
 	totalMinutes: number;
 	authorName: string | null;
 	authorId: string | null;
+	sport?: string;
 }
 
 export interface Template {
@@ -97,6 +98,8 @@ export interface SaveTemplateInput {
 	objectives: string | null;
 	material: string | null;
 	exercises: PlanExerciseInput[];
+	/** The sport the template is for; futsal when left out. */
+	sport?: string;
 }
 
 const plan = (teamId: string, eventId: string) =>
@@ -124,8 +127,11 @@ export async function deletePlan(teamId: string, eventId: string): Promise<void>
 	await authFetch(plan(teamId, eventId), { method: "DELETE" });
 }
 
-export async function fetchTemplates(): Promise<TemplateSummary[]> {
-	const response = await authFetch(TEMPLATES);
+/** The templates of one sport, or all of them. */
+export async function fetchTemplates(sport?: string): Promise<TemplateSummary[]> {
+	const response = await authFetch(
+		sport ? `${TEMPLATES}?sport=${encodeURIComponent(sport)}` : TEMPLATES,
+	);
 	return response.json();
 }
 

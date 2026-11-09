@@ -59,6 +59,20 @@ export function comparableSessions(assessments: readonly AssessmentSummary[]): A
 }
 
 /** The escalão's battery first; everything else, the coach's own tests too, stays one tap away. */
+/**
+ * The tests a team is offered: a team without goalkeepers (volleyball) is not offered the
+ * goalkeeper tests, unless one is already chosen.
+ */
+export function offeredMetrics(
+	metrics: readonly Metric[],
+	goalkeeper: boolean,
+	selectedIds: readonly string[] = [],
+): Metric[] {
+	return metrics.filter(
+		(m) => goalkeeper || !m.code.startsWith("GR_") || selectedIds.includes(m.id),
+	);
+}
+
 export function splitBattery(
 	metrics: readonly Metric[],
 	battery: readonly string[] | undefined,

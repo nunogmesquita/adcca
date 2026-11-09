@@ -5,6 +5,7 @@ import type { Referencial } from "@/api/coachReferencial";
 import { BulletListField } from "@/components/form/BulletListField";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
+import { FUTSAL } from "@/utils/sportRules";
 import { DiagramField } from "../../components/DiagramField";
 import { LibraryPicker } from "../../components/LibraryPicker";
 
@@ -172,7 +173,7 @@ export function MoveDetailsForm({
 
 			{picking ? (
 				<LibraryPicker
-					search={fetchExercises}
+					search={(filters) => fetchExercises({ ...filters, sport: FUTSAL })}
 					onClose={() => setPicking(false)}
 					onPick={(exercise: ExerciseSummary) => {
 						onExerciseName(exercise.id, exercise.name);

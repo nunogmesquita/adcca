@@ -323,7 +323,7 @@ class LiveGameService(
     private fun accessibleTeam(teamId: UUID, coachId: UUID) {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFullFeatures(team, coachId)
+        CoachTeamAccess.requireFeature(team, coachId, Feature.LIVE_GAME)
     }
 
     private fun GameEvent.toDto() = GameEventDto(

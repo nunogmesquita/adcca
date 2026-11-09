@@ -26,6 +26,8 @@ interface InjuryLogProps {
 		id: string,
 		input: { name: string; role: ClearanceRole; date: string; file: File },
 	) => Promise<void>;
+	/** The athlete's sports, for the injury terms offered. */
+	readonly sports?: readonly string[];
 }
 
 const todayIso = () => new Date().toLocaleDateString("sv-SE");
@@ -41,6 +43,7 @@ export function InjuryLog({
 	onMoveStage,
 	onGateTest,
 	onClearance,
+	sports,
 }: InjuryLogProps) {
 	const [dialog, setDialog] = useState<{ injury: Injury | null } | null>(null);
 	const [deleting, setDeleting] = useState<Injury | null>(null);
@@ -156,6 +159,7 @@ export function InjuryLog({
 				<InjuryDialog
 					injury={dialog.injury}
 					detailed={detailed}
+					sports={sports}
 					onClose={() => setDialog(null)}
 					onSave={async (input) => {
 						await (dialog.injury ? onUpdate(dialog.injury.id, input) : onStart(input));

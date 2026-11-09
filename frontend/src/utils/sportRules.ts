@@ -37,14 +37,20 @@ export function hasJerseyNumbers(sport: string): boolean {
 	return sport === FUTSAL || sport === VOLEIBOL;
 }
 
-/** Positions are recorded for futsal players only. */
-export function hasPositions(sport: string): boolean {
-	return sport === FUTSAL;
-}
-
 /** The sports whose coaches get the whole portal (planning, games, physical data); the rest get attendance only. */
 export function hasFullCoachFeatures(sport: string): boolean {
 	return sport === FUTSAL || sport === VOLEIBOL;
+}
+
+/**
+ * The sports a coach works in: those of their teams this season, or the ones they declared in their
+ * profile while they have no team yet.
+ */
+export function coachSports(
+	profile: { sports: readonly string[]; teamSports?: readonly string[] } | null | undefined,
+): readonly string[] {
+	if (!profile) return [];
+	return profile.teamSports?.length ? profile.teamSports : (profile.sports ?? []);
 }
 
 /**

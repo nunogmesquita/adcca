@@ -22,7 +22,7 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
 
-/** What a coach of a sport without the whole portal can and cannot open, as a coach of the team. */
+/** What a coach can and cannot open on a team, by the team's sport. */
 class SimpleSportCoachIT : IntegrationTestBase() {
 
     @Autowired private lateinit var context: WebApplicationContext
@@ -34,6 +34,7 @@ class SimpleSportCoachIT : IntegrationTestBase() {
     private lateinit var mvc: MockMvc
     private lateinit var chess: Team
     private lateinit var futsal: Team
+    private lateinit var volleyball: Team
 
     private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
@@ -44,6 +45,7 @@ class SimpleSportCoachIT : IntegrationTestBase() {
         val me = coachRepository.save(Coach(name = "Simple Me").apply { cognitoSub = "simple-sport-sub" })
         chess = teamOf("Xadrez A", "Xadrez", me)
         futsal = teamOf("Iniciados A", "Futsal", me)
+        volleyball = teamOf("Infantis", "Voleibol", me)
     }
 
     @Test
@@ -64,6 +66,18 @@ class SimpleSportCoachIT : IntegrationTestBase() {
     @Test
     fun `physical data of a futsal team still opens`() {
         mvc.get("$MY_TEAMS/${futsal.id}/physical") { with(coachJwt) }.andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `a volleyball team opens its physical data and its plan`() {
+        mvc.get("$MY_TEAMS/${volleyball.id}/physical") { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.get("$MY_TEAMS/${volleyball.id}/plan") { with(coachJwt) }.andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `a volleyball team has no warm-up and no live-game season log`() {
+        mvc.get("$MY_TEAMS/${volleyball.id}/warmup") { with(coachJwt) }.andExpect { status { isBadRequest() } }
+        mvc.get("$MY_TEAMS/${volleyball.id}/games/logs") { with(coachJwt) }.andExpect { status { isBadRequest() } }
     }
 
     private fun teamOf(name: String, sport: String, staff: Coach): Team {

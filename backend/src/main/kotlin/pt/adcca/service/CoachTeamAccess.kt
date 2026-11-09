@@ -23,11 +23,11 @@ object CoachTeamAccess {
         if (!canAccess(team, coachId)) throw ForbiddenException(FORBIDDEN)
     }
 
-    /** Opens a team for the planning, game and physical features, which only some sports have. */
-    fun requireFullFeatures(team: Team, coachId: UUID) {
+    /** Opens a team for a part of the portal that only some teams have, as [TeamFeatures] says. */
+    fun requireFeature(team: Team, coachId: UUID, feature: Feature) {
         require(team, coachId)
-        if (!SportRules.hasFullCoachFeatures(team.activity.sport)) {
-            throw BadRequestException(Messages.FULL_FEATURES_ONLY)
+        if (!TeamFeatures.of(team).allows(feature)) {
+            throw BadRequestException(Messages.FEATURE_NOT_FOR_TEAM.format(team.activity.sport, team.activity.level))
         }
     }
 }

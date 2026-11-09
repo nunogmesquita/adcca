@@ -156,10 +156,21 @@ class EmdIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `other sports are not asked for one`() {
-        val volei = activityRepository.save(activity("Voleibol", "Sub-13"))
+    fun `volleyball players are asked for one too`() {
+        val volei = activityRepository.save(activity("Voleibol", "Infantis"))
         val rita = enrol("Rita", volei)
         val own = teamOf("Voleibol", volei, team.coaches.first(), rita)
+        mvc.get("/api/v1/admin/coaches/my-teams/${own.id}/squad") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].emd") { value("MISSING") }
+        }
+        mvc.get(url(rita)) { with(coachJwt) }.andExpect { jsonPath("$.applies") { value(true) } }
+    }
+
+    @Test
+    fun `other sports are not asked for one`() {
+        val chess = activityRepository.save(activity("Xadrez", "Iniciação"))
+        val rita = enrol("Rita", chess)
+        val own = teamOf("Xadrez", chess, team.coaches.first(), rita)
         mvc.get("/api/v1/admin/coaches/my-teams/${own.id}/squad") { with(coachJwt) }.andExpect {
             jsonPath("$[0].emd") { value(org.hamcrest.Matchers.nullValue()) }
         }

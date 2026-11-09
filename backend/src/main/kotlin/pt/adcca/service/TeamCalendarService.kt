@@ -216,14 +216,16 @@ class TeamCalendarService(
         event.notes = request.notes?.trim()?.ifEmpty { null }
         event.updatedBy = coachId
         try {
+            val team = accessibleTeam(event.teamId, coachId)
             val saved = eventRepository.saveAndFlush(event)
             val game = if (saved.type == TeamEventType.GAME) {
-                with(GameDetailsService) { gameDetailsService.upsert(saved.id!!, request.game).toResponse() }
+                val setScores = TeamFeatures.of(team).setScores
+                with(GameDetailsService) { gameDetailsService.upsert(saved.id!!, request.game, setScores).toResponse() }
             } else {
                 gameDetailsService.remove(saved.id!!)
                 null
             }
-            val numbers = utNumbers(accessibleTeam(event.teamId, coachId))
+            val numbers = utNumbers(team)
             return saved.toResponse(numbers[saved.id], game)
         } catch (e: OptimisticLockingFailureException) {
             throw ConflictException(Messages.EVENT_STALE_ANON).apply { initCause(e) }
@@ -264,7 +266,7 @@ class TeamCalendarService(
 
     /** Trainings are numbered (UT 1, UT 2...) for the sports that plan by them; the others just have sessions. */
     private fun utNumbers(team: Team): Map<UUID, Int> =
-        if (SportRules.hasFullCoachFeatures(team.activity.sport)) {
+        if (TeamFeatures.of(team).full) {
             CalendarRules.utNumbers(
                 eventRepository.findByTeamIdAndTypeOrderByStartsAt(team.id!!, TeamEventType.TRAINING),
             )

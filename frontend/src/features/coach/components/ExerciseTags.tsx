@@ -16,11 +16,35 @@ interface ExerciseTagsProps {
 	readonly details: ExerciseDetails;
 	readonly onChange: (details: ExerciseDetails) => void;
 	readonly disabled?: boolean;
+	/** False for sports without the futsal referencial: only the task type is asked. */
+	readonly referencial?: boolean;
 }
 
 /** What an exercise trains, in the Referencial's words. Fundamentos follow the chosen princípios. */
-export function ExerciseTags({ details, onChange, disabled }: ExerciseTagsProps) {
+export function ExerciseTags({
+	details,
+	onChange,
+	disabled,
+	referencial: withReferencial = true,
+}: ExerciseTagsProps) {
 	const referencial = useReferencial();
+	const taskType = (
+		<SelectField
+			label={t("coach.library.details.taskType")}
+			value={details.taskType ?? ""}
+			nullable
+			nullLabel="—"
+			disabled={disabled}
+			options={TASK_TYPES.map((value) => ({
+				value,
+				label: t(`coach.library.details.task.${value}`),
+			}))}
+			onChange={(value) =>
+				onChange({ ...details, taskType: (value || null) as ExerciseDetails["taskType"] })
+			}
+		/>
+	);
+	if (!withReferencial) return <div className="sm:col-span-2">{taskType}</div>;
 	if (!referencial) return null;
 
 	const side = details.moment ? SIDE_OF_MOMENT[details.moment] : undefined;
@@ -110,20 +134,7 @@ export function ExerciseTags({ details, onChange, disabled }: ExerciseTagsProps)
 					/>
 				</div>
 			</details>
-			<SelectField
-				label={t("coach.library.details.taskType")}
-				value={details.taskType ?? ""}
-				nullable
-				nullLabel="—"
-				disabled={disabled}
-				options={TASK_TYPES.map((value) => ({
-					value,
-					label: t(`coach.library.details.task.${value}`),
-				}))}
-				onChange={(value) =>
-					onChange({ ...details, taskType: (value || null) as ExerciseDetails["taskType"] })
-				}
-			/>
+			{taskType}
 		</div>
 	);
 }

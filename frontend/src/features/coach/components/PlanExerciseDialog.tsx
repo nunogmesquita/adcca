@@ -4,6 +4,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { FUTSAL } from "@/utils/sportRules";
 import {
 	type ExerciseForm,
 	emptyExerciseForm,
@@ -33,6 +34,8 @@ interface PlanExerciseDialogProps {
 	readonly onClose: () => void;
 	/** Which part a new exercise starts in. */
 	readonly defaultPart?: ExerciseForm["part"];
+	/** The team's sport: only futsal's exercises carry the referencial. */
+	readonly sport?: string;
 }
 
 /**
@@ -48,6 +51,7 @@ export function PlanExerciseDialog({
 	onSave,
 	onClose,
 	defaultPart = "MAIN",
+	sport,
 }: PlanExerciseDialogProps) {
 	const [form, setForm] = useState<ExerciseForm>(
 		exercise ? toExerciseForm(exercise.content) : emptyExerciseForm(defaultPart),
@@ -132,7 +136,13 @@ export function PlanExerciseDialog({
 					<p className="text-sm text-text-light">{t("coach.plan.exerciseDialog.newHint")}</p>
 				)}
 				{error && <Alert>{error}</Alert>}
-				<ExerciseFields form={form} onChange={setForm} upload={upload} disabled={busy} />
+				<ExerciseFields
+					form={form}
+					onChange={setForm}
+					upload={upload}
+					disabled={busy}
+					futsal={(sport ?? FUTSAL) === FUTSAL}
+				/>
 			</div>
 			{problem && (
 				<p className="text-sm text-status-danger-text">{t(`coach.library.problem.${problem}`)}</p>

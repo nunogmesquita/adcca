@@ -215,6 +215,23 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `templates are listed by the sport they are for`() {
+        listOf("Futsal" to "Pressão", "Voleibol" to "Bloco").forEach { (sport, name) ->
+            mvc.post("/api/v1/coach/ut-templates") {
+                with(coachJwt)
+                contentType = MediaType.APPLICATION_JSON
+                content = """{"name":"$name","sport":"$sport","exercises":[${exercise("Rondo", "INITIAL", 10, 2)}]}"""
+            }.andExpect { status { isCreated() } }
+        }
+        mvc.get("/api/v1/coach/ut-templates?sport=Voleibol") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].name") { value("Bloco") }
+            jsonPath("$[0].sport") { value("Voleibol") }
+        }
+        mvc.get("/api/v1/coach/ut-templates") { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(2) } }
+    }
+
+    @Test
     fun `templates are shared by the club and deleted only by their author`() {
         val created = mvc.post("/api/v1/coach/ut-templates") {
             with(coachJwt)

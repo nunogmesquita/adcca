@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { liveStore } from "../live/liveQueue";
 import type { GameSnapshot } from "../live/liveSnapshot";
 import { TeamDetailLayout } from "./TeamDetailLayout";
+import { featuresOfSport } from "./teamFeatures";
 
 const api = vi.hoisted(() => ({ fetchTeamById: vi.fn() }));
 vi.mock("@/api/teams", () => api);
@@ -51,6 +52,26 @@ describe("TeamDetailLayout", () => {
 		});
 		show();
 		expect(await screen.findByText("Futsal · Iniciados · Intermediário")).toBeInTheDocument();
+	});
+
+	it("gives a volleyball team its plan, games and physical tabs, but no warm-up or caderno", async () => {
+		api.fetchTeamById.mockResolvedValue({
+			id: "t1",
+			name: "Infantis",
+			sport: "Voleibol",
+			level: "Infantis",
+			coaches: [],
+			schedule: [],
+			nivel: null,
+			ageRules: null,
+			features: featuresOfSport("Voleibol"),
+		});
+		show();
+		for (const tab of ["Plano", "Jogos", "Estatísticas", "Físico", "Plantel"]) {
+			expect(await screen.findByRole("link", { name: tab })).toBeInTheDocument();
+		}
+		expect(screen.queryByRole("link", { name: "Aquecimento" })).toBeNull();
+		expect(screen.queryByRole("link", { name: "Caderno" })).toBeNull();
 	});
 
 	it("opens from a saved game when there is no connection", async () => {

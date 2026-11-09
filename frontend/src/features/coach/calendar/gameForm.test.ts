@@ -6,6 +6,7 @@ import {
 	outcome,
 	parseCount,
 	scoreLine,
+	setsLine,
 	toGameDetails,
 	toGameForm,
 } from "./gameForm";
@@ -87,5 +88,54 @@ describe("gameForm", () => {
 		expect(outcome(game({ homeAway: "AWAY" }, { goalsFor: 1, goalsAgainst: 1 }))).toBe("draw");
 		expect(outcome(game({}, { goalsFor: 0, goalsAgainst: 2 }))).toBe("loss");
 		expect(outcome(game())).toBeNull();
+	});
+
+	it("sends a volleyball result as its sets, without goals", () => {
+		const form = {
+			...emptyGameForm(),
+			opponent: "Sporting",
+			goalsFor: "9",
+			sets: [
+				{ pointsFor: "25", pointsAgainst: "20" },
+				{ pointsFor: "18", pointsAgainst: "25" },
+				{ pointsFor: "", pointsAgainst: "" },
+			],
+		};
+		const details = toGameDetails(form, true);
+		expect(details.result.goalsFor).toBeNull();
+		expect(details.result.sets).toEqual([
+			{ pointsFor: 25, pointsAgainst: 20 },
+			{ pointsFor: 18, pointsAgainst: 25 },
+		]);
+		expect(toGameDetails({ ...form, sets: [] }, true).result.sets).toBeNull();
+		expect(toGameDetails(form).result.goalsFor).toBe(9);
+	});
+
+	it("keeps the sets when a game is opened again", () => {
+		const form = toGameForm(
+			game({}, { goalsFor: 1, goalsAgainst: 0, sets: [{ pointsFor: 25, pointsAgainst: 9 }] }),
+		);
+		expect(form.sets).toEqual([{ pointsFor: "25", pointsAgainst: "9" }]);
+	});
+
+	it("refuses sets without both scores, with a tie or with a drawn match", () => {
+		const base = { ...emptyGameForm(), opponent: "X" };
+		const sets = (...rows: [string, string][]) =>
+			rows.map(([pointsFor, pointsAgainst]) => ({ pointsFor, pointsAgainst }));
+		expect(gameProblem({ ...base, sets: sets(["25", "20"], ["25", "18"]) }, true)).toBeNull();
+		expect(gameProblem({ ...base, sets: [] }, true)).toBeNull();
+		expect(gameProblem({ ...base, sets: sets(["25", ""]) }, true)).toBe("sets");
+		expect(gameProblem({ ...base, sets: sets(["25", "25"]) }, true)).toBe("sets");
+		expect(gameProblem({ ...base, sets: sets(["25", "20"], ["20", "25"]) }, true)).toBe("sets");
+	});
+
+	it("writes the sets with the home side first", () => {
+		const sets = [
+			{ pointsFor: 25, pointsAgainst: 20 },
+			{ pointsFor: 18, pointsAgainst: 25 },
+		];
+		expect(setsLine(game({}, { sets }))).toBe("25-20 · 18-25");
+		expect(setsLine(game({ homeAway: "AWAY" }, { sets }))).toBe("20-25 · 25-18");
+		expect(setsLine(game())).toBeNull();
 	});
 });

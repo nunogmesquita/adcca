@@ -205,8 +205,9 @@ class AssessmentIT : IntegrationTestBase() {
     @Test
     fun `the club's tests are listed and coaches add their own`() {
         mvc.get("/api/v1/coach/metrics") { with(coachJwt) }.andExpect {
-            jsonPath("$.length()") { value(25) }
+            jsonPath("$.length()") { value(29) }
             jsonPath("$[?(@.code=='SPRINT_10')].unit") { value("s") }
+            jsonPath("$[?(@.code=='AGILIDADE_93639')].higherIsBetter") { value(false) }
             jsonPath("$[?(@.code=='SPRINT_10')].higherIsBetter") { value(false) }
         }
         val created = mvc.post("/api/v1/coach/metrics") {

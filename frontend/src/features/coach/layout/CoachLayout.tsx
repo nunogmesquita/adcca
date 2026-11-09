@@ -4,7 +4,7 @@ import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
 import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
-import { coachIsSimple } from "@/utils/sportRules";
+import { coachIsSimple, coachSports } from "@/utils/sportRules";
 import { liveStore } from "../live/liveQueue";
 import { pruneSnapshots } from "../live/liveSnapshot";
 import { CoachProfileProvider, useCoachProfile } from "../profile/CoachProfileContext";
@@ -22,7 +22,7 @@ function CoachShell() {
 	const { user, logout } = useAuth();
 	const { profile: coachProfile } = useCoachProfile();
 	// Coaches of sports without planning and games get no exercise library or documents.
-	const simple = coachIsSimple(coachProfile?.sports);
+	const simple = coachIsSimple(coachSports(coachProfile));
 
 	const home: PanelNavItem = {
 		to: "/treinador",

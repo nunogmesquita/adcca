@@ -69,7 +69,7 @@ class AthleteInjury(
     var mechanism: InjuryMechanism? = null,
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 12)
+    @Column(length = 20)
     var action: InjuryAction? = null,
 
     @Enumerated(EnumType.STRING)
@@ -78,6 +78,10 @@ class AthleteInjury(
 
     @Column(name = "match_minute")
     var matchMinute: Int? = null,
+
+    /** The set, for a game without a clock (volleyball). */
+    @Column(name = "match_set")
+    var matchSet: Int? = null,
 
     @Enumerated(EnumType.STRING)
     @Column(name = "diagnosed_by", length = 8)

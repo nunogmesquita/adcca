@@ -9,13 +9,14 @@ import { NextGamePanel } from "../components/NextGamePanel";
 import { PlanBand } from "../components/PlanBand";
 import { blockOn } from "../plan/seasonPlan";
 import type { PlanOutlet } from "./PlanLayout";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
 
 /** A month of the plan: the weeks, the next game, and the block in hand. */
 export function PlanMonthPage() {
-	const { teamId, teamName, ageRules, tactics } = useTeamContext();
+	const { teamId, teamName, tactics } = useTeamContext();
+	const features = useTeamFeatures();
 	const { plan, calendar, today, focus, setFocus, reload } = useOutletContext<PlanOutlet>();
 	const readOnly = useReadOnly();
 	const month = monthKey(focus);
@@ -74,7 +75,7 @@ export function PlanMonthPage() {
 					<NextGamePanel
 						game={game}
 						readOnly={readOnly}
-						tactics={ageRules?.tactics ? tactics : undefined}
+						tactics={features.tactics ? tactics : undefined}
 						onSave={async (logistics) => {
 							await saveGameLogistics(teamId, game?.id as string, logistics);
 							await reload();

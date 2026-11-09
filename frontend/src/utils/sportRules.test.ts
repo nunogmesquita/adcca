@@ -1,10 +1,10 @@
 import { describe, expect, it } from "vitest";
 import {
 	coachIsSimple,
+	coachSports,
 	hasFullCoachFeatures,
 	hasJerseyNumbers,
 	hasLicences,
-	hasPositions,
 } from "./sportRules";
 
 describe("hasLicences", () => {
@@ -29,19 +29,27 @@ describe("hasJerseyNumbers", () => {
 	});
 });
 
-describe("hasPositions", () => {
-	it("is true for Futsal only", () => {
-		expect(hasPositions("Futsal")).toBe(true);
-		expect(hasPositions("Voleibol")).toBe(false);
-	});
-});
-
 describe("hasFullCoachFeatures", () => {
 	it("is true for Futsal and Voleibol only", () => {
 		expect(hasFullCoachFeatures("Futsal")).toBe(true);
 		expect(hasFullCoachFeatures("Voleibol")).toBe(true);
 		expect(hasFullCoachFeatures("Xadrez")).toBe(false);
 		expect(hasFullCoachFeatures("Prolongamento")).toBe(false);
+	});
+});
+
+describe("coachSports", () => {
+	it("is the sports of the coach's teams when they have any", () => {
+		expect(coachSports({ sports: ["Futsal"], teamSports: ["Voleibol", "Xadrez"] })).toEqual([
+			"Voleibol",
+			"Xadrez",
+		]);
+	});
+
+	it("falls back to the declared sports while the coach has no team", () => {
+		expect(coachSports({ sports: ["Futsal"], teamSports: [] })).toEqual(["Futsal"]);
+		expect(coachSports({ sports: ["Xadrez"] })).toEqual(["Xadrez"]);
+		expect(coachSports(null)).toEqual([]);
 	});
 });
 

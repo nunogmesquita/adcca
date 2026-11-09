@@ -168,7 +168,7 @@ class TeamService(
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
         if (jerseyNumbers.orEmpty().values.any { it != null }) {
-            requireSportUses(team.activity.sport, jerseyNumbers = true, positions = false)
+            requireSportUses(team.activity.sport, jerseyNumbers = true)
         }
         val newIds = athleteIds.filterNot {
             teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = teamId, athleteId = it)
@@ -222,7 +222,12 @@ class TeamService(
     ): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        requireSportUses(team.activity.sport, jerseyNumber != null, editPosition && position != null)
+        requireSportUses(team.activity.sport, jerseyNumber != null)
+        if (editPosition && position != null && position !in TeamFeatures.of(team).positions) {
+            throw BadRequestException(
+                Messages.ROSTER_POSITION_NOT_USED.format(team.activity.sport, team.activity.level),
+            )
+        }
 
         val entry = team.teamAthletes.find { it.id.athleteId == athleteId }
             ?: throw NotFoundException(Messages.TEAM_ATHLETE_NOT_MEMBER.format(athleteId, teamId))
@@ -425,12 +430,9 @@ private fun requireEligible(enrollmentRepository: EnrollmentRepository, team: Te
     }
 }
 
-private fun requireSportUses(sport: String, jerseyNumbers: Boolean, positions: Boolean) {
+private fun requireSportUses(sport: String, jerseyNumbers: Boolean) {
     if (jerseyNumbers && !SportRules.hasJerseyNumbers(sport)) {
         throw BadRequestException(Messages.ROSTER_SPORT_NO_JERSEY_NUMBERS.format(sport))
-    }
-    if (positions && !SportRules.hasPositions(sport)) {
-        throw BadRequestException(Messages.ROSTER_SPORT_NO_POSITIONS.format(sport))
     }
 }
 

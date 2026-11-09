@@ -135,14 +135,14 @@ class AnalysisService(
 
     private fun ratingTeam(teamId: UUID, coachId: UUID): Team {
         val team = accessibleTeam(teamId, coachId)
-        if (AgeRules.of(team)?.playerRatings != true) throw BadRequestException(Messages.RATING_NOT_USED)
+        if (!TeamFeatures.of(team).playerRatings) throw BadRequestException(Messages.RATING_NOT_USED)
         return team
     }
 
     private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFullFeatures(team, coachId)
+        CoachTeamAccess.requireFeature(team, coachId, Feature.LIVE_GAME)
         return team
     }
 

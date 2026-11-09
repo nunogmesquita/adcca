@@ -36,6 +36,7 @@ class ExerciseLibraryService(
     private val coachRepository: CoachRepository,
     private val documentService: DocumentService,
     private val validator: ExerciseContentValidator,
+    private val sports: LibrarySports,
 ) {
 
     @Transactional(readOnly = true)
@@ -46,11 +47,13 @@ class ExerciseLibraryService(
         query: String?,
         moment: String? = null,
         principle: String? = null,
+        sport: String? = null,
     ): List<ExerciseSummaryResponse> {
         val wanted = part?.let { parsePart(it) }
         val needle = query?.trim()?.lowercase()?.ifBlank { null }
         val found = exerciseRepository.findAll().filter { e ->
-            (wanted == null || e.part == wanted) &&
+            (sport == null || e.sport == sport) &&
+                (wanted == null || e.part == wanted) &&
                 (players == null || e.players == players) &&
                 (authorId == null || e.createdBy == authorId) &&
                 (needle == null || matches(e, needle)) &&
@@ -78,6 +81,7 @@ class ExerciseLibraryService(
         updatedAt = e.updatedAt!!,
         classified = e.classified,
         principles = e.details.principles,
+        sport = e.sport,
     )
 
     @Transactional(readOnly = true)
@@ -85,8 +89,9 @@ class ExerciseLibraryService(
 
     @Transactional
     fun create(coachId: UUID, request: ExerciseRequest): ExerciseResponse {
-        val content = validator.validate(request)
-        val exercise = Exercise(content.name, content.part, createdBy = coachId, updatedBy = coachId)
+        val sport = sports.require(request.sport)
+        val content = validator.validate(LibrarySports.forSport(request, sport))
+        val exercise = Exercise(content.name, content.part, createdBy = coachId, updatedBy = coachId, sport = sport)
         exercise.apply(content)
         exerciseRepository.save(exercise)
         saveVersion(exercise, content, coachId)
@@ -97,7 +102,7 @@ class ExerciseLibraryService(
     @Transactional
     fun update(coachId: UUID, id: UUID, request: ExerciseRequest): ExerciseResponse {
         val exercise = find(id)
-        val content = validator.validate(request)
+        val content = validator.validate(LibrarySports.forSport(request, exercise.sport))
         if (content != exercise.content()) overwrite(exercise, content, coachId)
         return toResponse(exercise)
     }
@@ -193,6 +198,7 @@ class ExerciseLibraryService(
                     it.content.name,
                 )
             },
+            sport = exercise.sport,
         )
     }
 

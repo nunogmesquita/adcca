@@ -113,7 +113,7 @@ class WeekPlanService(
     private fun requireAccess(teamId: UUID, coachId: UUID) {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFullFeatures(team, coachId)
+        CoachTeamAccess.requireFeature(team, coachId, Feature.PLANNING)
     }
 
     private companion object {

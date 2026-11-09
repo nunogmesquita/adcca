@@ -12,11 +12,12 @@ import { WeekGrid } from "../components/WeekGrid";
 import { WeekObjectives } from "../components/WeekObjectives";
 import { blockOn, weekNumber } from "../plan/seasonPlan";
 import type { PlanOutlet } from "./PlanLayout";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** A week of the plan, worked out from the calendar and each training's plan. */
 export function PlanWeekPage() {
-	const { teamId, teamName, sport, ageRules } = useTeamContext();
+	const { teamId, teamName, sport } = useTeamContext();
+	const features = useTeamFeatures();
 	const { plan, calendar, focus, setFocus } = useOutletContext<PlanOutlet>();
 	const readOnly = useReadOnly();
 	const monday = startOfWeek(focus);
@@ -89,7 +90,7 @@ export function PlanWeekPage() {
 						monday={monday}
 						events={calendar.events}
 						sessions={week?.sessions ?? []}
-						suggest={ageRules?.planning === "REQUIRED"}
+						suggest={features.planning === "REQUIRED"}
 					/>
 				</div>
 				<p className="px-3 pb-3 text-right text-sm text-text-light">

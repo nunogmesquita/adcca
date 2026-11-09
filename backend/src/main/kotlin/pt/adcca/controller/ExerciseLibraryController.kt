@@ -44,7 +44,8 @@ class ExerciseLibraryController(
         @RequestParam(required = false) q: String?,
         @RequestParam(required = false) moment: String?,
         @RequestParam(required = false) principle: String?,
-    ): List<ExerciseSummaryResponse> = service.list(part, players, authorId, q, moment, principle)
+        @RequestParam(required = false) sport: String?,
+    ): List<ExerciseSummaryResponse> = service.list(part, players, authorId, q, moment, principle, sport)
 
     @GetMapping("/{id}")
     fun get(@PathVariable id: UUID): ExerciseResponse = service.get(id)

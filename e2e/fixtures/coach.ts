@@ -51,8 +51,8 @@ export interface SeededTeam {
 	teamUrl: string;
 }
 
-/** A futsal team of its own, so specs running in parallel don't share a squad. */
-export function seedCoachTeam(level: string, players: number): SeededTeam {
+/** A team of its own (futsal unless said), so specs running in parallel don't share a squad. */
+export function seedCoachTeam(level: string, players: number, sport = "Futsal"): SeededTeam {
 	const suffix = randomUUID().slice(0, 8);
 	const season = sql("SELECT name FROM seasons WHERE is_active").trim();
 	const activityId = randomUUID();
@@ -65,7 +65,7 @@ export function seedCoachTeam(level: string, players: number): SeededTeam {
 	sql(`
 		UPDATE coaches SET profile_completed_at = NOW() WHERE profile_completed_at IS NULL;
 		INSERT INTO activities (id, sport, level, season, schedule, price, location, birth_years, school_years, created_at, updated_at)
-		VALUES ('${activityId}', 'Futsal', '${level}', '${season}', '[]', 27.00, 'Pavilhão', '{2013}', '{ANO_7}', NOW(), NOW());
+		VALUES ('${activityId}', '${sport}', '${level}', '${season}', '[]', 27.00, 'Pavilhão', '{2013}', '{ANO_7}', NOW(), NOW());
 		INSERT INTO teams (id, name, schedule, activity_id, created_at, updated_at)
 		VALUES ('${teamId}', '${level} ${suffix}', '[]', '${activityId}', NOW(), NOW());
 		INSERT INTO team_coaches (team_id, coach_id) SELECT '${teamId}', id FROM coaches WHERE cognito_sub IS NOT NULL;
@@ -120,6 +120,7 @@ export async function seedGame(
 	team: SeededTeam,
 	daysFromNow: number,
 	called: readonly { id: string }[],
+	opponent = "CD Monte",
 ): Promise<string> {
 	const start = at(daysFromNow, 15);
 	const event = await api(`${team.teamId}/calendar/events`, "POST", {
@@ -128,7 +129,7 @@ export async function seedGame(
 		endsAt: at(daysFromNow, 16),
 		game: {
 			homeAway: "HOME",
-			opponent: "CD Monte",
+			opponent,
 			official: true,
 			halfMinutes: 20,
 			analysisMode: "SIMPLE",

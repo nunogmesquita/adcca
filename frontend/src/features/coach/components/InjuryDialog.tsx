@@ -19,7 +19,6 @@ import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 import {
-	ACTIONS,
 	actionLabel,
 	BODY_PARTS,
 	bodyPartLabel,
@@ -28,9 +27,9 @@ import {
 	DIAGNOSED_BY,
 	diagnosedByLabel,
 	INJURY_KINDS,
+	injuryTerms,
 	kindLabel,
 	MECHANISMS,
-	MODIFICATIONS,
 	mechanismLabel,
 	modificationLabel,
 } from "../physical/rtp";
@@ -42,16 +41,26 @@ interface InjuryDialogProps {
 	readonly detailed: boolean;
 	readonly onSave: (input: InjuryInput) => Promise<void>;
 	readonly onClose: () => void;
+	/** The athlete's sports, for the terms offered; futsal's when none is known. */
+	readonly sports?: readonly string[];
 }
 
 /** Registers or edits an injury: what happened, when it started and ended, and when they should be back. */
-export function InjuryDialog({ injury, detailed, onSave, onClose }: InjuryDialogProps) {
+export function InjuryDialog({
+	injury,
+	detailed,
+	onSave,
+	onClose,
+	sports = [],
+}: InjuryDialogProps) {
+	const terms = injuryTerms(sports, injury);
 	const [bodyPart, setBodyPart] = useState(injury?.bodyPart ?? null);
 	const [kind, setKind] = useState(injury?.kind ?? null);
 	const [mechanism, setMechanism] = useState(injury?.mechanism ?? null);
 	const [action, setAction] = useState(injury?.action ?? null);
 	const [occurredIn, setOccurredIn] = useState(injury?.occurredIn ?? null);
 	const [matchMinute, setMatchMinute] = useState(injury?.matchMinute?.toString() ?? "");
+	const [matchSet, setMatchSet] = useState(injury?.matchSet?.toString() ?? "");
 	const [diagnosedBy, setDiagnosedBy] = useState(injury?.diagnosedBy ?? null);
 	const [parentNotified, setParentNotified] = useState(injury?.parentNotified ?? false);
 	const [modifications, setModifications] = useState(injury?.modifications ?? []);
@@ -81,6 +90,7 @@ export function InjuryDialog({ injury, detailed, onSave, onClose }: InjuryDialog
 				action,
 				occurredIn,
 				matchMinute: occurredIn === "GAME" && matchMinute ? Number(matchMinute) : null,
+				matchSet: occurredIn === "GAME" && matchSet ? Number(matchSet) : null,
 				diagnosedBy,
 				parentNotified,
 				modifications,
@@ -137,7 +147,7 @@ export function InjuryDialog({ injury, detailed, onSave, onClose }: InjuryDialog
 							<Choice<InjuryAction>
 								label={t("coach.physical.injuries.action")}
 								value={action}
-								options={ACTIONS}
+								options={terms.actions}
 								format={actionLabel}
 								onChange={setAction}
 							/>
@@ -148,12 +158,22 @@ export function InjuryDialog({ injury, detailed, onSave, onClose }: InjuryDialog
 								format={contextLabel}
 								onChange={setOccurredIn}
 							/>
-							{occurredIn === "GAME" && (
+							{occurredIn === "GAME" && terms.minutes && (
 								<Field
 									label={t("coach.physical.injuries.matchMinute")}
 									type="number"
 									value={matchMinute}
 									onChange={setMatchMinute}
+								/>
+							)}
+							{occurredIn === "GAME" && terms.sets && (
+								<SelectField
+									label={t("coach.physical.injuries.matchSet")}
+									value={matchSet}
+									nullable
+									nullLabel="—"
+									options={["1", "2", "3", "4", "5"].map((n) => ({ value: n, label: n }))}
+									onChange={setMatchSet}
 								/>
 							)}
 							<Choice<DiagnosedBy>
@@ -177,7 +197,7 @@ export function InjuryDialog({ injury, detailed, onSave, onClose }: InjuryDialog
 								{t("coach.physical.injuries.modifications")}
 							</legend>
 							<div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-								{MODIFICATIONS.map((option) => (
+								{terms.modifications.map((option) => (
 									<CheckboxField
 										key={option}
 										label={modificationLabel(option)}

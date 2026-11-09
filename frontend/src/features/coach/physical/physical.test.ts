@@ -112,6 +112,16 @@ describe("physical helpers", () => {
 		expect(todoText(injured)).toBe("Ana (Iniciados A) está lesionado desde 13/10/2026");
 		expect(todoHref(injured)).toBe("/treinador/atletas/a1/fisico");
 		expect(todoHref(todo({ type: "PROFILE_INCOMPLETE" }))).toBeNull();
+		expect(todoText(todo({ type: "EFFORT_MISSING" }))).toBe(
+			"Falta o esforço do jogo de 13/10/2026 (Iniciados A)",
+		);
+		expect(todoHref(todo({ type: "EFFORT_MISSING" }))).toBe(
+			"/treinador/equipas/t1/jogos/e1/esforco",
+		);
+		expect(todoText(todo({ type: "EMD_DUE", detail: "2" }))).toBe(
+			"Iniciados A: 2 jogadores sem exame médico desportivo válido",
+		);
+		expect(todoHref(todo({ type: "EMD_DUE" }))).toBe("/treinador/equipas/t1/plantel");
 	});
 
 	it("folds a team's trainings without attendance into one line naming the latest", () => {

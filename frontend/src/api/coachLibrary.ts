@@ -65,6 +65,8 @@ export interface ExerciseInput {
 	restSeconds: number | null;
 	diagramDocumentId: string | null;
 	details: ExerciseDetails;
+	/** The library it goes in, on create (futsal when left out); it never changes afterwards. */
+	sport?: string;
 }
 
 export interface ExerciseContent extends ExerciseInput {
@@ -85,6 +87,7 @@ export interface ExerciseSummary {
 	/** False until it says what moment and principle it trains. */
 	classified: boolean;
 	principles: string[];
+	sport?: string;
 }
 
 export interface ExerciseVersion {
@@ -112,6 +115,8 @@ export interface ExerciseFilters {
 	q?: string;
 	moment?: string;
 	principle?: string;
+	/** Each sport has its own library. */
+	sport?: string;
 }
 
 export type UploadedDiagram = UploadedFile;
@@ -126,6 +131,7 @@ export async function fetchExercises(filters: ExerciseFilters = {}): Promise<Exe
 	if (filters.q?.trim()) params.set("q", filters.q.trim());
 	if (filters.moment) params.set("moment", filters.moment);
 	if (filters.principle) params.set("principle", filters.principle);
+	if (filters.sport) params.set("sport", filters.sport);
 	const query = params.toString();
 	const response = await authFetch(query ? `${BASE}?${query}` : BASE);
 	return response.json();

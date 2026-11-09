@@ -4,11 +4,13 @@ import { RosterEntryFields } from "@/components/form/RosterEntryFields";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
-import { type PlayerPosition, parseJerseyNumber } from "@/utils/playerPosition";
-import { hasJerseyNumbers, hasPositions } from "@/utils/sportRules";
+import { type PlayerPosition, parseJerseyNumber, positionsOf } from "@/utils/playerPosition";
+import { hasJerseyNumbers } from "@/utils/sportRules";
 
 interface RosterEntryFormProps {
 	readonly sport: string;
+	/** The team's level: volleyball's Minis have no positions. */
+	readonly level?: string;
 	/** False below the age where positions matter. */
 	readonly showPositions?: boolean;
 	readonly athlete: SquadAthlete;
@@ -19,6 +21,7 @@ interface RosterEntryFormProps {
 /** The player's shirt number and position, saved on their own. */
 export function RosterEntryForm({
 	sport,
+	level,
 	showPositions = true,
 	athlete,
 	teamId,
@@ -49,7 +52,7 @@ export function RosterEntryForm({
 		}
 	};
 
-	if (!hasJerseyNumbers(sport) && !hasPositions(sport)) return null;
+	if (!hasJerseyNumbers(sport) && positionsOf(sport, level).length === 0) return null;
 
 	return (
 		<form onSubmit={submit} aria-label={t("coach.rosterEntry.title")}>
@@ -58,6 +61,7 @@ export function RosterEntryForm({
 			<div className="mt-3">
 				<RosterEntryFields
 					sport={sport}
+					level={level}
 					showPositions={showPositions}
 					canEditPosition
 					jerseyNumber={jersey}

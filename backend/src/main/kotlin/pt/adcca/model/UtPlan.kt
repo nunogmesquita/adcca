@@ -33,6 +33,10 @@ class UtPlan(
     @Column(name = "template_name", length = 120)
     var templateName: String? = null,
 
+    /** The sport a template is for; null for a session's plan. */
+    @Column(name = "template_sport", length = 50)
+    var templateSport: String? = null,
+
     @Column(columnDefinition = "text")
     var objectives: String? = null,
 

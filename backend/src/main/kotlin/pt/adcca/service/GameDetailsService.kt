@@ -8,6 +8,7 @@ import pt.adcca.controller.dto.GameResultDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.GameDetails
+import pt.adcca.model.SetScore
 import pt.adcca.model.enums.HomeAway
 import pt.adcca.repository.GameDetailsRepository
 
@@ -15,14 +16,18 @@ import pt.adcca.repository.GameDetailsRepository
 @Service
 class GameDetailsService(private val repository: GameDetailsRepository) {
 
-    /** Writes the details of a game event, creating or updating them. */
-    fun upsert(eventId: UUID, request: GameDetailsRequest?): GameDetails {
+    /**
+     * Writes the details of a game event, creating or updating them. A team with [setScores]
+     * (volleyball) types the result set by set and the sets won are worked out here.
+     */
+    fun upsert(eventId: UUID, request: GameDetailsRequest?, setScores: Boolean = false): GameDetails {
         val opponent = request?.opponent?.trim().orEmpty()
         if (request == null || opponent.isEmpty()) throw BadRequestException(Messages.GAME_OPPONENT_REQUIRED)
         val half = request.halfMinutes ?: DEFAULT_HALF
         if (half !in HALF_MINUTES) throw BadRequestException(Messages.GAME_HALF_MINUTES)
         val result = request.result
         if (result != null && negative(result)) throw BadRequestException(Messages.GAME_RESULT_INVALID)
+        val sets = validSets(result, setScores)
 
         val details = repository.findByEventId(eventId)
             ?: GameDetails(eventId, request.homeAway ?: HomeAway.HOME, opponent)
@@ -36,13 +41,35 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
         details.halfMinutes = half
         details.analysisMode = request.analysisMode ?: details.analysisMode
         details.recordPlayers = request.recordPlayers ?: details.recordPlayers
-        details.goalsFor = result?.goalsFor
-        details.goalsAgainst = result?.goalsAgainst
-        details.extraTimeFor = result?.extraTimeFor
-        details.extraTimeAgainst = result?.extraTimeAgainst
-        details.penaltiesFor = result?.penaltiesFor
-        details.penaltiesAgainst = result?.penaltiesAgainst
+        if (setScores) details.applySets(sets) else details.applyGoals(result)
         return repository.save(details)
+    }
+
+    /** The sets of a volleyball result, or null; sets are refused for teams that count goals. */
+    private fun validSets(result: GameResultDto?, setScores: Boolean): List<SetScore>? {
+        val sets = result?.sets?.takeIf { it.isNotEmpty() } ?: return null
+        if (!setScores) throw BadRequestException(Messages.GAME_SETS_NOT_USED)
+        if (!SetResult.isValid(sets)) throw BadRequestException(Messages.GAME_SETS_INVALID)
+        return sets
+    }
+
+    private fun GameDetails.applySets(sets: List<SetScore>?) {
+        setScores = sets
+        goalsFor = sets?.let { SetResult.won(it) }
+        goalsAgainst = sets?.let { SetResult.lost(it) }
+        extraTimeFor = null
+        extraTimeAgainst = null
+        penaltiesFor = null
+        penaltiesAgainst = null
+    }
+
+    private fun GameDetails.applyGoals(result: GameResultDto?) {
+        goalsFor = result?.goalsFor
+        goalsAgainst = result?.goalsAgainst
+        extraTimeFor = result?.extraTimeFor
+        extraTimeAgainst = result?.extraTimeAgainst
+        penaltiesFor = result?.penaltiesFor
+        penaltiesAgainst = result?.penaltiesAgainst
     }
 
     /** A game that stops being a game loses its details. */
@@ -88,6 +115,7 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
                 extraTimeAgainst,
                 penaltiesFor,
                 penaltiesAgainst,
+                setScores,
             ),
             externalSource = externalSource,
             externalId = externalId,

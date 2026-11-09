@@ -75,13 +75,20 @@ class PhysicalReportService(
             sessions = points.sortedBy { it.date },
             metrics = metrics(athleteId, scope),
             injuries = if (scope.allSeasons) injuryService.list(athleteId) else emptyList(),
+            sports = latestSports(athleteId),
         )
     }
 
-    /** Load numbers follow the escalão of the athlete's latest team. */
+    private fun latestSports(athleteId: UUID): List<String> {
+        val teams = teamRepository.findByAthleteId(athleteId)
+        val latest = teams.maxOfOrNull { it.activity.season } ?: return emptyList()
+        return teams.filter { it.activity.season == latest }.map { it.activity.sport }.distinct().sorted()
+    }
+
+    /** Load numbers follow the athlete's latest team. */
     private fun showsLoad(seasonOf: Map<UUID, String>): Boolean {
         val latest = teamRepository.findAllById(seasonOf.keys).maxByOrNull { it.activity.season }
-        return latest?.let { AgeRules.of(it)?.loadNumbers } ?: true
+        return latest?.let { TeamFeatures.of(it).loadNumbers } ?: true
     }
 
     private fun locked(athleteId: UUID, name: String, scope: HistoryScope) = PhysicalReportResponse(

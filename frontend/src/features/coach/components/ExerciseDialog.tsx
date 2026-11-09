@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { FUTSAL } from "@/utils/sportRules";
 import {
 	type ExerciseForm,
 	emptyExerciseForm,
@@ -25,6 +26,8 @@ interface ExerciseDialogProps {
 	readonly onRestore: (versionNo: number) => Promise<void>;
 	readonly onDelete: () => Promise<void>;
 	readonly onClose: () => void;
+	/** The library a new exercise goes in; an existing one keeps its own. */
+	readonly sport?: string;
 }
 
 /** Creates or improves one library exercise; every save is kept as a version. */
@@ -36,6 +39,7 @@ export function ExerciseDialog({
 	onRestore,
 	onDelete,
 	onClose,
+	sport,
 }: ExerciseDialogProps) {
 	const [form, setForm] = useState<ExerciseForm>(
 		exercise ? toExerciseForm(exercise) : emptyExerciseForm(),
@@ -65,7 +69,13 @@ export function ExerciseDialog({
 		>
 			<div className="max-h-[70vh] space-y-5 overflow-y-auto pr-1">
 				{error && <Alert>{error}</Alert>}
-				<ExerciseFields form={form} onChange={setForm} upload={upload} disabled={saving} />
+				<ExerciseFields
+					form={form}
+					onChange={setForm}
+					upload={upload}
+					disabled={saving}
+					futsal={(exercise?.sport ?? sport ?? FUTSAL) === FUTSAL}
+				/>
 				{exercise && (
 					<>
 						<p className="text-xs text-text-light">

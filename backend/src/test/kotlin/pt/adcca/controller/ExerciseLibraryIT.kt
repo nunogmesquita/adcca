@@ -164,6 +164,35 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `each sport has its own library, and a volleyball exercise keeps none of the futsal referencial`() {
+        createdId("""{"name":"Rondo","part":"MAIN"}""")
+        val body = """{"name":"Rececao em W","part":"MAIN","players":6,"sport":"Voleibol",
+            "details":{"fpfCategory":"DEFESA","moment":"ORGANIZACAO_DEFENSIVA","principles":["CONTENCAO"],
+            "fundamentos":[],"actions":[],"numericalRelation":"3x3","taskType":"GAME_BASED","controlChaos":2}}"""
+        val id = createdId(body)
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
+            jsonPath("$.sport") { value("Voleibol") }
+            jsonPath("$.details.moment") { doesNotExist() }
+            jsonPath("$.details.principles.length()") { value(0) }
+            jsonPath("$.details.numericalRelation") { doesNotExist() }
+            jsonPath("$.details.taskType") { value("GAME_BASED") }
+        }
+        mvc.get("/api/v1/coach/exercises?sport=Voleibol") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].name") { value("Rececao em W") }
+        }
+        mvc.get("/api/v1/coach/exercises?sport=Futsal") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].sport") { value("Futsal") }
+        }
+    }
+
+    @Test
+    fun `a sport whose teams do not plan has no library`() {
+        create("""{"name":"Abertura","part":"MAIN","sport":"Xadrez"}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `an exercise with no tags stays usable, unclassified`() {
         createdId("""{"name":"Antigo","part":"MAIN"}""")
         mvc.get("/api/v1/coach/exercises") { with(coachJwt) }.andExpect {

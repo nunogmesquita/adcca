@@ -124,10 +124,10 @@ class GrowthService(
         )
     }
 
-    /** Follows the escalão of the athlete's latest team, like the load numbers. */
+    /** Follows the athlete's latest team, like the load numbers. */
     private fun showsMaturity(athleteId: UUID): Boolean =
         teamRepository.findByAthleteId(athleteId).maxByOrNull { it.activity.season }
-            ?.let { AgeRules.of(it)?.maturity } == true
+            ?.let { TeamFeatures.of(it).maturity } == true
 
     private fun latest(readings: List<AthleteMeasurement>, kind: MeasurementKind): AthleteMeasurement? =
         readings.filter { it.kind == kind }.maxWithOrNull(compareBy({ it.measuredOn }, { it.createdAt }))

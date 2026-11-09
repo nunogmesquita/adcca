@@ -103,7 +103,7 @@ class CallUpService(
         val called = callUp?.players.orEmpty().associateBy { it.athleteId }
         val injured = injuredIds(team)
         val everyone = squadService.activeSquad(team).map { it.athlete.id!! } + called.keys
-        val emd = if (AgeRules.of(team) == null) emptyMap() else emdService.statuses(everyone.toSet())
+        val emd = if (TeamFeatures.of(team).emd) emdService.statuses(everyone.toSet()) else emptyMap()
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber }).map {
             CallUpPlayerResponse(
                 athleteId = it.athlete.id!!,
@@ -161,7 +161,7 @@ class CallUpService(
     private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFullFeatures(team, coachId)
+        CoachTeamAccess.requireFeature(team, coachId, Feature.GAMES)
         return team
     }
 

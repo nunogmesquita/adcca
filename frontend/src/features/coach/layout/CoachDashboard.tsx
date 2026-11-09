@@ -4,7 +4,7 @@ import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
 import { Alert, EmptyState, PageHeader, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
-import { coachIsSimple } from "@/utils/sportRules";
+import { coachIsSimple, coachSports, FUTSAL } from "@/utils/sportRules";
 import { CoachTodos } from "../components/CoachTodos";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";
@@ -19,7 +19,7 @@ export function CoachDashboard() {
 	const { teams, loading, error, notACoach } = useActiveSeasonTeams();
 	const { profile } = useCoachProfile();
 	// A coach of sports without games and physical data starts from today's trainings.
-	const simple = coachIsSimple(profile?.sports);
+	const simple = coachIsSimple(coachSports(profile));
 	const upcoming = useUpcomingSessions(simple && !notACoach);
 	const athletes = teams.reduce((total, team) => total + team.athleteCount, 0);
 	const [todos, setTodos] = useState<CoachTodo[] | null>(null);
@@ -41,7 +41,8 @@ export function CoachDashboard() {
 				subtitle={t("coach.dashboard.subtitle")}
 			/>
 
-			{!simple && <OfflineGames />}
+			{/* Only futsal games are recorded live, so only they are kept for offline. */}
+			{coachSports(profile).includes(FUTSAL) && <OfflineGames />}
 			{notACoach && <NotACoachNotice />}
 			{error && <Alert>{error}</Alert>}
 			{loading && <p className="text-sm text-text-light">{t("coach.myTeams.loading")}</p>}

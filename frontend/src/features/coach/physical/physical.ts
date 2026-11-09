@@ -103,12 +103,16 @@ export function todoText(todo: CoachTodo): string {
 			return t("coach.todos.CALL_UP_MISSING", params);
 		case "RESULT_MISSING":
 			return t("coach.todos.RESULT_MISSING", params);
+		case "EFFORT_MISSING":
+			return t("coach.todos.EFFORT_MISSING", params);
 		case "INJURY_OPEN":
 			return t("coach.todos.INJURY_OPEN", params);
 		case "PLAN_MISSING":
 			return t("coach.todos.PLAN_MISSING", params);
 		case "GROWTH_DUE":
 			return t("coach.todos.GROWTH_DUE", { ...params, count: todo.detail ?? "" });
+		case "EMD_DUE":
+			return t("coach.todos.EMD_DUE", { ...params, count: todo.detail ?? "" });
 		default:
 			return "";
 	}
@@ -153,12 +157,16 @@ export function todoHref(todo: CoachTodo): string | null {
 			return `${team}/jogos/${todo.eventId}/convocatoria`;
 		case "RESULT_MISSING":
 			return `${team}/jogos/${todo.eventId}`;
+		case "EFFORT_MISSING":
+			return `${team}/jogos/${todo.eventId}/esforco`;
 		case "INJURY_OPEN":
 			return `/treinador/atletas/${todo.athleteId}/fisico`;
 		case "PLAN_MISSING":
 			return `${team}/plano`;
 		case "GROWTH_DUE":
 			return `${team}/fisico/avaliacoes/nova`;
+		case "EMD_DUE":
+			return `${team}/plantel`;
 		default:
 			return null;
 	}

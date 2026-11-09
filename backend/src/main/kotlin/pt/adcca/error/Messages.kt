@@ -160,6 +160,10 @@ object Messages {
     const val GAME_OPPONENT_REQUIRED = "Indique o adversário do jogo."
     const val GAME_HALF_MINUTES = "Cada parte dura 20, 25 ou 30 minutos."
     const val GAME_RESULT_INVALID = "O resultado não pode ter valores negativos."
+    const val GAME_SETS_INVALID =
+        "Um jogo tem de 1 a 5 sets, cada um com um vencedor, e não pode acabar empatado em sets."
+    const val LIBRARY_SPORT_INVALID = "Não há biblioteca de exercícios para %s."
+    const val GAME_SETS_NOT_USED = "Os resultados por sets são só para equipas de voleibol."
     const val CALL_UP_ONLY_GAME = "A convocatória só existe para jogos."
     const val CALL_UP_MAX = "O número máximo de convocados vai de 1 a 30."
     const val CALL_UP_INJURED = "%s ainda não está na etapa 7 do regresso e não pode ser convocado."
@@ -216,7 +220,7 @@ object Messages {
     const val TEAM_ATHLETE_BEFORE_MIN_YEAR = "%s: nasceu em %s, antes do ano mínimo da equipa (%s)"
     const val TEAM_ATHLETES_REJECTED = "Não foi possível adicionar à equipa: %s"
     const val ROSTER_SPORT_NO_JERSEY_NUMBERS = "%s não usa números de camisola"
-    const val ROSTER_SPORT_NO_POSITIONS = "%s não usa posições"
+    const val ROSTER_POSITION_NOT_USED = "Essa posição não existe para %s %s."
     const val ROSTER_POSITION_COACH_ONLY = "A posição é definida pelo treinador"
     const val TEAM_ATHLETE_NOT_MEMBER = "Atleta %s não pertence à equipa %s"
 
@@ -442,7 +446,7 @@ object Messages {
     const val MOVE_ONLY_AUTHOR_DELETES = "Só quem criou a jogada a pode apagar."
     const val MOVE_IN_USE = "A jogada está num caderno. Tire-a de lá antes de a apagar."
     const val PLAYBOOK_FUTSAL_ONLY = "O caderno tático é só para equipas de futsal."
-    const val FULL_FEATURES_ONLY = "Esta funcionalidade só existe para equipas de futsal e voleibol."
+    const val FEATURE_NOT_FOR_TEAM = "Esta funcionalidade não existe para equipas de %s %s."
     const val SESSIONS_RANGE_INVALID = "Intervalo de datas inválido (no máximo 31 dias)."
     const val PLAYBOOK_STALE = "Outro treinador guardou este caderno. Recarregue a página."
     const val PLAYBOOK_INVALID = "Há um valor inválido no caderno: %s."
@@ -500,6 +504,7 @@ object Messages {
     const val INJURY_CLEARANCE_INVALID = "Indique quem deu a alta, a função, a data e o ficheiro."
     const val INJURY_CLEARANCE_FILE = "Carregue o ficheiro da alta médica."
     const val INJURY_GATE_INVALID = "Indique o teste, a data e os dois lados."
+    const val INJURY_SET_INVALID = "O set do jogo vai de 1 a 5."
     const val ATHLETE_HISTORY_FORBIDDEN = "Não tem acesso ao histórico deste atleta."
 
     // Assessments and metrics

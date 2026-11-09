@@ -20,6 +20,8 @@ export interface CoachProfile {
 	city: string | null;
 	profession: string | null;
 	sports: string[];
+	/** The sports of the teams they coach this season; empty when they have none yet. */
+	teamSports?: string[];
 	/** Every sport the club has, to pick from. */
 	availableSports: string[];
 	tptdNumber: string | null;

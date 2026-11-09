@@ -13,10 +13,12 @@ const VENUE_MAX = 160;
 interface GameFieldsProps {
 	readonly value: GameForm;
 	readonly onChange: (value: GameForm) => void;
+	/** The half length and the recording mode belong to games recorded live (futsal). */
+	readonly live?: boolean;
 }
 
 /** What makes a calendar event a game: the opponent, the competition, the half length and the mode. */
-export function GameFields({ value, onChange }: GameFieldsProps) {
+export function GameFields({ value, onChange, live = true }: GameFieldsProps) {
 	const set = <K extends keyof GameForm>(key: K, next: GameForm[K]) =>
 		onChange({ ...value, [key]: next });
 
@@ -42,15 +44,17 @@ export function GameFields({ value, onChange }: GameFieldsProps) {
 						{ value: "AWAY", label: t("coach.games.away") },
 					]}
 				/>
-				<SelectField
-					label={t("coach.games.halfMinutes")}
-					value={value.halfMinutes}
-					onChange={(v) => set("halfMinutes", v as GameForm["halfMinutes"])}
-					options={HALF_MINUTES.map((m) => ({
-						value: m,
-						label: t("coach.games.halfMinutesValue", { minutes: m }),
-					}))}
-				/>
+				{live && (
+					<SelectField
+						label={t("coach.games.halfMinutes")}
+						value={value.halfMinutes}
+						onChange={(v) => set("halfMinutes", v as GameForm["halfMinutes"])}
+						options={HALF_MINUTES.map((m) => ({
+							value: m,
+							label: t("coach.games.halfMinutesValue", { minutes: m }),
+						}))}
+					/>
+				)}
 			</div>
 			<Field
 				label={t("coach.games.competition")}
@@ -78,27 +82,31 @@ export function GameFields({ value, onChange }: GameFieldsProps) {
 				onChange={(v) => set("venue", v)}
 				maxLength={VENUE_MAX}
 			/>
-			<ChipGroup<AnalysisMode>
-				legend={t("coach.games.analysisMode")}
-				name="analysis-mode"
-				options={[
-					{ value: "SIMPLE", label: t("coach.games.modeSimple") },
-					{ value: "ADVANCED", label: t("coach.games.modeAdvanced") },
-				]}
-				value={value.analysisMode}
-				onChange={(v) => set("analysisMode", v)}
-			/>
+			{live && (
+				<ChipGroup<AnalysisMode>
+					legend={t("coach.games.analysisMode")}
+					name="analysis-mode"
+					options={[
+						{ value: "SIMPLE", label: t("coach.games.modeSimple") },
+						{ value: "ADVANCED", label: t("coach.games.modeAdvanced") },
+					]}
+					value={value.analysisMode}
+					onChange={(v) => set("analysisMode", v)}
+				/>
+			)}
 			<div className="flex flex-wrap gap-x-6">
 				<CheckboxField
 					label={t("coach.games.official")}
 					checked={value.official}
 					onChange={(v) => set("official", v)}
 				/>
-				<CheckboxField
-					label={t("coach.games.recordPlayers")}
-					checked={value.recordPlayers}
-					onChange={(v) => set("recordPlayers", v)}
-				/>
+				{live && (
+					<CheckboxField
+						label={t("coach.games.recordPlayers")}
+						checked={value.recordPlayers}
+						onChange={(v) => set("recordPlayers", v)}
+					/>
+				)}
 			</div>
 		</fieldset>
 	);

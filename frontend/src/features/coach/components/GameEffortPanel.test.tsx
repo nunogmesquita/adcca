@@ -86,4 +86,29 @@ describe("GameEffortPanel", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
 		await waitFor(() => expect(screen.getByText("O esforço vai de 0 a 10")).toBeInTheDocument());
 	});
+
+	it("lets the coach type the minutes of a game not recorded live, from the game's length", async () => {
+		const onSave = vi.fn().mockResolvedValue(undefined);
+		render(
+			<GameEffortPanel
+				players={players}
+				efforts={[{ athleteId: "a", rpe: 6, minutes: 40 }]}
+				withoutConsent={[]}
+				onSave={onSave}
+				typedMinutes={90}
+			/>,
+		);
+		expect(screen.getByRole("textbox", { name: "Minutos: Ana" })).toHaveValue("40");
+		const rui = screen.getByRole("textbox", { name: "Minutos: Rui" });
+		expect(rui).toHaveValue("90");
+		await userEvent.clear(rui);
+		await userEvent.type(rui, "0");
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: "Esforço: Rui" }), "3");
+		expect(screen.getByText("240")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Guardar esforço" }));
+		expect(onSave).toHaveBeenCalledWith([
+			{ athleteId: "a", rpe: 6, minutes: 40 },
+			{ athleteId: "r", rpe: 3, minutes: 0 },
+		]);
+	});
 });

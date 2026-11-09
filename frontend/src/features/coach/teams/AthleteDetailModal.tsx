@@ -13,6 +13,8 @@ import { RosterEntryForm } from "../components/RosterEntryForm";
 
 interface AthleteDetailModalProps {
 	sport: string;
+	/** The team's level: volleyball's Minis have no positions. */
+	level?: string;
 	/** False below the age where positions matter. */
 	showPositions?: boolean;
 	athlete: SquadAthlete;
@@ -24,6 +26,7 @@ interface AthleteDetailModalProps {
 
 export function AthleteDetailModal({
 	sport,
+	level,
 	showPositions = true,
 	athlete,
 	teamId,
@@ -64,6 +67,7 @@ export function AthleteDetailModal({
 			<div className="mt-5">
 				<RosterEntryForm
 					sport={sport}
+					level={level}
 					showPositions={showPositions}
 					key={`${athlete.jerseyNumber}-${athlete.position}`}
 					athlete={athlete}

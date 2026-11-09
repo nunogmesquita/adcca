@@ -10,6 +10,7 @@ import pt.adcca.model.ScheduleSlot
 import pt.adcca.model.Team
 import pt.adcca.model.TeamAthlete
 import pt.adcca.service.AgeRules
+import pt.adcca.service.TeamFeatures
 
 // --- Responses ---
 
@@ -32,6 +33,8 @@ data class TeamResponse(
     val nivel: Nivel? = null,
     /** What the team's escalão records; null for other sports. */
     val ageRules: AgeRules? = null,
+    /** What the coach portal shows and records for this team. */
+    val features: TeamFeatures = TeamFeatures.of(sport, level),
     val tactics: List<String> = emptyList(),
 )
 
@@ -133,6 +136,7 @@ fun Team.toResponse(isSuspended: ((TeamAthlete) -> Boolean)? = null): TeamRespon
             .map { it.toScheduleResponse() },
         nivel = AgeRules.nivelOf(this),
         ageRules = AgeRules.of(this),
+        features = TeamFeatures.of(this),
         tactics = this.tactics,
     )
 }

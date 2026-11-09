@@ -22,6 +22,7 @@ import {
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { dayTitle } from "../components/CalendarAgenda";
@@ -64,7 +65,7 @@ import { imageAsPng } from "../print/a4Assets";
 import { sessionSheet } from "../print/sessionSheet";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useReferencial } from "../referencial/useReferencial";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const MS_PER_MINUTE = 60_000;
 
@@ -88,8 +89,9 @@ const updateInLibrary = async (id: string, input: Parameters<typeof createExerci
 
 /** The plan of one training: objectives, material, exercises in three parts, and the notes after. */
 export function TrainingPlanPage() {
-	const { teamId, teamName, ageRules } = useTeamContext();
-	const tagged = ageRules?.tagging ?? false;
+	const { teamId, teamName, sport } = useTeamContext();
+	const features = useTeamFeatures();
+	const tagged = features.tagging;
 	const { profile } = useCoachProfile();
 	const { eventId = "" } = useParams<{ eventId: string }>();
 	const { calendar, loading: calendarLoading, error: calendarError } = useTeamCalendar(teamId);
@@ -150,8 +152,16 @@ export function TrainingPlanPage() {
 		setJustSaved(false);
 	};
 
-	const searchLibrary = useCallback(fetchExercises, []);
-	const loadTemplates = useCallback(fetchTemplates, []);
+	// The team's own sport's library and templates only.
+	const searchLibrary = useCallback(
+		(filters: Parameters<typeof fetchExercises>[0]) => fetchExercises({ ...filters, sport }),
+		[sport],
+	);
+	const loadTemplates = useCallback(() => fetchTemplates(sport), [sport]);
+	const createInLibrary = useCallback(
+		(input: Parameters<typeof createExercise>[0]) => inLibrary({ ...input, sport }),
+		[sport],
+	);
 
 	const event = calendar?.events.find((e) => e.id === eventId && e.type === "TRAINING");
 	if (calendarLoading || (!saved && !loadError)) {
@@ -167,7 +177,7 @@ export function TrainingPlanPage() {
 	);
 	const dirty = isDirty(draft, saved);
 	const rows = new Map(volumes(draft).map((row) => [row.key, row]));
-	const warnings = planWarnings(draft, ageRules?.isolatedTechniqueWarning ?? false);
+	const warnings = planWarnings(draft, features.isolatedTechniqueWarning);
 	let status = "";
 	if (dirty) status = t("coach.plan.unsaved");
 	else if (justSaved) status = t("coach.plan.saved");
@@ -361,6 +371,7 @@ export function TrainingPlanPage() {
 						eventId={eventId}
 						actualMinutes={draft.actualMinutes}
 						prevention={draft.prevention}
+						futsalPrevention={sport === FUTSAL}
 						review={draft.review}
 						onChange={({ actualMinutes, prevention, review }) =>
 							change({
@@ -423,8 +434,9 @@ export function TrainingPlanPage() {
 					key={dialog.exercise?.key ?? "new"}
 					exercise={dialog.exercise}
 					defaultPart={dialog.part}
+					sport={sport}
 					upload={uploadDiagram}
-					createInLibrary={inLibrary}
+					createInLibrary={createInLibrary}
 					updateInLibrary={updateInLibrary}
 					onClose={closeDialog}
 					onSave={(exercise) => {
@@ -455,7 +467,7 @@ export function TrainingPlanPage() {
 				<SaveTemplateDialog
 					onClose={closeDialog}
 					onSave={async (name) => {
-						await createTemplate(toTemplateInput(draft, name));
+						await createTemplate({ ...toTemplateInput(draft, name), sport });
 						closeDialog();
 					}}
 				/>
@@ -512,6 +524,7 @@ export function TrainingPlanPage() {
 										principleName: (code) =>
 											referencial?.principles.find((p) => p.code === code)?.name ?? code,
 										diagrams,
+										prevention: sport === FUTSAL ? undefined : [t("coach.print.prevention")],
 									},
 									options,
 								);

@@ -50,6 +50,33 @@ export interface AgeRules {
 	fitnessTests?: string[];
 }
 
+/** What the coach portal shows and records for a team, worked out by the backend from its sport and escalão. */
+export interface TeamFeatures {
+	full: boolean;
+	games: boolean;
+	liveGame: boolean;
+	setScores: boolean;
+	video: boolean;
+	playbook: boolean;
+	warmup: boolean;
+	planning: "NONE" | "OPTIONAL" | "REQUIRED";
+	tagging: boolean;
+	isolatedTechniqueWarning: boolean;
+	tactics: boolean;
+	physical: boolean;
+	wellness: boolean;
+	loadNumbers: boolean;
+	growth: boolean;
+	maturity: boolean;
+	emd: boolean;
+	fitnessTests: string[];
+	goalkeeper: boolean;
+	positions: string[];
+	showPositions: boolean;
+	playerRatings: boolean;
+	competitiveStats: boolean;
+}
+
 export interface Team {
 	id: string;
 	name: string;
@@ -62,6 +89,7 @@ export interface Team {
 	nivel: Nivel | null;
 	/** Null for other sports. */
 	ageRules: AgeRules | null;
+	features: TeamFeatures;
 	tactics: string[];
 }
 

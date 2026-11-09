@@ -30,6 +30,8 @@ data class CoachProfileResponse(
     val city: String?,
     val profession: String?,
     val sports: List<String>,
+    /** The sports of the teams they coach this season, which decide what the menu offers. */
+    val teamSports: List<String> = emptyList(),
     /** Every sport the club has, for the coach to pick from. */
     val availableSports: List<String>,
     val tptdNumber: String?,
