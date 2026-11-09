@@ -23,6 +23,8 @@ data class ExerciseRequest(
     val restSeconds: Int? = null,
     val diagramDocumentId: UUID? = null,
     val details: ExerciseDetails? = null,
+    /** The library it goes in, on create; futsal when left out. It never changes afterwards. */
+    val sport: String? = null,
 )
 
 data class ExerciseSummaryResponse(
@@ -39,6 +41,7 @@ data class ExerciseSummaryResponse(
     /** False until it says what moment and principle it trains. */
     val classified: Boolean,
     val principles: List<String>,
+    val sport: String = "Futsal",
 )
 
 data class ExerciseVersionResponse(
@@ -71,6 +74,7 @@ data class ExerciseResponse(
     val lastEditorName: String?,
     val updatedAt: Instant,
     val versions: List<ExerciseVersionResponse>,
+    val sport: String = "Futsal",
 )
 
 data class RequestDiagramUploadRequest(

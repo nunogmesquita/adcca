@@ -36,6 +36,8 @@ data class SaveTemplateRequest(
     val objectives: String? = null,
     val material: String? = null,
     val exercises: List<PlanExerciseRequest>? = null,
+    /** The sport the template is for; futsal when left out. */
+    val sport: String? = null,
 )
 
 data class ExerciseContentResponse(
@@ -88,6 +90,7 @@ data class TemplateSummaryResponse(
     val totalMinutes: Int,
     val authorName: String?,
     val authorId: UUID?,
+    val sport: String = "Futsal",
 )
 
 data class TemplateResponse(

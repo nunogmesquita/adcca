@@ -162,6 +162,7 @@ object Messages {
     const val GAME_RESULT_INVALID = "O resultado não pode ter valores negativos."
     const val GAME_SETS_INVALID =
         "Um jogo tem de 1 a 5 sets, cada um com um vencedor, e não pode acabar empatado em sets."
+    const val LIBRARY_SPORT_INVALID = "Não há biblioteca de exercícios para %s."
     const val GAME_SETS_NOT_USED = "Os resultados por sets são só para equipas de voleibol."
     const val CALL_UP_ONLY_GAME = "A convocatória só existe para jogos."
     const val CALL_UP_MAX = "O número máximo de convocados vai de 1 a 30."

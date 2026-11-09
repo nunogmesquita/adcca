@@ -20,11 +20,13 @@ class UtTemplateService(
     private val planRepository: UtPlanRepository,
     private val coachRepository: CoachRepository,
     private val support: UtPlanSupport,
+    private val sports: LibrarySports,
 ) {
 
     @Transactional(readOnly = true)
-    fun list(): List<TemplateSummaryResponse> {
+    fun list(sport: String? = null): List<TemplateSummaryResponse> {
         val templates = planRepository.findByTemplateNameIsNotNullOrderByTemplateName()
+            .filter { sport == null || it.templateSport == sport }
         val exercises = support.exercisesOf(templates.map { it.id!! })
         val names = authorNames(templates)
         return templates.map { t ->
@@ -36,6 +38,7 @@ class UtTemplateService(
                 totalMinutes = own.sumOf { (it.content.durationMinutes ?: 0) * (it.content.repetitions ?: 1) },
                 authorName = t.createdBy?.let { names[it] },
                 authorId = t.createdBy,
+                sport = t.templateSport ?: SportRules.FUTSAL,
             )
         }
     }
@@ -52,6 +55,7 @@ class UtTemplateService(
         val plan = planRepository.saveAndFlush(
             UtPlan(
                 templateName = name,
+                templateSport = sports.require(request.sport),
                 objectives = support.text(request.objectives, "objetivos"),
                 material = support.text(request.material, "material"),
                 createdBy = coachId,

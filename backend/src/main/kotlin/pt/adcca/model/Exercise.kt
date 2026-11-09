@@ -102,6 +102,10 @@ class Exercise(
     @Column(name = "updated_by")
     var updatedBy: UUID? = null,
 
+    /** The sport whose library it is in; set when it is created. */
+    @Column(nullable = false, length = 50)
+    var sport: String = "Futsal",
+
 ) : BaseEntity() {
 
     fun content() = ExerciseContent(

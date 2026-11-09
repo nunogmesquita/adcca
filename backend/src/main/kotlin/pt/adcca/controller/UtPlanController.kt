@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
@@ -55,7 +56,8 @@ class UtPlanController(
         plans.delete(teamId, eventId, me(jwt))
 
     @GetMapping("/api/v1/coach/ut-templates")
-    fun templates(): List<TemplateSummaryResponse> = templates.list()
+    fun templates(@RequestParam(required = false) sport: String?): List<TemplateSummaryResponse> =
+        templates.list(sport)
 
     @GetMapping("/api/v1/coach/ut-templates/{id}")
     fun template(@PathVariable id: UUID): TemplateResponse = templates.get(id)
