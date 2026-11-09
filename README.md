@@ -4,9 +4,11 @@ Management platform for a youth sports association (ages 3-18). Replaces manual 
 
 ## What it does
 
-**For parents** — browse available sports, view schedules, and enroll children online.
+**For parents** — browse sports, schedules and the club's news and results, enroll children online, and (through an emailed one-time code, no account needed) renew or cancel enrollments, order equipment, book summer camps, view and pay invoices, and keep their own and their children's details up to date.
 
-**For administrators** — manage the full lifecycle of a sports season: activities, athletes, teams, coaches, payments, and finances.
+**For coaches** — a portal for the teams they work with: roster, attendance, game call-ups, calendar, training plans, a tactical playbook, live game recording, physical monitoring and a club reference framework.
+
+**For administrators** — manage the full lifecycle of a sports season: activities, athletes, teams, coaches, payments, finances, content and settings.
 
 ## Domain
 
@@ -17,18 +19,37 @@ The association offers two programs:
 - **Regular** — sport classes (Futsal, Voleibol, Xadrez, Danca Criativa, Ginastica, Patinagem, Tenis, Karate, Adaptacao ao Meio Aquatico)
 - **Hoopi** — after-school activity program
 
-Each **season**, admins create activities (sport + level + schedule + coach + location + price). Activities can be cloned between seasons.
+Each **season**, admins create activities (sport + level + schedule + coach + location + price). Activities can be cloned between seasons; season dates and Portuguese holidays are computed (a season ends on 31 July).
 
 ### Enrollment
 
 1. Parent fills the online form selecting sport + level for each child
-2. System resolves the matching activity for the active season and auto-assigns the athlete
+2. System resolves the matching activity for the active season and auto-assigns the athlete (with waitlists and automatic promotion when capacity is full)
 3. Each submission groups multiple selections per child into a single enrollment submission
 4. Sibling relationships are tracked for discount calculation
+5. Optional consents on the form (image rights, physical monitoring) are kept per enrollment; the latest enrollment decides
+
+Parents can renew or cancel an enrollment after email-OTP verification. Admins review likely duplicate athletes/parents, reassign or cancel enrollments, and settle the fees of cancelled ones. Athletes have a lifecycle (archiving, permanent deletion with cleanup of their documents and history).
 
 ### Teams
 
-Within an activity, athletes can be organized into competition teams with jersey numbers and assigned coaches. Rosters are built via drag-and-drop.
+Within an activity, athletes can be organized into competition teams with jersey numbers, assigned coaches and staff (with function documents describing each role). Rosters are built via drag-and-drop. Each team has a calendar of training sessions and games, and a feature set per sport (e.g. set scores and volleyball positions for Voleibol).
+
+### Coach portal
+
+Coaches are invited by an admin, set their own password, complete a profile and see only their own teams (never government ids, health numbers or fee status):
+
+- **Attendance** per session and **call-ups** per game, with a printable sheet
+- **Calendar** of sessions, games and competitions; **season plan** and weekly/session plans (UT plans, warm-ups, match-day plans, game plans)
+- **Exercise library** per sport and **tactical playbook** (diagram editor, moves library, presentation slides, PDF export)
+- **Live game** recording (tablet-friendly, works offline and syncs later), game effort and minutes, set scores, match reports and results
+- **Physical monitoring** (needs the guardian's declaration): fitness test batteries and comparisons, training load and acute:chronic ratio, growth and maturity estimates, injuries with a return-to-play checklist
+- **Assessment** of athletes, to-do list, shared resources, and a **referencial** (club principles and actions matrix)
+- Coach payments and a family view for coaches whose child trains at the club (coach-child discount claims)
+
+### Parent portal
+
+After an email one-time code, parents get a read/write portal: children and their enrollments, agenda, invoices and payments, camp bookings, equipment orders, and profile. Changes to guardian or family data go through a review step (family-change requests) before they are applied.
 
 ### Fees and payments
 
@@ -36,38 +57,47 @@ Within an activity, athletes can be organized into competition teams with jersey
 - Fee overrides at athlete or enrollment level
 - Fee suspensions for temporary absences
 - Parent credits for prepayments or adjustments
-- Invoices are generated automatically on a schedule
-- Payment integration via ifthenpay (Multibanco references)
+- Invoices are generated automatically on a schedule, can be adjusted or cancelled, and are delivered by email with payment reminders
+- Payment integration via ifthenpay (Multibanco references, MB WAY and Pay By Link); a daily reconciliation job settles any callback we missed
+- Receipts and payment notes as numbered PDFs; parents can attach proof of payment
 
 ### Financial management
 
 - Income/expense tracking with categorized entries
 - Recurring entries (auto-generated on schedule)
-- Financial dashboard with charts and reports
+- Financial dashboard with charts and reports (exportable as PDF)
 - Season-based financial overview
 
 ### Equipment store
 
-- Catalog of items and kit groups (e.g. "Futsal kit" = jersey + shorts + socks)
-- Parents place orders; admins manage fulfillment
+- Catalog of items and kit groups (e.g. "Futsal kit" = jersey + shorts + socks), with kits shared across sports
+- Parents place orders (billed with their invoices); admins manage fulfillment
 
 ### Summer programs
 
 - **Colonias** — summer camp editions with capacity management, waitlists and enrollment
 - **Ferias Desportivas** — sports holiday editions, booked by day (a full week at the weekly rate)
 
+### Public site and content
+
+- Public pages: home, about, modalidades (one page per sport), schedules, contacts, recruitment (coaches and monitors) and **Conquistas** (the club's results and titles per sport)
+- News articles, schedules content and club information are edited by admins
+- Contact form and a club overview ("Clube") for admins
+
 ### Other features
 
-- Birthday scheduler (automated birthday emails to athletes)
-- Document management with S3 storage
-- PDF generation (medical exam forms, federation forms)
+- Birthday scheduler (automated birthday emails to athletes) and admin notifications (a bell for items needing attention)
+- Document management with S3 storage (presigned uploads and downloads)
+- PDF generation (medical exam forms, federation forms, receipts, financial reports)
 - Email notifications via AWS SES
+- Admin and coach sign-in through AWS Cognito (invite-only); user management for admins
+- Browser crash reporting (`POST /api/v1/client-errors`) and structured security-event logging
 
 ## Project structure
 
 ```
 adcca/
-├── frontend/        React SPA (public site, admin panel, coach panel)
+├── frontend/        React SPA (public site, admin panel, coach portal, parent portal)
 ├── backend/         REST API (Kotlin, Spring Boot)
 ├── e2e/             Playwright smoke tests across the whole stack
 └── infrastructure/  AWS CDK app (TypeScript) and the instance scripts
@@ -453,7 +483,7 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 | Database | PostgreSQL 16                                         |
 | Auth     | AWS Cognito (OAuth2 JWT)                              |
 | Cloud    | AWS via CDK (EC2 Graviton, RDS, S3, SES, Cognito, CloudFront); Cloudflare in front of the API |
-| Payments | ifthenpay (Multibanco)                                |
+| Payments | ifthenpay (Multibanco, MB WAY, Pay By Link)           |
 
 ## Conventions
 
