@@ -4606,6 +4606,8 @@ export const pt = {
 			errorRecord: "Não foi possível registar.",
 		},
 		callUp: {
+			copyFrom: "Copiar a convocatória de outro jogo do dia:",
+			copyGame: "{{time}} vs {{opponent}}",
 			title: "Convocatória",
 			loading: "A carregar a convocatória...",
 			errorLoad: "Não foi possível carregar a convocatória.",

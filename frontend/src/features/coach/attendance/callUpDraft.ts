@@ -62,6 +62,26 @@ export function addGuest(
 	return { ...draft, players: [...draft.players, player] };
 }
 
+/**
+ * Takes the players, kit and meeting place of another game's call-up, as for the several games of a
+ * Minis concentração on one day. The meeting time stays this game's; injured players stay off, and
+ * the other game's guests come along.
+ */
+export function copyFrom(draft: CallUpDraft, other: CallUp): CallUpDraft {
+	const calledThere = new Set(other.players.filter((p) => p.called).map((p) => p.athleteId));
+	const own = draft.players
+		.filter((p) => !p.guest || calledThere.has(p.athleteId))
+		.map((p) => ({ ...p, called: !p.injured && calledThere.has(p.athleteId) }));
+	const known = new Set(own.map((p) => p.athleteId));
+	const guests = other.players.filter((p) => p.guest && p.called && !known.has(p.athleteId));
+	return {
+		...draft,
+		meetingPlace: other.meetingPlace ?? draft.meetingPlace,
+		kit: other.kit ?? draft.kit,
+		players: [...own, ...guests],
+	};
+}
+
 /** Over the usual maximum: allowed, but worth a warning. */
 export const overMax = (draft: CallUpDraft) => {
 	const max = maxOf(draft);

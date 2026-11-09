@@ -113,7 +113,11 @@ export function GameLayout() {
 		}
 	};
 
-	const context: GameOutletContext = { event, reload };
+	const sameDayGames = (calendar?.events ?? [])
+		.filter((e) => e.type === "GAME" && e.game && e.id !== event.id)
+		.filter((e) => lisbonParts(e.startsAt).date === when.date)
+		.sort((a, b) => a.startsAt.localeCompare(b.startsAt));
+	const context: GameOutletContext = { event, reload, sameDayGames };
 
 	return (
 		<div className="space-y-5">
