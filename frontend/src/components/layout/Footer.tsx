@@ -32,7 +32,7 @@ export function Footer() {
 					<Link to="/" className="w-fit" aria-label={t("navigation.home")}>
 						<Crest className="h-14 w-auto" size={56} />
 					</Link>
-					<p className="text-body-sm max-w-xs text-white/70">{t("pages.home.heroDescription")}</p>
+					<p className="text-body-sm max-w-xs text-white/70">{t("pages.home.heroFullName")}</p>
 					<ul className="flex gap-2">
 						{SOCIAL_LINKS.map((link) => (
 							<li key={link.label}>
