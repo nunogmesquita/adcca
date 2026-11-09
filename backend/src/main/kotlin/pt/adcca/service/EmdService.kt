@@ -15,7 +15,7 @@ import pt.adcca.repository.AthleteEmdRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.TeamRepository
 
-/** The exame médico-desportivo of athletes in the sports with age rules. It warns; it does not block. */
+/** The exame médico-desportivo of athletes on teams that ask for one ([TeamFeatures.emd]). It warns, never blocks. */
 @Service
 class EmdService(
     private val emdRepository: AthleteEmdRepository,
