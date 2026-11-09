@@ -322,8 +322,6 @@ export const pt = {
 
 	pages: {
 		home: {
-			heroDescription:
-				"Formamos crianças e jovens através do desporto, desenvolvendo as dimensões pessoal, social e humana.",
 			heroName: "ADCCA",
 			heroFullName: "Associação Desportiva do Colégio das Caldinhas",
 			heroTagline: "Mais, mais, mais!",

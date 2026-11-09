@@ -54,10 +54,6 @@ export function HomeHero() {
 						{t("pages.home.heroTagline")}
 					</p>
 
-					<p className="text-body-md mt-4 max-w-xl text-white/85">
-						{t("pages.home.heroDescription")}
-					</p>
-
 					<div className="mt-6 flex w-full flex-col gap-3 sm:w-auto sm:flex-row">
 						<ButtonLink to="/quem-somos" size="lg">
 							{t("pages.home.heroPrimary")}
