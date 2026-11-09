@@ -22,6 +22,7 @@ import {
 import { TextAreaField } from "@/components/form/TextAreaField";
 import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { dayTitle } from "../components/CalendarAgenda";
@@ -370,6 +371,7 @@ export function TrainingPlanPage() {
 						eventId={eventId}
 						actualMinutes={draft.actualMinutes}
 						prevention={draft.prevention}
+						futsalPrevention={sport === FUTSAL}
 						review={draft.review}
 						onChange={({ actualMinutes, prevention, review }) =>
 							change({
@@ -522,6 +524,7 @@ export function TrainingPlanPage() {
 										principleName: (code) =>
 											referencial?.principles.find((p) => p.code === code)?.name ?? code,
 										diagrams,
+										prevention: sport === FUTSAL ? undefined : [t("coach.print.prevention")],
 									},
 									options,
 								);

@@ -151,6 +151,16 @@ describe("A4 sheets", () => {
 		expect(sheet.written).toContain("Nota interna");
 	});
 
+	it("ticks futsal's prevention programmes, or the boxes a sport asks for", () => {
+		const futsal = testSheet();
+		sessionSheet(futsal, session(), everything);
+		expect(futsal.written).toEqual(expect.arrayContaining(["11+", "Nordic", "Copenhagen"]));
+		const volleyball = testSheet();
+		sessionSheet(volleyball, session({ prevention: ["Prevenção"] }), everything);
+		expect(volleyball.written).toContain("Prevenção");
+		expect(volleyball.written).not.toContain("Nordic");
+	});
+
 	it("runs a long session onto a second page", () => {
 		const sheet = testSheet();
 		const exercises = Array.from({ length: 14 }, (_, i) => exercise(`k${i}`));

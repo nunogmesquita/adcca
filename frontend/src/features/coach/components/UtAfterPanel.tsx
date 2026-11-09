@@ -12,6 +12,8 @@ interface UtAfterPanelProps {
 	readonly actualMinutes: string;
 	readonly prevention: UtPrevention;
 	readonly review: UtReview;
+	/** Futsal logs the FIFA 11+ level and Nordic and Copenhagen sets; other sports say what they did. */
+	readonly futsalPrevention?: boolean;
 	readonly onChange: (change: {
 		actualMinutes?: string;
 		prevention?: UtPrevention;
@@ -28,6 +30,7 @@ export function UtAfterPanel({
 	prevention,
 	review,
 	onChange,
+	futsalPrevention = true,
 }: UtAfterPanelProps) {
 	return (
 		<section className="space-y-3 border border-border bg-surface p-3.5">
@@ -52,34 +55,36 @@ export function UtAfterPanel({
 				</summary>
 				<div className="mt-2 space-y-3">
 					<Field
-						label={t("coach.plan.preventionLevel")}
+						label={t(futsalPrevention ? "coach.plan.preventionLevel" : "coach.plan.preventionDone")}
 						value={prevention.level ?? ""}
 						maxLength={60}
-						placeholder="11+, nível 2"
+						placeholder={futsalPrevention ? "11+, nível 2" : t("coach.plan.preventionDoneHint")}
 						onChange={(level) => onChange({ prevention: { ...prevention, level: level || null } })}
 					/>
-					<div className="grid grid-cols-2 gap-3">
-						<Field
-							label={t("coach.plan.nordicSets")}
-							type="number"
-							min="0"
-							max="20"
-							value={prevention.nordicSets?.toString() ?? ""}
-							onChange={(value) =>
-								onChange({ prevention: { ...prevention, nordicSets: asCount(value) } })
-							}
-						/>
-						<Field
-							label={t("coach.plan.copenhagenSets")}
-							type="number"
-							min="0"
-							max="20"
-							value={prevention.copenhagenSets?.toString() ?? ""}
-							onChange={(value) =>
-								onChange({ prevention: { ...prevention, copenhagenSets: asCount(value) } })
-							}
-						/>
-					</div>
+					{futsalPrevention && (
+						<div className="grid grid-cols-2 gap-3">
+							<Field
+								label={t("coach.plan.nordicSets")}
+								type="number"
+								min="0"
+								max="20"
+								value={prevention.nordicSets?.toString() ?? ""}
+								onChange={(value) =>
+									onChange({ prevention: { ...prevention, nordicSets: asCount(value) } })
+								}
+							/>
+							<Field
+								label={t("coach.plan.copenhagenSets")}
+								type="number"
+								min="0"
+								max="20"
+								value={prevention.copenhagenSets?.toString() ?? ""}
+								onChange={(value) =>
+									onChange({ prevention: { ...prevention, copenhagenSets: asCount(value) } })
+								}
+							/>
+						</div>
+					)}
 				</div>
 			</details>
 			<details>
