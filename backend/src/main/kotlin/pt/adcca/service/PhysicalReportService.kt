@@ -75,7 +75,14 @@ class PhysicalReportService(
             sessions = points.sortedBy { it.date },
             metrics = metrics(athleteId, scope),
             injuries = if (scope.allSeasons) injuryService.list(athleteId) else emptyList(),
+            sports = latestSports(athleteId),
         )
+    }
+
+    private fun latestSports(athleteId: UUID): List<String> {
+        val teams = teamRepository.findByAthleteId(athleteId)
+        val latest = teams.maxOfOrNull { it.activity.season } ?: return emptyList()
+        return teams.filter { it.activity.season == latest }.map { it.activity.sport }.distinct().sorted()
     }
 
     /** Load numbers follow the athlete's latest team. */

@@ -137,6 +137,23 @@ class InjuryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a volleyball injury keeps its own terms and the set it happened in`() {
+        start(
+            """{"action":"SPIKE_LANDING","occurredIn":"GAME","matchSet":3,"modifications":["NO_BLOCK_SPIKE","NO_DIVING"]}""",
+        ).andExpect {
+            status { isCreated() }
+            jsonPath("$.action") { value("SPIKE_LANDING") }
+            jsonPath("$.matchSet") { value(3) }
+            jsonPath("$.modifications[0]") { value("NO_BLOCK_SPIKE") }
+        }
+    }
+
+    @Test
+    fun `a game set outside one to five is refused`() {
+        start("""{"occurredIn":"GAME","matchSet":6}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `an injury cannot end before it started, and can be deleted`() {
         val id = idOf(start("""{"startedOn":"2026-10-10"}""").andExpect { status { isCreated() } })
         mvc.put("${url()}/$id") {

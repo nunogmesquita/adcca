@@ -58,6 +58,7 @@ class InjuryResponseMapper(
         action = injury.action,
         occurredIn = injury.occurredIn,
         matchMinute = injury.matchMinute,
+        matchSet = injury.matchSet,
         diagnosedBy = injury.diagnosedBy,
         parentNotified = injury.parentNotified,
         stage = injury.stage,

@@ -41,6 +41,7 @@ data class InjuryRequest(
     @field:Min(0)
     @field:Max(MAX_MATCH_MINUTE)
     val matchMinute: Int? = null,
+    val matchSet: Int? = null,
     val diagnosedBy: DiagnosedBy? = null,
     val parentNotified: Boolean? = null,
     val modifications: List<InjuryModification>? = null,
@@ -111,6 +112,7 @@ data class InjuryResponse(
     val action: InjuryAction?,
     val occurredIn: InjuryContext?,
     val matchMinute: Int?,
+    val matchSet: Int? = null,
     val diagnosedBy: DiagnosedBy?,
     val parentNotified: Boolean,
     val stage: Int?,
@@ -172,6 +174,8 @@ data class PhysicalReportResponse(
     val sessions: List<SessionPointResponse>,
     val metrics: List<MetricSeriesResponse>,
     val injuries: List<InjuryResponse>,
+    /** The sports of the athlete's teams in their latest season, for the injury terms to offer. */
+    val sports: List<String> = emptyList(),
 )
 
 data class MetricResponse(

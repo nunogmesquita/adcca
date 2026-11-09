@@ -504,6 +504,7 @@ object Messages {
     const val INJURY_CLEARANCE_INVALID = "Indique quem deu a alta, a função, a data e o ficheiro."
     const val INJURY_CLEARANCE_FILE = "Carregue o ficheiro da alta médica."
     const val INJURY_GATE_INVALID = "Indique o teste, a data e os dois lados."
+    const val INJURY_SET_INVALID = "O set do jogo vai de 1 a 5."
     const val ATHLETE_HISTORY_FORBIDDEN = "Não tem acesso ao histórico deste atleta."
 
     // Assessments and metrics
