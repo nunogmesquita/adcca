@@ -41,9 +41,6 @@ export function SportsShowcase() {
 					);
 				})}
 			</ul>
-			<ButtonLink to="/modalidades" variant="outline" className="mt-8">
-				{t("pages.home.sportsLink")}
-			</ButtonLink>
 		</Section>
 	);
 }

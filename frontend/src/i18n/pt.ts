@@ -328,7 +328,6 @@ export const pt = {
 			heroPrimary: "Conhecer o clube",
 			aboutTitle: "Quem somos",
 			aboutLink: "Conhecer a ADCCA",
-			sportsLink: "Ver todas as modalidades",
 			sportsLabel: "As Nossas Modalidades",
 			sportsTitle: "Modalidades",
 			sportsViewSchedules: "Ver Horários",
