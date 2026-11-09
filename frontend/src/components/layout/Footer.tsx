@@ -89,25 +89,9 @@ export function Footer() {
 			</div>
 
 			<div className="border-t border-white/10">
-				<div className="container flex flex-col gap-2 py-5 text-white/50 sm:flex-row sm:items-center sm:justify-between">
-					<p className="text-body-sm">
-						{t("footer.copyright", { year: new Date().getFullYear() })}
-					</p>
-					<div className="flex flex-wrap gap-x-6">
-						<Link
-							to="/login?perfil=encarregado"
-							className="text-body-sm w-fit py-2 underline-offset-4 transition hover:text-white hover:underline"
-						>
-							{t("footer.parentPortal")}
-						</Link>
-						<Link
-							to="/login"
-							className="text-body-sm w-fit py-2 underline-offset-4 transition hover:text-white hover:underline"
-						>
-							{t("navigation.login")}
-						</Link>
-					</div>
-				</div>
+				<p className="text-body-sm container py-5 text-center text-white/50">
+					{t("footer.copyright", { year: new Date().getFullYear() })}
+				</p>
 			</div>
 		</footer>
 	);

@@ -219,7 +219,6 @@ export const pt = {
 		club: "O clube",
 		recruitment: "Trabalhe connosco",
 		contactTitle: "Fale connosco",
-		parentPortal: "Portal do encarregado",
 		copyright:
 			"© {{year}} ADCCA - Associação Desportiva do Colégio das Caldinhas. Todos os direitos reservados.",
 	},
