@@ -1,27 +1,40 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useParams } from "react-router";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
+import type { TeamFeatures } from "@/api/teams";
 import { fetchTeamById } from "@/api/teams";
 import { Alert } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
-import { hasFullCoachFeatures } from "@/utils/sportRules";
 import { TeamHubHeader } from "../components/TeamHubHeader";
 import { liveStore } from "../live/liveQueue";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
+import { featuresOfSport } from "./teamFeatures";
 
-/** `full` tabs exist for futsal and volleyball teams only; the others get the calendar and the roster. */
-const TABS = [
-	{ path: "calendario", key: "calendar" as const, full: false },
-	{ path: "plano", key: "plan" as const, full: true },
-	{ path: "jogos", key: "games" as const, full: true },
-	{ path: "estatisticas", key: "stats" as const, full: true },
-	{ path: "plantel", key: "plantel" as const, full: false },
-	{ path: "fisico", key: "physical" as const, full: true },
-	{ path: "equipa-tecnica", key: "staff" as const, full: true },
-	{ path: "funcoes", key: "functions" as const, full: true },
-	{ path: "aquecimento", key: "warmup" as const, full: true },
-	{ path: "caderno", key: "playbook" as const, full: true },
+/** Each tab shows when the team has what it needs; every team has the calendar and the roster. */
+type TabKey =
+	| "calendar"
+	| "plan"
+	| "games"
+	| "stats"
+	| "plantel"
+	| "physical"
+	| "staff"
+	| "functions"
+	| "warmup"
+	| "playbook";
+
+const TABS: { path: string; key: TabKey; shows: (features: TeamFeatures) => boolean }[] = [
+	{ path: "calendario", key: "calendar", shows: () => true },
+	{ path: "plano", key: "plan", shows: (f) => f.planning !== "NONE" },
+	{ path: "jogos", key: "games", shows: (f) => f.games },
+	{ path: "estatisticas", key: "stats", shows: (f) => f.games },
+	{ path: "plantel", key: "plantel", shows: () => true },
+	{ path: "fisico", key: "physical", shows: (f) => f.physical },
+	{ path: "equipa-tecnica", key: "staff", shows: (f) => f.full },
+	{ path: "funcoes", key: "functions", shows: (f) => f.full },
+	{ path: "aquecimento", key: "warmup", shows: (f) => f.warmup },
+	{ path: "caderno", key: "playbook", shows: (f) => f.playbook },
 ];
 
 export function TeamDetailLayout() {
@@ -52,6 +65,7 @@ export function TeamDetailLayout() {
 					level: team.level,
 					nivel: team.nivel,
 					ageRules: team.ageRules,
+					features: team.features,
 					tactics: team.tactics,
 					schedule: team.schedule,
 				});
@@ -89,8 +103,7 @@ export function TeamDetailLayout() {
 		return <Alert>{error ?? t("coach.team.notFound")}</Alert>;
 	}
 
-	const fullFeatures = hasFullCoachFeatures(teamContext.sport);
-	const plans = (teamContext.ageRules?.planning ?? "NONE") !== "NONE";
+	const features = teamContext.features ?? featuresOfSport(teamContext.sport);
 
 	return (
 		<TeamProvider
@@ -116,12 +129,7 @@ export function TeamDetailLayout() {
 
 				{/* Tab navigation */}
 				<TabStrip>
-					{TABS.filter(
-						(tab) =>
-							(!tab.full || fullFeatures) &&
-							(tab.key !== "plan" || plans) &&
-							((tab.key !== "warmup" && tab.key !== "playbook") || teamContext.ageRules),
-					).map((tab) => (
+					{TABS.filter((tab) => tab.shows(features)).map((tab) => (
 						<NavLink
 							key={tab.path}
 							to={tab.path}

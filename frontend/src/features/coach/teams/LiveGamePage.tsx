@@ -48,13 +48,14 @@ import { playersOf } from "../live/liveStats";
 import { useLiveGame } from "../live/useLiveGame";
 import { PlaybookDrawer } from "../playbook/components/PlaybookDrawer";
 import { useGame } from "./GameContext";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const TOAST_MS = 4000;
 
 /** Recording the game as it is played: clock, events, lineup and substitutions, from one device. */
 export function LiveGamePage() {
-	const { teamId, teamName, ageRules, tactics: teamTactics } = useTeamContext();
+	const { teamId, teamName, tactics: teamTactics } = useTeamContext();
+	const features = useTeamFeatures();
 	const { event } = useGame();
 	const game = event.game;
 	const live = useLiveGame({ teamId, gameId: event.id });
@@ -158,7 +159,7 @@ export function LiveGamePage() {
 	const control = (line: Parameters<typeof live.record>[0][number]) => void live.record([line]);
 	const canRecord = holding && clock.phase !== "finished" && clock.phase !== "not_started";
 	// The youngest escalões only keep minutes.
-	const minutesOnly = ageRules != null && !ageRules.tagging;
+	const minutesOnly = features.playbook && !features.tagging;
 	const showBanco = recordPlayers;
 	const tactics = teamTactics ?? [];
 	const tactic = tacticOf(events, game.plannedTactic, tactics);
@@ -223,7 +224,7 @@ export function LiveGamePage() {
 				</p>
 				<div className="flex items-center gap-2">
 					<SyncBadge state={live.sync} pending={live.pendingCount} />
-					{ageRules ? (
+					{features.playbook ? (
 						<Button variant="outline" onClick={() => setShowPlan(true)}>
 							{t("coach.gamePlan.drawer")}
 						</Button>
@@ -356,7 +357,7 @@ export function LiveGamePage() {
 
 				{(clock.phase === "half_time" || clock.phase === "finished") &&
 					holding &&
-					ageRules?.tagging && (
+					features.tagging && (
 						<HalfRatingPanel
 							teamId={teamId}
 							eventId={event.id}
@@ -402,7 +403,7 @@ export function LiveGamePage() {
 									/>
 								</div>
 								<div className="order-1 min-w-0 space-y-2 md:order-2">
-									{ageRules?.tactics && tactics.length > 1 && (
+									{features.tactics && tactics.length > 1 && (
 										<fieldset className="flex flex-wrap items-center gap-1 border-0 p-0">
 											<legend className="sr-only">{t("coach.live.tactic")}</legend>
 											<span className="text-sm text-text-light">{t("coach.live.tactic")}</span>

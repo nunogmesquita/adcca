@@ -10,7 +10,7 @@ import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { seasonLabel } from "../plan/seasonPlan";
 import { usePlan } from "../plan/usePlan";
 import { planSheets } from "../print/planSheets";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const VIEWS = [
 	{ path: "epoca", key: "viewSeason" },
@@ -30,7 +30,8 @@ export interface PlanOutlet {
 
 /** The Plano tab: Época, Mês and Semana over the same plan and calendar. */
 export function PlanLayout() {
-	const { teamId, teamName, sport, ageRules } = useTeamContext();
+	const { teamId, teamName, sport } = useTeamContext();
+	const features = useTeamFeatures();
 	const [exporting, setExporting] = useState(false);
 	const { calendar, error: calendarError, reload: reloadCalendar } = useTeamCalendar(teamId);
 	const { plan, error, reload } = usePlan(teamId);
@@ -86,7 +87,7 @@ export function PlanLayout() {
 						calendar,
 						focus,
 						today,
-						suggest: ageRules?.planning === "REQUIRED",
+						suggest: features.planning === "REQUIRED",
 					})}
 				/>
 			)}

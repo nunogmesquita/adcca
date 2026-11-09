@@ -3,6 +3,8 @@ import { fetchGamePlan, type GamePlan } from "@/api/coachGamePlan";
 import { fetchCallUp } from "@/api/coachGames";
 import { fetchLive } from "@/api/coachLive";
 import { withinConnectionTime } from "@/api/http";
+import type { TeamFeatures } from "@/api/teams";
+import { featuresOfSport } from "../teams/teamFeatures";
 import { clockOf } from "./liveGame";
 import { type LivePlayer, toLivePlayers } from "./livePlayers";
 import type { PendingStore } from "./liveQueue";
@@ -29,6 +31,7 @@ export interface SnapshotTeam {
 	teamName: string;
 	sport: string;
 	level: string;
+	features?: TeamFeatures;
 }
 
 /** A game nobody recorded stops being kept this long after it ended. */
@@ -37,9 +40,12 @@ const KEEP_AFTER_GAME_MS = 24 * 60 * 60_000;
 const isOver = (event: TeamEvent, now: number) =>
 	now > Date.parse(event.endsAt) + KEEP_AFTER_GAME_MS;
 
-/** Only games still to be played are prepared, so looking back at old ones saves nothing here. */
+/**
+ * Only games recorded live and still to be played are prepared, so looking back at old ones saves
+ * nothing here.
+ */
 export const wantsSnapshot = (team: SnapshotTeam, event: TeamEvent, now: number) =>
-	team.sport === "Futsal" && !isOver(event, now);
+	(team.features ?? featuresOfSport(team.sport)).liveGame && !isOver(event, now);
 
 /** Saves what the game needs to open with no network. Null when it has already synced. */
 export async function prepareGame(

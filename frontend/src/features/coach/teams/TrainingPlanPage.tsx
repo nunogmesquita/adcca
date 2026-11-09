@@ -64,7 +64,7 @@ import { imageAsPng } from "../print/a4Assets";
 import { sessionSheet } from "../print/sessionSheet";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useReferencial } from "../referencial/useReferencial";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const MS_PER_MINUTE = 60_000;
 
@@ -88,8 +88,9 @@ const updateInLibrary = async (id: string, input: Parameters<typeof createExerci
 
 /** The plan of one training: objectives, material, exercises in three parts, and the notes after. */
 export function TrainingPlanPage() {
-	const { teamId, teamName, ageRules } = useTeamContext();
-	const tagged = ageRules?.tagging ?? false;
+	const { teamId, teamName } = useTeamContext();
+	const features = useTeamFeatures();
+	const tagged = features.tagging;
 	const { profile } = useCoachProfile();
 	const { eventId = "" } = useParams<{ eventId: string }>();
 	const { calendar, loading: calendarLoading, error: calendarError } = useTeamCalendar(teamId);
@@ -167,7 +168,7 @@ export function TrainingPlanPage() {
 	);
 	const dirty = isDirty(draft, saved);
 	const rows = new Map(volumes(draft).map((row) => [row.key, row]));
-	const warnings = planWarnings(draft, ageRules?.isolatedTechniqueWarning ?? false);
+	const warnings = planWarnings(draft, features.isolatedTechniqueWarning);
 	let status = "";
 	if (dirty) status = t("coach.plan.unsaved");
 	else if (justSaved) status = t("coach.plan.saved");

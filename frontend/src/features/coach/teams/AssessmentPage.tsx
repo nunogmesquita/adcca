@@ -27,11 +27,12 @@ import { MetricDialog } from "../components/MetricDialog";
 import { ProtocolFields } from "../components/ProtocolFields";
 import { cleanProtocol, TEST_WINDOWS, windowLabel } from "../physical/fitness";
 import { gridFromValues, type ResultGrid, valuesFromGrid } from "../physical/physical";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** One testing session: a date, the tests recorded, and a result per athlete and test. */
 export function AssessmentPage() {
-	const { teamId, ageRules } = useTeamContext();
+	const { teamId } = useTeamContext();
+	const features = useTeamFeatures();
 	const { assessmentId = "nova" } = useParams<{ assessmentId: string }>();
 	const isNew = assessmentId === "nova";
 	const navigate = useNavigate();
@@ -239,7 +240,7 @@ export function AssessmentPage() {
 
 			<MetricChooser
 				metrics={metrics}
-				battery={ageRules?.fitnessTests}
+				battery={features.fitnessTests.length > 0 ? features.fitnessTests : undefined}
 				selectedIds={selected}
 				onToggle={(id) => {
 					setSelected((list) => (list.includes(id) ? list.filter((x) => x !== id) : [...list, id]));

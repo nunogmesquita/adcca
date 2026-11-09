@@ -48,6 +48,17 @@ export function hasFullCoachFeatures(sport: string): boolean {
 }
 
 /**
+ * The sports a coach works in: those of their teams this season, or the ones they declared in their
+ * profile while they have no team yet.
+ */
+export function coachSports(
+	profile: { sports: readonly string[]; teamSports?: readonly string[] } | null | undefined,
+): readonly string[] {
+	if (!profile) return [];
+	return profile.teamSports?.length ? profile.teamSports : (profile.sports ?? []);
+}
+
+/**
  * A coach who trains only sports without the whole portal gets the lean one. A coach with no sport
  * yet, or with any full-feature sport among several, keeps everything.
  */

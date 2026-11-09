@@ -3,11 +3,11 @@ import { type AttendanceSummary, fetchAttendanceSummary } from "@/api/coachAtten
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
-import { hasFullCoachFeatures, hasJerseyNumbers, hasPositions } from "@/utils/sportRules";
+import { hasJerseyNumbers } from "@/utils/sportRules";
 import { SquadList } from "../components/SquadList";
 import { AthleteDetailModal } from "./AthleteDetailModal";
 import { CompetitionCard } from "./CompetitionCard";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 type SortField = "jersey" | "name" | "status";
 
@@ -17,8 +17,9 @@ const availabilityRank = (athlete: SquadAthlete) =>
 	athlete.injury ? (athlete.injury.stage ?? -1) : AVAILABLE_LAST;
 
 export function PlantelPage() {
-	const { teamId, teamName, sport, ageRules } = useTeamContext();
-	const showPositions = ageRules?.positions ?? hasPositions(sport);
+	const { teamId, teamName, sport } = useTeamContext();
+	const features = useTeamFeatures();
+	const showPositions = features.showPositions;
 	const showJersey = hasJerseyNumbers(sport);
 	const [squad, setSquad] = useState<SquadAthlete[]>([]);
 	const [loading, setLoading] = useState(true);
@@ -92,7 +93,7 @@ export function PlantelPage() {
 
 			{error && <Alert>{error}</Alert>}
 
-			{!loading && !error && hasFullCoachFeatures(sport) && <CompetitionCard />}
+			{!loading && !error && features.games && <CompetitionCard />}
 
 			{loading && <p className="text-sm text-text-light">{t("coach.plantel.loading")}</p>}
 
@@ -107,7 +108,7 @@ export function PlantelPage() {
 					attendance={attendance}
 					showPositions={showPositions}
 					showJersey={showJersey}
-					showBirthQuarter={ageRules != null}
+					showBirthQuarter={features.growth}
 				/>
 			)}
 

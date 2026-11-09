@@ -8,13 +8,14 @@ import { SeasonStatsView } from "../components/SeasonStatsView";
 import { PlayerRatingsView } from "../live/components/PlayerRatingsView";
 import { TrainedPlayedView } from "../live/components/TrainedPlayedView";
 import { seasonOf } from "../live/seasonStats";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 type View = "season" | "trained" | "ratings";
 
 /** The team's statistics over every game that was recorded this season. */
 export function SeasonStatsPage() {
-	const { teamId, teamName, ageRules, nivel } = useTeamContext();
+	const { teamId, teamName, nivel } = useTeamContext();
+	const features = useTeamFeatures();
 	const [view, setView] = useState<View>("season");
 	const [logs, setLogs] = useState<SeasonGameLog[] | null>(null);
 	const [squad, setSquad] = useState<SquadAthlete[]>([]);
@@ -37,8 +38,8 @@ export function SeasonStatsPage() {
 	);
 
 	const views: View[] = ["season"];
-	if (ageRules?.tagging) views.push("trained");
-	if (ageRules?.playerRatings) views.push("ratings");
+	if (features.tagging) views.push("trained");
+	if (features.playerRatings) views.push("ratings");
 
 	if (error) return <Alert>{error}</Alert>;
 	if (!season) return <p className="text-sm text-text-light">{t("coach.season.loading")}</p>;
@@ -67,11 +68,11 @@ export function SeasonStatsPage() {
 					players={season.players}
 					teamName={teamName}
 					names={names}
-					competitive={ageRules?.competitiveStats ?? true}
+					competitive={features.competitiveStats}
 				/>
 			)}
 			{view === "trained" && logs && (
-				<TrainedPlayedView teamId={teamId} logs={logs} rates={ageRules?.playerRatings ?? false} />
+				<TrainedPlayedView teamId={teamId} logs={logs} rates={features.playerRatings} />
 			)}
 			{view === "ratings" && (
 				<PlayerRatingsView teamId={teamId} squad={squad} nivel={nivel ?? null} />

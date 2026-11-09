@@ -14,7 +14,6 @@ import {
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
-import { hasFullCoachFeatures } from "@/utils/sportRules";
 import {
 	addDays,
 	addMonths,
@@ -34,7 +33,7 @@ import { PeriodNoteField } from "../components/PeriodNoteField";
 import { TrainingPeriodForm } from "../components/TrainingPeriodForm";
 import { WeekNoteField } from "../components/WeekNoteField";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 type View = "agenda" | "week" | "month" | "season";
 const VIEWS: View[] = ["agenda", "week", "month", "season"];
@@ -69,8 +68,9 @@ function viewLabel(view: View): string {
 
 /** A team's calendar: agenda, week (microcycle), month (mesocycle) and season (macrocycle). */
 export function CalendarPage() {
-	const { teamId, sport, schedule, ageRules } = useTeamContext();
-	const lean = !hasFullCoachFeatures(sport);
+	const { teamId, schedule } = useTeamContext();
+	const features = useTeamFeatures();
+	const lean = !features.full;
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const today = todayIso();
 	const [view, setView] = useState<View>(() =>
@@ -125,7 +125,7 @@ export function CalendarPage() {
 		events.find((e) => e.type === "TRAINING" && e.location)?.location ?? null;
 	const week = weekDays(focus);
 	const month = monthKey(focus);
-	const plans = (ageRules?.planning ?? "NONE") !== "NONE";
+	const plans = features.planning !== "NONE";
 
 	const step = (direction: -1 | 1) => {
 		if (view === "week") setFocus(addDays(focus, direction * 7));
@@ -276,7 +276,7 @@ export function CalendarPage() {
 					await reload();
 				}}
 				onToggleWellness={
-					ageRules?.wellness
+					features.wellness
 						? async (wellnessEnabled) => {
 								await saveSeasonSettings(teamId, { wellnessEnabled });
 								await reload();

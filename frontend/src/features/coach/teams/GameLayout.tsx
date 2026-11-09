@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router";
 import { type TeamEvent, type TeamEventInput, updateEvent } from "@/api/coachCalendar";
+import type { TeamFeatures } from "@/api/teams";
 import { Alert, Badge, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -19,23 +20,33 @@ import { OfflineReadyPanel } from "../live/components/OfflineReadyPanel";
 import { liveStore } from "../live/liveQueue";
 import { useGameSnapshot } from "../live/useGameSnapshot";
 import type { GameOutletContext } from "./GameContext";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
-const TABS = [
-	{ to: "convocatoria", label: "coach.games.tabCallUp" },
-	{ to: "funcoes", label: "coach.games.tabFunctions" },
-	{ to: "aquecimento", label: "coach.games.tabWarmup" },
-	{ to: "plano-de-jogo", label: "coach.games.tabGamePlan" },
-	{ to: "ao-vivo", label: "coach.games.tabLive" },
-	{ to: "estatisticas", label: "coach.games.tabStats" },
-	{ to: "video", label: "coach.games.tabVideo" },
-] as const;
+type TabLabel =
+	| "coach.games.tabCallUp"
+	| "coach.games.tabFunctions"
+	| "coach.games.tabWarmup"
+	| "coach.games.tabGamePlan"
+	| "coach.games.tabLive"
+	| "coach.games.tabStats"
+	| "coach.games.tabVideo";
+
+const TABS: { to: string; label: TabLabel; shows: (features: TeamFeatures) => boolean }[] = [
+	{ to: "convocatoria", label: "coach.games.tabCallUp", shows: () => true },
+	{ to: "funcoes", label: "coach.games.tabFunctions", shows: () => true },
+	{ to: "aquecimento", label: "coach.games.tabWarmup", shows: (f) => f.warmup },
+	{ to: "plano-de-jogo", label: "coach.games.tabGamePlan", shows: (f) => f.playbook },
+	{ to: "ao-vivo", label: "coach.games.tabLive", shows: (f) => f.liveGame },
+	{ to: "estatisticas", label: "coach.games.tabStats", shows: (f) => f.liveGame },
+	{ to: "video", label: "coach.games.tabVideo", shows: (f) => f.video },
+];
 
 const OUTCOME_VARIANT = { win: "green", draw: "amber", loss: "red" } as const;
 
 /** One game: its header with the result, and a tab for each thing the coach does for it. */
 export function GameLayout() {
 	const team = useTeamContext();
+	const features = useTeamFeatures();
 	const { teamId } = team;
 	const { eventId = "" } = useParams<{ eventId: string }>();
 	const { calendar, loading, error, offline, reload } = useTeamCalendar(teamId);
@@ -169,11 +180,7 @@ export function GameLayout() {
 				aria-label={t("coach.games.sections")}
 				className="flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
 			>
-				{TABS.filter(
-					(tab) =>
-						((tab.to !== "aquecimento" && tab.to !== "plano-de-jogo") || team.ageRules) &&
-						(tab.to !== "video" || team.ageRules?.tagging),
-				).map((tab) => (
+				{TABS.filter((tab) => tab.shows(features)).map((tab) => (
 					<NavLink
 						key={tab.to}
 						to={tab.to}

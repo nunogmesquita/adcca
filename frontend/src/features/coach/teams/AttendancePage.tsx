@@ -10,7 +10,6 @@ import {
 import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
-import { hasFullCoachFeatures } from "@/utils/sportRules";
 import {
 	addGuest,
 	addTrial,
@@ -27,7 +26,7 @@ import { dayTitle } from "../components/CalendarAgenda";
 import { GuestDialog } from "../components/GuestDialog";
 import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { TrainingTabs } from "../components/TrainingTabs";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const draftKey = (eventId: string) => `adcca-attendance-draft-${eventId}`;
 
@@ -51,9 +50,10 @@ function writeDraft(eventId: string, rows: AttendanceRow[] | null) {
 
 /** Who came to one training: status, effort and (if the team uses it) wellness, per athlete. */
 export function AttendancePage() {
-	const { teamId, sport } = useTeamContext();
+	const { teamId } = useTeamContext();
+	const features = useTeamFeatures();
 	// Sports without effort, shirts or video get just who came, and a note.
-	const lean = !hasFullCoachFeatures(sport);
+	const lean = !features.full;
 	const { eventId = "" } = useParams<{ eventId: string }>();
 	const [sheet, setSheet] = useState<AttendanceSheet | null>(null);
 	const [rows, setRows] = useState<AttendanceRow[]>([]);

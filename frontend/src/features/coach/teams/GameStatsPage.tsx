@@ -32,7 +32,7 @@ import {
 import { playersOf } from "../live/liveStats";
 import { deviceId, liveSender } from "../live/useLiveGame";
 import { useGame } from "./GameContext";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** The statistics still work with no connection: efforts and videos just stay empty. */
 function ignoreIfOffline(err: unknown) {
@@ -41,7 +41,8 @@ function ignoreIfOffline(err: unknown) {
 
 /** The statistics of one game, and the way to correct what was recorded. */
 export function GameStatsPage() {
-	const { teamId, teamName, ageRules, tactics } = useTeamContext();
+	const { teamId, teamName, tactics } = useTeamContext();
+	const features = useTeamFeatures();
 	const { event } = useGame();
 	const game = event.game;
 	const device = useMemo(deviceId, []);
@@ -159,7 +160,7 @@ export function GameStatsPage() {
 				halfMinutes={halfMinutes}
 				players={players}
 				startingTactic={game.plannedTactic ?? tactics?.[0] ?? null}
-				competitive={ageRules?.competitiveStats ?? true}
+				competitive={features.competitiveStats}
 			/>
 			{game.recordPlayers && players.length > 0 && (
 				<GameEffortPanel

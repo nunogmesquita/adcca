@@ -14,7 +14,7 @@ import {
 } from "@/api/coachLibrary";
 import { Alert, Button, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
-import { FUTSAL } from "@/utils/sportRules";
+import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { ExerciseCard } from "../components/ExerciseCard";
 import { ExerciseDialog } from "../components/ExerciseDialog";
 import { ExerciseFilters } from "../components/ExerciseFilters";
@@ -80,7 +80,7 @@ export function ExerciseLibraryPage() {
 				actions={
 					<>
 						{/* Jogadas are drawn on a futsal court and feed the futsal caderno. */}
-						{(profile?.sports ?? []).includes(FUTSAL) && (
+						{coachSports(profile).includes(FUTSAL) && (
 							<ButtonLink to="/treinador/biblioteca/jogadas" variant="outline">
 								{t("coach.moves.nav")}
 							</ButtonLink>

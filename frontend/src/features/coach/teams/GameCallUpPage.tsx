@@ -9,13 +9,14 @@ import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { CallUpEditor } from "../components/CallUpEditor";
 import { CallUpSheet } from "../components/CallUpSheet";
 import { useGame } from "./GameContext";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const clock = (instant: string) => lisbonParts(instant).time;
 
 /** The call-up of a game: pick the squad, set the meeting, save, and print it. */
 export function GameCallUpPage() {
-	const { teamId, teamName, ageRules } = useTeamContext();
+	const { teamId, teamName } = useTeamContext();
+	const features = useTeamFeatures();
 	const { event } = useGame();
 	const [callUp, setCallUp] = useState<CallUp | null>(null);
 	const [saved, setSaved] = useState<CallUpDraft | null>(null);
@@ -94,8 +95,8 @@ export function GameCallUpPage() {
 		<div className="space-y-5">
 			{error && <Alert>{error}</Alert>}
 			<CallUpEditor
-				showPositions={ageRules?.positions ?? true}
-				showBirthQuarter={ageRules != null}
+				showPositions={features.showPositions}
+				showBirthQuarter={features.growth}
 				draft={draft}
 				recordPlayers={event.game?.recordPlayers ?? true}
 				searchGuests={searchGuests}
