@@ -430,6 +430,8 @@ export const pt = {
 			noActivities: "Experimente outro ano ou modalidade, ou limpe os filtros.",
 			importantInfo: "Informações importantes",
 			discountSibling: "Desconto de {{percent}}% para irmãos.",
+			discountMultiActivity:
+				"Desconto de {{percent}}% para atletas inscritos em mais do que uma atividade.",
 			feeRow: "Taxa de inscrição ({{sports}}): {{total}}€/ano.",
 			cardSchedule: "Horário",
 			cardCoach: "Treinador",
