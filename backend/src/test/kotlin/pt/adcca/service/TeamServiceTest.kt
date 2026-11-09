@@ -691,9 +691,29 @@ class TeamServiceTest {
     }
 
     @Test
-    fun `Should refuse a position for a sport without positions`() {
+    fun `Should take a volleyball position for a volleyball team, but not for the Minis`() {
         // Given
-        val team = createTeam(activity = createActivity(sport = "Voleibol"))
+        val team = createTeam(activity = createActivity(sport = "Voleibol", level = "Infantis"))
+        val minis = createTeam(activity = createActivity(sport = "Voleibol", level = "Minis A"))
+        val athlete = createAthlete()
+        listOf(team, minis).forEach {
+            it.teamAthletes.add(TeamAthlete(TeamAthleteId(it.id!!, athlete.id!!), it, athlete))
+            whenever(teamRepository.findByIdWithDetails(it.id!!)).thenReturn(it)
+        }
+        whenever(teamRepository.save(any<Team>())).thenAnswer { it.arguments[0] }
+
+        // When / Then
+        val result = teamService.updateRosterEntry(team.id!!, athlete.id!!, null, PlayerPosition.LIBERO)
+        assertEquals(PlayerPosition.LIBERO, result.teamAthletes.first().position)
+        assertThrows(BadRequestException::class.java) {
+            teamService.updateRosterEntry(minis.id!!, athlete.id!!, null, PlayerPosition.LIBERO)
+        }
+    }
+
+    @Test
+    fun `Should refuse a position of another sport`() {
+        // Given
+        val team = createTeam(activity = createActivity(sport = "Voleibol", level = "Infantis"))
         val athlete = createAthlete()
         team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, athlete.id!!), team, athlete))
         whenever(teamRepository.findByIdWithDetails(team.id!!)).thenReturn(team)

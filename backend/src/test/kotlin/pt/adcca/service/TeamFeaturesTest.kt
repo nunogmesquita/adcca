@@ -5,6 +5,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import pt.adcca.model.enums.AgeBand
+import pt.adcca.model.enums.PlayerPosition
 
 class TeamFeaturesTest {
 
@@ -52,6 +53,20 @@ class TeamFeaturesTest {
             assertTrue(features.growth && features.maturity && features.emd, level)
             assertTrue(features.fitnessTests.isEmpty(), level)
         }
+    }
+
+    @Test
+    fun `volleyball positions are its own, and the Minis play without them`() {
+        val infantis = TeamFeatures.of("Voleibol", "Infantis")
+        assertEquals(PlayerPosition.of("Voleibol"), infantis.positions)
+        assertTrue(infantis.showPositions)
+        listOf("Minis A", "Minis B", "MINIS").forEach { level ->
+            val minis = TeamFeatures.of("Voleibol", level)
+            assertTrue(minis.positions.isEmpty(), level)
+            assertFalse(minis.showPositions, level)
+        }
+        assertFalse(PlayerPosition.LIBERO in TeamFeatures.of("Futsal", "Iniciados").positions)
+        assertFalse(PlayerPosition.GR in infantis.positions)
     }
 
     @Test

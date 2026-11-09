@@ -45,6 +45,6 @@ class TeamAthlete(
     var jerseyNumber: Int? = null,
 
     @Enumerated(EnumType.STRING)
-    @Column(length = 10)
+    @Column(length = 20)
     var position: PlayerPosition? = null,
 )

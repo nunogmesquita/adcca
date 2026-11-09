@@ -220,7 +220,7 @@ object Messages {
     const val TEAM_ATHLETE_BEFORE_MIN_YEAR = "%s: nasceu em %s, antes do ano mínimo da equipa (%s)"
     const val TEAM_ATHLETES_REJECTED = "Não foi possível adicionar à equipa: %s"
     const val ROSTER_SPORT_NO_JERSEY_NUMBERS = "%s não usa números de camisola"
-    const val ROSTER_SPORT_NO_POSITIONS = "%s não usa posições"
+    const val ROSTER_POSITION_NOT_USED = "Essa posição não existe para %s %s."
     const val ROSTER_POSITION_COACH_ONLY = "A posição é definida pelo treinador"
     const val TEAM_ATHLETE_NOT_MEMBER = "Atleta %s não pertence à equipa %s"
 

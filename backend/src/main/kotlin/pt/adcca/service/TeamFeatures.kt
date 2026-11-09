@@ -75,7 +75,7 @@ data class TeamFeatures(
 
         fun of(sport: String, level: String): TeamFeatures = when (sport) {
             SportRules.FUTSAL -> futsal(AgeRules.of(sport, level))
-            SportRules.VOLEIBOL -> volleyball()
+            SportRules.VOLEIBOL -> volleyball(level)
             else -> LEAN
         }
 
@@ -102,15 +102,15 @@ data class TeamFeatures(
             emd = rules != null,
             fitnessTests = rules?.fitnessTests.orEmpty(),
             goalkeeper = true,
-            positions = PlayerPosition.entries,
+            positions = PlayerPosition.of(SportRules.FUTSAL),
             showPositions = rules?.positions ?: true,
             playerRatings = rules?.playerRatings == true,
             competitiveStats = rules?.competitiveStats ?: true,
         )
 
-        /** Every volleyball escalão records the same. */
-        private fun volleyball(): TeamFeatures {
-            val positions = emptyList<PlayerPosition>()
+        /** Every volleyball escalão records the same, except that Minis play without fixed positions. */
+        private fun volleyball(level: String): TeamFeatures {
+            val positions = if (SportRules.isMinis(level)) emptyList() else PlayerPosition.of(SportRules.VOLEIBOL)
             return TeamFeatures(
                 full = true,
                 games = true,
