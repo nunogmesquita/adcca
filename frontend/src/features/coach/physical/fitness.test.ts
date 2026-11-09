@@ -4,6 +4,7 @@ import {
 	cleanProtocol,
 	comparableSessions,
 	maturityLabel,
+	offeredMetrics,
 	splitBattery,
 	verdictLabel,
 	windowLabel,
@@ -79,5 +80,23 @@ describe("labels", () => {
 		expect(verdictLabel("NOISE")).toBe("Dentro do ruído");
 		expect(verdictLabel(null)).toBe("Sem base");
 		expect(windowLabel("PRE_SEASON")).toBe("Pré-época");
+	});
+});
+
+describe("offeredMetrics", () => {
+	const metric = (id: string, code: string) => ({
+		id,
+		code,
+		name: code,
+		unit: null,
+		higherIsBetter: true,
+		builtin: true,
+	});
+	const all = [metric("1", "CMJ"), metric("2", "GR_ABERTURA"), metric("3", "SALTO_BLOCO")];
+
+	it("leaves out the goalkeeper tests for a team without goalkeepers, unless already chosen", () => {
+		expect(offeredMetrics(all, true)).toHaveLength(3);
+		expect(offeredMetrics(all, false).map((m) => m.code)).toEqual(["CMJ", "SALTO_BLOCO"]);
+		expect(offeredMetrics(all, false, ["2"])).toHaveLength(3);
 	});
 });

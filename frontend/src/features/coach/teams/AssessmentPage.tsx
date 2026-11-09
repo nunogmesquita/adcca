@@ -25,7 +25,7 @@ import { AssessmentGrid } from "../components/AssessmentGrid";
 import { MetricChooser } from "../components/MetricChooser";
 import { MetricDialog } from "../components/MetricDialog";
 import { ProtocolFields } from "../components/ProtocolFields";
-import { cleanProtocol, TEST_WINDOWS, windowLabel } from "../physical/fitness";
+import { cleanProtocol, offeredMetrics, TEST_WINDOWS, windowLabel } from "../physical/fitness";
 import { gridFromValues, type ResultGrid, valuesFromGrid } from "../physical/physical";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
@@ -239,7 +239,7 @@ export function AssessmentPage() {
 			/>
 
 			<MetricChooser
-				metrics={metrics}
+				metrics={offeredMetrics(metrics, features.goalkeeper, selected)}
 				battery={features.fitnessTests.length > 0 ? features.fitnessTests : undefined}
 				selectedIds={selected}
 				onToggle={(id) => {
