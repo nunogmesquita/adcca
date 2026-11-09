@@ -6,6 +6,11 @@ export const pt = {
 			ALA: "Ala",
 			UNIVERSAL: "Universal",
 			PIVOT: "Pivô",
+			DISTRIBUIDOR: "Distribuidor",
+			OPOSTO: "Oposto",
+			CENTRAL: "Central",
+			ZONA4: "Zona 4",
+			LIBERO: "Líbero",
 		},
 		rosterEntry: {
 			number: "Número da camisola",

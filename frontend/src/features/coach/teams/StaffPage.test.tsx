@@ -25,7 +25,10 @@ const api = vi.hoisted(() => ({
 		"OUTRO",
 	],
 }));
-vi.mock("@/api/coachTeams", () => api);
+vi.mock("@/api/coachTeams", async (actual) => ({
+	...api,
+	teamStaffFunctions: (await actual<typeof import("@/api/coachTeams")>()).teamStaffFunctions,
+}));
 vi.mock("../profile/CoachProfileContext", () => ({
 	useCoachProfile: () => ({ profile: { id: "me" } }),
 }));

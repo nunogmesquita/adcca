@@ -5,7 +5,6 @@ import {
 	hasFullCoachFeatures,
 	hasJerseyNumbers,
 	hasLicences,
-	hasPositions,
 } from "./sportRules";
 
 describe("hasLicences", () => {
@@ -27,13 +26,6 @@ describe("hasJerseyNumbers", () => {
 		expect(hasJerseyNumbers("Futsal")).toBe(true);
 		expect(hasJerseyNumbers("Voleibol")).toBe(true);
 		expect(hasJerseyNumbers("Xadrez")).toBe(false);
-	});
-});
-
-describe("hasPositions", () => {
-	it("is true for Futsal only", () => {
-		expect(hasPositions("Futsal")).toBe(true);
-		expect(hasPositions("Voleibol")).toBe(false);
 	});
 });
 

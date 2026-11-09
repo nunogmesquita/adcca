@@ -49,10 +49,16 @@ describe("RosterEntryFields", () => {
 		expect(screen.getByRole("spinbutton")).toHaveAttribute("aria-invalid", "true");
 	});
 
-	it("shows only the shirt number for volleyball", () => {
-		setup({ sport: "Voleibol" });
+	it("shows only the shirt number for the volleyball Minis", () => {
+		setup({ sport: "Voleibol", level: "Minis A" });
 		expect(screen.getByRole("spinbutton")).toBeInTheDocument();
 		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
+	});
+
+	it("offers volleyball's own positions from the Infantis", () => {
+		setup({ sport: "Voleibol", level: "Infantis" });
+		expect(screen.getByRole("option", { name: "Líbero" })).toBeInTheDocument();
+		expect(screen.queryByRole("option", { name: "Pivô" })).not.toBeInTheDocument();
 	});
 
 	it("shows neither field for a sport without numbered shirts or positions", () => {

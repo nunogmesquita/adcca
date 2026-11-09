@@ -17,7 +17,7 @@ const availabilityRank = (athlete: SquadAthlete) =>
 	athlete.injury ? (athlete.injury.stage ?? -1) : AVAILABLE_LAST;
 
 export function PlantelPage() {
-	const { teamId, teamName, sport } = useTeamContext();
+	const { teamId, teamName, sport, level } = useTeamContext();
 	const features = useTeamFeatures();
 	const showPositions = features.showPositions;
 	const showJersey = hasJerseyNumbers(sport);
@@ -115,6 +115,7 @@ export function PlantelPage() {
 			{selectedAthlete && (
 				<AthleteDetailModal
 					sport={sport}
+					level={level}
 					showPositions={showPositions}
 					athlete={selectedAthlete}
 					teamId={teamId}

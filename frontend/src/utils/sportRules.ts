@@ -37,11 +37,6 @@ export function hasJerseyNumbers(sport: string): boolean {
 	return sport === FUTSAL || sport === VOLEIBOL;
 }
 
-/** Positions are recorded for futsal players only. */
-export function hasPositions(sport: string): boolean {
-	return sport === FUTSAL;
-}
-
 /** The sports whose coaches get the whole portal (planning, games, physical data); the rest get attendance only. */
 export function hasFullCoachFeatures(sport: string): boolean {
 	return sport === FUTSAL || sport === VOLEIBOL;

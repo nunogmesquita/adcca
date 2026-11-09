@@ -7,6 +7,7 @@ import {
 	removeStaffMember,
 	setStaffFunctions,
 	type TeamStaffMember,
+	teamStaffFunctions,
 } from "@/api/coachTeams";
 import { Alert, Button, ConfirmDialog, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
@@ -130,6 +131,7 @@ export function StaffPage() {
 						setAdding(false);
 					}}
 					onClose={() => setAdding(false)}
+					goalkeeper={features.goalkeeper}
 				/>
 			)}
 
@@ -137,7 +139,10 @@ export function StaffPage() {
 				<StaffFunctionsDialog
 					name={editing.name}
 					initial={editing.functions}
-					options={editing.kind === "STAFF" ? editing.roles.map((r) => r.function) : undefined}
+					options={teamStaffFunctions(
+						features.goalkeeper,
+						editing.kind === "STAFF" ? editing.roles.map((r) => r.function) : undefined,
+					)}
 					onSave={async (functions) => {
 						setStaff(await setStaffFunctions(teamId, editing.coachId, functions));
 						setEditing(null);

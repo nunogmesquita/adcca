@@ -183,6 +183,17 @@ export const STAFF_FUNCTIONS = [
 
 export type StaffFunction = (typeof STAFF_FUNCTIONS)[number];
 
+/**
+ * The functions a team offers: a team without goalkeepers (volleyball) has no goalkeeper coach.
+ * [among] narrows them further, as a STAFF person's own roles do.
+ */
+export function teamStaffFunctions(
+	goalkeeper: boolean,
+	among: readonly StaffFunction[] = STAFF_FUNCTIONS,
+): StaffFunction[] {
+	return among.filter((f) => goalkeeper || f !== "TREINADOR_GR");
+}
+
 /** What a STAFF person (no login) can be; they can only be given one of their roles on a team. */
 export const STAFF_ROLES: readonly StaffFunction[] = [
 	"DELEGADO",

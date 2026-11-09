@@ -2,16 +2,18 @@ import { useId } from "react";
 import { t } from "@/i18n";
 import {
 	MAX_JERSEY_NUMBER,
-	PLAYER_POSITIONS,
 	type PlayerPosition,
 	positionLabel,
+	positionsOf,
 } from "@/utils/playerPosition";
-import { hasJerseyNumbers, hasPositions } from "@/utils/sportRules";
+import { hasJerseyNumbers } from "@/utils/sportRules";
 import { SelectField } from "./SelectField";
 
 interface RosterEntryFieldsProps {
 	/** Decides which fields the team's sport uses: shirt numbers and positions are not for every sport. */
 	readonly sport: string;
+	/** The team's level: volleyball's Minis have no positions. */
+	readonly level?: string;
 	/** False hides the position, for teams too young to have one. */
 	readonly showPositions?: boolean;
 	/** False shows the position as plain text: only the coach sets it. */
@@ -29,6 +31,7 @@ interface RosterEntryFieldsProps {
 /** A player's shirt number and position on a team: the two things both coach and admin edit. */
 export function RosterEntryFields({
 	sport,
+	level,
 	showPositions = true,
 	canEditPosition,
 	jerseyNumber,
@@ -40,7 +43,8 @@ export function RosterEntryFields({
 }: RosterEntryFieldsProps) {
 	const numberId = useId();
 	const showNumber = hasJerseyNumbers(sport);
-	const showPosition = hasPositions(sport) && showPositions;
+	const positions = positionsOf(sport, level);
+	const showPosition = positions.length > 0 && showPositions;
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 			{showNumber && (
@@ -76,7 +80,7 @@ export function RosterEntryFields({
 					onChange={(value) => onPositionChange(value === "" ? null : (value as PlayerPosition))}
 					nullable
 					nullLabel={t("common.rosterEntry.noPosition")}
-					options={PLAYER_POSITIONS.map((p) => ({ value: p, label: positionLabel(p) }))}
+					options={positions.map((p) => ({ value: p, label: positionLabel(p) }))}
 				/>
 			)}
 			{showPosition && !canEditPosition && (

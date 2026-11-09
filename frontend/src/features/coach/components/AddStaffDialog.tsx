@@ -5,6 +5,7 @@ import {
 	type StaffCandidate,
 	type StaffFunction,
 	type StaffFunctionEntry,
+	teamStaffFunctions,
 } from "@/api/coachTeams";
 import { Field } from "@/components/form/Field";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
@@ -26,10 +27,18 @@ interface AddStaffDialogProps {
 	readonly onAddExisting: (coachId: string, functions: StaffFunctionEntry[]) => Promise<void>;
 	readonly onCreate: (person: NewStaffPerson) => Promise<void>;
 	readonly onClose: () => void;
+	/** False for a team without goalkeepers: no goalkeeper coach is offered. */
+	readonly goalkeeper?: boolean;
 }
 
 /** Adds someone to the team's staff: a person already in the club, or a new one without a login. */
-export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: AddStaffDialogProps) {
+export function AddStaffDialog({
+	search,
+	onAddExisting,
+	onCreate,
+	onClose,
+	goalkeeper = true,
+}: AddStaffDialogProps) {
 	const [mode, setMode] = useState<Mode>("existing");
 	const [query, setQuery] = useState("");
 	const [candidates, setCandidates] = useState<StaffCandidate[]>([]);
@@ -59,12 +68,14 @@ export function AddStaffDialog({ search, onAddExisting, onCreate, onClose }: Add
 	}, [mode, query, search]);
 
 	// A new person is staff, and a STAFF person can only be given their roles.
-	const options: readonly StaffFunction[] | undefined =
+	const options: readonly StaffFunction[] = teamStaffFunctions(
+		goalkeeper,
 		mode === "new"
 			? STAFF_ROLES
 			: picked?.kind === "STAFF"
 				? picked.roles.map((r) => r.function)
-				: undefined;
+				: undefined,
+	);
 	const keepOnly = (kept: readonly StaffFunction[] | undefined) =>
 		setFunctions((current) => (kept ? current.filter((f) => kept.includes(f.function)) : current));
 
