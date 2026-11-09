@@ -10,6 +10,7 @@ import {
 	gameProblem,
 	outcome,
 	scoreLine,
+	setsLine,
 	toGameDetails,
 	toGameForm,
 } from "../calendar/gameForm";
@@ -78,7 +79,8 @@ export function GameLayout() {
 	const score = scoreLine(game);
 	const result = outcome(game);
 	const editing = form ?? toGameForm(game);
-	const problem = gameProblem(editing);
+	const problem = gameProblem(editing, features.setScores);
+	const sets = setsLine(game);
 
 	const saveResult = async () => {
 		if (problem) return;
@@ -93,7 +95,7 @@ export function GameLayout() {
 				location: event.location,
 				notes: event.notes,
 				version: event.version,
-				game: toGameDetails(editing),
+				game: toGameDetails(editing, features.setScores),
 			};
 			await updateEvent(teamId, event.id, input);
 			setForm(null);
@@ -142,9 +144,12 @@ export function GameLayout() {
 					</p>
 				</div>
 				{score && result && (
-					<Badge variant={OUTCOME_VARIANT[result]} className="font-display text-2xl">
-						{score}
-					</Badge>
+					<div className="text-right">
+						<Badge variant={OUTCOME_VARIANT[result]} className="font-display text-2xl">
+							{score}
+						</Badge>
+						{sets && <p className="mt-1 text-xs tabular-nums text-text-light">{sets}</p>}
+					</div>
 				)}
 			</header>
 
@@ -153,7 +158,10 @@ export function GameLayout() {
 					{t("coach.games.result")}
 				</summary>
 				<div className="space-y-3 border-t border-border p-4">
-					<GameResultFields value={editing} onChange={setForm} />
+					<GameResultFields value={editing} onChange={setForm} sets={features.setScores} />
+					{problem === "sets" && (
+						<p className="text-xs text-red-500">{t("coach.games.setsProblem")}</p>
+					)}
 					{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
 					<Button
 						onClick={saveResult}

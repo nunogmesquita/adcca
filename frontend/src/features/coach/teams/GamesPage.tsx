@@ -7,11 +7,12 @@ import { lisbonParts } from "../calendar/calendarDates";
 import { EventDialog } from "../components/EventDialog";
 import { GameCard } from "../components/GameCard";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** The team's games, next ones first and played ones below, newest first. */
 export function GamesPage() {
 	const { teamId } = useTeamContext();
+	const features = useTeamFeatures();
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const [adding, setAdding] = useState(false);
 
@@ -63,6 +64,8 @@ export function GamesPage() {
 					defaults={{ date: today, location: null, competition, type: "GAME" }}
 					onSave={save}
 					onClose={() => setAdding(false)}
+					liveGame={features.liveGame}
+					setScores={features.setScores}
 				/>
 			)}
 		</div>

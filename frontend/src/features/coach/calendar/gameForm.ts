@@ -1,4 +1,10 @@
-import type { AnalysisMode, GameDetails, GameResult, HomeAway } from "@/api/coachCalendar";
+import type {
+	AnalysisMode,
+	GameDetails,
+	GameResult,
+	HomeAway,
+	SetScore,
+} from "@/api/coachCalendar";
 
 /** The game's fields as they are typed: numbers stay text until the form is sent. */
 export interface GameForm {
@@ -18,7 +24,17 @@ export interface GameForm {
 	extraTimeAgainst: string;
 	penaltiesFor: string;
 	penaltiesAgainst: string;
+	/** A volleyball result, one row per set, as typed. */
+	sets: SetRow[];
 }
+
+export interface SetRow {
+	pointsFor: string;
+	pointsAgainst: string;
+}
+
+/** The most sets a volleyball game has. */
+export const MAX_SETS = 5;
 
 export const HALF_MINUTES = ["20", "25", "30"] as const;
 
@@ -40,6 +56,7 @@ export function emptyGameForm(competition = ""): GameForm {
 		extraTimeAgainst: "",
 		penaltiesFor: "",
 		penaltiesAgainst: "",
+		sets: [],
 	};
 }
 
@@ -63,6 +80,10 @@ export function toGameForm(game: GameDetails): GameForm {
 		extraTimeAgainst: text(game.result.extraTimeAgainst),
 		penaltiesFor: text(game.result.penaltiesFor),
 		penaltiesAgainst: text(game.result.penaltiesAgainst),
+		sets: (game.result.sets ?? []).map((s) => ({
+			pointsFor: String(s.pointsFor),
+			pointsAgainst: String(s.pointsAgainst),
+		})),
 	};
 }
 
@@ -76,15 +97,38 @@ export function parseCount(value: string): number | null {
 
 const orNull = (value: string) => (value.trim() === "" ? null : value.trim());
 
-export function toGameDetails(form: GameForm): GameDetails {
-	const result: GameResult = {
-		goalsFor: parseCount(form.goalsFor),
-		goalsAgainst: parseCount(form.goalsAgainst),
-		extraTimeFor: parseCount(form.extraTimeFor),
-		extraTimeAgainst: parseCount(form.extraTimeAgainst),
-		penaltiesFor: parseCount(form.penaltiesFor),
-		penaltiesAgainst: parseCount(form.penaltiesAgainst),
-	};
+const filledSets = (rows: SetRow[]) =>
+	rows.filter((r) => r.pointsFor.trim() !== "" || r.pointsAgainst.trim() !== "");
+
+/** The sets typed so far, as the server takes them; rows left empty are not sets. */
+export function toSetScores(rows: SetRow[]): SetScore[] {
+	return filledSets(rows).map((r) => ({
+		pointsFor: parseCount(r.pointsFor) ?? 0,
+		pointsAgainst: parseCount(r.pointsAgainst) ?? 0,
+	}));
+}
+
+/** A team with `setScores` (volleyball) sends its sets; the server counts the sets won. */
+export function toGameDetails(form: GameForm, setScores = false): GameDetails {
+	const sets = toSetScores(form.sets);
+	const result: GameResult = setScores
+		? {
+				goalsFor: null,
+				goalsAgainst: null,
+				extraTimeFor: null,
+				extraTimeAgainst: null,
+				penaltiesFor: null,
+				penaltiesAgainst: null,
+				sets: sets.length > 0 ? sets : null,
+			}
+		: {
+				goalsFor: parseCount(form.goalsFor),
+				goalsAgainst: parseCount(form.goalsAgainst),
+				extraTimeFor: parseCount(form.extraTimeFor),
+				extraTimeAgainst: parseCount(form.extraTimeAgainst),
+				penaltiesFor: parseCount(form.penaltiesFor),
+				penaltiesAgainst: parseCount(form.penaltiesAgainst),
+			};
 	return {
 		homeAway: form.homeAway,
 		opponent: form.opponent.trim(),
@@ -102,9 +146,16 @@ export function toGameDetails(form: GameForm): GameDetails {
 	};
 }
 
-/** Whether the game can be saved: it needs an opponent, and results that are whole numbers. */
-export function gameProblem(form: GameForm): "opponent" | "result" | null {
+/**
+ * Whether the game can be saved: it needs an opponent, and results that are whole numbers. Sets
+ * need both scores, a winner each, and a match that is not drawn, as the server checks.
+ */
+export function gameProblem(
+	form: GameForm,
+	setScores = false,
+): "opponent" | "result" | "sets" | null {
 	if (form.opponent.trim() === "") return "opponent";
+	if (setScores) return setsProblem(form.sets) ? "sets" : null;
 	const counts = [
 		form.goalsFor,
 		form.goalsAgainst,
@@ -115,6 +166,29 @@ export function gameProblem(form: GameForm): "opponent" | "result" | null {
 	];
 	if (counts.some((c) => c.trim() !== "" && parseCount(c) === null)) return "result";
 	return null;
+}
+
+function setsProblem(rows: SetRow[]): boolean {
+	const filled = filledSets(rows);
+	if (filled.length === 0) return false;
+	if (filled.length > MAX_SETS) return true;
+	const scores = filled.map((r) => [parseCount(r.pointsFor), parseCount(r.pointsAgainst)]);
+	if (scores.some(([f, a]) => f == null || a == null || f === a)) return true;
+	const won = scores.filter(([f, a]) => (f ?? 0) > (a ?? 0)).length;
+	return won * 2 === filled.length;
+}
+
+/** "25-20 · 18-25 · 25-23" with the home side first, as the score line has it; null with no sets. */
+export function setsLine(game: GameDetails): string | null {
+	const sets = game.result.sets;
+	if (!sets?.length) return null;
+	return sets
+		.map((s) =>
+			game.homeAway === "HOME"
+				? `${s.pointsFor}-${s.pointsAgainst}`
+				: `${s.pointsAgainst}-${s.pointsFor}`,
+		)
+		.join(" · ");
 }
 
 /** "4 – 2" for a finished game, or null while either side's goals are missing. */

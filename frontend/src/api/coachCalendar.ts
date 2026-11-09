@@ -20,6 +20,13 @@ export type HomeAway = "HOME" | "AWAY";
 /** SIMPLE records goals, shots, fouls and cards; ADVANCED adds shot outcomes, transitions and the 5x4. */
 export type AnalysisMode = "SIMPLE" | "ADVANCED";
 
+/** The points of one volleyball set, ours first. */
+export interface SetScore {
+	pointsFor: number;
+	pointsAgainst: number;
+}
+
+/** For volleyball the goals are the sets won, worked out by the server from `sets`. */
 export interface GameResult {
 	goalsFor: number | null;
 	goalsAgainst: number | null;
@@ -27,6 +34,7 @@ export interface GameResult {
 	extraTimeAgainst: number | null;
 	penaltiesFor: number | null;
 	penaltiesAgainst: number | null;
+	sets?: SetScore[] | null;
 }
 
 export interface GameDetails {

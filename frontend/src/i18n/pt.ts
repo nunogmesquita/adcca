@@ -4228,6 +4228,13 @@ export const pt = {
 			extraTime: "Prolongamento",
 			penalties: "Grandes penalidades",
 			extraTimeHint: "Só se o jogo foi a prolongamento ou penáltis.",
+			setsHint: "Escreva os pontos de cada set. Os sets ganhos contam-se sozinhos.",
+			setFor: "{{n}}.º set · ADCCA",
+			setAgainst: "{{n}}.º set · Adversário",
+			addSet: "Adicionar set",
+			removeSet: "Tirar o último set",
+			setsProblem:
+				"Cada set precisa dos dois pontos e de um vencedor, e o jogo não pode acabar empatado.",
 			resultSave: "Guardar resultado",
 			resultSaved: "Resultado guardado",
 			tabCallUp: "Convocatória",

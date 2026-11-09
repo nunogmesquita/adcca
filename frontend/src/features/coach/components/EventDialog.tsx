@@ -43,6 +43,10 @@ interface EventDialogProps {
 	readonly planHref?: string;
 	/** The kinds of event to offer; all of them when left out. An existing event keeps its own kind. */
 	readonly eventTypes?: readonly TeamEventType[];
+	/** Whether the team records games live (futsal): only then do the half length and mode apply. */
+	readonly liveGame?: boolean;
+	/** Whether the team types results set by set (volleyball), so they are kept on save. */
+	readonly setScores?: boolean;
 }
 
 /** Creates or edits one calendar event; times are entered in Lisbon time. */
@@ -55,6 +59,8 @@ export function EventDialog({
 	attendanceHref,
 	planHref,
 	eventTypes = EVENT_TYPES,
+	liveGame = true,
+	setScores = false,
 }: EventDialogProps) {
 	const initial = event
 		? { start: lisbonParts(event.startsAt), end: lisbonParts(event.endsAt) }
@@ -102,7 +108,7 @@ export function EventDialog({
 				location: location.trim() || null,
 				notes: notes.trim() || null,
 				version: event?.version,
-				...(type === "GAME" ? { game: toGameDetails(game) } : {}),
+				...(type === "GAME" ? { game: toGameDetails(game, setScores) } : {}),
 			}),
 		);
 	};
@@ -127,7 +133,7 @@ export function EventDialog({
 						}),
 					)}
 				/>
-				{type === "GAME" && <GameFields value={game} onChange={setGame} />}
+				{type === "GAME" && <GameFields value={game} onChange={setGame} live={liveGame} />}
 				<Field
 					label={t("coach.calendar.eventTitle")}
 					value={title}

@@ -84,4 +84,27 @@ describe("GameCard", () => {
 		);
 		expect(container).toBeEmptyDOMElement();
 	});
+
+	it("shows the points of each set under a volleyball score", () => {
+		render(
+			<MemoryRouter>
+				<GameCard
+					event={game(
+						{},
+						{
+							goalsFor: 2,
+							goalsAgainst: 0,
+							sets: [
+								{ pointsFor: 25, pointsAgainst: 20 },
+								{ pointsFor: 25, pointsAgainst: 18 },
+							],
+						},
+					)}
+					to="/x"
+				/>
+			</MemoryRouter>,
+		);
+		expect(screen.getByText("2 – 0")).toBeInTheDocument();
+		expect(screen.getByText("25-20 · 25-18")).toBeInTheDocument();
+	});
 });

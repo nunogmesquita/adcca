@@ -79,3 +79,13 @@ describe("GameResultFields", () => {
 		});
 	});
 });
+
+describe("GameFields for a team that does not record games live", () => {
+	it("leaves out the half length, the mode and the player recording", () => {
+		render(<GameFields value={emptyGameForm()} onChange={vi.fn()} live={false} />);
+		expect(screen.queryByLabelText(/Duração de cada parte/)).toBeNull();
+		expect(screen.queryByRole("radio", { name: "Banco" })).toBeNull();
+		expect(screen.queryByLabelText(/Registar os jogadores/)).toBeNull();
+		expect(screen.getByLabelText(/Jogo oficial/)).toBeInTheDocument();
+	});
+});

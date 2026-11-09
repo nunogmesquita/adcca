@@ -3,7 +3,7 @@ import type { TeamEvent } from "@/api/coachCalendar";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
-import { outcome, scoreLine } from "../calendar/gameForm";
+import { outcome, scoreLine, setsLine } from "../calendar/gameForm";
 import { dayTitle } from "./CalendarAgenda";
 
 interface GameCardProps {
@@ -22,6 +22,7 @@ export function GameCard({ event, to }: GameCardProps) {
 	const when = lisbonParts(event.startsAt);
 	const score = scoreLine(game);
 	const result = outcome(game);
+	const sets = setsLine(game);
 
 	return (
 		<Link
@@ -46,9 +47,12 @@ export function GameCard({ event, to }: GameCardProps) {
 			</div>
 			<div className="shrink-0 text-right">
 				{score && result ? (
-					<Badge variant={OUTCOME_VARIANT[result]} className="font-display text-lg">
-						{score}
-					</Badge>
+					<>
+						<Badge variant={OUTCOME_VARIANT[result]} className="font-display text-lg">
+							{score}
+						</Badge>
+						{sets && <p className="mt-1 text-xs tabular-nums text-text-light">{sets}</p>}
+					</>
 				) : (
 					<span className="text-xs text-text-light">{t("coach.games.noResult")}</span>
 				)}

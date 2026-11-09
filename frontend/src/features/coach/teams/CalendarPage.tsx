@@ -289,6 +289,8 @@ export function CalendarPage() {
 				<EventDialog
 					event={editing.event}
 					defaults={{ date: editing.date, location: trainingLocation }}
+					liveGame={features.liveGame}
+					setScores={features.setScores}
 					onSave={save}
 					onDelete={
 						editing.event
