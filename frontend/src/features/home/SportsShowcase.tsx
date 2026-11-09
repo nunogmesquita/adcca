@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ButtonLink, CourtLines, ResponsiveImage, Section } from "@/components/ui";
+import { CourtLines, ResponsiveImage, Section } from "@/components/ui";
 import { MODALIDADES } from "@/features/modalidades/modalidades";
 import { pt, t } from "@/i18n";
 

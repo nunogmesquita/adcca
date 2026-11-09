@@ -1,5 +1,5 @@
 import { BannerRail, ButtonLink } from "@/components/ui";
-import { CONQUISTAS_PATH, firstSeason, titlesOf } from "@/features/conquistas/conquistas";
+import { CONQUISTAS_PATH, titlesOf } from "@/features/conquistas/conquistas";
 import { titleBanner } from "@/features/conquistas/titleBanners";
 import { t } from "@/i18n";
 

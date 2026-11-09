@@ -515,11 +515,8 @@ export const pt = {
 		modalidades: {
 			heroTitle: "Modalidades",
 			heroDescription: "Desporto para todos os gostos",
-			detailsToggle: "Sobre a modalidade",
 			enlargePhoto: "Ver a fotografia de {{sport}} em grande",
 			viewSchedules: "Horários de {{sport}}",
-			dialogConquestsTitle: "Conquistas",
-			dialogNotesTitle: "Notas",
 			ctaTitle: "Inscreva o seu filho na época {{season}}",
 			ctaDescription: "Veja os dias e horas de cada modalidade e faça a inscrição online.",
 			ctaSchedules: "Ver horários",
@@ -531,11 +528,6 @@ export const pt = {
 				description:
 					"A nossa escola de Futsal prepara atletas para os mais altos patamares competitivos, focando no desenvolvimento individual e coletivo.",
 				location: "Pavilhão Colégio das Caldinhas",
-				notes: [
-					"Fundado na época 2011/2012 com os escalões de Infantis e Iniciados.",
-					"Competição federada no campeonato distrital de Braga (AF Braga).",
-					"Equipa no escalão sénior na época 2016/2017.",
-				],
 			},
 			volleyball: {
 				title: "Voleibol",
@@ -544,11 +536,6 @@ export const pt = {
 				description:
 					"A nossa escola de Voleibol prepara atletas para os mais altos patamares competitivos, focando no desenvolvimento individual e coletivo.",
 				location: "Pavilhão Colégio das Caldinhas",
-				notes: [
-					"Modalidade federada na Associação de Voleibol de Braga desde 2013/2014.",
-					"Escalões de Minis B a Cadetes.",
-					"Pioneiros na representação da ADCCA no voleibol distrital.",
-				],
 			},
 			chess: {
 				title: "Xadrez",
@@ -557,11 +544,6 @@ export const pt = {
 				description:
 					"Concentração, estratégia e pensamento crítico. O Xadrez na ADCCA desenvolve a capacidade analítica dos nossos jovens desde o 1.º ao 12.º ano.",
 				location: "Sala de Xadrez",
-				notes: [
-					"Terceira modalidade a integrar a ADCCA (2014/2015).",
-					"Grande envolvimento das famílias nos torneios.",
-					"Mais de 50 atletas envolvidos nos últimos 5 anos.",
-				],
 			},
 			dance: {
 				title: "Dança Criativa",
@@ -569,14 +551,6 @@ export const pt = {
 				genders: "Misto",
 				description: "Expressão livre do movimento criativo em parceria com a escola Groove.",
 				location: "Ginásio Pequeno",
-				conquests: [
-					"Apresentações em eventos do Colégio das Caldinhas",
-					"Participação em espetáculos de final de ano",
-				],
-				notes: [
-					"Criada em Setembro de 2019 em parceria com a APINA.",
-					"Combinação de Ballet com Dança Criativa desde 2021/2022.",
-				],
 			},
 			gymnastics: {
 				title: "Ginástica",
@@ -585,11 +559,6 @@ export const pt = {
 				description:
 					"A Ginástica na ADCCA desenvolve a motricidade global e específica das crianças num ambiente seguro e estimulante.",
 				location: "Ginásio Pequeno",
-				conquests: ["Participação em encontros de ginástica do desporto escolar"],
-				notes: [
-					"Modalidade indicada para o desenvolvimento motor das crianças.",
-					"Complementar a outras atividades desportivas.",
-				],
 			},
 			swimming: {
 				title: "Adaptação Meio Aquático",
@@ -598,11 +567,6 @@ export const pt = {
 				description:
 					"Programa de iniciação à natação para os mais pequenos, com acompanhamento especializado.",
 				location: "Piscina das Termas das Caldas da Saúde",
-				conquests: ["Programa reconhecido pela comunidade escolar"],
-				notes: [
-					"Foco na adaptação e segurança no meio aquático.",
-					"Indicada para crianças a partir dos primeiros meses de vida.",
-				],
 			},
 		},
 		conquistas: {

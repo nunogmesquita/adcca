@@ -9,9 +9,6 @@ export interface ModalidadeContent {
 	readonly genders: string;
 	readonly description: string;
 	readonly location: string;
-	/** Only for sports not on the Conquistas page, whose items are not competition results. */
-	readonly conquests?: readonly string[];
-	readonly notes: readonly string[];
 }
 
 interface ModalidadeCardProps {
@@ -28,7 +25,7 @@ interface ModalidadeCardProps {
 	readonly onImageClick?: () => void;
 }
 
-/** One sport: photo, who it's for, where it trains, its results, notes and its schedules. */
+/** One sport: photo, who it's for, where it trains, its results and its schedules. */
 export function ModalidadeCard({
 	content,
 	image,
@@ -86,9 +83,9 @@ export function ModalidadeCard({
 			</p>
 
 			{/* One wrapper, so a card with a results line keeps to the shared tracks of its row. */}
-			<div className="mx-6 mt-4 md:mx-8">
+			<div className="mx-6 md:mx-8">
 				{conquistas && (
-					<p className="text-body-sm flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-t border-outline text-start hyphens-manual text-on-surface">
+					<p className="text-body-sm mt-4 flex min-h-11 flex-wrap items-center justify-between gap-x-4 border-t border-outline text-start hyphens-manual text-on-surface">
 						{conquistas.text}
 						<Link
 							to={conquistas.to}
@@ -98,26 +95,6 @@ export function ModalidadeCard({
 						</Link>
 					</p>
 				)}
-				<details className="group border-t border-outline pt-2">
-					<summary className="text-label flex min-h-11 cursor-pointer list-none items-center justify-between text-on-surface marker:hidden">
-						{t("pages.modalidades.detailsToggle")}
-						<span
-							className="material-symbols-outlined transition-transform group-open:rotate-180 motion-reduce:transition-none"
-							aria-hidden="true"
-						>
-							expand_more
-						</span>
-					</summary>
-					<div className={`mt-3 grid gap-6 ${content.conquests ? "sm:grid-cols-2" : ""}`}>
-						{content.conquests && (
-							<DetailList
-								title={t("pages.modalidades.dialogConquestsTitle")}
-								items={content.conquests}
-							/>
-						)}
-						<DetailList title={t("pages.modalidades.dialogNotesTitle")} items={content.notes} />
-					</div>
-				</details>
 			</div>
 
 			<div className="mt-auto px-6 pb-6 pt-4 md:px-8 md:pb-8">
@@ -126,21 +103,5 @@ export function ModalidadeCard({
 				</ButtonLink>
 			</div>
 		</article>
-	);
-}
-
-function DetailList({ title, items }: Readonly<{ title: string; items: readonly string[] }>) {
-	return (
-		<div>
-			<h3 className="text-label mb-2 text-on-surface">{title}</h3>
-			<ul className="text-body-sm flex flex-col gap-2 text-on-surface-variant">
-				{items.map((item) => (
-					<li key={item} className="flex gap-2">
-						<span className="mt-2 h-1.5 w-1.5 shrink-0 bg-primary" aria-hidden="true" />
-						{item}
-					</li>
-				))}
-			</ul>
-		</div>
 	);
 }

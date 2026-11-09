@@ -1,5 +1,4 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { ModalidadeCard } from "./ModalidadeCard";
@@ -14,17 +13,15 @@ const content = {
 	genders: "Masculino / Misto",
 	description: "Escola de futsal.",
 	location: "Pavilhão",
-	conquests: ["Campeão Distrital de Juniores (2024/2025)"],
-	notes: ["Federado na AF Braga."],
 };
 
 const conquistas = { text: "3 títulos", to: "/modalidades/conquistas#futsal" };
 
-function renderCard(image?: string, summary?: typeof conquistas, card = content) {
+function renderCard(image?: string, summary?: typeof conquistas) {
 	return render(
 		<MemoryRouter>
 			<ModalidadeCard
-				content={card}
+				content={content}
 				image={image}
 				icon="sports_soccer"
 				schedulesTo="/horarios?modalidade=Futsal"
@@ -45,27 +42,14 @@ describe("ModalidadeCard", () => {
 		);
 	});
 
-	it("keeps a sport's items and notes behind a disclosure", async () => {
-		const user = userEvent.setup();
-		renderCard();
-
-		const conquest = screen.getByText("Campeão Distrital de Juniores (2024/2025)");
-		expect(conquest).not.toBeVisible();
-
-		await user.click(screen.getByText("Sobre a modalidade"));
-		expect(conquest).toBeVisible();
-	});
-
 	it("leads a sport with results to the Conquistas page instead of listing them", () => {
-		const { conquests: _, ...withoutList } = content;
-		renderCard(undefined, conquistas, withoutList);
+		renderCard(undefined, conquistas);
 
 		expect(screen.getByText("3 títulos")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Ver conquistas" })).toHaveAttribute(
 			"href",
 			"/modalidades/conquistas#futsal",
 		);
-		expect(screen.queryByRole("heading", { name: "Conquistas" })).toBeNull();
 	});
 
 	it("has no results line for a sport with none", () => {

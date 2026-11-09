@@ -1,7 +1,7 @@
 import { useEffect } from "react";
 import { useLocation } from "react-router";
 import { BannerRail, NextStep } from "@/components/ui";
-import { firstSeason, sportsWithResults, titlesOf } from "@/features/conquistas/conquistas";
+import { sportsWithResults, titlesOf } from "@/features/conquistas/conquistas";
 import { SportChapter } from "@/features/conquistas/SportChapter";
 import { titleBanner } from "@/features/conquistas/titleBanners";
 import { useActiveSeason } from "@/hooks/useActiveSeason";

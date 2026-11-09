@@ -43,7 +43,6 @@ describe("ConquistasPage", () => {
 	it("says how far the record goes back and invites enrolment", () => {
 		renderPage();
 
-		expect(screen.getByText(/desde 2014\/2015/)).toBeInTheDocument();
 		expect(
 			screen.getByRole("heading", { name: "Inscreva o seu filho na época 2026/2027" }),
 		).toBeInTheDocument();
