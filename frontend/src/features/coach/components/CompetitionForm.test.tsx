@@ -121,4 +121,12 @@ describe("CompetitionForm", () => {
 
 		expect(onCancel).toHaveBeenCalledOnce();
 	});
+
+	it("asks a volleyball team for sets and no draws", () => {
+		show({ sets: true });
+		expect(screen.queryByLabelText(/Empates/)).toBeNull();
+		expect(screen.getByLabelText(/Sets ganhos/)).toBeInTheDocument();
+		expect(screen.getByLabelText(/Sets perdidos/)).toBeInTheDocument();
+		expect(screen.queryByLabelText(/Golos marcados/)).toBeNull();
+	});
 });

@@ -9,7 +9,7 @@ import {
 import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { CompetitionForm } from "../components/CompetitionForm";
-import { useTeamContext } from "./TeamContext";
+import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 function messageOf(err: unknown, fallback: string): string {
 	return err instanceof Error && err.message ? err.message : fallback;
@@ -18,6 +18,7 @@ function messageOf(err: unknown, fallback: string): string {
 /** The team's league standings: shown at a glance, edited by hand. */
 export function CompetitionCard() {
 	const { teamId } = useTeamContext();
+	const { setScores } = useTeamFeatures();
 	const [competition, setCompetition] = useState<TeamCompetition | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [loadError, setLoadError] = useState<string | null>(null);
@@ -107,6 +108,7 @@ export function CompetitionCard() {
 					saving={saving}
 					error={saveError}
 					onSave={handleSave}
+					sets={setScores}
 					onCancel={() => {
 						setEditing(false);
 						setSaveError(null);
@@ -147,14 +149,22 @@ export function CompetitionCard() {
 							{competition.position != null &&
 								`${t("coach.competition.positionPlace", { position: String(competition.position) })} · `}
 							{competition.points} {t("coach.competition.points").toLowerCase()} ·{" "}
-							{t("coach.competition.statsLine", {
-								gamesPlayed: String(competition.gamesPlayed),
-								wins: String(competition.wins),
-								draws: String(competition.draws),
-								losses: String(competition.losses),
-								goalsFor: String(competition.goalsFor),
-								goalsAgainst: String(competition.goalsAgainst),
-							})}
+							{setScores
+								? t("coach.competition.statsLineSets", {
+										gamesPlayed: String(competition.gamesPlayed),
+										wins: String(competition.wins),
+										losses: String(competition.losses),
+										setsWon: String(competition.goalsFor),
+										setsLost: String(competition.goalsAgainst),
+									})
+								: t("coach.competition.statsLine", {
+										gamesPlayed: String(competition.gamesPlayed),
+										wins: String(competition.wins),
+										draws: String(competition.draws),
+										losses: String(competition.losses),
+										goalsFor: String(competition.goalsFor),
+										goalsAgainst: String(competition.goalsAgainst),
+									})}
 						</span>
 					</p>
 					{competition.nextOpponents.length > 0 && (

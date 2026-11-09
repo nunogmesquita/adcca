@@ -1,5 +1,6 @@
 import type { LiveEvent } from "@/features/coach/live/liveGame";
 import { authFetch } from "./authFetch";
+import type { GameResult, HomeAway } from "./coachCalendar";
 import { API_BASE_URL } from "./http";
 
 export interface GameEffort {
@@ -78,6 +79,25 @@ export async function addMedia(
 
 export async function removeMedia(teamId: string, eventId: string, linkId: string): Promise<void> {
 	await authFetch(`${event(teamId, eventId)}/media/${linkId}`, { method: "DELETE" });
+}
+
+/** A game's typed result and who took part, for a team that does not record games live. */
+export interface SeasonGameResult {
+	eventId: string;
+	startsAt: string;
+	opponent: string;
+	homeAway: HomeAway;
+	official: boolean;
+	result: GameResult;
+	/** Squad players called up; guests are left out. */
+	calledUp: string[];
+	/** Called-up players with game minutes above zero. */
+	played: string[];
+}
+
+export async function fetchSeasonResults(teamId: string): Promise<SeasonGameResult[]> {
+	const response = await authFetch(`${team(teamId)}/games/results`);
+	return response.json();
 }
 
 export async function fetchSeasonLogs(teamId: string): Promise<SeasonGameLog[]> {

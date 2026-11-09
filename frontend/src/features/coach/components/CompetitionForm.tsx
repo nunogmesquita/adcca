@@ -18,6 +18,15 @@ const COUNTS = [
 ] as const;
 
 type CountKey = (typeof COUNTS)[number]["key"];
+type CountLabel =
+	| (typeof COUNTS)[number]["label"]
+	| "coach.competition.setsWon"
+	| "coach.competition.setsLost";
+
+const SET_LABELS: Partial<Record<CountKey, CountLabel>> = {
+	goalsFor: "coach.competition.setsWon",
+	goalsAgainst: "coach.competition.setsLost",
+};
 /** Série and position are optional; everything else starts at 0. */
 const OPTIONAL: ReadonlySet<CountKey> = new Set(["serie", "position"]);
 
@@ -28,6 +37,8 @@ interface CompetitionFormProps {
 	error?: string | null;
 	onSave: (data: CompetitionUpdate) => void;
 	onCancel: () => void;
+	/** Volleyball: no draws, and sets won and lost in place of goals. */
+	sets?: boolean;
 }
 
 const count = (value: string) => Math.max(0, Number.parseInt(value, 10) || 0);
@@ -40,7 +51,12 @@ export function CompetitionForm({
 	error,
 	onSave,
 	onCancel,
+	sets = false,
 }: Readonly<CompetitionFormProps>) {
+	const fields = COUNTS.filter((c) => !sets || c.key !== "draws").map((c) => ({
+		...c,
+		label: (sets ? (SET_LABELS[c.key] ?? c.label) : c.label) as CountLabel,
+	}));
 	const [name, setName] = useState(initial?.competitionName ?? "");
 	const [counts, setCounts] = useState<Record<CountKey, string>>(() => {
 		const start = {} as Record<CountKey, string>;
@@ -89,7 +105,7 @@ export function CompetitionForm({
 						placeholder={t("coach.competition.namePlaceholder")}
 					/>
 				</div>
-				{COUNTS.map(({ key, label }) => (
+				{fields.map(({ key, label }) => (
 					<Field
 						key={key}
 						label={t(label)}

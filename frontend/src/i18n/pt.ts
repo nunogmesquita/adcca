@@ -4164,6 +4164,7 @@ export const pt = {
 			positionPlace: "{{position}}º lugar",
 			statsLine:
 				"{{gamesPlayed}}J {{wins}}V {{draws}}E {{losses}}D · GM {{goalsFor}} GS {{goalsAgainst}}",
+			statsLineSets: "{{gamesPlayed}}J {{wins}}V {{losses}}D · Sets {{setsWon}}-{{setsLost}}",
 			add: "Adicionar competição",
 			edit: "Editar",
 			delete: "Eliminar",
@@ -4186,6 +4187,8 @@ export const pt = {
 			losses: "Derrotas",
 			goalsFor: "Golos marcados",
 			goalsAgainst: "Golos sofridos",
+			setsWon: "Sets ganhos",
+			setsLost: "Sets perdidos",
 			nextOpponents: "Próximos adversários",
 			nextOpponentsHint: "Separados por vírgula",
 			editTitle: "Editar competição",
@@ -4266,6 +4269,14 @@ export const pt = {
 			gamesShort: "J",
 			goalsPer40: "Golos por 40",
 			guest: "Convidado",
+			emptyResults:
+				"Ainda não há resultados. As estatísticas aparecem depois do primeiro jogo com resultado.",
+			recordWL: "V-D",
+			sets: "Sets ganhos e perdidos",
+			points: "Pontos marcados e sofridos",
+			calledUp: "Convocado",
+			played: "Jogou",
+			formerPlayer: "Já não está no plantel",
 		},
 		media: {
 			title: "Vídeo",

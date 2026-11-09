@@ -161,7 +161,8 @@ export function SeasonStatsView({
 	);
 }
 
-function Tile({ label, value }: Readonly<{ label: string; value: string }>) {
+/** One number of the season, large, with what it counts. */
+export function Tile({ label, value }: Readonly<{ label: string; value: string }>) {
 	return (
 		<div className="rounded-xl border border-border bg-surface p-4">
 			<p className="font-display text-3xl leading-none tabular-nums text-on-surface">{value}</p>
