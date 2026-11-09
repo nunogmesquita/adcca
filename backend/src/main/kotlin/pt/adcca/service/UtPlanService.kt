@@ -134,7 +134,7 @@ class UtPlanService(
     private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFullFeatures(team, coachId)
+        CoachTeamAccess.requireFeature(team, coachId, Feature.PLANNING)
         return team
     }
 

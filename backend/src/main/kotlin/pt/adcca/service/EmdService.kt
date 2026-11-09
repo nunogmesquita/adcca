@@ -33,7 +33,7 @@ class EmdService(
     fun get(athleteId: UUID): EmdResponse {
         requireAthlete(athleteId)
         val emd = emdRepository.findByAthleteId(athleteId)
-        val applies = teamRepository.findByAthleteId(athleteId).any { AgeRules.of(it) != null }
+        val applies = teamRepository.findByAthleteId(athleteId).any { TeamFeatures.of(it).emd }
         return EmdResponse(applies, emd?.expiresOn, emd?.fit, statusOf(emd))
     }
 

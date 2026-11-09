@@ -264,7 +264,7 @@ class TeamCalendarService(
 
     /** Trainings are numbered (UT 1, UT 2...) for the sports that plan by them; the others just have sessions. */
     private fun utNumbers(team: Team): Map<UUID, Int> =
-        if (SportRules.hasFullCoachFeatures(team.activity.sport)) {
+        if (TeamFeatures.of(team).full) {
             CalendarRules.utNumbers(
                 eventRepository.findByTeamIdAndTypeOrderByStartsAt(team.id!!, TeamEventType.TRAINING),
             )

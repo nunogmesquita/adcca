@@ -37,7 +37,7 @@ class FitnessComparisonService(
     fun compare(teamId: UUID, coachId: UUID, fromId: UUID, toId: UUID): FitnessComparisonResponse {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.requireFullFeatures(team, coachId)
+        CoachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL)
         val from = find(teamId, fromId)
         val to = find(teamId, toId)
         val before = consented(valueRepository.findByIdAssessmentId(fromId)).groupBy { it.id.metricId }

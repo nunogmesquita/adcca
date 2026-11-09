@@ -106,8 +106,7 @@ class GamePlanService(
     private fun futsalGame(teamId: UUID, eventId: UUID, coachId: UUID): TeamEvent {
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
-        CoachTeamAccess.require(team, coachId)
-        if (!SportRules.hasAgeRules(team.activity.sport)) throw BadRequestException(Messages.PLAYBOOK_FUTSAL_ONLY)
+        CoachTeamAccess.requireFeature(team, coachId, Feature.PLAYBOOK)
         val event = eventRepository.findById(eventId).orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
         if (event.teamId != teamId || event.type != TeamEventType.GAME) {
             throw NotFoundException(Messages.EVENT_NOT_FOUND)

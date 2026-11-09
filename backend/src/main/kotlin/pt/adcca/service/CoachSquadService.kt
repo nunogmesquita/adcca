@@ -78,7 +78,7 @@ class CoachSquadService(
         CoachTeamAccess.require(team, coachId)
         val tactics = request.tactics.orEmpty().map { it.trim() }.filter { it.isNotEmpty() }.distinct()
         val fits = tactics.size in 1..MAX_TACTICS && tactics.all { it.length <= MAX_TACTIC_LENGTH }
-        if (AgeRules.of(team)?.tactics != true || !fits) throw BadRequestException(Messages.TEAM_TACTICS_INVALID)
+        if (!TeamFeatures.of(team).tactics || !fits) throw BadRequestException(Messages.TEAM_TACTICS_INVALID)
         team.tactics = tactics
         teamRepository.save(team)
         return TeamTacticsResponse(team.tactics)
@@ -89,7 +89,7 @@ class CoachSquadService(
         val team = teamRepository.findByIdWithDetails(teamId)
             ?: throw NotFoundException("Equipa não encontrada")
         CoachTeamAccess.require(team, coachId)
-        if (AgeRules.of(team)?.tagging != true) throw BadRequestException(Messages.TEAM_NIVEL_NOT_USED)
+        if (!TeamFeatures.of(team).tagging) throw BadRequestException(Messages.TEAM_NIVEL_NOT_USED)
         team.nivel = request.nivel
         teamRepository.save(team)
         return TeamNivelResponse(AgeRules.nivelOf(team))
@@ -112,7 +112,7 @@ class CoachSquadService(
     }
 
     private fun emdOf(team: Team, ids: List<UUID>): Map<UUID, EmdStatus> =
-        if (AgeRules.of(team) == null) emptyMap() else emdService.statuses(ids)
+        if (TeamFeatures.of(team).emd) emdService.statuses(ids) else emptyMap()
 
     private fun TeamAthlete.toSquadResponse(
         injury: AthleteInjury?,

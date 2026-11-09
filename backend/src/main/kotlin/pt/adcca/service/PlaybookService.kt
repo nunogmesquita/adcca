@@ -144,7 +144,7 @@ class PlaybookService(
 
     private fun futsalTeam(teamId: UUID, coachId: UUID): Team {
         val team = accessibleTeam(teamId, coachId)
-        if (!SportRules.hasAgeRules(team.activity.sport)) throw BadRequestException(Messages.PLAYBOOK_FUTSAL_ONLY)
+        if (!TeamFeatures.of(team).playbook) throw BadRequestException(Messages.PLAYBOOK_FUTSAL_ONLY)
         return team
     }
 

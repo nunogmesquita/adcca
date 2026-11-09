@@ -59,7 +59,7 @@ class CoachTodoService(
 
     /** From U13 a team plans in blocks: a nudge when this week has none, never a block on saving. */
     private fun planTodos(team: Team, now: Instant): List<CoachTodoResponse> {
-        if (AgeRules.of(team)?.planning != PlanningNeed.REQUIRED) return emptyList()
+        if (TeamFeatures.of(team).planning != PlanningNeed.REQUIRED) return emptyList()
         val today = LocalDate.ofInstant(now, CalendarRules.LISBON)
         val season = teamSeasonRepository.findByTeamId(team.id!!)
         val (start, end) = season?.let { it.trainingStart to it.trainingEnd }
@@ -75,7 +75,7 @@ class CoachTodoService(
 
     /** Height and weight every three months: a nudge while anyone consented has no recent reading. */
     private fun growthTodos(team: Team, now: Instant): List<CoachTodoResponse> {
-        if (AgeRules.of(team) == null) return emptyList()
+        if (!TeamFeatures.of(team).growth) return emptyList()
         val squad = squadService.activeSquad(team).map { it.athlete.id!! }
         val consented = consentService.grantedFor(squad).filterValues { it }.keys
         val today = LocalDate.ofInstant(now, CalendarRules.LISBON)

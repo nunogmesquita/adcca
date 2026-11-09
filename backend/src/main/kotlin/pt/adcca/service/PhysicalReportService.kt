@@ -78,10 +78,10 @@ class PhysicalReportService(
         )
     }
 
-    /** Load numbers follow the escalão of the athlete's latest team. */
+    /** Load numbers follow the athlete's latest team. */
     private fun showsLoad(seasonOf: Map<UUID, String>): Boolean {
         val latest = teamRepository.findAllById(seasonOf.keys).maxByOrNull { it.activity.season }
-        return latest?.let { AgeRules.of(it)?.loadNumbers } ?: true
+        return latest?.let { TeamFeatures.of(it).loadNumbers } ?: true
     }
 
     private fun locked(athleteId: UUID, name: String, scope: HistoryScope) = PhysicalReportResponse(
