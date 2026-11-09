@@ -13,7 +13,7 @@ export function ConquistasPage() {
 	const { hash } = useLocation();
 	usePageMeta({
 		title: t("pages.conquistas.title"),
-		description: t("pages.conquistas.description", { since: firstSeason() ?? "" }),
+		description: t("pages.conquistas.description"),
 	});
 
 	// Arriving from another page, e.g. /modalidades/conquistas#futsal from a sport's card.
@@ -32,7 +32,7 @@ export function ConquistasPage() {
 				<div className="container flex flex-col gap-4 pb-12 pt-8 lg:flex-row lg:items-end lg:justify-between lg:gap-12">
 					<h1 className="text-display">{t("pages.conquistas.title")}</h1>
 					<p className="text-body-lg max-w-md text-start hyphens-manual text-white/85 lg:mb-2">
-						{t("pages.conquistas.description", { since: firstSeason() ?? "" })}
+						{t("pages.conquistas.description")}
 					</p>
 				</div>
 			</section>

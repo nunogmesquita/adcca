@@ -608,7 +608,7 @@ export const pt = {
 		},
 		conquistas: {
 			title: "Conquistas",
-			description: "Títulos, finais e presenças das equipas da ADCCA desde {{since}}.",
+			description: "Títulos, finais e presenças das equipas da ADCCA.",
 			bannersLabel: "Títulos da ADCCA",
 			titles: "Títulos",
 			finals: "Finais",

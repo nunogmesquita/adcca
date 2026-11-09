@@ -18,7 +18,7 @@ export function ConquistasBand() {
 						{t("pages.conquistas.title")}
 					</h2>
 					<p className="text-body-md mt-2 max-w-xl text-start hyphens-manual text-white/85">
-						{t("pages.conquistas.description", { since: firstSeason() ?? "" })}
+						{t("pages.conquistas.description")}
 					</p>
 				</div>
 				<ButtonLink to={CONQUISTAS_PATH} variant="inverse" className="w-fit shrink-0">
