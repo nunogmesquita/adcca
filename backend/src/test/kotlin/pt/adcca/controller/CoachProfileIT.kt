@@ -20,8 +20,14 @@ import pt.adcca.model.Coach
 import pt.adcca.model.Document
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
+import pt.adcca.model.Activity
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.DocumentRepository
+import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.TeamRepository
 
 /** The signed-in coach's own profile, over HTTP: first look, editing, finishing, documents. */
 class CoachProfileIT : IntegrationTestBase() {
@@ -31,6 +37,12 @@ class CoachProfileIT : IntegrationTestBase() {
     @Autowired private lateinit var coachRepository: CoachRepository
 
     @Autowired private lateinit var documentRepository: DocumentRepository
+
+    @Autowired private lateinit var seasonRepository: SeasonRepository
+
+    @Autowired private lateinit var activityRepository: ActivityRepository
+
+    @Autowired private lateinit var teamRepository: TeamRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var coach: Coach
@@ -72,6 +84,28 @@ class CoachProfileIT : IntegrationTestBase() {
             jsonPath("$.accountStatus") { doesNotExist() }
         }
         check(coachRepository.findById(coach.id!!).get().activatedAt != null)
+    }
+
+    @Test
+    fun `the profile names the sports of the teams the coach has this season`() {
+        seasonRepository.saveAndFlush(Season(name = "2026/2027").apply { isActive = true })
+        listOf("Voleibol" to "Infantis", "Xadrez" to "Iniciação", "Voleibol" to "Minis A").forEach { (sport, level) ->
+            val activity = activityRepository.save(
+                Activity(
+                    sport = sport,
+                    level = level,
+                    season = "2026/2027",
+                    price = java.math.BigDecimal("30.00"),
+                    location = "Pavilhão",
+                ),
+            )
+            teamRepository.save(Team(name = level, activity = activity).apply { coaches.add(coach) })
+        }
+        mvc.get("/api/v1/coach/me") { with(coachJwt) }.andExpect {
+            jsonPath("$.teamSports.length()") { value(2) }
+            jsonPath("$.teamSports[0]") { value("Voleibol") }
+            jsonPath("$.teamSports[1]") { value("Xadrez") }
+        }
     }
 
     @Test

@@ -18,7 +18,9 @@ import pt.adcca.model.Coach
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
+import pt.adcca.repository.TeamRepository
 
 /** What a coach sees and edits about themselves, and the documents they upload for their profile. */
 @Service
@@ -27,6 +29,8 @@ class CoachProfileService(
     private val coachService: CoachService,
     private val documentService: DocumentService,
     private val sportRepository: SportRepository,
+    private val teamRepository: TeamRepository,
+    private val seasonRepository: SeasonRepository,
 ) {
 
     /** The first time a coach opens their profile after signing in counts as activating the account. */
@@ -94,6 +98,11 @@ class CoachProfileService(
         return documentService.confirmUpload(documentId)
     }
 
+    private fun teamSports(coach: Coach): List<String> =
+        seasonRepository.findByIsActiveTrue()
+            .map { teamRepository.findSportsByCoachIdAndSeason(coach.id!!, it.name).sorted() }
+            .orElse(emptyList())
+
     private fun toResponse(coach: Coach): CoachProfileResponse {
         val full = coach.toResponse(documentService)
         val missing = missingFields(coach)
@@ -112,6 +121,7 @@ class CoachProfileService(
             city = coach.city,
             profession = coach.profession,
             sports = coach.sports,
+            teamSports = teamSports(coach),
             availableSports = sportRepository.findAll().map { it.sport }.sorted(),
             tptdNumber = coach.tptdNumber,
             tptdGrade = coach.tptdGrade,

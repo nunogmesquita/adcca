@@ -96,4 +96,16 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """,
     )
     fun findAccessibleIdsByCoachId(coachId: UUID): List<UUID>
+
+    /** The sports of the teams [coachId] may open in [season], by the same rule as [findAccessibleIdsByCoachId]. */
+    @Query(
+        """
+        SELECT DISTINCT t.activity.sport FROM Team t
+        WHERE t.activity.season = :season AND (
+            t.activity.coach.id = :coachId OR
+            EXISTS (SELECT 1 FROM t.coaches c WHERE c.id = :coachId)
+        )
+        """,
+    )
+    fun findSportsByCoachIdAndSeason(coachId: UUID, season: String): List<String>
 }

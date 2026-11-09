@@ -30,7 +30,9 @@ import pt.adcca.model.SportEntity
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.SportRepository
+import pt.adcca.repository.TeamRepository
 
 @ExtendWith(MockitoExtension::class)
 class CoachProfileServiceTest {
@@ -46,6 +48,12 @@ class CoachProfileServiceTest {
 
     @Mock
     private lateinit var sportRepository: SportRepository
+
+    @Mock
+    private lateinit var teamRepository: TeamRepository
+
+    @Mock
+    private lateinit var seasonRepository: SeasonRepository
 
     @InjectMocks
     private lateinit var service: CoachProfileService
