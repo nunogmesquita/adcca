@@ -6,8 +6,13 @@ import jakarta.persistence.EnumType
 import jakarta.persistence.Enumerated
 import jakarta.persistence.Table
 import java.util.UUID
+import org.hibernate.annotations.JdbcTypeCode
+import org.hibernate.type.SqlTypes
 import pt.adcca.model.enums.AnalysisMode
 import pt.adcca.model.enums.HomeAway
+
+/** The points of one set, ours first. */
+data class SetScore(val pointsFor: Int = 0, val pointsAgainst: Int = 0)
 
 /** What a calendar event of type GAME adds: the opponent, the competition, the result... */
 @Entity
@@ -85,6 +90,11 @@ class GameDetails(
 
     @Column(name = "penalties_against")
     var penaltiesAgainst: Int? = null
+
+    /** A volleyball result, set by set; [goalsFor] and [goalsAgainst] then hold the sets won. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(name = "set_scores", columnDefinition = "jsonb")
+    var setScores: List<SetScore>? = null
 
     /** Where the fixture came from, once it is synced from an outside source. */
     @Column(name = "external_source", length = 30)

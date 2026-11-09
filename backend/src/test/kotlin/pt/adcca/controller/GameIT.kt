@@ -111,6 +111,38 @@ class GameIT : IntegrationTestBase() {
             .andExpect { jsonPath("$.events[?(@.id=='$id')].game") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) } }
     }
 
+    @Test
+    fun `a volleyball result is typed set by set and the sets won are worked out`() {
+        val me = coachRepository.findAll().first { it.cognitoSub == "game-sub" }
+        val volleyball = teamOf("Infantis", me, sport = "Voleibol")
+        val sets = """[{"pointsFor":25,"pointsAgainst":20},{"pointsFor":18,"pointsAgainst":25},""" +
+            """{"pointsFor":25,"pointsAgainst":23},{"pointsFor":25,"pointsAgainst":10}]"""
+        post(base(volleyball), gameBody("Sporting", """"result":{"goalsFor":9,"penaltiesFor":2,"sets":$sets}""")).andExpect {
+            status { isCreated() }
+            jsonPath("$.game.result.goalsFor") { value(3) }
+            jsonPath("$.game.result.goalsAgainst") { value(1) }
+            jsonPath("$.game.result.penaltiesFor") { doesNotExist() }
+            jsonPath("$.game.result.sets.length()") { value(4) }
+            jsonPath("$.game.result.sets[1].pointsAgainst") { value(25) }
+        }
+    }
+
+    @Test
+    fun `a drawn or tied volleyball result is refused`() {
+        val me = coachRepository.findAll().first { it.cognitoSub == "game-sub" }
+        val volleyball = teamOf("Iniciadas", me, sport = "Voleibol")
+        val drawn = """[{"pointsFor":25,"pointsAgainst":20},{"pointsFor":20,"pointsAgainst":25}]"""
+        val tied = """[{"pointsFor":25,"pointsAgainst":25}]"""
+        post(base(volleyball), gameBody("Sporting", """"result":{"sets":$drawn}""")).andExpect { status { isBadRequest() } }
+        post(base(volleyball), gameBody("Sporting", """"result":{"sets":$tied}""")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a futsal result cannot be typed in sets`() {
+        val sets = """[{"pointsFor":25,"pointsAgainst":20}]"""
+        post(base(team), gameBody("Académico", """"result":{"sets":$sets}""")).andExpect { status { isBadRequest() } }
+    }
+
     private fun gameBody(opponent: String, extra: String, version: Int? = null): String {
         val versionPart = version?.let { ""","version":$it""" }.orEmpty()
         val gameExtra = if (extra.isBlank()) "" else ",$extra"
@@ -137,10 +169,10 @@ class GameIT : IntegrationTestBase() {
         content = body
     }
 
-    private fun teamOf(name: String, vararg staff: Coach): Team {
+    private fun teamOf(name: String, vararg staff: Coach, sport: String = "Futsal"): Team {
         val activity = activityRepository.save(
             Activity(
-                sport = "Futsal",
+                sport = sport,
                 level = name.uppercase(),
                 season = "2026/2027",
                 price = BigDecimal("30.00"),
