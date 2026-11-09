@@ -26,40 +26,37 @@ export function ActivityCard({
 
 	return (
 		<article className="flex w-full flex-col border border-outline bg-surface p-5 transition-colors hover:border-primary/40 sm:p-6">
-			<header className="flex items-start justify-between gap-3">
-				<div className="min-w-0">
-					<p className={`text-label ${accent}`}>{activity.sport}</p>
-					<Heading className="text-headline-sm mt-1 text-on-surface">{activity.level}</Heading>
+			<header>
+				<div className="flex items-center justify-between gap-3">
+					<p className={`text-label min-w-0 ${accent}`}>{activity.sport}</p>
+					{years && (
+						<span className="text-label shrink-0 whitespace-nowrap bg-surface-dim px-2 py-1 text-on-surface-variant">
+							{t("components.activityCard.bornIn", { years })}
+						</span>
+					)}
 				</div>
-				{years && (
-					<span className="text-label shrink-0 whitespace-nowrap bg-surface-dim px-2 py-1 text-on-surface-variant">
-						{t("components.activityCard.bornIn", { years })}
-					</span>
-				)}
+				<Heading className="text-headline-sm mt-2 text-on-surface">{activity.level}</Heading>
 			</header>
 
 			<ul className="mt-5 flex flex-col">
 				{activity.schedule.map((slot) => (
 					<li
 						key={`${slot.weekday}-${slot.startTime}`}
-						className="text-body-sm flex flex-wrap items-baseline gap-x-4 gap-y-1 border-b border-outline/60 py-2.5 last:border-b-0"
+						className="text-body-sm flex items-baseline justify-between gap-4 border-b border-outline/60 py-2.5 last:border-b-0"
 					>
-						<span className="w-24 font-semibold text-on-surface">{weekdayLabel(slot.weekday)}</span>
+						<span className="font-semibold text-on-surface">{weekdayLabel(slot.weekday)}</span>
 						<span className="tabular-nums text-on-surface">
 							{slot.startTime}–{slot.endTime}
 						</span>
-						<span className="ml-auto text-text-muted">{activity.location}</span>
 					</li>
 				))}
 			</ul>
 
-			{activity.coach && (
-				<p className="text-body-sm mt-3 flex items-center gap-2 text-text-muted">
-					<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-						sports
-					</span>
-					{activity.coach}
-				</p>
+			{(activity.location || activity.coach) && (
+				<div className="text-body-sm mt-3 flex flex-col gap-1.5 text-text-muted">
+					{activity.location && <CardMeta icon="location_on">{activity.location}</CardMeta>}
+					{activity.coach && <CardMeta icon="sports">{activity.coach}</CardMeta>}
+				</div>
 			)}
 
 			{activity.note && (
@@ -88,5 +85,16 @@ export function ActivityCard({
 				)}
 			</footer>
 		</article>
+	);
+}
+
+function CardMeta({ icon, children }: Readonly<{ icon: string; children: string }>) {
+	return (
+		<p className="flex items-start gap-2">
+			<span className="material-symbols-outlined mt-0.5 text-[16px]" aria-hidden="true">
+				{icon}
+			</span>
+			{children}
+		</p>
 	);
 }
