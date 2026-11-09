@@ -28,6 +28,11 @@ object SecurityEventLog {
         log.warn("{} $detail", kv(FIELD, event.name), *args)
     }
 
+    /** Same `security_event` line at INFO, for events that are expected noise (e.g. anonymous scanner probes). */
+    fun info(event: SecurityEvent, detail: String, vararg args: Any?) {
+        log.info("{} $detail", kv(FIELD, event.name), *args)
+    }
+
     /** The caller's IP: Cloudflare's CF-Connecting-IP behind the proxy, else the socket address. */
     fun clientIp(request: HttpServletRequest): String =
         request.getHeader(CLIENT_IP_HEADER)?.trim()?.takeIf { it.isNotEmpty() } ?: request.remoteAddr

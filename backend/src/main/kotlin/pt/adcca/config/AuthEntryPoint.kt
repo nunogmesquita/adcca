@@ -3,6 +3,7 @@ package pt.adcca.config
 import com.fasterxml.jackson.databind.ObjectMapper
 import jakarta.servlet.http.HttpServletRequest
 import jakarta.servlet.http.HttpServletResponse
+import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.MediaType
 import org.springframework.http.ProblemDetail
@@ -27,14 +28,17 @@ class AuthEntryPoint(
         response: HttpServletResponse,
         authException: AuthenticationException,
     ) {
-        SecurityEventLog.warn(
-            SecurityEvent.AUTH_FAILED,
-            "{} {} from {}: {}",
-            request.method,
-            request.requestURI,
-            SecurityEventLog.clientIp(request),
-            authException.javaClass.simpleName,
-        )
+        // No credentials at all is internet background noise (scanners probing /.env etc.): INFO.
+        // A request that carried a token and still failed is worth a WARN.
+        val anonymous = request.getHeader(HttpHeaders.AUTHORIZATION).isNullOrBlank()
+        val detail = "{} {} from {}: {}"
+        val ip = SecurityEventLog.clientIp(request)
+        val cause = authException.javaClass.simpleName
+        if (anonymous) {
+            SecurityEventLog.info(SecurityEvent.AUTH_FAILED, detail, request.method, request.requestURI, ip, cause)
+        } else {
+            SecurityEventLog.warn(SecurityEvent.AUTH_FAILED, detail, request.method, request.requestURI, ip, cause)
+        }
         writeResponse(
             response = response,
             status = HttpStatus.UNAUTHORIZED,
