@@ -128,6 +128,22 @@ class GameIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the season's results list every game with its sets and who took part`() {
+        val me = coachRepository.findAll().first { it.cognitoSub == "game-sub" }
+        val volleyball = teamOf("Cadetes", me, sport = "Voleibol")
+        val sets = """[{"pointsFor":25,"pointsAgainst":20},{"pointsFor":25,"pointsAgainst":22}]"""
+        post(base(volleyball), gameBody("Sporting", """"result":{"sets":$sets}""")).andExpect { status { isCreated() } }
+        post(base(volleyball), gameBody("Leixões", "")).andExpect { status { isCreated() } }
+        mvc.get("/api/v1/admin/coaches/my-teams/${volleyball.id}/games/results") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.length()") { value(2) }
+            jsonPath("$[?(@.opponent=='Sporting')].result.goalsFor") { value(2) }
+            jsonPath("$[?(@.opponent=='Sporting')].result.sets[0].pointsFor") { value(25) }
+            jsonPath("$[0].calledUp.length()") { value(0) }
+        }
+    }
+
+    @Test
     fun `a drawn or tied volleyball result is refused`() {
         val me = coachRepository.findAll().first { it.cognitoSub == "game-sub" }
         val volleyball = teamOf("Iniciadas", me, sport = "Voleibol")

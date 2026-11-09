@@ -20,6 +20,7 @@ import pt.adcca.controller.dto.MediaLinkRequest
 import pt.adcca.controller.dto.MediaLinkResponse
 import pt.adcca.controller.dto.SaveGameEffortRequest
 import pt.adcca.controller.dto.SeasonGameLogResponse
+import pt.adcca.controller.dto.SeasonGameResultResponse
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.GameExtrasService
 
@@ -84,6 +85,10 @@ class GameExtrasController(
         @PathVariable eventId: UUID,
         @PathVariable linkId: UUID,
     ) = service.removeMedia(teamId, eventId, linkId, me(jwt))
+
+    @GetMapping("/games/results")
+    fun seasonResults(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): List<SeasonGameResultResponse> =
+        service.seasonResults(teamId, me(jwt))
 
     @GetMapping("/games/logs")
     fun seasonLogs(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): List<SeasonGameLogResponse> =

@@ -10,6 +10,7 @@ import pt.adcca.controller.dto.GameEventDto
 import pt.adcca.controller.dto.MediaLinkRequest
 import pt.adcca.controller.dto.MediaLinkResponse
 import pt.adcca.controller.dto.SeasonGameLogResponse
+import pt.adcca.controller.dto.SeasonGameResultResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -142,6 +143,33 @@ class GameExtrasService(
             } else {
                 SeasonGameLogResponse(game.id!!, game.startsAt, d.opponent, d.halfMinutes, log.map { it.toDto() })
             }
+        }
+    }
+
+    /** Every game of the team with its typed result and who took part, oldest first. */
+    @Transactional(readOnly = true)
+    fun seasonResults(teamId: UUID, coachId: UUID): List<SeasonGameResultResponse> {
+        accessibleTeam(teamId, coachId, Feature.GAMES)
+        val games = eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.GAME)
+        val ids = games.mapNotNull { it.id }
+        val details = gameDetailsRepository.findByEventIdIn(ids).associateBy { it.eventId }
+        val callUps = callUpRepository.findByEventIdIn(ids).associateBy { it.eventId }
+        val played = effortRepository.findByIdEventIdIn(ids)
+            .filter { (it.minutes ?: 0) > 0 }
+            .groupBy({ it.id.eventId }, { it.id.athleteId })
+        return games.mapNotNull { game ->
+            val d = details[game.id] ?: return@mapNotNull null
+            val called = callUps[game.id]?.players.orEmpty().filter { !it.guest }.map { it.athleteId }
+            SeasonGameResultResponse(
+                eventId = game.id!!,
+                startsAt = game.startsAt,
+                opponent = d.opponent,
+                homeAway = d.homeAway,
+                official = d.official,
+                result = with(GameDetailsService) { d.toResponse().result },
+                calledUp = called,
+                played = played[game.id].orEmpty().filter { it in called },
+            )
         }
     }
 

@@ -3,6 +3,7 @@ package pt.adcca.controller.dto
 import jakarta.validation.constraints.Size
 import java.time.Instant
 import java.util.UUID
+import pt.adcca.model.enums.HomeAway
 
 data class GameEffortDto(val athleteId: UUID? = null, val rpe: Int? = null, val minutes: Int? = null)
 
@@ -27,6 +28,20 @@ data class MediaLinkRequest(
 )
 
 /** One played game's log, for season totals. */
+/** A game's typed result and who took part, for the season of a team without live recording. */
+data class SeasonGameResultResponse(
+    val eventId: UUID,
+    val startsAt: Instant,
+    val opponent: String,
+    val homeAway: HomeAway,
+    val official: Boolean,
+    val result: GameResultDto,
+    /** The squad players called up (guests left out). */
+    val calledUp: List<UUID>,
+    /** The called-up players with game minutes above zero. */
+    val played: List<UUID>,
+)
+
 data class SeasonGameLogResponse(
     val eventId: UUID,
     val startsAt: Instant,
