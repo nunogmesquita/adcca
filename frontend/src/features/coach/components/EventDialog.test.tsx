@@ -66,6 +66,21 @@ describe("EventDialog", () => {
 		expect(order()).toEqual(["Adversário", "A nossa equipa"]);
 	});
 
+	it("keeps a game to one place and no title, as the opponent already names it", async () => {
+		const { onSave } = show({ defaults: { date: "2026-10-13", location: null } });
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		expect(screen.queryByRole("textbox", { name: /Título/ })).not.toBeInTheDocument();
+		expect(screen.queryByLabelText("Pavilhão")).not.toBeInTheDocument();
+		expect(screen.getAllByLabelText(/Local/)).toHaveLength(2); // the Casa/Fora choice and the place
+		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
+		await userEvent.type(screen.getByRole("textbox", { name: "Local" }), "Pavilhão de Braga");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		const saved = onSave.mock.calls[0]?.[0];
+		expect(saved.title).toBeNull();
+		expect(saved.location).toBe("Pavilhão de Braga");
+		expect(saved.game.venue).toBe("Pavilhão de Braga");
+	});
+
 	it("asks a game only for its start, and keeps it 90 minutes", async () => {
 		const { onSave } = show();
 		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");

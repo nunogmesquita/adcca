@@ -75,7 +75,13 @@ export function EventDialog({
 	const [date, setDate] = useState(initial?.start.date ?? defaults.date);
 	const [start, setStart] = useState(initial?.start.time ?? "18:00");
 	const [end, setEnd] = useState(initial?.end.time ?? "19:30");
-	const [location, setLocation] = useState(event?.location ?? defaults.location ?? "");
+	// A game's place is one thing: it is kept as the event's place and as the game's venue.
+	const [location, setLocation] = useState(
+		(event?.type === "GAME" ? event.game?.venue : null) ??
+			event?.location ??
+			defaults.location ??
+			"",
+	);
 	const [notes, setNotes] = useState(event?.notes ?? "");
 	const [game, setGame] = useState<GameForm>(() =>
 		event?.game ? toGameForm(event.game) : emptyGameForm(defaults.competition ?? ""),
@@ -112,7 +118,7 @@ export function EventDialog({
 		void run(() =>
 			onSave({
 				type,
-				title: title.trim() || null,
+				title: isGame ? null : title.trim() || null,
 				startsAt: lisbonInstant(date, start),
 				endsAt: isGame
 					? new Date(Date.parse(lisbonInstant(date, start)) + GAME_MINUTES * 60_000).toISOString()
@@ -120,10 +126,51 @@ export function EventDialog({
 				location: location.trim() || null,
 				notes: notes.trim() || null,
 				version: event?.version,
-				...(type === "GAME" ? { game: toGameDetails(game, setScores) } : {}),
+				...(isGame ? { game: toGameDetails({ ...game, venue: location }, setScores) } : {}),
 			}),
 		);
 	};
+
+	const whenAndWhere = (
+		<>
+			<Field
+				label={t("coach.calendar.eventDate")}
+				type="date"
+				value={date}
+				onChange={setDate}
+				required
+			/>
+			<div className={isGame ? "" : "grid grid-cols-2 gap-3"}>
+				<Field
+					label={t("coach.calendar.eventStart")}
+					type="time"
+					value={start}
+					onChange={setStart}
+					required
+				/>
+				{!isGame && (
+					<Field
+						label={t("coach.calendar.eventEnd")}
+						type="time"
+						value={end}
+						onChange={setEnd}
+						required
+					/>
+				)}
+			</div>
+			{endsBeforeStart && (
+				<p role="alert" className="text-xs text-status-danger-text">
+					{t("coach.calendar.eventEndBeforeStart")}
+				</p>
+			)}
+			<Field
+				label={t("coach.calendar.eventLocation")}
+				value={location}
+				onChange={setLocation}
+				maxLength={LOCATION_MAX}
+			/>
+		</>
+	);
 
 	return (
 		<Dialog
@@ -145,52 +192,22 @@ export function EventDialog({
 						}),
 					)}
 				/>
-				{type === "GAME" && (
-					<GameFields value={game} onChange={setGame} live={liveGame} teamName={teamName} />
-				)}
-				<Field
-					label={t("coach.calendar.eventTitle")}
-					value={title}
-					onChange={setTitle}
-					maxLength={TITLE_MAX}
-					placeholder={t("coach.calendar.eventTitlePlaceholder")}
-				/>
-				<Field
-					label={t("coach.calendar.eventDate")}
-					type="date"
-					value={date}
-					onChange={setDate}
-					required
-				/>
-				<div className={isGame ? "" : "grid grid-cols-2 gap-3"}>
-					<Field
-						label={t("coach.calendar.eventStart")}
-						type="time"
-						value={start}
-						onChange={setStart}
-						required
-					/>
-					{!isGame && (
+				{isGame ? (
+					<GameFields value={game} onChange={setGame} live={liveGame} teamName={teamName}>
+						{whenAndWhere}
+					</GameFields>
+				) : (
+					<>
 						<Field
-							label={t("coach.calendar.eventEnd")}
-							type="time"
-							value={end}
-							onChange={setEnd}
-							required
+							label={t("coach.calendar.eventTitle")}
+							value={title}
+							onChange={setTitle}
+							maxLength={TITLE_MAX}
+							placeholder={t("coach.calendar.eventTitlePlaceholder")}
 						/>
-					)}
-				</div>
-				{endsBeforeStart && (
-					<p role="alert" className="text-xs text-status-danger-text">
-						{t("coach.calendar.eventEndBeforeStart")}
-					</p>
+						{whenAndWhere}
+					</>
 				)}
-				<Field
-					label={t("coach.calendar.eventLocation")}
-					value={location}
-					onChange={setLocation}
-					maxLength={LOCATION_MAX}
-				/>
 				<label className="block">
 					<span className="text-label mb-1 block text-on-surface-variant">
 						{t("coach.calendar.eventNotes")}

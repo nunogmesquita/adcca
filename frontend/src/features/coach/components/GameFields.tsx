@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import type { HomeAway } from "@/api/coachCalendar";
 import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
@@ -7,7 +8,6 @@ import { type GameForm, HALF_MINUTES } from "../calendar/gameForm";
 
 const NAME_MAX = 120;
 const SHORT_MAX = 30;
-const VENUE_MAX = 160;
 
 interface GameFieldsProps {
 	readonly value: GameForm;
@@ -16,10 +16,12 @@ interface GameFieldsProps {
 	readonly live?: boolean;
 	/** Our team, shown beside the opponent: first when the game is at home, second when away. */
 	readonly teamName?: string;
+	/** Shown between the teams and the rest: where the game's day, time and place go. */
+	readonly children?: ReactNode;
 }
 
 /** What makes a calendar event a game: the opponent, the competition, the half length and whether players are recorded. */
-export function GameFields({ value, onChange, live = true, teamName }: GameFieldsProps) {
+export function GameFields({ value, onChange, live = true, teamName, children }: GameFieldsProps) {
 	const set = <K extends keyof GameForm>(key: K, next: GameForm[K]) =>
 		onChange({ ...value, [key]: next });
 
@@ -73,6 +75,7 @@ export function GameFields({ value, onChange, live = true, teamName }: GameField
 				)}
 			</div>
 			{teams}
+			{children}
 			<Field
 				label={t("coach.games.competition")}
 				value={value.competition}
@@ -93,12 +96,6 @@ export function GameFields({ value, onChange, live = true, teamName }: GameField
 					maxLength={SHORT_MAX}
 				/>
 			</div>
-			<Field
-				label={t("coach.games.venue")}
-				value={value.venue}
-				onChange={(v) => set("venue", v)}
-				maxLength={VENUE_MAX}
-			/>
 			<div className="flex flex-wrap gap-x-6">
 				<CheckboxField
 					label={t("coach.games.official")}

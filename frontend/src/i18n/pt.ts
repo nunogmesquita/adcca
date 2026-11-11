@@ -4218,7 +4218,6 @@ export const pt = {
 			official: "Jogo oficial",
 			serie: "Série",
 			round: "Jornada",
-			venue: "Pavilhão",
 			halfMinutes: "Duração de cada parte",
 			halfMinutesValue: "{{minutes}} minutos",
 			recordPlayers: "Registar os jogadores",
