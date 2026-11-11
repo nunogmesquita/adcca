@@ -326,14 +326,16 @@ export function CreateEnrollmentForm({
 				</div>
 			</FormSection>
 
-			<ActivitySelectionsField
-				selections={selections}
-				sports={sports}
-				levelsBySport={openLevelsBySport}
-				onAdd={addSelection}
-				onRemove={removeSelection}
-				onUpdate={handleSelectionUpdate}
-			/>
+			<FormSection title={t("admin.enrollments.form.sectionActivities")}>
+				<ActivitySelectionsField
+					selections={selections}
+					sports={sports}
+					levelsBySport={openLevelsBySport}
+					onAdd={addSelection}
+					onRemove={removeSelection}
+					onUpdate={handleSelectionUpdate}
+				/>
+			</FormSection>
 
 			{/* Flags */}
 			<FormSection title={t("admin.enrollments.form.sectionExtra")}>
