@@ -116,9 +116,9 @@ class AttendanceService(
         val status = row.status ?: throw BadRequestException(Messages.ATTENDANCE_ROW_INVALID)
         val trial = row.trialName?.trim()?.ifEmpty { null }
         checkWho(row, trial, squadIds, known)
-        val rpe = if (status.trained) row.rpe else null
+        val rpe = if (status.trained && trial == null) row.rpe else null
         if (rpe != null && rpe !in 0..AttendanceRules.MAX_RPE) throw BadRequestException(Messages.ATTENDANCE_RPE)
-        val wellness = if (wellnessOn && status.trained) row.wellness else null
+        val wellness = if (wellnessOn && status.trained && trial == null) row.wellness else null
         validateWellness(wellness)
         val minutes = row.minutes.takeIf { status == AttendanceStatus.LATE }
         if (minutes != null && minutes !in 0..sessionMinutes) throw BadRequestException(Messages.ATTENDANCE_MINUTES)
