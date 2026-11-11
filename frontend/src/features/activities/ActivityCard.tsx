@@ -61,7 +61,7 @@ export function ActivityCard({
 
 			{activity.note && (
 				<p className="text-body-sm mt-3 flex items-start gap-2 bg-secondary/10 p-2.5 text-secondary-ink">
-					<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
+					<span className="material-symbols-outlined mt-0.5 text-[16px]" aria-hidden="true">
 						info
 					</span>
 					{activity.note}
