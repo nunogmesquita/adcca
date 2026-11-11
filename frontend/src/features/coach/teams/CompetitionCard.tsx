@@ -173,7 +173,7 @@ export function CompetitionCard() {
 					<Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
 						{t("coach.competition.edit")}
 					</Button>
-					<Button size="sm" variant="ghost" onClick={() => setConfirmingDelete(true)}>
+					<Button size="sm" variant="danger" onClick={() => setConfirmingDelete(true)}>
 						{t("coach.competition.delete")}
 					</Button>
 				</div>

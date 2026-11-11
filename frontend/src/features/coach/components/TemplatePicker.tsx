@@ -72,7 +72,7 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 							{canDelete(template) && (
 								<Button
 									size="sm"
-									variant="ghost"
+									variant="danger"
 									disabled={busy}
 									aria-label={`${t("coach.plan.templates.delete")}: ${template.name}`}
 									onClick={() =>

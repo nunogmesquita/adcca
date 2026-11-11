@@ -103,7 +103,7 @@ export function BlockDialog({ block, start = "", onSave, onDelete, onClose }: Bl
 				</div>
 				<DialogFooter>
 					{onDelete && (
-						<Button variant="ghost" disabled={busy} onClick={() => run(onDelete)}>
+						<Button variant="danger" disabled={busy} onClick={() => run(onDelete)}>
 							{t("coach.yearPlan.deleteBlock")}
 						</Button>
 					)}

@@ -129,7 +129,7 @@ export function InjuryLog({
 										{t("coach.physical.injuries.edit")}
 									</Button>
 									{!injury.needsClearance && (
-										<Button size="sm" variant="ghost" onClick={() => setDeleting(injury)}>
+										<Button size="sm" variant="danger" onClick={() => setDeleting(injury)}>
 											{t("coach.physical.injuries.delete")}
 										</Button>
 									)}

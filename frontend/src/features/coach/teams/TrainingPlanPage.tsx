@@ -407,7 +407,7 @@ export function TrainingPlanPage() {
 					{t("coach.print.open")}
 				</Button>
 				{exists && (
-					<Button variant="outline" onClick={() => setDialog({ kind: "delete" })}>
+					<Button variant="danger" onClick={() => setDialog({ kind: "delete" })}>
 						{t("coach.plan.delete")}
 					</Button>
 				)}

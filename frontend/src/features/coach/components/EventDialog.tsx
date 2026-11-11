@@ -249,15 +249,15 @@ export function EventDialog({
 					{event && onDelete && (
 						<Button
 							type="button"
-							variant="outline"
+							variant="danger"
 							onClick={() => setConfirmingDelete(true)}
-							className="mr-auto text-status-danger-text"
+							className="sm:mr-auto"
 						>
 							{t("coach.calendar.eventDelete")}
 						</Button>
 					)}
 					<Button type="button" variant="outline" onClick={onClose}>
-						{t("common.close")}
+						{t("common.cancel")}
 					</Button>
 					<Button
 						type="submit"

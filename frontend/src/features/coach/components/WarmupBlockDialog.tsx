@@ -131,7 +131,7 @@ export function WarmupBlockDialog({
 							</>
 						)}
 						{onDelete && (
-							<Button variant="ghost" onClick={onDelete}>
+							<Button variant="danger" onClick={onDelete}>
 								{t("coach.warmup.deleteBlock")}
 							</Button>
 						)}

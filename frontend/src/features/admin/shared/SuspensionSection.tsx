@@ -262,7 +262,7 @@ function CreateSuspensionDialog({
 				</label>
 			</div>
 			<DialogFooter>
-				<Button variant="ghost" onClick={onCancel}>
+				<Button variant="outline" onClick={onCancel}>
 					{t("common.cancel")}
 				</Button>
 				<Button

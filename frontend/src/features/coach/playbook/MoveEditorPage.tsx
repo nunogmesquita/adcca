@@ -244,7 +244,7 @@ export function MoveEditorPage() {
 			) : null}
 
 			{move?.authorId && move.canEdit ? (
-				<Button variant="ghost" onClick={() => setConfirmDelete(true)} disabled={busy}>
+				<Button variant="danger" onClick={() => setConfirmDelete(true)} disabled={busy}>
 					{t("coach.moves.delete")}
 				</Button>
 			) : null}

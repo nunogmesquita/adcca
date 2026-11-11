@@ -264,7 +264,7 @@ export function AssessmentPage() {
 			)}
 
 			{!isNew && (
-				<Button variant="outline" onClick={() => setConfirmingDelete(true)}>
+				<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
 					{t("coach.physical.assessment.delete")}
 				</Button>
 			)}

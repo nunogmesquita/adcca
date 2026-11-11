@@ -86,7 +86,7 @@ export function MovePickerDialog({ exclude, onAdd, onClose }: MovePickerDialogPr
 				)}
 			</div>
 			<DialogFooter>
-				<Button variant="ghost" onClick={onClose}>
+				<Button variant="outline" onClick={onClose}>
 					{t("common.cancel")}
 				</Button>
 				<Button disabled={picked.length === 0} onClick={() => onAdd(picked)}>

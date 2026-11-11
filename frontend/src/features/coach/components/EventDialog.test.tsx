@@ -151,7 +151,7 @@ describe("EventDialog", () => {
 				/>
 			</MemoryRouter>,
 		);
-		expect(screen.getByRole("button", { name: "Fechar" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("link", { name: /Presenças|presenças/ }));
 		expect(onClose).toHaveBeenCalled();
 	});

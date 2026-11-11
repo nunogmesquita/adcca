@@ -113,7 +113,7 @@ function AddCreditDialog({
 				</label>
 			</div>
 			<DialogFooter>
-				<Button variant="ghost" onClick={onCancel}>
+				<Button variant="outline" onClick={onCancel}>
 					{t("common.cancel")}
 				</Button>
 				<Button onClick={() => onConfirm(Number(amount), reason)} disabled={!valid}>
