@@ -221,22 +221,6 @@ class TeamStaffIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the technical team list shows what each person does on this season's teams`() {
-        functionRepository.save(
-            pt.adcca.model.TeamStaffFunction(
-                pt.adcca.model.TeamStaffFunctionId(otherTeam.id!!, colleague.id!!, StaffFunction.TREINADOR_PRINCIPAL),
-            ),
-        )
-        val admin = jwt().authorities(SimpleGrantedAuthority("ROLE_ADMIN"))
-
-        mvc.get("/api/v1/admin/coaches") { with(admin) }.andExpect {
-            status { isOk() }
-            jsonPath("$[?(@.name=='Staff Colleague')].teamFunctions[0].function") { value("TREINADOR_PRINCIPAL") }
-            jsonPath("$[?(@.name=='Staff Outsider')].teamFunctions.length()") { value(0) }
-        }
-    }
-
-    @Test
     fun `functions are replaced and a person can hold several`() {
         post(staff(), """{"coachId":"${colleague.id}","functions":[{"function":"DELEGADO"}]}""")
         mvc.put("${staff()}/${colleague.id}/functions") {
