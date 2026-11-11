@@ -45,7 +45,7 @@ export function EquipmentOrdersSection({
 	}
 
 	if (orders.length === 0) {
-		return <EmptyState message={t("admin.equipment.noOrders")} />;
+		return <EmptyState variant="section" message={t("admin.equipment.noOrders")} />;
 	}
 
 	return (
