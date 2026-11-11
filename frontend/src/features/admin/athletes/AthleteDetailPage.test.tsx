@@ -12,7 +12,6 @@ vi.mock("react-router", () => ({
 }));
 
 const mockUpdateAthlete = vi.fn();
-const mockSetPhysicalConsent = vi.fn();
 
 const baseAthlete = {
 	id: "ath-1",
@@ -75,7 +74,6 @@ const baseAthlete = {
 	],
 	documents: [],
 	photoUrl: null,
-	physicalConsent: false,
 	createdAt: "2026-06-01T10:00:00Z",
 };
 
@@ -90,7 +88,6 @@ vi.mock("@/api/admin", () => ({
 	fetchAthleteById: (...args: unknown[]) => mockFetchAthleteById(...args),
 	fetchAthleteTeams: (...args: unknown[]) => mockFetchAthleteTeams(...args),
 	updateAthlete: (...args: unknown[]) => mockUpdateAthlete(...args),
-	setPhysicalConsent: (...args: unknown[]) => mockSetPhysicalConsent(...args),
 	fetchAthletePayments: (...args: unknown[]) => mockFetchAthletePayments(...args),
 }));
 
@@ -167,20 +164,6 @@ describe("AthleteDetailPage", () => {
 		expect(screen.getAllByText("12345678ZZ30").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Av. da Liberdade, 100").length).toBeGreaterThanOrEqual(1);
 		expect(screen.getAllByText("Guimarães").length).toBeGreaterThanOrEqual(1);
-	});
-
-	it("lets the admin record the physical monitoring declaration", async () => {
-		mockSetPhysicalConsent.mockResolvedValue({ ...baseAthlete, physicalConsent: true });
-		render(<AthleteDetailPage />);
-
-		const toggle = await screen.findByRole("switch", {
-			name: "Autorização para a monitorização física",
-		});
-		expect(toggle).toHaveAttribute("aria-checked", "false");
-		await userEvent.click(toggle);
-
-		await waitFor(() => expect(mockSetPhysicalConsent).toHaveBeenCalledWith("ath-1", true));
-		await waitFor(() => expect(toggle).toHaveAttribute("aria-checked", "true"));
 	});
 
 	it("should render parent information", async () => {

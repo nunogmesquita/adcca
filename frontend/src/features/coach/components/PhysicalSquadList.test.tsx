@@ -11,7 +11,6 @@ const base: PhysicalAthlete = {
 	name: "Ana Reis",
 	jerseyNumber: 7,
 	birthDate: "2013-08-10",
-	consent: true,
 	injury: null,
 	weekLoad: 1840,
 	weekChangePercent: 8,
@@ -58,17 +57,10 @@ describe("PhysicalSquadList", () => {
 		);
 	});
 
-	it("says an athlete has no authorization instead of showing a load", () => {
-		show([{ ...base, consent: false, weekLoad: null, weekChangePercent: null }]);
-		expect(screen.getByText("Sem autorização")).toBeInTheDocument();
-		expect(screen.queryByText("Carga alta")).not.toBeInTheDocument();
-	});
-
-	it("says only unavailable without consent", () => {
+	it("says only unavailable when no detail was given", () => {
 		show([
 			{
 				...base,
-				consent: false,
 				injury: {
 					id: "i1",
 					startedOn: "2026-10-10",

@@ -82,11 +82,7 @@ export function useEnrollmentPageState({
 		consentData,
 		setConsentData,
 		consentImage,
-		consentPhysical,
-		consentParentHeights,
 		setConsentImage,
-		setConsentPhysical,
-		setConsentParentHeights,
 		observations,
 		setObservations,
 	} = formState;
@@ -111,8 +107,6 @@ export function useEnrollmentPageState({
 			consentCancel,
 			consentData,
 			consentImage,
-			consentPhysical,
-			consentParentHeights,
 			observations,
 		},
 		{
@@ -134,8 +128,6 @@ export function useEnrollmentPageState({
 			setConsentCancel,
 			setConsentData,
 			setConsentImage,
-			setConsentPhysical,
-			setConsentParentHeights,
 			setObservations,
 		},
 	);

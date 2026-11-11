@@ -49,7 +49,6 @@ function createFields(overrides: Partial<SubmitFields> = {}): SubmitFields {
 		consentCancel: true,
 		consentData: true,
 		consentImage: false,
-		consentPhysical: false,
 		observations: " Sem observações ",
 		...overrides,
 	};
@@ -88,18 +87,6 @@ describe("useEnrollmentSubmit", () => {
 		const request = mockedSubmit.mock.calls[0][0];
 		expect(request.athlete.name).toBe("João Silva");
 		expect(request.parent.name).toBe("Ana Silva");
-	});
-
-	it("sends the physical monitoring declaration only when it is ticked", async () => {
-		const { result } = setup();
-
-		await act(async () => {
-			await result.current.handleSubmit(createFields({ consentPhysical: true }));
-			await result.current.handleSubmit(createFields({ consentPhysical: false }));
-		});
-
-		expect(mockedSubmit.mock.calls[0][0].consentPhysical).toBe(true);
-		expect(mockedSubmit.mock.calls[1][0].consentPhysical).toBeUndefined();
 	});
 
 	it("hands the per-activity outcome to the success callback", async () => {

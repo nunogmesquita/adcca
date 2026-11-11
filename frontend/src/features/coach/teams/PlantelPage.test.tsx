@@ -33,7 +33,6 @@ function athlete(
 		height: null,
 		weight: null,
 		injury: status ? { description: null, expectedReturn: null, stage: 2 } : null,
-		physicalConsent: true,
 		emd: null,
 	};
 }

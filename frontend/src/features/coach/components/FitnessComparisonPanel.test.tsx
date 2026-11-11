@@ -21,7 +21,6 @@ const athlete: PhysicalAthlete = {
 	name: "Rui",
 	jerseyNumber: 7,
 	birthDate: "2013-02-10",
-	consent: true,
 	injury: null,
 	weekLoad: null,
 	weekChangePercent: null,

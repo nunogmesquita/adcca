@@ -1,10 +1,9 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import type { EnrollmentOutcome } from "@/api/client";
 import { HOOPI_SCHOOL_KEYS } from "@/features/enrollment/enrollment.constants";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { useEnrollmentSubmit } from "@/hooks/useEnrollmentSubmit";
 import { parseLocalDate } from "@/utils/dateUtils";
-import { recordsPhysicalData } from "@/utils/sportRules";
 
 interface UseEnrollmentFormStateOptions {
 	schoolYear: string;
@@ -45,8 +44,6 @@ export function useEnrollmentFormState({
 	const [consentCancel, setConsentCancel] = useState(false);
 	const [consentData, setConsentData] = useState(false);
 	const [consentImage, setConsentImage] = useState(false);
-	const [consentPhysical, setConsentPhysical] = useState(false);
-	const [consentParentHeights, setConsentParentHeights] = useState(false);
 	const [observations, setObservations] = useState("");
 	const [submissionResult, setSubmissionResult] = useState<{
 		athleteId: string;
@@ -56,14 +53,6 @@ export function useEnrollmentFormState({
 		enrollments: EnrollmentOutcome[];
 		calendarLinks: { sport: string; level: string; link: string }[];
 	} | null>(null);
-
-	// The physical-data declaration is only asked of futsal and volleyball players; drop an answer
-	// given (or restored from a draft) for a choice of activities that no longer needs it.
-	const showPhysicalConsent = recordsPhysicalData(selections.map((s) => s.sport));
-	useEffect(() => {
-		if (!showPhysicalConsent && consentPhysical) setConsentPhysical(false);
-		if (!showPhysicalConsent && consentParentHeights) setConsentParentHeights(false);
-	}, [showPhysicalConsent, consentPhysical, consentParentHeights]);
 
 	const { activities, loading: activitiesLoading } = useActivityGroups();
 	const birthYear = birthDate ? parseLocalDate(birthDate).getFullYear() : null;
@@ -118,12 +107,7 @@ export function useEnrollmentFormState({
 		consentData,
 		setConsentData,
 		consentImage,
-		consentPhysical,
-		consentParentHeights,
-		showPhysicalConsent,
 		setConsentImage,
-		setConsentPhysical,
-		setConsentParentHeights,
 		observations,
 		setObservations,
 		submissionResult,

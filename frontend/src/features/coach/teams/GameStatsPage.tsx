@@ -49,7 +49,6 @@ export function GameStatsPage() {
 	const [events, setEvents] = useState<LiveEvent[] | null>(null);
 	const [players, setPlayers] = useState<LivePlayer[]>([]);
 	const [efforts, setEfforts] = useState<GameEffort[]>([]);
-	const [withoutConsent, setWithoutConsent] = useState<string[]>([]);
 	const [media, setMedia] = useState<MediaLink[]>([]);
 	const [error, setError] = useState<string | null>(null);
 	const [queuedNote, setQueuedNote] = useState(false);
@@ -97,7 +96,6 @@ export function GameStatsPage() {
 
 	const showEfforts = useCallback((result: GameEfforts) => {
 		setEfforts(result.efforts);
-		setWithoutConsent(result.withoutConsent);
 	}, []);
 
 	useEffect(() => {
@@ -169,7 +167,6 @@ export function GameStatsPage() {
 						seconds: lines.find((l) => l.athleteId === player.id)?.secondsTotal ?? 0,
 					}))}
 					efforts={efforts}
-					withoutConsent={withoutConsent}
 					onSave={async (next) => showEfforts(await saveEfforts(teamId, event.id, next))}
 				/>
 			)}

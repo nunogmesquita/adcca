@@ -8,7 +8,6 @@ import { useSaveState } from "./useSaveState";
 interface ConsentRowProps {
 	athleteId: string;
 	childName: string;
-	kind: "image" | "physical";
 	given: boolean;
 	at: string | null;
 	/** Archived children cannot be changed, but their consents still show. */
@@ -20,7 +19,6 @@ interface ConsentRowProps {
 export function ConsentRow({
 	athleteId,
 	childName,
-	kind,
 	given,
 	at,
 	editable,
@@ -28,8 +26,7 @@ export function ConsentRow({
 }: Readonly<ConsentRowProps>) {
 	const [asking, setAsking] = useState(false);
 	const save = useSaveState();
-	const label =
-		kind === "image" ? t("parent.child.imageConsent") : t("parent.child.physicalConsent");
+	const label = t("parent.child.imageConsent");
 	const detail = !given
 		? t("parent.child.consentNotGiven")
 		: at
@@ -62,17 +59,13 @@ export function ConsentRow({
 						? t("parent.consent.withdrawTitle", { what })
 						: t("parent.consent.giveTitle", { what })
 				}
-				message={
-					kind === "image"
-						? t("parent.consent.imageText", { name: childName })
-						: t("parent.consent.physicalText", { name: childName })
-				}
+				message={t("parent.consent.imageText", { name: childName })}
 				confirmLabel={given ? t("parent.consent.withdraw") : t("parent.consent.give")}
 				variant={given ? "danger" : "primary"}
 				loading={save.busy}
 				onCancel={() => setAsking(false)}
 				onConfirm={async () => {
-					const ok = await save.run(() => updatePortalConsents(athleteId, { [kind]: !given }));
+					const ok = await save.run(() => updatePortalConsents(athleteId, { image: !given }));
 					if (ok) {
 						setAsking(false);
 						onChanged();

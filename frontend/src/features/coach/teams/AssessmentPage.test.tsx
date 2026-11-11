@@ -40,7 +40,6 @@ const overview = [
 		athleteId: "a1",
 		name: "Ana Reis",
 		jerseyNumber: 7,
-		consent: true,
 		injury: null,
 		weekLoad: 1840,
 		weekChangePercent: 8,
@@ -49,7 +48,6 @@ const overview = [
 		athleteId: "a2",
 		name: "Rui Faria",
 		jerseyNumber: 9,
-		consent: false,
 		injury: null,
 		weekLoad: null,
 		weekChangePercent: null,
@@ -82,13 +80,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("AssessmentPage", () => {
-	it("starts a session with no tests chosen, and only the athletes with authorization", async () => {
+	it("starts a session with no tests chosen", async () => {
 		show();
 		expect(await screen.findByText("Escolha as provas que vai registar.")).toBeInTheDocument();
-		expect(screen.getByText("1 atletas sem autorização não aparecem aqui.")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("checkbox", { name: "Salto vertical (CMJ)" }));
 		expect(screen.getByRole("rowheader", { name: /Ana Reis/ })).toBeInTheDocument();
-		expect(screen.queryByRole("rowheader", { name: /Rui Faria/ })).not.toBeInTheDocument();
+		expect(screen.getByRole("rowheader", { name: /Rui Faria/ })).toBeInTheDocument();
 	});
 
 	it("saves the results typed, with a comma or a point for decimals", async () => {

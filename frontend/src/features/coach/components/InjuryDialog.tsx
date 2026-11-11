@@ -38,7 +38,6 @@ interface InjuryDialogProps {
 	/** The injury being edited, or null to register a new one. */
 	readonly injury: Injury | null;
 	/** Without the guardian's consent only the dates are recorded. */
-	readonly detailed: boolean;
 	readonly onSave: (input: InjuryInput) => Promise<void>;
 	readonly onClose: () => void;
 	/** The athlete's sports, for the terms offered; futsal's when none is known. */
@@ -46,13 +45,7 @@ interface InjuryDialogProps {
 }
 
 /** Registers or edits an injury: what happened, when it started and ended, and when they should be back. */
-export function InjuryDialog({
-	injury,
-	detailed,
-	onSave,
-	onClose,
-	sports = [],
-}: InjuryDialogProps) {
+export function InjuryDialog({ injury, onSave, onClose, sports = [] }: InjuryDialogProps) {
 	const terms = injuryTerms(sports, injury);
 	const [bodyPart, setBodyPart] = useState(injury?.bodyPart ?? null);
 	const [kind, setKind] = useState(injury?.kind ?? null);
@@ -119,110 +112,108 @@ export function InjuryDialog({
 				className="space-y-4"
 			>
 				{error && <Alert>{error}</Alert>}
-				{detailed && (
-					<>
-						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<Choice<InjuryKind>
-								label={t("coach.physical.injuries.kind")}
-								value={kind}
-								options={INJURY_KINDS}
-								format={kindLabel}
-								onChange={setKind}
-								disabled={injury?.needsClearance}
-							/>
-							<Choice<BodyPart>
-								label={t("coach.physical.injuries.bodyPart")}
-								value={bodyPart}
-								options={BODY_PARTS}
-								format={bodyPartLabel}
-								onChange={setBodyPart}
-							/>
-							<Choice<InjuryMechanism>
-								label={t("coach.physical.injuries.mechanism")}
-								value={mechanism}
-								options={MECHANISMS}
-								format={mechanismLabel}
-								onChange={setMechanism}
-							/>
-							<Choice<InjuryAction>
-								label={t("coach.physical.injuries.action")}
-								value={action}
-								options={terms.actions}
-								format={actionLabel}
-								onChange={setAction}
-							/>
-							<Choice<InjuryContext>
-								label={t("coach.physical.injuries.occurredIn")}
-								value={occurredIn}
-								options={CONTEXTS}
-								format={contextLabel}
-								onChange={setOccurredIn}
-							/>
-							{occurredIn === "GAME" && terms.minutes && (
-								<Field
-									label={t("coach.physical.injuries.matchMinute")}
-									type="number"
-									value={matchMinute}
-									onChange={setMatchMinute}
-								/>
-							)}
-							{occurredIn === "GAME" && terms.sets && (
-								<SelectField
-									label={t("coach.physical.injuries.matchSet")}
-									value={matchSet}
-									nullable
-									nullLabel="—"
-									options={["1", "2", "3", "4", "5"].map((n) => ({ value: n, label: n }))}
-									onChange={setMatchSet}
-								/>
-							)}
-							<Choice<DiagnosedBy>
-								label={t("coach.physical.injuries.diagnosedBy")}
-								value={diagnosedBy}
-								options={DIAGNOSED_BY}
-								format={diagnosedByLabel}
-								onChange={setDiagnosedBy}
-							/>
-						</div>
-						{injury?.needsClearance && (
-							<p className="text-xs text-text-light">{t("coach.physical.injuries.kindLocked")}</p>
-						)}
-						<CheckboxField
-							label={t("coach.physical.injuries.parentNotified")}
-							checked={parentNotified}
-							onChange={setParentNotified}
+				
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<Choice<InjuryKind>
+							label={t("coach.physical.injuries.kind")}
+							value={kind}
+							options={INJURY_KINDS}
+							format={kindLabel}
+							onChange={setKind}
+							disabled={injury?.needsClearance}
 						/>
-						<fieldset className="relative space-y-1">
-							<legend className="text-label text-on-surface-variant">
-								{t("coach.physical.injuries.modifications")}
-							</legend>
-							<div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
-								{terms.modifications.map((option) => (
-									<CheckboxField
-										key={option}
-										label={modificationLabel(option)}
-										checked={modifications.includes(option)}
-										onChange={(on) => setModifications(toggled(modifications, option, on))}
-									/>
-								))}
-							</div>
-						</fieldset>
-						{modifications.includes("MINUTE_CAP") && (
+						<Choice<BodyPart>
+							label={t("coach.physical.injuries.bodyPart")}
+							value={bodyPart}
+							options={BODY_PARTS}
+							format={bodyPartLabel}
+							onChange={setBodyPart}
+						/>
+						<Choice<InjuryMechanism>
+							label={t("coach.physical.injuries.mechanism")}
+							value={mechanism}
+							options={MECHANISMS}
+							format={mechanismLabel}
+							onChange={setMechanism}
+						/>
+						<Choice<InjuryAction>
+							label={t("coach.physical.injuries.action")}
+							value={action}
+							options={terms.actions}
+							format={actionLabel}
+							onChange={setAction}
+						/>
+						<Choice<InjuryContext>
+							label={t("coach.physical.injuries.occurredIn")}
+							value={occurredIn}
+							options={CONTEXTS}
+							format={contextLabel}
+							onChange={setOccurredIn}
+						/>
+						{occurredIn === "GAME" && terms.minutes && (
 							<Field
-								label={t("coach.physical.injuries.minuteCap")}
+								label={t("coach.physical.injuries.matchMinute")}
 								type="number"
-								value={minuteCap}
-								onChange={setMinuteCap}
+								value={matchMinute}
+								onChange={setMatchMinute}
 							/>
 						)}
-						<Field
-							label={t("coach.physical.injuries.description")}
-							value={description}
-							maxLength={500}
-							onChange={setDescription}
+						{occurredIn === "GAME" && terms.sets && (
+							<SelectField
+								label={t("coach.physical.injuries.matchSet")}
+								value={matchSet}
+								nullable
+								nullLabel="—"
+								options={["1", "2", "3", "4", "5"].map((n) => ({ value: n, label: n }))}
+								onChange={setMatchSet}
+							/>
+						)}
+						<Choice<DiagnosedBy>
+							label={t("coach.physical.injuries.diagnosedBy")}
+							value={diagnosedBy}
+							options={DIAGNOSED_BY}
+							format={diagnosedByLabel}
+							onChange={setDiagnosedBy}
 						/>
-					</>
-				)}
+					</div>
+					{injury?.needsClearance && (
+						<p className="text-xs text-text-light">{t("coach.physical.injuries.kindLocked")}</p>
+					)}
+					<CheckboxField
+						label={t("coach.physical.injuries.parentNotified")}
+						checked={parentNotified}
+						onChange={setParentNotified}
+					/>
+					<fieldset className="relative space-y-1">
+						<legend className="text-label text-on-surface-variant">
+							{t("coach.physical.injuries.modifications")}
+						</legend>
+						<div className="grid grid-cols-1 gap-1 sm:grid-cols-2">
+							{terms.modifications.map((option) => (
+								<CheckboxField
+									key={option}
+									label={modificationLabel(option)}
+									checked={modifications.includes(option)}
+									onChange={(on) => setModifications(toggled(modifications, option, on))}
+								/>
+							))}
+						</div>
+					</fieldset>
+					{modifications.includes("MINUTE_CAP") && (
+						<Field
+							label={t("coach.physical.injuries.minuteCap")}
+							type="number"
+							value={minuteCap}
+							onChange={setMinuteCap}
+						/>
+					)}
+					<Field
+						label={t("coach.physical.injuries.description")}
+						value={description}
+						maxLength={500}
+						onChange={setDescription}
+					/>
+				
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 					<Field
 						label={t("coach.physical.injuries.started")}
@@ -239,23 +230,19 @@ export function InjuryDialog({
 							onChange={setEnded}
 						/>
 					)}
-					{detailed && (
-						<Field
-							label={t("coach.physical.injuries.expectedReturn")}
-							type="date"
-							value={expected}
-							onChange={setExpected}
-						/>
-					)}
-				</div>
-				{detailed && (
-					<TextAreaField
-						label={t("coach.physical.injuries.notes")}
-						value={notes}
-						maxLength={2000}
-						onChange={setNotes}
+					<Field
+						label={t("coach.physical.injuries.expectedReturn")}
+						type="date"
+						value={expected}
+						onChange={setExpected}
 					/>
-				)}
+				</div>
+				<TextAreaField
+					label={t("coach.physical.injuries.notes")}
+					value={notes}
+					maxLength={2000}
+					onChange={setNotes}
+				/>
 				<DialogFooter>
 					<Button type="button" variant="outline" onClick={onClose} disabled={busy}>
 						{t("confirmDialog.cancel")}

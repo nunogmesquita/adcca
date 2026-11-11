@@ -46,18 +46,12 @@ export function PhysicalSquadList({
 							{athlete.maturity?.growthPhase && (
 								<Badge variant="amber">{t("coach.physical.maturity.growthPhase")}</Badge>
 							)}
-							{athlete.consent ? (
-								athlete.weekLoad != null && (
-									<span>
-										{t("coach.physical.squad.weekLoad", { load: formatLoad(athlete.weekLoad) })}
-										{athlete.weekChangePercent != null &&
-											`, ${formatChange(athlete.weekChangePercent)}`}
-									</span>
-								)
-							) : (
-								<Badge variant="gray" title={t("coach.physical.squad.noConsentHint")}>
-									{t("coach.physical.squad.noConsent")}
-								</Badge>
+							{athlete.weekLoad != null && (
+								<span>
+									{t("coach.physical.squad.weekLoad", { load: formatLoad(athlete.weekLoad) })}
+									{athlete.weekChangePercent != null &&
+										`, ${formatChange(athlete.weekChangePercent)}`}
+								</span>
 							)}
 							{athlete.injury && <Badge variant="red">{injuryLine(athlete.injury)}</Badge>}
 						</div>

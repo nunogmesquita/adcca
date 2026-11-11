@@ -6,8 +6,6 @@ import {
 	type AthleteTeamMembership,
 	fetchAthleteById,
 	fetchAthleteTeams,
-	setParentHeightsConsent,
-	setPhysicalConsent,
 	type UpdateAthleteRequest,
 	updateAthlete,
 } from "@/api/athletes";
@@ -46,7 +44,6 @@ import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
 import { PdfPickerDialog } from "./components/PdfActions";
-import { PhysicalConsentSection } from "./components/PhysicalConsentSection";
 import { SiblingsSection } from "./components/SiblingsSection";
 import { TeamsSection } from "./components/TeamsSection";
 
@@ -575,19 +572,6 @@ export function AthleteDetailPage() {
 			{!readOnly && (
 				<DetailSection title={t("admin.athletes.sections.history")}>
 					<AthleteHistorySection athleteId={athleteId} refreshKey={athlete.deletedAt} />
-				</DetailSection>
-			)}
-
-			{!readOnly && (
-				<DetailSection title={t("admin.athletes.sections.physical")}>
-					<PhysicalConsentSection
-						granted={athlete.physicalConsent}
-						onChange={async (granted) => setAthlete(await setPhysicalConsent(athleteId, granted))}
-						parentHeightsGranted={athlete.parentHeightsConsent}
-						onParentHeightsChange={async (granted) =>
-							setAthlete(await setParentHeightsConsent(athleteId, granted))
-						}
-					/>
 				</DetailSection>
 			)}
 

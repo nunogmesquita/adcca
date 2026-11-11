@@ -43,7 +43,6 @@ function makeSnapshot(overrides?: Partial<EnrollmentPersistedState>): Enrollment
 		consentCancel: false,
 		consentData: false,
 		consentImage: false,
-		consentPhysical: false,
 		observations: "",
 		...overrides,
 	};

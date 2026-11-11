@@ -115,11 +115,9 @@ export interface PortalAthlete {
 	emd: { status: EmdStatus; expiresOn: string | null };
 	consents: {
 		image: boolean;
-		physical: boolean;
-		physicalAt: string | null;
 		givenAt: string | null;
 	};
-	measurements: { height: PortalMeasurement | null; weight: PortalMeasurement | null } | null;
+	measurements: { height: PortalMeasurement | null; weight: PortalMeasurement | null };
 	documents: { id: string; docType: string; uploadedAt: string | null }[];
 }
 
@@ -358,10 +356,7 @@ export async function requestEmailChange(email: string, note: string): Promise<v
 
 export const fetchPortalChanges = () => get<PortalChange[]>("/changes");
 
-export async function updatePortalConsents(
-	id: string,
-	consents: { image?: boolean; physical?: boolean },
-) {
+export async function updatePortalConsents(id: string, consents: { image?: boolean }) {
 	await portalFetch(`/athletes/${id}/consents`, { method: "PUT", ...json(consents) });
 }
 
