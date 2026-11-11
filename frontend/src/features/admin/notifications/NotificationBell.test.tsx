@@ -4,7 +4,6 @@ import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	type AdminNotifications,
-	approveCoachChildClaim,
 	type CcExpiryNotification,
 	fetchAdminNotifications,
 	requestCcRenewal,
@@ -17,8 +16,6 @@ vi.mock("@/api/adminNotifications", () => ({
 	fetchInvoicesToSettle: vi.fn().mockResolvedValue([]),
 	settleCancelledEnrollment: vi.fn(),
 	requestCcRenewal: vi.fn(),
-	approveCoachChildClaim: vi.fn(),
-	dismissCoachChildClaim: vi.fn(),
 }));
 
 vi.mock("@/api/duplicateReviews", () => ({
@@ -46,7 +43,6 @@ function withDuplicates(items: DuplicateReview[]): AdminNotifications {
 		duplicates: { total: items.length, items },
 		ccExpiry: { total: 0, items: [] },
 		teamCcExpiry: { total: 0, items: [] },
-		coachChildClaims: { total: 0, items: [] },
 		waitlist: { total: 0, items: [] },
 		cancelledToSettle: { total: 0, items: [] },
 		parentArchived: { total: 0, items: [] },
@@ -69,7 +65,6 @@ function withCc(items: CcExpiryNotification[], total = items.length): AdminNotif
 	return {
 		badgeCount: total,
 		duplicates: { total: 0, items: [] },
-		coachChildClaims: { total: 0, items: [] },
 		waitlist: { total: 0, items: [] },
 		cancelledToSettle: { total: 0, items: [] },
 		parentArchived: { total: 0, items: [] },
@@ -285,41 +280,6 @@ describe("NotificationBell", () => {
 		await userEvent.click(screen.getByText("Pedir novo CC ao Enc. de educação"));
 
 		expect(await screen.findByText(/envio de emails está desativado/)).toBeInTheDocument();
-	});
-
-	it("approves a coach-child claim and refreshes", async () => {
-		const withClaim: AdminNotifications = {
-			badgeCount: 1,
-			duplicates: { total: 0, items: [] },
-			ccExpiry: { total: 0, items: [] },
-			teamCcExpiry: { total: 0, items: [] },
-			waitlist: { total: 0, items: [] },
-			cancelledToSettle: { total: 0, items: [] },
-			parentArchived: { total: 0, items: [] },
-			kitsAbovePrice: { total: 0, items: [] },
-			coachChildClaims: {
-				total: 1,
-				items: [
-					{
-						id: "claim-1",
-						parentId: "parent-1",
-						parentName: "Rui Silva",
-						parentEmail: "rui@test.com",
-						parentNif: null,
-						createdAt: null,
-					},
-				],
-			},
-		};
-		vi.mocked(fetchAdminNotifications).mockResolvedValue(withClaim);
-		vi.mocked(approveCoachChildClaim).mockResolvedValue();
-		renderBell();
-		await userEvent.click(await screen.findByLabelText("Notificações"));
-
-		await userEvent.click(await screen.findByRole("button", { name: "Aprovar desconto" }));
-
-		expect(approveCoachChildClaim).toHaveBeenCalledWith("claim-1", undefined);
-		await waitFor(() => expect(fetchAdminNotifications).toHaveBeenCalledTimes(2));
 	});
 
 	it("flags a cancelled enrollment to settle, and opens the settle dialog for it", async () => {

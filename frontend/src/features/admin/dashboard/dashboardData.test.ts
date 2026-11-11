@@ -232,7 +232,6 @@ describe("attentionGroups", () => {
 				},
 			],
 		},
-		coachChildClaims: empty,
 		waitlist: empty,
 		cancelledToSettle: empty,
 		parentArchived: { total: 5, items: [] },

@@ -2,10 +2,8 @@ import { useState } from "react";
 import { Link } from "react-router";
 import {
 	applyEmailChange,
-	approveCoachChildClaim,
 	type CancelledToSettleNotification,
 	type CcExpiryNotification,
-	dismissCoachChildClaim,
 	markParentChangeSeen,
 	rejectEmailChange,
 	requestCcRenewal,
@@ -18,7 +16,6 @@ import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { CoachChildClaimItem } from "./CoachChildClaimItem";
 import { EmailChangeRequestItem } from "./EmailChangeRequestItem";
 import { MergeAthletesDialog } from "./MergeAthletesDialog";
 import { ParentChangeItem } from "./ParentChangeItem";
@@ -42,7 +39,6 @@ export function NotificationBell() {
 		duplicates,
 		ccExpiry,
 		teamCcExpiry = NO_ITEMS,
-		coachChildClaims,
 		waitlist,
 		cancelledToSettle,
 		parentArchived,
@@ -54,7 +50,6 @@ export function NotificationBell() {
 		duplicates.total === 0 &&
 		ccExpiry.total === 0 &&
 		teamCcExpiry.total === 0 &&
-		coachChildClaims.total === 0 &&
 		waitlist.total === 0 &&
 		cancelledToSettle.total === 0 &&
 		parentArchived.total === 0 &&
@@ -119,27 +114,6 @@ export function NotificationBell() {
 													onNavigate={close}
 													onDismiss={() => handleDismiss(r.id)}
 													onMerge={() => setMergingId(r.id)}
-												/>
-											))}
-										</ul>
-									</section>
-								)}
-								{coachChildClaims.total > 0 && (
-									<section>
-										<SectionHeader
-											title={t("admin.notifications.coachChildTitle")}
-											total={coachChildClaims.total}
-										/>
-										<ul className="divide-y divide-border">
-											{coachChildClaims.items.map((claim) => (
-												<CoachChildClaimItem
-													key={claim.id}
-													claim={claim}
-													onNavigate={close}
-													onApprove={(coachId) =>
-														handleClaim(claim.id, (id) => approveCoachChildClaim(id, coachId))
-													}
-													onDismiss={() => handleClaim(claim.id, dismissCoachChildClaim)}
 												/>
 											))}
 										</ul>

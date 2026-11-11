@@ -209,7 +209,6 @@ export type AttentionKey =
 	| "waitlist"
 	| "cancelledToSettle"
 	| "duplicates"
-	| "coachChildClaims"
 	| "kitsAbovePrice"
 	| "unplaced";
 
@@ -258,7 +257,6 @@ export function attentionGroups(
 			duplicates: notifications.duplicates ?? empty,
 			ccExpiry: notifications.ccExpiry ?? empty,
 			teamCcExpiry: notifications.teamCcExpiry ?? empty,
-			coachChildClaims: notifications.coachChildClaims ?? empty,
 			waitlist: notifications.waitlist ?? empty,
 			cancelledToSettle: notifications.cancelledToSettle ?? empty,
 			kitsAbovePrice: notifications.kitsAbovePrice ?? empty,
@@ -317,16 +315,6 @@ export function attentionGroups(
 					label: i.newAthleteName,
 					detail: i.matchedAthleteName,
 					to: `/admin/atletas/${i.newAthleteId}`,
-				})),
-				inBell: true,
-			},
-			{
-				key: "coachChildClaims",
-				total: n.coachChildClaims.total,
-				items: n.coachChildClaims.items.map((i) => ({
-					id: i.id,
-					label: i.parentName,
-					to: `/admin/encarregados-educacao/${i.parentId}`,
 				})),
 				inBell: true,
 			},

@@ -59,7 +59,6 @@ beforeEach(() => {
 		duplicates: empty,
 		ccExpiry: empty,
 		teamCcExpiry: empty,
-		coachChildClaims: empty,
 		waitlist: empty,
 		cancelledToSettle: empty,
 		parentArchived: empty,

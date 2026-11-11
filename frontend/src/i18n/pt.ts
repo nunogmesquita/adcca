@@ -1232,12 +1232,6 @@ export const pt = {
 			sameIdLine: "Estes dois atletas partilham um número de identificação (CC ou NIF):",
 			empty: "Sem notificações pendentes.",
 			dismiss: "Dispensar (são atletas diferentes)",
-			coachChildTitle: "Pedidos de desconto filho de treinador",
-			coachChildLine:
-				"Diz que o filho é de um treinador, mas não corresponde a nenhum treinador ativo.",
-			coachChildApprove: "Aprovar desconto",
-			coachChildCoach: "Treinador/a (opcional): fica associado aos atletas deste encarregado.",
-			coachChildDismiss: "Recusar",
 		},
 		clubView: {
 			title: "Formação no clube",
@@ -1310,7 +1304,6 @@ export const pt = {
 				waitlist: "Em lista de espera",
 				cancelledToSettle: "Cancelamentos por acertar",
 				duplicates: "Possíveis atletas duplicados",
-				coachChildClaims: "Pedidos de filho de treinador",
 				kitsAbovePrice: "Kits mais caros do que as peças",
 				unplaced: "Atletas por distribuir pelas equipas",
 			},
