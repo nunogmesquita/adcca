@@ -23,7 +23,12 @@ import {
 	uploadStagedDocuments,
 } from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
-import { hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
+import {
+	hasLicences,
+	LICENCE_DOCUMENTS,
+	needsCriminalRecord,
+	SECURITY_DOCUMENTS,
+} from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -82,6 +87,7 @@ export function CreateCoachForm({
 	const [files, setFiles] = useState<StagedFiles>({});
 	const [created, setCreated] = useState<{ id: string; failed: string[] } | null>(null);
 	const licences = hasLicences(kind, selectedSports);
+	const criminalRecord = needsCriminalRecord(kind, selectedSports, securityManager);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
@@ -307,6 +313,7 @@ export function CreateCoachForm({
 						onChange={setFiles}
 						disabled={created !== null}
 						licences={licences}
+						criminalRecord={criminalRecord}
 						securityManager={securityManager}
 					/>
 				</FormSection>

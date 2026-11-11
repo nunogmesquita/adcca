@@ -195,6 +195,7 @@ export function CoachDocuments({
 	coachId,
 	documents,
 	licences,
+	criminalRecord = true,
 	securityManager = false,
 	onUploaded,
 }: Readonly<{
@@ -202,6 +203,8 @@ export function CoachDocuments({
 	documents: DocumentInfo[];
 	/** Whether the coach has licences (see sportRules); the licence slots show only then. */
 	licences: boolean;
+	/** Whether the criminal record applies (see needsCriminalRecord); its slot shows only then. */
+	criminalRecord?: boolean;
 	/** Whether the admin made them a Gestor de Segurança; the security slots show only then. */
 	securityManager?: boolean;
 	/** Called after a file is saved, so the page can reload what it shows. */
@@ -212,6 +215,7 @@ export function CoachDocuments({
 			{SLOTS.filter(
 				({ docType }) =>
 					(licences || !LICENCE_DOCUMENTS.has(docType)) &&
+					(criminalRecord || docType !== "CRIMINAL_RECORD") &&
 					(securityManager || !SECURITY_DOCUMENTS.has(docType)),
 			).map(({ docType, label }) => (
 				<DocumentUpload

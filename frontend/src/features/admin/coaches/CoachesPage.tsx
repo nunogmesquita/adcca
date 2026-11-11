@@ -16,7 +16,7 @@ import {
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
-import { hasLicences } from "@/utils/sportRules";
+import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { CreateCoachForm } from "./CreateCoachForm";
 import { type CoachSortField, coachesConfig, renderCoachCell } from "./coaches.config";
 
@@ -35,6 +35,8 @@ interface CoachDownload {
 }
 
 const holdsLicences = (coach: Coach) => hasLicences(coach.kind, coach.sports);
+const owesCriminalRecord = (coach: Coach) =>
+	needsCriminalRecord(coach.kind, coach.sports, coach.securityManager);
 const isSecurityManager = (coach: Coach) => coach.securityManager;
 
 const titleOf = (document: () => string) => () =>
@@ -69,6 +71,7 @@ const COACH_DOWNLOADS: CoachDownload[] = [
 		title: titleOf(() => t("admin.documentsDropdown.criminalRecord")),
 		filenamePrefix: () => t("common.downloads.docPrefixCriminalRecord"),
 		zipName: () => t("common.downloads.criminalRecordEquipaTecnica"),
+		eligible: owesCriminalRecord,
 	},
 	{
 		key: "tptd",

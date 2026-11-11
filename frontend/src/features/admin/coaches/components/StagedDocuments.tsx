@@ -22,6 +22,8 @@ interface StagedDocumentsProps {
 	disabled?: boolean;
 	/** The licence documents are offered only to coaches with licences (see sportRules). */
 	licences?: boolean;
+	/** The criminal record is offered to Futsal and Voleibol coaches and to a Gestor de Segurança. */
+	criminalRecord?: boolean;
 	/** The security documents are offered only to a Gestor de Segurança. */
 	securityManager?: boolean;
 }
@@ -35,6 +37,7 @@ export function StagedDocuments({
 	onChange,
 	disabled = false,
 	licences = true,
+	criminalRecord = true,
 	securityManager = false,
 }: Readonly<StagedDocumentsProps>) {
 	return (
@@ -43,6 +46,7 @@ export function StagedDocuments({
 				{COACH_DOCUMENT_SLOTS.filter(
 					({ docType }) =>
 						(licences || !LICENCE_DOCUMENTS.has(docType)) &&
+						(criminalRecord || docType !== "CRIMINAL_RECORD") &&
 						(securityManager || !SECURITY_DOCUMENTS.has(docType)),
 				).map(({ docType, label }) => (
 					<li key={docType}>

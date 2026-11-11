@@ -12,6 +12,16 @@ export function hasLicences(
 	return kind === "COACH" && (sports ?? []).includes(FUTSAL);
 }
 
+/** The sports whose coaches must hand in a criminal record (Registo Criminal). */
+export function needsCriminalRecord(
+	kind: CoachKind,
+	sports: readonly string[] | null | undefined,
+	securityManager: boolean | null | undefined,
+): boolean {
+	if (securityManager) return true;
+	return kind === "COACH" && (sports ?? []).some((s) => s === FUTSAL || s === VOLEIBOL);
+}
+
 /** The documents that only people with licences have; losing them deletes these. */
 export const LICENCE_DOCUMENTS: ReadonlySet<DocumentType> = new Set<DocumentType>([
 	"TPTD_CERTIFICATE",

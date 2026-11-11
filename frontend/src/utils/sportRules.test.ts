@@ -5,6 +5,7 @@ import {
 	hasFullCoachFeatures,
 	hasJerseyNumbers,
 	hasLicences,
+	needsCriminalRecord,
 } from "./sportRules";
 
 describe("hasLicences", () => {
@@ -68,5 +69,20 @@ describe("coachIsSimple", () => {
 		expect(coachIsSimple([])).toBe(false);
 		expect(coachIsSimple(null)).toBe(false);
 		expect(coachIsSimple(undefined)).toBe(false);
+	});
+});
+
+describe("needsCriminalRecord", () => {
+	it("is for Futsal and Voleibol coaches", () => {
+		expect(needsCriminalRecord("COACH", ["Futsal"], false)).toBe(true);
+		expect(needsCriminalRecord("COACH", ["Xadrez", "Voleibol"], false)).toBe(true);
+		expect(needsCriminalRecord("COACH", ["Xadrez"], false)).toBe(false);
+		expect(needsCriminalRecord("COACH", [], false)).toBe(false);
+		expect(needsCriminalRecord("STAFF", ["Futsal"], false)).toBe(false);
+	});
+
+	it("is for a Gestor de Segurança whatever the sport", () => {
+		expect(needsCriminalRecord("COACH", ["Xadrez"], true)).toBe(true);
+		expect(needsCriminalRecord("STAFF", [], true)).toBe(true);
 	});
 });
