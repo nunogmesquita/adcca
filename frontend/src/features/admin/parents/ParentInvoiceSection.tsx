@@ -78,29 +78,28 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 					<button
 						type="button"
 						onClick={() => handleExpand(inv.id)}
-						className="w-full flex items-center justify-between px-4 py-3 hover:bg-bg-light cursor-pointer"
+						aria-expanded={expandedId === inv.id}
+						className="flex w-full cursor-pointer flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-bg-light"
 					>
-						<div className="flex items-center gap-3">
-							<span className="text-sm font-medium text-on-surface">
-								{formatMonth(inv.referenceMonth)}
-							</span>
-							<InvoiceStatusBadge status={inv.status} />
-							{inv.attachmentCount > 0 && (
-								<Icon
-									name={ICONS.attachment}
-									size={16}
-									label={t("components.attachments.attached")}
-									className="text-text-light"
-								/>
-							)}
-						</div>
-						<div className="flex items-center gap-3">
-							<span className="text-sm font-semibold text-on-surface">{money(inv.netAmount)}</span>
+						<span className="min-w-0 flex-1 text-sm font-medium text-on-surface">
+							{formatMonth(inv.referenceMonth)}
+						</span>
+						<span className="text-sm font-semibold tabular-nums text-on-surface">
+							{money(inv.netAmount)}
+						</span>
+						<InvoiceStatusBadge status={inv.status} />
+						{inv.attachmentCount > 0 && (
 							<Icon
-								name={expandedId === inv.id ? ICONS.collapse : ICONS.expand}
+								name={ICONS.attachment}
+								size={16}
+								label={t("components.attachments.attached")}
 								className="text-text-light"
 							/>
-						</div>
+						)}
+						<Icon
+							name={expandedId === inv.id ? ICONS.collapse : ICONS.expand}
+							className="text-text-light"
+						/>
 					</button>
 
 					{expandedId === inv.id && detail && (

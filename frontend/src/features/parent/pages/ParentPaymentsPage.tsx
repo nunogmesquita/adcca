@@ -110,7 +110,7 @@ function InvoiceRow({ invoice }: Readonly<{ invoice: PortalInvoiceSummary }>) {
 				? t("parent.payments.payBy", { date: formatDate(invoice.dueDate) })
 				: "";
 	return (
-		<li className="flex items-center gap-3 px-4 py-3">
+		<li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
 			<Link to={invoicePath(invoice.id)} className="min-w-0 flex-1 hover:underline">
 				<span className="flex items-center gap-2 font-medium text-on-surface">
 					{month}
@@ -122,8 +122,8 @@ function InvoiceRow({ invoice }: Readonly<{ invoice: PortalInvoiceSummary }>) {
 				</span>
 				<span className="block text-xs text-text-light">{detail}</span>
 			</Link>
-			<InvoiceStatusBadge status={invoice.status} />
 			<span className="font-semibold tabular-nums">{money(invoice.netAmount)}</span>
+			<InvoiceStatusBadge status={invoice.status} />
 			{invoice.hasReceipt && (
 				<button
 					type="button"
