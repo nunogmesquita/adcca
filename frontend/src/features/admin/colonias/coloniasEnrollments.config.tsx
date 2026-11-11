@@ -2,8 +2,8 @@ import { fetchColoniasEnrollmentsByEdition } from "@/api/adminColonias";
 import type { ColoniasEnrollmentResponse } from "@/api/colonias";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
+import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
 import type { AdminListConfig } from "../shared/useAdminList";
 

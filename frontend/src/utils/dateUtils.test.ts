@@ -2,6 +2,8 @@ import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import {
 	ageAt,
 	formatDate,
+	formatDateTime,
+	formatMonth,
 	getISOWeekNumber,
 	getWeekdaysInRange,
 	parseLocalDate,
@@ -60,5 +62,37 @@ describe("dateUtils behind UTC", () => {
 	it("counts age in whole years, turning a year older on the birthday", () => {
 		expect(ageAt("2016-07-06", parseLocalDate("2026-07-05"))).toBe(9);
 		expect(ageAt("2016-07-06", parseLocalDate("2026-07-06"))).toBe(10);
+	});
+});
+
+describe("formatDate, the one date format", () => {
+	it("shows a calendar date or a local date-time as written", () => {
+		expect(formatDate("2024-03-15")).toBe("15/03/2024");
+		expect(formatDate("2024-03-15T23:30:00")).toBe("15/03/2024");
+	});
+
+	it("shows an instant as the club's day in Lisbon", () => {
+		// 23:30 UTC on 30 June is 00:30 on 1 July in Lisbon summer time.
+		expect(formatDate("2024-06-30T23:30:00Z")).toBe("01/07/2024");
+		expect(formatDate("2024-12-31T23:59:59.999Z")).toBe("31/12/2024");
+	});
+
+	it("gives the empty text for nothing", () => {
+		expect(formatDate(null)).toBe("");
+		expect(formatDate(undefined, "—")).toBe("—");
+		expect(formatDate("")).toBe("");
+	});
+
+	it("adds the time for a date-time", () => {
+		expect(formatDateTime("2024-03-15T10:30:00")).toBe("15/03/2024 10:30");
+		expect(formatDateTime("2024-06-30T23:30:00Z")).toBe("01/07/2024 00:30");
+		expect(formatDateTime("2024-03-15")).toBe("15/03/2024");
+	});
+});
+
+describe("formatMonth", () => {
+	it("names a month short for lists and long for sentences", () => {
+		expect(formatMonth("2026-11")).toBe("Nov 2026");
+		expect(formatMonth("2026-03", "long")).toBe("março");
 	});
 });

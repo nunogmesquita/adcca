@@ -3,9 +3,9 @@ import { fetchAllEquipmentOrders } from "@/api/equipment";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import type { AdminListConfig } from "../shared/useAdminList";
-import { formatDate } from "./equipmentOrders.utils";
 
 export type EquipmentOrderSortField =
 	| "athleteName"
@@ -122,7 +122,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 		totalAmount: money(order.totalAmount),
 		status: statusLabel("equipmentOrder", order.status),
 		paymentStatus: statusLabel("equipmentPayment", order.paymentStatus ?? "NOT_INVOICED"),
-		createdAt: formatDate(order.createdAt),
+		createdAt: formatDate(order.createdAt, "—"),
 	}),
 };
 
@@ -142,6 +142,6 @@ export function renderEquipmentOrderCell(
 		case "paymentStatus":
 			return <StatusBadge kind="equipmentPayment" status={order.paymentStatus ?? "NOT_INVOICED"} />;
 		case "createdAt":
-			return <span className="text-text-light">{formatDate(order.createdAt)}</span>;
+			return <span className="text-text-light">{formatDate(order.createdAt, "—")}</span>;
 	}
 }

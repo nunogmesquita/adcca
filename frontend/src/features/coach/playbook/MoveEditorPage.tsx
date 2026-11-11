@@ -14,6 +14,7 @@ import {
 import { chapterInputs, fetchPlaybook, savePlaybook } from "@/api/coachPlaybook";
 import { Alert, BackLink, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { useReferencial } from "../referencial/useReferencial";
 import { CourtBoardEditor } from "./components/CourtBoardEditor";
 import { CourtDiagram } from "./components/CourtDiagram";
@@ -213,7 +214,7 @@ export function MoveEditorPage() {
 									{t("coach.moves.versionLine", {
 										version: version.versionNo,
 										author: version.authorName ?? "",
-										date: new Date(version.createdAt).toLocaleDateString("pt-PT"),
+										date: formatDate(version.createdAt),
 									})}
 								</span>
 								{version.versionNo !== move.currentVersion ? (

@@ -1,6 +1,7 @@
 import type { AthleteEnrollmentHistoryEntry } from "@/api/athletes";
 import { statusLabel, statusTone, TONE_CLASSES } from "@/components/ui/status";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 
 interface EnrollmentHistorySectionProps {
 	history: AthleteEnrollmentHistoryEntry[];
@@ -19,9 +20,7 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 						<span className="text-sm font-semibold text-on-surface">
 							{t("admin.athletes.history.season", { season: entry.season })}
 						</span>
-						<span className="text-xs text-text-light">
-							{new Date(entry.createdAt).toLocaleDateString("pt-PT")}
-						</span>
+						<span className="text-xs text-text-light">{formatDate(entry.createdAt)}</span>
 					</div>
 					<div className="flex flex-wrap gap-2">
 						{entry.selections.map((sel) => (

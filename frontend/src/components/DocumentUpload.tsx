@@ -12,6 +12,7 @@ import {
 } from "@/api/documents";
 import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { documentFileProblem, MAX_DOCUMENT_MB } from "@/utils/documentFile";
 
 const MAX_SIZE_MB = MAX_DOCUMENT_MB;
@@ -113,9 +114,7 @@ export function DocumentUpload({
 			<div className="flex items-center justify-between mb-2">
 				<span className="text-sm font-medium text-on-surface">{label}</span>
 				{currentDocument && (
-					<span className="text-xs text-text-light">
-						{new Date(currentDocument.uploadedAt ?? "").toLocaleDateString("pt-PT")}
-					</span>
+					<span className="text-xs text-text-light">{formatDate(currentDocument.uploadedAt)}</span>
 				)}
 			</div>
 

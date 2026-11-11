@@ -3,6 +3,7 @@ import type { ExerciseVersion } from "@/api/coachLibrary";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 
 interface ExerciseVersionsListProps {
 	readonly versions: readonly ExerciseVersion[];
@@ -37,7 +38,7 @@ export function ExerciseVersionsList({
 							<span className="block truncate text-xs text-text-light">
 								{t("coach.library.by", {
 									author: version.authorName ?? t("coach.library.unknownAuthor"),
-									date: new Date(version.createdAt).toLocaleDateString("pt-PT"),
+									date: formatDate(version.createdAt),
 								})}
 							</span>
 						</span>

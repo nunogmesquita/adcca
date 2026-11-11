@@ -1,7 +1,7 @@
 import type { ChangePreview } from "@/api/client";
-import { eurosWithCents } from "@/components/charts/chartTooltip";
 import { CheckboxField } from "@/components/form";
 import { t } from "@/i18n";
+import { money } from "@/utils/money";
 
 interface ChangePreviewPanelProps {
 	preview: ChangePreview;
@@ -26,11 +26,11 @@ export function ChangePreviewPanel({
 	const monthly =
 		preview.monthlyAfter === preview.monthlyBefore
 			? t("enrollment.addActivity.preview.monthlySame", {
-					after: eurosWithCents(preview.monthlyAfter),
+					after: money(preview.monthlyAfter),
 				})
 			: t("enrollment.addActivity.preview.monthlyChange", {
-					after: eurosWithCents(preview.monthlyAfter),
-					before: eurosWithCents(preview.monthlyBefore),
+					after: money(preview.monthlyAfter),
+					before: money(preview.monthlyBefore),
 				});
 	const join = t(
 		JOIN_KEY[preview.joinMonthPercentage as 100 | 50] ?? "enrollment.addActivity.preview.join0",
@@ -74,7 +74,7 @@ export function ChangePreviewPanel({
 						<dd className="text-right">
 							{preview.enrollmentFeeIncrease > 0
 								? t("enrollment.addActivity.preview.enrollmentFeeIncrease", {
-										amount: eurosWithCents(preview.enrollmentFeeIncrease),
+										amount: money(preview.enrollmentFeeIncrease),
 									})
 								: t("enrollment.addActivity.preview.enrollmentFeePaid")}
 						</dd>

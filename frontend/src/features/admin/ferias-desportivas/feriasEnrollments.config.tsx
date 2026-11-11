@@ -2,8 +2,8 @@ import { fetchFeriasEnrollmentsByEdition } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
+import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
 import type { AdminListConfig } from "../shared/useAdminList";
 

@@ -2,14 +2,11 @@ import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { fetchEntries } from "@/api/financial";
 import { fetchInvoices, type InvoiceListItem } from "@/api/invoices";
 import { statusLabel } from "@/components/ui/status";
-import {
-	formatReferenceMonth,
-	InvoiceStatusBadge,
-} from "@/features/admin/shared/InvoiceStatusBadge";
+import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
+import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { formatDate } from "@/utils/schoolYear";
 
 export type EntrySortField = "date" | "category" | "status" | "description" | "amount";
 
@@ -32,7 +29,7 @@ export function invoiceToRow(invoice: InvoiceListItem): RegistryRow {
 		categoryName: t("admin.financial.entries.monthlyFee"),
 		categoryType: "REVENUE",
 		description: t("admin.financial.entries.monthlyFeeOf", {
-			month: formatReferenceMonth(invoice.referenceMonth),
+			month: formatMonth(invoice.referenceMonth),
 			parent: invoice.parentName,
 		}),
 		amount: invoice.netAmount,

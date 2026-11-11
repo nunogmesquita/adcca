@@ -4,8 +4,8 @@ import { type EquipmentOrderResponse, fetchAllEquipmentOrders } from "@/api/equi
 import { EmptyState } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { formatDate } from "./equipmentOrders.utils";
 
 interface EquipmentOrdersSectionProps {
 	athleteId?: string;
@@ -62,7 +62,7 @@ export function EquipmentOrdersSection({
 								<span className="text-sm font-medium text-on-surface">
 									{order.athleteName ?? order.coachName ?? order.recipientName ?? "—"}
 								</span>
-								<span className="text-xs text-text-light">{formatDate(order.createdAt)}</span>
+								<span className="text-xs text-text-light">{formatDate(order.createdAt, "—")}</span>
 							</div>
 							<ul className="text-xs text-text-light list-none m-0 p-0">
 								{order.items.map((i) => {

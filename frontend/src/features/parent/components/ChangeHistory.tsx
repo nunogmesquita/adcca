@@ -1,6 +1,6 @@
 import type { PortalChange } from "@/api/parentPortal";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
 
 const STATUS = {
 	PENDING: "parent.changes.statusPending",

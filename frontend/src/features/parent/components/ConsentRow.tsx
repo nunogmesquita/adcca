@@ -2,7 +2,7 @@ import { useState } from "react";
 import { updatePortalConsents } from "@/api/parentPortal";
 import { Alert, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
 import { useSaveState } from "./useSaveState";
 
 interface ConsentRowProps {

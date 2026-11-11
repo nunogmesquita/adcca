@@ -383,7 +383,7 @@ export function ParentDetailPage() {
 																		<span>
 																			{d.label} ({d.percentage}%)
 																		</span>
-																		<span>-{money(d.amount)}</span>
+																		<span>{money(-d.amount)}</span>
 																	</div>
 																))}
 															</div>

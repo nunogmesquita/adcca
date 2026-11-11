@@ -20,6 +20,7 @@ import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { BulkStatusDialog } from "./BulkStatusDialog";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
@@ -30,7 +31,6 @@ import {
 	equipmentOrdersConfig,
 	renderEquipmentOrderCell,
 } from "./equipmentOrders.config";
-import { formatDate } from "./equipmentOrders.utils";
 
 export function EquipmentOrdersPage() {
 	const navigate = useNavigate();
@@ -89,7 +89,7 @@ export function EquipmentOrdersPage() {
 				orderTotal: money(order.totalAmount),
 				status: statusLabel("equipmentOrder", order.status),
 				paymentStatus: statusLabel("equipmentPayment", order.paymentStatus ?? "NOT_INVOICED"),
-				createdAt: formatDate(order.createdAt),
+				createdAt: formatDate(order.createdAt, "—"),
 			};
 		});
 	}, [list.sorted]);

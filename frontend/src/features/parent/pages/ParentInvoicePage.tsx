@@ -5,14 +5,11 @@ import {
 	fetchPortalInvoice,
 	type PortalInvoiceDetail,
 } from "@/api/parentPortal";
-import { eurosWithCents } from "@/components/charts/chartTooltip";
 import { Alert, BackButton, Button, PageHeader, Panel } from "@/components/ui";
-import {
-	formatReferenceMonth,
-	InvoiceStatusBadge,
-} from "@/features/admin/shared/InvoiceStatusBadge";
+import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate, formatMonth } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { PaymentInstructions } from "../components/PaymentInstructions";
 import { usePortalData } from "../hooks/usePortalData";
 
@@ -44,7 +41,7 @@ function InvoiceBody({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
 		<>
 			<PageHeader
 				compact
-				title={t("parent.invoice.title", { month: formatReferenceMonth(summary.referenceMonth) })}
+				title={t("parent.invoice.title", { month: formatMonth(summary.referenceMonth) })}
 				titleAside={<InvoiceStatusBadge status={summary.status} />}
 				subtitle={
 					open && summary.dueDate
@@ -55,7 +52,7 @@ function InvoiceBody({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
 				}
 			/>
 			<p className="font-display text-5xl font-extrabold leading-none text-on-surface">
-				{eurosWithCents(summary.netAmount)}
+				{money(summary.netAmount)}
 			</p>
 			{open && (
 				<section className="rounded-xl border border-border bg-surface p-4">
@@ -79,18 +76,18 @@ function InvoiceBody({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
 							className={`flex justify-between gap-3 py-1.5 ${line.amount < 0 ? "text-status-success-text" : ""}`}
 						>
 							<span>{line.description}</span>
-							<span className="tabular-nums">{eurosWithCents(line.amount)}</span>
+							<span className="tabular-nums">{money(line.amount)}</span>
 						</li>
 					))}
 					{detail.creditApplied > 0 && (
 						<li className="flex justify-between gap-3 py-1.5 text-status-success-text">
 							<span>{t("parent.invoice.creditApplied")}</span>
-							<span className="tabular-nums">−{eurosWithCents(detail.creditApplied)}</span>
+							<span className="tabular-nums">{money(-detail.creditApplied)}</span>
 						</li>
 					)}
 					<li className="mt-1 flex justify-between gap-3 border-t border-border pt-2 font-semibold">
 						<span>{t("parent.invoice.total")}</span>
-						<span className="tabular-nums">{eurosWithCents(summary.netAmount)}</span>
+						<span className="tabular-nums">{money(summary.netAmount)}</span>
 					</li>
 				</ul>
 				<div className="mt-3 flex flex-wrap gap-2">

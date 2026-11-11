@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { FUTSAL } from "@/utils/sportRules";
 import {
 	type ExerciseForm,
@@ -81,7 +82,7 @@ export function ExerciseDialog({
 						<p className="text-xs text-text-light">
 							{t("coach.library.by", {
 								author: exercise.lastEditorName ?? t("coach.library.unknownAuthor"),
-								date: new Date(exercise.updatedAt).toLocaleDateString("pt-PT"),
+								date: formatDate(exercise.updatedAt),
 							})}
 						</p>
 						<ExerciseVersionsList

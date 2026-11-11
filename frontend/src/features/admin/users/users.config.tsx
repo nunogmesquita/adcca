@@ -4,7 +4,7 @@ import { Badge } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type UserSortField = "email" | "name" | "type" | "status" | "createdAt";

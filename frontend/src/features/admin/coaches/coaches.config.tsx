@@ -6,8 +6,8 @@ import { tptdGradeLabel } from "@/components/form/CoachLicenseFields";
 import { Badge } from "@/components/ui";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { foldText } from "@/utils/foldText";
-import { formatDate } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
 import {
 	CoachAccountStatusBadge,

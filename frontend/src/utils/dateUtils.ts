@@ -42,9 +42,88 @@ export function formatDayLabel(dateStr: string): string {
 	return `${weekday}, ${date.getDate()} ${month}`;
 }
 
-/** A "YYYY-MM-DD" date for display, e.g. "25/07/2019". */
-export function formatDate(iso: string): string {
-	return parseLocalDate(iso).toLocaleDateString("pt-PT");
+/** An instant ("…Z" or "…+01:00"), as opposed to a calendar date or a local date-time. */
+const INSTANT = /T.*(?:Z|[+-]\d{2}:?\d{2})$/i;
+
+const LISBON_DATE = new Intl.DateTimeFormat("pt-PT", {
+	timeZone: "Europe/Lisbon",
+	day: "2-digit",
+	month: "2-digit",
+	year: "numeric",
+});
+const LISBON_TIME = new Intl.DateTimeFormat("pt-PT", {
+	timeZone: "Europe/Lisbon",
+	hour: "2-digit",
+	minute: "2-digit",
+	hourCycle: "h23",
+});
+
+/**
+ * The one date format of the app, "25/07/2019". A calendar date ("2019-07-25") or a local
+ * date-time is shown as written; an instant (a timestamp with "Z") is shown as the club's day, in
+ * Lisbon. Empty input gives `empty` ("" by default; pass "—" for a table cell).
+ */
+export function formatDate(value: string | null | undefined, empty = ""): string {
+	if (!value) return empty;
+	if (INSTANT.test(value)) {
+		const instant = new Date(value);
+		if (!Number.isNaN(instant.getTime())) return LISBON_DATE.format(instant);
+	}
+	const [year, month, day] = value.slice(0, 10).split("-");
+	if (!day) return value;
+	return `${day}/${month}/${year}`;
+}
+
+/** "25/07/2019 14:30", by the same rules as formatDate. */
+export function formatDateTime(value: string | null | undefined, empty = ""): string {
+	if (!value) return empty;
+	if (INSTANT.test(value)) {
+		const instant = new Date(value);
+		if (!Number.isNaN(instant.getTime())) {
+			return `${LISBON_DATE.format(instant)} ${LISBON_TIME.format(instant)}`;
+		}
+	}
+	const date = formatDate(value);
+	const time = value.length >= 16 ? value.slice(11, 16) : "";
+	return time ? `${date} ${time}` : date;
+}
+
+const MONTHS_SHORT = [
+	"Jan",
+	"Fev",
+	"Mar",
+	"Abr",
+	"Mai",
+	"Jun",
+	"Jul",
+	"Ago",
+	"Set",
+	"Out",
+	"Nov",
+	"Dez",
+];
+const MONTHS_LONG = [
+	"janeiro",
+	"fevereiro",
+	"março",
+	"abril",
+	"maio",
+	"junho",
+	"julho",
+	"agosto",
+	"setembro",
+	"outubro",
+	"novembro",
+	"dezembro",
+];
+
+/** A "YYYY-MM" month: "Nov 2026" (short, for lists) or "novembro" (long, in a sentence). */
+export function formatMonth(yearMonth: string, style: "short" | "long" = "short"): string {
+	const [year, month] = yearMonth.split("-");
+	const index = Number(month) - 1;
+	if (style === "long") return MONTHS_LONG[index] ?? yearMonth;
+	const name = MONTHS_SHORT[index];
+	return name ? `${name} ${year}` : yearMonth;
 }
 
 /**

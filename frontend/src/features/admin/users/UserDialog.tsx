@@ -12,7 +12,7 @@ import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { Feedback } from "@/features/admin/settings/components/Feedback";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
 import { UserStatusBadge, UserTypeBadges } from "./users.config";
 
 type ConfirmAction = "grantAdmin" | "revokeAdmin" | "disable" | "enable";

@@ -25,16 +25,3 @@ export function tooltipRow(format: (value: number) => string, named: boolean) {
 		],
 	};
 }
-
-const CENTS = new Intl.NumberFormat("pt-PT", { style: "currency", currency: "EUR" });
-const WHOLE = new Intl.NumberFormat("pt-PT", {
-	style: "currency",
-	currency: "EUR",
-	maximumFractionDigits: 0,
-});
-
-/** "20,00 €". */
-export const eurosWithCents = (value: number) => CENTS.format(value);
-
-/** "20 €". */
-export const wholeEuros = (value: number) => WHOLE.format(value);

@@ -9,15 +9,16 @@ import {
 	type PortalEquipmentOrder,
 	type PortalScheduleSlot,
 } from "@/api/parentPortal";
-import { eurosWithCents } from "@/components/charts/chartTooltip";
 import { Avatar, BackButton, Button, buttonClasses, PageHeader, Panel } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { emdStatusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
-import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
+import { money } from "@/utils/money";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import { AttendanceSummary } from "../components/AttendanceSummary";
 import { CancelEnrollmentDialog } from "../components/CancelEnrollmentDialog";
 import { ChildEditDialog } from "../components/ChildEditDialog";
@@ -152,9 +153,7 @@ function ActivitiesSection({
 				{child.monthlyTotal != null && current.length > 1 && (
 					<p className="flex justify-between rounded-lg bg-bg-light px-3 py-2 text-sm">
 						<span className="text-text-light">{t("parent.child.monthlyTotal")}</span>
-						<span className="font-semibold text-on-surface">
-							{eurosWithCents(child.monthlyTotal)}
-						</span>
+						<span className="font-semibold text-on-surface">{money(child.monthlyTotal)}</span>
 					</p>
 				)}
 				{season && (
@@ -233,10 +232,7 @@ function EnrollmentCard({
 						}
 					/>
 				)}
-				<DetailField
-					label={t("parent.child.monthlyFee")}
-					value={eurosWithCents(enrollment.monthlyFee)}
-				/>
+				<DetailField label={t("parent.child.monthlyFee")} value={money(enrollment.monthlyFee)} />
 				{enrollment.schedule.length > 0 && (
 					<DetailField
 						label={t("parent.child.trainings")}

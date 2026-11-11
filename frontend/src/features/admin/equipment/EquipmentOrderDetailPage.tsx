@@ -20,11 +20,10 @@ import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
-import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
+import { formatDateTime, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { toQuantity } from "@/utils/quantity";
-import { formatDateTime } from "./equipmentOrders.utils";
 import { KitLinesEditor } from "./KitLinesEditor";
 import { type KitLine, kitSizesComplete, orderedKitLines, toKitDtos } from "./kitLines";
 
@@ -106,7 +105,7 @@ export function EquipmentOrderDetailPage() {
 			backLabel={t("admin.equipment.backLabel")}
 			onBack={() => navigate("/admin/equipamentos")}
 			title={t("admin.equipment.orderTitle", { name: recipientName })}
-			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt) })}
+			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt, "—") })}
 			onDelete={() => setConfirmingDelete(true)}
 			error={deleteError}
 		>
@@ -198,7 +197,7 @@ export function EquipmentOrderDetailPage() {
 					)}
 					<div>
 						<dt className="text-text-light">{t("admin.equipment.billingMonth")}</dt>
-						<dd className="font-medium">{formatReferenceMonth(order.billingMonth)}</dd>
+						<dd className="font-medium">{formatMonth(order.billingMonth)}</dd>
 					</div>
 					<div>
 						<dt className="text-text-light">{t("common.total")}</dt>
@@ -267,7 +266,7 @@ function PickupEmailControl({
 			{order.pickupEmailSentAt && (
 				<span className="text-xs text-text-light">
 					{t("admin.equipment.pickup.notifiedOn", {
-						date: formatDateTime(order.pickupEmailSentAt),
+						date: formatDateTime(order.pickupEmailSentAt, "—"),
 					})}
 				</span>
 			)}

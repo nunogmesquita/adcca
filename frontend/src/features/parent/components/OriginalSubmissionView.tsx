@@ -1,8 +1,8 @@
 import type { PortalOriginal } from "@/api/parentPortal";
-import { eurosWithCents } from "@/components/charts/chartTooltip";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 
 const SHOWN = [
 	"name",
@@ -63,7 +63,7 @@ export function OriginalSubmissionView({ original }: Readonly<{ original: Portal
 								</span>
 								{a.monthlyFee && (
 									<span className="tabular-nums text-text-light">
-										{t("parent.original.monthly", { price: eurosWithCents(Number(a.monthlyFee)) })}
+										{t("parent.original.monthly", { price: money(Number(a.monthlyFee)) })}
 									</span>
 								)}
 							</li>

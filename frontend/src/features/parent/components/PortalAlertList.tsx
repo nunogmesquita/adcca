@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import type { PortalAlert } from "@/api/parentPortal";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
 import { childPath } from "../portalLinks";
 
 const ICON: Record<PortalAlert["kind"], string> = {
