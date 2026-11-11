@@ -7,9 +7,9 @@ import {
 } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { DateInput } from "@/components/form/DateInput";
+import { DetailField } from "@/components/ui/DetailField";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { statusLabel } from "@/components/ui/status";
-import { DetailField } from "@/features/admin/shared/DetailField";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
 import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";

@@ -8,8 +8,8 @@ import {
 } from "@/api/coachPayments";
 import { DateInput } from "@/components/form/DateInput";
 import { Badge, Button, ConfirmDialog, Dialog, DialogFooter, EmptyState } from "@/components/ui";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { formatDate } from "@/features/admin/equipment/equipmentOrders.utils";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";

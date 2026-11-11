@@ -1,0 +1,107 @@
+import { type FormEvent, type ReactNode, useState } from "react";
+import { t } from "@/i18n";
+import { Alert } from "./Alert";
+import { Button } from "./Button";
+import { ConfirmDialog } from "./ConfirmDialog";
+import { Dialog, DialogFooter } from "./Dialog";
+import { showSuccess } from "./SuccessToast";
+
+interface EditDialogProps {
+	open: boolean;
+	/** "Editar dados pessoais" and the like. */
+	title: string;
+	description?: string;
+	/** True once a field differs from what was loaded; closing then asks before discarding. */
+	dirty: boolean;
+	/**
+	 * Saves the form. Resolve true when it worked: the dialog then confirms with the success toast
+	 * and closes. Resolve false to stay open (the caller shows why through `error`).
+	 */
+	onSave: () => Promise<boolean>;
+	onClose: () => void;
+	/** Why the last save failed, shown above the buttons. */
+	error?: string | null;
+	saveLabel?: string;
+	maxWidth?: string;
+	children: ReactNode;
+}
+
+/**
+ * Edits one section of a record, the same in every portal: a bottom sheet on phones, a dialog from
+ * sm, Cancelar then Guardar. Closing with unsaved changes (Cancelar, Esc, a tap outside) asks first.
+ */
+export function EditDialog({
+	open,
+	title,
+	description,
+	dirty,
+	onSave,
+	onClose,
+	error,
+	saveLabel,
+	maxWidth,
+	children,
+}: Readonly<EditDialogProps>) {
+	const [saving, setSaving] = useState(false);
+	const [confirmingDiscard, setConfirmingDiscard] = useState(false);
+
+	const requestClose = () => {
+		if (saving) return;
+		if (dirty) setConfirmingDiscard(true);
+		else onClose();
+	};
+
+	const submit = async (event: FormEvent) => {
+		event.preventDefault();
+		setSaving(true);
+		try {
+			if (await onSave()) {
+				showSuccess();
+				onClose();
+			}
+		} finally {
+			setSaving(false);
+		}
+	};
+
+	return (
+		<>
+			<Dialog
+				open={open}
+				onClose={requestClose}
+				title={title}
+				description={description}
+				maxWidth={maxWidth}
+			>
+				<form onSubmit={submit} noValidate>
+					{children}
+					{error && (
+						<Alert tone="danger" className="mt-4">
+							{error}
+						</Alert>
+					)}
+					<DialogFooter>
+						<Button variant="outline" onClick={requestClose} disabled={saving}>
+							{t("common.cancel")}
+						</Button>
+						<Button type="submit" loading={saving} loadingText={t("common.saving")}>
+							{saveLabel ?? t("common.save")}
+						</Button>
+					</DialogFooter>
+				</form>
+			</Dialog>
+			<ConfirmDialog
+				open={confirmingDiscard}
+				title={t("common.discard.title")}
+				message={t("common.discard.message")}
+				confirmLabel={t("common.discard.confirm")}
+				cancelLabel={t("common.discard.keepEditing")}
+				onConfirm={() => {
+					setConfirmingDiscard(false);
+					onClose();
+				}}
+				onCancel={() => setConfirmingDiscard(false)}
+			/>
+		</>
+	);
+}

@@ -10,13 +10,13 @@ import {
 } from "@/api/admin.ts";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
 import { Button, EntityLink } from "@/components/ui";
+import { DetailField } from "@/components/ui/DetailField";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { weekdayLabel } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
-import { DetailField } from "@/features/admin/shared/DetailField";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear.ts";

@@ -21,13 +21,13 @@ import {
 } from "@/components/form";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
 import { CoachFamilySection } from "@/features/admin/coaches/components/CoachFamilySection";
 import { CoachTeamsSection } from "@/features/admin/coaches/components/CoachTeamsSection";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
 import { money } from "@/utils/money";

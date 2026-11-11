@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { fetchPortalChanges } from "@/api/parentPortal";
 import { Alert, Button, PageHeader, Panel } from "@/components/ui";
-import { DetailField } from "@/features/admin/shared/DetailField";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { DetailField } from "@/components/ui/DetailField";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/schoolYear";
 import { ChangeHistory } from "../components/ChangeHistory";

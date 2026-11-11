@@ -12,11 +12,10 @@ import { deleteParentPermanently } from "@/api/athleteLifecycle";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import { Alert, BackLink, Badge, Button, ConfirmDialog, TypedConfirmDialog } from "@/components/ui";
-
+import { DetailSection } from "@/components/ui/DetailSection";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";

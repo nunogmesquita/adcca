@@ -1,6 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { DetailSection } from "./DetailSection";
+import { DetailSection } from "@/components/ui/DetailSection";
 
 afterEach(() => {
 	cleanup();

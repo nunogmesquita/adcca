@@ -28,6 +28,13 @@ export const pt = {
 		retry: "Tentar de novo",
 		saving: "A guardar...",
 		saved: "Alterações guardadas",
+		discard: {
+			title: "Descartar alterações?",
+			message:
+				"Alterou campos que ainda não foram guardados. Se sair agora, perde essas alterações.",
+			confirm: "Descartar",
+			keepEditing: "Continuar a editar",
+		},
 		deleting: "A eliminar...",
 		uploading: "A enviar...",
 		searching: "A pesquisar...",
@@ -38,6 +45,7 @@ export const pt = {
 		networkError: "Sem ligação ao servidor. Verifique a internet e tente novamente.",
 		sessionExpired: "A sessão expirou. Inicie sessão novamente.",
 		edit: "Editar",
+		editSection: "Editar {{section}}",
 		save: "Guardar",
 		cancel: "Cancelar",
 		cancelEdit: "Cancelar edição",

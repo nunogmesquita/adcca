@@ -11,10 +11,10 @@ import {
 } from "@/api/parentPortal";
 import { eurosWithCents } from "@/components/charts/chartTooltip";
 import { Avatar, BackButton, Button, buttonClasses, PageHeader, Panel } from "@/components/ui";
+import { DetailField } from "@/components/ui/DetailField";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { emdStatusLabel } from "@/components/ui/status";
-import { DetailField } from "@/features/admin/shared/DetailField";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { initials } from "@/utils/initials";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";

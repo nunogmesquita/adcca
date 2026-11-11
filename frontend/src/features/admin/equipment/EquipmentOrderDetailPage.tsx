@@ -16,10 +16,10 @@ import {
 } from "@/api/equipment";
 import { apiErrorMessage } from "@/api/http";
 import { BackLink, Button, ConfirmDialog } from "@/components/ui";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
