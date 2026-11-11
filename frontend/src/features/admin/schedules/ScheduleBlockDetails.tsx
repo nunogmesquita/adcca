@@ -1,3 +1,4 @@
+import { ICONS, Icon } from "@/components/ui";
 import { schoolYearLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -40,7 +41,12 @@ export function ScheduleBlockDetails({ block }: Readonly<{ block: ScheduleBlock 
 				<span className="font-medium">{t("admin.schedules.tooltipPrice")}</span>{" "}
 				{t("common.pricePerMonth", { price: money(activity.price) })}
 			</p>
-			{activity.note && <p className="mt-1 italic text-status-warning-text">⚠️ {activity.note}</p>}
+			{activity.note && (
+				<p className="mt-1 flex items-start gap-1 italic text-status-warning-text">
+					<Icon name={ICONS.warning} size={16} />
+					{activity.note}
+				</p>
+			)}
 		</div>
 	);
 }

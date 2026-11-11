@@ -10,7 +10,7 @@ import {
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
+import { Button, ConfirmDialog, Dialog, DialogFooter, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { documentFileProblem, MAX_DOCUMENT_MB } from "@/utils/documentFile";
@@ -138,7 +138,7 @@ export function DocumentUpload({
 					) : (
 						<>
 							<div className="flex items-center gap-2 rounded-lg bg-bg-light px-3 py-2">
-								<span className="shrink-0 text-lg">📄</span>
+								<Icon name={ICONS.document} className="text-on-surface-variant" />
 								<span className="min-w-0 truncate text-sm text-text">
 									{currentDocument.fileName}
 								</span>

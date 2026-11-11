@@ -14,14 +14,14 @@ describe("BackButton", () => {
 			</MemoryRouter>,
 		);
 
-		expect(screen.getByRole("link", { name: "← Voltar" })).toHaveAttribute("href", "/inscricoes");
+		expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute("href", "/inscricoes");
 	});
 
 	it("runs an action", async () => {
 		const onClick = vi.fn();
 		render(<BackButton onClick={onClick} />);
 
-		await userEvent.click(screen.getByRole("button", { name: "← Voltar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Voltar" }));
 
 		expect(onClick).toHaveBeenCalledOnce();
 	});

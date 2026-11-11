@@ -45,7 +45,10 @@ describe("StepParent", () => {
 		renderStepParent();
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 
 	it("should enable continue button when all required fields are filled", () => {
@@ -59,7 +62,10 @@ describe("StepParent", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"true",
+		);
 	});
 
 	it("should disable continue when email is invalid", () => {
@@ -73,7 +79,10 @@ describe("StepParent", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 
 	it("should disable continue when phone is invalid", () => {
@@ -87,7 +96,10 @@ describe("StepParent", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 
 	it("should show email validation error when email is invalid", () => {
@@ -155,7 +167,7 @@ describe("StepParent", () => {
 		renderStepParent({ onBack });
 
 		// When
-		await user.click(screen.getByText("← Voltar"));
+		await user.click(screen.getByRole("button", { name: "Voltar" }));
 
 		// Then
 		expect(onBack).toHaveBeenCalledTimes(1);
@@ -175,7 +187,7 @@ describe("StepParent", () => {
 		});
 
 		// When
-		await user.click(screen.getByText("Continuar →"));
+		await user.click(screen.getByRole("button", { name: "Continuar" }));
 
 		// Then
 		expect(onNext).toHaveBeenCalledTimes(1);
@@ -192,6 +204,9 @@ describe("StepParent", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 });

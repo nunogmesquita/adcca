@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
-import { Avatar, ConfirmDialog } from "@/components/ui";
+import { Avatar, ConfirmDialog, ICONS, Icon } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -208,10 +208,10 @@ function SiblingCard({
 				type="button"
 				onClick={onUnlink}
 				disabled={linkingId === sibling.id}
-				className="ml-auto text-xs text-red-500 hover:text-status-danger-text disabled:opacity-50 cursor-pointer"
-				title={t("admin.athletes.siblings.unlinkTitle")}
+				className="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11 disabled:opacity-50"
+				aria-label={t("admin.athletes.siblings.unlinkTitle")}
 			>
-				✕
+				<Icon name={ICONS.remove} size={18} />
 			</button>
 		</div>
 	);

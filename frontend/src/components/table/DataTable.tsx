@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { ActionMenu, Button, Dialog, type MenuAction } from "@/components/ui";
+import { ActionMenu, Button, Dialog, ICONS, Icon, type MenuAction } from "@/components/ui";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
@@ -338,7 +338,9 @@ export function DataTable<K extends string, R extends { id: string }>({
 							: "text-text-light hover:bg-bg-light"
 					}`}
 				>
-					<span className="w-3.5 text-center">{visibleCols.has(col.key) ? "✓" : ""}</span>
+					<span className="flex w-3.5 justify-center">
+						{visibleCols.has(col.key) && <Icon name={ICONS.check} size={14} />}
+					</span>
 					{col.label}
 				</button>
 			))}
@@ -489,7 +491,11 @@ export function DataTable<K extends string, R extends { id: string }>({
 										>
 											{col.label}
 											{sortField === col.key && (
-												<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+												<Icon
+													name={sortDir === "asc" ? ICONS.sortAscending : ICONS.sortDescending}
+													size={14}
+													className="ml-1 align-middle"
+												/>
 											)}
 										</button>
 										<span

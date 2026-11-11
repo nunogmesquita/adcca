@@ -1,4 +1,5 @@
 import { type ReactNode, useId, useState } from "react";
+import { ICONS, Icon } from "./Icon";
 
 interface DisclosureProps {
 	/** The row: what stays visible. The whole row is the button that opens the panel. */
@@ -30,12 +31,11 @@ export function Disclosure({
 				className="flex min-h-11 w-full cursor-pointer items-center gap-4 py-4 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy"
 			>
 				<span className="min-w-0 flex-1">{summary}</span>
-				<span
-					aria-hidden="true"
-					className={`shrink-0 text-xl text-text-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
-				>
-					⌄
-				</span>
+				<Icon
+					name={ICONS.expand}
+					size={24}
+					className={`text-text-muted transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+				/>
 			</button>
 			<div id={panelId} hidden={!open} className="pb-6">
 				{children}

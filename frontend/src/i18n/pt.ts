@@ -54,8 +54,8 @@ export const pt = {
 		archiving: "A arquivar...",
 		restore: "Repor",
 		archived: "Arquivado",
-		back: "← Voltar",
-		continue: "Continuar →",
+		back: "Voltar",
+		continue: "Continuar",
 		confirm: "Confirmar",
 		submit: "Submeter",
 		search: "Pesquisar",
@@ -1041,7 +1041,7 @@ export const pt = {
 		hoopi: {
 			title: "Projeto Hoopi",
 			info: "O projeto Hoopi destina-se aos alunos 1º e 2ºCEB.\nO modelo adotado nas atividades Hoopi, permite que os alunos tenham em cada sessão:\n- Uma breve explicação da atividade;\n- Uma atividade física/desportiva/lúdica;\n- Um momento de reflexão sobre a atividade e os aspetos fundamentais, trabalhados na mesma;\n- Um desafio para a semana, de acordo com as características da atividade;\nO valor da frequência mensal nas atividades (fidelização mínima de um período letivo) é de 25€.\n\nEstas atividades destinam-se aos alunos do 1º e 2º CEB e cada uma delas terá o limite mínimo e máximo de inscrições, consoante a natureza da própria atividade.\nPara a seleção dos alunos, será tida em conta a ordem de inscrição.\n\nObrigado!",
-			continueBtn: "Entendi, continuar →",
+			continueBtn: "Entendi, continuar",
 		},
 
 		renewal: {
@@ -1579,7 +1579,7 @@ export const pt = {
 				parentCreate: "Criar novo",
 				parentLink: "Associar existente",
 				parentRequired: "Selecione um encarregado de educação.",
-				viewParentDetail: "Ver ficha completa →",
+				viewParentDetail: "Ver ficha completa",
 				siblingsTitle: "Irmãos",
 				siblingsHint: "Pesquise e adicione irmãos já registados na ADCCA.",
 			},
@@ -1930,6 +1930,7 @@ export const pt = {
 			detail: {
 				noAthletes: "Nenhum atleta associado.",
 				fixed: "Fixado",
+				feeBreakdown: "Ver detalhe da mensalidade",
 				noActiveEnrollments: "Sem inscrições ativas.",
 				fixedByAdmin: "Valor fixado pelo administrador",
 				baseLabel: "Base",
@@ -2057,9 +2058,9 @@ export const pt = {
 				insurance: "Seguro",
 				annualFee: "Inscrição anual",
 				whatsappLink: "Link WhatsApp",
-				whatsappOpen: "Abrir grupo →",
+				whatsappOpen: "Abrir grupo",
 				calendarLink: "Google Calendar",
-				calendarOpen: "Abrir calendário →",
+				calendarOpen: "Abrir calendário",
 				empty: "—",
 				enrolledAthletes: "Atletas inscritos",
 				noEnrolledAthletes: "Nenhum atleta inscrito nesta atividade.",

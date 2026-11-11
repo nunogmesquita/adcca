@@ -225,7 +225,11 @@ describe("AdminSchedules", () => {
 		});
 
 		// Click "Pavilhão" legend to remove it from filter
-		await user.click(screen.getByRole("button", { name: "Pavilhão" }));
+		// The legend chip, not the location filter that shows the same name.
+		const legend = screen
+			.getAllByRole("button", { name: "Pavilhão" })
+			.find((b) => !b.hasAttribute("aria-expanded")) as HTMLElement;
+		await user.click(legend);
 
 		// No location filter means all show, but since we only have PAVILHAO activity
 		// and empty set = show all, Petizes should still be visible

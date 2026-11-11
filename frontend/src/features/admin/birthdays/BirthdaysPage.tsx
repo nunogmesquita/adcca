@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
-import { Button, PageHeader } from "@/components/ui";
+import { Button, ICONS, Icon, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { ageAt, parseLocalDate } from "@/utils/dateUtils";
 
@@ -268,20 +268,7 @@ export function BirthdaysPage() {
 								className="rounded p-1.5 text-text-light hover:bg-bg-light cursor-pointer"
 								aria-label={t("admin.birthdays.prevMonth")}
 							>
-								<svg
-									className="h-5 w-5"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke="currentColor"
-									aria-hidden="true"
-								>
-									<path
-										strokeLinecap="round"
-										strokeLinejoin="round"
-										strokeWidth={2}
-										d="M15 19l-7-7 7-7"
-									/>
-								</svg>
+								<Icon name={ICONS.previous} />
 							</button>
 							<div className="flex items-center gap-3">
 								<h2 className="text-lg font-semibold text-on-surface">
@@ -303,20 +290,7 @@ export function BirthdaysPage() {
 								className="rounded p-1.5 text-text-light hover:bg-bg-light cursor-pointer"
 								aria-label={t("admin.birthdays.nextMonth")}
 							>
-								<svg
-									className="h-5 w-5"
-									fill="none"
-									viewBox="0 0 24 24"
-									stroke="currentColor"
-									aria-hidden="true"
-								>
-									<path
-										strokeLinecap="round"
-										strokeLinejoin="round"
-										strokeWidth={2}
-										d="M9 5l7 7-7 7"
-									/>
-								</svg>
+								<Icon name={ICONS.next} />
 							</button>
 						</div>
 

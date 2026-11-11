@@ -8,6 +8,7 @@ import {
 	setAthleteFeeOverride,
 	setEnrollmentFeeOverride,
 } from "@/api/admin.ts";
+import { ICONS, Icon } from "@/components/ui";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -229,7 +230,7 @@ function EnrollmentPaymentCard({
 							amount: money(feeBreakdown.totalMonthlyFee),
 						})}
 					</span>
-					<span className="text-xs text-text-light">{expanded ? "▲" : "▼"}</span>
+					<Icon name={expanded ? ICONS.collapse : ICONS.expand} className="text-text-light" />
 				</div>
 			</button>
 

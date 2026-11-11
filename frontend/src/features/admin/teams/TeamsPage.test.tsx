@@ -320,10 +320,10 @@ describe("AdminTeams", () => {
 		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getAllByTitle("Eliminar equipa").length).toBeGreaterThan(0);
+			expect(screen.getAllByRole("button", { name: "Eliminar equipa" }).length).toBeGreaterThan(0);
 		});
 
-		await user.click(screen.getAllByTitle("Eliminar equipa")[0]);
+		await user.click(screen.getAllByRole("button", { name: "Eliminar equipa" })[0]);
 
 		expect(screen.getByText(/Tem a certeza/)).toBeInTheDocument();
 	});

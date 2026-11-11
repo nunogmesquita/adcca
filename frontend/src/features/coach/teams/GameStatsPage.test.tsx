@@ -164,7 +164,9 @@ describe("GameStatsPage", () => {
 			.mockResolvedValue({ events: [kickoff, end1], lock });
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: /Eliminar: 1.ª 1'40/ }));
-		await userEvent.click(screen.getAllByRole("button", { name: "Eliminar" }).at(-1) as HTMLElement);
+		await userEvent.click(
+			screen.getAllByRole("button", { name: "Eliminar" }).at(-1) as HTMLElement,
+		);
 		await waitFor(() =>
 			expect(live.deleteEvent).toHaveBeenCalledWith("t1", "g1", expect.any(String), goal.id),
 		);
@@ -176,7 +178,9 @@ describe("GameStatsPage", () => {
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: /Eliminar: 1.ª 1'40/ }));
 		live.fetchLive.mockRejectedValue(new TypeError("Failed to fetch"));
-		await userEvent.click(screen.getAllByRole("button", { name: "Eliminar" }).at(-1) as HTMLElement);
+		await userEvent.click(
+			screen.getAllByRole("button", { name: "Eliminar" }).at(-1) as HTMLElement,
+		);
 		expect(await screen.findByText(/Sem rede: as correções/)).toBeInTheDocument();
 		expect(await screen.findByText(/Iniciados A 0 – 0 Académico/)).toBeInTheDocument();
 		expect(await liveStore().loadChanges("g1")).toEqual([{ kind: "delete", id: goal.id }]);

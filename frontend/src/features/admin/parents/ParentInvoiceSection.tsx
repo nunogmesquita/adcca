@@ -8,7 +8,7 @@ import {
 	remindInvoice,
 	resendInvoiceEmail,
 } from "@/api/invoices";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -85,14 +85,20 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 							</span>
 							<InvoiceStatusBadge status={inv.status} />
 							{inv.attachmentCount > 0 && (
-								<span className="text-xs" title={t("components.attachments.attached")}>
-									📎
-								</span>
+								<Icon
+									name={ICONS.attachment}
+									size={16}
+									label={t("components.attachments.attached")}
+									className="text-text-light"
+								/>
 							)}
 						</div>
 						<div className="flex items-center gap-3">
 							<span className="text-sm font-semibold text-on-surface">{money(inv.netAmount)}</span>
-							<span className="text-xs text-text-light">{expandedId === inv.id ? "▲" : "▼"}</span>
+							<Icon
+								name={expandedId === inv.id ? ICONS.collapse : ICONS.expand}
+								className="text-text-light"
+							/>
 						</div>
 					</button>
 

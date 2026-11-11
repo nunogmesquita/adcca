@@ -2,7 +2,7 @@ import { useDraggable } from "@dnd-kit/core";
 import { useState } from "react";
 import { fetchAthleteById } from "@/api/admin.ts";
 import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
-import { ArchivedBadge, EntityLink } from "@/components/ui";
+import { ArchivedBadge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
@@ -112,14 +112,7 @@ export function AthleteChip({
 				title={t("admin.teams.drag")}
 				aria-label={t("admin.teams.dragAthlete")}
 			>
-				<svg className="h-3 w-3" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
-					<circle cx="2" cy="2" r="1.5" />
-					<circle cx="8" cy="2" r="1.5" />
-					<circle cx="2" cy="8" r="1.5" />
-					<circle cx="8" cy="8" r="1.5" />
-					<circle cx="2" cy="14" r="1.5" />
-					<circle cx="8" cy="14" r="1.5" />
-				</svg>
+				<Icon name={ICONS.drag} size={14} />
 			</button>
 			{/* Jersey number */}
 			<button
@@ -168,22 +161,10 @@ export function AthleteChip({
 					onClick={handleDownloadModelo2}
 					disabled={downloadingPdf}
 					className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer disabled:opacity-50"
+					aria-label={t("admin.teams.downloadModelo2")}
 					title={t("admin.teams.downloadModelo2")}
 				>
-					<svg
-						className="h-3.5 w-3.5"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						strokeWidth={2}
-						aria-hidden="true"
-					>
-						<path
-							strokeLinecap="round"
-							strokeLinejoin="round"
-							d="M12 10v6m0 0l-3-3m3 3l3-3M3 17V7a2 2 0 012-2h6l2 2h6a2 2 0 012 2v8a2 2 0 01-2 2H5a2 2 0 01-2-2z"
-						/>
-					</svg>
+					<Icon name={ICONS.download} size={16} />
 				</button>
 			)}
 
@@ -193,23 +174,11 @@ export function AthleteChip({
 					type="button"
 					onClick={handleDownloadExameMedicoClick}
 					disabled={downloadingExameMedico}
-					className="invisible rounded p-0.5 text-text-light hover:text-green-600 group-hover:visible cursor-pointer disabled:opacity-50"
+					className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer disabled:opacity-50"
+					aria-label={t("admin.teams.downloadExameMedico")}
 					title={t("admin.teams.downloadExameMedico")}
 				>
-					<svg
-						className="h-3.5 w-3.5"
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						strokeWidth={2}
-						aria-hidden="true"
-					>
-						<path
-							strokeLinecap="round"
-							strokeLinejoin="round"
-							d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"
-						/>
-					</svg>
+					<Icon name={ICONS.medicalExam} size={16} />
 				</button>
 			)}
 
@@ -218,18 +187,10 @@ export function AthleteChip({
 				type="button"
 				onClick={() => onRemove(teamId, athlete.id)}
 				className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer"
+				aria-label={t("admin.teams.removeFromTeam")}
 				title={t("admin.teams.removeFromTeam")}
 			>
-				<svg
-					className="h-3.5 w-3.5"
-					fill="none"
-					viewBox="0 0 24 24"
-					stroke="currentColor"
-					strokeWidth={2}
-					aria-hidden="true"
-				>
-					<path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
-				</svg>
+				<Icon name={ICONS.remove} size={16} />
 			</button>
 		</div>
 	);

@@ -20,7 +20,7 @@ import {
 	Field,
 } from "@/components/form";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
-import { ConfirmDialog, PhotoAvatar } from "@/components/ui";
+import { BackLink, ConfirmDialog, ICONS, Icon, PhotoAvatar } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
@@ -278,13 +278,9 @@ export function CoachDetailPage() {
 	if (error && !coach) {
 		return (
 			<div>
-				<button
-					type="button"
-					onClick={() => navigate("/admin/equipa-tecnica")}
-					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
-				>
-					← {t("admin.coaches.backToList")}
-				</button>
+				<BackLink onClick={() => navigate("/admin/equipa-tecnica")} className="mb-4">
+					{t("admin.coaches.backToList")}
+				</BackLink>
 				<p className="text-sm text-primary">{error}</p>
 			</div>
 		);
@@ -497,39 +493,7 @@ export function CoachDetailPage() {
 									: t("admin.coaches.monthlyPayment.showValue")
 							}
 						>
-							{showPayment ? (
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									className="w-5 h-5"
-									aria-hidden="true"
-								>
-									<path d="M9.88 9.88a3 3 0 1 0 4.24 4.24" />
-									<path d="M10.73 5.08A10.43 10.43 0 0 1 12 5c7 0 10 7 10 7a13.16 13.16 0 0 1-1.67 2.68" />
-									<path d="M6.61 6.61A13.526 13.526 0 0 0 2 12s3 7 10 7a9.74 9.74 0 0 0 5.39-1.61" />
-									<line x1="2" x2="22" y1="2" y2="22" />
-								</svg>
-							) : (
-								<svg
-									xmlns="http://www.w3.org/2000/svg"
-									viewBox="0 0 24 24"
-									fill="none"
-									stroke="currentColor"
-									strokeWidth="2"
-									strokeLinecap="round"
-									strokeLinejoin="round"
-									className="w-5 h-5"
-									aria-hidden="true"
-								>
-									<path d="M2 12s3-7 10-7 10 7 10 7-3 7-10 7-10-7-10-7Z" />
-									<circle cx="12" cy="12" r="3" />
-								</svg>
-							)}
+							{showPayment ? <Icon name={ICONS.hidden} /> : <Icon name={ICONS.visible} />}
 						</button>
 					</div>
 				) : (

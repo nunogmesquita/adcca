@@ -159,7 +159,7 @@ describe("FinancialEntriesPage", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Aluguer pavilhão janeiro")).toBeInTheDocument();
 		});
-		expect(screen.getByTitle("Recorrente")).toBeInTheDocument();
+		expect(screen.getByRole("img", { name: "Recorrente" })).toBeInTheDocument();
 	});
 
 	it("should show amounts with color coding", async () => {

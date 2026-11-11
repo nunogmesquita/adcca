@@ -9,7 +9,7 @@ import {
 	updateActivity,
 } from "@/api/admin.ts";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { Button, EntityLink } from "@/components/ui";
+import { BackLink, Button, EntityLink, ICONS, Icon } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -248,13 +248,9 @@ export function ActivityDetailPage() {
 	if (error || !activity) {
 		return (
 			<div>
-				<button
-					type="button"
-					onClick={() => navigate(`${panelBase}/atividades`)}
-					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
-				>
-					← {t("admin.activities.backToActivities")}
-				</button>
+				<BackLink onClick={() => navigate(`${panelBase}/atividades`)} className="mb-4">
+					{t("admin.activities.backToActivities")}
+				</BackLink>
 				<p className="text-sm text-primary">{error ?? t("admin.activities.notFound")}</p>
 			</div>
 		);
@@ -458,6 +454,7 @@ export function ActivityDetailPage() {
 											className="text-sm text-primary hover:underline break-all"
 										>
 											{t("admin.activities.detail.whatsappOpen")}
+											<Icon name={ICONS.openExternal} size={14} className="ml-1 align-middle" />
 										</a>
 									</div>
 								)}
@@ -473,6 +470,7 @@ export function ActivityDetailPage() {
 											className="text-sm text-primary hover:underline break-all"
 										>
 											{t("admin.activities.detail.calendarOpen")}
+											<Icon name={ICONS.openExternal} size={14} className="ml-1 align-middle" />
 										</a>
 									</div>
 								)}

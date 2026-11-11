@@ -1,6 +1,7 @@
 import { t } from "@/i18n";
 import { Button } from "./Button";
 import { ButtonLink } from "./ButtonLink";
+import { ICONS, Icon } from "./Icon";
 
 type BackButtonProps = {
 	readonly label?: string;
@@ -21,12 +22,14 @@ export function BackButton({ label = t("common.back"), disabled, to, onClick }: 
 	if (to !== undefined) {
 		return (
 			<ButtonLink to={to} variant="ghost" className={ALIGNED}>
+				<Icon name={ICONS.back} size={18} />
 				{label}
 			</ButtonLink>
 		);
 	}
 	return (
 		<Button variant="ghost" onClick={onClick} disabled={disabled} className={ALIGNED}>
+			<Icon name={ICONS.back} size={18} />
 			{label}
 		</Button>
 	);

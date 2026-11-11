@@ -244,7 +244,7 @@ describe("AdminCoaches", () => {
 
 		await user.click(screen.getByRole("button", { name: "Novo treinador" }));
 		expect(screen.getByText("Novo treinador")).toBeInTheDocument();
-		expect(screen.getByText("← Voltar à equipa técnica")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Voltar à equipa técnica" })).toBeInTheDocument();
 	});
 
 	it("should return to list when cancel is clicked in create form", async () => {

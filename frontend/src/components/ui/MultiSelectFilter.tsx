@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { t } from "@/i18n";
+import { ICONS, Icon } from "./Icon";
 
 interface MultiSelectFilterProps {
 	id: string;
@@ -33,11 +34,12 @@ export function MultiSelectFilter({
 			<button
 				type="button"
 				id={id}
+				aria-expanded={open}
 				onClick={() => setOpen(!open)}
 				className="flex min-h-11 min-w-40 cursor-pointer items-center justify-between gap-2 rounded-lg border border-border bg-surface px-2 py-1.5 text-sm text-on-surface md:h-9 md:min-h-0 pointer-coarse:min-h-11"
 			>
 				<span className="truncate">{displayLabel}</span>
-				<span className="text-[10px] text-text-light">{open ? "▲" : "▼"}</span>
+				<Icon name={open ? ICONS.collapse : ICONS.expand} size={16} className="text-text-light" />
 			</button>
 			{open && (
 				<>
@@ -60,7 +62,7 @@ export function MultiSelectFilter({
 									<span
 										className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border ${isChecked ? "border-primary bg-primary text-white" : "border-border bg-surface"}`}
 									>
-										{isChecked && "✓"}
+										{isChecked && <Icon name={ICONS.check} size={12} />}
 									</span>
 									<span className="truncate">{opt.label}</span>
 								</button>

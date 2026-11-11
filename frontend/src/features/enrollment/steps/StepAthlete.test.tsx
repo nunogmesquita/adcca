@@ -57,7 +57,10 @@ describe("StepAthlete", () => {
 		renderStepAthlete();
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 
 	it("should enable continue when all required fields are filled", () => {
@@ -71,7 +74,10 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"true",
+		);
 	});
 
 	it("should show NIF validation error when NIF is invalid", () => {
@@ -146,7 +152,7 @@ describe("StepAthlete", () => {
 		renderStepAthlete({ onBack });
 
 		// When
-		await user.click(screen.getByText("← Voltar"));
+		await user.click(screen.getByRole("button", { name: "Voltar" }));
 
 		// Then
 		expect(onBack).toHaveBeenCalledTimes(1);
@@ -164,7 +170,10 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 
 	it("should enable continue once an invalid NIF is corrected", () => {
@@ -179,7 +188,10 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"true",
+		);
 	});
 
 	it("should disable continue when isColegioStudent is null", () => {
@@ -193,7 +205,10 @@ describe("StepAthlete", () => {
 		});
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 
 	it.each([
@@ -209,7 +224,7 @@ describe("StepAthlete", () => {
 			...invalid,
 		});
 
-		await userEvent.click(screen.getByText("Continuar →"));
+		await userEvent.click(screen.getByRole("button", { name: "Continuar" }));
 		expect(onNext).not.toHaveBeenCalled();
 	});
 });

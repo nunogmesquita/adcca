@@ -8,6 +8,7 @@ import {
 	useRef,
 	useState,
 } from "react";
+import { ICONS, Icon } from "@/components/ui";
 
 interface CollapsibleGroupValue {
 	openId: string | null;
@@ -72,16 +73,10 @@ export function CollapsibleSection({
 					className={`flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl p-6 text-left transition-colors hover:bg-surface-variant/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${open ? "rounded-b-none" : ""}`}
 				>
 					{title}
-					<svg
-						className={`h-4 w-4 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
-						fill="none"
-						viewBox="0 0 24 24"
-						stroke="currentColor"
-						strokeWidth={2}
-						aria-hidden="true"
-					>
-						<path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
-					</svg>
+					<Icon
+						name={ICONS.expand}
+						className={`transition-transform duration-200 motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+					/>
 				</button>
 			</h2>
 			{/* Stays mounted while closed: a section closed by opening another keeps its drafts. */}
