@@ -95,7 +95,7 @@ describe("PlanExerciseCard", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Editar: Rondo 4x2" }));
 		await userEvent.click(screen.getByRole("button", { name: "Subir: Rondo 4x2" }));
 		await userEvent.click(screen.getByRole("button", { name: "Descer: Rondo 4x2" }));
-		await userEvent.click(screen.getByRole("button", { name: "Retirar: Rondo 4x2" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover: Rondo 4x2" }));
 		expect(onEdit).toHaveBeenCalled();
 		expect(onMove).toHaveBeenNthCalledWith(1, -1);
 		expect(onMove).toHaveBeenNthCalledWith(2, 1);

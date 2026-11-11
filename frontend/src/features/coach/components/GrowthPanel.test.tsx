@@ -44,7 +44,7 @@ describe("GrowthPanel", () => {
 		render(<GrowthPanel athleteId="a1" canEdit />);
 		expect(await screen.findByText("90% da altura final. Fase de crescimento")).toBeInTheDocument();
 		expect(screen.getByText("Altura final estimada: 176 cm")).toBeInTheDocument();
-		expect(screen.getByText(/não para selecionar jogadores/)).toBeInTheDocument();
+		expect(screen.getByText(/não para selecionar atletas/)).toBeInTheDocument();
 		expect(screen.getByLabelText("Altura da mãe (cm)")).toHaveValue("164,5");
 	});
 

@@ -86,8 +86,8 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 						value={form.gender}
 						onChange={set("gender")}
 						options={[
-							{ value: "M", label: t("parent.edit.genderM") },
-							{ value: "F", label: t("parent.edit.genderF") },
+							{ value: "M", label: t("data.genders.M") },
+							{ value: "F", label: t("data.genders.F") },
 						]}
 					/>
 				</div>

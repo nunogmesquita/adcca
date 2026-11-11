@@ -84,7 +84,7 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 							onChange={set("relation")}
 							options={RELATIONS.map((r) => ({
 								value: r,
-								label: t(`parent.profile.relations.${r}`),
+								label: t(`data.relations.${r}`),
 							}))}
 						/>
 					)}

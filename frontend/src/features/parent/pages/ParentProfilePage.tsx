@@ -20,7 +20,7 @@ export function ParentProfilePage() {
 	const address = [me.address, [me.postalCode, me.city].filter(Boolean).join(" ")]
 		.filter(Boolean)
 		.join(", ");
-	const relation = t(`parent.profile.relations.${me.relation as "PAI"}`);
+	const relation = t(`data.relations.${me.relation as "PAI"}`);
 	const refresh = () => {
 		reload();
 		changes.reload();

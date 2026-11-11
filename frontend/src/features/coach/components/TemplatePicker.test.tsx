@@ -51,8 +51,8 @@ describe("TemplatePicker", () => {
 	it("lets only the author delete a template", async () => {
 		const h = show();
 		await screen.findByText("Treino de pressão");
-		expect(screen.queryByRole("button", { name: "Apagar: Finalização" })).not.toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "Apagar: Treino de pressão" }));
+		expect(screen.queryByRole("button", { name: "Eliminar: Finalização" })).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar: Treino de pressão" }));
 		await waitFor(() => expect(h.onDelete).toHaveBeenCalledWith(mine));
 		await waitFor(() => expect(screen.queryByText("Treino de pressão")).not.toBeInTheDocument());
 	});

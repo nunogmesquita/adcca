@@ -31,7 +31,7 @@ describe("AdminLayout", () => {
 			</MemoryRouter>,
 		);
 		const tabs = screen.getByRole("navigation", { name: "Secções principais" });
-		for (const name of ["Dashboard", "Atletas", "Atividades", "Financeiro"]) {
+		for (const name of ["Início", "Atletas", "Atividades", "Financeiro"]) {
 			expect(within(tabs).getByRole("link", { name: new RegExp(name) })).toBeInTheDocument();
 		}
 		expect(within(tabs).getAllByRole("link")).toHaveLength(4);

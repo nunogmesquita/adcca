@@ -94,7 +94,7 @@ describe("ArchivedLogs", () => {
 		expect(screen.getByText(/De Rui S\.: 1 linhas/)).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Exportar" }));
 		expect(onExport).toHaveBeenCalledWith(archive);
-		await userEvent.click(screen.getByRole("button", { name: "Apagar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
 		expect(onDelete).toHaveBeenCalledWith("x");
 	});
 });

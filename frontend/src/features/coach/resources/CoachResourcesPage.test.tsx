@@ -123,7 +123,7 @@ describe("CoachResourcesPage", () => {
 		render(<CoachResourcesPage />);
 		await screen.findByRole("link", { name: video.title });
 		await userEvent.click(screen.getByRole("button", { name: "Mais opções" }));
-		await userEvent.click(screen.getByRole("button", { name: "Apagar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
 
 		const dialog = screen.getByRole("dialog");
 		expect(within(dialog).getByText(/Saídas de pressão/)).toBeInTheDocument();

@@ -79,16 +79,16 @@ describe("ExerciseDialog", () => {
 
 	it("deletes only for its author, after confirming", async () => {
 		const { onDelete } = show();
-		await userEvent.click(screen.getByRole("button", { name: "Apagar exercício" }));
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar exercício" }));
 		expect(onDelete).not.toHaveBeenCalled();
-		const confirm = screen.getAllByRole("button", { name: "Apagar exercício" }).at(-1);
+		const confirm = screen.getAllByRole("button", { name: "Eliminar exercício" }).at(-1);
 		await userEvent.click(confirm as HTMLElement);
 		await waitFor(() => expect(onDelete).toHaveBeenCalled());
 	});
 
 	it("hides delete from other coaches", () => {
 		show({ canDelete: false });
-		expect(screen.queryByRole("button", { name: "Apagar exercício" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Eliminar exercício" })).not.toBeInTheDocument();
 	});
 
 	it("shows why a save failed and stays open", async () => {

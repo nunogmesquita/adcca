@@ -115,7 +115,7 @@ describe("QualificationFields", () => {
 		expect(onChange).not.toHaveBeenCalled();
 		expect(screen.getByText(/documentos TPTD e UEFA/)).toBeInTheDocument();
 
-		await userEvent.click(screen.getByRole("button", { name: "Retirar Futsal" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover Futsal" }));
 		expect(onChange).toHaveBeenCalledWith(
 			expect.objectContaining({ sports: [], tptdNumber: "", tptdGrade: "", uefaGrade: "" }),
 		);

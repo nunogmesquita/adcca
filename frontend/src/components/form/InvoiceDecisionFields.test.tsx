@@ -42,9 +42,9 @@ describe("InvoiceDecisionFields", () => {
 		expect(screen.getByLabelText("2026-10 · PAID")).toHaveValue("KEEP");
 		expect(screen.getAllByRole("option").map((o) => o.textContent)).toEqual([
 			"Manter como está",
-			"Dar crédito ao encarregado",
+			"Dar crédito ao encarregado de educação",
 			"Manter como está",
-			"Retirar a inscrição da fatura",
+			"Remover a inscrição da fatura",
 			"Alterar o valor",
 		]);
 		expect(toInvoiceAdjustments([paid, sent], latest)).toEqual([

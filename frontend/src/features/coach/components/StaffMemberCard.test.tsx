@@ -50,13 +50,13 @@ describe("StaffMemberCard", () => {
 	it("marks the signed-in coach and offers no way to remove themselves", () => {
 		show({ isSelf: true, member: { ...member, kind: "COACH" } });
 		expect(screen.getByText("Você")).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: /Retirar da equipa/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /Remover da equipa/ })).not.toBeInTheDocument();
 	});
 
 	it("reports the edit and remove actions", async () => {
 		const { onEditFunctions, onRemove } = show();
 		await userEvent.click(screen.getByRole("button", { name: "Alterar funções" }));
-		await userEvent.click(screen.getByRole("button", { name: "Retirar da equipa: Rita Gomes" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover da equipa: Rita Gomes" }));
 		expect(onEditFunctions).toHaveBeenCalledOnce();
 		expect(onRemove).toHaveBeenCalledOnce();
 	});

@@ -69,13 +69,13 @@ export function TeamCard({ team }: Readonly<{ team: MyTeam }>) {
 
 function shortWeekday(weekday: string): string {
 	const labels: Record<string, string> = {
-		MONDAY: t("coach.myTeams.weekdaysShort.MONDAY"),
-		TUESDAY: t("coach.myTeams.weekdaysShort.TUESDAY"),
-		WEDNESDAY: t("coach.myTeams.weekdaysShort.WEDNESDAY"),
-		THURSDAY: t("coach.myTeams.weekdaysShort.THURSDAY"),
-		FRIDAY: t("coach.myTeams.weekdaysShort.FRIDAY"),
-		SATURDAY: t("coach.myTeams.weekdaysShort.SATURDAY"),
-		SUNDAY: t("coach.myTeams.weekdaysShort.SUNDAY"),
+		MONDAY: t("data.weekdaysAbbr.MONDAY"),
+		TUESDAY: t("data.weekdaysAbbr.TUESDAY"),
+		WEDNESDAY: t("data.weekdaysAbbr.WEDNESDAY"),
+		THURSDAY: t("data.weekdaysAbbr.THURSDAY"),
+		FRIDAY: t("data.weekdaysAbbr.FRIDAY"),
+		SATURDAY: t("data.weekdaysAbbr.SATURDAY"),
+		SUNDAY: t("data.weekdaysAbbr.SUNDAY"),
 	};
 	return labels[weekday] ?? weekday;
 }

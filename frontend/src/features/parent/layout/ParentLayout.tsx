@@ -14,7 +14,7 @@ export const PARENT_LOGIN = "/login?perfil=encarregado";
 const home: PanelNavItem = {
 	to: PARENT_BASE,
 	end: true,
-	label: t("parent.layout.home"),
+	label: t("common.panel.home"),
 	icon: "home",
 };
 const children: PanelNavItem = {
@@ -69,17 +69,17 @@ function ParentShell() {
 	const navigate = useNavigate();
 	return (
 		<PanelShell
-			orgName={t("admin.layout.orgName")}
+			orgName={t("common.panel.orgName")}
 			roleLabel={t("parent.layout.roleLabel")}
 			userName={shortName(me.name)}
 			nav={NAV}
 			tabs={[home, children, payments, agenda]}
-			footerLinks={[{ to: `${PARENT_BASE}/dados`, label: t("parent.layout.profile") }]}
+			footerLinks={[{ to: `${PARENT_BASE}/dados`, label: t("common.panel.profile") }]}
 			onLogout={() => {
 				clearParentVerificationToken();
 				navigate(PARENT_LOGIN, { replace: true });
 			}}
-			logoutLabel={t("parent.layout.logout")}
+			logoutLabel={t("common.panel.logout")}
 		>
 			<ParentSessionGuard />
 			<Outlet />

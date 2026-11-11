@@ -68,14 +68,14 @@ async function openDialog(athletes = [ATHLETE_A, ATHLETE_B]) {
 	mockFetchAthletes.mockResolvedValue(athletes);
 	render(<AthletesPage />);
 	await screen.findByText("Documentos");
-	await openDocumentsMenuItem("Exame Médico");
-	expect(await screen.findByText("Exame Médico — Atletas")).toBeInTheDocument();
+	await openDocumentsMenuItem("Exame médico");
+	expect(await screen.findByText("Exame médico — Atletas")).toBeInTheDocument();
 }
 
-/** Reads the "(N)" count shown next to the Exame Médico Documentos dropdown item. */
+/** Reads the "(N)" count shown next to the Exame médico Documentos dropdown item. */
 async function exameMedicoMenuCount(): Promise<string | null> {
 	await userEvent.click(screen.getByText("Documentos"));
-	const row = screen.getByText("Exame Médico").closest("button");
+	const row = screen.getByText("Exame médico").closest("button");
 	const count = row?.querySelector("span:last-child")?.textContent ?? null;
 	await userEvent.click(screen.getByText("Documentos")); // close menu again
 	return count;
@@ -102,19 +102,19 @@ describe("BulkExameMedicoDialog", () => {
 
 	// ── Menu item visibility ────────────────────────────────────────────────
 
-	it("shows 'Exame Médico' menu item with correct eligible count", async () => {
+	it("shows 'Exame médico' menu item with correct eligible count", async () => {
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, ATHLETE_B]);
 		render(<AthletesPage />);
 		await screen.findByText("Documentos");
 		expect(await exameMedicoMenuCount()).toBe("(2)");
 	});
 
-	it("hides 'Exame Médico' menu item when no athlete is eligible", async () => {
+	it("hides 'Exame médico' menu item when no athlete is eligible", async () => {
 		mockFetchAthletes.mockResolvedValue([TOO_YOUNG]);
 		render(<AthletesPage />);
 		expect(await screen.findByText("Atleta Novo")).toBeInTheDocument();
 		await userEvent.click(screen.getByText("Documentos"));
-		expect(screen.queryByText(/Exame Médico/)).not.toBeInTheDocument();
+		expect(screen.queryByText(/Exame médico/)).not.toBeInTheDocument();
 	});
 
 	it("only counts eligible athletes (≥6) in menu item label", async () => {
@@ -128,7 +128,7 @@ describe("BulkExameMedicoDialog", () => {
 
 	it("renders dialog with title and subtitle", async () => {
 		await openDialog();
-		expect(screen.getByText("Exame Médico — Atletas")).toBeInTheDocument();
+		expect(screen.getByText("Exame médico — Atletas")).toBeInTheDocument();
 		expect(screen.getByText(/Selecione os atletas/)).toBeInTheDocument();
 	});
 
@@ -222,7 +222,7 @@ describe("BulkExameMedicoDialog", () => {
 			expect.arrayContaining([expect.objectContaining({ athleteName: "Atleta A" })]),
 		);
 		await waitFor(() =>
-			expect(screen.queryByText("Exame Médico — Atletas")).not.toBeInTheDocument(),
+			expect(screen.queryByText("Exame médico — Atletas")).not.toBeInTheDocument(),
 		);
 	});
 
@@ -286,7 +286,7 @@ describe("BulkExameMedicoDialog", () => {
 		const user = userEvent.setup();
 		await openDialog();
 		await user.click(screen.getByRole("button", { name: "Fechar" }));
-		expect(screen.queryByText("Exame Médico — Atletas")).not.toBeInTheDocument();
+		expect(screen.queryByText("Exame médico — Atletas")).not.toBeInTheDocument();
 	});
 
 	it("'Fechar' is disabled while loading", async () => {

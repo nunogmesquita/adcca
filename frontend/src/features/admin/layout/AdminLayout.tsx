@@ -12,24 +12,24 @@ export function AdminLayout() {
 	const { user, logout } = useAuth();
 
 	const nav: PanelNavItem[] = [
-		{ to: "/admin", end: true, label: t("admin.layout.dashboard"), icon: "dashboard" },
+		{ to: "/admin", end: true, label: t("common.panel.home"), icon: "dashboard" },
 		{
 			to: "/admin/atletas",
-			label: t("admin.layout.athletes"),
+			label: t("common.panel.athletes"),
 			icon: "groups",
 			children: [
-				{ to: "/admin/encarregados-educacao", label: t("admin.layout.parents") },
+				{ to: "/admin/encarregados-educacao", label: t("common.panel.guardians") },
 				{ to: "/admin/equipamentos", label: t("admin.layout.equipment") },
 			],
 		},
 		{
 			to: "/admin/atividades",
-			label: t("admin.layout.activities"),
+			label: t("common.panel.activities"),
 			icon: "sports_soccer",
 			children: [
 				{ to: "/admin/equipas", label: t("admin.layout.teams") },
 				{ to: "/admin/equipa-tecnica", label: t("admin.layout.coaches") },
-				{ to: "/admin/horarios", label: t("admin.layout.schedules") },
+				{ to: "/admin/horarios", label: t("common.panel.schedules") },
 				{ to: "/admin/inscricoes", label: t("admin.layout.enrollments") },
 				{ to: "/admin/ferias-desportivas", label: t("admin.layout.feriasDesportivas") },
 				{ to: "/admin/colonias", label: t("admin.layout.colonias") },
@@ -57,7 +57,7 @@ export function AdminLayout() {
 		<ThemeProvider>
 			<ActiveSeasonProvider>
 				<PanelShell
-					orgName={t("admin.layout.orgName")}
+					orgName={t("common.panel.orgName")}
 					roleLabel={t("admin.layout.roleLabel")}
 					userName={user?.name}
 					nav={nav}
@@ -66,10 +66,10 @@ export function AdminLayout() {
 					footerLinks={[
 						{ to: "/admin/configuracoes", label: t("admin.layout.settings") },
 						{ to: "/admin/utilizadores", label: t("admin.layout.users") },
-						{ to: "/admin/perfil", label: t("admin.layout.profile") },
+						{ to: "/admin/perfil", label: t("common.panel.profile") },
 					]}
 					onLogout={() => logout()}
-					logoutLabel={t("admin.layout.logout")}
+					logoutLabel={t("common.panel.logout")}
 					switchPanel={
 						user?.isCoach ? { to: "/treinador", label: t("common.panel.switchToCoach") } : undefined
 					}

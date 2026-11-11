@@ -56,7 +56,7 @@ describe("ResourceRow", () => {
 		const onDelete = vi.fn();
 		render(<ResourceRow resource={video} onEdit={vi.fn()} onDelete={onDelete} />);
 		await userEvent.click(screen.getByRole("button", { name: "Mais opções" }));
-		await userEvent.click(screen.getByRole("button", { name: "Apagar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
 		expect(onDelete).toHaveBeenCalledWith(video);
 	});
 

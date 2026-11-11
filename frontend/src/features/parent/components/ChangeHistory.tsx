@@ -16,7 +16,7 @@ function value(field: string, raw: string | null): string {
 	if (raw === "true") return t("parent.changes.yes");
 	if (raw === "false") return t("parent.changes.no");
 	if (raw && /^\d{4}-\d{2}-\d{2}$/.test(raw)) return formatDate(raw);
-	if (field === "relation" && raw) return t(`parent.profile.relations.${raw as "PAI"}`);
+	if (field === "relation" && raw) return t(`data.relations.${raw as "PAI"}`);
 	return raw ?? "";
 }
 

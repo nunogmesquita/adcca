@@ -110,11 +110,11 @@ describe("AttendanceRowCard", () => {
 
 	it("only offers to remove visitors", async () => {
 		show();
-		expect(screen.queryByRole("button", { name: /Retirar/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /Remover/ })).not.toBeInTheDocument();
 		cleanup();
 		const onRemove = vi.fn();
 		show({ guest: true }, { onRemove });
-		await userEvent.click(screen.getByRole("button", { name: "Retirar Ana Reis" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover Ana Reis" }));
 		expect(onRemove).toHaveBeenCalled();
 	});
 

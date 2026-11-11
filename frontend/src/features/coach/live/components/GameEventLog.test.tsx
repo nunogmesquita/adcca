@@ -132,10 +132,10 @@ describe("GameEventLog", () => {
 
 	it("asks before taking a line out", async () => {
 		const { onDelete } = show();
-		await userEvent.click(screen.getByRole("button", { name: /Retirar: 2.ª 0'30/ }));
-		expect(screen.getByText("Retirar este evento?")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: /Eliminar: 2.ª 0'30/ }));
+		expect(screen.getByText("Eliminar este evento?")).toBeInTheDocument();
 		expect(onDelete).not.toHaveBeenCalled();
-		await userEvent.click(screen.getAllByRole("button", { name: "Retirar" }).at(-1) as HTMLElement);
+		await userEvent.click(screen.getAllByRole("button", { name: "Eliminar" }).at(-1) as HTMLElement);
 		await waitFor(() => expect(onDelete).toHaveBeenCalledWith(foul.id));
 	});
 

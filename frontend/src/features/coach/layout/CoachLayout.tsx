@@ -27,7 +27,7 @@ function CoachShell() {
 	const home: PanelNavItem = {
 		to: "/treinador",
 		end: true,
-		label: t("coach.layout.home"),
+		label: t("common.panel.home"),
 		icon: "home",
 	};
 	const teams: PanelNavItem = {
@@ -37,12 +37,12 @@ function CoachShell() {
 	};
 	const athletes: PanelNavItem = {
 		to: "/treinador/atletas",
-		label: t("admin.layout.athletes"),
+		label: t("common.panel.athletes"),
 		icon: "person",
 	};
 	const profile: PanelNavItem = {
 		to: "/treinador/perfil",
-		label: t("coach.layout.profileTab"),
+		label: t("common.panel.profile"),
 		icon: "account_circle",
 	};
 
@@ -56,11 +56,11 @@ function CoachShell() {
 					{ to: "/treinador/biblioteca", label: t("coach.library.nav"), icon: "fitness_center" },
 					{ to: "/treinador/documentacao", label: t("coach.resources.nav"), icon: "folder_open" },
 				]),
-		{ to: "/treinador/atividades", label: t("admin.layout.activities"), icon: "event" },
-		{ to: "/treinador/horarios", label: t("admin.layout.schedules"), icon: "schedule" },
+		{ to: "/treinador/atividades", label: t("common.panel.activities"), icon: "event" },
+		{ to: "/treinador/horarios", label: t("common.panel.schedules"), icon: "schedule" },
 		{
 			to: "/treinador/encarregados-educacao",
-			label: t("admin.layout.parents"),
+			label: t("common.panel.guardians"),
 			icon: "family_restroom",
 		},
 	];
@@ -68,18 +68,18 @@ function CoachShell() {
 	return (
 		<ThemeProvider>
 			<PanelShell
-				orgName={t("admin.layout.orgName")}
+				orgName={t("common.panel.orgName")}
 				roleLabel={t("coach.layout.roleLabel")}
 				userName={user?.name}
 				nav={nav}
 				tabs={[home, teams, athletes, profile]}
-				footerLinks={[{ to: "/treinador/perfil", label: t("admin.layout.profile") }]}
+				footerLinks={[{ to: "/treinador/perfil", label: t("common.panel.profile") }]}
 				onLogout={() => {
 					// Signing out on a shared tablet leaves no names behind; lines still to send stay.
 					void pruneSnapshots(liveStore(), Date.now(), true);
 					logout();
 				}}
-				logoutLabel={t("admin.layout.logout")}
+				logoutLabel={t("common.panel.logout")}
 				switchPanel={
 					user?.isAdmin ? { to: "/admin", label: t("common.panel.switchToAdmin") } : undefined
 				}
