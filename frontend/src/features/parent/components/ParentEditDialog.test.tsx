@@ -39,9 +39,9 @@ describe("ParentEditDialog", () => {
 		render(<ParentEditDialog me={me} onClose={vi.fn()} onSaved={onSaved} />);
 
 		fireEvent.change(screen.getByLabelText(/Telemóvel/), { target: { value: "912345678" } });
-		fireEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
+		fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
-		await screen.findByRole("button", { name: "Guardar alterações" });
+		await screen.findByRole("button", { name: "Guardar" });
 		expect(updatePortalMe).toHaveBeenCalledWith(
 			expect.objectContaining({ version: 3, phone: "912345678" }),
 		);
@@ -52,10 +52,10 @@ describe("ParentEditDialog", () => {
 		vi.mocked(updatePortalMe).mockRejectedValue(new ApiError("x", 409, "PORTAL_STALE"));
 		render(<ParentEditDialog me={me} onClose={vi.fn()} onSaved={vi.fn()} />);
 
-		fireEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
+		fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
 		expect(await screen.findByText(/Os dados foram alterados entretanto/)).toBeInTheDocument();
-		expect(screen.getByRole("button", { name: "Guardar alterações" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
 	});
 
 	it("lets a parent with no child in the club change only contacts", () => {

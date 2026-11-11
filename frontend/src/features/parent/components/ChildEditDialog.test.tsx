@@ -1,0 +1,55 @@
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { type PortalAthlete, updatePortalAthlete } from "@/api/parentPortal";
+import { ChildEditDialog } from "./ChildEditDialog";
+
+vi.mock("@/api/parentPortal", async (original) => ({
+	...(await original<typeof import("@/api/parentPortal")>()),
+	updatePortalAthlete: vi.fn(),
+}));
+
+afterEach(cleanup);
+
+const child = {
+	id: "a1",
+	version: 4,
+	name: "Tomás Ferreira",
+	birthDate: "2015-03-02",
+	gender: "M",
+	schoolYear: "ANO_5",
+	nif: null,
+	cc: null,
+	ccValidity: null,
+	address: null,
+	zipCode: null,
+	city: null,
+	phone: null,
+	archived: false,
+} as unknown as PortalAthlete;
+
+describe("ChildEditDialog", () => {
+	it("checks the NIF the same way as the admin forms and does not save a wrong one", async () => {
+		render(<ChildEditDialog child={child} onClose={vi.fn()} onSaved={vi.fn()} />);
+
+		fireEvent.change(screen.getByLabelText(/NIF/), { target: { value: "123" } });
+		fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		expect(await screen.findByRole("alert")).toBeInTheDocument();
+		expect(updatePortalAthlete).not.toHaveBeenCalled();
+	});
+
+	it("sends the version it loaded and reports the save", async () => {
+		vi.mocked(updatePortalAthlete).mockResolvedValue(undefined);
+		const onSaved = vi.fn();
+		render(<ChildEditDialog child={child} onClose={vi.fn()} onSaved={onSaved} />);
+
+		fireEvent.change(screen.getByLabelText(/Telemóvel/), { target: { value: "912345678" } });
+		fireEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() => expect(onSaved).toHaveBeenCalled());
+		expect(updatePortalAthlete).toHaveBeenCalledWith(
+			"a1",
+			expect.objectContaining({ version: 4, phone: "912345678" }),
+		);
+	});
+});

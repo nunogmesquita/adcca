@@ -22,6 +22,8 @@ interface EditDialogProps {
 	/** Why the last save failed, shown above the buttons (text, or a list of problems). */
 	error?: ReactNode;
 	saveLabel?: string;
+	/** Keeps Guardar disabled, e.g. when the data changed elsewhere and must be reloaded first. */
+	saveDisabled?: boolean;
 	maxWidth?: string;
 	children: ReactNode;
 }
@@ -39,6 +41,7 @@ export function EditDialog({
 	onClose,
 	error,
 	saveLabel,
+	saveDisabled = false,
 	maxWidth,
 	children,
 }: Readonly<EditDialogProps>) {
@@ -84,7 +87,12 @@ export function EditDialog({
 						<Button variant="outline" onClick={requestClose} disabled={saving}>
 							{t("common.cancel")}
 						</Button>
-						<Button type="submit" loading={saving} loadingText={t("common.saving")}>
+						<Button
+							type="submit"
+							loading={saving}
+							loadingText={t("common.saving")}
+							disabled={saveDisabled}
+						>
 							{saveLabel ?? t("common.save")}
 						</Button>
 					</DialogFooter>

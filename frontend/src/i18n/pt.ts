@@ -3348,14 +3348,11 @@ export const pt = {
 			document: "Documento",
 		},
 		edit: {
-			edit: "Editar",
-			save: "Guardar alterações",
-			saving: "A guardar...",
 			cancel: "Cancelar",
 			saved: "Alterações guardadas.",
 			stale: "Os dados foram alterados entretanto. Recarregue a página e volte a guardar.",
 			reload: "Recarregar",
-			editParent: "Editar os meus dados",
+			editParent: "Editar dados pessoais",
 			editChild: "Editar dados de {{name}}",
 			nifHint: "Um NIF novo aparece a partir da próxima fatura. Os recibos já emitidos não mudam.",
 			birthDateHint:

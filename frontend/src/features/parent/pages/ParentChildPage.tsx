@@ -296,18 +296,7 @@ function PersonalSection({
 	return (
 		<DetailSection
 			title={t("parent.child.personal")}
-			action={
-				child.archived ? undefined : (
-					<button
-						type="button"
-						onClick={() => setEditing(true)}
-						className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-primary hover:underline"
-					>
-						<Icon name="edit" size={18} />
-						{t("parent.edit.edit")}
-					</button>
-				)
-			}
+			onEdit={child.archived ? undefined : () => setEditing(true)}
 		>
 			{editing && (
 				<ChildEditDialog
