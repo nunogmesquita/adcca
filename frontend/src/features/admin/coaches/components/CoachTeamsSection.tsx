@@ -46,9 +46,9 @@ export function CoachTeamsSection({ coachId }: Readonly<CoachTeamsSectionProps>)
 				<table className="w-full text-start text-sm">
 					<thead>
 						<tr className="text-label text-on-surface-variant">
-							<th className="py-2 pr-4 font-medium">{t("admin.coaches.teams.team")}</th>
-							<th className="py-2 pr-4 font-medium">{t("admin.coaches.teams.level")}</th>
-							<th className="py-2 font-medium">{t("admin.coaches.teams.role")}</th>
+							<th className="py-2 text-start pr-4 font-medium">{t("admin.coaches.teams.team")}</th>
+							<th className="py-2 text-start pr-4 font-medium">{t("admin.coaches.teams.level")}</th>
+							<th className="py-2 text-start font-medium">{t("admin.coaches.teams.role")}</th>
 						</tr>
 					</thead>
 					<tbody className="divide-y divide-border">
