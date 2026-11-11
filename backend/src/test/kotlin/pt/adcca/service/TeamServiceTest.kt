@@ -929,7 +929,7 @@ class TeamServiceTest {
     @Test
     fun `Should create default team when none exists`() {
         // Given
-        val level = "BENJAMINS"
+        val level = "Sub 12 Masculino"
         val activity = createActivity(level = level)
         whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
         whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(emptyList())
@@ -943,17 +943,33 @@ class TeamServiceTest {
         val result = teamService.getOrCreateDefaultTeam(activity.id!!)
 
         // Then
-        assertEquals("Benjamins", result.name)
+        assertEquals("Sub 12 Masculino", result.name)
         assertNull(result.schedule) // Inherits from activity
         verify(teamRepository).save(any<Team>())
     }
 
     @Test
+    fun `Should find a legacy lowercased default team instead of creating a new one`() {
+        // Given: team created before names were kept as written
+        val activity = createActivity(level = "Sub 12 Masculino")
+        val legacy = createTeam(name = "Sub 12 masculino", activity = activity)
+        whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
+        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(listOf(legacy))
+
+        // When
+        val result = teamService.getOrCreateDefaultTeam(activity.id!!)
+
+        // Then
+        assertEquals(legacy, result)
+        verify(teamRepository, never()).save(any<Team>())
+    }
+
+    @Test
     fun `Should return existing default team without creating new one`() {
         // Given
-        val level = "BENJAMINS"
+        val level = "Sub 12 Masculino"
         val activity = createActivity(level = level)
-        val existingTeam = createTeam(name = "Benjamins", activity = activity)
+        val existingTeam = createTeam(name = "Sub 12 Masculino", activity = activity)
         whenever(activityRepository.findByIdWithLevel(activity.id!!)).thenReturn(activity)
         whenever(teamRepository.findByActivityIdWithDetails(activity.id!!)).thenReturn(listOf(existingTeam))
 
@@ -962,7 +978,7 @@ class TeamServiceTest {
 
         // Then
         assertEquals(existingTeam.id, result.id)
-        assertEquals("Benjamins", result.name)
+        assertEquals("Sub 12 Masculino", result.name)
     }
 
     @Test
