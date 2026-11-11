@@ -1,9 +1,11 @@
-import { render, screen } from "@testing-library/react";
+import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it } from "vitest";
 import { newScheduleEntry, type ScheduleEntry } from "../scheduleEntries";
 import { ScheduleSlotEditor } from "./ScheduleSlotEditor";
+
+afterEach(cleanup);
 
 function Harness() {
 	const [schedule, setSchedule] = useState<ScheduleEntry[]>([
@@ -25,6 +27,31 @@ describe("ScheduleSlotEditor", () => {
 		const after = container.querySelectorAll<HTMLInputElement>('input[type="time"]')[0];
 		expect(after).toBe(start);
 		expect(start.value).toBe("18:30");
-		expect(screen.getAllByRole("combobox")).toHaveLength(1);
+		expect(screen.queryByRole("combobox")).toBeNull();
+	});
+
+	it("picks the weekday with one tap and offers Monday to Friday", async () => {
+		const user = userEvent.setup();
+		render(<Harness />);
+
+		expect(screen.getAllByRole("radio")).toHaveLength(5);
+		expect(screen.getByRole("radio", { name: "Segunda-feira" })).toBeChecked();
+
+		await user.click(screen.getByText("Qua"));
+
+		expect(screen.getByRole("radio", { name: "Quarta-feira" })).toBeChecked();
+		expect(screen.getByRole("radio", { name: "Segunda-feira" })).not.toBeChecked();
+	});
+
+	it("adds a slot and removes it again with the trash button", async () => {
+		const user = userEvent.setup();
+		render(<Harness />);
+
+		expect(screen.queryByRole("button", { name: "Remover horário" })).toBeNull();
+		await user.click(screen.getByRole("button", { name: "+ Adicionar" }));
+		expect(screen.getAllByRole("radiogroup")).toHaveLength(2);
+
+		await user.click(screen.getAllByRole("button", { name: "Remover horário" })[0] as HTMLElement);
+		expect(screen.getAllByRole("radiogroup")).toHaveLength(1);
 	});
 });

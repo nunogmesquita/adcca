@@ -2077,6 +2077,10 @@ export const pt = {
 				createBtn: "Criar",
 				scheduleLabel: "Horário",
 				scheduleAdd: "+ Adicionar",
+				scheduleWeekday: "Dia da semana",
+				scheduleStart: "Hora de início",
+				scheduleEnd: "Hora de fim",
+				scheduleRemove: "Remover horário",
 			},
 			readView: {
 				activity: "Atividade",
