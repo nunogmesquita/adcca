@@ -1843,6 +1843,7 @@ export const pt = {
 			},
 			sports: {
 				noSports: "Sem modalidades registadas.",
+				remove: "Remover {{sport}}",
 				noMoreSports: "Sem mais modalidades",
 				addSports: "Adicionar modalidades...",
 			},

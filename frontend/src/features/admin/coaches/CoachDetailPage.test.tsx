@@ -155,34 +155,16 @@ describe("CoachDetailPage", () => {
 		expect(screen.getAllByText("Voleibol").length).toBeGreaterThanOrEqual(1);
 	});
 
-	it("should enter edit mode and show save/cancel", async () => {
+	it("edits the personal data in its own dialog", async () => {
 		const user = userEvent.setup();
 		render(<CoachDetailPage />);
 
-		await waitFor(() => {
-			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
-		});
+		await user.click(await screen.findByRole("button", { name: "Editar dados pessoais" }));
 
-		await user.click(screen.getAllByText("Editar")[0] as HTMLElement);
-
-		expect(screen.getAllByText("Guardar").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText(/Cancelar edição/).length).toBeGreaterThanOrEqual(1);
-	});
-
-	it("should cancel edit mode", async () => {
-		const user = userEvent.setup();
-		render(<CoachDetailPage />);
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
-		});
-
-		await user.click(screen.getAllByText("Editar")[0] as HTMLElement);
-		await user.click(screen.getByText(/Cancelar edição/));
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
-		});
+		const dialog = screen.getByRole("dialog", { name: "Editar dados pessoais" });
+		expect(within(dialog).getByRole("button", { name: "Guardar" })).toBeInTheDocument();
+		await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 	});
 
 	it("should call updateCoach on save", async () => {
@@ -202,26 +184,6 @@ describe("CoachDetailPage", () => {
 				expect.objectContaining({ fullName: "Tiago Ferreira" }),
 			);
 		});
-	});
-
-	it("keeps the edits in the form when a document is uploaded", async () => {
-		const user = userEvent.setup();
-		render(<CoachDetailPage />);
-		await waitFor(() => {
-			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
-		});
-		await user.click(screen.getAllByText("Editar")[0] as HTMLElement);
-		const phone = screen.getByDisplayValue("912100005");
-		await user.clear(phone);
-		await user.type(phone, "913333333");
-
-		const callsBefore = vi.mocked(fetchCoachById).mock.calls.length;
-		await user.click(screen.getByText("carregar Cartão de Cidadão"));
-
-		await waitFor(() => {
-			expect(vi.mocked(fetchCoachById).mock.calls.length).toBe(callsBefore + 1);
-		});
-		expect(screen.getByDisplayValue("913333333")).toBeInTheDocument();
 	});
 
 	it("should navigate back when clicking back link", async () => {
@@ -375,34 +337,39 @@ describe("CoachDetailPage", () => {
 			expect(screen.queryByText("Licença UEFA")).toBeNull();
 		});
 
-		it("asks before removing Futsal from a coach with licence data, then hides the licence", async () => {
+		it("asks before removing Futsal from a coach with licence data, then clears the licence", async () => {
 			const user = userEvent.setup();
 			vi.mocked(fetchCoachById).mockResolvedValueOnce(
 				coachWith({ tptdNumber: "TPTD-1", tptdGrade: "GRAU_II" }) as never,
 			);
 			render(<CoachDetailPage />);
-			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
-
-			const futsal = screen.getAllByText("Futsal")[0] as HTMLElement;
-			await user.click(futsal.querySelector("button") as HTMLElement);
-			expect(screen.getByText(/documentos TPTD e UEFA/)).toBeInTheDocument();
-			expect(screen.getByText("Licenças de treinador")).toBeInTheDocument();
+			await user.click(await screen.findByRole("button", { name: "Editar modalidades" }));
 
 			await user.click(screen.getByRole("button", { name: "Remover Futsal" }));
-			expect(screen.queryByText("Licenças de treinador")).toBeNull();
+			expect(screen.getByText(/documentos TPTD e UEFA/)).toBeInTheDocument();
+			const confirm = screen.getAllByRole("dialog").at(-1) as HTMLElement;
+			await user.click(within(confirm).getByRole("button", { name: "Remover Futsal" }));
+			await user.click(screen.getByRole("button", { name: "Guardar" }));
+
+			await waitFor(() =>
+				expect(mockUpdateCoach).toHaveBeenCalledWith(
+					expect.any(String),
+					expect.objectContaining({ sports: ["Voleibol"], tptdNumber: null, tptdGrade: null }),
+				),
+			);
 		});
 
 		it("removes Futsal without asking when there is no licence data", async () => {
 			const user = userEvent.setup();
 			vi.mocked(fetchCoachById).mockResolvedValueOnce(coachWith({}) as never);
 			render(<CoachDetailPage />);
-			await user.click((await screen.findAllByText("Editar"))[0] as HTMLElement);
+			await user.click(await screen.findByRole("button", { name: "Editar modalidades" }));
 
-			const futsal = screen.getAllByText("Futsal")[0] as HTMLElement;
-			await user.click(futsal.querySelector("button") as HTMLElement);
+			await user.click(screen.getByRole("button", { name: "Remover Futsal" }));
 
 			expect(screen.queryByText(/documentos TPTD e UEFA/)).toBeNull();
-			expect(screen.queryByText("Licenças de treinador")).toBeNull();
+			const dialog = screen.getByRole("dialog", { name: "Editar modalidades" });
+			expect(within(dialog).queryByRole("button", { name: "Remover Futsal" })).toBeNull();
 		});
 	});
 
