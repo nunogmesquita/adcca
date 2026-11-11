@@ -11,7 +11,6 @@ function show() {
 		<BancoBar
 			teamName="Iniciados A"
 			opponent="GD Vilar"
-			mode="SIMPLE"
 			onCourt={[{ id: "a", name: "Rui", jerseyNumber: 4 }]}
 			enabled
 			onRecord={onRecord}

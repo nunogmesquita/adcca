@@ -52,6 +52,50 @@ describe("EventDialog", () => {
 		);
 	});
 
+	it("shows our team beside the opponent, first at home and second away", async () => {
+		show({ teamName: "Iniciados A" });
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		const order = () =>
+			screen
+				.getAllByText(/^(A nossa equipa|Adversário)/)
+				.map((label) => label.textContent?.replace(/\W*$/, ""));
+		expect(screen.getByText("Iniciados A")).toBeInTheDocument();
+		expect(order()).toEqual(["A nossa equipa", "Adversário"]);
+
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: /Local/ }), "AWAY");
+		expect(order()).toEqual(["Adversário", "A nossa equipa"]);
+	});
+
+	it("keeps a game to one place and no title, as the opponent already names it", async () => {
+		const { onSave } = show({ defaults: { date: "2026-10-13", location: null } });
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		expect(screen.queryByRole("textbox", { name: /Título/ })).not.toBeInTheDocument();
+		expect(screen.queryByLabelText("Pavilhão")).not.toBeInTheDocument();
+		expect(screen.getAllByLabelText(/Local/)).toHaveLength(2); // the Casa/Fora choice and the place
+		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
+		await userEvent.type(screen.getByRole("textbox", { name: "Local" }), "Pavilhão de Braga");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		const saved = onSave.mock.calls[0]?.[0];
+		expect(saved.title).toBeNull();
+		expect(saved.location).toBe("Pavilhão de Braga");
+		expect(saved.game.venue).toBe("Pavilhão de Braga");
+	});
+
+	it("asks a game only for its start, and keeps it 90 minutes", async () => {
+		const { onSave } = show();
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		expect(screen.queryByLabelText(/Fim/)).not.toBeInTheDocument();
+		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "GAME",
+				startsAt: "2026-10-13T17:00:00.000Z",
+				endsAt: "2026-10-13T18:30:00.000Z",
+			}),
+		);
+	});
+
 	it("will not save an event that ends before it starts", async () => {
 		const { onSave } = show();
 		const end = screen.getByLabelText(/Fim/);
@@ -153,7 +197,6 @@ describe("EventDialog", () => {
 				round: null,
 				venue: null,
 				halfMinutes: 30,
-				analysisMode: "ADVANCED",
 				recordPlayers: false,
 				result: {
 					goalsFor: null,
@@ -169,7 +212,6 @@ describe("EventDialog", () => {
 		});
 		show({ event });
 		expect(screen.getByDisplayValue("Académico")).toBeInTheDocument();
-		expect(screen.getByRole("radio", { name: "Observador" })).toBeChecked();
 		expect(screen.getByLabelText(/Jogo oficial/)).not.toBeChecked();
 	});
 });

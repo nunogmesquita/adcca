@@ -144,7 +144,6 @@ export function GameStatsPage() {
 				teamName={teamName}
 				opponent={game.opponent}
 				halfMinutes={halfMinutes}
-				mode={game.analysisMode}
 				players={
 					game.recordPlayers
 						? playersOf(events, halfMinutes, {
@@ -195,7 +194,6 @@ export function GameStatsPage() {
 				players={players}
 				teamName={teamName}
 				opponent={game.opponent}
-				mode={game.analysisMode}
 				onSave={(line) => change({ kind: "correct", line })}
 				onDelete={(id) => change({ kind: "delete", id })}
 			/>

@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import java.math.BigDecimal
+import java.time.LocalDate
 import org.hamcrest.Matchers.containsString
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
@@ -102,6 +103,28 @@ class TeamCalendarIT : IntegrationTestBase() {
             jsonPath("$.events[0].startsAt") { value("2026-12-15T18:00:00Z") }
             jsonPath("$.blackouts[?(@.name=='Natal' && @.teamId)]") { isNotEmpty() }
             jsonPath("$.settings.generatedAt") { isNotEmpty() }
+        }
+    }
+
+    @Test
+    fun `an activity's start date is the first training and the season ends on 31 July`() {
+        val activity = team.activity
+        activity.startDate = LocalDate.of(2026, 10, 13)
+        activityRepository.saveAndFlush(activity)
+
+        mvc.get("${base(team)}/settings") { with(coachJwt) }.andExpect {
+            jsonPath("$.configured") { value(false) }
+            jsonPath("$.trainingStart") { value("2026-10-13") }
+            jsonPath("$.trainingEnd") { value("2027-07-31") }
+        }
+
+        // Generating without the coach choosing any dates.
+        post("${base(team)}/generate", "").andExpect { status { isOk() } }
+
+        mvc.get("${base(team)}?from=2026-09-01&to=2026-10-18") { with(coachJwt) }.andExpect {
+            // Tuesday 13 and Thursday 15 October; nothing in September.
+            jsonPath("$.events.length()") { value(2) }
+            jsonPath("$.events[0].startsAt") { value("2026-10-13T17:00:00Z") }
         }
     }
 

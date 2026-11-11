@@ -8,6 +8,8 @@ import { featuresOfSport } from "./teamFeatures";
 
 const api = vi.hoisted(() => ({ fetchTeamById: vi.fn() }));
 vi.mock("@/api/teams", () => api);
+const staffApi = vi.hoisted(() => ({ fetchStaff: vi.fn() }));
+vi.mock("@/api/coachTeams", () => staffApi);
 
 const team = {
 	id: "t1",
@@ -35,10 +37,29 @@ function show(path = "/treinador/equipas/t1/plantel") {
 
 beforeEach(() => {
 	api.fetchTeamById.mockReset();
+	staffApi.fetchStaff.mockReset();
+	staffApi.fetchStaff.mockResolvedValue([]);
 });
 afterEach(cleanup);
 
 describe("TeamDetailLayout", () => {
+	it("shows the staff photos in the header once the staff list arrives", async () => {
+		api.fetchTeamById.mockResolvedValue(team);
+		staffApi.fetchStaff.mockResolvedValue([
+			{
+				coachId: "c1",
+				name: "Marta Reis",
+				photoUrl: "https://img.example/marta.jpg",
+				functions: [],
+			},
+		]);
+		show();
+		expect(await screen.findByRole("img", { name: "Marta Reis" })).toHaveAttribute(
+			"src",
+			"https://img.example/marta.jpg",
+		);
+	});
+
 	it("shows the team's level beside its sport and escalão", async () => {
 		api.fetchTeamById.mockResolvedValue({
 			id: "t1",
@@ -67,7 +88,7 @@ describe("TeamDetailLayout", () => {
 			features: featuresOfSport("Voleibol"),
 		});
 		show();
-		for (const tab of ["Plano", "Jogos", "Estatísticas", "Físico", "Plantel"]) {
+		for (const tab of ["Planos", "Jogos", "Estatísticas", "Físico", "Plantel"]) {
 			expect(await screen.findByRole("link", { name: tab })).toBeInTheDocument();
 		}
 		expect(screen.queryByRole("link", { name: "Aquecimento" })).toBeNull();
@@ -106,7 +127,7 @@ describe("TeamDetailLayout", () => {
 		expect(screen.getByText("Conteúdo do plantel")).toBeInTheDocument();
 	});
 
-	it("gives a team of a simple sport only the calendar and the roster", async () => {
+	it("gives a team of a simple sport only the plans and the roster", async () => {
 		api.fetchTeamById.mockResolvedValue({ ...team, sport: "Xadrez", level: "Sub-10" });
 		show();
 		expect(await screen.findByRole("heading", { name: "Iniciados A" })).toBeInTheDocument();
@@ -115,7 +136,7 @@ describe("TeamDetailLayout", () => {
 			within(tabs)
 				.getAllByRole("link")
 				.map((l) => l.textContent),
-		).toEqual(["Calendário", "Plantel"]);
+		).toEqual(["Planos", "Plantel"]);
 	});
 
 	it("scrolls the open section's tab into view, for a phone where most tabs sit off to the right", async () => {

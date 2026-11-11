@@ -84,14 +84,7 @@ export const GOAL_TYPES = [
 	"TRANSICAO",
 	"CINCO_X_QUATRO",
 ] as const;
-export const SHOT_OUTCOMES_SIMPLE = ["ENQUADRADO", "FORA"] as const;
-export const SHOT_OUTCOMES_ADVANCED = [
-	"ENQUADRADO",
-	"FORA",
-	"POSTE",
-	"DEFESA_GR",
-	"BLOQUEADO",
-] as const;
+export const SHOT_OUTCOMES = ["ENQUADRADO", "FORA", "POSTE", "DEFESA_GR", "BLOQUEADO"] as const;
 export const CORNER_SIDES = ["DIREITO", "ESQUERDO"] as const;
 export const TRANSITIONS = ["1X0", "2X0", "3X0", "2X1", "3X1", "3X2"] as const;
 export const SET_PIECES = ["LIVRE", "LIVRE_10M", "PENALTI", "LINHA"] as const;
@@ -115,7 +108,7 @@ export const GK_ACTIONS = [
 /** Any outcome a live event can carry. */
 export type Outcome =
 	| (typeof GOAL_TYPES)[number]
-	| (typeof SHOT_OUTCOMES_ADVANCED)[number]
+	| (typeof SHOT_OUTCOMES)[number]
 	| (typeof CORNER_SIDES)[number]
 	| (typeof TRANSITIONS)[number]
 	| (typeof SET_PIECES)[number]
@@ -137,13 +130,13 @@ export function sortEvents(events: readonly LiveEvent[]): LiveEvent[] {
 	return [...events].sort((a, b) => a.half - b.half || a.second - b.second || a.seq - b.seq);
 }
 
-/** The outcomes an event of this type may carry in the game's analysis mode (none for most). */
-export function outcomesFor(type: LiveEventType, mode: "SIMPLE" | "ADVANCED"): readonly Outcome[] {
+/** The outcomes an event of this type may carry (none for most). */
+export function outcomesFor(type: LiveEventType): readonly Outcome[] {
 	switch (type) {
 		case "GOAL":
 			return GOAL_TYPES;
 		case "SHOT":
-			return mode === "ADVANCED" ? SHOT_OUTCOMES_ADVANCED : SHOT_OUTCOMES_SIMPLE;
+			return SHOT_OUTCOMES;
 		case "CORNER":
 			return CORNER_SIDES;
 		case "TRANSITION":

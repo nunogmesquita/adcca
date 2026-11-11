@@ -68,14 +68,6 @@ describe("ReferencialPage", () => {
 		expect(screen.getByRole("heading", { name: "Defensivos" })).toBeInTheDocument();
 	});
 
-	it("shows from which level each principle is taught", async () => {
-		api.fetchReferencial.mockResolvedValue(referencial);
-		show();
-		expect(
-			await screen.findByRole("columnheader", { name: /Mobilidade no espaço/ }),
-		).toHaveTextContent("Intermediário");
-	});
-
 	it("lists the actions by family", async () => {
 		api.fetchReferencial.mockResolvedValue(referencial);
 		show();

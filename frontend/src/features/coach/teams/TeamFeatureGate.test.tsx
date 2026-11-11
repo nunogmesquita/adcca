@@ -28,7 +28,7 @@ function show(sport: string, path: string, features?: TeamContextValue["features
 					<Routes>
 						<Route path="/treinador/equipas/t1">
 							<Route index element={<TeamHomeRedirect />} />
-							<Route path="calendario" element={<p>Calendário</p>} />
+							<Route path="planos" element={<p>Planos</p>} />
 							<Route path="plantel" element={<p>Plantel</p>} />
 							<Route element={<FeatureGate need={(f) => f.physical} />}>
 								<Route path="fisico" element={<p>Físico</p>} />
@@ -57,9 +57,9 @@ describe("TeamHomeRedirect", () => {
 		expect(screen.getByText("Plantel")).toBeInTheDocument();
 	});
 
-	it("opens the calendar of a team of a simple sport", () => {
+	it("opens the plans of a team of a simple sport", () => {
 		show("Xadrez", "/treinador/equipas/t1");
-		expect(screen.getByText("Calendário")).toBeInTheDocument();
+		expect(screen.getByText("Planos")).toBeInTheDocument();
 	});
 });
 
@@ -74,15 +74,15 @@ describe("FeatureGate", () => {
 		expect(screen.getByText("Físico")).toBeInTheDocument();
 	});
 
-	it("sends a team of a simple sport back to its calendar", () => {
+	it("sends a team of a simple sport back to its plans", () => {
 		show("Ginástica", "/treinador/equipas/t1/fisico");
-		expect(screen.getByText("Calendário")).toBeInTheDocument();
+		expect(screen.getByText("Planos")).toBeInTheDocument();
 		expect(screen.queryByText("Físico")).toBeNull();
 	});
 
-	it("sends a volleyball team, which has no warm-up, from the warm-up to its calendar", () => {
+	it("sends a volleyball team, which has no warm-up, from the warm-up to its plans", () => {
 		show("Voleibol", "/treinador/equipas/t1/aquecimento");
-		expect(screen.getByText("Calendário")).toBeInTheDocument();
+		expect(screen.getByText("Planos")).toBeInTheDocument();
 	});
 
 	it("opens the warm-up of a team whose features have it", () => {

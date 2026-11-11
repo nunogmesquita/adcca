@@ -26,8 +26,8 @@ export interface CoachResource {
 	/** Where it opens; for a PDF a signed link that expires. */
 	url: string | null;
 	authorName: string | null;
-	/** Its author or an admin can remove it. */
-	canDelete: boolean;
+	/** Any coach or admin can edit, replace or remove it. */
+	canManage: boolean;
 	createdAt: string;
 }
 
@@ -47,22 +47,38 @@ export async function fetchResources(): Promise<CoachResource[]> {
 	return response.json();
 }
 
+async function uploadFile(file: File | null): Promise<string | null> {
+	if (!file) return null;
+	const uploaded = await uploadThroughPresignedUrl(
+		`${BASE}/files`,
+		file,
+		t("coach.resources.dialog.errorUpload"),
+	);
+	return uploaded.documentId;
+}
+
 /** Adds an entry; a PDF goes to storage first and the entry points at its document. */
 export async function createResource(
 	input: ResourceInput,
 	file: File | null,
 ): Promise<CoachResource> {
-	const documentId = file
-		? (
-				await uploadThroughPresignedUrl(
-					`${BASE}/files`,
-					file,
-					t("coach.resources.dialog.errorUpload"),
-				)
-			).documentId
-		: null;
+	const documentId = await uploadFile(file);
 	const response = await authFetch(BASE, {
 		method: "POST",
+		body: JSON.stringify({ ...input, documentId }),
+	});
+	return response.json();
+}
+
+/** Edits an entry. A new file replaces the PDF; without one a PDF keeps the file it has. */
+export async function updateResource(
+	id: string,
+	input: ResourceInput,
+	file: File | null,
+): Promise<CoachResource> {
+	const documentId = await uploadFile(file);
+	const response = await authFetch(`${BASE}/${id}`, {
+		method: "PUT",
 		body: JSON.stringify({ ...input, documentId }),
 	});
 	return response.json();

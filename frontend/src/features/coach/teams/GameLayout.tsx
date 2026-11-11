@@ -5,6 +5,7 @@ import type { TeamFeatures } from "@/api/teams";
 import { Alert, Badge, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
+import { gameMatchup } from "../calendar/eventStyle";
 import {
 	type emptyGameForm,
 	gameProblem,
@@ -16,6 +17,7 @@ import {
 } from "../calendar/gameForm";
 import { dayTitle } from "../components/CalendarAgenda";
 import { GameResultFields } from "../components/GameResultFields";
+import { ScoreBadge } from "../components/ScoreBadge";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { OfflineReadyPanel } from "../live/components/OfflineReadyPanel";
 import { liveStore } from "../live/liveQueue";
@@ -43,8 +45,6 @@ const TABS: { to: string; label: TabLabel; shows: (features: TeamFeatures) => bo
 	{ to: "video", label: "coach.games.tabVideo", shows: (f) => f.video },
 	{ to: "esforco", label: "coach.games.tabEffort", shows: (f) => !f.liveGame },
 ];
-
-const OUTCOME_VARIANT = { win: "green", draw: "amber", loss: "red" } as const;
 
 /** One game: its header with the result, and a tab for each thing the coach does for it. */
 export function GameLayout() {
@@ -135,7 +135,7 @@ export function GameLayout() {
 			<header className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
 					<h2 className="text-xl font-semibold text-on-surface">
-						{t("coach.games.vs", { opponent: game.opponent })}
+						{gameMatchup(team.teamName, game)}
 					</h2>
 					<p className="mt-1 text-sm text-text-light first-letter:uppercase">
 						{dayTitle(when.date)} · {when.time}
@@ -151,9 +151,7 @@ export function GameLayout() {
 				</div>
 				{score && result && (
 					<div className="text-right">
-						<Badge variant={OUTCOME_VARIANT[result]} className="font-display text-2xl">
-							{score}
-						</Badge>
+						<ScoreBadge score={score} result={result} size="lg" />
 						{sets && <p className="mt-1 text-xs tabular-nums text-text-light">{sets}</p>}
 					</div>
 				)}

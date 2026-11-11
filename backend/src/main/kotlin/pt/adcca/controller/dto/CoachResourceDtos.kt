@@ -39,8 +39,8 @@ data class CoachResourceResponse(
     /** Where it opens; for a PDF a signed link that expires. */
     val url: String?,
     val authorName: String?,
-    /** Whether the viewer may remove it: its author or an admin. */
-    val canDelete: Boolean,
+    /** Whether the viewer may edit, replace or remove it: any coach or admin. */
+    val canManage: Boolean,
     val createdAt: Instant,
 )
 

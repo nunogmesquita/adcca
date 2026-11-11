@@ -22,6 +22,16 @@ export function gameTitle(game: Pick<GameDetails, "homeAway" | "opponent">): str
 	return game.homeAway === "HOME" ? `ADCCA x ${game.opponent}` : `${game.opponent} x ADCCA`;
 }
 
+/** "Iniciados A vs CD Monte": our team first at home, second away. */
+export function gameMatchup(
+	teamName: string,
+	game: Pick<GameDetails, "homeAway" | "opponent">,
+): string {
+	const [home, away] =
+		game.homeAway === "HOME" ? [teamName, game.opponent] : [game.opponent, teamName];
+	return t("coach.games.matchup", { home, away });
+}
+
 /** "V 4-2, CD Monte", from a finished game. */
 export function gameResultLine(event: TeamEvent): string | null {
 	const goalsFor = event.game?.result.goalsFor;

@@ -39,7 +39,6 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
         details.round = request.round.clean()
         details.venue = request.venue.clean()
         details.halfMinutes = half
-        details.analysisMode = request.analysisMode ?: details.analysisMode
         details.recordPlayers = request.recordPlayers ?: details.recordPlayers
         if (setScores) details.applySets(sets) else details.applyGoals(result)
         return repository.save(details)
@@ -106,7 +105,6 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
             round = round,
             venue = venue,
             halfMinutes = halfMinutes,
-            analysisMode = analysisMode,
             recordPlayers = recordPlayers,
             result = GameResultDto(
                 goalsFor,

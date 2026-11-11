@@ -17,9 +17,6 @@ export type TeamEventType = (typeof EVENT_TYPES)[number];
 
 export type HomeAway = "HOME" | "AWAY";
 
-/** SIMPLE records goals, shots, fouls and cards; ADVANCED adds shot outcomes, transitions and the 5x4. */
-export type AnalysisMode = "SIMPLE" | "ADVANCED";
-
 /** The points of one volleyball set, ours first. */
 export interface SetScore {
 	pointsFor: number;
@@ -49,7 +46,6 @@ export interface GameDetails {
 	venue: string | null;
 	/** 20, 25 or 30. */
 	halfMinutes: number;
-	analysisMode: AnalysisMode;
 	/** Whether the live game ties events to players. */
 	recordPlayers: boolean;
 	result: GameResult;

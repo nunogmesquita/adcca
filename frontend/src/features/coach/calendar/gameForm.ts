@@ -1,10 +1,4 @@
-import type {
-	AnalysisMode,
-	GameDetails,
-	GameResult,
-	HomeAway,
-	SetScore,
-} from "@/api/coachCalendar";
+import type { GameDetails, GameResult, HomeAway, SetScore } from "@/api/coachCalendar";
 
 /** The game's fields as they are typed: numbers stay text until the form is sent. */
 export interface GameForm {
@@ -16,7 +10,6 @@ export interface GameForm {
 	round: string;
 	venue: string;
 	halfMinutes: "20" | "25" | "30";
-	analysisMode: AnalysisMode;
 	recordPlayers: boolean;
 	goalsFor: string;
 	goalsAgainst: string;
@@ -48,7 +41,6 @@ export function emptyGameForm(competition = ""): GameForm {
 		round: "",
 		venue: "",
 		halfMinutes: "25",
-		analysisMode: "SIMPLE",
 		recordPlayers: true,
 		goalsFor: "",
 		goalsAgainst: "",
@@ -72,7 +64,6 @@ export function toGameForm(game: GameDetails): GameForm {
 		round: game.round ?? "",
 		venue: game.venue ?? "",
 		halfMinutes: HALF_MINUTES.find((m) => Number(m) === game.halfMinutes) ?? "25",
-		analysisMode: game.analysisMode,
 		recordPlayers: game.recordPlayers,
 		goalsFor: text(game.result.goalsFor),
 		goalsAgainst: text(game.result.goalsAgainst),
@@ -138,7 +129,6 @@ export function toGameDetails(form: GameForm, setScores = false): GameDetails {
 		round: orNull(form.round),
 		venue: orNull(form.venue),
 		halfMinutes: Number(form.halfMinutes),
-		analysisMode: form.analysisMode,
 		recordPlayers: form.recordPlayers,
 		result,
 		externalSource: null,

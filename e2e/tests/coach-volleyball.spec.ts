@@ -12,7 +12,7 @@ test("a volleyball team has plans, games, stats and physical, but no live game o
 	await signInAsCoach(page);
 	await page.goto(`${team.teamUrl}/plantel`);
 
-	for (const name of ["Calendário", "Plano", "Jogos", "Estatísticas", "Plantel", "Físico"]) {
+	for (const name of ["Planos", "Jogos", "Estatísticas", "Plantel", "Físico"]) {
 		await expect(tab(page, name)).toBeVisible();
 	}
 	await expect(tab(page, "Aquecimento")).toHaveCount(0);
@@ -95,13 +95,13 @@ test("volleyball positions are offered from the Infantis, and not to the Minis",
 	await expect(page.getByRole("combobox", { name: /Posição/ })).toHaveCount(0);
 });
 
-test("a team of a sport without the whole portal has only its calendar and roster", async ({
+test("a team of a sport without the whole portal has only its plans and roster", async ({
 	page,
 }) => {
 	const team = seedCoachTeam("Iniciação", 1, "Xadrez");
 	await signInAsCoach(page);
 	await page.goto(`${team.teamUrl}/fisico`);
-	await expect(page).toHaveURL(new RegExp(`${team.teamUrl}/calendario$`));
+	await expect(page).toHaveURL(new RegExp(`${team.teamUrl}/planos/microciclo$`));
 	await expect(tab(page, "Plantel")).toBeVisible();
 	await expect(tab(page, "Jogos")).toHaveCount(0);
 	await expect(tab(page, "Físico")).toHaveCount(0);

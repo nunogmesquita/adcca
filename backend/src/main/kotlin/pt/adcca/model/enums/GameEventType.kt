@@ -20,13 +20,9 @@ enum class GameEventType {
     ;
 
     /** The outcomes an event of this type may carry (empty: none). */
-    fun outcomes(mode: AnalysisMode): Set<String> = when (this) {
+    fun outcomes(): Set<String> = when (this) {
         GOAL -> setOf("JOGADA", "BOLA_PARADA", "CONTRA_ATAQUE", "PENALTI", "AUTOGOLO", "TRANSICAO", "CINCO_X_QUATRO")
-        SHOT -> if (mode == AnalysisMode.ADVANCED) {
-            setOf("ENQUADRADO", "FORA", "POSTE", "DEFESA_GR", "BLOQUEADO")
-        } else {
-            setOf("ENQUADRADO", "FORA")
-        }
+        SHOT -> setOf("ENQUADRADO", "FORA", "POSTE", "DEFESA_GR", "BLOQUEADO")
         CORNER -> setOf("DIREITO", "ESQUERDO")
         TRANSITION -> setOf("1X0", "2X0", "3X0", "2X1", "3X1", "3X2")
         SET_PIECE -> setOf("LIVRE", "LIVRE_10M", "PENALTI", "LINHA")

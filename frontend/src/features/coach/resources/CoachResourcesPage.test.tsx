@@ -7,6 +7,7 @@ import { CoachResourcesPage } from "./CoachResourcesPage";
 const api = vi.hoisted(() => ({
 	fetchResources: vi.fn(),
 	createResource: vi.fn(),
+	updateResource: vi.fn(),
 	deleteResource: vi.fn(),
 	RESOURCE_CATEGORIES: ["TRAINING", "GOALKEEPER", "PHYSICAL", "HEALTH", "REGULATIONS"],
 	RESOURCE_KINDS: ["LINK", "VIDEO", "PDF"],
@@ -21,7 +22,7 @@ const manual: CoachResource = {
 	source: "FIFA Training Centre",
 	url: "https://fifa.example",
 	authorName: null,
-	canDelete: false,
+	canManage: false,
 	createdAt: "2026-10-31T10:00:00Z",
 };
 const video: CoachResource = {
@@ -32,13 +33,14 @@ const video: CoachResource = {
 	kind: "VIDEO",
 	source: null,
 	authorName: "Rui",
-	canDelete: true,
+	canManage: true,
 };
 
 beforeEach(() => {
 	vi.clearAllMocks();
 	api.fetchResources.mockResolvedValue([manual, video]);
 	api.createResource.mockResolvedValue(video);
+	api.updateResource.mockResolvedValue(video);
 	api.deleteResource.mockResolvedValue(undefined);
 });
 afterEach(cleanup);
@@ -91,6 +93,28 @@ describe("CoachResourcesPage", () => {
 		await userEvent.click(within(dialog).getByRole("button", { name: "Adicionar" }));
 
 		await waitFor(() => expect(api.createResource).toHaveBeenCalledTimes(1));
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		expect(api.fetchResources).toHaveBeenCalledTimes(2);
+	});
+
+	it("edits an entry and reloads the list", async () => {
+		render(<CoachResourcesPage />);
+		await screen.findByRole("link", { name: video.title });
+		await userEvent.click(screen.getByRole("button", { name: "Mais opções" }));
+		await userEvent.click(screen.getByRole("button", { name: "Editar" }));
+		const dialog = screen.getByRole("dialog");
+		const title = within(dialog).getByRole("textbox", { name: /Título/ });
+		expect(title).toHaveValue(video.title);
+		await userEvent.type(title, " 2");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() =>
+			expect(api.updateResource).toHaveBeenCalledWith(
+				"r2",
+				expect.objectContaining({ title: `${video.title} 2` }),
+				null,
+			),
+		);
 		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 		expect(api.fetchResources).toHaveBeenCalledTimes(2);
 	});

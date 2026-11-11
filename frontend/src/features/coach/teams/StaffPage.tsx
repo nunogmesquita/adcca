@@ -9,7 +9,7 @@ import {
 	type TeamStaffMember,
 	teamStaffFunctions,
 } from "@/api/coachTeams";
-import { Alert, Button, ConfirmDialog, EmptyState } from "@/components/ui";
+import { Alert, ConfirmDialog, CreateButton, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { AddStaffDialog } from "../components/AddStaffDialog";
 import { StaffFunctionsDialog } from "../components/StaffFunctionsDialog";
@@ -56,7 +56,8 @@ export function StaffPage() {
 	}, [teamId]);
 
 	useEffect(() => {
-		if (!loading && !error) onStaffChange?.(staff.map((m) => ({ id: m.coachId, name: m.name })));
+		if (!loading && !error)
+			onStaffChange?.(staff.map((m) => ({ id: m.coachId, name: m.name, photoUrl: m.photoUrl })));
 	}, [staff, loading, error, onStaffChange]);
 
 	const search = useCallback((query: string) => fetchStaffCandidates(teamId, query), [teamId]);
@@ -96,7 +97,7 @@ export function StaffPage() {
 					<h2 className="text-lg font-semibold text-on-surface">{t("coach.staff.title")}</h2>
 					<p className="mt-1 max-w-xl text-sm text-text-light">{t("coach.staff.subtitle")}</p>
 				</div>
-				<Button onClick={() => setAdding(true)}>{t("coach.staff.add")}</Button>
+				<CreateButton label={t("coach.staff.add")} onClick={() => setAdding(true)} />
 			</div>
 
 			{error && <Alert>{error}</Alert>}

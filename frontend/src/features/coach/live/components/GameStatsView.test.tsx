@@ -33,14 +33,13 @@ const players: PlayerLine[] = [
 ];
 const names: LivePlayer[] = [{ id: "a", name: "Ana Reis", jerseyNumber: 7 }];
 
-function show(mode: "SIMPLE" | "ADVANCED" = "SIMPLE", withPlayers = true) {
+function show(withPlayers = true) {
 	render(
 		<GameStatsView
 			events={log}
 			teamName="Iniciados A"
 			opponent="Académico"
 			halfMinutes={25}
-			mode={mode}
 			players={withPlayers ? players : undefined}
 			playerNames={names}
 		/>,
@@ -96,12 +95,8 @@ describe("GameStatsView", () => {
 		expect(within(goals).queryByRole("rowheader", { name: "Autogolo" })).not.toBeInTheDocument();
 	});
 
-	it("shows transitions only in advanced mode", () => {
+	it("shows the transitions", () => {
 		show();
-		expect(screen.queryByRole("region", { name: "Transições (detalhe)" })).not.toBeInTheDocument();
-		expect(screen.queryByRole("rowheader", { name: "Transições" })).not.toBeInTheDocument();
-		cleanup();
-		show("ADVANCED");
 		expect(
 			within(screen.getByRole("region", { name: "Transições (detalhe)" })).getByRole("rowheader", {
 				name: "2x1 + GR",
@@ -125,7 +120,7 @@ describe("GameStatsView", () => {
 		).getAllByRole("cell");
 		expect(cells.map((c) => c.textContent)).toEqual(["25", "10", "35", "2", "", "1", ""]);
 		cleanup();
-		show("SIMPLE", false);
+		show(false);
 		expect(
 			screen.queryByRole("region", { name: "Estatísticas por jogador" }),
 		).not.toBeInTheDocument();

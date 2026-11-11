@@ -49,6 +49,10 @@ export function AdminLayout() {
 		{ to: "/admin/noticias", label: t("admin.layout.news"), icon: "newspaper" },
 	];
 
+	// The phone's bottom bar keeps the four busiest sections; "Mais" opens the rest.
+	const [dashboard, athletes, activities, financial] = nav;
+	const tabs = [dashboard, athletes, activities, financial] as PanelNavItem[];
+
 	return (
 		<ThemeProvider>
 			<ActiveSeasonProvider>
@@ -57,6 +61,8 @@ export function AdminLayout() {
 					roleLabel={t("admin.layout.roleLabel")}
 					userName={user?.name}
 					nav={nav}
+					tabs={tabs}
+					moreTab={{ label: t("admin.layout.moreTab") }}
 					footerLinks={[
 						{ to: "/admin/configuracoes", label: t("admin.layout.settings") },
 						{ to: "/admin/utilizadores", label: t("admin.layout.users") },

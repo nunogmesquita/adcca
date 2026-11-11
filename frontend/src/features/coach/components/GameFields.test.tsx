@@ -33,7 +33,6 @@ describe("GameFields", () => {
 	it("starts with the team's competition and the usual choices", () => {
 		render(<Harness onChange={vi.fn()} />);
 		expect(screen.getByDisplayValue("Distrital")).toBeInTheDocument();
-		expect(screen.getByRole("radio", { name: "Banco" })).toBeChecked();
 		expect(screen.getByLabelText(/Jogo oficial/)).toBeChecked();
 		expect(screen.getByLabelText(/Registar os jogadores/)).toBeChecked();
 	});
@@ -43,8 +42,6 @@ describe("GameFields", () => {
 		render(<Harness onChange={onChange} />);
 		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
 		expect(last(onChange).opponent).toBe("Académico");
-		await userEvent.click(screen.getByText("Observador"));
-		expect(last(onChange).analysisMode).toBe("ADVANCED");
 		await userEvent.click(screen.getByLabelText(/Jogo oficial/));
 		expect(last(onChange).official).toBe(false);
 		await userEvent.selectOptions(screen.getByLabelText(/Duração de cada parte/), "30");
@@ -81,10 +78,11 @@ describe("GameResultFields", () => {
 });
 
 describe("GameFields for a team that does not record games live", () => {
-	it("leaves out the half length, the mode and the player recording", () => {
+	it("leaves out the half length and the player recording", () => {
 		render(<GameFields value={emptyGameForm()} onChange={vi.fn()} live={false} />);
 		expect(screen.queryByLabelText(/Duração de cada parte/)).toBeNull();
 		expect(screen.queryByRole("radio", { name: "Banco" })).toBeNull();
+		expect(screen.queryByRole("radio", { name: "Observador" })).toBeNull();
 		expect(screen.queryByLabelText(/Registar os jogadores/)).toBeNull();
 		expect(screen.getByLabelText(/Jogo oficial/)).toBeInTheDocument();
 	});

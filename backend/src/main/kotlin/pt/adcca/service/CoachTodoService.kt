@@ -98,7 +98,7 @@ class CoachTodoService(
         val today = LocalDate.ofInstant(now, CalendarRules.LISBON)
         val season = teamSeasonRepository.findByTeamId(team.id!!)
         val (start, end) = season?.let { it.trainingStart to it.trainingEnd }
-            ?: CalendarRules.defaultTrainingPeriod(team.activity.season)
+            ?: CalendarRules.trainingPeriodOf(team.activity.season, team.activity.startDate)
         val covered = blockRepository.existsByTeamIdAndStartsOnLessThanEqualAndEndsOnGreaterThanEqual(
             team.id!!,
             today,

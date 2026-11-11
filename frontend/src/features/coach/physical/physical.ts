@@ -162,7 +162,7 @@ export function todoHref(todo: CoachTodo): string | null {
 		case "INJURY_OPEN":
 			return `/treinador/atletas/${todo.athleteId}/fisico`;
 		case "PLAN_MISSING":
-			return `${team}/plano`;
+			return `${team}/planos/microciclo`;
 		case "GROWTH_DUE":
 			return `${team}/fisico/avaliacoes/nova`;
 		case "EMD_DUE":

@@ -17,11 +17,12 @@ function byline(resource: CoachResource): string {
 
 interface ResourceRowProps {
 	readonly resource: CoachResource;
+	readonly onEdit: (resource: CoachResource) => void;
 	readonly onDelete: (resource: CoachResource) => void;
 }
 
 /** One entry of Documentação: what it is, where it comes from, and opening it in a new tab. */
-export function ResourceRow({ resource, onDelete }: ResourceRowProps) {
+export function ResourceRow({ resource, onEdit, onDelete }: ResourceRowProps) {
 	return (
 		<li className="flex min-h-14 items-center gap-3 py-2">
 			<span
@@ -45,11 +46,17 @@ export function ResourceRow({ resource, onDelete }: ResourceRowProps) {
 				)}
 				<span className="block text-sm text-on-surface-variant">{byline(resource)}</span>
 			</div>
-			{resource.canDelete && (
+			{resource.canManage && (
 				<ActionMenu
 					label={t("coach.resources.more")}
 					icon="more_horiz"
 					actions={[
+						{
+							key: "edit",
+							label: t("coach.resources.edit.action"),
+							icon: "edit",
+							onSelect: () => onEdit(resource),
+						},
 						{
 							key: "delete",
 							label: t("coach.resources.delete.action"),

@@ -82,7 +82,7 @@ class TeamCalendarService(
     @Transactional
     fun saveSettings(teamId: UUID, coachId: UUID, request: SaveSeasonSettingsRequest): TeamSeasonSettingsResponse {
         val team = accessibleTeam(teamId, coachId)
-        val (defaultStart, defaultEnd) = CalendarRules.defaultTrainingPeriod(team.activity.season)
+        val (defaultStart, defaultEnd) = CalendarRules.trainingPeriodOf(team.activity.season, team.activity.startDate)
         val current = seasonRepository.findByTeamId(teamId)
         val start = request.trainingStart ?: current?.trainingStart ?: defaultStart
         val end = request.trainingEnd ?: current?.trainingEnd ?: defaultEnd
@@ -107,7 +107,7 @@ class TeamCalendarService(
         val schedule = team.schedule ?: team.activity.schedule
         if (schedule.isEmpty()) throw BadRequestException(Messages.TEAM_NO_SCHEDULE)
         val season = seasonRepository.findByTeamId(teamId) ?: run {
-            val (start, end) = CalendarRules.defaultTrainingPeriod(team.activity.season)
+            val (start, end) = CalendarRules.trainingPeriodOf(team.activity.season, team.activity.startDate)
             seasonRepository.save(TeamSeason(teamId, start, end))
         }
         val blackouts = blackoutsOf(team)
@@ -246,7 +246,7 @@ class TeamCalendarService(
     private fun required(): Nothing = throw BadRequestException(Messages.EVENT_REQUIRED)
 
     private fun settings(team: Team): TeamSeasonSettingsResponse {
-        val (defaultStart, defaultEnd) = CalendarRules.defaultTrainingPeriod(team.activity.season)
+        val (defaultStart, defaultEnd) = CalendarRules.trainingPeriodOf(team.activity.season, team.activity.startDate)
         val saved = seasonRepository.findByTeamId(team.id!!)
         return TeamSeasonSettingsResponse(
             trainingStart = saved?.trainingStart ?: defaultStart,

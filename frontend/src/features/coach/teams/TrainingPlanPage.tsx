@@ -234,7 +234,7 @@ export function TrainingPlanPage() {
 	return (
 		<div className="space-y-5">
 			<Link
-				to="../calendario"
+				to="../planos"
 				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
 			>
 				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">

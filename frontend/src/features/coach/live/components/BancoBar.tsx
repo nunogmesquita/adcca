@@ -21,7 +21,6 @@ type Flow =
 interface BancoBarProps {
 	readonly teamName: string;
 	readonly opponent: string;
-	readonly mode: "SIMPLE" | "ADVANCED";
 	readonly onCourt: readonly LivePlayer[];
 	readonly enabled: boolean;
 	readonly onRecord: (lines: NewLine[]) => void;
@@ -36,7 +35,6 @@ const BUTTON =
 export function BancoBar({
 	teamName,
 	opponent,
-	mode,
 	onCourt,
 	enabled,
 	onRecord,
@@ -98,7 +96,7 @@ export function BancoBar({
 			{flow?.step === "shot-outcome" && (
 				<OutcomeSheet
 					title={t("coach.live.event.SHOT")}
-					options={outcomesFor("SHOT", mode).map((value) => ({
+					options={outcomesFor("SHOT").map((value) => ({
 						value,
 						label: t(`coach.live.outcome.${value}`),
 					}))}

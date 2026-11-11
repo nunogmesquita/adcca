@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useNavigate, useOutletContext } from "react-router";
+import { useNavigate } from "react-router";
 import {
 	createBlock,
 	deleteBlock,
@@ -16,7 +16,7 @@ import { PlanBand } from "../components/PlanBand";
 import { SeasonPlanDialog } from "../components/SeasonPlanDialog";
 import { YearGrid } from "../components/YearGrid";
 import { seasonLabel } from "../plan/seasonPlan";
-import type { PlanOutlet } from "./PlanLayout";
+import { usePlanOutlet } from "./PlansLayout";
 import { useTeamContext } from "./TeamContext";
 
 type Open = { kind: "season" } | { kind: "block"; block: TrainingBlock | null } | null;
@@ -24,7 +24,7 @@ type Open = { kind: "season" } | { kind: "block"; block: TrainingBlock | null } 
 /** The season on one sheet, with the blocks that divide it. */
 export function PlanSeasonPage() {
 	const { teamId, teamName } = useTeamContext();
-	const { plan, calendar, today, reload, setFocus } = useOutletContext<PlanOutlet>();
+	const { plan, calendar, today, reload, setFocus } = usePlanOutlet();
 	const readOnly = useReadOnly();
 	const navigate = useNavigate();
 	const [open, setOpen] = useState<Open>(null);
@@ -57,7 +57,7 @@ export function PlanSeasonPage() {
 						blackouts={blackouts}
 						onSelectDay={(day) => {
 							setFocus(day);
-							navigate("../semana");
+							navigate("../microciclo");
 						}}
 						onSelectBlock={(block) => !readOnly && setOpen({ kind: "block", block })}
 					/>

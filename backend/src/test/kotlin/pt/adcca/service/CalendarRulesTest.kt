@@ -30,6 +30,23 @@ class CalendarRulesTest {
     }
 
     @Test
+    fun `an activity's start date opens the period and 31 July still closes it`() {
+        assertEquals(
+            LocalDate.of(2026, 10, 13) to LocalDate.of(2027, 7, 31),
+            CalendarRules.trainingPeriodOf("2026/2027", LocalDate.of(2026, 10, 13)),
+        )
+        // No start date, or one after the season, falls back to the season's own start.
+        assertEquals(
+            CalendarRules.defaultTrainingPeriod("2026/2027"),
+            CalendarRules.trainingPeriodOf("2026/2027", null),
+        )
+        assertEquals(
+            CalendarRules.defaultTrainingPeriod("2026/2027"),
+            CalendarRules.trainingPeriodOf("2026/2027", LocalDate.of(2027, 9, 1)),
+        )
+    }
+
+    @Test
     fun `a week of the schedule gives one training per slot, in Lisbon time`() {
         val planned = CalendarRules.plannedTrainings(
             LocalDate.of(2026, 10, 12), LocalDate.of(2026, 10, 18), tuesdayAndThursday,

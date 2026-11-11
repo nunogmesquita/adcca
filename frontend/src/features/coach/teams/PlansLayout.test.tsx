@@ -1,11 +1,13 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamCalendar } from "@/api/coachCalendar";
 import { training } from "../components/calendarFixtures";
-import { CalendarPage } from "./CalendarPage";
+import { PlansIndex, PlansLayout } from "./PlansLayout";
+import { MacrocicloPage, MesocicloPage, MicrocicloPage } from "./PlanViews";
 import { TeamProvider } from "./TeamContext";
+import { featuresOfSport } from "./teamFeatures";
 
 const api = vi.hoisted(() => ({
 	fetchSeasonSettings: vi.fn(),
@@ -29,6 +31,9 @@ const api = vi.hoisted(() => ({
 }));
 vi.mock("@/api/coachCalendar", () => api);
 
+const planApi = vi.hoisted(() => ({ fetchSeasonPlan: vi.fn(), fetchWeekPlan: vi.fn() }));
+vi.mock("@/api/coachPlan", () => planApi);
+
 const settings = (configured: boolean) => ({
 	trainingStart: "2026-09-01",
 	trainingEnd: "2027-07-31",
@@ -47,21 +52,38 @@ const calendar = (configured = true, events = [training("a", "2026-10-13", 1)]):
 });
 
 function show(
-	schedule: { weekday: string; startTime: string; endTime: string }[] | undefined = undefined,
-	sport = "Futsal",
+	options: {
+		schedule?: { weekday: string; startTime: string; endTime: string }[];
+		sport?: string;
+		planning?: boolean;
+		path?: string;
+	} = {},
 ) {
+	const sport = options.sport ?? "Futsal";
+	const features = {
+		...featuresOfSport(sport),
+		...(options.planning ? { planning: "REQUIRED" as const } : {}),
+	};
 	render(
-		<MemoryRouter>
+		<MemoryRouter initialEntries={[options.path ?? "/planos/microciclo"]}>
 			<TeamProvider
 				value={{
 					teamId: "t1",
 					teamName: "Iniciados A",
 					sport,
 					level: "Iniciados",
-					schedule,
+					schedule: options.schedule,
+					features,
 				}}
 			>
-				<CalendarPage />
+				<Routes>
+					<Route path="/planos" element={<PlansLayout />}>
+						<Route index element={<PlansIndex />} />
+						<Route path="macrociclo" element={<MacrocicloPage />} />
+						<Route path="mesociclo" element={<MesocicloPage />} />
+						<Route path="microciclo" element={<MicrocicloPage />} />
+					</Route>
+				</Routes>
 			</TeamProvider>
 		</MemoryRouter>,
 	);
@@ -70,22 +92,40 @@ function show(
 beforeEach(() => {
 	vi.useFakeTimers({ toFake: ["Date"] });
 	vi.setSystemTime(new Date("2026-10-14T12:00:00Z"));
-	for (const fn of Object.values(api))
+	for (const fn of [...Object.values(api), ...Object.values(planApi)])
 		if (typeof fn === "function" && "mockReset" in fn) fn.mockReset();
 	api.fetchSeasonSettings.mockResolvedValue(settings(true));
 	api.fetchCalendar.mockImplementation(() => Promise.resolve(calendar()));
+	planApi.fetchWeekPlan.mockResolvedValue(null);
+	planApi.fetchSeasonPlan.mockResolvedValue({
+		competitiveStart: null,
+		competitiveEnd: null,
+		objectives: null,
+		questions: null,
+		blocks: [],
+	});
 });
 afterEach(() => {
 	vi.useRealTimers();
 	cleanup();
 });
 
-describe("CalendarPage", () => {
-	it("opens on the agenda in a small window and lists the month's events", async () => {
-		show();
+describe("PlansLayout", () => {
+	it("opens on the microciclo of the week it is", async () => {
+		show({ path: "/planos" });
 		expect(await screen.findByText("UT 1")).toBeInTheDocument();
-		expect(screen.getByRole("tab", { name: "Agenda" })).toHaveAttribute("aria-selected", "true");
-		expect(screen.getByRole("heading", { name: "outubro de 2026" })).toBeInTheDocument();
+		expect(screen.getByRole("heading", { name: /Semana 42/ })).toBeInTheDocument();
+	});
+
+	it("offers the three cycles in the club's words, the year first", async () => {
+		show();
+		await screen.findByText("UT 1");
+		const nav = screen.getByRole("navigation", { name: "Vista dos planos" });
+		expect(
+			within(nav)
+				.getAllByRole("link")
+				.map((link) => link.textContent),
+		).toEqual(["Macrociclo", "Mesociclo", "Microciclo"]);
 	});
 
 	it("loads the whole training season around the settings' dates", async () => {
@@ -94,27 +134,22 @@ describe("CalendarPage", () => {
 		expect(api.fetchCalendar).toHaveBeenCalledWith("t1", "2026-08-18", "2027-08-14");
 	});
 
-	it("switches views and moves between weeks and months", async () => {
+	it("moves between weeks and months", async () => {
 		show();
 		await screen.findByText("UT 1");
-		await userEvent.click(screen.getByRole("tab", { name: "Semana" }));
-		expect(screen.getByRole("heading", { name: /Semana 42/ })).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Seguinte" }));
 		expect(screen.getByRole("heading", { name: /Semana 43/ })).toBeInTheDocument();
 
-		await userEvent.click(screen.getByRole("tab", { name: "Mês" }));
+		await userEvent.click(screen.getByRole("link", { name: "Mesociclo" }));
 		await userEvent.click(screen.getByRole("button", { name: "Seguinte" }));
 		expect(screen.getByRole("heading", { name: "novembro de 2026" })).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Hoje" }));
 		expect(screen.getByRole("heading", { name: "outubro de 2026" })).toBeInTheDocument();
 	});
 
-	it("jumps from a day of the season view to that week", async () => {
-		show();
-		await screen.findByText("UT 1");
-		await userEvent.click(screen.getByRole("tab", { name: "Época" }));
-		await userEvent.click(screen.getByRole("button", { name: "2026-10-13: 1" }));
-		expect(screen.getByRole("tab", { name: "Semana" })).toHaveAttribute("aria-selected", "true");
+	it("jumps from a day of the macrociclo to that week", async () => {
+		show({ path: "/planos/macrociclo" });
+		await userEvent.click(await screen.findByRole("button", { name: "2026-10-13: 1" }));
 		expect(screen.getByRole("heading", { name: /Semana 42/ })).toBeInTheDocument();
 	});
 
@@ -155,10 +190,11 @@ describe("CalendarPage", () => {
 
 	it("saves the objectives of the month", async () => {
 		api.savePeriodNote.mockResolvedValue(undefined);
-		show();
-		await screen.findByText("UT 1");
-		await userEvent.click(screen.getByRole("tab", { name: "Mês" }));
-		await userEvent.type(screen.getByRole("textbox", { name: /Objetivos/ }), "Posse de bola");
+		show({ path: "/planos/mesociclo" });
+		await userEvent.type(
+			await screen.findByRole("textbox", { name: /Objetivos/ }),
+			"Posse de bola",
+		);
 		await userEvent.click(screen.getByRole("button", { name: "Guardar objetivos" }));
 		await waitFor(() =>
 			expect(api.savePeriodNote).toHaveBeenCalledWith("t1", {
@@ -169,30 +205,25 @@ describe("CalendarPage", () => {
 		);
 	});
 
-	it("asks the coach to confirm the training period, starting today once the season is under way", async () => {
+	it("generates the trainings from the period the activity sets, with no dates to fill in", async () => {
 		api.fetchSeasonSettings.mockResolvedValue(settings(false));
 		api.fetchCalendar.mockImplementation(() => Promise.resolve(calendar(false, [])));
-		api.saveSeasonSettings.mockResolvedValue(settings(true));
 		api.generateTrainings.mockResolvedValue(72);
-		show([{ weekday: "TUESDAY", startTime: "18:00", endTime: "19:30" }]);
+		show({ schedule: [{ weekday: "TUESDAY", startTime: "18:00", endTime: "19:30" }] });
 
 		expect(await screen.findByText("Período de treinos")).toBeInTheDocument();
+		expect(screen.queryByLabelText(/treino/i)).not.toBeInTheDocument();
 		expect(api.generateTrainings).not.toHaveBeenCalled();
 		await userEvent.click(screen.getByRole("button", { name: "Gerar treinos" }));
 
-		await waitFor(() =>
-			expect(api.saveSeasonSettings).toHaveBeenCalledWith("t1", {
-				trainingStart: "2026-10-14",
-				trainingEnd: "2027-07-31",
-			}),
-		);
 		await waitFor(() => expect(api.generateTrainings).toHaveBeenCalledWith("t1"));
+		expect(api.saveSeasonSettings).not.toHaveBeenCalled();
 	});
 
 	it("explains that a team without a schedule can't have trainings generated", async () => {
 		api.fetchSeasonSettings.mockResolvedValue(settings(false));
 		api.fetchCalendar.mockImplementation(() => Promise.resolve(calendar(false, [])));
-		show([]);
+		show({ schedule: [] });
 		expect(await screen.findByText(/ainda não tem horário/)).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Gerar treinos" })).not.toBeInTheDocument();
 	});
@@ -203,27 +234,54 @@ describe("CalendarPage", () => {
 		expect(await screen.findByText("Sem permissão")).toBeInTheDocument();
 	});
 
+	describe("for a team that plans", () => {
+		it("shows the plan in each cycle and the events to open under it", async () => {
+			show({ planning: true, path: "/planos/mesociclo" });
+			expect(await screen.findByRole("heading", { name: "Eventos do mês" })).toBeInTheDocument();
+			expect(planApi.fetchSeasonPlan).toHaveBeenCalledWith("t1");
+			await userEvent.click(screen.getAllByRole("button", { name: /UT 1/ }).at(-1) as HTMLElement);
+			expect(screen.getByRole("dialog")).toBeInTheDocument();
+			expect(screen.getByRole("link", { name: /Abrir plano|plano/i })).toHaveAttribute(
+				"href",
+				"/treinos/a",
+			);
+		});
+
+		it("offers an export of the plan sheets", async () => {
+			show({ planning: true, path: "/planos/macrociclo" });
+			expect(await screen.findByRole("button", { name: /Exportar|Imprimir/ })).toBeInTheDocument();
+		});
+	});
+
 	describe("for a sport without planning", () => {
-		it("offers the agenda, week and month, but no season plan or notes", async () => {
-			show(undefined, "Xadrez");
+		it("offers the month and the week, but no season view or notes, and never fetches a plan", async () => {
+			show({ sport: "Xadrez" });
 			await screen.findByText("UT 1");
-			expect(screen.getAllByRole("tab").map((tab) => tab.textContent)).toEqual([
-				"Agenda",
-				"Semana",
-				"Mês",
-			]);
-			await userEvent.click(screen.getByRole("tab", { name: "Mês" }));
+			const nav = screen.getByRole("navigation", { name: "Vista dos planos" });
+			expect(
+				within(nav)
+					.getAllByRole("link")
+					.map((link) => link.textContent),
+			).toEqual(["Mesociclo", "Microciclo"]);
+			await userEvent.click(screen.getByRole("link", { name: "Mesociclo" }));
 			expect(screen.queryByRole("textbox", { name: /Objetivos/ })).toBeNull();
+			expect(planApi.fetchSeasonPlan).not.toHaveBeenCalled();
 		});
 
 		it("opens a training to its attendance, with no plan link and no game among the kinds", async () => {
-			show(undefined, "Xadrez");
+			show({ sport: "Xadrez" });
 			await userEvent.click(await screen.findByRole("button", { name: /UT 1/ }));
 			const dialog = screen.getByRole("dialog");
 			expect(within(dialog).getByRole("link", { name: "Presenças" })).toBeInTheDocument();
 			expect(within(dialog).queryByRole("link", { name: /Abrir plano|plano/i })).toBeNull();
 			expect(within(dialog).queryByRole("option", { name: "Jogo" })).toBeNull();
 			expect(within(dialog).getByRole("option", { name: "Treino" })).toBeInTheDocument();
+		});
+
+		it("sends the macrociclo address to the week", async () => {
+			show({ sport: "Xadrez", path: "/planos/macrociclo" });
+			expect(await screen.findByText("UT 1")).toBeInTheDocument();
+			expect(screen.getByRole("heading", { name: /Semana 42/ })).toBeInTheDocument();
 		});
 	});
 });

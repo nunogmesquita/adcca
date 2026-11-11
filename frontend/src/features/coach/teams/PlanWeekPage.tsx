@@ -1,5 +1,4 @@
 import { useEffect, useState } from "react";
-import { useOutletContext } from "react-router";
 import { fetchWeekPlan, saveWeekPlan, type WeekPlan } from "@/api/coachPlan";
 import { Alert } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
@@ -7,18 +6,19 @@ import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { addDays, lisbonParts, startOfWeek } from "../calendar/calendarDates";
 import { gameResultLine } from "../calendar/eventStyle";
+import { PeriodEvents } from "../components/PeriodEvents";
 import { PlanBand } from "../components/PlanBand";
 import { WeekGrid } from "../components/WeekGrid";
 import { WeekObjectives } from "../components/WeekObjectives";
 import { blockOn, weekNumber } from "../plan/seasonPlan";
-import type { PlanOutlet } from "./PlanLayout";
+import { usePlanOutlet } from "./PlansLayout";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** A week of the plan, worked out from the calendar and each training's plan. */
 export function PlanWeekPage() {
 	const { teamId, teamName, sport } = useTeamContext();
 	const features = useTeamFeatures();
-	const { plan, calendar, focus, setFocus } = useOutletContext<PlanOutlet>();
+	const { plan, calendar, focus, setFocus, editEvent } = usePlanOutlet();
 	const readOnly = useReadOnly();
 	const monday = startOfWeek(focus);
 	const [week, setWeek] = useState<WeekPlan | null>(null);
@@ -50,6 +50,10 @@ export function PlanWeekPage() {
 				e.game?.result.goalsFor != null,
 		)
 		.at(-1);
+	const weekEvents = calendar.events.filter((e) => {
+		const day = lisbonParts(e.startsAt).date;
+		return day >= monday && day <= addDays(monday, 6);
+	});
 	const block = blockOn(plan.blocks, monday) ?? blockOn(plan.blocks, addDays(monday, 6));
 
 	return (
@@ -100,6 +104,12 @@ export function PlanWeekPage() {
 					</strong>
 				</p>
 			</section>
+			<PeriodEvents
+				title={t("coach.plans.weekEvents")}
+				events={weekEvents}
+				blackouts={calendar.blackouts}
+				onSelectEvent={editEvent}
+			/>
 			{week && (
 				<WeekObjectives
 					week={week}

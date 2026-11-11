@@ -98,21 +98,17 @@ export function VideoCodingPage() {
 					? t("coach.video.needTime")
 					: t("coach.video.gameClock", { time: formatClock(second) })}
 			</p>
-			{game.analysisMode === "ADVANCED" ? (
-				<ObserverPanel onCourt={players} enabled={ready} onRecord={record} />
-			) : (
-				<LiveEventPad
-					teamName={teamName}
-					opponent={game.opponent}
-					mode={game.analysisMode}
-					recordPlayers={game.recordPlayers}
-					onCourt={players}
-					timeoutUsed={(team) => timeoutUsed(live.events, half, team)}
-					gkAdvancedActive={(team) => gkAdvancedActive(live.events, team)}
-					enabled={ready}
-					onRecord={record}
-				/>
-			)}
+			<LiveEventPad
+				teamName={teamName}
+				opponent={game.opponent}
+				recordPlayers={game.recordPlayers}
+				onCourt={players}
+				timeoutUsed={(team) => timeoutUsed(live.events, half, team)}
+				gkAdvancedActive={(team) => gkAdvancedActive(live.events, team)}
+				enabled={ready}
+				onRecord={record}
+			/>
+			<ObserverPanel onCourt={players} enabled={ready} onRecord={record} />
 			<RecentEvents
 				events={live.events}
 				players={players}

@@ -7,6 +7,7 @@ import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
+import { gameMatchup } from "../calendar/eventStyle";
 import { BancoBar } from "../live/components/BancoBar";
 import { BenchRail } from "../live/components/BenchRail";
 import { CourtBoard } from "../live/components/CourtBoard";
@@ -193,7 +194,6 @@ export function LiveGamePage() {
 		<LiveEventPad
 			teamName={teamName}
 			opponent={game.opponent}
-			mode={game.analysisMode}
 			recordPlayers={recordPlayers}
 			onCourt={onCourtPlayers}
 			timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
@@ -220,7 +220,7 @@ export function LiveGamePage() {
 					{t("coach.live.exit")}
 				</Link>
 				<p className="hidden min-w-0 truncate text-sm font-semibold text-on-surface sm:block">
-					{teamName} {t("coach.games.vs", { opponent: game.opponent })}
+					{gameMatchup(teamName, game)}
 				</p>
 				<div className="flex items-center gap-2">
 					<SyncBadge state={live.sync} pending={live.pendingCount} />
@@ -368,7 +368,7 @@ export function LiveGamePage() {
 
 				{!needsLineup && showBanco && (
 					<div className="space-y-3">
-						{game.analysisMode === "ADVANCED" && (
+						{
 							<nav aria-label={t("coach.live.mode")} className="inline-flex border border-border">
 								{(["banco", "observador"] as const).map((name) => (
 									<button
@@ -384,7 +384,7 @@ export function LiveGamePage() {
 									</button>
 								))}
 							</nav>
-						)}
+						}
 						{screen === "observador" ? (
 							<ObserverPanel
 								onCourt={onCourtPlayers}
@@ -457,7 +457,6 @@ export function LiveGamePage() {
 										<BancoBar
 											teamName={teamName}
 											opponent={game.opponent}
-											mode={game.analysisMode}
 											onCourt={onCourtPlayers}
 											enabled={canRecord}
 											onRecord={(lines) => {
@@ -547,7 +546,6 @@ export function LiveGamePage() {
 							teamName={teamName}
 							opponent={game.opponent}
 							halfMinutes={halfMinutes}
-							mode={game.analysisMode}
 							players={
 								recordPlayers
 									? playersOf(events, halfMinutes, {

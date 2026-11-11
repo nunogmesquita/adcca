@@ -19,7 +19,6 @@ import pt.adcca.model.GameEvent
 import pt.adcca.model.GameEventDetails
 import pt.adcca.model.GameRecordingLock
 import pt.adcca.model.TeamEvent
-import pt.adcca.model.enums.AnalysisMode
 import pt.adcca.model.enums.GameEventType
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CallUpRepository
@@ -176,9 +175,8 @@ class LiveGameService(
         gameEventRepository.delete(line)
     }
 
-    /** What a line may refer to: the game's mode, whether players are recorded, and who is called up. */
+    /** What a line may refer to: whether players are recorded, and who is called up. */
     private data class ValidationContext(
-        val mode: AnalysisMode,
         val recordPlayers: Boolean,
         val calledUp: Set<UUID>,
         val tactics: List<String>,
@@ -190,7 +188,6 @@ class LiveGameService(
                     eventId,
                 )?.players.orEmpty().map { it.athleteId }.toSet()
                 return ValidationContext(
-                    details?.analysisMode ?: AnalysisMode.SIMPLE,
                     details?.recordPlayers ?: true,
                     called,
                     service.teamRepository.findById(
@@ -213,7 +210,7 @@ class LiveGameService(
         val half = dto.half?.takeIf { it == 1 || it == 2 } ?: invalid("parte")
         val second = dto.second?.takeIf { it in 0..MAX_SECOND } ?: invalid("segundo")
         val team = checkTeam(type, dto.team)
-        val outcome = checkOutcome(type, dto.outcome, ctx.mode)
+        val outcome = checkOutcome(type, dto.outcome)
         checkPlayers(type, dto, ctx, outcome)
         val details = dto.details ?: GameEventDetails()
         checkDetails(type, details, ctx)
@@ -240,8 +237,8 @@ class LiveGameService(
         return team?.takeIf { it == "US" || it == "THEM" } ?: invalid("equipa")
     }
 
-    private fun checkOutcome(type: GameEventType, outcome: String?, mode: AnalysisMode): String? {
-        val allowed = type.outcomes(mode)
+    private fun checkOutcome(type: GameEventType, outcome: String?): String? {
+        val allowed = type.outcomes()
         if (allowed.isEmpty()) return if (outcome == null) null else invalid("resultado")
         if (outcome == null && type.outcomeCanWait) return null
         return outcome?.takeIf { it in allowed } ?: invalid("resultado")

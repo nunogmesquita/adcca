@@ -25,6 +25,8 @@ interface PanelShellProps {
 	nav: PanelNavItem[];
 	/** The few destinations kept in the phone's bottom bar. Left out, phones use the menu only. */
 	tabs?: PanelNavItem[];
+	/** A last tab that opens the full menu, for panels with more destinations than fit the bar. */
+	moreTab?: { label: string; icon?: string };
 	/** Account links shown under the navigation. */
 	footerLinks: PanelNavLeaf[];
 	onLogout: () => void;
@@ -63,6 +65,7 @@ export function PanelShell({
 	userName,
 	nav,
 	tabs,
+	moreTab,
 	footerLinks,
 	onLogout,
 	logoutLabel,
@@ -150,7 +153,9 @@ export function PanelShell({
 				<nav
 					aria-label={t("common.panel.tabsLabel")}
 					className="fixed inset-x-0 bottom-0 z-30 grid border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
-					style={{ gridTemplateColumns: `repeat(${tabs.length}, minmax(0, 1fr))` }}
+					style={{
+						gridTemplateColumns: `repeat(${tabs.length + (moreTab ? 1 : 0)}, minmax(0, 1fr))`,
+					}}
 				>
 					{tabs.map((tab) => (
 						<NavLink
@@ -167,6 +172,18 @@ export function PanelShell({
 							{tab.label}
 						</NavLink>
 					))}
+					{moreTab && (
+						<button
+							type="button"
+							onClick={() => setMenuOpen(true)}
+							className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-text-light transition"
+						>
+							<span className="material-symbols-outlined text-[22px]" aria-hidden="true">
+								{moreTab.icon ?? "menu"}
+							</span>
+							{moreTab.label}
+						</button>
+					)}
 				</nav>
 			)}
 

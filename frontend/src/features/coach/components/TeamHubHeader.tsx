@@ -6,11 +6,18 @@ import { initials } from "@/utils/initials";
 
 const MAX_AVATARS = 5;
 
+/** A person shown in the header; without a photo their initials stand in. */
+export interface HeaderPerson {
+	readonly id: string;
+	readonly name: string;
+	readonly photoUrl?: string | null;
+}
+
 interface TeamHubHeaderProps {
 	readonly name: string;
 	/** Sport and level, e.g. "Futsal · Iniciados". */
 	readonly subtitle: string;
-	readonly staff: readonly { id: string; name: string }[];
+	readonly staff: readonly HeaderPerson[];
 }
 
 /**
@@ -51,6 +58,7 @@ export function TeamHubHeader({ name, subtitle, staff }: TeamHubHeaderProps) {
 								<li key={member.id} title={member.name}>
 									<Avatar
 										initial={initials(member.name)}
+										photoUrl={member.photoUrl}
 										alt={member.name}
 										size="sm"
 										className="h-9 w-9 border-2 border-navy text-xs"

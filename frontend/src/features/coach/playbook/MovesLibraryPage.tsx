@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchMoves, type MoveSummary } from "@/api/coachMoves";
-import { Alert, ButtonLink, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, ButtonLink, CreateButton, EmptyState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { useReferencial } from "../referencial/useReferencial";
 import { MoveTile } from "./components/MoveTile";
@@ -50,7 +50,7 @@ export function MovesLibraryPage() {
 						<ButtonLink to="/treinador/biblioteca" variant="outline">
 							{t("coach.library.nav")}
 						</ButtonLink>
-						<ButtonLink to="/treinador/biblioteca/jogadas/nova">{t("coach.moves.add")}</ButtonLink>
+						<CreateButton label={t("coach.moves.add")} to="/treinador/biblioteca/jogadas/nova" />
 					</>
 				}
 			/>

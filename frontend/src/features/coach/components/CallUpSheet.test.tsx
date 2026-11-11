@@ -26,7 +26,6 @@ const event: TeamEvent = {
 		round: null,
 		venue: "Pavilhão das Caldinhas",
 		halfMinutes: 25,
-		analysisMode: "SIMPLE",
 		recordPlayers: true,
 		result: {
 			goalsFor: null,

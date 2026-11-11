@@ -2,19 +2,23 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchSeasonPlan, type SeasonPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
 
-/** A team's season plan and blocks; `reload` fetches them again after something changed. */
-export function usePlan(teamId: string) {
+/**
+ * A team's season plan and blocks; `reload` fetches them again after something changed. A team that
+ * does not plan (`enabled` false) has none: nothing is fetched and the plan stays null.
+ */
+export function usePlan(teamId: string, enabled = true) {
 	const [plan, setPlan] = useState<SeasonPlan | null>(null);
 	const [error, setError] = useState<string | null>(null);
 
 	const reload = useCallback(async () => {
-		setPlan(await fetchSeasonPlan(teamId));
-	}, [teamId]);
+		if (enabled) setPlan(await fetchSeasonPlan(teamId));
+	}, [teamId, enabled]);
 
 	useEffect(() => {
 		let cancelled = false;
 		setPlan(null);
 		setError(null);
+		if (!enabled) return;
 		fetchSeasonPlan(teamId)
 			.then((loaded) => !cancelled && setPlan(loaded))
 			.catch((err) => {
@@ -24,7 +28,7 @@ export function usePlan(teamId: string) {
 		return () => {
 			cancelled = true;
 		};
-	}, [teamId]);
+	}, [teamId, enabled]);
 
 	return { plan, error, reload };
 }

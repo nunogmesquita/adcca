@@ -33,6 +33,27 @@ describe("TeamHubHeader", () => {
 		expect(screen.getByText("+2")).toBeInTheDocument();
 	});
 
+	it("shows a member's photo, and initials for those without one", () => {
+		render(
+			<MemoryRouter>
+				<TeamHubHeader
+					name="Iniciados A"
+					subtitle="Futsal"
+					staff={[
+						{ id: "a", name: "Bruno Vaz", photoUrl: "https://img.example/bruno.jpg" },
+						{ id: "b", name: "Nuno Mesquita", photoUrl: null },
+					]}
+				/>
+			</MemoryRouter>,
+		);
+		expect(screen.getByRole("img", { name: "Bruno Vaz" })).toHaveAttribute(
+			"src",
+			"https://img.example/bruno.jpg",
+		);
+		expect(screen.queryByRole("img", { name: "Nuno Mesquita" })).not.toBeInTheDocument();
+		expect(screen.getByText("NM")).toBeInTheDocument();
+	});
+
 	it("shows no staff row when nobody is listed", () => {
 		show(0);
 		expect(screen.queryByRole("list")).not.toBeInTheDocument();

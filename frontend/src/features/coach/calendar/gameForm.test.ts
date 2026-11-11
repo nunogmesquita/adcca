@@ -23,7 +23,6 @@ const game = (
 	round: "3",
 	venue: null,
 	halfMinutes: 30,
-	analysisMode: "ADVANCED",
 	recordPlayers: true,
 	result: {
 		goalsFor: null,
@@ -45,7 +44,6 @@ describe("gameForm", () => {
 			homeAway: "HOME",
 			official: true,
 			halfMinutes: "25",
-			analysisMode: "SIMPLE",
 			recordPlayers: true,
 			competition: "Distrital",
 		});
