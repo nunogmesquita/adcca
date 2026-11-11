@@ -6,6 +6,7 @@ import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
 import { outcome, scoreLine, setsLine } from "../calendar/gameForm";
 import { dayTitle } from "./CalendarAgenda";
+import { ScoreBadge } from "./ScoreBadge";
 
 interface GameCardProps {
 	/** A calendar event of type GAME, with its details. */
@@ -15,8 +16,6 @@ interface GameCardProps {
 	/** Our team, listed first when the game is at home and second when away. */
 	readonly teamName: string;
 }
-
-const OUTCOME_VARIANT = { win: "green", draw: "amber", loss: "red" } as const;
 
 /** One game in the list: when, against whom, where, and the score once it is known. */
 export function GameCard({ event, to, teamName }: GameCardProps) {
@@ -51,9 +50,7 @@ export function GameCard({ event, to, teamName }: GameCardProps) {
 			<div className="shrink-0 text-right">
 				{score && result ? (
 					<>
-						<Badge variant={OUTCOME_VARIANT[result]} className="font-display text-lg">
-							{score}
-						</Badge>
+						<ScoreBadge score={score} result={result} />
 						{sets && <p className="mt-1 text-xs tabular-nums text-text-light">{sets}</p>}
 					</>
 				) : (
