@@ -3062,6 +3062,8 @@ export const pt = {
 			portalFromFirstEnrollment:
 				"O acesso ao portal fica disponível a partir da primeira inscrição.",
 			portalSessionEnded: "A sessão do portal terminou. Peça um novo código para entrar.",
+			portalNoFamily:
+				"Não encontramos inscrições feitas com este email. Use o email que indicou na inscrição do seu filho, ou faça uma inscrição.",
 			forgotPassword: "Esqueceu-se da palavra-passe?",
 			passwordChanged: "Palavra-passe alterada. Entre com a nova palavra-passe.",
 		},

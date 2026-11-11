@@ -15,6 +15,7 @@ export const PARENT_LOGIN_PARAM = "perfil";
 export const PARENT_LOGIN_VALUE = "encarregado";
 /** Set when the portal sends a parent back because the session ended. */
 export const PORTAL_ENDED_PARAM = "sessao";
+export const PORTAL_NO_FAMILY_VALUE = "sem-inscricoes";
 /** Set when the forgotten-password page sends staff back after a successful reset. */
 export const PASSWORD_RESET_PARAM = "palavra-passe";
 export const PASSWORD_RESET_VALUE = "alterada";
@@ -26,7 +27,9 @@ export function LoginPage() {
 	const navigate = useNavigate();
 	const [searchParams] = useSearchParams();
 	const logoutReason = parseLogoutReason(searchParams.get(LOGOUT_REASON_PARAM));
-	const portalEnded = searchParams.get(PORTAL_ENDED_PARAM) !== null;
+	const portalEndedReason = searchParams.get(PORTAL_ENDED_PARAM);
+	const portalEnded = portalEndedReason !== null;
+	const portalNoFamily = portalEndedReason === PORTAL_NO_FAMILY_VALUE;
 	const passwordChanged = searchParams.get(PASSWORD_RESET_PARAM) === PASSWORD_RESET_VALUE;
 	const [who, setWho] = useState<Who>(
 		searchParams.get(PARENT_LOGIN_PARAM) === PARENT_LOGIN_VALUE || portalEnded ? "parent" : "staff",
@@ -101,7 +104,13 @@ export function LoginPage() {
 
 					{who === "parent" ? (
 						<div className="space-y-4">
-							{portalEnded && <Alert tone="warning">{t("auth.login.portalSessionEnded")}</Alert>}
+							{portalEnded && (
+								<Alert tone="warning">
+									{portalNoFamily
+										? t("auth.login.portalNoFamily")
+										: t("auth.login.portalSessionEnded")}
+								</Alert>
+							)}
 							<ParentVerificationGate
 								loadAthletes={false}
 								onVerified={() => {

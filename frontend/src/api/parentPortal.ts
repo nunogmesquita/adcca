@@ -247,6 +247,11 @@ export function isPortalSessionError(error: unknown): boolean {
 	);
 }
 
+/** True when the verified email has no family on file (it never enrolled anyone). */
+export function isNotAParentError(error: unknown): boolean {
+	return error instanceof ApiError && error.code === NOT_A_PARENT;
+}
+
 /** Swaps the token for a fresh one; rejects once the 12-hour session is over. */
 export async function refreshPortalSession(): Promise<void> {
 	const response = await portalFetch("/session/refresh", { method: "POST" });
