@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PortalInvoiceDetail } from "@/api/parentPortal";
-import { buttonClasses } from "@/components/ui";
+import { buttonClasses, EmptyState, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -9,7 +9,7 @@ import { money } from "@/utils/money";
 export function PaymentInstructions({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
 	const { multibanco, mbway } = detail;
 	if (!multibanco && !mbway) {
-		return <p className="text-sm text-on-surface-variant">{t("parent.invoice.noInstruments")}</p>;
+		return <EmptyState variant="section" message={t("parent.invoice.noInstruments")} />;
 	}
 	return (
 		<div className="space-y-3">
@@ -20,9 +20,7 @@ export function PaymentInstructions({ detail }: Readonly<{ detail: PortalInvoice
 					rel="noopener noreferrer"
 					className={buttonClasses("primary", "lg", "w-full")}
 				>
-					<span aria-hidden="true" className="material-symbols-outlined text-[20px]">
-						smartphone
-					</span>
+					<Icon name="smartphone" />
 					{t("parent.invoice.payWithMbway")}
 				</a>
 			)}
@@ -69,9 +67,7 @@ function CopyRow({ label, value }: Readonly<{ label: string; value: string | nul
 					}}
 					className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-dim"
 				>
-					<span aria-hidden="true" className="material-symbols-outlined text-[20px]">
-						{copied ? "check" : "content_copy"}
-					</span>
+					<Icon name={copied ? "check" : "content_copy"} />
 				</button>
 			</dd>
 		</>

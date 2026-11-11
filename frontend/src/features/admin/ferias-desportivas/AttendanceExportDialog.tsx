@@ -262,7 +262,7 @@ export function AttendanceExportDialog({
 				</div>
 
 				<div className="flex justify-end gap-2 pt-2">
-					<Button variant="ghost" onClick={onClose}>
+					<Button variant="outline" onClick={onClose}>
 						{t("common.cancel")}
 					</Button>
 					<Button onClick={handleExport} disabled={activeEnrollments.length === 0}>

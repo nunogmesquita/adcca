@@ -44,7 +44,10 @@ describe("StepExtra", () => {
 		renderStepExtra();
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 
 	it("should enable continue when both questions are answered", () => {
@@ -52,7 +55,10 @@ describe("StepExtra", () => {
 		renderStepExtra({ hasSibling: false, isCoachChild: false });
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "true");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"true",
+		);
 	});
 
 	it("should disable continue when only hasSibling is answered", () => {
@@ -60,7 +66,10 @@ describe("StepExtra", () => {
 		renderStepExtra({ hasSibling: true, isCoachChild: null });
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 
 	it("should disable continue when only isCoachChild is answered", () => {
@@ -68,7 +77,10 @@ describe("StepExtra", () => {
 		renderStepExtra({ hasSibling: null, isCoachChild: false });
 
 		// Then
-		expect(screen.getByText("Continuar →")).toHaveAttribute("data-complete", "false");
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
 	});
 
 	it("should call setHasSibling(true) when Sim is clicked for sibling question", async () => {
@@ -130,7 +142,7 @@ describe("StepExtra", () => {
 		renderStepExtra({ onBack });
 
 		// When
-		await user.click(screen.getByText("← Voltar"));
+		await user.click(screen.getByRole("button", { name: "Voltar" }));
 
 		// Then
 		expect(onBack).toHaveBeenCalledTimes(1);

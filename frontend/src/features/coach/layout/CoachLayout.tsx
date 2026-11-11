@@ -1,6 +1,7 @@
 import { Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
+import { ICONS } from "@/components/ui";
 import { PanelBaseProvider, ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
@@ -28,22 +29,22 @@ function CoachShell() {
 		to: "/treinador",
 		end: true,
 		label: t("common.panel.home"),
-		icon: "home",
+		icon: ICONS.home,
 	};
 	const teams: PanelNavItem = {
 		to: "/treinador/equipas",
 		label: t("coach.layout.teams"),
-		icon: "groups",
+		icon: ICONS.team,
 	};
 	const athletes: PanelNavItem = {
 		to: "/treinador/atletas",
 		label: t("common.panel.athletes"),
-		icon: "person",
+		icon: ICONS.athlete,
 	};
 	const profile: PanelNavItem = {
 		to: "/treinador/perfil",
 		label: t("common.panel.profile"),
-		icon: "account_circle",
+		icon: ICONS.profile,
 	};
 
 	const nav: PanelNavItem[] = [
@@ -56,12 +57,12 @@ function CoachShell() {
 					{ to: "/treinador/biblioteca", label: t("coach.library.nav"), icon: "fitness_center" },
 					{ to: "/treinador/documentacao", label: t("coach.resources.nav"), icon: "folder_open" },
 				]),
-		{ to: "/treinador/atividades", label: t("common.panel.activities"), icon: "event" },
-		{ to: "/treinador/horarios", label: t("common.panel.schedules"), icon: "schedule" },
+		{ to: "/treinador/atividades", label: t("common.panel.activities"), icon: ICONS.activities },
+		{ to: "/treinador/horarios", label: t("common.panel.schedules"), icon: ICONS.schedule },
 		{
 			to: "/treinador/encarregados-educacao",
 			label: t("common.panel.guardians"),
-			icon: "family_restroom",
+			icon: ICONS.guardian,
 		},
 	];
 

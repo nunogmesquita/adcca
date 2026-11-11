@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { MediaLink, MediaLinkInput } from "@/api/coachGameExtras";
 import { Field } from "@/components/form/Field";
+import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
@@ -41,7 +42,7 @@ export function MediaLinksPanel({ links, isGame, onAdd, onRemove }: MediaLinksPa
 		<section aria-label={t("coach.media.title")} className="space-y-3">
 			<h3 className="text-sm font-semibold text-on-surface">{t("coach.media.title")}</h3>
 			{error && <Alert>{error}</Alert>}
-			{links.length === 0 && <p className="text-sm text-text-light">{t("coach.media.empty")}</p>}
+			{links.length === 0 && <EmptyState variant="section" message={t("coach.media.empty")} />}
 			<ul className="divide-y divide-border rounded-lg border border-border empty:hidden">
 				{links.map((link) => (
 					<li key={link.id} className="flex items-center justify-between gap-3 px-3 py-2 text-sm">

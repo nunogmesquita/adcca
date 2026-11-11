@@ -11,7 +11,7 @@ import {
 import type { ColoniasEdition } from "@/api/colonias";
 import { fetchParents, type ParentListItem } from "@/api/parents";
 import { Field, FormSection } from "@/components/form";
-import { Typeahead, type TypeaheadItem } from "@/components/ui";
+import { LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { yesterdayIso } from "@/utils/validation";
@@ -159,7 +159,7 @@ export function CreateColoniasEnrollmentForm() {
 	if (!edition) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-text-light">{t("common.loading")}</p>
+				<LoadingState />
 			</div>
 		);
 	}

@@ -269,10 +269,12 @@ describe("AthleteDetailPage", () => {
 		render(<AthleteDetailPage />);
 
 		await waitFor(() => {
-			expect(screen.getAllByText("← Voltar aos atletas").length).toBeGreaterThanOrEqual(1);
+			expect(
+				screen.getAllByRole("button", { name: "Voltar aos atletas" }).length,
+			).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getByText("← Voltar aos atletas"));
+		await user.click(screen.getByRole("button", { name: "Voltar aos atletas" }));
 		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas");
 	});
 

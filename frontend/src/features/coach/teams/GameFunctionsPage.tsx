@@ -5,7 +5,7 @@ import {
 	fetchFunctionDoc,
 	saveFunctionDoc,
 } from "@/api/coachTeams";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { FunctionsEditor } from "../components/FunctionsEditor";
 import { saveProblem, toSaveRequest } from "../functions/functionDoc";
@@ -47,7 +47,7 @@ export function GameFunctionsPage() {
 		};
 	}, [teamId, event.id]);
 
-	if (loading) return <p className="text-sm text-text-light">{t("coach.functions.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (!draft || !saved) return <Alert>{error ?? t("coach.functions.errorLoad")}</Alert>;
 
 	const dirty = JSON.stringify(draft) !== JSON.stringify(saved);

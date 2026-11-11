@@ -7,7 +7,7 @@ import {
 	type MergePreview,
 	mergeDuplicateReview,
 } from "@/api/duplicateReviews";
-import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
+import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface MergeAthletesDialogProps {
@@ -94,7 +94,7 @@ export function MergeAthletesDialog({
 			maxWidth="max-w-2xl"
 		>
 			{error && <Alert className="mb-3">{error}</Alert>}
-			{!preview && !error && <p className="text-sm text-text-light">{t("common.loading")}</p>}
+			{!preview && !error && <LoadingState />}
 			{preview && kept && other && (
 				<div className="space-y-4 text-sm">
 					<p className="text-text-light">{t("admin.notifications.mergeDialog.intro")}</p>

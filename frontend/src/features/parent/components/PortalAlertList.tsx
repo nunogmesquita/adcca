@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { PortalAlert } from "@/api/parentPortal";
+import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { childPath } from "../portalLinks";
@@ -26,12 +27,7 @@ export function PortalAlertList({ alerts }: Readonly<{ alerts: readonly PortalAl
 			<ul className="divide-y divide-border">
 				{alerts.map((alert) => (
 					<li key={`${alert.kind}-${alert.athleteId}`} className="flex gap-3 py-2.5">
-						<span
-							aria-hidden="true"
-							className="material-symbols-outlined text-[22px] text-status-warning-text"
-						>
-							{ICON[alert.kind]}
-						</span>
+						<Icon name={ICON[alert.kind]} size={22} className="text-status-warning-text" />
 						<div className="min-w-0">
 							<p className="text-sm text-on-surface">
 								{t(`parent.alerts.${alert.kind}`, {

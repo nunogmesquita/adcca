@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { Button, type MenuAction } from "@/components/ui";
+import { Button, Icon, type MenuAction } from "@/components/ui";
 import { t } from "@/i18n";
 
 export interface DocumentsDropdownItem {
@@ -40,9 +40,7 @@ export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
 		<div className="relative">
 			<Button variant="outline" onClick={() => setOpen((prev) => !prev)} aria-expanded={open}>
 				{t("admin.documentsDropdown.label")}
-				<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-					{open ? "expand_less" : "expand_more"}
-				</span>
+				<Icon name={open ? "expand_less" : "expand_more"} />
 			</Button>
 			{open && (
 				<>

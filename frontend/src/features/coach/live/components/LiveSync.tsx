@@ -136,7 +136,7 @@ export function ArchivedLogs({ archives, onExport, onDelete }: ArchivedLogsProps
 							<Button variant="outline" onClick={() => onExport(archive)}>
 								{t("coach.live.archive.export")}
 							</Button>
-							<Button variant="outline" onClick={() => onDelete(archive.id)}>
+							<Button variant="danger" onClick={() => onDelete(archive.id)}>
 								{t("coach.live.archive.delete")}
 							</Button>
 						</span>

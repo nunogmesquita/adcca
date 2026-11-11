@@ -1,4 +1,4 @@
-import { Button } from "@/components/ui";
+import { Button, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface PeriodStepperProps {
@@ -24,9 +24,7 @@ function Step({
 			title={label}
 			className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg border border-border text-on-surface transition hover:bg-surface-dim"
 		>
-			<span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-				{icon}
-			</span>
+			<Icon name={icon} size={22} />
 		</button>
 	);
 }

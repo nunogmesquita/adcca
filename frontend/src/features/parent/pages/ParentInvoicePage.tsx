@@ -5,7 +5,7 @@ import {
 	fetchPortalInvoice,
 	type PortalInvoiceDetail,
 } from "@/api/parentPortal";
-import { Alert, BackButton, Button, PageHeader, Panel } from "@/components/ui";
+import { Alert, BackButton, Button, Icon, PageHeader, Panel } from "@/components/ui";
 import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
@@ -93,17 +93,13 @@ function InvoiceBody({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
 				<div className="mt-3 flex flex-wrap gap-2">
 					{detail.hasPaymentNote && (
 						<Button variant="outline" onClick={() => download("payment-note")}>
-							<span aria-hidden="true" className="material-symbols-outlined text-[20px]">
-								download
-							</span>
+							<Icon name="download" />
 							{t("parent.invoice.paymentNote")}
 						</Button>
 					)}
 					{summary.hasReceipt && (
 						<Button variant="outline" onClick={() => download("receipt")}>
-							<span aria-hidden="true" className="material-symbols-outlined text-[20px]">
-								receipt
-							</span>
+							<Icon name="receipt" />
 							{t("parent.invoice.receipt")}
 						</Button>
 					)}

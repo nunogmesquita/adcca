@@ -126,7 +126,7 @@ describe("RenewalPage", () => {
 
 		// Then
 		await waitFor(() => {
-			expect(screen.getByText("← Voltar")).toBeInTheDocument();
+			expect(screen.getByRole("link", { name: "Voltar" })).toBeInTheDocument();
 		});
 	});
 

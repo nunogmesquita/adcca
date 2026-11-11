@@ -7,7 +7,16 @@ import {
 	updateCoachPayment,
 } from "@/api/coachPayments";
 import { DateInput } from "@/components/form/DateInput";
-import { Badge, Button, ConfirmDialog, Dialog, DialogFooter, EmptyState } from "@/components/ui";
+import {
+	Alert,
+	Badge,
+	Button,
+	ConfirmDialog,
+	Dialog,
+	DialogFooter,
+	EmptyState,
+	LoadingState,
+} from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
@@ -121,7 +130,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 	if (loading) {
 		return (
 			<DetailSection title={t("admin.coaches.sections.payments")}>
-				<p className="text-sm text-text-light">{t("admin.coaches.payments.loading")}</p>
+				<LoadingState />
 			</DetailSection>
 		);
 	}
@@ -135,7 +144,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 				</Button>
 			}
 		>
-			{error && <p className="mb-4 text-sm text-status-danger-text">{error}</p>}
+			{error && <Alert className="mb-4">{error}</Alert>}
 
 			{payments.length === 0 ? (
 				<EmptyState message={t("admin.coaches.payments.empty")} />

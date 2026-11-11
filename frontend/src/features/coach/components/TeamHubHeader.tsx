@@ -1,4 +1,5 @@
 import { Link } from "react-router";
+import { Icon } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
 import { CourtLines } from "@/components/ui/CourtLines";
 import { t } from "@/i18n";
@@ -37,9 +38,7 @@ export function TeamHubHeader({ name, subtitle, staff }: TeamHubHeaderProps) {
 					to="/treinador/equipas"
 					className="inline-flex min-h-11 w-fit items-center gap-1 text-sm text-white/80 transition hover:text-white focus-visible:outline-2 focus-visible:outline-white"
 				>
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						arrow_back
-					</span>
+					<Icon name="arrow_back" size={18} />
 					{t("coach.team.backToTeams")}
 				</Link>
 				<div className="flex flex-wrap items-end justify-between gap-x-8 gap-y-4">

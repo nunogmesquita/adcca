@@ -1,5 +1,5 @@
 import type { ActivityResponse } from "@/api/client";
-import { ButtonLink } from "@/components/ui";
+import { ButtonLink, Icon } from "@/components/ui";
 import { weekdayLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -61,9 +61,7 @@ export function ActivityCard({
 
 			{activity.note && (
 				<p className="text-body-sm mt-3 flex items-start gap-2 bg-secondary/10 p-2.5 text-secondary-ink">
-					<span className="material-symbols-outlined mt-0.5 text-[16px]" aria-hidden="true">
-						info
-					</span>
+					<Icon name="info" size={16} className="mt-0.5" />
 					{activity.note}
 				</p>
 			)}
@@ -91,9 +89,7 @@ export function ActivityCard({
 function CardMeta({ icon, children }: Readonly<{ icon: string; children: string }>) {
 	return (
 		<p className="flex items-start gap-2">
-			<span className="material-symbols-outlined mt-0.5 text-[16px]" aria-hidden="true">
-				{icon}
-			</span>
+			<Icon name={icon} size={16} className="mt-0.5" />
 			{children}
 		</p>
 	);

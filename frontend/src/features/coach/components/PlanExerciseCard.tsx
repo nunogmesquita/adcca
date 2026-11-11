@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import type { DraftExercise, VolumeRow } from "../plan/utPlan";
@@ -80,9 +81,7 @@ export function PlanExerciseCard({
 						onClick={onToggleNotDone}
 						className="mt-1 inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-xs font-medium text-text-light hover:text-on-surface"
 					>
-						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-							{exercise.notDone ? "check_box" : "check_box_outline_blank"}
-						</span>
+						<Icon name={exercise.notDone ? "check_box" : "check_box_outline_blank"} size={18} />
 						{t("coach.plan.notDone")}
 					</button>
 				)}
@@ -95,9 +94,7 @@ export function PlanExerciseCard({
 					onClick={() => onMove(-1)}
 					aria-label={`${t("coach.plan.moveUp")}: ${name}`}
 				>
-					<span className="material-symbols-outlined" aria-hidden="true">
-						arrow_upward
-					</span>
+					<Icon name="arrow_upward" size={24} />
 				</button>
 				<button
 					type="button"
@@ -106,9 +103,7 @@ export function PlanExerciseCard({
 					onClick={() => onMove(1)}
 					aria-label={`${t("coach.plan.moveDown")}: ${name}`}
 				>
-					<span className="material-symbols-outlined" aria-hidden="true">
-						arrow_downward
-					</span>
+					<Icon name="arrow_downward" size={24} />
 				</button>
 				<button
 					type="button"
@@ -116,9 +111,7 @@ export function PlanExerciseCard({
 					onClick={onRemove}
 					aria-label={`${t("coach.plan.remove")}: ${name}`}
 				>
-					<span className="material-symbols-outlined" aria-hidden="true">
-						close
-					</span>
+					<Icon name="close" size={24} />
 				</button>
 			</div>
 		</li>

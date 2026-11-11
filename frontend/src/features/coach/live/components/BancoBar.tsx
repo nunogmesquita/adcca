@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { CORNER_SIDES, outcomesFor, SET_PIECES, type Team } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
@@ -62,9 +63,7 @@ export function BancoBar({
 
 	const button = (icon: string, label: string, onClick: () => void) => (
 		<button key={label} type="button" disabled={!enabled} onClick={onClick} className={BUTTON}>
-			<span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-				{icon}
-			</span>
+			<Icon name={icon} size={24} />
 			{label}
 		</button>
 	);

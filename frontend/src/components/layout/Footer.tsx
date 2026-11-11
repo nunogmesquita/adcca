@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import { FaFacebook, FaInstagram, FaYoutube } from "react-icons/fa";
 import { Link } from "react-router";
-import { Crest } from "@/components/ui";
+import { Crest, Icon } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { pt, t } from "@/i18n";
 import { telUrl, whatsAppUrl } from "@/utils/contactLinks";
@@ -80,9 +80,7 @@ export function Footer() {
 						{email}
 					</FooterLink>
 					<li className="text-body-sm flex gap-2 py-2 text-white/70">
-						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-							location_on
-						</span>
+						<Icon name="location_on" size={18} />
 						<span>{activityAddress}</span>
 					</li>
 				</FooterColumn>
@@ -117,11 +115,7 @@ function FooterLink({
 		"text-body-sm flex min-h-10 items-center gap-2 [overflow-wrap:anywhere] text-white/80 transition hover:text-white hover:underline underline-offset-4";
 	const content = (
 		<>
-			{icon && (
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					{icon}
-				</span>
-			)}
+			{icon && <Icon name={icon} size={18} />}
 			{children}
 		</>
 	);

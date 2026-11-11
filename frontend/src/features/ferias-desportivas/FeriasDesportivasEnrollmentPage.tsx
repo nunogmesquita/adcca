@@ -12,7 +12,7 @@ import {
 } from "@/api/feriasDesportivas";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { EnrollmentSuccess, FormPageHeader, FormStep, Stepper } from "@/components/form";
-import { BackButton } from "@/components/ui";
+import { BackButton, Icon } from "@/components/ui";
 import { FERIAS_TYPE_ICONS } from "@/features/programs/feriasTypeIcons";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
 import { EditionsLoadState } from "@/features/shared/components/EditionsLoadState";
@@ -372,9 +372,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 									className={`flex h-11 w-11 shrink-0 items-center justify-center ${isOpen ? "bg-primary/10 text-primary" : "bg-outline/40 text-text-muted"}`}
 									aria-hidden="true"
 								>
-									<span className="material-symbols-outlined text-[24px]">
-										{FERIAS_TYPE_ICONS[type]}
-									</span>
+									<Icon name={FERIAS_TYPE_ICONS[type]} size={24} />
 								</span>
 								<span className="flex flex-col gap-1">
 									<span className="text-headline-sm text-on-surface">

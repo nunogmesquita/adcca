@@ -2,7 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { ErrorToast, SuccessToast, ThemeToggle } from "@/components/ui";
+import { ErrorToast, Icon, SuccessToast, ThemeToggle } from "@/components/ui";
 import { t } from "@/i18n";
 
 export interface PanelNavLeaf {
@@ -100,9 +100,7 @@ export function PanelShell({
 					aria-expanded={!collapsed}
 					className="absolute -right-3 top-6 z-10 flex h-6 w-6 cursor-pointer items-center justify-center rounded-full border border-border bg-surface text-text-light shadow-sm hover:text-primary"
 				>
-					<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-						{collapsed ? "chevron_right" : "chevron_left"}
-					</span>
+					<Icon name={collapsed ? "chevron_right" : "chevron_left"} size={16} />
 				</button>
 
 				<div className={`flex-1 overflow-y-auto ${collapsed ? "px-2 py-5" : "p-5"}`}>
@@ -133,9 +131,7 @@ export function PanelShell({
 						aria-label={t("common.panel.menuOpen")}
 						className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-text hover:bg-bg-light md:hidden"
 					>
-						<span className="material-symbols-outlined" aria-hidden="true">
-							menu
-						</span>
+						<Icon name="menu" size={24} />
 					</button>
 					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-7 w-auto md:hidden" />
 					<div className="ml-auto flex items-center gap-3">
@@ -167,9 +163,7 @@ export function PanelShell({
 								`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[11px] font-medium transition ${isActive ? "text-primary" : "text-text-light"}`
 							}
 						>
-							<span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-								{tab.icon}
-							</span>
+							<Icon name={tab.icon} size={22} />
 							{tab.label}
 						</NavLink>
 					))}
@@ -179,9 +173,7 @@ export function PanelShell({
 							onClick={() => setMenuOpen(true)}
 							className="flex min-h-14 cursor-pointer flex-col items-center justify-center gap-0.5 text-[11px] font-medium text-text-light transition"
 						>
-							<span className="material-symbols-outlined text-[22px]" aria-hidden="true">
-								{moreTab.icon ?? "menu"}
-							</span>
+							<Icon name={moreTab.icon ?? "menu"} size={22} />
 							{moreTab.label}
 						</button>
 					)}
@@ -202,9 +194,7 @@ export function PanelShell({
 								aria-label={t("common.panel.menuClose")}
 								className="-mr-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-light hover:bg-bg-light"
 							>
-								<span className="material-symbols-outlined" aria-hidden="true">
-									close
-								</span>
+								<Icon name="close" size={24} />
 							</DialogPrimitive.Close>
 						</div>
 						<nav
@@ -266,9 +256,7 @@ function SidebarItem({ item, compact }: Readonly<{ item: PanelNavItem; compact?:
 				`${linkClasses(isActive)} ${compact ? "justify-center px-0" : ""}`
 			}
 		>
-			<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-				{item.icon}
-			</span>
+			<Icon name={item.icon} />
 			{!compact && item.label}
 		</NavLink>
 	);

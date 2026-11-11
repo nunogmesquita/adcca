@@ -4,7 +4,7 @@ import { fetchStaff } from "@/api/coachTeams";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import type { TeamFeatures } from "@/api/teams";
 import { fetchTeamById } from "@/api/teams";
-import { Alert } from "@/components/ui";
+import { Alert, LoadingState } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { type HeaderPerson, TeamHubHeader } from "../components/TeamHubHeader";
@@ -103,7 +103,7 @@ export function TeamDetailLayout() {
 	}, [teamId]);
 
 	if (loading) {
-		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	if (error || !teamContext) {

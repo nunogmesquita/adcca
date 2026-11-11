@@ -8,7 +8,7 @@ import {
 	remindInvoice,
 	resendInvoiceEmail,
 } from "@/api/invoices";
-import { EmptyState } from "@/components/ui";
+import { ConfirmDialog, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -26,6 +26,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [detail, setDetail] = useState<InvoiceDetail | null>(null);
 	const [remindedId, setRemindedId] = useState<string | null>(null);
+	const [cancellingId, setCancellingId] = useState<string | null>(null);
 
 	async function handleRemind(invoiceId: string) {
 		await remindInvoice(invoiceId);
@@ -33,7 +34,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	}
 
 	async function handleCancel(invoiceId: string) {
-		if (!window.confirm(t("admin.parents.invoices.cancelConfirm"))) return;
+		setCancellingId(null);
 		const updated = await cancelInvoice(invoiceId);
 		setInvoices((prev) =>
 			prev.map((inv) => (inv.id === invoiceId ? { ...inv, status: updated.status } : inv)),
@@ -63,7 +64,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	}
 
 	if (loading) {
-		return <p className="text-sm text-text-light">{t("admin.parents.invoices.loadingInvoices")}</p>;
+		return <LoadingState />;
 	}
 
 	if (invoices.length === 0) {
@@ -85,14 +86,20 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 							</span>
 							<InvoiceStatusBadge status={inv.status} />
 							{inv.attachmentCount > 0 && (
-								<span className="text-xs" title={t("components.attachments.attached")}>
-									📎
-								</span>
+								<Icon
+									name={ICONS.attachment}
+									size={16}
+									label={t("components.attachments.attached")}
+									className="text-text-light"
+								/>
 							)}
 						</div>
 						<div className="flex items-center gap-3">
 							<span className="text-sm font-semibold text-on-surface">{money(inv.netAmount)}</span>
-							<span className="text-xs text-text-light">{expandedId === inv.id ? "▲" : "▼"}</span>
+							<Icon
+								name={expandedId === inv.id ? ICONS.collapse : ICONS.expand}
+								className="text-text-light"
+							/>
 						</div>
 					</button>
 
@@ -153,7 +160,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								{cancellable(inv.status) && (
 									<button
 										type="button"
-										onClick={() => void handleCancel(inv.id)}
+										onClick={() => setCancellingId(inv.id)}
 										className="text-xs text-primary hover:underline cursor-pointer"
 									>
 										{t("admin.parents.invoices.cancelInvoice")}
@@ -171,6 +178,14 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 					)}
 				</div>
 			))}
+			<ConfirmDialog
+				open={cancellingId !== null}
+				title={t("admin.parents.invoices.cancelInvoice")}
+				message={t("admin.parents.invoices.cancelConfirm")}
+				confirmLabel={t("admin.parents.invoices.cancelInvoice")}
+				onConfirm={() => cancellingId && void handleCancel(cancellingId)}
+				onCancel={() => setCancellingId(null)}
+			/>
 		</div>
 	);
 }

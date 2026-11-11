@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { type ListTools, ListToolsContext } from "@/components/table/ListTools";
-import { ActionMenu, Button, type MenuAction, PageHeader } from "@/components/ui";
+import { ActionMenu, Button, Icon, type MenuAction, PageHeader } from "@/components/ui";
 import { useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 
@@ -60,9 +60,7 @@ export function AdminListPage({
 						title={createLabel}
 						className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg bg-primary text-white transition hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 					>
-						<span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-							add
-						</span>
+						<Icon name="add" size={24} />
 					</button>
 				)}
 				<ActionMenu
@@ -84,9 +82,7 @@ export function AdminListPage({
 				)}
 				{canCreate && (
 					<Button onClick={onCreate}>
-						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-							add
-						</span>
+						<Icon name="add" />
 						{createLabel}
 					</Button>
 				)}

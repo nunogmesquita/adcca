@@ -1,6 +1,6 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
-import { ActionMenu, Button, Dialog, type MenuAction } from "@/components/ui";
+import { ActionMenu, Button, Dialog, ICONS, Icon, type MenuAction } from "@/components/ui";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
@@ -338,7 +338,9 @@ export function DataTable<K extends string, R extends { id: string }>({
 							: "text-text-light hover:bg-bg-light"
 					}`}
 				>
-					<span className="w-3.5 text-center">{visibleCols.has(col.key) ? "✓" : ""}</span>
+					<span className="flex w-3.5 justify-center">
+						{visibleCols.has(col.key) && <Icon name={ICONS.check} size={14} />}
+					</span>
 					{col.label}
 				</button>
 			))}
@@ -365,9 +367,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							aria-label={t("table.columns")}
 							title={t("table.columns")}
 						>
-							<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-								view_column
-							</span>
+							<Icon name="view_column" size={16} />
 						</Button>
 					)}
 					<p className="min-w-0 flex-1 truncate text-sm text-text-light" aria-live="polite">
@@ -489,7 +489,11 @@ export function DataTable<K extends string, R extends { id: string }>({
 										>
 											{col.label}
 											{sortField === col.key && (
-												<span className="ml-1">{sortDir === "asc" ? "↑" : "↓"}</span>
+												<Icon
+													name={sortDir === "asc" ? ICONS.sortAscending : ICONS.sortDescending}
+													size={14}
+													className="ml-1 align-middle"
+												/>
 											)}
 										</button>
 										<span
@@ -559,9 +563,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 												title={t("table.deleteTitle")}
 												aria-label={t("table.deleteTitle")}
 											>
-												<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-													delete
-												</span>
+												<Icon name="delete" />
 											</button>
 										</td>
 									)}
@@ -658,9 +660,7 @@ function SortOptions<K extends string>({
 								: "border-border bg-surface text-on-surface"
 						}`}
 					>
-						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-							{dir === "asc" ? "arrow_upward" : "arrow_downward"}
-						</span>
+						<Icon name={dir === "asc" ? "arrow_upward" : "arrow_downward"} size={18} />
 						{t(dir === "asc" ? "table.ascending" : "table.descending")}
 					</button>
 				))}

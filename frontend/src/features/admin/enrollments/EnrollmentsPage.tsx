@@ -3,7 +3,7 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import { bulkDeleteAdminEnrollments, type EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
@@ -104,7 +104,7 @@ export function EnrollmentsPage() {
 	} else if (list.noActiveSeason) {
 		content = <NoActiveSeasonState className="mt-6" />;
 	} else if (list.loading) {
-		content = <EmptyState message={t("common.loading")} className="mt-6" />;
+		content = <LoadingState className="mt-6" />;
 	} else if (list.error) {
 		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
 	} else if (list.items.length === 0) {

@@ -1,5 +1,5 @@
 import { useDraggable } from "@dnd-kit/core";
-import { EntityLink } from "@/components/ui";
+import { EntityLink, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { ageAt } from "@/utils/dateUtils";
 
@@ -43,14 +43,7 @@ export function DraggableAthlete({ athlete }: Readonly<DraggableAthleteProps>) {
 				title={t("admin.teams.drag")}
 				aria-label={t("admin.teams.dragAthlete")}
 			>
-				<svg className="h-3.5 w-3.5" viewBox="0 0 10 16" fill="currentColor" aria-hidden="true">
-					<circle cx="2" cy="2" r="1.5" />
-					<circle cx="8" cy="2" r="1.5" />
-					<circle cx="2" cy="8" r="1.5" />
-					<circle cx="8" cy="8" r="1.5" />
-					<circle cx="2" cy="14" r="1.5" />
-					<circle cx="8" cy="14" r="1.5" />
-				</svg>
+				<Icon name={ICONS.drag} size={16} />
 			</button>
 			<span className="flex h-5 w-5 items-center justify-center rounded-full bg-primary/10 text-[10px] font-bold text-primary">
 				{athlete.gender}

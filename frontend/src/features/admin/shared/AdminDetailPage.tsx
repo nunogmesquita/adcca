@@ -1,5 +1,5 @@
 import type { ReactNode } from "react";
-import { ActionMenu, Avatar, BackLink, Button, type MenuAction } from "@/components/ui";
+import { ActionMenu, Alert, Avatar, BackLink, Button, type MenuAction } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
@@ -110,7 +110,7 @@ export function AdminDetailPage({
 				)}
 			</div>
 
-			{error && <p className="mb-4 text-sm text-primary">{error}</p>}
+			{error && <Alert className="mb-4">{error}</Alert>}
 
 			{/* Header with avatar */}
 			{(avatarInitial || avatarContent || title) && (

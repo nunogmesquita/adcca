@@ -57,7 +57,7 @@ describe("RenewalSearchPage (OTP-gated)", () => {
 			</MemoryRouter>,
 		);
 
-		expect(screen.getByRole("link", { name: "← Voltar" })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: "Voltar" })).toHaveAttribute(
 			"href",
 			"/inscricoes?modalidade=FUTSAL&escalao=SUB10",
 		);

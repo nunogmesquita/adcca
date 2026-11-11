@@ -6,7 +6,7 @@ import {
 	type TeamCompetition,
 	updateCompetition,
 } from "@/api/coachTeams";
-import { Alert, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { CompetitionForm } from "../components/CompetitionForm";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -83,7 +83,7 @@ export function CompetitionCard() {
 	}
 
 	if (loading) {
-		return <p className="text-sm text-text-light">{t("coach.competition.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	if (loadError) {
@@ -125,9 +125,7 @@ export function CompetitionCard() {
 				onClick={() => setEditing(true)}
 				className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-4 text-sm font-medium text-text-light transition hover:border-primary hover:text-primary"
 			>
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					add
-				</span>
+				<Icon name="add" size={18} />
 				{t("coach.competition.add")}
 			</button>
 		);
@@ -142,9 +140,7 @@ export function CompetitionCard() {
 						{competition.serie != null && ` · ${t("coach.competition.serie")} ${competition.serie}`}
 					</h3>
 					<p className="mt-1 flex items-start gap-1.5 text-xs text-text-light">
-						<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-							leaderboard
-						</span>
+						<Icon name="leaderboard" size={16} />
 						<span>
 							{competition.position != null &&
 								`${t("coach.competition.positionPlace", { position: String(competition.position) })} · `}
@@ -177,7 +173,7 @@ export function CompetitionCard() {
 					<Button size="sm" variant="ghost" onClick={() => setEditing(true)}>
 						{t("coach.competition.edit")}
 					</Button>
-					<Button size="sm" variant="ghost" onClick={() => setConfirmingDelete(true)}>
+					<Button size="sm" variant="danger" onClick={() => setConfirmingDelete(true)}>
 						{t("coach.competition.delete")}
 					</Button>
 				</div>

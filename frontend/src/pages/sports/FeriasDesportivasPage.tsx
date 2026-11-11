@@ -3,7 +3,7 @@ import {
 	FERIAS_TYPES,
 	fetchOpenFeriasDesportivasEditions,
 } from "@/api/feriasDesportivas";
-import { PageHero, PhotoGallery, Section } from "@/components/ui";
+import { Icon, PageHero, PhotoGallery, Section } from "@/components/ui";
 import { FERIAS_TYPE_ICONS } from "@/features/programs/feriasTypeIcons";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
 import { ProgramOverview } from "@/features/programs/ProgramOverview";
@@ -47,9 +47,7 @@ export function FeriasDesportivasPage() {
 								className="flex h-11 w-11 shrink-0 items-center justify-center bg-primary/10 text-primary"
 								aria-hidden="true"
 							>
-								<span className="material-symbols-outlined text-[24px]">
-									{FERIAS_TYPE_ICONS[type]}
-								</span>
+								<Icon name={FERIAS_TYPE_ICONS[type]} size={24} />
 							</span>
 							<span>
 								<span className="text-headline-sm block text-on-surface">

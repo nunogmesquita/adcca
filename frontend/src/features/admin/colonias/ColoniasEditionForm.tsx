@@ -9,7 +9,7 @@ import {
 } from "@/api/adminColonias";
 import { fetchSeasons } from "@/api/seasons";
 import { CheckboxField, Field, FormSection } from "@/components/form";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 
@@ -122,7 +122,7 @@ export function ColoniasEditionForm() {
 	if (loadingData) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-text-light">{t("common.loading")}</p>
+				<LoadingState />
 			</div>
 		);
 	}

@@ -12,7 +12,7 @@ import {
 import { fetchCallUp } from "@/api/coachGames";
 import { fetchLive } from "@/api/coachLive";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
-import { Alert } from "@/components/ui";
+import { Alert, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { GameEffortPanel } from "../components/GameEffortPanel";
 import { MediaLinksPanel } from "../components/MediaLinksPanel";
@@ -115,7 +115,7 @@ export function GameStatsPage() {
 
 	if (!game) return <Alert>{t("coach.team.notFound")}</Alert>;
 	if (error) return <Alert>{error}</Alert>;
-	if (!events) return <p className="text-sm text-text-light">{t("coach.stats.loading")}</p>;
+	if (!events) return <LoadingState />;
 	if (events.length === 0)
 		return (
 			<p className="rounded-lg border border-dashed border-border p-6 text-center text-sm text-text-light">

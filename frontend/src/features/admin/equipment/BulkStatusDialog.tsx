@@ -68,11 +68,11 @@ export function BulkStatusDialog({
 				</div>
 			</fieldset>
 			<DialogFooter>
-				<Button onClick={apply} disabled={!status || applying}>
-					{applying ? t("common.processing") : t("admin.equipment.bulkApply")}
-				</Button>
 				<Button variant="outline" onClick={close}>
 					{t("common.cancel")}
+				</Button>
+				<Button onClick={apply} disabled={!status || applying}>
+					{applying ? t("common.processing") : t("admin.equipment.bulkApply")}
 				</Button>
 			</DialogFooter>
 		</Dialog>

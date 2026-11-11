@@ -13,7 +13,7 @@ describe("BackLink", () => {
 		render(<BackLink onClick={onClick}>Voltar</BackLink>);
 
 		// When
-		await user.click(screen.getByRole("button", { name: "← Voltar" }));
+		await user.click(screen.getByRole("button", { name: "Voltar" }));
 
 		// Then
 		expect(onClick).toHaveBeenCalledOnce();
@@ -24,6 +24,6 @@ describe("BackLink", () => {
 		render(<BackLink>Voltar</BackLink>);
 
 		// Then
-		expect(screen.getByRole("button", { name: "← Voltar" }).className).not.toMatch(/\bp[xl]-/);
+		expect(screen.getByRole("button", { name: "Voltar" }).className).not.toMatch(/\bp[xl]-/);
 	});
 });

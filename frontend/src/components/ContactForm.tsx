@@ -1,6 +1,6 @@
 import { type SubmitEvent, useId, useState } from "react";
 import { sendContactMessage } from "@/api/contact";
-import { Button, ButtonLink, Section } from "@/components/ui";
+import { Button, ButtonLink, Icon, Section } from "@/components/ui";
 import { pt, t } from "@/i18n";
 import { telUrl, whatsAppUrl } from "@/utils/contactLinks";
 
@@ -92,33 +92,21 @@ export function ContactForm({
 							size="lg"
 							className="sm:self-start"
 						>
-							<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-								chat
-							</span>
+							<Icon name="chat" />
 							{t("components.contactForm.whatsAppCta")}
 						</ButtonLink>
 						<a
 							href={telUrl(contactPhone)}
 							className="text-body-md flex min-h-11 items-center gap-3 text-on-surface hover:text-primary"
 						>
-							<span
-								className="material-symbols-outlined text-[20px] text-primary"
-								aria-hidden="true"
-							>
-								call
-							</span>
+							<Icon name="call" className="text-primary" />
 							{contactPhone}
 						</a>
 						<a
 							href={`mailto:${contactEmail}`}
 							className="text-body-md flex min-h-11 items-center gap-3 text-on-surface hover:text-primary"
 						>
-							<span
-								className="material-symbols-outlined text-[20px] text-primary"
-								aria-hidden="true"
-							>
-								mail
-							</span>
+							<Icon name="mail" className="text-primary" />
 							{contactEmail}
 						</a>
 					</div>
@@ -128,12 +116,7 @@ export function ContactForm({
 				<div className="border-t-4 border-primary bg-surface p-6 md:p-8 lg:col-span-7">
 					{status === "success" ? (
 						<div role="status" className="flex flex-col items-start gap-3 py-6">
-							<span
-								className="material-symbols-outlined text-[40px] text-status-success-text"
-								aria-hidden="true"
-							>
-								check_circle
-							</span>
+							<Icon name="check_circle" size={40} className="text-status-success-text" />
 							<p className="text-headline-sm text-on-surface">
 								{t("components.contactForm.success")}
 							</p>

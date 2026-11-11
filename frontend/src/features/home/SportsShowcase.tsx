@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { CourtLines, ResponsiveImage, Section } from "@/components/ui";
+import { CourtLines, Icon, ResponsiveImage, Section } from "@/components/ui";
 import { MODALIDADES } from "@/features/modalidades/modalidades";
 import { pt, t } from "@/i18n";
 
@@ -26,9 +26,7 @@ export function SportsShowcase() {
 								) : (
 									<span className="flex h-full items-center justify-center" aria-hidden="true">
 										<CourtLines className="absolute inset-0 m-auto w-[90%] text-white/10" />
-										<span className="material-symbols-outlined text-[64px] text-secondary">
-											{icon}
-										</span>
+										<Icon name={icon} size={64} className="text-secondary" />
 									</span>
 								)}
 								<span className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-navy/90 to-transparent p-4 pt-10">

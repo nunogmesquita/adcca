@@ -1,5 +1,5 @@
 import type { CoachResource, ResourceKind } from "@/api/coachResources";
-import { ActionMenu } from "@/components/ui";
+import { ActionMenu, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 
 const ICONS: Record<ResourceKind, string> = {
@@ -25,12 +25,7 @@ interface ResourceRowProps {
 export function ResourceRow({ resource, onEdit, onDelete }: ResourceRowProps) {
 	return (
 		<li className="flex min-h-14 items-center gap-3 py-2">
-			<span
-				className="material-symbols-outlined shrink-0 text-on-surface-variant"
-				aria-hidden="true"
-			>
-				{ICONS[resource.kind]}
-			</span>
+			<Icon name={ICONS[resource.kind]} size={24} className="text-on-surface-variant" />
 			<div className="min-w-0 flex-1">
 				{resource.url ? (
 					<a

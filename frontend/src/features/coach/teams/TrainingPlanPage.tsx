@@ -20,7 +20,7 @@ import {
 	type TemplateSummary,
 } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
-import { Alert, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -165,7 +165,7 @@ export function TrainingPlanPage() {
 
 	const event = calendar?.events.find((e) => e.id === eventId && e.type === "TRAINING");
 	if (calendarLoading || (!saved && !loadError)) {
-		return <p className="text-sm text-text-light">{t("coach.plan.loading")}</p>;
+		return <LoadingState />;
 	}
 	const failure = calendarError ?? loadError;
 	if (failure || !event || !saved) return <Alert>{failure ?? t("coach.plan.notTraining")}</Alert>;
@@ -237,9 +237,7 @@ export function TrainingPlanPage() {
 				to="../planos"
 				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
 			>
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					arrow_back
-				</span>
+				<Icon name="arrow_back" size={18} />
 				{t("coach.plan.back")}
 			</Link>
 
@@ -409,7 +407,7 @@ export function TrainingPlanPage() {
 					{t("coach.print.open")}
 				</Button>
 				{exists && (
-					<Button variant="outline" onClick={() => setDialog({ kind: "delete" })}>
+					<Button variant="danger" onClick={() => setDialog({ kind: "delete" })}>
 						{t("coach.plan.delete")}
 					</Button>
 				)}

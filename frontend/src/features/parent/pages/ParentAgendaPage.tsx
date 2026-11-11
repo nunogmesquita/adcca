@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fetchPortalCalendar } from "@/api/parentPortal";
-import { ChipGroup, PageHeader, Panel } from "@/components/ui";
+import { ChipGroup, Icon, PageHeader, Panel } from "@/components/ui";
 import { t } from "@/i18n";
 import { toIsoDate } from "@/utils/dateUtils";
 import { AgendaDays } from "../components/AgendaDays";
@@ -58,9 +58,7 @@ export function ParentAgendaPage() {
 					onClick={() => setMonday((m) => addDays(m, -7))}
 					className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-surface-dim"
 				>
-					<span aria-hidden="true" className="material-symbols-outlined">
-						chevron_left
-					</span>
+					<Icon name="chevron_left" size={24} />
 				</button>
 				<span className="text-sm font-semibold" aria-live="polite">
 					{t("parent.agenda.week", { from: shortDay(monday), to: shortDay(sunday) })}
@@ -71,9 +69,7 @@ export function ParentAgendaPage() {
 					onClick={() => setMonday((m) => addDays(m, 7))}
 					className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg hover:bg-surface-dim"
 				>
-					<span aria-hidden="true" className="material-symbols-outlined">
-						chevron_right
-					</span>
+					<Icon name="chevron_right" size={24} />
 				</button>
 			</div>
 			{calendar.status === "ready" ? (

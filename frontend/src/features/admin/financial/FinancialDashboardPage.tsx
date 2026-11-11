@@ -8,7 +8,7 @@ import {
 } from "@/api/dashboard";
 import { apiErrorMessage } from "@/api/http";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
-import { Button, PageHeader } from "@/components/ui";
+import { Button, LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { pt, t } from "@/i18n";
 import { money } from "@/utils/money";
 import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
@@ -89,11 +89,11 @@ export function FinancialDashboardPage() {
 	}
 
 	if (loading && !data) {
-		return <p className="text-sm text-text-light">{t("admin.financial.loadingFinancial")}</p>;
+		return <LoadingState />;
 	}
 
 	if (error && !data) {
-		return <p className="text-sm text-primary">{error}</p>;
+		return <LoadError message={error} />;
 	}
 
 	if (!data) return null;
@@ -266,7 +266,7 @@ function MetricCard({
 }: Readonly<{ label: string; value: string; accent?: "red" | "green" }>) {
 	const colors: Record<string, string> = {
 		red: "text-primary",
-		green: "text-green-600",
+		green: "text-status-success-text",
 	};
 	const accentColor = accent ? colors[accent] : "text-on-surface";
 

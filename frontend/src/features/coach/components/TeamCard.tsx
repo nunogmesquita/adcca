@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { MyTeam } from "@/api/coachTeams";
-import { Badge } from "@/components/ui";
+import { Badge, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { sportIcon } from "../sportIcon";
 
@@ -15,12 +15,7 @@ export function TeamCard({ team }: Readonly<{ team: MyTeam }>) {
 		>
 			<div className="flex items-start justify-between gap-3">
 				<div className="flex min-w-0 items-start gap-3">
-					<span
-						className="material-symbols-outlined mt-0.5 text-[22px] text-primary"
-						aria-hidden="true"
-					>
-						{sportIcon(team.sport)}
-					</span>
+					<Icon name={sportIcon(team.sport)} size={22} className="mt-0.5 text-primary" />
 					<div className="min-w-0">
 						<h3 className="truncate text-sm font-semibold text-on-surface">{team.name}</h3>
 						<p className="mt-0.5 text-xs text-text-light">
@@ -55,9 +50,7 @@ export function TeamCard({ team }: Readonly<{ team: MyTeam }>) {
 
 			{competitionSummary && (
 				<p className="mt-3 flex items-center gap-1.5 text-xs text-text-light">
-					<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-						leaderboard
-					</span>
+					<Icon name="leaderboard" size={16} />
 					{competitionSummary.position != null &&
 						`${t("coach.competition.positionPlace", { position: String(competitionSummary.position) })} · `}
 					{competitionSummary.points} {t("coach.myTeams.points")}

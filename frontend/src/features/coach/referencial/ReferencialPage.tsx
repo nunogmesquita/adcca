@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchReferencial, type PlaySide, type Referencial } from "@/api/coachReferencial";
-import { Alert, ButtonLink, PageHeader } from "@/components/ui";
+import { Alert, ButtonLink, LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { ActionGroups } from "./ActionGroups";
 import { PrincipleMatrix } from "./PrincipleMatrix";
@@ -32,9 +32,7 @@ export function ReferencialPage() {
 				}
 			/>
 			{error && <Alert>{error}</Alert>}
-			{!referencial && !error && (
-				<p className="text-sm text-text-light">{t("coach.referencial.loading")}</p>
-			)}
+			{!referencial && !error && <LoadingState />}
 			{referencial && (
 				<>
 					<div className="grid grid-cols-1 items-start gap-5 xl:grid-cols-2">

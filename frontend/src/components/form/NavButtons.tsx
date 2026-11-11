@@ -1,5 +1,6 @@
 import { useRef, useState } from "react";
 import { BackButton, Button } from "@/components/ui";
+import { ICONS, Icon } from "@/components/ui/Icon";
 import { t } from "@/i18n";
 import { useFormStep } from "./FormStepContext";
 
@@ -78,6 +79,7 @@ export function NavButtons({
 						loadingText={loadingText}
 					>
 						{nextLabel}
+						{nextLabel === t("common.continue") && <Icon name={ICONS.forward} size={20} />}
 					</Button>
 				)}
 			</div>

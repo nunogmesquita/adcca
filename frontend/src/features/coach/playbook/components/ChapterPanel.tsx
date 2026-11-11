@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { PlaybookChapter } from "@/api/coachPlaybook";
 import { BulletListField } from "@/components/form/BulletListField";
-import { Button } from "@/components/ui";
+import { Button, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface ChapterPanelProps {
@@ -101,9 +101,11 @@ export function ChapterPanel({ chapter, number, onSave, disabled }: ChapterPanel
 					))}
 				</ul>
 			) : (
-				<p className="mt-2 text-sm text-on-surface-variant">
-					{t("coach.playbook.principlesEmpty")}
-				</p>
+				<EmptyState
+					variant="section"
+					message={t("coach.playbook.principlesEmpty")}
+					className="mt-2"
+				/>
 			)}
 			{chapter.body ? (
 				<p className="mt-4 whitespace-pre-line text-base leading-relaxed">{chapter.body}</p>

@@ -2,7 +2,7 @@ import { type FormEvent, useEffect, useState } from "react";
 import { fetchGrowth, type Growth, saveParentHeights } from "@/api/coachPhysical";
 import { LineChartCard } from "@/components/charts";
 import { Field } from "@/components/form/Field";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { maturityLabel } from "../physical/fitness";
 import { formatNumber, measurementData, parseResult } from "../physical/physical";
@@ -48,7 +48,7 @@ export function GrowthPanel({ athleteId, canEdit }: GrowthPanelProps) {
 
 	if (error) return <Alert>{error}</Alert>;
 	if (!growth) {
-		return <p className="text-sm text-text-light">{t("coach.physical.growth.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	const { maturity } = growth;

@@ -8,7 +8,7 @@ import {
 	FormStep,
 	useFormStep,
 } from "@/components/form";
-import { Button } from "@/components/ui";
+import { Button, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { validateEmail } from "@/utils/validation";
 
@@ -48,12 +48,7 @@ export function RecruitmentForm() {
 		<div className="border-t-4 border-primary bg-surface p-6 md:p-8">
 			{status === "success" ? (
 				<div role="status" className="flex flex-col items-start gap-3 py-6">
-					<span
-						className="material-symbols-outlined text-[40px] text-status-success-text"
-						aria-hidden="true"
-					>
-						check_circle
-					</span>
+					<Icon name="check_circle" size={40} className="text-status-success-text" />
 					<p className="text-headline-sm text-on-surface">{t("pages.recruitment.success")}</p>
 				</div>
 			) : (

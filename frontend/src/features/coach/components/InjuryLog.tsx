@@ -1,5 +1,6 @@
 import { useState } from "react";
 import type { ClearanceRole, GateTestInput, Injury, InjuryInput } from "@/api/coachPhysical";
+import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -82,7 +83,7 @@ export function InjuryLog({
 			</div>
 			{error && <Alert>{error}</Alert>}
 			{injuries.length === 0 ? (
-				<p className="text-sm text-text-light">{t("coach.physical.injuries.empty")}</p>
+				<EmptyState variant="section" message={t("coach.physical.injuries.empty")} />
 			) : (
 				<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
 					{injuries.map((injury) => (
@@ -128,7 +129,7 @@ export function InjuryLog({
 										{t("coach.physical.injuries.edit")}
 									</Button>
 									{!injury.needsClearance && (
-										<Button size="sm" variant="ghost" onClick={() => setDeleting(injury)}>
+										<Button size="sm" variant="danger" onClick={() => setDeleting(injury)}>
 											{t("coach.physical.injuries.delete")}
 										</Button>
 									)}

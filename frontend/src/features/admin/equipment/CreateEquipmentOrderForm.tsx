@@ -9,7 +9,7 @@ import {
 	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
-import { BackLink, Button, PageHeader } from "@/components/ui";
+import { BackLink, Button, LoadingState, PageHeader } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
@@ -190,7 +190,7 @@ export function CreateEquipmentOrderForm({
 											setAthleteId(null);
 											setAthleteName("");
 										}}
-										className="text-red-500 hover:text-primary"
+										className="text-text-light hover:text-status-danger-text"
 									>
 										{t("common.remove")}
 									</Button>
@@ -251,7 +251,7 @@ export function CreateEquipmentOrderForm({
 						{t("admin.equipment.createItems")}
 					</h3>
 					{loadingItems ? (
-						<p className="text-sm text-text-light">{t("common.loading")}</p>
+						<LoadingState />
 					) : (
 						<div className="space-y-2 sm:max-h-96 sm:overflow-y-auto">
 							{kitGroups.length > 0 && (

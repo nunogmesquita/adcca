@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SelectField } from "@/components/form/SelectField";
+import { EmptyState, Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -91,7 +92,7 @@ export function GameEventLog({
 			<h3 className="text-sm font-semibold text-on-surface">{t("coach.stats.correct")}</h3>
 			<p className="text-xs text-text-light">{t("coach.stats.correctHint")}</p>
 			{error && <Alert>{error}</Alert>}
-			{lines.length === 0 && <p className="text-sm text-text-light">{t("coach.stats.noEvents")}</p>}
+			{lines.length === 0 && <EmptyState variant="section" message={t("coach.stats.noEvents")} />}
 			<ol className="divide-y divide-border rounded-lg border border-border">
 				{lines.map((e) => (
 					<li key={e.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">
@@ -103,9 +104,7 @@ export function GameEventLog({
 								aria-label={`${t("coach.stats.edit")}: ${describe(e)}`}
 								className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-primary"
 							>
-								<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-									edit
-								</span>
+								<Icon name="edit" />
 							</button>
 							<button
 								type="button"
@@ -113,9 +112,7 @@ export function GameEventLog({
 								aria-label={`${t("coach.stats.delete")}: ${describe(e)}`}
 								className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-status-danger-text"
 							>
-								<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-									delete
-								</span>
+								<Icon name="delete" />
 							</button>
 						</span>
 					</li>

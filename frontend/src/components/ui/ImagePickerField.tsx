@@ -98,7 +98,11 @@ export function ImagePickerField({
 				aria-label={label ?? t("components.imageUpload.ariaLabel")}
 			/>
 
-			{error && <p className="text-xs text-primary">{error}</p>}
+			{error && (
+				<p role="alert" className="text-xs text-status-danger-text">
+					{error}
+				</p>
+			)}
 		</div>
 	);
 }

@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Panel, type PanelStatus } from "@/components/ui";
+import { EmptyState, Icon, Panel, type PanelStatus } from "@/components/ui";
 import { t } from "@/i18n";
 import type { UpcomingBirthday } from "./dashboardData";
 import { shortDate } from "./format";
@@ -26,7 +26,7 @@ export function BirthdaysPanel({ birthdays, status, onRetry }: Readonly<Birthday
 			onRetry={onRetry}
 		>
 			{birthdays.length === 0 ? (
-				<p className="text-sm text-text-light">{t("admin.dashboard.birthdays.empty")}</p>
+				<EmptyState variant="section" message={t("admin.dashboard.birthdays.empty")} />
 			) : (
 				<ul className="-mx-2 divide-y divide-border">
 					{birthdays.map((b) => (
@@ -35,12 +35,11 @@ export function BirthdaysPanel({ birthdays, status, onRetry }: Readonly<Birthday
 								to={b.to}
 								className="flex items-center gap-3 rounded-lg px-2 py-2 hover:bg-bg-light"
 							>
-								<span
-									className={`material-symbols-outlined text-[20px] ${b.inDays === 0 ? "text-primary" : "text-text-light"}`}
-									aria-hidden="true"
-								>
-									cake
-								</span>
+								<Icon
+									name="cake"
+									size={20}
+									className={`${b.inDays === 0 ? "text-primary" : "text-text-light"}`}
+								/>
 								<span className="min-w-0 flex-1">
 									<span className="block truncate text-sm font-medium text-on-surface">
 										{b.name}

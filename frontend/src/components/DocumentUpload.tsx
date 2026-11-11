@@ -10,7 +10,15 @@ import {
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
+import {
+	Button,
+	ConfirmDialog,
+	Dialog,
+	DialogFooter,
+	ICONS,
+	Icon,
+	LoadingState,
+} from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { documentFileProblem, MAX_DOCUMENT_MB } from "@/utils/documentFile";
@@ -138,7 +146,7 @@ export function DocumentUpload({
 					) : (
 						<>
 							<div className="flex items-center gap-2 rounded-lg bg-bg-light px-3 py-2">
-								<span className="shrink-0 text-lg">📄</span>
+								<Icon name={ICONS.document} className="text-on-surface-variant" />
 								<span className="min-w-0 truncate text-sm text-text">
 									{currentDocument.fileName}
 								</span>
@@ -182,7 +190,7 @@ export function DocumentUpload({
 					className="w-full rounded-lg border-2 border-dashed border-border bg-bg-light p-6 text-center hover:border-primary/50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
 				>
 					{state === "uploading" ? (
-						<p className="text-sm text-text-light">{t("common.uploading")}</p>
+						<LoadingState />
 					) : (
 						<>
 							<p className="text-sm text-text-light">
@@ -196,7 +204,11 @@ export function DocumentUpload({
 				</button>
 			)}
 
-			{error && <p className="mt-2 text-xs text-primary">{error}</p>}
+			{error && (
+				<p role="alert" className="mt-2 text-xs text-status-danger-text">
+					{error}
+				</p>
+			)}
 
 			<input
 				ref={inputRef}

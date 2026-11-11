@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchPublicNews, type NewsArticle } from "@/api/news";
-import { Button, Dialog, HtmlContent } from "@/components/ui";
+import { Button, Dialog, HtmlContent, Icon } from "@/components/ui";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
@@ -116,9 +116,7 @@ export function NewsSection() {
 									aria-label={t("pages.home.newsPrev")}
 									className={ARROW_CLASSES}
 								>
-									<span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-										chevron_left
-									</span>
+									<Icon name="chevron_left" size={24} />
 								</button>
 								<div
 									className="flex items-center"
@@ -155,9 +153,7 @@ export function NewsSection() {
 									aria-label={t("pages.home.newsNext")}
 									className={ARROW_CLASSES}
 								>
-									<span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-										chevron_right
-									</span>
+									<Icon name="chevron_right" size={24} />
 								</button>
 							</div>
 						)}
@@ -190,9 +186,7 @@ export function NewsSection() {
 								className="text-label inline-flex items-center gap-2 text-primary hover:text-primary-dark"
 							>
 								{t("pages.home.newsExternalLink")}
-								<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-									open_in_new
-								</span>
+								<Icon name="open_in_new" size={16} />
 							</a>
 						)}
 						<div>
@@ -230,9 +224,7 @@ function CarouselSlide({
 				<p className="text-body-lg text-text-muted">{article.summary}</p>
 				<span className="text-label flex items-center gap-2 text-on-surface transition group-hover:text-primary">
 					{t("pages.home.newsReadMore")}
-					<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-						east
-					</span>
+					<Icon name="east" size={16} />
 				</span>
 			</div>
 		</button>

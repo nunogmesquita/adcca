@@ -9,7 +9,7 @@ import {
 	type TeamStaffMember,
 	teamStaffFunctions,
 } from "@/api/coachTeams";
-import { Alert, ConfirmDialog, CreateButton, EmptyState } from "@/components/ui";
+import { Alert, ConfirmDialog, CreateButton, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { AddStaffDialog } from "../components/AddStaffDialog";
 import { StaffFunctionsDialog } from "../components/StaffFunctionsDialog";
@@ -101,7 +101,7 @@ export function StaffPage() {
 			</div>
 
 			{error && <Alert>{error}</Alert>}
-			{loading && <p className="text-sm text-text-light">{t("coach.staff.loading")}</p>}
+			{loading && <LoadingState />}
 			{!loading && !error && staff.length === 0 && (
 				<EmptyState variant="card" message={t("coach.staff.empty")} />
 			)}

@@ -8,7 +8,7 @@ import {
 	type KitGroupResponse,
 	updateKitGroup,
 } from "@/api/equipment";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { EquipmentKitForm, type KitFormData } from "./EquipmentKitForm";
@@ -82,7 +82,7 @@ export function EquipmentKitsTab() {
 	}
 
 	if (loading) {
-		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	if (showForm || editingKit) {

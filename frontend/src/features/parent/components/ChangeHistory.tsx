@@ -1,4 +1,5 @@
 import type { PortalChange } from "@/api/parentPortal";
+import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 
@@ -48,7 +49,7 @@ export function ChangeHistory({
 	viewer = "parent",
 }: Readonly<{ changes: readonly PortalChange[]; viewer?: "parent" | "club" }>) {
 	if (changes.length === 0)
-		return <p className="text-sm text-text-light">{t("parent.changes.empty")}</p>;
+		return <EmptyState variant="section" message={t("parent.changes.empty")} />;
 	return (
 		<ol className="divide-y divide-border">
 			{changes.map((change) => (

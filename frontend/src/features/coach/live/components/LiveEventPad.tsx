@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { type LiveEventType, outcomesFor, type Team } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
@@ -19,7 +20,7 @@ const BASE_EVENTS: readonly LiveEventType[] = [
 	"TIMEOUT",
 ];
 
-const ICONS: Partial<Record<LiveEventType, string>> = {
+const EVENT_ICONS: Partial<Record<LiveEventType, string>> = {
 	GOAL: "sports_soccer",
 	SHOT: "target",
 	CORNER: "flag",
@@ -141,12 +142,13 @@ export function LiveEventPad({
 						disabled={!enabled}
 						className="flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-xl border border-border bg-surface px-2 text-sm font-medium text-on-surface transition hover:bg-surface-dim active:scale-[0.98] disabled:cursor-not-allowed disabled:opacity-50"
 					>
-						<span
-							className={`material-symbols-outlined text-[24px] ${type === "YELLOW" ? "text-status-warning-text" : ""} ${type === "RED" ? "text-status-danger-text" : ""}`}
-							aria-hidden="true"
-						>
-							{ICONS[type]}
-						</span>
+						{EVENT_ICONS[type] && (
+							<Icon
+								name={EVENT_ICONS[type] ?? ""}
+								size={24}
+								className={`${type === "YELLOW" ? "text-status-warning-text" : ""} ${type === "RED" ? "text-status-danger-text" : ""}`}
+							/>
+						)}
 						{label(type)}
 					</button>
 				))}

@@ -5,7 +5,7 @@ import {
 	fetchPhysicalOverview,
 	type PhysicalAthlete,
 } from "@/api/coachPhysical";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { AssessmentList } from "../components/AssessmentList";
 import { FitnessComparisonPanel } from "../components/FitnessComparisonPanel";
@@ -40,7 +40,7 @@ export function PhysicalPage() {
 
 	if (error) return <Alert>{error}</Alert>;
 	if (athletes === null) {
-		return <p className="text-sm text-text-light">{t("coach.physical.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	return (

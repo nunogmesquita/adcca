@@ -11,7 +11,7 @@ import {
 	invoiceChoicesValid,
 	toInvoiceAdjustments,
 } from "@/components/form";
-import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
+import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface ArchiveAthleteDialogProps {
@@ -80,7 +80,7 @@ export function ArchiveAthleteDialog({
 			maxWidth="max-w-lg"
 		>
 			<div className="space-y-4 text-sm text-text-light">
-				{!preview && !error && <p>{t("admin.athletes.archive.loading")}</p>}
+				{!preview && !error && <LoadingState />}
 				{preview && (
 					<>
 						<p>{t("admin.athletes.archive.intro")}</p>

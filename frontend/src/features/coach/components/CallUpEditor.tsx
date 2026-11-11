@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { CallUpPlayer } from "@/api/coachGames";
 import { Field } from "@/components/form/Field";
+import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
@@ -99,9 +100,7 @@ export function CallUpEditor({
 							onClick={() => setAdding(true)}
 							className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-on-surface transition hover:bg-surface-dim"
 						>
-							<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-								person_add
-							</span>
+							<Icon name="person_add" size={18} />
 							{t("coach.callUp.addGuest")}
 						</button>
 					}

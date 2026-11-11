@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Section } from "@/components/ui";
+import { Icon, Section } from "@/components/ui";
 import { TrustStrip } from "@/features/club/TrustStrip";
 import { pt, t } from "@/i18n";
 
@@ -18,9 +18,7 @@ export function ClubIntro() {
 						<span className="underline-offset-4 group-hover:underline">
 							{t("pages.home.aboutLink")}
 						</span>
-						<span className="material-symbols-outlined text-[18px] leading-none" aria-hidden="true">
-							arrow_forward
-						</span>
+						<Icon name="arrow_forward" size={18} />
 					</Link>
 				</div>
 				<TrustStrip className="lg:col-span-5" />

@@ -2,7 +2,7 @@ import { type ReactNode, useState } from "react";
 import type { AppUser } from "@/api/users";
 import { useAuth } from "@/auth/AuthContext";
 import { DataTable } from "@/components/table/DataTable";
-import { Dialog, EmptyState } from "@/components/ui";
+import { Dialog, EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -31,7 +31,7 @@ export function UsersPage() {
 
 	let content: ReactNode;
 	if (list.loading) {
-		content = <EmptyState message={t("common.loading")} />;
+		content = <LoadingState />;
 	} else if (list.error) {
 		content = <EmptyState message={list.error} variant="card" />;
 	} else if (list.items.length === 0) {

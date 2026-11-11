@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createEvent, type TeamEventInput } from "@/api/coachCalendar";
-import { Alert, CreateButton, EmptyState } from "@/components/ui";
+import { Alert, CreateButton, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -16,7 +16,7 @@ export function GamesPage() {
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const [adding, setAdding] = useState(false);
 
-	if (loading) return <p className="text-sm text-text-light">{t("coach.games.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (error || !calendar) return <Alert>{error ?? t("coach.calendar.errorLoad")}</Alert>;
 
 	const today = todayIso();

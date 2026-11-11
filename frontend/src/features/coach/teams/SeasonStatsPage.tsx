@@ -6,7 +6,7 @@ import {
 	type SeasonGameResult,
 } from "@/api/coachGameExtras";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
 import { ResultsSeasonView } from "../components/ResultsSeasonView";
@@ -48,7 +48,7 @@ function ResultsSeasonStats() {
 	);
 
 	if (error) return <Alert>{error}</Alert>;
-	if (!season) return <p className="text-sm text-text-light">{t("coach.season.loading")}</p>;
+	if (!season) return <LoadingState />;
 	if (season.totals.games === 0 && season.players.length === 0)
 		return <EmptyState variant="card" message={t("coach.season.emptyResults")} />;
 
@@ -95,7 +95,7 @@ function LiveSeasonStats() {
 	if (features.playerRatings) views.push("ratings");
 
 	if (error) return <Alert>{error}</Alert>;
-	if (!season) return <p className="text-sm text-text-light">{t("coach.season.loading")}</p>;
+	if (!season) return <LoadingState />;
 	if (season.totals.games === 0)
 		return <EmptyState variant="card" message={t("coach.season.empty")} />;
 

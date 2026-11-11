@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchGamePlan, type GamePlan, type GamePlanMove, saveGamePlan } from "@/api/coachGamePlan";
 import { fetchPlaybook, type Playbook } from "@/api/coachPlaybook";
 import { ApiError } from "@/api/http";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
@@ -56,7 +56,7 @@ export function GamePlanPage() {
 		};
 	}, [teamId, event.id]);
 
-	if (loading) return <p className="text-sm text-text-light">{t("coach.gamePlan.loading")}</p>;
+	if (loading) return <LoadingState />;
 
 	const save = async () => {
 		setBusy(true);
@@ -116,7 +116,7 @@ export function GamePlanPage() {
 					</Button>
 				</div>
 				{moves.length === 0 ? (
-					<p className="text-sm text-on-surface-variant">{t("coach.gamePlan.empty")}</p>
+					<EmptyState variant="section" message={t("coach.gamePlan.empty")} />
 				) : (
 					<ol className="flex flex-col gap-3">
 						{moves.map((entry, index) => (
@@ -140,17 +140,7 @@ export function GamePlanPage() {
 										onClick={() => setMoves(moves.filter((_, i) => i !== index))}
 										className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container"
 									>
-										<svg
-											viewBox="0 0 24 24"
-											width="18"
-											height="18"
-											fill="none"
-											stroke="currentColor"
-											strokeWidth="2"
-											aria-hidden="true"
-										>
-											<path d="M6 6l12 12M18 6L6 18" />
-										</svg>
+										<Icon name={ICONS.close} size={18} />
 									</button>
 								</div>
 								<label className="mt-2 flex flex-col gap-1 text-sm text-on-surface-variant">

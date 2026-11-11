@@ -170,7 +170,11 @@ export function EquipmentItemForm({
 				label={t("admin.equipment.config.sizesLabel")}
 			/>
 
-			{error && <p className="text-xs text-primary">{error}</p>}
+			{error && (
+				<p role="alert" className="text-xs text-status-danger-text">
+					{error}
+				</p>
+			)}
 
 			{/* Actions */}
 			<div className="flex justify-end gap-2 pt-2 border-t border-border">

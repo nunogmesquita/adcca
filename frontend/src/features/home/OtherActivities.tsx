@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Section } from "@/components/ui";
+import { Icon, Section } from "@/components/ui";
 import { t } from "@/i18n";
 
 const ACTIVITIES = [
@@ -47,24 +47,17 @@ export function OtherActivities() {
 							to={activity.to}
 							className="group flex min-h-11 items-center gap-4 py-4 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 						>
-							<span
-								className="material-symbols-outlined text-[24px] text-primary"
-								aria-hidden="true"
-							>
-								{activity.icon}
-							</span>
+							<Icon name={activity.icon} size={24} className="text-primary" />
 							<span className="flex min-w-0 flex-1 flex-col">
 								<span className="text-headline-sm text-on-surface group-hover:text-primary">
 									{t(activity.title)}
 								</span>
 								<span className="text-body-sm text-text-muted">{t(activity.text)}</span>
 							</span>
-							<span
-								className="material-symbols-outlined text-[20px] text-text-muted transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
-								aria-hidden="true"
-							>
-								arrow_forward
-							</span>
+							<Icon
+								name="arrow_forward"
+								className="text-text-muted transition-transform group-hover:translate-x-1 group-hover:text-primary motion-reduce:transition-none"
+							/>
 						</Link>
 					</li>
 				))}

@@ -5,7 +5,7 @@ import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/admi
 import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/api/athletes";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { CheckboxField, Field, FormSection } from "@/components/form";
-import { Typeahead, type TypeaheadItem } from "@/components/ui";
+import { LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { t } from "@/i18n";
@@ -124,7 +124,7 @@ export function CreateFeriasEnrollmentForm() {
 	if (!edition) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-text-light">{t("common.loading")}</p>
+				<LoadingState />
 			</div>
 		);
 	}

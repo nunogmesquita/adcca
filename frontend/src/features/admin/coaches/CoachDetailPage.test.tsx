@@ -229,10 +229,14 @@ describe("CoachDetailPage", () => {
 		render(<CoachDetailPage />);
 
 		await waitFor(() => {
-			expect(screen.getAllByText("← Voltar à equipa técnica").length).toBeGreaterThanOrEqual(1);
+			expect(
+				screen.getAllByRole("button", { name: "Voltar à equipa técnica" }).length,
+			).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getAllByText("← Voltar à equipa técnica")[0] as HTMLElement);
+		await user.click(
+			screen.getAllByRole("button", { name: "Voltar à equipa técnica" })[0] as HTMLElement,
+		);
 		expect(mockNavigate).toHaveBeenCalledWith("/admin/equipa-tecnica");
 	});
 

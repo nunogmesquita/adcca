@@ -14,7 +14,7 @@ import {
 	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { formatDayLabel, getWeekdaysInRange } from "@/utils/dateUtils";
@@ -189,7 +189,7 @@ export function FeriasEditionForm() {
 	if (loadingData) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-text-light">{t("common.loading")}</p>
+				<LoadingState />
 			</div>
 		);
 	}

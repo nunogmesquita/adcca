@@ -1,6 +1,13 @@
 import { useEffect, useState } from "react";
 import { fetchMoves, type MoveSummary } from "@/api/coachMoves";
-import { Alert, ButtonLink, CreateButton, EmptyState, PageHeader } from "@/components/ui";
+import {
+	Alert,
+	ButtonLink,
+	CreateButton,
+	EmptyState,
+	LoadingState,
+	PageHeader,
+} from "@/components/ui";
 import { t } from "@/i18n";
 import { useReferencial } from "../referencial/useReferencial";
 import { MoveTile } from "./components/MoveTile";
@@ -88,7 +95,7 @@ export function MovesLibraryPage() {
 			</div>
 
 			{error && <Alert>{error}</Alert>}
-			{loading && <p className="text-sm text-text-light">{t("coach.moves.loading")}</p>}
+			{loading && <LoadingState />}
 			{!loading && items.length === 0 && !error && (
 				<EmptyState
 					message={moment || query ? t("coach.moves.emptyFiltered") : t("coach.moves.empty")}

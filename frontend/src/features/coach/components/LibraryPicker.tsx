@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { ExerciseSummary, ExerciseFilters as Filters } from "@/api/coachLibrary";
+import { LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Dialog } from "@/components/ui/Dialog";
 import { EmptyState } from "@/components/ui/EmptyState";
@@ -62,7 +63,7 @@ export function LibraryPicker({ search, onPick, onClose }: LibraryPickerProps) {
 					onChange={setFilters}
 				/>
 				{error && <Alert>{error}</Alert>}
-				{loading && <p className="text-sm text-text-light">{t("coach.library.loading")}</p>}
+				{loading && <LoadingState />}
 				{!loading && !error && items.length === 0 && (
 					<EmptyState message={t("coach.library.emptyFiltered")} />
 				)}

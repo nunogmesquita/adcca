@@ -11,7 +11,18 @@ import {
 import { deleteParentPermanently } from "@/api/athleteLifecycle";
 import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Alert, BackLink, Badge, Button, ConfirmDialog, TypedConfirmDialog } from "@/components/ui";
+import {
+	Alert,
+	BackLink,
+	Badge,
+	Button,
+	ConfirmDialog,
+	EmptyState,
+	ICONS,
+	Icon,
+	LoadingState,
+	TypedConfirmDialog,
+} from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
@@ -183,7 +194,7 @@ export function ParentDetailPage() {
 		}
 	}
 
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (!detail) {
 		return (
 			<div>
@@ -285,7 +296,7 @@ export function ParentDetailPage() {
 			{/* Athletes */}
 			<DetailSection title={t("admin.parents.sections.athletes")} count={detail.athletes.length}>
 				{detail.athletes.length === 0 ? (
-					<p className="text-sm text-text-light">{t("admin.parents.detail.noAthletes")}</p>
+					<EmptyState variant="section" message={t("admin.parents.detail.noAthletes")} />
 				) : (
 					<div className="space-y-2">
 						{detail.athletes.map((a) => (
@@ -321,9 +332,11 @@ export function ParentDetailPage() {
 												<button
 													type="button"
 													onClick={() => setExpandedAthlete(expandedAthlete === a.id ? null : a.id)}
-													className="text-xs text-text-light cursor-pointer px-1"
+													aria-expanded={expandedAthlete === a.id}
+													aria-label={t("admin.parents.detail.feeBreakdown")}
+													className="inline-flex h-8 w-8 cursor-pointer items-center justify-center text-text-light pointer-coarse:h-11 pointer-coarse:w-11"
 												>
-													{expandedAthlete === a.id ? "▲" : "▼"}
+													<Icon name={expandedAthlete === a.id ? ICONS.collapse : ICONS.expand} />
 												</button>
 											</>
 										)}

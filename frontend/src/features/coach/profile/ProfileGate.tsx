@@ -1,5 +1,5 @@
 import { Navigate, Outlet, useLocation } from "react-router";
-import { t } from "@/i18n";
+import { LoadingState } from "@/components/ui";
 import { useCoachProfile } from "./CoachProfileContext";
 
 export const WELCOME_PATH = "/treinador/boas-vindas";
@@ -14,7 +14,7 @@ export function ProfileGate() {
 	const { pathname } = useLocation();
 
 	if (status === "loading") {
-		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	if (status === "ready" && profile && !profile.profileComplete && pathname !== WELCOME_PATH) {

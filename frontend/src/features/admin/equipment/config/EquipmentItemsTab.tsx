@@ -8,7 +8,7 @@ import {
 	updateEquipmentItem,
 	uploadEquipmentImage,
 } from "@/api/equipment";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { EquipmentItemForm, type ItemFormData } from "./EquipmentItemForm";
@@ -100,7 +100,7 @@ export function EquipmentItemsTab() {
 	}
 
 	if (loading) {
-		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	if (showForm || editingItem) {

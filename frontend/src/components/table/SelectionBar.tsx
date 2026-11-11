@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui";
 import { ActionMenu, type MenuAction } from "@/components/ui/ActionMenu";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
@@ -51,11 +52,7 @@ export function SelectionBar({
 						isPhone ? "flex-1 py-2" : ""
 					} ${actionStyle(action.variant, isPhone)}`}
 				>
-					{action.icon && (
-						<span className="material-symbols-outlined shrink-0 text-[18px]" aria-hidden="true">
-							{action.icon}
-						</span>
-					)}
+					{action.icon && <Icon name={action.icon} size={18} />}
 					<span className={isPhone ? "line-clamp-2 text-center leading-tight" : "truncate"}>
 						{action.label}
 					</span>
@@ -73,9 +70,7 @@ export function SelectionBar({
 				aria-label={t("table.clearSelection")}
 				className="-ml-3 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-white/80 hover:bg-white/10 hover:text-white focus-visible:outline-2 focus-visible:outline-white md:h-9 md:w-9"
 			>
-				<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-					close
-				</span>
+				<Icon name="close" />
 			</button>
 			<span className="truncate text-sm font-semibold" aria-live="polite">
 				{t("table.selectedCount", { count: String(count) })}

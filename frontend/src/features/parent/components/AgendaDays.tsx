@@ -1,5 +1,5 @@
 import type { PortalCalendar, PortalCalendarEntry } from "@/api/parentPortal";
-import { Badge } from "@/components/ui";
+import { Badge, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
 
@@ -74,12 +74,7 @@ export function AgendaDays({
 								key={b.name}
 								className="flex items-center gap-2 rounded-xl bg-surface-container px-4 py-3 text-sm"
 							>
-								<span
-									aria-hidden="true"
-									className="material-symbols-outlined text-[20px] text-on-surface-variant"
-								>
-									event_busy
-								</span>
+								<Icon name="event_busy" className="text-on-surface-variant" />
 								{t("parent.agenda.holiday", { name: b.name, activities: b.activities.join(", ") })}
 							</p>
 						))}

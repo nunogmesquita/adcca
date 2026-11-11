@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fetchPortalChanges } from "@/api/parentPortal";
-import { Alert, Button, PageHeader, Panel } from "@/components/ui";
+import { Alert, Button, Icon, PageHeader, Panel } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
@@ -50,9 +50,7 @@ export function ParentProfilePage() {
 						onClick={() => setEditing(true)}
 						className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-primary hover:underline"
 					>
-						<span aria-hidden="true" className="material-symbols-outlined text-[18px]">
-							edit
-						</span>
+						<Icon name="edit" size={18} />
 						{t("parent.edit.edit")}
 					</button>
 				}

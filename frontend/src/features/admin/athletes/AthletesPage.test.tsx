@@ -266,7 +266,7 @@ describe("AdminAthletes", () => {
 
 		await user.click(screen.getByRole("button", { name: "Novo atleta" }));
 		expect(screen.getByText("Novo atleta")).toBeInTheDocument();
-		expect(screen.getByText("← Voltar aos atletas")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Voltar aos atletas" })).toBeInTheDocument();
 	});
 
 	it("should default the season selector to the active season", async () => {

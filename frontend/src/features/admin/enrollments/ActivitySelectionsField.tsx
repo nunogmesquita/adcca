@@ -1,4 +1,5 @@
 import { FormSection, SelectField } from "@/components/form";
+import { ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import type { SelectionEntry } from "./useSelections";
 
@@ -69,10 +70,10 @@ export function ActivitySelectionsField({
 								<button
 									type="button"
 									onClick={() => onRemove(index)}
-									className="mb-0.5 rounded border border-border px-2 py-1.5 text-xs text-primary hover:bg-bg-light cursor-pointer"
-									title={t("common.remove")}
+									className="mb-0.5 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11 border border-border"
+									aria-label={t("common.remove")}
 								>
-									✕
+									<Icon name={ICONS.remove} size={18} />
 								</button>
 							)}
 						</div>

@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
+import { LoadingState } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { Dialog } from "@/components/ui/Dialog";
@@ -161,7 +162,7 @@ export function AdminSchedulesPage() {
 		return (
 			<div>
 				<PageHeader title={t("admin.schedules.title")} />
-				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
+				<LoadingState className="mt-4" />
 			</div>
 		);
 

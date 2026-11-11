@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { fetchPortalCalendar, fetchPortalInvoices } from "@/api/parentPortal";
-import { Alert, PageHeader, Panel } from "@/components/ui";
+import { Alert, EmptyState, PageHeader, Panel } from "@/components/ui";
 import { t } from "@/i18n";
 import { toIsoDate } from "@/utils/dateUtils";
 import { AgendaDays } from "../components/AgendaDays";
@@ -53,7 +53,7 @@ export function ParentHomePage() {
 					>
 						{calendar.status === "ready" &&
 							(calendar.data.entries.length === 0 ? (
-								<p className="text-sm text-text-light">{t("parent.home.nextEmpty")}</p>
+								<EmptyState variant="section" message={t("parent.home.nextEmpty")} />
 							) : (
 								<AgendaDays calendar={calendar.data} />
 							))}

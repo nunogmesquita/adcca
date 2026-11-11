@@ -128,7 +128,7 @@ export function Field({
 				/>
 			</label>
 			{showError && errorMessage && (
-				<span className="mt-1 block text-xs text-primary">{errorMessage}</span>
+				<span className="mt-1 block text-xs text-status-danger-text">{errorMessage}</span>
 			)}
 		</div>
 	);

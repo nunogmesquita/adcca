@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import type { UploadedDiagram } from "@/api/coachLibrary";
+import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
@@ -110,9 +111,7 @@ export function DiagramField({
 					className="inline-flex min-h-11 items-center gap-1 text-sm font-medium text-primary hover:underline"
 				>
 					{t("coach.library.diagram.open")}
-					<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-						open_in_new
-					</span>
+					<Icon name="open_in_new" size={16} />
 				</a>
 			</div>
 			<p className="text-xs text-text-light">{t("coach.library.diagram.openHint")}</p>

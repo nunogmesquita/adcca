@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useNavigate } from "react-router";
 import { clearParentVerificationToken, getParentVerificationToken } from "@/api/parentVerification";
 import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
-import { Button } from "@/components/ui";
+import { Button, ICONS, LoadingState } from "@/components/ui";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
@@ -15,22 +15,22 @@ const home: PanelNavItem = {
 	to: PARENT_BASE,
 	end: true,
 	label: t("common.panel.home"),
-	icon: "home",
+	icon: ICONS.home,
 };
 const children: PanelNavItem = {
 	to: `${PARENT_BASE}/filhos`,
 	label: t("parent.layout.children"),
-	icon: "family_restroom",
+	icon: ICONS.athlete,
 };
 const payments: PanelNavItem = {
 	to: `${PARENT_BASE}/pagamentos`,
 	label: t("parent.layout.payments"),
-	icon: "receipt_long",
+	icon: ICONS.invoices,
 };
 const agenda: PanelNavItem = {
 	to: `${PARENT_BASE}/agenda`,
 	label: t("parent.layout.agenda"),
-	icon: "calendar_month",
+	icon: ICONS.calendar,
 };
 
 const NAV: PanelNavItem[] = [
@@ -48,7 +48,7 @@ export function ParentLayout() {
 	return (
 		<ThemeProvider>
 			<ParentPortalProvider
-				loading={<p className="p-6 text-sm text-text-light">{t("common.loading")}</p>}
+				loading={<LoadingState />}
 				error={(retry) => (
 					<div className="space-y-3 p-6 text-sm text-text-light">
 						<p>{t("parent.common.loadError")}</p>

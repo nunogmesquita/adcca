@@ -13,7 +13,7 @@ import {
 	updateInjury,
 	uploadClearance,
 } from "@/api/coachPhysical";
-import { Alert, Button, PageHeader } from "@/components/ui";
+import { Alert, Button, EmptyState, Icon, LoadingState, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -50,7 +50,7 @@ export function PhysicalReportPage() {
 
 	if (error) return <Alert>{error}</Alert>;
 	if (!report || injuries === null) {
-		return <p className="text-sm text-text-light">{t("coach.physical.report.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	// Only the coaches of the athlete's current squad write; the admin only reads.
@@ -62,9 +62,7 @@ export function PhysicalReportPage() {
 				to={`${base}/atletas/${id}`}
 				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
 			>
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					arrow_back
-				</span>
+				<Icon name="arrow_back" size={18} />
 				{t("coach.physical.report.back")}
 			</Link>
 
@@ -86,7 +84,7 @@ export function PhysicalReportPage() {
 
 			<ReportIndicators report={report} />
 			{report.sessions.length === 0 && (
-				<p className="text-sm text-text-light">{t("coach.physical.report.noSessions")}</p>
+				<EmptyState variant="section" message={t("coach.physical.report.noSessions")} />
 			)}
 			<ReportCharts report={report} />
 			{report.allSeasons && <GrowthPanel athleteId={id} canEdit={canEdit} />}

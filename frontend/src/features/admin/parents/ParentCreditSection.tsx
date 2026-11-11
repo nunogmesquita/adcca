@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addParentCredit, fetchParentBalance, type ParentBalance } from "@/api/credits";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { Button, Dialog, DialogFooter, LoadError, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -32,9 +32,8 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 		reload();
 	}
 
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
-	if (!balance)
-		return <p className="text-sm text-text-light">{t("admin.parents.credits.errorLoading")}</p>;
+	if (loading) return <LoadingState />;
+	if (!balance) return <LoadError message={t("admin.parents.credits.errorLoading")} />;
 
 	return (
 		<div className="space-y-3">
@@ -114,7 +113,7 @@ function AddCreditDialog({
 				</label>
 			</div>
 			<DialogFooter>
-				<Button variant="ghost" onClick={onCancel}>
+				<Button variant="outline" onClick={onCancel}>
 					{t("common.cancel")}
 				</Button>
 				<Button onClick={() => onConfirm(Number(amount), reason)} disabled={!valid}>

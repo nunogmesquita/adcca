@@ -1,4 +1,4 @@
-import { Badge, EntityLink } from "@/components/ui";
+import { Badge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 
 export interface FamilyLink {
@@ -40,9 +40,9 @@ export function FamilyLinkList({ links, emptyText, onRemove }: Readonly<FamilyLi
 							type="button"
 							onClick={() => onRemove(link)}
 							aria-label={t("admin.coachFamily.removeLabel", { name: link.name })}
-							className="ml-1 cursor-pointer text-xs text-red-500 hover:text-status-danger-text"
+							className="ml-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11"
 						>
-							✕
+							<Icon name={ICONS.remove} size={18} />
 						</button>
 					)}
 				</li>

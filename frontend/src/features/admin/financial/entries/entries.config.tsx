@@ -1,6 +1,7 @@
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { fetchEntries } from "@/api/financial";
 import { fetchInvoices, type InvoiceListItem } from "@/api/invoices";
+import { ICONS, Icon } from "@/components/ui";
 import { statusLabel } from "@/components/ui/status";
 import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
@@ -145,9 +146,12 @@ export function renderEntryCell(e: RegistryRow, field: EntrySortField) {
 				<span className="text-on-surface-variant">
 					{formatDate(e.date)}
 					{e.isRecurring && (
-						<span className="ml-2 text-xs" title={t("admin.financial.entries.recurring")}>
-							🔄
-						</span>
+						<Icon
+							name={ICONS.recurring}
+							size={16}
+							label={t("admin.financial.entries.recurring")}
+							className="ml-2 align-middle text-text-light"
+						/>
 					)}
 				</span>
 			);
@@ -172,9 +176,12 @@ export function renderEntryCell(e: RegistryRow, field: EntrySortField) {
 				<span className="font-medium text-on-surface">
 					{e.description}
 					{e.attachmentCount > 0 && (
-						<span className="ml-2 text-xs" title={t("components.attachments.attached")}>
-							📎
-						</span>
+						<Icon
+							name={ICONS.attachment}
+							size={16}
+							label={t("components.attachments.attached")}
+							className="ml-2 align-middle text-text-light"
+						/>
 					)}
 				</span>
 			);

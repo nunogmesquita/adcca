@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { AddButton, ConfirmDialog } from "@/components/ui";
+import { AddButton, ConfirmDialog, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface EditableListProps {
@@ -65,10 +65,10 @@ export function EditableList({
 						<button
 							type="button"
 							onClick={() => setConfirmDeleteItem(item)}
-							className="text-xs text-red-500 hover:text-status-danger-text cursor-pointer"
-							title={t("common.delete")}
+							className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11"
+							aria-label={t("common.delete")}
 						>
-							✕
+							<Icon name={ICONS.delete} size={18} />
 						</button>
 					</div>
 				))}
@@ -92,7 +92,11 @@ export function EditableList({
 				/>
 				<AddButton type="submit" label={t("common.add")} disabled={loading || !newItem.trim()} />
 			</form>
-			{error && <p className="mt-1 text-xs text-primary">{error}</p>}
+			{error && (
+				<p role="alert" className="mt-1 text-xs text-status-danger-text">
+					{error}
+				</p>
+			)}
 
 			<ConfirmDialog
 				open={confirmAdd}

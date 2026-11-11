@@ -8,7 +8,7 @@ import {
 	DropLicencesDialog,
 	Field,
 } from "@/components/form";
-import { MultiSelectChips } from "@/components/ui";
+import { EmptyState, MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
 import { hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
@@ -140,7 +140,7 @@ export function QualificationFields({
 					{t("coach.profile.sectionSports")}
 				</h3>
 				{availableSports.length === 0 ? (
-					<p className="text-sm text-text-light">{t("coach.profile.noSports")}</p>
+					<EmptyState variant="section" message={t("coach.profile.noSports")} />
 				) : (
 					<MultiSelectChips
 						options={availableSports}

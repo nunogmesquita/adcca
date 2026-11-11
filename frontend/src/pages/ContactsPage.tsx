@@ -1,5 +1,5 @@
 import { ContactForm } from "@/components/ContactForm";
-import { PageHero, PhotoGallery, Section } from "@/components/ui";
+import { Icon, PageHero, PhotoGallery, Section } from "@/components/ui";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
 import { telUrl } from "@/utils/contactLinks";
@@ -49,27 +49,21 @@ export function ContactsPage() {
 						href={telUrl(contacts.phone1)}
 						className="inline-flex min-h-11 items-center gap-2 hover:text-primary"
 					>
-						<span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-							smartphone
-						</span>
+						<Icon name="smartphone" className="text-primary" />
 						{contacts.phone1}
 					</a>
 					<a
 						href={telUrl(contacts.phone2)}
 						className="inline-flex min-h-11 items-center gap-2 hover:text-primary"
 					>
-						<span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-							call
-						</span>
+						<Icon name="call" className="text-primary" />
 						{contacts.phone2}
 					</a>
 					<a
 						href={`mailto:${contacts.email}`}
 						className="inline-flex min-h-11 items-center gap-2 hover:text-primary"
 					>
-						<span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-							mail
-						</span>
+						<Icon name="mail" className="text-primary" />
 						{contacts.email}
 					</a>
 				</p>
@@ -117,9 +111,7 @@ function LocationCard({
 					className="text-label mt-auto inline-flex min-h-11 items-center gap-1 self-start text-primary hover:underline"
 				>
 					{t("pages.contacts.directions")}
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						open_in_new
-					</span>
+					<Icon name="open_in_new" size={18} />
 				</a>
 			</div>
 		</article>

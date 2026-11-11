@@ -9,7 +9,7 @@ import {
 import type { ColoniasEdition, ColoniasEnrollmentResponse } from "@/api/colonias";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
@@ -84,13 +84,13 @@ export function ColoniasAdminPage() {
 
 	let content: ReactNode;
 	if (loadingEditions || list.loading) {
-		content = <EmptyState message={t("common.loading")} className="mt-6" />;
+		content = <LoadingState className="mt-6" />;
 	} else if (list.error) {
 		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
 	} else if (!currentEdition) {
 		content = (
 			<div className="mt-6 rounded-xl border border-border bg-surface p-8 text-center">
-				<p className="text-sm text-text-light">{t("admin.colonias.noEdition")}</p>
+				<EmptyState variant="section" message={t("admin.colonias.noEdition")} />
 				<Button
 					className="mt-4"
 					onClick={() => navigate(`/admin/colonias/editions/new?season=${selectedSeason}`)}

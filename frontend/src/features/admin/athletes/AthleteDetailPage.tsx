@@ -12,7 +12,15 @@ import {
 import type { DocumentInfo } from "@/api/documents";
 import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
-import { Alert, Button, type MenuAction, PhotoAvatar, TypedConfirmDialog } from "@/components/ui";
+import {
+	Alert,
+	BackLink,
+	Button,
+	LoadingState,
+	type MenuAction,
+	PhotoAvatar,
+	TypedConfirmDialog,
+} from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
@@ -336,18 +344,14 @@ export function AthleteDetailPage() {
 	}
 
 	// --- Render ---
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (error && !athlete) {
 		return (
 			<div>
-				<button
-					type="button"
-					onClick={() => navigate(`${panelBase}/atletas`)}
-					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
-				>
-					← {t("admin.athletes.backToList")}
-				</button>
-				<p className="text-sm text-primary">{error}</p>
+				<BackLink onClick={() => navigate(`${panelBase}/atletas`)} className="mb-4">
+					{t("admin.athletes.backToList")}
+				</BackLink>
+				<Alert>{error}</Alert>
 			</div>
 		);
 	}

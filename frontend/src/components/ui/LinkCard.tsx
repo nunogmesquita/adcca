@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { Icon } from "./Icon";
 
 interface LinkCardProps {
 	/** App route, or an external URL (opens in a new tab). */
@@ -39,7 +40,7 @@ export function LinkCard({
 				className="flex h-12 w-12 shrink-0 items-center justify-center bg-primary/10 text-primary"
 				aria-hidden="true"
 			>
-				<span className="material-symbols-outlined text-[26px]">{icon}</span>
+				<Icon name={icon} size={26} />
 			</span>
 			<span className="flex min-w-0 flex-1 flex-col">
 				<span className="flex flex-col">
@@ -51,12 +52,11 @@ export function LinkCard({
 				)}
 				<span className="text-label mt-4 inline-flex items-center gap-1 text-primary">
 					{action}
-					<span
-						className="material-symbols-outlined text-[18px] transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
-						aria-hidden="true"
-					>
-						arrow_forward
-					</span>
+					<Icon
+						name="arrow_forward"
+						size={18}
+						className="transition-transform group-hover:translate-x-1 motion-reduce:transition-none"
+					/>
 				</span>
 			</span>
 		</>

@@ -15,7 +15,7 @@ import {
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
 import { apiErrorMessage } from "@/api/http";
-import { BackLink, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, BackLink, Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
@@ -82,7 +82,7 @@ export function EquipmentOrderDetailPage() {
 	if (loading) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-text-light">{t("common.loading")}</p>
+				<LoadingState />
 			</div>
 		);
 	}
@@ -93,7 +93,7 @@ export function EquipmentOrderDetailPage() {
 				<BackLink onClick={() => navigate("/admin/equipamentos")}>
 					{t("admin.equipment.backLabel")}
 				</BackLink>
-				<p className="mt-4 text-sm text-primary">{error ?? t("admin.equipment.notFound")}</p>
+				<Alert className="mt-4">{error ?? t("admin.equipment.notFound")}</Alert>
 			</div>
 		);
 	}
@@ -444,7 +444,7 @@ function EditableItemsSection({
 											size="sm"
 											variant="ghost"
 											onClick={() => handleRemoveItem(item.itemId)}
-											className="text-red-500 hover:text-primary"
+											className="text-text-light hover:text-status-danger-text"
 										>
 											{t("common.remove")}
 										</Button>
@@ -631,12 +631,12 @@ function OverrideSection({
 						})}
 					</p>
 					{order.overrideReason && (
-						<p className="text-amber-700 mt-1">
+						<p className="mt-1 text-status-warning-text">
 							{t("admin.equipment.overrideReasonLabel")}: {order.overrideReason}
 						</p>
 					)}
 					{order.overrideAmount !== order.totalAmount && (
-						<p className="text-xs text-amber-600 mt-1">
+						<p className="mt-1 text-xs text-status-warning-text">
 							{t("admin.equipment.overrideOriginal", {
 								amount: money(order.totalAmount),
 							})}

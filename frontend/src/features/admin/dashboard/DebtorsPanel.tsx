@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { Debtor } from "@/api/dashboard";
-import { Panel, type PanelStatus } from "@/components/ui";
+import { EmptyState, Panel, type PanelStatus } from "@/components/ui";
 import { t } from "@/i18n";
 import { wholeMoney } from "@/utils/money";
 
@@ -20,7 +20,7 @@ export function DebtorsPanel({ debtors, status, onRetry }: Readonly<DebtorsPanel
 			onRetry={onRetry}
 		>
 			{debtors.length === 0 ? (
-				<p className="text-sm text-text-light">{t("admin.dashboard.debtors.empty")}</p>
+				<EmptyState variant="section" message={t("admin.dashboard.debtors.empty")} />
 			) : (
 				<ul className="-mx-2 divide-y divide-border">
 					{debtors.map((d) => (

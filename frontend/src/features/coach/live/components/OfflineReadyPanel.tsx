@@ -1,5 +1,5 @@
 import { useAuth } from "@/auth/AuthContext";
-import { Badge, Button } from "@/components/ui";
+import { Badge, Button, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../../calendar/calendarDates";
 import type { GameSnapshot } from "../liveSnapshot";
@@ -8,12 +8,11 @@ import { shouldAddToHomeScreen } from "../offlineApp";
 function Item({ done, label }: Readonly<{ done: boolean; label: string }>) {
 	return (
 		<li className="flex items-start gap-2 text-sm text-on-surface">
-			<span
-				className={`material-symbols-outlined text-[18px] ${done ? "text-status-success-text" : "text-text-light"}`}
-				aria-hidden="true"
-			>
-				{done ? "check_circle" : "schedule"}
-			</span>
+			<Icon
+				name={done ? "check_circle" : "schedule"}
+				size={18}
+				className={`${done ? "text-status-success-text" : "text-text-light"}`}
+			/>
 			{label}
 		</li>
 	);

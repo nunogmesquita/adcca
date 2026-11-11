@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { fetchEfforts, type GameEfforts, saveEfforts } from "@/api/coachGameExtras";
 import { fetchCallUp } from "@/api/coachGames";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { GameEffortPanel } from "../components/GameEffortPanel";
 import { type LivePlayer, toLivePlayers } from "../live/livePlayers";
@@ -37,7 +37,7 @@ export function GameEffortPage() {
 	useEffect(load, [load]);
 
 	if (error) return <Alert>{error}</Alert>;
-	if (!players || !efforts) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (!players || !efforts) return <LoadingState />;
 	if (players.length === 0) return <EmptyState variant="card" message={t("coach.effort.empty")} />;
 
 	return (

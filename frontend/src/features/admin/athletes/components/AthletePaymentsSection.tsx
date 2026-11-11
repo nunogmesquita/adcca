@@ -8,6 +8,7 @@ import {
 	setAthleteFeeOverride,
 	setEnrollmentFeeOverride,
 } from "@/api/admin.ts";
+import { EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -93,19 +94,15 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 	}
 
 	if (loading) {
-		return (
-			<p className="text-sm text-text-light">{t("admin.athletes.payments.loadingPayments")}</p>
-		);
+		return <LoadingState />;
 	}
 
 	if (error) {
-		return <p className="text-sm text-primary">{error}</p>;
+		return <LoadError message={error} />;
 	}
 
 	if (!data || data.enrollments.length === 0) {
-		return (
-			<p className="text-sm text-text-light">{t("admin.athletes.payments.noActivePayments")}</p>
-		);
+		return <EmptyState variant="section" message={t("admin.athletes.payments.noActivePayments")} />;
 	}
 
 	return (
@@ -229,7 +226,7 @@ function EnrollmentPaymentCard({
 							amount: money(feeBreakdown.totalMonthlyFee),
 						})}
 					</span>
-					<span className="text-xs text-text-light">{expanded ? "▲" : "▼"}</span>
+					<Icon name={expanded ? ICONS.collapse : ICONS.expand} className="text-text-light" />
 				</div>
 			</button>
 

@@ -1,6 +1,7 @@
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { Button } from "./Button";
 import { ButtonLink } from "./ButtonLink";
+import { Icon } from "./Icon";
 
 type CreateButtonProps = Readonly<{
 	/** What it creates ("Novo exercício"). On a phone it is the accessible name of the "+". */
@@ -9,11 +10,7 @@ type CreateButtonProps = Readonly<{
 	(Readonly<{ onClick: () => void; to?: never }> | Readonly<{ to: string; onClick?: never }>);
 
 function Plus({ size }: Readonly<{ size: number }>) {
-	return (
-		<span className="material-symbols-outlined" style={{ fontSize: size }} aria-hidden="true">
-			add
-		</span>
-	);
+	return <Icon name="add" size={size} />;
 }
 
 /**

@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Icon } from "@/components/ui";
 import { REQUIRED_MARK } from "./FormField";
 
 export interface ChoiceCardOption<T extends string> {
@@ -67,14 +68,7 @@ export function ChoiceCards<T extends string>({
 								className="peer sr-only"
 							/>
 							<span className="flex w-full items-start gap-3 border-2 border-outline bg-surface p-4 transition hover:border-primary peer-checked:border-primary peer-checked:bg-primary/5 peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary peer-checked:[&_.choice-check]:opacity-100">
-								{option.icon && (
-									<span
-										className="material-symbols-outlined text-[28px] text-primary"
-										aria-hidden="true"
-									>
-										{option.icon}
-									</span>
-								)}
+								{option.icon && <Icon name={option.icon} size={28} className="text-primary" />}
 								<span className="flex min-w-0 flex-1 flex-col gap-1">
 									<span id={labelId} className="text-headline-sm text-on-surface">
 										{option.label}
@@ -86,12 +80,11 @@ export function ChoiceCards<T extends string>({
 										{option.description}
 									</span>
 								</span>
-								<span
-									className="choice-check material-symbols-outlined text-[24px] text-primary opacity-0"
-									aria-hidden="true"
-								>
-									check_circle
-								</span>
+								<Icon
+									name="check_circle"
+									size={24}
+									className="choice-check text-primary opacity-0"
+								/>
 							</span>
 						</label>
 					);
@@ -102,9 +95,7 @@ export function ChoiceCards<T extends string>({
 					id={errorId}
 					className="text-body-sm mt-2 flex items-start gap-1 text-status-danger-text"
 				>
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						error
-					</span>
+					<Icon name="error" size={18} />
 					{error}
 				</p>
 			)}

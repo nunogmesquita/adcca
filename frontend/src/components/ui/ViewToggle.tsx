@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 export interface ViewOption<T extends string> {
 	readonly value: T;
 	/** Read by screen readers and shown as the tooltip; the button itself is the icon. */
@@ -44,9 +45,7 @@ export function ViewToggle<T extends string>({
 							className="peer sr-only"
 						/>
 						<span className="flex h-11 w-11 cursor-pointer items-center justify-center text-text-light transition hover:text-on-surface peer-checked:bg-navy peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:-outline-offset-2 peer-focus-visible:outline-primary md:h-9 md:w-10">
-							<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-								{option.icon}
-							</span>
+							<Icon name={option.icon} />
 							<span className="sr-only">{option.label}</span>
 						</span>
 					</label>

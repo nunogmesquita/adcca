@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { type EquipmentOrderResponse, fetchAllEquipmentOrders } from "@/api/equipment";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, LoadError, LoadingState } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -37,11 +37,11 @@ export function EquipmentOrdersSection({
 	}, [athleteId, parentId, coachId]);
 
 	if (loading) {
-		return <p className="text-sm text-text-light">{t("admin.equipment.loadingOrders")}</p>;
+		return <LoadingState />;
 	}
 
 	if (error) {
-		return <p className="text-sm text-primary">{error}</p>;
+		return <LoadError message={error} />;
 	}
 
 	if (orders.length === 0) {

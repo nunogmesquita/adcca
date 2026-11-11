@@ -9,7 +9,16 @@ import {
 	updateActivity,
 } from "@/api/admin.ts";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { Button, EntityLink } from "@/components/ui";
+import {
+	Alert,
+	BackLink,
+	Button,
+	EmptyState,
+	EntityLink,
+	ICONS,
+	Icon,
+	LoadingState,
+} from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -243,19 +252,15 @@ export function ActivityDetailPage() {
 		);
 	}
 
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 
 	if (error || !activity) {
 		return (
 			<div>
-				<button
-					type="button"
-					onClick={() => navigate(`${panelBase}/atividades`)}
-					className="mb-4 text-sm text-primary hover:underline cursor-pointer"
-				>
-					← {t("admin.activities.backToActivities")}
-				</button>
-				<p className="text-sm text-primary">{error ?? t("admin.activities.notFound")}</p>
+				<BackLink onClick={() => navigate(`${panelBase}/atividades`)} className="mb-4">
+					{t("admin.activities.backToActivities")}
+				</BackLink>
+				<Alert>{error ?? t("admin.activities.notFound")}</Alert>
 			</div>
 		);
 	}
@@ -458,6 +463,7 @@ export function ActivityDetailPage() {
 											className="text-sm text-primary hover:underline break-all"
 										>
 											{t("admin.activities.detail.whatsappOpen")}
+											<Icon name={ICONS.openExternal} size={14} className="ml-1 align-middle" />
 										</a>
 									</div>
 								)}
@@ -473,6 +479,7 @@ export function ActivityDetailPage() {
 											className="text-sm text-primary hover:underline break-all"
 										>
 											{t("admin.activities.detail.calendarOpen")}
+											<Icon name={ICONS.openExternal} size={14} className="ml-1 align-middle" />
 										</a>
 									</div>
 								)}
@@ -481,9 +488,10 @@ export function ActivityDetailPage() {
 
 						<DetailSection title={t("admin.activities.detail.enrolledAthletes")}>
 							{athletes.length === 0 ? (
-								<p className="text-sm text-text-light">
-									{t("admin.activities.detail.noEnrolledAthletes")}
-								</p>
+								<EmptyState
+									variant="section"
+									message={t("admin.activities.detail.noEnrolledAthletes")}
+								/>
 							) : (
 								<div className="overflow-x-auto">
 									<div className="mb-4">

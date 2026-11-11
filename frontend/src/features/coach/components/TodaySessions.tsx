@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { CoachSession } from "@/api/coachSessions";
-import { Alert, Badge, EmptyState } from "@/components/ui";
+import { Alert, Badge, EmptyState, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "./CalendarAgenda";
@@ -19,7 +19,7 @@ interface TodaySessionsProps {
  */
 export function TodaySessions({ sessions, error, today }: TodaySessionsProps) {
 	if (error) return <Alert>{error}</Alert>;
-	if (!sessions) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (!sessions) return <LoadingState />;
 	if (sessions.length === 0) {
 		return <EmptyState variant="card" message={t("coach.dashboard.sessionsNone")} />;
 	}
@@ -78,9 +78,7 @@ function SessionRow({ session, past }: Readonly<{ session: CoachSession; past: b
 			) : (
 				<Badge variant={past ? "amber" : "gray"}>{t("coach.dashboard.attendanceOpen")}</Badge>
 			)}
-			<span className="material-symbols-outlined text-[20px] text-text-light" aria-hidden="true">
-				chevron_right
-			</span>
+			<Icon name="chevron_right" className="text-text-light" />
 		</Link>
 	);
 }

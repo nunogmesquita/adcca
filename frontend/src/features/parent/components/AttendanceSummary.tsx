@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PortalAttendance } from "@/api/parentPortal";
-import { Meter } from "@/components/ui";
+import { EmptyState, Meter } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
@@ -9,7 +9,7 @@ import { formatDate, formatMonth } from "@/utils/dateUtils";
 export function AttendanceSummary({ attendance }: Readonly<{ attendance: PortalAttendance }>) {
 	const [showSessions, setShowSessions] = useState(false);
 	const month = attendance.months[0];
-	if (!month) return <p className="text-sm text-text-light">{t("parent.child.attendanceEmpty")}</p>;
+	if (!month) return <EmptyState variant="section" message={t("parent.child.attendanceEmpty")} />;
 
 	const total = month.present + month.late + month.excused + month.absent;
 	const counts = [

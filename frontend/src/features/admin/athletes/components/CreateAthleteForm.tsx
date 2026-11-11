@@ -12,7 +12,7 @@ import {
 	SelectField,
 	StagedFileField,
 } from "@/components/form";
-import { Alert } from "@/components/ui";
+import { Alert, ICONS, Icon } from "@/components/ui";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -534,6 +534,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 										className="mt-3 inline-block text-xs text-primary hover:underline"
 									>
 										{t("admin.athletes.form.viewParentDetail")}
+										<Icon name={ICONS.openExternal} size={14} className="ml-1 align-middle" />
 									</a>
 								</div>
 							)}
@@ -559,10 +560,10 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 										<button
 											type="button"
 											onClick={() => removeSibling(sibling.id)}
-											className="text-xs text-red-500 hover:text-status-danger-text cursor-pointer"
-											title={t("common.remove")}
+											className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11"
+											aria-label={t("common.remove")}
 										>
-											✕
+											<Icon name={ICONS.remove} size={18} />
 										</button>
 									</div>
 								))}

@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { TemplateSummary } from "@/api/coachPlans";
+import { LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog } from "@/components/ui/Dialog";
@@ -50,9 +51,7 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 		<Dialog open onClose={onClose} maxWidth="max-w-xl" title={t("coach.plan.templates.title")}>
 			<p className="mb-3 text-sm text-text-light">{t("coach.plan.templates.replaceWarn")}</p>
 			{error && <Alert>{error}</Alert>}
-			{templates === null && (
-				<p className="text-sm text-text-light">{t("coach.library.loading")}</p>
-			)}
+			{templates === null && <LoadingState />}
 			{templates?.length === 0 && !error && (
 				<EmptyState message={t("coach.plan.templates.empty")} />
 			)}
@@ -73,7 +72,7 @@ export function TemplatePicker({ load, canDelete, onUse, onDelete, onClose }: Te
 							{canDelete(template) && (
 								<Button
 									size="sm"
-									variant="ghost"
+									variant="danger"
 									disabled={busy}
 									aria-label={`${t("coach.plan.templates.delete")}: ${template.name}`}
 									onClick={() =>

@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Meter, Panel, type PanelStatus } from "@/components/ui";
+import { EmptyState, Meter, Panel, type PanelStatus } from "@/components/ui";
 import { t } from "@/i18n";
 import type { CapacityRow } from "./dashboardData";
 
@@ -20,7 +20,7 @@ export function CapacityPanel({ rows, status, onRetry }: Readonly<CapacityPanelP
 			skeletonRows={4}
 		>
 			{rows.length === 0 ? (
-				<p className="text-sm text-text-light">{t("admin.dashboard.capacity.empty")}</p>
+				<EmptyState variant="section" message={t("admin.dashboard.capacity.empty")} />
 			) : (
 				<ul className="space-y-3">
 					{rows.map((row) => (

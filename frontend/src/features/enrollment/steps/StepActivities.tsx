@@ -3,7 +3,7 @@ import type { ActivityGroupResponse } from "@/api/client.ts";
 import { FieldGroup, FormField, FormStep, NavButtons, useFormStep } from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
 import { MultiActivityDiscountNote } from "@/components/MultiActivityDiscountNote";
-import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
+import { Button, Dialog, DialogFooter, EmptyState, Icon } from "@/components/ui";
 import { SCHOOL_YEARS, weekdayLabel } from "@/data/constants.ts";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -192,7 +192,7 @@ function ActivityCard({
 					aria-hidden="true"
 					className={`flex h-7 w-7 shrink-0 items-center justify-center border-2 ${selected ? "border-primary bg-primary text-white" : "border-outline"}`}
 				>
-					{selected && <span className="material-symbols-outlined text-[20px]">check</span>}
+					{selected && <Icon name="check" />}
 				</span>
 			</div>
 		</button>
@@ -248,9 +248,7 @@ function EnrolledActivityCard({
 				<div
 					className={`flex h-7 w-7 shrink-0 items-center justify-center border-2 ${markedForRemoval ? "border-status-danger-text bg-status-danger-text text-white" : "border-outline"}`}
 				>
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						{markedForRemoval ? "close" : "check"}
-					</span>
+					<Icon name={markedForRemoval ? "close" : "check"} size={18} />
 				</div>
 			</div>
 		</button>
@@ -538,12 +536,11 @@ function HoopiNote() {
 		<details className="group border-l-4 border-secondary bg-secondary/10 p-4">
 			<summary className="text-label flex min-h-11 cursor-pointer list-none items-center justify-between text-on-surface marker:hidden">
 				{t("enrollment.hoopi.title")}
-				<span
-					className="material-symbols-outlined transition-transform group-open:rotate-180 motion-reduce:transition-none"
-					aria-hidden="true"
-				>
-					expand_more
-				</span>
+				<Icon
+					name="expand_more"
+					size={24}
+					className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
+				/>
 			</summary>
 			<p className="text-body-sm mt-2 whitespace-pre-line text-on-surface-variant">
 				{t("enrollment.hoopi.info")}
@@ -567,9 +564,7 @@ function ChooseActivity({
 		>
 			{show && (
 				<p className="text-body-sm flex items-start gap-1 text-status-danger-text">
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						error
-					</span>
+					<Icon name="error" size={18} />
 					{t("enrollment.stepActivities.chooseOne")}
 				</p>
 			)}

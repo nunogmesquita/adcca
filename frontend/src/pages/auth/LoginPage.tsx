@@ -5,7 +5,7 @@ import { getParentVerificationToken } from "@/api/parentVerification";
 import { recordActivity } from "@/auth/idleSession";
 import { LOGOUT_REASON_PARAM, parseLogoutReason } from "@/auth/logoutReason.ts";
 import { ChoiceCards } from "@/components/form";
-import { Alert, Button, Crest } from "@/components/ui";
+import { Alert, Button, Crest, ICONS, Icon } from "@/components/ui";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
@@ -71,8 +71,9 @@ export function LoginPage() {
 			<div className="w-full max-w-md">
 				<Link
 					to="/"
-					className="mb-2 inline-flex min-h-11 items-center text-xs font-medium text-text-muted transition hover:text-primary"
+					className="mb-2 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-text-muted transition hover:text-primary"
 				>
+					<Icon name={ICONS.back} size={16} />
 					{t("common.back")}
 				</Link>
 				<div className="border border-outline bg-surface p-8">

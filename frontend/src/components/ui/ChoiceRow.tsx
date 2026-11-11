@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { Link } from "react-router";
+import { Icon } from "./Icon";
 
 interface ChoiceRowProps {
 	readonly to: string;
@@ -36,9 +37,7 @@ export function ChoiceRow({ to, title, description, action, tone = "default" }: 
 				className={`flex h-11 w-11 shrink-0 items-center justify-center font-semibold text-white transition md:h-13 md:w-48 ${ACTION_TONES[tone]}`}
 			>
 				<span className="sr-only md:not-sr-only">{action}</span>
-				<span className="material-symbols-outlined text-2xl md:hidden" aria-hidden="true">
-					chevron_right
-				</span>
+				<Icon name="chevron_right" size={24} className="md:hidden" />
 			</span>
 		</Link>
 	);

@@ -5,7 +5,14 @@ import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { fetchAthleteById, fetchAthletes } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
 import { resultCountLabel } from "@/components/table/resultCountLabel";
-import { Alert, Button, EmptyState, type MenuAction, PersonGrid } from "@/components/ui";
+import {
+	Alert,
+	Button,
+	EmptyState,
+	LoadingState,
+	type MenuAction,
+	PersonGrid,
+} from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -303,7 +310,7 @@ export function AthletesPage() {
 	if (list.noActiveSeason) {
 		tableContent = <NoActiveSeasonState />;
 	} else if (list.loading) {
-		tableContent = <EmptyState message={t("common.loading")} />;
+		tableContent = <LoadingState />;
 	} else if (list.error) {
 		tableContent = <EmptyState message={list.error} variant="card" />;
 	} else if (list.items.length === 0) {

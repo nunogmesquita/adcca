@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchWeekPlan, saveWeekPlan, type WeekPlan } from "@/api/coachPlan";
-import { Alert } from "@/components/ui";
+import { Alert, Icon } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -64,18 +64,14 @@ export function PlanWeekPage() {
 					aria-label={t("coach.yearPlan.previousWeek")}
 					onClick={() => setFocus(addDays(monday, -7))}
 				>
-					<span className="material-symbols-outlined" aria-hidden="true">
-						chevron_left
-					</span>
+					<Icon name="chevron_left" size={24} />
 				</Button>
 				<Button
 					variant="outline"
 					aria-label={t("coach.yearPlan.nextWeek")}
 					onClick={() => setFocus(addDays(monday, 7))}
 				>
-					<span className="material-symbols-outlined" aria-hidden="true">
-						chevron_right
-					</span>
+					<Icon name="chevron_right" size={24} />
 				</Button>
 			</div>
 			{error && <Alert>{error}</Alert>}

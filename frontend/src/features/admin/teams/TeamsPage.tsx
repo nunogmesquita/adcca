@@ -22,7 +22,7 @@ import {
 	updateRosterEntry,
 	updateTeam,
 } from "@/api/teams.ts";
-import { ConfirmDialog, PageHeader } from "@/components/ui";
+import { ConfirmDialog, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
@@ -355,7 +355,7 @@ export function TeamsPage() {
 			)}
 
 			{/* Loading */}
-			{loading && <p className="mt-6 text-sm text-text-light">{t("common.loading")}</p>}
+			{loading && <LoadingState className="mt-6" />}
 
 			{/* Teams grid with DnD */}
 			{!loading && (
@@ -363,7 +363,7 @@ export function TeamsPage() {
 					<div className="mt-6">
 						{teams.length === 0 ? (
 							<div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
-								<p className="text-sm text-text-light">{t("admin.teams.emptyState")}</p>
+								<EmptyState variant="section" message={t("admin.teams.emptyState")} />
 								<button
 									type="button"
 									onClick={() => setShowCreateDialog(true)}

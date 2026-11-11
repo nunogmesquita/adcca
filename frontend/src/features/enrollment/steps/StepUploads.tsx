@@ -16,6 +16,7 @@ import {
 	EnrollmentSuccess,
 	WhatsAppGroupLinks,
 } from "@/components/form";
+import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
@@ -206,12 +207,7 @@ function PublicUploadSlot({
 			<div className="border border-status-success-text/30 bg-status-success-bg px-4 py-3">
 				<div className="flex items-center justify-between gap-3">
 					<div className="flex min-w-0 items-center gap-3">
-						<span
-							className="material-symbols-outlined shrink-0 text-[18px] text-status-success-text"
-							aria-hidden="true"
-						>
-							check_circle
-						</span>
+						<Icon name="check_circle" size={18} className="text-status-success-text" />
 						<div className="min-w-0">
 							<p className="text-sm font-medium text-on-surface">{label}</p>
 							<p className="break-all text-xs text-text-muted">{fileName}</p>

@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { MoveSummary } from "@/api/coachMoves";
+import { ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { MoveThumb } from "./MoveThumb";
 
@@ -72,21 +73,21 @@ export function MoveRow({
 					disabled={disabled || first}
 					onClick={onUp}
 				>
-					<path d="M6 15l6-6 6 6" />
+					<Icon name={ICONS.moveUp} />
 				</RowButton>
 				<RowButton
 					label={t("coach.playbook.moveDown", { name: move.title })}
 					disabled={disabled || last}
 					onClick={onDown}
 				>
-					<path d="M6 9l6 6 6-6" />
+					<Icon name={ICONS.moveDown} />
 				</RowButton>
 				<RowButton
 					label={t("coach.playbook.removeMove", { name: move.title })}
 					disabled={disabled}
 					onClick={onRemove}
 				>
-					<path d="M6 6l12 12M18 6L6 18" />
+					<Icon name={ICONS.remove} />
 				</RowButton>
 			</div>
 		</li>
@@ -113,17 +114,7 @@ function RowButton({
 			onClick={onClick}
 			className="inline-flex size-11 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container disabled:opacity-30"
 		>
-			<svg
-				viewBox="0 0 24 24"
-				width="18"
-				height="18"
-				fill="none"
-				stroke="currentColor"
-				strokeWidth="2"
-				aria-hidden="true"
-			>
-				{children}
-			</svg>
+			{children}
 		</button>
 	);
 }

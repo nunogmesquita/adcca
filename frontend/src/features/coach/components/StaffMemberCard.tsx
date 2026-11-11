@@ -1,4 +1,5 @@
 import type { TeamStaffMember } from "@/api/coachTeams";
+import { Icon } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
@@ -55,9 +56,7 @@ export function StaffMemberCard({
 					onClick={onEditFunctions}
 					className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-on-surface transition hover:bg-surface-dim sm:flex-none"
 				>
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						edit
-					</span>
+					<Icon name="edit" size={18} />
 					{t("coach.staff.editFunctions")}
 				</button>
 				{!isSelf && (
@@ -67,9 +66,7 @@ export function StaffMemberCard({
 						aria-label={`${t("coach.staff.remove")}: ${member.name}`}
 						className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border text-text-muted transition hover:border-status-danger-text/40 hover:text-status-danger-text"
 					>
-						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-							person_remove
-						</span>
+						<Icon name="person_remove" />
 					</button>
 				)}
 			</div>

@@ -3,6 +3,7 @@ import { type ExerciseSummary, fetchExercises, uploadDiagram } from "@/api/coach
 import type { MoveInput } from "@/api/coachMoves";
 import type { Referencial } from "@/api/coachReferencial";
 import { BulletListField } from "@/components/form/BulletListField";
+import { ICONS, Icon } from "@/components/ui";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
@@ -128,17 +129,7 @@ export function MoveDetailsForm({
 										onClick={() => set({ exerciseIds: value.exerciseIds.filter((e) => e !== id) })}
 										className="inline-flex size-9 items-center justify-center rounded-md text-on-surface-variant hover:bg-surface-container-high"
 									>
-										<svg
-											viewBox="0 0 24 24"
-											width="16"
-											height="16"
-											fill="none"
-											stroke="currentColor"
-											strokeWidth="2"
-											aria-hidden="true"
-										>
-											<path d="M6 6l12 12M18 6L6 18" />
-										</svg>
+										<Icon name={ICONS.close} size={16} />
 									</button>
 								</li>
 							);

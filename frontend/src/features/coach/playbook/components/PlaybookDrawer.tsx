@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchGamePlan, type GamePlan } from "@/api/coachGamePlan";
 import { withinConnectionTime } from "@/api/http";
+import { ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { liveStore } from "../../live/liveQueue";
 import { CourtDiagram } from "./CourtDiagram";
@@ -65,17 +66,7 @@ export function PlaybookDrawer({ teamId, gameId, onClose }: PlaybookDrawerProps)
 						autoFocus
 						className="inline-flex size-12 items-center justify-center rounded-lg bg-surface-container"
 					>
-						<svg
-							viewBox="0 0 24 24"
-							width="20"
-							height="20"
-							fill="none"
-							stroke="currentColor"
-							strokeWidth="2"
-							aria-hidden="true"
-						>
-							<path d="M6 6l12 12M18 6L6 18" />
-						</svg>
+						<Icon name={ICONS.close} size={20} />
 					</button>
 				</div>
 				<div className="flex-1 space-y-4 overflow-y-auto px-5 py-4">

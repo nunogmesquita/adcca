@@ -3,6 +3,7 @@ import { createPortal } from "react-dom";
 import { ApiError } from "@/api/http";
 import { t } from "@/i18n";
 import { Alert } from "./Alert";
+import { Icon } from "./Icon";
 
 const VISIBLE_MS = 8000;
 
@@ -60,9 +61,7 @@ export function ErrorToast() {
 						aria-label={t("common.close")}
 						className="flex cursor-pointer"
 					>
-						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-							close
-						</span>
+						<Icon name="close" />
 					</button>
 				}
 			>

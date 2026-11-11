@@ -1,5 +1,6 @@
 import type React from "react";
 import { useState } from "react";
+import { Icon } from "@/components/ui";
 import { useLongPress } from "@/hooks/useLongPress";
 import { t } from "@/i18n";
 import type { CardRole, ColumnDef } from "./DataTable";
@@ -160,14 +161,13 @@ export function DataRowList<K extends string, R extends { id: string }>({
 										{grouping.summary(items)}
 									</span>
 								)}
-								<span
-									className={`material-symbols-outlined text-[20px] text-text-light transition motion-reduce:transition-none ${
+								<Icon
+									name="expand_more"
+									size={20}
+									className={`text-text-light transition motion-reduce:transition-none ${
 										grouping.summary ? "" : "ml-auto"
 									} ${folded ? "-rotate-90" : ""}`}
-									aria-hidden="true"
-								>
-									expand_more
-								</span>
+								/>
 							</button>
 						</div>
 						<div id={contentId} hidden={folded} className="mt-1">

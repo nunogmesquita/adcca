@@ -5,7 +5,7 @@ import {
 	type InactiveAthlete,
 } from "@/api/athleteLifecycle";
 import { apiErrorMessage } from "@/api/http";
-import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
+import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface InactiveAthletesDialogProps {
@@ -60,7 +60,7 @@ export function InactiveAthletesDialog({
 		<Dialog open onClose={onClose} title={t("admin.athletes.inactive.title")} maxWidth="max-w-lg">
 			<div className="space-y-3 text-sm text-text-light">
 				<p>{t("admin.athletes.inactive.intro")}</p>
-				{athletes === null && !error && <p>{t("admin.athletes.inactive.loading")}</p>}
+				{athletes === null && !error && <LoadingState />}
 				{athletes?.length === 0 && <p>{t("admin.athletes.inactive.none")}</p>}
 				{athletes && athletes.length > 0 && (
 					<ul className="max-h-80 space-y-1 overflow-y-auto">
