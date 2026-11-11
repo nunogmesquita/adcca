@@ -106,6 +106,12 @@ function AgendaEntry({ entry }: Readonly<{ entry: PortalCalendarEntry }>) {
 	const title = entry.game
 		? t("parent.agenda.gameAgainst", { opponent: entry.game.opponent })
 		: entry.title;
+	const timing = [
+		entry.game ? null : t("parent.agenda.until", { time: timeOf(entry.endsAt) }),
+		entry.location,
+	]
+		.filter(Boolean)
+		.join(", ");
 	return (
 		<li className="grid grid-cols-[3.5rem_1fr] gap-3 px-4 py-3">
 			<span className="text-sm font-semibold tabular-nums text-on-surface">
@@ -120,10 +126,8 @@ function AgendaEntry({ entry }: Readonly<{ entry: PortalCalendarEntry }>) {
 						</Badge>
 					)}
 				</p>
-				<p className="text-xs text-text-light">
-					{t("parent.agenda.until", { time: timeOf(entry.endsAt) })}
-					{entry.location ? `, ${entry.location}` : ""}
-				</p>
+				{/* A game has only a start time, so only its place is listed. */}
+				{timing && <p className="text-xs text-text-light">{timing}</p>}
 				<p className="mt-0.5 text-xs text-on-surface-variant">
 					{entry.athletes.map((a) => a.name.split(" ")[0]).join(", ")}
 				</p>

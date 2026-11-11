@@ -52,6 +52,21 @@ describe("EventDialog", () => {
 		);
 	});
 
+	it("asks a game only for its start, and keeps it 90 minutes", async () => {
+		const { onSave } = show();
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		expect(screen.queryByLabelText(/Fim/)).not.toBeInTheDocument();
+		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({
+				type: "GAME",
+				startsAt: "2026-10-13T17:00:00.000Z",
+				endsAt: "2026-10-13T18:30:00.000Z",
+			}),
+		);
+	});
+
 	it("will not save an event that ends before it starts", async () => {
 		const { onSave } = show();
 		const end = screen.getByLabelText(/Fim/);

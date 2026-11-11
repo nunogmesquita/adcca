@@ -21,6 +21,8 @@ import { GameFields } from "./GameFields";
 const TITLE_MAX = 120;
 const LOCATION_MAX = 255;
 const NOTES_MAX = 2000;
+/** A game has no end time of its own; the calendar keeps it this long after the start. */
+const GAME_MINUTES = 90;
 
 interface EventDialogProps {
 	/** The event being edited, or null for a new one. */
@@ -79,9 +81,14 @@ export function EventDialog({
 	const [error, setError] = useState<string | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 
-	const endsBeforeStart = start !== "" && end !== "" && end <= start;
+	// A game only has a start time.
+	const isGame = type === "GAME";
+	const endsBeforeStart = !isGame && start !== "" && end !== "" && end <= start;
 	const incomplete =
-		date === "" || start === "" || end === "" || (type === "GAME" && game.opponent.trim() === "");
+		date === "" ||
+		start === "" ||
+		(!isGame && end === "") ||
+		(isGame && game.opponent.trim() === "");
 
 	const run = async (action: () => Promise<void>) => {
 		setSaving(true);
@@ -104,7 +111,9 @@ export function EventDialog({
 				type,
 				title: title.trim() || null,
 				startsAt: lisbonInstant(date, start),
-				endsAt: lisbonInstant(date, end),
+				endsAt: isGame
+					? new Date(Date.parse(lisbonInstant(date, start)) + GAME_MINUTES * 60_000).toISOString()
+					: lisbonInstant(date, end),
 				location: location.trim() || null,
 				notes: notes.trim() || null,
 				version: event?.version,
@@ -148,7 +157,7 @@ export function EventDialog({
 					onChange={setDate}
 					required
 				/>
-				<div className="grid grid-cols-2 gap-3">
+				<div className={isGame ? "" : "grid grid-cols-2 gap-3"}>
 					<Field
 						label={t("coach.calendar.eventStart")}
 						type="time"
@@ -156,13 +165,15 @@ export function EventDialog({
 						onChange={setStart}
 						required
 					/>
-					<Field
-						label={t("coach.calendar.eventEnd")}
-						type="time"
-						value={end}
-						onChange={setEnd}
-						required
-					/>
+					{!isGame && (
+						<Field
+							label={t("coach.calendar.eventEnd")}
+							type="time"
+							value={end}
+							onChange={setEnd}
+							required
+						/>
+					)}
 				</div>
 				{endsBeforeStart && (
 					<p role="alert" className="text-xs text-status-danger-text">
