@@ -63,7 +63,7 @@ describe("DiagramField", () => {
 			"src",
 			"https://s3/d1",
 		);
-		await userEvent.click(screen.getByRole("button", { name: "Retirar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover" }));
 		expect(onChange).toHaveBeenCalledWith(null);
 		expect(screen.getByRole("button", { name: "Substituir" })).toBeInTheDocument();
 	});

@@ -268,7 +268,7 @@ function EnrollmentPaymentCard({
 										<span className="text-status-success-text">
 											{d.label} ({d.percentage}%)
 										</span>
-										<span className="text-status-success-text">-{money(d.amount)}</span>
+										<span className="text-status-success-text">{money(-d.amount)}</span>
 									</div>
 								))}
 								<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-1 mt-1">

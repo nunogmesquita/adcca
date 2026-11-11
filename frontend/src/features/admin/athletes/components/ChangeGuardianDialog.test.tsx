@@ -78,7 +78,7 @@ describe("ChangeGuardianDialog", () => {
 		const onChanged = show([]);
 
 		expect(await screen.findByText(/Rui Pai fica sem atletas ativos/)).toBeInTheDocument();
-		await userEvent.click(screen.getByLabelText("Novo encarregado"));
+		await userEvent.click(screen.getByLabelText("Novo encarregado de educação"));
 		const mudar = screen.getByRole("button", { name: "Mudar" });
 		expect(mudar).toBeDisabled();
 		await userEvent.type(screen.getByLabelText(/^Nome/), "Tia Nova");

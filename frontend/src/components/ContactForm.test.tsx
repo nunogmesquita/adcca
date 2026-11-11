@@ -43,7 +43,7 @@ describe("ContactForm direct contacts", () => {
 describe("ContactForm message", () => {
 	async function fillNameAndPhone() {
 		await userEvent.type(screen.getByLabelText(/^Nome/), "Ana");
-		await userEvent.type(screen.getByLabelText(/^Telefone/), "912345678");
+		await userEvent.type(screen.getByLabelText(/^Telemóvel/), "912345678");
 	}
 
 	it("sends a general message with only name and phone", async () => {

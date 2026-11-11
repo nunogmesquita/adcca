@@ -10,8 +10,9 @@ import {
 } from "@/api/invoices";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { formatReferenceMonth, InvoiceStatusBadge } from "../shared/InvoiceStatusBadge";
+import { InvoiceStatusBadge } from "../shared/InvoiceStatusBadge";
 import { InvoiceAttachments } from "./components/InvoiceAttachments";
 import { InvoicePaymentDetails } from "./components/InvoicePaymentDetails";
 
@@ -80,7 +81,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 					>
 						<div className="flex items-center gap-3">
 							<span className="text-sm font-medium text-on-surface">
-								{formatReferenceMonth(inv.referenceMonth)}
+								{formatMonth(inv.referenceMonth)}
 							</span>
 							<InvoiceStatusBadge status={inv.status} />
 							{inv.attachmentCount > 0 && (
@@ -108,7 +109,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 							{detail.creditApplied > 0 && (
 								<div className="flex justify-between text-sm text-status-success-text">
 									<span>{t("admin.parents.invoices.creditApplied")}</span>
-									<span>-{money(detail.creditApplied)}</span>
+									<span>{money(-detail.creditApplied)}</span>
 								</div>
 							)}
 							<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-2">
@@ -161,7 +162,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								{inv.paidAt && (
 									<span className="text-xs text-text-light">
 										{t("admin.parents.invoices.paidAt", {
-											date: new Date(inv.paidAt).toLocaleDateString("pt-PT"),
+											date: formatDate(inv.paidAt),
 										})}
 									</span>
 								)}

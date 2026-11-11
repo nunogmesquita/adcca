@@ -1,10 +1,10 @@
 import { useState } from "react";
 import { fetchPortalChanges } from "@/api/parentPortal";
 import { Alert, Button, PageHeader, Panel } from "@/components/ui";
-import { DetailField } from "@/features/admin/shared/DetailField";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { DetailField } from "@/components/ui/DetailField";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
 import { ChangeHistory } from "../components/ChangeHistory";
 import { EmailChangeDialog } from "../components/EmailChangeDialog";
 import { ParentEditDialog } from "../components/ParentEditDialog";
@@ -20,7 +20,7 @@ export function ParentProfilePage() {
 	const address = [me.address, [me.postalCode, me.city].filter(Boolean).join(" ")]
 		.filter(Boolean)
 		.join(", ");
-	const relation = t(`parent.profile.relations.${me.relation as "PAI"}`);
+	const relation = t(`data.relations.${me.relation as "PAI"}`);
 	const refresh = () => {
 		reload();
 		changes.reload();

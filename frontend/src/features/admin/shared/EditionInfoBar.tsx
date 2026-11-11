@@ -1,5 +1,5 @@
 import { Badge, Button } from "@/components/ui";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
 
 interface EditionInfoBarProps {
 	name: string;

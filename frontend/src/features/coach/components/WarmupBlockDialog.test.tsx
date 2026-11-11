@@ -36,7 +36,7 @@ describe("WarmupBlockDialog", () => {
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Mover para baixo" }));
 		expect(onMove).toHaveBeenCalledWith(1);
-		await userEvent.click(screen.getByRole("button", { name: "Apagar bloco" }));
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar bloco" }));
 		expect(onDelete).toHaveBeenCalled();
 	});
 });

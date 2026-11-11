@@ -7,13 +7,13 @@ import {
 } from "@/api/adminColonias";
 import type { ColoniasEnrollmentResponse } from "@/api/colonias";
 import { DateInput } from "@/components/form/DateInput";
-import { DetailField } from "@/features/admin/shared/DetailField";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { DetailField } from "@/components/ui/DetailField";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
-import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
+import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import { yesterdayIso } from "@/utils/validation";
 
 const config = {
@@ -148,9 +148,7 @@ export function ColoniasEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelBillingMonth")}
-								value={
-									enrollment.billingMonth ? formatReferenceMonth(enrollment.billingMonth) : "—"
-								}
+								value={enrollment.billingMonth ? formatMonth(enrollment.billingMonth) : "—"}
 							/>
 						</div>
 					</DetailSection>

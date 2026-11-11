@@ -7,15 +7,13 @@ import {
 } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { DateInput } from "@/components/form/DateInput";
-import { DetailField } from "@/features/admin/shared/DetailField";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { DetailField } from "@/components/ui/DetailField";
+import { DetailSection } from "@/components/ui/DetailSection";
+import { statusLabel } from "@/components/ui/status";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
-import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
-import { statusLabel } from "@/features/admin/shared/statusLabel";
 import { t } from "@/i18n";
-import { formatDayShort } from "@/utils/dateUtils";
+import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { yesterdayIso } from "@/utils/validation";
 
 const config = {
@@ -149,13 +147,11 @@ export function FeriasEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.billingMonth")}
-								value={
-									enrollment.billingMonth ? formatReferenceMonth(enrollment.billingMonth) : "—"
-								}
+								value={enrollment.billingMonth ? formatMonth(enrollment.billingMonth) : "—"}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.status")}
-								value={statusLabel(enrollment.status)}
+								value={statusLabel("camp", enrollment.status)}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.totalAmount")}

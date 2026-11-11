@@ -48,7 +48,7 @@ describe("RentalPage", () => {
 		renderPage();
 
 		await user.type(screen.getByLabelText("Nome"), "Rui");
-		await user.type(screen.getByLabelText("Telefone"), "912345678");
+		await user.type(screen.getByLabelText("Telemóvel"), "912345678");
 		await user.type(screen.getByLabelText(/Mensagem/), "Sábado às 18h, 10 jogadores");
 		await user.click(screen.getByRole("button", { name: "Enviar mensagem" }));
 

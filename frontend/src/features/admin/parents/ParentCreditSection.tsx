@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { addParentCredit, fetchParentBalance, type ParentBalance } from "@/api/credits";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 
 interface ParentCreditSectionProps {
@@ -57,9 +58,7 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 						>
 							<div>
 								<span className="text-on-surface-variant">{c.reason}</span>
-								<span className="ml-2 text-text-light">
-									({c.createdAt ? new Date(c.createdAt).toLocaleDateString("pt-PT") : "—"})
-								</span>
+								<span className="ml-2 text-text-light">({formatDate(c.createdAt, "—")})</span>
 							</div>
 							<div className="flex gap-3">
 								<span className="text-on-surface font-medium">{money(c.amount)}</span>

@@ -1,10 +1,10 @@
 import { fetchFeriasEnrollmentsByEdition } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
+import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
+import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
-import { statusLabel } from "../shared/statusLabel";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type FeriasEnrollmentSortField =
@@ -58,18 +58,18 @@ export function createFeriasEnrollmentsConfig(
 			groups: [
 				{
 					key: "PENDING",
-					label: t("admin.feriasDesportivas.filters.statusPending"),
+					label: statusLabel("camp", "PENDING"),
 					tone: "warning",
 				},
 				{
 					key: "INVOICED",
-					label: t("admin.feriasDesportivas.filters.statusInvoiced"),
+					label: statusLabel("camp", "INVOICED"),
 					tone: "success",
 					collapsed: true,
 				},
 				{
 					key: "CANCELLED",
-					label: t("admin.feriasDesportivas.filters.statusCancelled"),
+					label: statusLabel("camp", "CANCELLED"),
 					tone: "neutral",
 					collapsed: true,
 				},
@@ -87,9 +87,9 @@ export function createFeriasEnrollmentsConfig(
 				label: t("admin.feriasDesportivas.filters.status"),
 				placeholder: t("admin.feriasDesportivas.filters.statusAll"),
 				options: [
-					{ value: "PENDING", label: t("admin.feriasDesportivas.filters.statusPending") },
-					{ value: "INVOICED", label: t("admin.feriasDesportivas.filters.statusInvoiced") },
-					{ value: "CANCELLED", label: t("admin.feriasDesportivas.filters.statusCancelled") },
+					{ value: "PENDING", label: statusLabel("camp", "PENDING") },
+					{ value: "INVOICED", label: statusLabel("camp", "INVOICED") },
+					{ value: "CANCELLED", label: statusLabel("camp", "CANCELLED") },
 				],
 			},
 			{
@@ -145,7 +145,7 @@ export function createFeriasEnrollmentsConfig(
 					? t("admin.feriasDesportivas.daysCount", { count: String(e.selectedDays.length) })
 					: "-",
 			totalAmount: money(e.totalAmount),
-			status: statusLabel(e.status),
+			status: statusLabel("camp", e.status),
 			createdAt: formatDateTime(e.createdAt),
 		}),
 	};

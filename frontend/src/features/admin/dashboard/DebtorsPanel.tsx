@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import type { Debtor } from "@/api/dashboard";
 import { Panel, type PanelStatus } from "@/components/ui";
 import { t } from "@/i18n";
-import { euros } from "./format";
+import { wholeMoney } from "@/utils/money";
 
 interface DebtorsPanelProps {
 	debtors: Debtor[];
@@ -31,7 +31,7 @@ export function DebtorsPanel({ debtors, status, onRetry }: Readonly<DebtorsPanel
 							>
 								<span className="truncate text-on-surface">{d.parentName}</span>
 								<span className="shrink-0 font-semibold tabular-nums text-status-danger-text">
-									{euros(d.amountOwed)}
+									{wholeMoney(d.amountOwed)}
 								</span>
 							</Link>
 						</li>

@@ -7,14 +7,11 @@ import {
 	fetchPortalSeasons,
 	type PortalInvoiceSummary,
 } from "@/api/parentPortal";
-import { eurosWithCents } from "@/components/charts/chartTooltip";
 import { EmptyState, PageHeader, Panel } from "@/components/ui";
-import {
-	formatReferenceMonth,
-	InvoiceStatusBadge,
-} from "@/features/admin/shared/InvoiceStatusBadge";
+import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate, formatMonth } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 import { invoicePath } from "../portalLinks";
@@ -79,7 +76,7 @@ export function ParentPaymentsPage() {
 						<span className="block text-xs text-text-light">{t("parent.payments.creditHint")}</span>
 					</span>
 					<span className="font-display text-2xl font-extrabold">
-						{eurosWithCents(credits.data.available)}
+						{money(credits.data.available)}
 					</span>
 				</section>
 			)}
@@ -105,7 +102,7 @@ function InvoiceGroup({
 }
 
 function InvoiceRow({ invoice }: Readonly<{ invoice: PortalInvoiceSummary }>) {
-	const month = formatReferenceMonth(invoice.referenceMonth);
+	const month = formatMonth(invoice.referenceMonth);
 	const detail =
 		invoice.status === "PAID"
 			? t("parent.payments.paidOn", { date: formatDate(invoice.paidAt) })
@@ -126,7 +123,7 @@ function InvoiceRow({ invoice }: Readonly<{ invoice: PortalInvoiceSummary }>) {
 				<span className="block text-xs text-text-light">{detail}</span>
 			</Link>
 			<InvoiceStatusBadge status={invoice.status} />
-			<span className="font-semibold tabular-nums">{eurosWithCents(invoice.netAmount)}</span>
+			<span className="font-semibold tabular-nums">{money(invoice.netAmount)}</span>
 			{invoice.hasReceipt && (
 				<button
 					type="button"

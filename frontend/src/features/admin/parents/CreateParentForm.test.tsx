@@ -11,7 +11,7 @@ vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 const saved = { id: "p1", name: "Ana" } as ParentDetail;
 const cc = new File(["x"], "cc.pdf", { type: "application/pdf" });
-const LABEL = "Cartão de Cidadão do encarregado";
+const LABEL = "Cartão de Cidadão do encarregado de educação";
 
 beforeEach(() => {
 	api.createParent.mockReset().mockResolvedValue(saved);

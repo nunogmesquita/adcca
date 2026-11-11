@@ -1,7 +1,7 @@
 import type { UpdateParentRequest } from "@/api/parents";
 import { CheckboxField, Field, SelectField } from "@/components/form";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { RELATIONS } from "@/data/constants";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import {
 	validationMessages as msg,

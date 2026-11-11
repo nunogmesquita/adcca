@@ -1,10 +1,10 @@
 import { Link } from "react-router";
 import { fetchPortalCamps } from "@/api/parentPortal";
-import { eurosWithCents } from "@/components/charts/chartTooltip";
 import { Badge, buttonClasses, EmptyState, PageHeader, Panel } from "@/components/ui";
 import { EnrollmentStatusBadge } from "@/features/admin/shared/EnrollmentStatusBadge";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { usePortalData } from "../hooks/usePortalData";
 
 /** Férias e Colónias: every holiday-camp booking of the family, including children not in the club. */
@@ -39,9 +39,7 @@ export function ParentCampsPage() {
 								) : (
 									<EnrollmentStatusBadge status={camp.status} />
 								)}
-								<span className="text-sm font-semibold tabular-nums">
-									{eurosWithCents(camp.amount)}
-								</span>
+								<span className="text-sm font-semibold tabular-nums">{money(camp.amount)}</span>
 							</span>
 						</li>
 					))}

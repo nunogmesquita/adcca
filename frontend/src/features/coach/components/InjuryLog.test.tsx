@@ -84,9 +84,9 @@ describe("InjuryLog", () => {
 
 	it("deletes after confirming", async () => {
 		const { onDelete } = show([closed]);
-		await userEvent.click(screen.getByRole("button", { name: "Apagar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Eliminar" }));
 		expect(onDelete).not.toHaveBeenCalled();
-		const confirm = screen.getAllByRole("button", { name: "Apagar" }).at(-1) as HTMLElement;
+		const confirm = screen.getAllByRole("button", { name: "Eliminar" }).at(-1) as HTMLElement;
 		await userEvent.click(confirm);
 		await waitFor(() => expect(onDelete).toHaveBeenCalledWith("i0"));
 	});
@@ -126,7 +126,7 @@ describe("InjuryLog", () => {
 		const concussion = { ...open, kind: "CONCUSSAO", needsClearance: true } as Injury;
 		show([concussion]);
 		expect(screen.getByRole("button", { name: "Terminar lesão" })).toBeDisabled();
-		expect(screen.queryByRole("button", { name: "Apagar" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Eliminar" })).not.toBeInTheDocument();
 	});
 
 	it("opens the way back for an open injury with a stage", () => {

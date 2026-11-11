@@ -11,6 +11,7 @@ import { apiErrorMessage } from "@/api/http";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
 import { Alert, Button, EmptyState, type MenuAction } from "@/components/ui";
+import { statusLabel } from "@/components/ui/status";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
@@ -19,6 +20,7 @@ import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { BulkStatusDialog } from "./BulkStatusDialog";
 import { CreateEquipmentOrderForm } from "./CreateEquipmentOrderForm";
@@ -29,7 +31,6 @@ import {
 	equipmentOrdersConfig,
 	renderEquipmentOrderCell,
 } from "./equipmentOrders.config";
-import { formatDate, PAYMENT_STATUS_LABELS, STATUS_LABELS } from "./equipmentOrders.utils";
 
 export function EquipmentOrdersPage() {
 	const navigate = useNavigate();
@@ -86,9 +87,9 @@ export function EquipmentOrdersPage() {
 				parentName: order.parentName ?? "—",
 				items: itemsDetail,
 				orderTotal: money(order.totalAmount),
-				status: STATUS_LABELS[order.status] ?? order.status,
-				paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
-				createdAt: formatDate(order.createdAt),
+				status: statusLabel("equipmentOrder", order.status),
+				paymentStatus: statusLabel("equipmentPayment", order.paymentStatus ?? "NOT_INVOICED"),
+				createdAt: formatDate(order.createdAt, "—"),
 			};
 		});
 	}, [list.sorted]);

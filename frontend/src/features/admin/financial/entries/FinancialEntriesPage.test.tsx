@@ -130,8 +130,8 @@ describe("FinancialEntriesPage", () => {
 		const [paid, sent] = screen
 			.getAllByText("Mensalidade Nov 2026 · Maria Silva")
 			.map((cell) => cell.closest("tr") as HTMLElement);
-		expect(within(paid).getByText("Pago")).toBeInTheDocument();
-		expect(within(sent).getByText("Enviado")).toBeInTheDocument();
+		expect(within(paid).getByText("Paga")).toBeInTheDocument();
+		expect(within(sent).getByText("Por pagar")).toBeInTheDocument();
 	});
 
 	it("opens the guardian's page from a monthly fee instead of an edit dialog", async () => {

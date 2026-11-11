@@ -201,9 +201,9 @@ describe("AssessmentPage", () => {
 		});
 		api.deleteAssessment.mockResolvedValue(undefined);
 		show("s1");
-		await userEvent.click(await screen.findByRole("button", { name: "Apagar avaliação" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Eliminar avaliação" }));
 		const confirm = screen
-			.getAllByRole("button", { name: "Apagar avaliação" })
+			.getAllByRole("button", { name: "Eliminar avaliação" })
 			.at(-1) as HTMLElement;
 		await userEvent.click(confirm);
 		await waitFor(() => expect(api.deleteAssessment).toHaveBeenCalledWith("t1", "s1"));

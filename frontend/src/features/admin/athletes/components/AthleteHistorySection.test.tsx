@@ -39,7 +39,7 @@ describe("AthleteHistorySection", () => {
 		render(<AthleteHistorySection athleteId="a-1" />);
 
 		expect(await screen.findByText("Reposto/a")).toBeInTheDocument();
-		expect(screen.getByText("Encarregado (ana@example.com)")).toBeInTheDocument();
+		expect(screen.getByText("Encarregado de educação (ana@example.com)")).toBeInTheDocument();
 		expect(screen.getByText("Arquivado/a · pela secretaria")).toBeInTheDocument();
 		expect(screen.getByText("Secretaria (sec@adcca.pt)")).toBeInTheDocument();
 		expect(screen.getByText("Automático")).toBeInTheDocument();

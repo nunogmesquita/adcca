@@ -272,7 +272,7 @@ export function EnrollmentForm({
 				</p>
 				<p className="text-xs text-text-light mt-1">
 					{t("admin.enrollments.enrolledAt", {
-						date: new Date(enrollment.createdAt).toLocaleDateString("pt-PT"),
+						date: formatDate(enrollment.createdAt),
 						season,
 					})}
 				</p>

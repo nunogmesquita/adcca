@@ -8,10 +8,9 @@ import {
 } from "@/api/coachPayments";
 import { DateInput } from "@/components/form/DateInput";
 import { Badge, Button, ConfirmDialog, Dialog, DialogFooter, EmptyState } from "@/components/ui";
-import { formatDate } from "@/features/admin/equipment/equipmentOrders.utils";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
-import { todayIso } from "@/utils/dateUtils";
+import { formatDate, todayIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 
 interface CoachPaymentsSectionProps {
@@ -156,7 +155,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 											: t("admin.coaches.payments.kindExtra")}
 									</Badge>
 								</div>
-								<span className="text-xs text-text-light">{formatDate(p.date)}</span>
+								<span className="text-xs text-text-light">{formatDate(p.date, "—")}</span>
 							</div>
 							<div className="flex items-center gap-3">
 								<span className="mr-auto text-sm font-semibold text-on-surface sm:mr-0">

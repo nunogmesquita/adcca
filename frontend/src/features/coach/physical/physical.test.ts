@@ -99,7 +99,7 @@ describe("physical helpers", () => {
 			"Falta registar as presenças do treino de 13/10/2026 (Iniciados A)",
 		);
 		expect(todoHref(todo({}))).toBe("/treinador/equipas/t1/presencas/e1");
-		expect(todoText(todo({ type: "GROWTH_DUE", detail: "3" }))).toContain("de 3 jogadores");
+		expect(todoText(todo({ type: "GROWTH_DUE", detail: "3" }))).toContain("de 3 atletas");
 		expect(todoHref(todo({ type: "GROWTH_DUE" }))).toBe(
 			"/treinador/equipas/t1/fisico/avaliacoes/nova",
 		);
@@ -119,7 +119,7 @@ describe("physical helpers", () => {
 			"/treinador/equipas/t1/jogos/e1/esforco",
 		);
 		expect(todoText(todo({ type: "EMD_DUE", detail: "2" }))).toBe(
-			"Iniciados A: 2 jogadores sem exame médico desportivo válido",
+			"Iniciados A: 2 atletas sem exame médico desportivo válido",
 		);
 		expect(todoHref(todo({ type: "EMD_DUE" }))).toBe("/treinador/equipas/t1/plantel");
 	});

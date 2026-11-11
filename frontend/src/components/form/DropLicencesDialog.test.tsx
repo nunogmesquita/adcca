@@ -12,7 +12,7 @@ describe("DropLicencesDialog", () => {
 		render(<DropLicencesDialog open onConfirm={onConfirm} onCancel={onCancel} />);
 
 		expect(screen.getByText(/documentos TPTD e UEFA/)).toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "Retirar Futsal" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover Futsal" }));
 		expect(onConfirm).toHaveBeenCalledTimes(1);
 		await userEvent.click(screen.getByRole("button", { name: "Cancelar" }));
 		expect(onCancel).toHaveBeenCalledTimes(1);

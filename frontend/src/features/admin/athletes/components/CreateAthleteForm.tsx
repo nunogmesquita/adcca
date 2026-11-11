@@ -520,7 +520,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 										</div>
 										{selectedParent.athleteNames.length > 0 && (
 											<div className="sm:col-span-2">
-												<span className="text-text-light">{t("admin.layout.athletes")}:</span>{" "}
+												<span className="text-text-light">{t("common.panel.athletes")}:</span>{" "}
 												<span className="font-medium">
 													{selectedParent.athleteNames.join(", ")}
 												</span>

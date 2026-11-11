@@ -78,7 +78,7 @@ describe("MediaLinksPanel", () => {
 
 	it("removes a link, and shows why something failed", async () => {
 		const { onRemove } = show();
-		await userEvent.click(screen.getByRole("button", { name: "Retirar Jogo completo" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover Jogo completo" }));
 		expect(onRemove).toHaveBeenCalledWith("m1");
 		cleanup();
 		const onAdd = vi.fn().mockRejectedValue(new Error("Indique um link https válido."));

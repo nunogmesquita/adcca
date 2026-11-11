@@ -509,7 +509,7 @@ function CcExpiryItem({
 				{item.renewalRequestedAt && (
 					<span className="text-xs text-text-light">
 						{t("admin.notifications.ccRequestedOn", {
-							date: new Date(item.renewalRequestedAt).toLocaleDateString("pt-PT"),
+							date: formatDate(item.renewalRequestedAt),
 						})}
 					</span>
 				)}

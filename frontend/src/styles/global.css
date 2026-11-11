@@ -51,6 +51,11 @@ layer(base);
 	--color-status-success-text: #15803d;
 	--color-status-danger-bg: #fee2e2;
 	--color-status-danger-text: #b91c1c;
+	/* Fill for buttons that destroy something; white text on it is 6.5:1. */
+	--color-destructive: #b91c1c;
+	--color-destructive-dark: #991b1b;
+	/* The success tick on the navy toast (10:1 on navy). */
+	--color-status-success-on-navy: #86efac;
 	--color-status-warning-bg: #fef3c7;
 	--color-status-warning-text: #b45309;
 	--color-status-neutral-bg: #f0f0f0;

@@ -247,7 +247,7 @@ describe("NotificationBell", () => {
 		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
-		await userEvent.click(screen.getByText("Pedir novo CC ao Enc. de educação"));
+		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado de educação"));
 
 		await waitFor(() => expect(requestCcRenewal).toHaveBeenCalledWith("ath-1"));
 		expect(fetchAdminNotifications).toHaveBeenCalledTimes(2);
@@ -277,7 +277,7 @@ describe("NotificationBell", () => {
 		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
-		await userEvent.click(screen.getByText("Pedir novo CC ao Enc. de educação"));
+		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado de educação"));
 
 		expect(await screen.findByText(/envio de emails está desativado/)).toBeInTheDocument();
 	});
@@ -321,7 +321,7 @@ describe("NotificationBell", () => {
 		renderBell();
 		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
 
-		expect(screen.getByText("Arquivados pelo encarregado")).toBeInTheDocument();
+		expect(screen.getByText("Arquivados pelo encarregado de educação")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Ana Lopes" })).toHaveAttribute(
 			"href",
 			"/admin/atletas/a5",

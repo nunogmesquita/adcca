@@ -3,8 +3,9 @@ import { fetchAthletes } from "@/api/athletes";
 import { ArchivedBadge, Badge } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
 

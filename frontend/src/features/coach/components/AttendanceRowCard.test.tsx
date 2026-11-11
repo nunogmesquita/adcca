@@ -51,7 +51,7 @@ describe("AttendanceRowCard", () => {
 				.some((el) => el.tagName === "SPAN" && el.className.includes("font-display")),
 		).toBe(true);
 		expect(screen.getByText("Ana Reis")).toBeInTheDocument();
-		for (const label of ["Presente", "Falta", "Falta justificada", "Atraso", "Lesionado"]) {
+		for (const label of ["Presente", "Falta", "Falta justificada", "Chegou tarde", "Lesionado"]) {
 			expect(screen.getByRole("radio", { name: label })).toBeInTheDocument();
 		}
 		expect(screen.getByRole("radio", { name: "Presente" })).toBeChecked();
@@ -110,11 +110,11 @@ describe("AttendanceRowCard", () => {
 
 	it("only offers to remove visitors", async () => {
 		show();
-		expect(screen.queryByRole("button", { name: /Retirar/ })).not.toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /Remover/ })).not.toBeInTheDocument();
 		cleanup();
 		const onRemove = vi.fn();
 		show({ guest: true }, { onRemove });
-		await userEvent.click(screen.getByRole("button", { name: "Retirar Ana Reis" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover Ana Reis" }));
 		expect(onRemove).toHaveBeenCalled();
 	});
 
@@ -129,7 +129,7 @@ describe("AttendanceRowCard", () => {
 		expect(screen.queryByText("7")).toBeNull();
 		expect(screen.queryByText("Como chegou")).toBeNull();
 		expect(screen.queryByRole("radio", { name: "Lesionado" })).toBeNull();
-		for (const label of ["Presente", "Falta", "Falta justificada", "Atraso"]) {
+		for (const label of ["Presente", "Falta", "Falta justificada", "Chegou tarde"]) {
 			expect(screen.getByRole("radio", { name: label })).toBeInTheDocument();
 		}
 		expect(screen.getByRole("textbox")).toBeInTheDocument();

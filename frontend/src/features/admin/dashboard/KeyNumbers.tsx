@@ -1,8 +1,8 @@
 import type { FinancialDashboard } from "@/api/dashboard";
 import { Meter, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
+import { wholeMoney } from "@/utils/money";
 import type { SeasonNumbers } from "./dashboardData";
-import { euros } from "./format";
 
 interface KeyNumbersProps {
 	numbers: SeasonNumbers | null;
@@ -44,13 +44,13 @@ export function KeyNumbers({ numbers, financial }: Readonly<KeyNumbersProps>) {
 			/>
 			<StatCard
 				label={t("admin.dashboard.numbers.revenue")}
-				value={financial ? euros(financial.revenueThisMonth) : PENDING}
+				value={financial ? wholeMoney(financial.revenueThisMonth) : PENDING}
 				subtitle={financial ? t("admin.dashboard.numbers.revenueDetail") : undefined}
 				to="/admin/financeiro"
 			/>
 			<StatCard
 				label={t("admin.dashboard.numbers.debt")}
-				value={financial ? euros(financial.outstandingDebt) : PENDING}
+				value={financial ? wholeMoney(financial.outstandingDebt) : PENDING}
 				subtitle={
 					paidShare === null
 						? undefined

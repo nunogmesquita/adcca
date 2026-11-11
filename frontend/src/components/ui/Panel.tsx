@@ -1,6 +1,7 @@
 import { type ReactNode, useId } from "react";
 import { Link } from "react-router";
-import { t } from "@/i18n";
+import { LoadError } from "./LoadError";
+import { LoadingState } from "./LoadingState";
 
 export type PanelStatus = "loading" | "error" | "ready";
 
@@ -50,32 +51,8 @@ export function Panel({
 					</Link>
 				)}
 			</div>
-			{status === "loading" && (
-				<div className="space-y-3" aria-hidden="true">
-					{Array.from({ length: skeletonRows }, (_, i) => (
-						<div
-							// biome-ignore lint/suspicious/noArrayIndexKey: placeholder lines have no identity
-							key={i}
-							className="h-4 rounded bg-surface-container motion-safe:animate-pulse"
-							style={{ width: `${90 - (i % 3) * 15}%` }}
-						/>
-					))}
-				</div>
-			)}
-			{status === "error" && (
-				<div className="text-sm text-text-light">
-					<p>{t("common.panel.loadError")}</p>
-					{onRetry && (
-						<button
-							type="button"
-							onClick={onRetry}
-							className="mt-2 cursor-pointer font-medium text-primary hover:underline"
-						>
-							{t("common.panel.retry")}
-						</button>
-					)}
-				</div>
-			)}
+			{status === "loading" && <LoadingState rows={skeletonRows} />}
+			{status === "error" && <LoadError onRetry={onRetry} />}
 			{status === "ready" && children}
 		</section>
 	);

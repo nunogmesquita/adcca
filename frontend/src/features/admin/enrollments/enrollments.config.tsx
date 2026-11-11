@@ -3,7 +3,8 @@ import { fetchAdminEnrollments } from "@/api/enrollments";
 import { Badge, Tooltip } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
-import { formatDate, formatDateTime, formatSchoolYear } from "@/utils/schoolYear";
+import { formatDate, formatDateTime } from "@/utils/dateUtils";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
 

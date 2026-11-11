@@ -8,8 +8,9 @@ import {
 	YAxis,
 } from "recharts";
 import { useChartTheme } from "@/hooks/useChartTheme";
+import { wholeMoney } from "@/utils/money";
 import { ChartCard } from "./ChartCard";
-import { tooltipRow, tooltipStyle, wholeEuros } from "./chartTooltip";
+import { tooltipRow, tooltipStyle } from "./chartTooltip";
 
 export interface LineChartDataPoint {
 	label: string;
@@ -31,7 +32,7 @@ export function LineChartCard({
 	title,
 	data,
 	color = "#4F4677",
-	formatValue = wholeEuros,
+	formatValue = wholeMoney,
 	formatTick = (v) => `${v}€`,
 	fitValues = false,
 }: Readonly<LineChartCardProps>) {

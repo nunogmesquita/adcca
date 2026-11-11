@@ -90,7 +90,7 @@ describe("CoachLayout", () => {
 			"home" + "Início",
 			"groups" + "Equipas",
 			"person" + "Atletas",
-			"account_circle" + "Perfil",
+			"account_circle" + "O meu perfil",
 		]);
 	});
 

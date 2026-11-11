@@ -1,7 +1,7 @@
 import { fetchPortalOriginal } from "@/api/parentPortal";
 import { Dialog, Panel } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
 import { usePortalData } from "../hooks/usePortalData";
 import { OriginalSubmissionView } from "./OriginalSubmissionView";
 

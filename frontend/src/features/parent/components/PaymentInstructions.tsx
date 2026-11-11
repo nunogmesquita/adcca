@@ -1,9 +1,9 @@
 import { useState } from "react";
 import type { PortalInvoiceDetail } from "@/api/parentPortal";
-import { eurosWithCents } from "@/components/charts/chartTooltip";
 import { buttonClasses } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 
 /** How to pay an open invoice: the MB WAY link and the Multibanco reference, with copy buttons. */
 export function PaymentInstructions({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
@@ -35,7 +35,7 @@ export function PaymentInstructions({ detail }: Readonly<{ detail: PortalInvoice
 						<CopyRow label={t("parent.invoice.entity")} value={multibanco.entity} />
 						<CopyRow label={t("parent.invoice.reference")} value={multibanco.reference} />
 						<dt className="text-sm text-text-light">{t("parent.invoice.amount")}</dt>
-						<dd className="text-base font-semibold">{eurosWithCents(multibanco.amount)}</dd>
+						<dd className="text-base font-semibold">{money(multibanco.amount)}</dd>
 						<span />
 					</dl>
 					{multibanco.expiresAt && (

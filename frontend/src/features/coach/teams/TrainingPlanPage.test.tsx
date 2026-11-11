@@ -238,8 +238,8 @@ describe("TrainingPlanPage", () => {
 	it("deletes the plan after confirming", async () => {
 		plans.deletePlan.mockResolvedValue(undefined);
 		show();
-		await userEvent.click(await screen.findByRole("button", { name: "Apagar plano" }));
-		const confirm = screen.getAllByRole("button", { name: "Apagar plano" }).at(-1) as HTMLElement;
+		await userEvent.click(await screen.findByRole("button", { name: "Eliminar plano" }));
+		const confirm = screen.getAllByRole("button", { name: "Eliminar plano" }).at(-1) as HTMLElement;
 		await userEvent.click(confirm);
 		await waitFor(() => expect(plans.deletePlan).toHaveBeenCalledWith("t1", "ev1"));
 		await waitFor(() =>

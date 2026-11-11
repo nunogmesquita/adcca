@@ -384,7 +384,7 @@ describe("CoachDetailPage", () => {
 			expect(screen.getByText(/documentos TPTD e UEFA/)).toBeInTheDocument();
 			expect(screen.getByText("Licenças de treinador")).toBeInTheDocument();
 
-			await user.click(screen.getByRole("button", { name: "Retirar Futsal" }));
+			await user.click(screen.getByRole("button", { name: "Remover Futsal" }));
 			expect(screen.queryByText("Licenças de treinador")).toBeNull();
 		});
 
@@ -440,7 +440,7 @@ describe("CoachDetailPage", () => {
 
 			await userEvent.click(screen.getAllByText("Editar")[0] as HTMLElement);
 			await userEvent.click(screen.getByLabelText("Gestor de Segurança"));
-			await userEvent.click(await screen.findByRole("button", { name: "Retirar" }));
+			await userEvent.click(await screen.findByRole("button", { name: "Remover" }));
 			await userEvent.click(screen.getAllByText("Guardar")[0] as HTMLElement);
 
 			await waitFor(() =>

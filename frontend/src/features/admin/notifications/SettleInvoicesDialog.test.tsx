@@ -55,11 +55,13 @@ describe("SettleInvoicesDialog", () => {
 
 		const sent = await screen.findByLabelText("2026-11 · SENT");
 		expect(sent).toHaveValue("KEEP");
-		expect(screen.getAllByRole("option", { name: "Retirar a inscrição da fatura" })).toHaveLength(
+		expect(screen.getAllByRole("option", { name: "Remover a inscrição da fatura" })).toHaveLength(
 			1,
 		);
 		expect(screen.getByLabelText("2026-10 · PAID")).toHaveValue("KEEP");
-		expect(screen.getAllByRole("option", { name: "Dar crédito ao encarregado" })).toHaveLength(1);
+		expect(
+			screen.getAllByRole("option", { name: "Dar crédito ao encarregado de educação" }),
+		).toHaveLength(1);
 	});
 
 	it("sends the decision for every invoice, with the amount where one is needed", async () => {

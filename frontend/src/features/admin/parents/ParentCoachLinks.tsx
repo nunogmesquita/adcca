@@ -1,5 +1,5 @@
 import { fetchGuardianCoaches } from "@/api/coachFamily";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";

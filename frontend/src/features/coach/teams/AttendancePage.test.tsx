@@ -154,7 +154,7 @@ describe("AttendancePage", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Adicionar" }));
 		expect(screen.getByText("Miguel")).toBeInTheDocument();
 		expect(screen.getByText("3 de 3 presentes")).toBeInTheDocument();
-		await userEvent.click(screen.getByRole("button", { name: "Retirar Miguel" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover Miguel" }));
 		expect(screen.queryByText("Miguel")).not.toBeInTheDocument();
 	});
 

@@ -1,34 +1,9 @@
 import { useState } from "react";
-import type { PortalAttendance, PortalAttendanceStatus } from "@/api/parentPortal";
-import { Badge, Meter } from "@/components/ui";
+import type { PortalAttendance } from "@/api/parentPortal";
+import { Meter } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
-
-const MONTH_NAMES = [
-	"janeiro",
-	"fevereiro",
-	"março",
-	"abril",
-	"maio",
-	"junho",
-	"julho",
-	"agosto",
-	"setembro",
-	"outubro",
-	"novembro",
-	"dezembro",
-];
-
-const VARIANT: Record<PortalAttendanceStatus, "green" | "amber" | "gray" | "red"> = {
-	PRESENT: "green",
-	LATE: "amber",
-	EXCUSED: "gray",
-	ABSENT: "red",
-};
-
-function monthName(key: string): string {
-	return MONTH_NAMES[Number(key.slice(5, 7)) - 1] ?? key;
-}
+import { formatDate, formatMonth } from "@/utils/dateUtils";
 
 /** The latest month's attendance as counts and a bar, and every session on request. */
 export function AttendanceSummary({ attendance }: Readonly<{ attendance: PortalAttendance }>) {
@@ -46,7 +21,7 @@ export function AttendanceSummary({ attendance }: Readonly<{ attendance: PortalA
 	return (
 		<div className="space-y-3">
 			<p className="text-sm text-on-surface-variant">
-				{t("parent.child.attendanceMonth", { month: monthName(month.month) })}
+				{t("parent.child.attendanceMonth", { month: formatMonth(month.month, "long") })}
 			</p>
 			<Meter
 				tone="success"
@@ -81,7 +56,7 @@ export function AttendanceSummary({ attendance }: Readonly<{ attendance: PortalA
 							<span>
 								{formatDate(s.date)} <span className="text-text-light">{s.team}</span>
 							</span>
-							<Badge variant={VARIANT[s.status]}>{t(`parent.attendance.${s.status}`)}</Badge>
+							<StatusBadge kind="attendance" status={s.status} />
 						</li>
 					))}
 				</ul>

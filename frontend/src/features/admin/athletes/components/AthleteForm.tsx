@@ -1,7 +1,7 @@
 import type { UpdateAthleteRequest } from "@/api/athletes";
 import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/components/form";
 import { EntityLink } from "@/components/ui";
-import { DetailSection } from "@/features/admin/shared/DetailSection";
+import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import {

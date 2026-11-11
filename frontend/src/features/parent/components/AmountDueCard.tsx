@@ -1,10 +1,9 @@
 import { Link } from "react-router";
 import type { PortalInvoiceSummary } from "@/api/parentPortal";
-import { eurosWithCents } from "@/components/charts/chartTooltip";
 import { buttonClasses } from "@/components/ui";
-import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/schoolYear";
+import { formatDate, formatMonth } from "@/utils/dateUtils";
+import { money } from "@/utils/money";
 import { invoicePath } from "../portalLinks";
 
 /**
@@ -23,7 +22,7 @@ export function AmountDueCard({ unpaid }: Readonly<{ unpaid: readonly PortalInvo
 				{t("parent.home.due")}
 			</h2>
 			<p className="mt-1 font-display text-5xl font-extrabold leading-none text-on-surface">
-				{eurosWithCents(total)}
+				{money(total)}
 			</p>
 			{oldest ? (
 				<>
@@ -32,11 +31,11 @@ export function AmountDueCard({ unpaid }: Readonly<{ unpaid: readonly PortalInvo
 							? t("parent.home.dueMany", { count: unpaid.length })
 							: oldest.dueDate
 								? t("parent.home.dueOne", {
-										month: formatReferenceMonth(oldest.referenceMonth),
+										month: formatMonth(oldest.referenceMonth),
 										date: formatDate(oldest.dueDate),
 									})
 								: t("parent.home.dueOneNoDate", {
-										month: formatReferenceMonth(oldest.referenceMonth),
+										month: formatMonth(oldest.referenceMonth),
 									})}
 					</p>
 					<div className="mt-4 flex gap-2">

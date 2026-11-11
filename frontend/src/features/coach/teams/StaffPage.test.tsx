@@ -140,11 +140,11 @@ describe("StaffPage", () => {
 		api.removeStaffMember.mockResolvedValue([me]);
 		show();
 		await screen.findByText("Rita Gomes");
-		await userEvent.click(screen.getByRole("button", { name: "Retirar da equipa: Rita Gomes" }));
-		expect(screen.getByText("Retirar Rita Gomes?")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Remover da equipa: Rita Gomes" }));
+		expect(screen.getByText("Remover Rita Gomes?")).toBeInTheDocument();
 		expect(api.removeStaffMember).not.toHaveBeenCalled();
 
-		await userEvent.click(screen.getByRole("button", { name: "Retirar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Remover" }));
 		await waitFor(() => expect(api.removeStaffMember).toHaveBeenCalledWith("t1", "c2"));
 		await waitFor(() => expect(screen.queryByText("Rita Gomes")).not.toBeInTheDocument());
 	});

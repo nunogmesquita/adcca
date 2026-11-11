@@ -1,5 +1,7 @@
 import type { AthleteEnrollmentHistoryEntry } from "@/api/athletes";
+import { statusLabel, statusTone, TONE_CLASSES } from "@/components/ui/status";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 
 interface EnrollmentHistorySectionProps {
 	history: AthleteEnrollmentHistoryEntry[];
@@ -18,15 +20,14 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 						<span className="text-sm font-semibold text-on-surface">
 							{t("admin.athletes.history.season", { season: entry.season })}
 						</span>
-						<span className="text-xs text-text-light">
-							{new Date(entry.createdAt).toLocaleDateString("pt-PT")}
-						</span>
+						<span className="text-xs text-text-light">{formatDate(entry.createdAt)}</span>
 					</div>
 					<div className="flex flex-wrap gap-2">
 						{entry.selections.map((sel) => (
 							<span
 								key={sel.enrollmentId}
-								className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${getStatusClass(sel.status)}`}
+								title={statusLabel("enrollment", sel.status)}
+								className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${TONE_CLASSES[statusTone("enrollment", sel.status)]}`}
 							>
 								{sel.sport} — {sel.level}
 							</span>
@@ -41,10 +42,4 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 			))}
 		</div>
 	);
-}
-
-function getStatusClass(status: string): string {
-	if (status === "ACTIVE") return "bg-status-success-bg text-status-success-text";
-	if (status === "CANCELLED") return "bg-status-danger-bg text-status-danger-text";
-	return "bg-surface-container text-text-muted";
 }
