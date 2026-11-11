@@ -14,6 +14,7 @@ import pt.adcca.model.CoachStaffRole
 import pt.adcca.model.CoachStaffRoleId
 import pt.adcca.model.enums.StaffFunction
 import pt.adcca.repository.CoachStaffRoleRepository
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.TeamStaffFunctionRepository
 
@@ -26,6 +27,7 @@ class CoachStaffRoleService(
     private val roleRepository: CoachStaffRoleRepository,
     private val functionRepository: TeamStaffFunctionRepository,
     private val teamRepository: TeamRepository,
+    private val seasonRepository: SeasonRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -34,6 +36,19 @@ class CoachStaffRoleService(
     @Transactional(readOnly = true)
     fun rolesOf(coachIds: Collection<UUID>): Map<UUID, List<StaffFunctionResponse>> =
         roleRepository.findByIdCoachIdIn(coachIds).groupBy { it.id.coachId }.mapValues { toResponses(it.value) }
+
+    /** What each person does on the teams of the active season, once per function; none without one. */
+    @Transactional(readOnly = true)
+    fun teamFunctionsOf(coachIds: Collection<UUID>): Map<UUID, List<StaffFunctionResponse>> {
+        val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return emptyMap()
+        return functionRepository.findByCoachIdInAndSeason(coachIds, season)
+            .groupBy { it.id.coachId }
+            .mapValues { (_, rows) ->
+                rows.sortedBy { it.id.function.ordinal }
+                    .map { StaffFunctionResponse(it.id.function, it.label) }
+                    .distinct()
+            }
+    }
 
     /** At least one role, each one a staff role, no duplicates, and a label for OUTRO. */
     fun validated(requested: List<StaffFunctionRequest>?): List<StaffFunctionRequest> {

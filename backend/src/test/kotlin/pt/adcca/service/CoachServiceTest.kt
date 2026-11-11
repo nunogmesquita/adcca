@@ -115,17 +115,20 @@ class CoachServiceTest {
     // --- getCoachById ---
 
     @Test
-    fun `Should list everyone with their roles and which documents they have`() {
+    fun `Should list everyone with their roles, team functions and which documents they have`() {
         val id = UUID.randomUUID()
         val role = StaffFunctionResponse(StaffFunction.DELEGADO, null)
         whenever(coachRepository.findAll()).thenReturn(listOf(createCoach(id = id)))
+        val principal = StaffFunctionResponse(StaffFunction.TREINADOR_PRINCIPAL, null)
         whenever(staffRoleService.rolesOf(listOf(id))).thenReturn(mapOf(id to listOf(role)))
+        whenever(staffRoleService.teamFunctionsOf(listOf(id))).thenReturn(mapOf(id to listOf(principal)))
         whenever(documentService.getDocumentTypes(EntityType.COACH, listOf(id)))
             .thenReturn(mapOf(id to listOf("CITIZEN_CARD")))
 
         val listed = coachService.listCoaches().single()
 
         assertEquals(listOf(role), listed.staffRoles)
+        assertEquals(listOf(principal), listed.teamFunctions)
         assertEquals(listOf("CITIZEN_CARD"), listed.documentTypes)
         Mockito.verify(documentService, Mockito.never()).getDocuments(any(), any())
     }
