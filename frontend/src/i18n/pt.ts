@@ -48,7 +48,6 @@ export const pt = {
 		editSection: "Editar {{section}}",
 		save: "Guardar",
 		cancel: "Cancelar",
-		cancelEdit: "Cancelar edição",
 		delete: "Eliminar",
 		archive: "Arquivar",
 		archiving: "A arquivar...",
@@ -3011,7 +3010,6 @@ export const pt = {
 			tooltipPrice: "Preço:",
 		},
 		shared: {
-			cancelEdit: "Cancelar edição",
 			selectAll: "Selecionar todos ({{count}})",
 			printSelection: "Imprimir seleção",
 			zipSelection: "ZIP seleção",
