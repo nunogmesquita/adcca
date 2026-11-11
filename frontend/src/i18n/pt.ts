@@ -82,6 +82,7 @@ export const pt = {
 		actions: "Ações",
 		details: "Detalhes",
 		observations: "Observações",
+		noObservations: "Sem observações.",
 		optional: "Opcional",
 		processing: "A processar...",
 		create: "Criar",

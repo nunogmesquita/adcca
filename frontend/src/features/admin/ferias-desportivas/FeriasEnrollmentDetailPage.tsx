@@ -1,16 +1,19 @@
-import { useCallback, useState } from "react";
 import {
 	cancelFeriasEnrollment,
 	deleteFeriasEnrollment,
 	fetchFeriasEnrollment,
+	type UpdateFeriasEnrollmentRequest,
 	updateFeriasEnrollment,
 } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
-import { DateInput } from "@/components/form/DateInput";
+import { CheckboxField, Field } from "@/components/form";
+import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
-import { DetailSection } from "@/components/ui/DetailSection";
 import { statusLabel } from "@/components/ui/status";
-import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
+import {
+	EnrollmentDetailShell,
+	type EnrollmentSectionProps,
+} from "@/features/admin/shared/EnrollmentDetailShell";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -18,6 +21,13 @@ import { yesterdayIso } from "@/utils/validation";
 
 const config = {
 	fetchFn: fetchFeriasEnrollment,
+	updateFn: updateFeriasEnrollment,
+	toRequest: (e: FeriasDesportivasEnrollmentResponse): UpdateFeriasEnrollmentRequest => ({
+		childName: e.childName,
+		childBirthDate: e.childBirthDate,
+		isAdccaAthlete: e.isAdccaAthlete,
+		observations: e.observations ?? undefined,
+	}),
 	cancelFn: cancelFeriasEnrollment,
 	deleteFn: deleteFeriasEnrollment,
 	backPath: "/admin/ferias-desportivas",
@@ -30,110 +40,31 @@ const config = {
 	deleteDialogMessage: t("admin.feriasDesportivas.detail.deleteMessage"),
 	deleteDialogConfirm: t("admin.feriasDesportivas.detail.deleteConfirm"),
 	notFoundMessage: t("admin.feriasDesportivas.detail.notFound"),
+	observationsTitle: t("admin.feriasDesportivas.detail.observations"),
 };
 
+type SectionProps = EnrollmentSectionProps<
+	FeriasDesportivasEnrollmentResponse,
+	UpdateFeriasEnrollmentRequest
+>;
+
 export function FeriasEnrollmentDetailPage() {
-	const [editChildName, setEditChildName] = useState("");
-	const [editChildBirthDate, setEditChildBirthDate] = useState("");
-	const [editIsAdccaAthlete, setEditIsAdccaAthlete] = useState(false);
-
-	const onPopulateForm = useCallback((e: FeriasDesportivasEnrollmentResponse) => {
-		setEditChildName(e.childName);
-		setEditChildBirthDate(e.childBirthDate);
-		setEditIsAdccaAthlete(e.isAdccaAthlete);
-	}, []);
-
-	const onSave = useCallback(
-		async (id: string) => {
-			return updateFeriasEnrollment(id, {
-				childName: editChildName,
-				childBirthDate: editChildBirthDate,
-				isAdccaAthlete: editIsAdccaAthlete,
-			});
-		},
-		[editChildName, editChildBirthDate, editIsAdccaAthlete],
-	);
-
 	return (
-		<EnrollmentDetailShell<FeriasDesportivasEnrollmentResponse>
-			config={config}
-			onPopulateForm={onPopulateForm}
-			onSave={onSave}
-		>
-			{({ enrollment, editing, editObservations, setEditObservations }) => (
+		<EnrollmentDetailShell config={config}>
+			{(section) => (
 				<>
-					{/* Child section */}
-					<DetailSection title={t("admin.feriasDesportivas.detail.sectionChild")}>
-						{editing ? (
-							<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-								<div>
-									<label htmlFor="editChildName" className="text-xs text-text-light">
-										{t("admin.feriasDesportivas.detail.childName")}
-									</label>
-									<input
-										id="editChildName"
-										type="text"
-										value={editChildName}
-										onChange={(e) => setEditChildName(e.target.value)}
-										className="form-input mt-1 w-full"
-									/>
-								</div>
-								<div>
-									<label htmlFor="editChildBirthDate" className="text-xs text-text-light">
-										{t("admin.feriasDesportivas.detail.childBirthDate")}
-									</label>
-									<DateInput
-										id="editChildBirthDate"
-										value={editChildBirthDate}
-										max={yesterdayIso()}
-										onChange={(e) => setEditChildBirthDate(e.target.value)}
-										className="form-input mt-1 w-full"
-									/>
-								</div>
-								<div className="flex items-center gap-2">
-									<input
-										type="checkbox"
-										id="isAdccaAthlete"
-										checked={editIsAdccaAthlete}
-										onChange={(e) => setEditIsAdccaAthlete(e.target.checked)}
-										className="cursor-pointer"
-									/>
-									<label
-										htmlFor="isAdccaAthlete"
-										className="text-sm text-on-surface cursor-pointer"
-									>
-										{t("admin.feriasDesportivas.detail.isAdccaAthlete")}
-									</label>
-								</div>
-							</div>
-						) : (
-							<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-								<DetailField
-									label={t("admin.feriasDesportivas.detail.childName")}
-									value={enrollment.childName}
-								/>
-								<DetailField
-									label={t("admin.feriasDesportivas.detail.childBirthDate")}
-									value={formatDate(enrollment.childBirthDate)}
-								/>
-								<DetailField
-									label={t("admin.feriasDesportivas.detail.isAdccaAthlete")}
-									value={enrollment.isAdccaAthlete ? t("common.yes") : t("common.no")}
-								/>
-							</div>
-						)}
-					</DetailSection>
+					<ChildSection {...section} />
 
 					{/* Parent section */}
 					<DetailSection title={t("admin.feriasDesportivas.detail.sectionParent")}>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.parentName")}
-								value={enrollment.parentName}
+								value={section.enrollment.parentName}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.parentEmail")}
-								value={enrollment.parentEmail}
+								value={section.enrollment.parentEmail}
 							/>
 						</div>
 					</DetailSection>
@@ -143,23 +74,27 @@ export function FeriasEnrollmentDetailPage() {
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.editionName")}
-								value={enrollment.editionName}
+								value={section.enrollment.editionName}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.billingMonth")}
-								value={enrollment.billingMonth ? formatMonth(enrollment.billingMonth) : "—"}
+								value={
+									section.enrollment.billingMonth
+										? formatMonth(section.enrollment.billingMonth)
+										: "—"
+								}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.status")}
-								value={statusLabel("camp", enrollment.status)}
+								value={statusLabel("camp", section.enrollment.status)}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.totalAmount")}
-								value={money(enrollment.totalAmount)}
+								value={money(section.enrollment.totalAmount)}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.createdAt")}
-								value={formatDateTime(enrollment.createdAt)}
+								value={formatDateTime(section.enrollment.createdAt)}
 							/>
 						</div>
 					</DetailSection>
@@ -167,9 +102,9 @@ export function FeriasEnrollmentDetailPage() {
 					{/* Tiers */}
 					<DetailSection
 						title={t("admin.feriasDesportivas.detail.sectionTiers")}
-						count={enrollment.selectedTiers.length}
+						count={section.enrollment.selectedTiers.length}
 					>
-						{enrollment.selectedTiers.length > 0 ? (
+						{section.enrollment.selectedTiers.length > 0 ? (
 							<div className="overflow-x-auto">
 								<table className="w-full text-sm">
 									<thead>
@@ -181,7 +116,7 @@ export function FeriasEnrollmentDetailPage() {
 										</tr>
 									</thead>
 									<tbody>
-										{enrollment.selectedTiers.map((tier) => (
+										{section.enrollment.selectedTiers.map((tier) => (
 											<tr key={tier.tierId} className="border-b border-border/50">
 												<td className="py-2 pr-4 text-on-surface">{tier.label}</td>
 												<td className="py-2 pr-4">{tier.quantity}</td>
@@ -200,13 +135,13 @@ export function FeriasEnrollmentDetailPage() {
 					</DetailSection>
 
 					{/* Selected Days */}
-					{enrollment.selectedDays && enrollment.selectedDays.length > 0 && (
+					{section.enrollment.selectedDays && section.enrollment.selectedDays.length > 0 && (
 						<DetailSection
 							title={t("admin.feriasDesportivas.selectedDaysTitle")}
-							count={enrollment.selectedDays.length}
+							count={section.enrollment.selectedDays.length}
 						>
 							<div className="flex flex-wrap gap-1.5">
-								{enrollment.selectedDays.map((day) => (
+								{section.enrollment.selectedDays.map((day) => (
 									<span
 										key={day}
 										className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
@@ -217,27 +152,83 @@ export function FeriasEnrollmentDetailPage() {
 							</div>
 						</DetailSection>
 					)}
-
-					{/* Observations */}
-					{editing && (
-						<DetailSection title={t("admin.feriasDesportivas.detail.observations")}>
-							<textarea
-								value={editObservations}
-								onChange={(e) => setEditObservations(e.target.value)}
-								className="form-input w-full"
-								rows={3}
-							/>
-						</DetailSection>
-					)}
-					{!editing && enrollment.observations && (
-						<DetailSection title={t("admin.feriasDesportivas.detail.observations")}>
-							<p className="text-sm text-on-surface whitespace-pre-wrap">
-								{enrollment.observations}
-							</p>
-						</DetailSection>
-					)}
 				</>
 			)}
 		</EnrollmentDetailShell>
+	);
+}
+
+/** The child's name, birth date and whether they are an ADCCA athlete, edited in a dialog. */
+function ChildSection({
+	enrollment,
+	saveSection,
+	sectionError,
+	clearSectionError,
+}: Readonly<SectionProps>) {
+	const child = useSectionEdit({
+		childName: enrollment.childName,
+		childBirthDate: enrollment.childBirthDate,
+		isAdccaAthlete: enrollment.isAdccaAthlete,
+	});
+	const sectionTitle = t("admin.feriasDesportivas.detail.sectionChild");
+
+	return (
+		<>
+			<DetailSection title={sectionTitle} onEdit={child.open}>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+					<DetailField
+						label={t("admin.feriasDesportivas.detail.childName")}
+						value={enrollment.childName}
+					/>
+					<DetailField
+						label={t("admin.feriasDesportivas.detail.childBirthDate")}
+						value={formatDate(enrollment.childBirthDate)}
+					/>
+					<DetailField
+						label={t("admin.feriasDesportivas.detail.isAdccaAthlete")}
+						value={enrollment.isAdccaAthlete ? t("common.yes") : t("common.no")}
+					/>
+				</div>
+			</DetailSection>
+			<EditDialog
+				open={child.isOpen}
+				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
+				dirty={child.dirty}
+				error={sectionError}
+				onSave={() => (child.draft ? saveSection(child.draft) : Promise.resolve(false))}
+				onClose={() => {
+					child.close();
+					clearSectionError();
+				}}
+			>
+				{child.draft && (
+					<div className="grid grid-cols-1 gap-4">
+						<Field
+							label={t("admin.feriasDesportivas.detail.childName")}
+							value={child.draft.childName}
+							onChange={(childName) => child.draft && child.setDraft({ ...child.draft, childName })}
+							required
+						/>
+						<Field
+							label={t("admin.feriasDesportivas.detail.childBirthDate")}
+							type="date"
+							value={child.draft.childBirthDate}
+							max={yesterdayIso()}
+							onChange={(childBirthDate) =>
+								child.draft && child.setDraft({ ...child.draft, childBirthDate })
+							}
+							required
+						/>
+						<CheckboxField
+							label={t("admin.feriasDesportivas.detail.isAdccaAthlete")}
+							checked={child.draft.isAdccaAthlete}
+							onChange={(isAdccaAthlete) =>
+								child.draft && child.setDraft({ ...child.draft, isAdccaAthlete })
+							}
+						/>
+					</div>
+				)}
+			</EditDialog>
+		</>
 	);
 }
