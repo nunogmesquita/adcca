@@ -8,6 +8,7 @@ import {
 } from "@/api/coachAttendance";
 import { NumberInput } from "@/components/form/NumberInput";
 import { SelectField } from "@/components/form/SelectField";
+import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
@@ -82,9 +83,7 @@ export function AttendanceRowCard({
 						aria-label={t("coach.attendance.removeRow", { name: row.name })}
 						className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-status-danger-text"
 					>
-						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-							close
-						</span>
+						<Icon name="close" />
 					</button>
 				)}
 			</div>

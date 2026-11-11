@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { updatePortalConsents } from "@/api/parentPortal";
-import { Alert, ConfirmDialog } from "@/components/ui";
+import { Alert, ConfirmDialog, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { useSaveState } from "./useSaveState";
@@ -36,9 +36,11 @@ export function ConsentRow({
 
 	return (
 		<li className="flex items-center gap-3 py-2.5">
-			<span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant">
-				{given ? "check_circle" : "do_not_disturb_on"}
-			</span>
+			<Icon
+				name={given ? "check_circle" : "do_not_disturb_on"}
+				size={24}
+				className="text-on-surface-variant"
+			/>
 			<span className="flex-1">
 				<span className="block text-sm text-on-surface">{label}</span>
 				<span className="block text-xs text-text-light">{detail}</span>

@@ -1,5 +1,6 @@
 import type { ComponentProps } from "react";
 import { Button } from "./Button";
+import { Icon } from "./Icon";
 
 interface AddButtonProps extends Omit<ComponentProps<typeof Button>, "children" | "size"> {
 	/** What it adds; the button only shows a plus, so this is its accessible name. */
@@ -10,9 +11,7 @@ interface AddButtonProps extends Omit<ComponentProps<typeof Button>, "children" 
 export function AddButton({ label, ...props }: Readonly<AddButtonProps>) {
 	return (
 		<Button size="icon" aria-label={label} title={label} {...props}>
-			<span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-				add
-			</span>
+			<Icon name="add" size={24} />
 		</Button>
 	);
 }

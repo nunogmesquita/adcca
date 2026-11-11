@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icon } from "@/components/ui";
 import { FormField } from "./FormField";
 import { useFormStep } from "./FormStepContext";
 
@@ -98,9 +99,11 @@ export function SelectField({
 								</option>
 							))}
 						</select>
-						<span className="material-symbols-outlined pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-[18px] text-on-surface-variant">
-							arrow_drop_down
-						</span>
+						<Icon
+							name="arrow_drop_down"
+							size={18}
+							className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-on-surface-variant"
+						/>
 					</div>
 					{action}
 				</div>

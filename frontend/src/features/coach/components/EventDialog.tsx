@@ -8,6 +8,7 @@ import {
 } from "@/api/coachCalendar";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
+import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -228,9 +229,7 @@ export function EventDialog({
 								onClick={onClose}
 								className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
 							>
-								<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-									edit_note
-								</span>
+								<Icon name="edit_note" size={18} />
 								{t("coach.plan.open")}
 							</Link>
 						)}
@@ -240,9 +239,7 @@ export function EventDialog({
 								onClick={onClose}
 								className="flex min-h-11 items-center justify-center gap-2 rounded-lg border border-border px-3 text-sm font-medium text-primary transition hover:bg-surface-dim"
 							>
-								<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-									fact_check
-								</span>
+								<Icon name="fact_check" size={18} />
 								{t("coach.attendance.openSheet")}
 							</Link>
 						)}

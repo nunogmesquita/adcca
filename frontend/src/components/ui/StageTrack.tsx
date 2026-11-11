@@ -1,3 +1,5 @@
+import { Icon } from "./Icon";
+
 interface StageTrackProps {
 	/** The stages in order; each is numbered from zero. */
 	readonly stages: readonly string[];
@@ -28,9 +30,7 @@ export function StageTrack({ stages, current, lockedFrom, label }: StageTrackPro
 						>
 							{locked ? (
 								<>
-									<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-										lock
-									</span>
+									<Icon name="lock" size={16} />
 									<span className="sr-only">{stage}</span>
 								</>
 							) : (

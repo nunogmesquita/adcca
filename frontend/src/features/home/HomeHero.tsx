@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ButtonLink, ResponsiveImage } from "@/components/ui";
+import { ButtonLink, Icon, ResponsiveImage } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 
@@ -60,9 +60,7 @@ export function HomeHero() {
 						</ButtonLink>
 						<ButtonLink to="/inscricoes" variant="inverse" size="lg">
 							{t("navigation.enrollCta", { season: season ?? "" }).trim()}
-							<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-								arrow_forward
-							</span>
+							<Icon name="arrow_forward" />
 						</ButtonLink>
 					</div>
 				</div>

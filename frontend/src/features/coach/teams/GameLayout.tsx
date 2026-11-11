@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router";
 import { type TeamEvent, type TeamEventInput, updateEvent } from "@/api/coachCalendar";
 import type { TeamFeatures } from "@/api/teams";
-import { Alert, Badge, Button } from "@/components/ui";
+import { Alert, Badge, Button, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
@@ -126,9 +126,7 @@ export function GameLayout() {
 				relative="path"
 				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
 			>
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					arrow_back
-				</span>
+				<Icon name="arrow_back" size={18} />
 				{t("coach.games.back")}
 			</Link>
 

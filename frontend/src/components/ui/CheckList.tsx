@@ -1,3 +1,5 @@
+import { Icon } from "./Icon";
+
 interface CheckListProps {
 	readonly items: readonly string[];
 	/** Two columns from small screens up; one column otherwise. */
@@ -13,12 +15,7 @@ export function CheckList({ items, columns = 1, className = "" }: CheckListProps
 		>
 			{items.map((item) => (
 				<li key={item} className="text-body-md flex items-start gap-2.5">
-					<span
-						className="material-symbols-outlined mt-0.5 text-[20px] text-primary"
-						aria-hidden="true"
-					>
-						check
-					</span>
+					<Icon name="check" className="mt-0.5 text-primary" />
 					<span>{item}</span>
 				</li>
 			))}

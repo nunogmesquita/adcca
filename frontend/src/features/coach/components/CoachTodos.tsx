@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { CoachTodo } from "@/api/coachPhysical";
+import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { groupMissingAttendance, todoHref, todoText } from "../physical/physical";
@@ -32,12 +33,7 @@ export function CoachTodos({ todos, error }: CoachTodosProps) {
 								className="flex min-h-12 items-center justify-between gap-3 px-4 py-3 text-sm text-on-surface transition hover:bg-surface-dim"
 							>
 								<span>{todoText(todo)}</span>
-								<span
-									className="material-symbols-outlined text-[18px] text-text-light"
-									aria-hidden="true"
-								>
-									chevron_right
-								</span>
+								<Icon name="chevron_right" size={18} className="text-text-light" />
 							</Link>
 						</li>
 					))}

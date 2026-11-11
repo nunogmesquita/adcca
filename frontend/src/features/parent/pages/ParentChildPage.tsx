@@ -9,7 +9,15 @@ import {
 	type PortalEquipmentOrder,
 	type PortalScheduleSlot,
 } from "@/api/parentPortal";
-import { Avatar, BackButton, Button, buttonClasses, PageHeader, Panel } from "@/components/ui";
+import {
+	Avatar,
+	BackButton,
+	Button,
+	buttonClasses,
+	Icon,
+	PageHeader,
+	Panel,
+} from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -294,9 +302,7 @@ function PersonalSection({
 						onClick={() => setEditing(true)}
 						className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-primary hover:underline"
 					>
-						<span aria-hidden="true" className="material-symbols-outlined text-[18px]">
-							edit
-						</span>
+						<Icon name="edit" size={18} />
 						{t("parent.edit.edit")}
 					</button>
 				)
@@ -375,9 +381,7 @@ function DocumentsSection({
 			<ul className="divide-y divide-border">
 				{rows.map((row) => (
 					<li key={row.label} className="flex items-center gap-3 py-2.5">
-						<span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant">
-							{row.icon}
-						</span>
+						<Icon name={row.icon} size={24} className="text-on-surface-variant" />
 						<span className="flex-1">
 							<span className="block text-sm text-on-surface">{row.label}</span>
 							<span className="block text-xs text-text-light">{row.detail}</span>
@@ -394,9 +398,7 @@ function DocumentsSection({
 					</li>
 				))}
 				<li className="flex items-center gap-3 py-2.5">
-					<span aria-hidden="true" className="material-symbols-outlined text-on-surface-variant">
-						stethoscope
-					</span>
+					<Icon name="stethoscope" size={24} className="text-on-surface-variant" />
 					<span className="flex-1">
 						<span className="block text-sm text-on-surface">{t("parent.child.emd")}</span>
 						<span className="block text-xs text-text-light">{t("parent.child.emdBy")}</span>

@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Panel, type PanelStatus } from "@/components/ui";
+import { Icon, Panel, type PanelStatus } from "@/components/ui";
 import { t } from "@/i18n";
 import type { AttentionGroup, AttentionKey } from "./dashboardData";
 
@@ -37,12 +37,7 @@ export function AttentionPanel({ groups, status, onRetry }: Readonly<AttentionPa
 		>
 			{groups.length === 0 ? (
 				<p className="flex items-center gap-2 text-sm text-text-light">
-					<span
-						className="material-symbols-outlined text-[20px] text-status-success-text"
-						aria-hidden="true"
-					>
-						task_alt
-					</span>
+					<Icon name="task_alt" className="text-status-success-text" />
 					{t("admin.dashboard.attention.empty")}
 				</p>
 			) : (
@@ -63,19 +58,15 @@ function AttentionRow({ group }: Readonly<{ group: AttentionGroup }>) {
 	return (
 		<details className="group">
 			<summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-2 text-sm text-on-surface hover:bg-bg-light [&::-webkit-details-marker]:hidden">
-				<span className="material-symbols-outlined text-[20px] text-text-light" aria-hidden="true">
-					{ICONS[group.key]}
-				</span>
+				<Icon name={ICONS[group.key]} className="text-text-light" />
 				<span className="flex-1">{t(`admin.dashboard.attention.${group.key}`)}</span>
 				<span className="rounded-full bg-status-warning-bg px-2 py-0.5 text-xs font-semibold text-status-warning-text">
 					{group.total}
 				</span>
-				<span
-					className="material-symbols-outlined text-[20px] text-text-light transition-transform group-open:rotate-180"
-					aria-hidden="true"
-				>
-					expand_more
-				</span>
+				<Icon
+					name="expand_more"
+					className="text-text-light transition-transform group-open:rotate-180"
+				/>
 			</summary>
 			<div className="pb-3 pl-10 pr-2 text-sm">
 				<ul className="space-y-1.5">

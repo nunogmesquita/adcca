@@ -367,9 +367,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 							aria-label={t("table.columns")}
 							title={t("table.columns")}
 						>
-							<span className="material-symbols-outlined text-[16px]" aria-hidden="true">
-								view_column
-							</span>
+							<Icon name="view_column" size={16} />
 						</Button>
 					)}
 					<p className="min-w-0 flex-1 truncate text-sm text-text-light" aria-live="polite">
@@ -565,9 +563,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 												title={t("table.deleteTitle")}
 												aria-label={t("table.deleteTitle")}
 											>
-												<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-													delete
-												</span>
+												<Icon name="delete" />
 											</button>
 										</td>
 									)}
@@ -664,9 +660,7 @@ function SortOptions<K extends string>({
 								: "border-border bg-surface text-on-surface"
 						}`}
 					>
-						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-							{dir === "asc" ? "arrow_upward" : "arrow_downward"}
-						</span>
+						<Icon name={dir === "asc" ? "arrow_upward" : "arrow_downward"} size={18} />
 						{t(dir === "asc" ? "table.ascending" : "table.descending")}
 					</button>
 				))}

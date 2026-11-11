@@ -1,3 +1,4 @@
+import { Icon } from "./Icon";
 export interface ChipOption<T extends string> {
 	readonly value: T;
 	readonly label: string;
@@ -81,9 +82,7 @@ export function ChipGroup<T extends string>({
 			</div>
 			{error && (
 				<p className="text-body-sm mt-1 flex items-start gap-1 text-status-danger-text">
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						error
-					</span>
+					<Icon name="error" size={18} />
 					{error}
 				</p>
 			)}

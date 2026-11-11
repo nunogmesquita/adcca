@@ -1,4 +1,5 @@
 import { type ReactNode, useId } from "react";
+import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { useFormStep } from "./FormStepContext";
 
@@ -60,9 +61,7 @@ export function FormField({
 			})}
 			{message && (
 				<p id={errorId} className="text-body-sm flex items-start gap-1 text-status-danger-text">
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						error
-					</span>
+					<Icon name="error" size={18} />
 					{message}
 				</p>
 			)}

@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { Feedback } from "./Feedback";
@@ -88,7 +88,7 @@ export function SchedulesContentSection({
 									aria-label={t("admin.settings.schedulesContent.moveUp")}
 									className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
 								>
-									<span className="material-symbols-outlined text-[18px]">arrow_upward</span>
+									<Icon name="arrow_upward" size={18} />
 								</button>
 								<button
 									type="button"
@@ -97,7 +97,7 @@ export function SchedulesContentSection({
 									aria-label={t("admin.settings.schedulesContent.moveDown")}
 									className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
 								>
-									<span className="material-symbols-outlined text-[18px]">arrow_downward</span>
+									<Icon name="arrow_downward" size={18} />
 								</button>
 								<button
 									type="button"
@@ -105,7 +105,7 @@ export function SchedulesContentSection({
 									aria-label={t("admin.settings.schedulesContent.remove")}
 									className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-status-danger-text transition hover:bg-status-danger-bg"
 								>
-									<span className="material-symbols-outlined text-[18px]">delete</span>
+									<Icon name="delete" size={18} />
 								</button>
 							</div>
 						</div>

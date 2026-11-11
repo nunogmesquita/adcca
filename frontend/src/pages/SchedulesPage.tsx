@@ -1,7 +1,7 @@
 import { Fragment, useMemo } from "react";
 import { useSearchParams } from "react-router";
 import { SelectField } from "@/components/form";
-import { Button, ButtonLink, CheckList, NextStep, PageHero, Section } from "@/components/ui";
+import { Button, ButtonLink, CheckList, Icon, NextStep, PageHero, Section } from "@/components/ui";
 import { ActivityCard } from "@/features/activities/ActivityCard";
 import { availableBirthYears, sortBySportThenAge } from "@/features/activities/activityFinder";
 import { enrollmentLink } from "@/features/enrollment/activityPreselection";
@@ -171,9 +171,7 @@ export function SchedulesPage() {
 				aside={
 					<ButtonLink to="/inscricoes" variant="primary" size="lg">
 						{t("pages.schedules.heroCta")}
-						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-							arrow_forward
-						</span>
+						<Icon name="arrow_forward" />
 					</ButtonLink>
 				}
 			/>
@@ -201,19 +199,16 @@ export function SchedulesPage() {
 							<details className="group md:hidden">
 								<summary className="flex min-h-11 cursor-pointer list-none items-center justify-between font-semibold text-on-surface">
 									<span className="inline-flex items-center gap-2">
-										<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-											tune
-										</span>
+										<Icon name="tune" />
 										{activeFilters > 0
 											? t("pages.schedules.filtersActive", { count: activeFilters })
 											: t("pages.schedules.filters")}
 									</span>
-									<span
-										className="material-symbols-outlined transition-transform group-open:rotate-180 motion-reduce:transition-none"
-										aria-hidden="true"
-									>
-										expand_more
-									</span>
+									<Icon
+										name="expand_more"
+										size={24}
+										className="transition-transform group-open:rotate-180 motion-reduce:transition-none"
+									/>
 								</summary>
 								<div className="pt-4">{filters}</div>
 							</details>

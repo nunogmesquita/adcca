@@ -10,7 +10,7 @@ import {
 import { apiErrorMessage } from "@/api/http";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
-import { Alert, Button, EmptyState, type MenuAction } from "@/components/ui";
+import { Alert, Button, EmptyState, Icon, type MenuAction } from "@/components/ui";
 import { statusLabel } from "@/components/ui/status";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -211,9 +211,7 @@ export function EquipmentOrdersPage() {
 								aria-label={t("common.close")}
 								className="-m-2 flex h-11 w-11 cursor-pointer items-center justify-center"
 							>
-								<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-									close
-								</span>
+								<Icon name="close" />
 							</button>
 						}
 					>

@@ -1,4 +1,5 @@
 import type { ExerciseSummary } from "@/api/coachLibrary";
+import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
@@ -32,7 +33,7 @@ export function ExerciseCard({ exercise, actionLabel, onAction }: ExerciseCardPr
 						aria-hidden="true"
 						className="flex h-20 w-20 shrink-0 items-center justify-center rounded-lg bg-surface-dim text-text-light"
 					>
-						<span className="material-symbols-outlined">sports_soccer</span>
+						<Icon name="sports_soccer" size={24} />
 					</span>
 				)}
 				<span className="min-w-0 flex-1">

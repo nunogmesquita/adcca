@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { fetchCallUp } from "@/api/coachGames";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
-import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
+import { Alert, Button, Dialog, DialogFooter, Icon } from "@/components/ui";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -214,9 +214,7 @@ export function LiveGamePage() {
 					relative="path"
 					className="inline-flex min-h-11 shrink-0 items-center gap-1 whitespace-nowrap text-sm text-text-light transition hover:text-primary"
 				>
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						close
-					</span>
+					<Icon name="close" size={18} />
 					{t("coach.live.exit")}
 				</Link>
 				<p className="hidden min-w-0 truncate text-sm font-semibold text-on-surface sm:block">

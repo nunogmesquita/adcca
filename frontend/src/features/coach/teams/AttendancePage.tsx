@@ -8,7 +8,7 @@ import {
 	saveAttendance,
 } from "@/api/coachAttendance";
 import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import {
 	addGuest,
@@ -140,9 +140,7 @@ export function AttendancePage() {
 				to="../planos"
 				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
 			>
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					arrow_back
-				</span>
+				<Icon name="arrow_back" size={18} />
 				{t("coach.attendance.back")}
 			</Link>
 

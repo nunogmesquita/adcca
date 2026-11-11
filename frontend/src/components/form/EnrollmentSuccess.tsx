@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface EnrollmentSuccessProps {
@@ -22,12 +23,11 @@ export function EnrollmentSuccess({
 	return (
 		<div className="space-y-6">
 			<div className="text-center space-y-3">
-				<span
-					className="material-symbols-outlined mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-status-success-bg text-[32px] text-status-success-text"
-					aria-hidden="true"
-				>
-					check
-				</span>
+				<Icon
+					name="check"
+					size={32}
+					className="mx-auto flex h-14 w-14 items-center justify-center rounded-full bg-status-success-bg text-status-success-text"
+				/>
 				<h2 className="text-headline-lg text-on-surface">{title}</h2>
 				{subtitle && <p className="text-body-md text-on-surface-variant">{subtitle}</p>}
 			</div>

@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { Icon } from "./Icon";
 
 interface EmptyStateProps {
 	message: string;
@@ -20,9 +21,7 @@ export function EmptyState({
 			<div
 				className={`flex flex-col items-center justify-center gap-3 rounded-lg border border-outline-variant bg-surface-container p-10 text-center ${className}`}
 			>
-				<span className="material-symbols-outlined text-[40px] text-text-muted" aria-hidden="true">
-					inbox
-				</span>
+				<Icon name="inbox" size={40} className="text-text-muted" />
 				<p className="text-body-md font-medium text-on-surface-variant">{message}</p>
 				{action}
 			</div>

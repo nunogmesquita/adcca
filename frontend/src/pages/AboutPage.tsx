@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { ImageLightbox, NextStep, PageHero, ResponsiveImage, Section } from "@/components/ui";
+import { Icon, ImageLightbox, NextStep, PageHero, ResponsiveImage, Section } from "@/components/ui";
 import { TrustStrip } from "@/features/club/TrustStrip";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
@@ -76,12 +76,11 @@ export function AboutPage() {
 								alt={t("pages.about.heroImageAlt")}
 								className="h-auto w-full"
 							/>
-							<span
-								className="material-symbols-outlined absolute bottom-3 right-3 bg-navy/80 p-1.5 text-[22px] text-white transition group-hover:bg-primary"
-								aria-hidden="true"
-							>
-								zoom_in
-							</span>
+							<Icon
+								name="zoom_in"
+								size={22}
+								className="absolute bottom-3 right-3 bg-navy/80 p-1.5 text-white transition group-hover:bg-primary"
+							/>
 						</button>
 						<figcaption className="text-body-sm mt-2 text-text-muted">
 							{t("pages.about.heroImageAlt")}

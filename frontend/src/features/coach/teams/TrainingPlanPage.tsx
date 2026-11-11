@@ -20,7 +20,7 @@ import {
 	type TemplateSummary,
 } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
-import { Alert, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -237,9 +237,7 @@ export function TrainingPlanPage() {
 				to="../planos"
 				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
 			>
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					arrow_back
-				</span>
+				<Icon name="arrow_back" size={18} />
 				{t("coach.plan.back")}
 			</Link>
 

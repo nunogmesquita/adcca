@@ -11,6 +11,7 @@ import {
 } from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
 import { apiErrorMessage } from "@/api/http";
+import { Icon } from "@/components/ui";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
@@ -76,7 +77,7 @@ export function NotificationBell() {
 				className="relative flex h-8 w-8 items-center justify-center rounded-full text-text-light hover:text-primary transition cursor-pointer"
 				aria-label={t("admin.notifications.title")}
 			>
-				<span className="material-symbols-outlined">notifications</span>
+				<Icon name="notifications" size={24} />
 				{badgeCount > 0 && (
 					<span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white">
 						{badgeCount}

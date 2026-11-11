@@ -1,5 +1,6 @@
 import type { ReactNode } from "react";
 import { useState } from "react";
+import { Icon } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { useIsPhone } from "@/hooks/useMediaQuery";
@@ -47,12 +48,10 @@ export function FilterBar({
 
 	const searchInput = (
 		<div className="relative min-w-0 flex-1">
-			<span
-				className="material-symbols-outlined pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-[20px] text-text-muted md:hidden"
-				aria-hidden="true"
-			>
-				search
-			</span>
+			<Icon
+				name="search"
+				className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-text-muted md:hidden"
+			/>
 			<input
 				id="filter-search"
 				type="search"
@@ -82,9 +81,7 @@ export function FilterBar({
 								: "border-border bg-surface text-on-surface"
 						}`}
 					>
-						<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-							tune
-						</span>
+						<Icon name="tune" />
 						{t("filter.toggle")}
 						{activeFilterCount > 0 && (
 							<span className="flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1 text-xs font-semibold text-white">

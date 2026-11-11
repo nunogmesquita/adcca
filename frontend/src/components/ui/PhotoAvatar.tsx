@@ -12,6 +12,7 @@ import { t } from "@/i18n";
 import { Button } from "./Button";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { Dialog, DialogFooter } from "./Dialog";
+import { Icon } from "./Icon";
 
 const ALLOWED_IMAGE_TYPES = new Set(["image/jpeg", "image/png"]);
 const MAX_SIZE_BYTES = 10 * 1024 * 1024;
@@ -143,12 +144,10 @@ export function PhotoAvatar({
 					</div>
 				)}
 				<div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition rounded-full flex items-center justify-center">
-					<span
-						className="material-symbols-outlined text-[20px] text-white opacity-0 transition group-hover:opacity-100"
-						aria-hidden="true"
-					>
-						{uploading ? "hourglass_top" : "photo_camera"}
-					</span>
+					<Icon
+						name={uploading ? "hourglass_top" : "photo_camera"}
+						className="text-white opacity-0 transition group-hover:opacity-100"
+					/>
 				</div>
 			</button>
 

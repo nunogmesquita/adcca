@@ -1,3 +1,4 @@
+import { Icon } from "@/components/ui";
 import { WEEKDAYS, weekdayShortLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { newScheduleEntry, type ScheduleEntry } from "../scheduleEntries";
@@ -99,9 +100,7 @@ export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlot
 									aria-label={t("admin.activities.form.scheduleRemove")}
 									className="flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center border border-outline text-status-danger-text transition-colors hover:bg-status-danger-bg"
 								>
-									<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-										delete
-									</span>
+									<Icon name="delete" />
 								</button>
 							)}
 						</div>

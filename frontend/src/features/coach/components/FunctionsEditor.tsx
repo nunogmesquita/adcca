@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { FunctionColumn, FunctionDoc } from "@/api/coachTeams";
 import { BulletListField } from "@/components/form/BulletListField";
+import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import {
@@ -184,9 +185,7 @@ function IconButton({
 			title={label}
 			className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-primary disabled:cursor-not-allowed disabled:opacity-30"
 		>
-			<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-				{icon}
-			</span>
+			<Icon name={icon} />
 		</button>
 	);
 }
@@ -221,9 +220,7 @@ function AddByName({
 				onClick={() => setOpen(true)}
 				className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-on-surface transition hover:bg-surface-dim"
 			>
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					add
-				</span>
+				<Icon name="add" size={18} />
 				{buttonLabel}
 			</button>
 		);

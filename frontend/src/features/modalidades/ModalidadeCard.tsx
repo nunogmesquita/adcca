@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { ButtonLink, CourtLines, ResponsiveImage } from "@/components/ui";
+import { ButtonLink, CourtLines, Icon, ResponsiveImage } from "@/components/ui";
 import type { ConquistaSummary } from "@/features/conquistas/conquistaSummary";
 import { t } from "@/i18n";
 
@@ -56,7 +56,7 @@ export function ModalidadeCard({
 				) : (
 					<div className="relative flex h-full items-center justify-center" aria-hidden="true">
 						<CourtLines className="absolute inset-0 m-auto w-[90%] text-white/10" />
-						<span className="material-symbols-outlined text-[88px] text-secondary">{icon}</span>
+						<Icon name={icon} size={88} className="text-secondary" />
 					</div>
 				)}
 				<p className="pointer-events-none absolute left-4 top-4 flex flex-wrap gap-2">
@@ -76,9 +76,7 @@ export function ModalidadeCard({
 				{content.description}
 			</p>
 			<p className="text-body-sm flex items-start gap-2 px-6 pt-4 text-on-surface md:px-8">
-				<span className="material-symbols-outlined text-[20px] text-primary" aria-hidden="true">
-					location_on
-				</span>
+				<Icon name="location_on" className="text-primary" />
 				{content.location}
 			</p>
 

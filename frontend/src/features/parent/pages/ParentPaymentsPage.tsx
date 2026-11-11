@@ -7,7 +7,7 @@ import {
 	fetchPortalSeasons,
 	type PortalInvoiceSummary,
 } from "@/api/parentPortal";
-import { EmptyState, PageHeader, Panel } from "@/components/ui";
+import { EmptyState, Icon, PageHeader, Panel } from "@/components/ui";
 import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
@@ -131,9 +131,7 @@ function InvoiceRow({ invoice }: Readonly<{ invoice: PortalInvoiceSummary }>) {
 					onClick={() => void downloadPortalInvoicePdf(invoice.id, "receipt")}
 					className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-dim"
 				>
-					<span aria-hidden="true" className="material-symbols-outlined text-[22px]">
-						receipt
-					</span>
+					<Icon name="receipt" size={22} />
 				</button>
 			)}
 		</li>

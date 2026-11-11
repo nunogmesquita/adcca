@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { PortalChildSummary } from "@/api/parentPortal";
-import { Avatar } from "@/components/ui";
+import { Avatar, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { ageAt } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
@@ -28,9 +28,7 @@ export function ChildCard({ child }: Readonly<{ child: PortalChildSummary }>) {
 					{t("parent.children.age", { age: ageAt(child.birthDate) })}, {detail}
 				</span>
 			</span>
-			<span aria-hidden="true" className="material-symbols-outlined text-text-light">
-				chevron_right
-			</span>
+			<Icon name="chevron_right" size={24} className="text-text-light" />
 		</Link>
 	);
 }

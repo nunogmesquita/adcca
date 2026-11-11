@@ -1,5 +1,5 @@
 import type { ReferencialFundamento, ReferencialPrinciple } from "@/api/coachReferencial";
-import { Panel } from "@/components/ui";
+import { Icon, Panel } from "@/components/ui";
 import { t } from "@/i18n";
 
 interface PrincipleMatrixProps {
@@ -42,13 +42,12 @@ export function PrincipleMatrix({ title, principles, fundamentos }: PrincipleMat
 									return (
 										<td key={principle.code} className="px-1 py-2 text-center">
 											{serves && (
-												<span
-													className="material-symbols-outlined text-[18px] text-navy"
-													role="img"
-													aria-label={t("coach.referencial.serves", { principle: principle.name })}
-												>
-													check
-												</span>
+												<Icon
+													name="check"
+													size={18}
+													label={t("coach.referencial.serves", { principle: principle.name })}
+													className="text-navy"
+												/>
 											)}
 										</td>
 									);

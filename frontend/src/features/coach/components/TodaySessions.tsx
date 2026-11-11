@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { CoachSession } from "@/api/coachSessions";
-import { Alert, Badge, EmptyState } from "@/components/ui";
+import { Alert, Badge, EmptyState, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "./CalendarAgenda";
@@ -78,9 +78,7 @@ function SessionRow({ session, past }: Readonly<{ session: CoachSession; past: b
 			) : (
 				<Badge variant={past ? "amber" : "gray"}>{t("coach.dashboard.attendanceOpen")}</Badge>
 			)}
-			<span className="material-symbols-outlined text-[20px] text-text-light" aria-hidden="true">
-				chevron_right
-			</span>
+			<Icon name="chevron_right" className="text-text-light" />
 		</Link>
 	);
 }

@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { ButtonLink, Crest } from "@/components/ui";
+import { ButtonLink, Crest, Icon } from "@/components/ui";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { t } from "@/i18n";
 import { isNavGroup, mainNavigation, type NavGroup, type NavItem } from "./navigation";
@@ -71,9 +71,7 @@ export function Header() {
 
 					<div className="flex items-center gap-2">
 						<ButtonLink to="/login" className="whitespace-nowrap">
-							<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-								person
-							</span>
+							<Icon name="person" />
 							<span className="lg:max-xl:sr-only">{t("navigation.login")}</span>
 						</ButtonLink>
 
@@ -85,9 +83,7 @@ export function Header() {
 							aria-label={t("navigation.openMenu")}
 							aria-expanded={menuOpen}
 						>
-							<span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-								menu
-							</span>
+							<Icon name="menu" size={24} />
 						</button>
 					</div>
 				</div>
@@ -111,9 +107,7 @@ export function Header() {
 						className="flex h-11 w-11 items-center justify-center text-white"
 						aria-label={t("navigation.closeMenu")}
 					>
-						<span className="material-symbols-outlined text-[24px]" aria-hidden="true">
-							close
-						</span>
+						<Icon name="close" size={24} />
 					</button>
 				</div>
 
@@ -211,12 +205,11 @@ function DesktopDropdown({ group, pathname }: Readonly<{ group: NavGroup; pathna
 				className={`${DESKTOP_LINK} cursor-pointer gap-1 ${active ? "text-primary" : "text-on-surface-variant"}`}
 			>
 				{group.label}
-				<span
-					className={`material-symbols-outlined text-[18px] transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
-					aria-hidden="true"
-				>
-					expand_more
-				</span>
+				<Icon
+					name="expand_more"
+					size={18}
+					className={`transition-transform motion-reduce:transition-none ${open ? "rotate-180" : ""}`}
+				/>
 			</button>
 			<ul
 				id={menuId}

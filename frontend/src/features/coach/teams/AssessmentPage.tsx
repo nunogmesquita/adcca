@@ -18,7 +18,7 @@ import {
 } from "@/api/coachPhysical";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
-import { Alert, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
 import { AssessmentGrid } from "../components/AssessmentGrid";
@@ -162,9 +162,7 @@ export function AssessmentPage() {
 				to={`/treinador/equipas/${teamId}/fisico`}
 				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
 			>
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					arrow_back
-				</span>
+				<Icon name="arrow_back" size={18} />
 				{t("coach.physical.assessment.back")}
 			</Link>
 

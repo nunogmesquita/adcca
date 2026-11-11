@@ -1,6 +1,7 @@
 import { Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
+import { ICONS } from "@/components/ui";
 import { ActiveSeasonProvider, useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -12,11 +13,11 @@ export function AdminLayout() {
 	const { user, logout } = useAuth();
 
 	const nav: PanelNavItem[] = [
-		{ to: "/admin", end: true, label: t("common.panel.home"), icon: "dashboard" },
+		{ to: "/admin", end: true, label: t("common.panel.home"), icon: ICONS.home },
 		{
 			to: "/admin/atletas",
 			label: t("common.panel.athletes"),
-			icon: "groups",
+			icon: ICONS.athlete,
 			children: [
 				{ to: "/admin/encarregados-educacao", label: t("common.panel.guardians") },
 				{ to: "/admin/equipamentos", label: t("admin.layout.equipment") },
@@ -25,7 +26,7 @@ export function AdminLayout() {
 		{
 			to: "/admin/atividades",
 			label: t("common.panel.activities"),
-			icon: "sports_soccer",
+			icon: ICONS.activities,
 			children: [
 				{ to: "/admin/equipas", label: t("admin.layout.teams") },
 				{ to: "/admin/equipa-tecnica", label: t("admin.layout.coaches") },
@@ -38,7 +39,7 @@ export function AdminLayout() {
 		{
 			to: "/admin/financeiro",
 			label: t("admin.layout.financial"),
-			icon: "payments",
+			icon: ICONS.payments,
 			children: [
 				{ to: "/admin/financeiro/registos", label: t("admin.layout.financialEntries") },
 				{ to: "/admin/financeiro/categorias", label: t("admin.layout.financialCategories") },

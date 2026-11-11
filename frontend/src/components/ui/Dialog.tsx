@@ -1,5 +1,6 @@
 import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
+import { Icon } from "./Icon";
 
 type DialogVariant = "default" | "branded";
 
@@ -46,7 +47,7 @@ export function Dialog({
 								{title}
 							</DialogPrimitive.Title>
 							<DialogPrimitive.Close className="flex h-10 w-10 cursor-pointer items-center justify-center text-white transition hover:text-secondary">
-								<span className="material-symbols-outlined">close</span>
+								<Icon name="close" size={24} />
 							</DialogPrimitive.Close>
 						</div>
 						{description && (

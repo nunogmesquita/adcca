@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { SelectField } from "@/components/form/SelectField";
+import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -103,9 +104,7 @@ export function GameEventLog({
 								aria-label={`${t("coach.stats.edit")}: ${describe(e)}`}
 								className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-primary"
 							>
-								<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-									edit
-								</span>
+								<Icon name="edit" />
 							</button>
 							<button
 								type="button"
@@ -113,9 +112,7 @@ export function GameEventLog({
 								aria-label={`${t("coach.stats.delete")}: ${describe(e)}`}
 								className="min-h-11 min-w-11 cursor-pointer rounded text-text-muted transition hover:text-status-danger-text"
 							>
-								<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-									delete
-								</span>
+								<Icon name="delete" />
 							</button>
 						</span>
 					</li>

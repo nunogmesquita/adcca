@@ -1,4 +1,5 @@
 import { useId } from "react";
+import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
 
 const TASK_MAX = 200;
@@ -58,9 +59,7 @@ export function BulletListField({
 						aria-label={`${t("coach.functions.removeTask")}: ${item || index + 1}`}
 						className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-status-danger-text"
 					>
-						<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-							close
-						</span>
+						<Icon name="close" size={18} />
 					</button>
 				</div>
 			))}
@@ -70,9 +69,7 @@ export function BulletListField({
 					onClick={() => onChange([...value, ""])}
 					className="inline-flex min-h-10 cursor-pointer items-center gap-1 rounded px-1 text-sm font-medium text-primary transition hover:underline"
 				>
-					<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-						add
-					</span>
+					<Icon name="add" size={18} />
 					{addLabel}
 				</button>
 			)}

@@ -1,4 +1,5 @@
 import { saveGameLogistics } from "@/api/coachPlan";
+import { Icon } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -40,18 +41,14 @@ export function PlanMonthPage() {
 					aria-label={t("coach.yearPlan.previousMonth")}
 					onClick={() => setFocus(monthStart(addMonths(month, -1)))}
 				>
-					<span className="material-symbols-outlined" aria-hidden="true">
-						chevron_left
-					</span>
+					<Icon name="chevron_left" size={24} />
 				</Button>
 				<Button
 					variant="outline"
 					aria-label={t("coach.yearPlan.nextMonth")}
 					onClick={() => setFocus(monthStart(addMonths(month, 1)))}
 				>
-					<span className="material-symbols-outlined" aria-hidden="true">
-						chevron_right
-					</span>
+					<Icon name="chevron_right" size={24} />
 				</Button>
 			</div>
 			<div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-[minmax(0,1fr)_264px]">

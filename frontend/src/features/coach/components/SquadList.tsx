@@ -1,5 +1,6 @@
 import type { AttendanceSummary } from "@/api/coachAttendance";
 import type { SquadAthlete } from "@/api/coachTeams";
+import { Icon } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
 import { t } from "@/i18n";
 import { birthQuarter, birthQuarterLabel } from "@/utils/birthQuarter";
@@ -121,9 +122,7 @@ function SquadRow({
 					)}
 				</span>
 			</span>
-			<span className="material-symbols-outlined text-[20px] text-text-muted" aria-hidden="true">
-				chevron_right
-			</span>
+			<Icon name="chevron_right" className="text-text-muted" />
 		</button>
 	);
 }

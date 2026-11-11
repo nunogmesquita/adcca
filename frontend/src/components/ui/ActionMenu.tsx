@@ -1,6 +1,7 @@
 import { useId, useState } from "react";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { Dialog } from "./Dialog";
+import { Icon } from "./Icon";
 
 export interface MenuAction {
 	key: string;
@@ -71,11 +72,7 @@ export function ActionMenu({
 								: "text-on-surface hover:bg-bg-light"
 						}`}
 					>
-						{action.icon && (
-							<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-								{action.icon}
-							</span>
-						)}
+						{action.icon && <Icon name={action.icon} />}
 						{action.label}
 					</button>
 				</li>
@@ -95,9 +92,7 @@ export function ActionMenu({
 					showLabel ? "px-3" : ""
 				} ${TRIGGER_TONES[tone]}`}
 			>
-				<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-					{icon}
-				</span>
+				<Icon name={icon} />
 				{showLabel && label}
 			</button>
 			{isPhone ? (

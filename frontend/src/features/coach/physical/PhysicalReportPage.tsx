@@ -13,7 +13,7 @@ import {
 	updateInjury,
 	uploadClearance,
 } from "@/api/coachPhysical";
-import { Alert, Button, PageHeader } from "@/components/ui";
+import { Alert, Button, Icon, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -62,9 +62,7 @@ export function PhysicalReportPage() {
 				to={`${base}/atletas/${id}`}
 				className="inline-flex min-h-11 items-center gap-1 text-sm text-text-light transition hover:text-primary"
 			>
-				<span className="material-symbols-outlined text-[18px]" aria-hidden="true">
-					arrow_back
-				</span>
+				<Icon name="arrow_back" size={18} />
 				{t("coach.physical.report.back")}
 			</Link>
 

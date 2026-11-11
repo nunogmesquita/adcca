@@ -1,4 +1,5 @@
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
+import { Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts, weekDays } from "../calendar/calendarDates";
 import { blackoutsOn } from "./CalendarAgenda";
@@ -51,9 +52,7 @@ export function CalendarWeek({
 								aria-label={`${t("coach.calendar.addEvent")}: ${day}`}
 								className="flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-primary"
 							>
-								<span className="material-symbols-outlined text-[20px]" aria-hidden="true">
-									add
-								</span>
+								<Icon name="add" />
 							</button>
 						</header>
 						{off.map((b) => (
