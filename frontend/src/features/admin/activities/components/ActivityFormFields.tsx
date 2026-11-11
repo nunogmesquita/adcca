@@ -44,6 +44,8 @@ interface ActivityFormFieldsProps {
 	setAnnualEnrollmentFee: (v: string) => void;
 	whatsappGroupLink: string;
 	setWhatsappGroupLink: (v: string) => void;
+	googleCalendarLink: string;
+	setGoogleCalendarLink: (v: string) => void;
 	maxAthletes: string;
 	setMaxAthletes: (v: string) => void;
 	waitlistEnabled: boolean;
@@ -90,6 +92,8 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 		setAnnualEnrollmentFee,
 		whatsappGroupLink,
 		setWhatsappGroupLink,
+		googleCalendarLink,
+		setGoogleCalendarLink,
 		maxAthletes,
 		setMaxAthletes,
 		waitlistEnabled,
@@ -360,6 +364,14 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 				value={whatsappGroupLink}
 				onChange={setWhatsappGroupLink}
 				placeholder={t("admin.activities.form.whatsappPlaceholder")}
+			/>
+
+			{/* Google Calendar link, shared with the parents after enrolment */}
+			<Field
+				label={t("admin.activities.form.calendarLabel")}
+				value={googleCalendarLink}
+				onChange={setGoogleCalendarLink}
+				placeholder={t("admin.activities.form.calendarPlaceholder")}
 			/>
 
 			{/* Capacity + Waiting list */}

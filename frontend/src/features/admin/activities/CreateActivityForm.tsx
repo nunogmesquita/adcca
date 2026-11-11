@@ -65,6 +65,8 @@ export function CreateActivityForm({
 		setAnnualEnrollmentFee,
 		whatsappGroupLink,
 		setWhatsappGroupLink,
+		googleCalendarLink,
+		setGoogleCalendarLink,
 		maxAthletes,
 		setMaxAthletes,
 		waitlistEnabled,
@@ -136,6 +138,7 @@ export function CreateActivityForm({
 					? Number.parseFloat(annualEnrollmentFee)
 					: undefined,
 				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
+				googleCalendarLink: googleCalendarLink.trim() || undefined,
 				maxAthletes: maxAthletes ? Number.parseInt(maxAthletes, 10) : undefined,
 				waitlistEnabled,
 			});
@@ -195,6 +198,8 @@ export function CreateActivityForm({
 					setAnnualEnrollmentFee={setAnnualEnrollmentFee}
 					whatsappGroupLink={whatsappGroupLink}
 					setWhatsappGroupLink={setWhatsappGroupLink}
+					googleCalendarLink={googleCalendarLink}
+					setGoogleCalendarLink={setGoogleCalendarLink}
 					maxAthletes={maxAthletes}
 					setMaxAthletes={setMaxAthletes}
 					waitlistEnabled={waitlistEnabled}

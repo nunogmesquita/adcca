@@ -31,6 +31,7 @@ function activity(overrides: Partial<AdminActivity> = {}): AdminActivity {
 		insuranceFee: null,
 		annualEnrollmentFee: null,
 		whatsappGroupLink: null,
+		googleCalendarLink: null,
 		enrolledAthleteCount: 0,
 		suspendedAthleteCount: 0,
 		maxAthletes: null,

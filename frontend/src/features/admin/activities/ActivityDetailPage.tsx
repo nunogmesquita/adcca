@@ -52,6 +52,7 @@ function activityToForm(activity: AdminActivity): ActivityFormValues {
 		annualEnrollmentFee:
 			activity.annualEnrollmentFee != null ? String(activity.annualEnrollmentFee) : "",
 		whatsappGroupLink: activity.whatsappGroupLink || "",
+		googleCalendarLink: activity.googleCalendarLink || "",
 		maxAthletes: activity.maxAthletes != null ? String(activity.maxAthletes) : "",
 		waitlistEnabled: activity.waitlistEnabled,
 	};
@@ -103,6 +104,8 @@ export function ActivityDetailPage() {
 		setAnnualEnrollmentFee,
 		whatsappGroupLink,
 		setWhatsappGroupLink,
+		googleCalendarLink,
+		setGoogleCalendarLink,
 		maxAthletes,
 		setMaxAthletes,
 		waitlistEnabled,
@@ -196,6 +199,7 @@ export function ActivityDetailPage() {
 					? Number.parseFloat(annualEnrollmentFee)
 					: undefined,
 				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
+				googleCalendarLink: googleCalendarLink.trim() || undefined,
 				maxAthletes: maxAthletes ? Number.parseInt(maxAthletes, 10) : undefined,
 				waitlistEnabled,
 			});
@@ -325,6 +329,8 @@ export function ActivityDetailPage() {
 						setAnnualEnrollmentFee={setAnnualEnrollmentFee}
 						whatsappGroupLink={whatsappGroupLink}
 						setWhatsappGroupLink={setWhatsappGroupLink}
+						googleCalendarLink={googleCalendarLink}
+						setGoogleCalendarLink={setGoogleCalendarLink}
 						maxAthletes={maxAthletes}
 						setMaxAthletes={setMaxAthletes}
 						waitlistEnabled={waitlistEnabled}
@@ -450,6 +456,21 @@ export function ActivityDetailPage() {
 											className="text-sm text-primary hover:underline break-all"
 										>
 											{t("admin.activities.detail.whatsappOpen")}
+										</a>
+									</div>
+								)}
+								{activity.googleCalendarLink && (
+									<div>
+										<p className="text-xs text-text-light">
+											{t("admin.activities.detail.calendarLink")}
+										</p>
+										<a
+											href={activity.googleCalendarLink}
+											target="_blank"
+											rel="noopener noreferrer"
+											className="text-sm text-primary hover:underline break-all"
+										>
+											{t("admin.activities.detail.calendarOpen")}
 										</a>
 									</div>
 								)}
