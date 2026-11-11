@@ -189,7 +189,7 @@ export const pt = {
 		closeMenu: "Fechar menu",
 		modalidades: "Modalidades",
 		allSports: "Todas as modalidades",
-		conquistas: "Conquistas",
+		conquistas: "Palmarés",
 		futsal: "Futsal",
 		volleyball: "Voleibol",
 		chess: "Xadrez",
@@ -219,7 +219,6 @@ export const pt = {
 		club: "O clube",
 		recruitment: "Trabalhe connosco",
 		contactTitle: "Fale connosco",
-		parentPortal: "Portal do encarregado",
 		copyright:
 			"© {{year}} ADCCA - Associação Desportiva do Colégio das Caldinhas. Todos os direitos reservados.",
 	},
@@ -322,15 +321,12 @@ export const pt = {
 
 	pages: {
 		home: {
-			heroDescription:
-				"Formamos crianças e jovens através do desporto, desenvolvendo as dimensões pessoal, social e humana.",
 			heroName: "ADCCA",
 			heroFullName: "Associação Desportiva do Colégio das Caldinhas",
 			heroTagline: "Mais, mais, mais!",
 			heroPrimary: "Conhecer o clube",
 			aboutTitle: "Quem somos",
 			aboutLink: "Conhecer a ADCCA",
-			sportsLink: "Ver todas as modalidades",
 			sportsLabel: "As Nossas Modalidades",
 			sportsTitle: "Modalidades",
 			sportsViewSchedules: "Ver Horários",
@@ -434,6 +430,8 @@ export const pt = {
 			noActivities: "Experimente outro ano ou modalidade, ou limpe os filtros.",
 			importantInfo: "Informações importantes",
 			discountSibling: "Desconto de {{percent}}% para irmãos.",
+			discountMultiActivity:
+				"Desconto de {{percent}}% para atletas inscritos em mais do que uma atividade.",
 			feeRow: "Taxa de inscrição ({{sports}}): {{total}}€/ano.",
 			cardSchedule: "Horário",
 			cardCoach: "Treinador",
@@ -518,12 +516,9 @@ export const pt = {
 		},
 		modalidades: {
 			heroTitle: "Modalidades",
-			heroDescription: "Nove modalidades, para miúdos e graúdos.",
-			detailsToggle: "Sobre a modalidade",
+			heroDescription: "Desporto para todos os gostos",
 			enlargePhoto: "Ver a fotografia de {{sport}} em grande",
 			viewSchedules: "Horários de {{sport}}",
-			dialogConquestsTitle: "Conquistas",
-			dialogNotesTitle: "Notas",
 			ctaTitle: "Inscreva o seu filho na época {{season}}",
 			ctaDescription: "Veja os dias e horas de cada modalidade e faça a inscrição online.",
 			ctaSchedules: "Ver horários",
@@ -535,11 +530,6 @@ export const pt = {
 				description:
 					"A nossa escola de Futsal prepara atletas para os mais altos patamares competitivos, focando no desenvolvimento individual e coletivo.",
 				location: "Pavilhão Colégio das Caldinhas",
-				notes: [
-					"Fundado na época 2011/2012 com os escalões de Infantis e Iniciados.",
-					"Competição federada no campeonato distrital de Braga (AF Braga).",
-					"Equipa no escalão sénior na época 2016/2017.",
-				],
 			},
 			volleyball: {
 				title: "Voleibol",
@@ -548,11 +538,6 @@ export const pt = {
 				description:
 					"A nossa escola de Voleibol prepara atletas para os mais altos patamares competitivos, focando no desenvolvimento individual e coletivo.",
 				location: "Pavilhão Colégio das Caldinhas",
-				notes: [
-					"Modalidade federada na Associação de Voleibol de Braga desde 2013/2014.",
-					"Escalões de Minis B a Cadetes.",
-					"Pioneiros na representação da ADCCA no voleibol distrital.",
-				],
 			},
 			chess: {
 				title: "Xadrez",
@@ -561,11 +546,6 @@ export const pt = {
 				description:
 					"Concentração, estratégia e pensamento crítico. O Xadrez na ADCCA desenvolve a capacidade analítica dos nossos jovens desde o 1.º ao 12.º ano.",
 				location: "Sala de Xadrez",
-				notes: [
-					"Terceira modalidade a integrar a ADCCA (2014/2015).",
-					"Grande envolvimento das famílias nos torneios.",
-					"Mais de 50 atletas envolvidos nos últimos 5 anos.",
-				],
 			},
 			dance: {
 				title: "Dança Criativa",
@@ -573,14 +553,6 @@ export const pt = {
 				genders: "Misto",
 				description: "Expressão livre do movimento criativo em parceria com a escola Groove.",
 				location: "Ginásio Pequeno",
-				conquests: [
-					"Apresentações em eventos do Colégio das Caldinhas",
-					"Participação em espetáculos de final de ano",
-				],
-				notes: [
-					"Criada em Setembro de 2019 em parceria com a APINA.",
-					"Combinação de Ballet com Dança Criativa desde 2021/2022.",
-				],
 			},
 			gymnastics: {
 				title: "Ginástica",
@@ -589,11 +561,6 @@ export const pt = {
 				description:
 					"A Ginástica na ADCCA desenvolve a motricidade global e específica das crianças num ambiente seguro e estimulante.",
 				location: "Ginásio Pequeno",
-				conquests: ["Participação em encontros de ginástica do desporto escolar"],
-				notes: [
-					"Modalidade indicada para o desenvolvimento motor das crianças.",
-					"Complementar a outras atividades desportivas.",
-				],
 			},
 			swimming: {
 				title: "Adaptação Meio Aquático",
@@ -602,16 +569,19 @@ export const pt = {
 				description:
 					"Programa de iniciação à natação para os mais pequenos, com acompanhamento especializado.",
 				location: "Piscina das Termas das Caldas da Saúde",
-				conquests: ["Programa reconhecido pela comunidade escolar"],
-				notes: [
-					"Foco na adaptação e segurança no meio aquático.",
-					"Indicada para crianças a partir dos primeiros meses de vida.",
-				],
 			},
 		},
 		conquistas: {
-			title: "Conquistas",
-			description: "Títulos, finais e presenças das equipas da ADCCA desde {{since}}.",
+			title: "Palmarés",
+			description: "Títulos, finais e presenças das equipas da ADCCA.",
+			tierTitle: "Título",
+			tierFinal: "Final",
+			tierParticipation: "Participação",
+			sports: "Modalidades",
+			photoCount: "{{count}} fotografias",
+			toggle: "Ver plantel e fotografias",
+			empty: "Fotografias e plantel por acrescentar.",
+			back: "Modalidades",
 			bannersLabel: "Títulos da ADCCA",
 			titles: "Títulos",
 			finals: "Finais",
@@ -620,13 +590,10 @@ export const pt = {
 			summaryOne: "1 título",
 			summaryMany: "{{count}} títulos",
 			summaryNone: "Presenças em torneios",
-			view: "Ver conquistas",
+			view: "Ver palmarés",
 			squad: "Plantel",
 			staff: "Equipa técnica",
 			photos: "Fotografias",
-			all: "Todas as conquistas",
-			previous: "Título anterior: {{title}}",
-			next: "Título seguinte: {{title}}",
 		},
 		hoopi: {
 			title: "Hoopi",
@@ -924,6 +891,10 @@ export const pt = {
 			whatsappDescription:
 				"Entre nos grupos de WhatsApp das modalidades em que inscreveu o seu educando para receber as informações importantes.",
 			whatsappJoinBtn: "Entrar no grupo",
+			calendarTitle: "Calendários Google",
+			calendarDescription:
+				"Adicione os calendários das modalidades em que inscreveu o seu educando para acompanhar horários e eventos.",
+			calendarJoinBtn: "Adicionar ao calendário",
 		},
 
 		stepSummary: {
@@ -1219,6 +1190,8 @@ export const pt = {
 				},
 			},
 			ccExpiryTitle: "CC a expirar",
+			teamCcExpiryTitle: "CC a expirar na equipa técnica",
+			teamStaffTag: "Staff",
 			ccExpired: "CC expirado a {{date}}",
 			ccExpiring: "CC expira a {{date}}",
 			ccExpiredTag: "Expirado",
@@ -1336,6 +1309,7 @@ export const pt = {
 				more: "e mais {{count}}",
 				noCoach: "Atividades sem treinador",
 				ccExpiry: "CC expirados ou a expirar",
+				teamCcExpiry: "CC da equipa técnica expirados ou a expirar",
 				waitlist: "Em lista de espera",
 				cancelledToSettle: "Cancelamentos por acertar",
 				duplicates: "Possíveis atletas duplicados",
@@ -1717,6 +1691,7 @@ export const pt = {
 				birthDate: "Nascimento",
 				phone: "Contacto",
 				email: "Email",
+				functions: "Funções",
 				hasAccount: "Conta",
 			},
 			staged: {
@@ -1795,6 +1770,7 @@ export const pt = {
 				sbvDiploma: "Diploma SBV",
 				securityCourse: "Curso de Gestor de Segurança",
 				criminalRecord: "Registo Criminal",
+				physioLicence: "Cédula Profissional",
 				photo: "Fotografia",
 				equipment: "Equipamentos",
 				account: "Conta de acesso",
@@ -2047,6 +2023,8 @@ export const pt = {
 				annualFee: "Inscrição anual",
 				whatsappLink: "Link WhatsApp",
 				whatsappOpen: "Abrir grupo →",
+				calendarLink: "Google Calendar",
+				calendarOpen: "Abrir calendário →",
 				empty: "—",
 				enrolledAthletes: "Atletas inscritos",
 				noEnrolledAthletes: "Nenhum atleta inscrito nesta atividade.",
@@ -2085,6 +2063,7 @@ export const pt = {
 				birthYearsLabel: "Anos de nascimento",
 				birthYearsPlaceholder: "ex.: 2009-2012, 2015",
 				duplicate: "Duplicar atividade",
+				scheduleRequired: "Adicione pelo menos um horário.",
 				scheduleInvalid: "Preencha as horas de cada horário; o fim tem de ser depois do início.",
 				overlapTitle: "Horários sobrepostos",
 				overlapMessage: "Estes horários desta atividade sobrepõem-se. Quer guardar mesmo assim?",
@@ -2105,6 +2084,8 @@ export const pt = {
 				annualFeePlaceholder: "Ex: 40.00",
 				whatsappLabel: "Link WhatsApp",
 				whatsappPlaceholder: "https://chat.whatsapp.com/...",
+				calendarLabel: "Link Google Calendar",
+				calendarPlaceholder: "https://calendar.google.com/...",
 				maxAthletesLabel: "Número máximo de atletas",
 				maxAthletesPlaceholder: "Sem limite se vazio",
 				waitlistLabel: "Ativar lista de espera quando lotado",
@@ -2115,6 +2096,10 @@ export const pt = {
 				createBtn: "Criar",
 				scheduleLabel: "Horário",
 				scheduleAdd: "+ Adicionar",
+				scheduleWeekday: "Dia da semana",
+				scheduleStart: "Hora de início",
+				scheduleEnd: "Hora de fim",
+				scheduleRemove: "Remover horário",
 			},
 			readView: {
 				activity: "Atividade",
@@ -3100,6 +3085,8 @@ export const pt = {
 			portalFromFirstEnrollment:
 				"O acesso ao portal fica disponível a partir da primeira inscrição.",
 			portalSessionEnded: "A sessão do portal terminou. Peça um novo código para entrar.",
+			portalNoFamily:
+				"Não encontramos inscrições feitas com este email. Use o email que indicou na inscrição do seu filho, ou faça uma inscrição.",
 			forgotPassword: "Esqueceu-se da palavra-passe?",
 			passwordChanged: "Palavra-passe alterada. Entre com a nova palavra-passe.",
 		},
@@ -3548,6 +3535,16 @@ export const pt = {
 		exportBtn: "Exportar {{format}}",
 		exportPrintedAt: "Impresso em {{date}} · {{count}} registos",
 		exportExportedAt: "Exportado em {{date}}",
+		exportRowsLabel: "Registos a exportar:",
+		exportRowsAll: "Todos",
+		exportRowsBySport: "Por modalidade",
+		exportRowsByPerson: "Por pessoa",
+	},
+
+	listView: {
+		legend: "Vista",
+		table: "Vista em lista",
+		photos: "Vista em fotos",
 	},
 
 	filter: {

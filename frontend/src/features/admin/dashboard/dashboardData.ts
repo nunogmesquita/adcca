@@ -205,6 +205,7 @@ export function upcomingBirthdays(
 export type AttentionKey =
 	| "noCoach"
 	| "ccExpiry"
+	| "teamCcExpiry"
 	| "waitlist"
 	| "cancelledToSettle"
 	| "duplicates"
@@ -256,6 +257,7 @@ export function attentionGroups(
 			...notifications,
 			duplicates: notifications.duplicates ?? empty,
 			ccExpiry: notifications.ccExpiry ?? empty,
+			teamCcExpiry: notifications.teamCcExpiry ?? empty,
 			coachChildClaims: notifications.coachChildClaims ?? empty,
 			waitlist: notifications.waitlist ?? empty,
 			cancelledToSettle: notifications.cancelledToSettle ?? empty,
@@ -273,6 +275,16 @@ export function attentionGroups(
 					to: `/admin/atletas/${i.athleteId}`,
 				})),
 				seeAllTo: "/admin/atletas?cc=alert",
+				inBell: false,
+			},
+			{
+				key: "teamCcExpiry",
+				total: n.teamCcExpiry.total,
+				items: n.teamCcExpiry.items.map((i) => ({
+					id: i.coachId,
+					label: i.coachName,
+					to: `/admin/equipa-tecnica/${i.coachId}`,
+				})),
 				inBell: false,
 			},
 			{

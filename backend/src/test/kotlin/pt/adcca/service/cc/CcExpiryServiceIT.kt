@@ -16,10 +16,15 @@ import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.ParentRequest
 import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
+import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
+import pt.adcca.model.Team
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.TeamRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.EnrollmentService
@@ -39,6 +44,8 @@ class CcExpiryServiceIT : IntegrationTestBase() {
     @Autowired private lateinit var ccRenewalService: CcRenewalService
     @Autowired private lateinit var adminNotificationService: AdminNotificationService
     @Autowired private lateinit var athleteService: AthleteService
+    @Autowired private lateinit var coachRepository: CoachRepository
+    @Autowired private lateinit var teamRepository: TeamRepository
 
     // Payment day 31 keeps the after-commit catch-up billing from generating invoices (see
     // DuplicateReviewRecordingIT).
@@ -177,5 +184,67 @@ class CcExpiryServiceIT : IntegrationTestBase() {
 
         assertEquals(null, athleteRepository.findById(athleteId).get().ccRenewalRequestedAt)
         assertEquals(null, notificationFor(athleteId))
+    }
+
+    private fun coach(ccValidity: LocalDate?, kind: CoachKind = CoachKind.COACH, active: Boolean = true): Coach =
+        coachRepository.saveAndFlush(
+            Coach(name = "Equipa ${System.nanoTime()}", ccValidity = ccValidity, kind = kind, active = active),
+        )
+
+    private fun putOnATeam(vararg members: Coach) {
+        val activity = activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").first()
+        teamRepository.saveAndFlush(
+            Team(name = "Equipa ${System.nanoTime()}", activity = activity, coaches = members.toMutableSet()),
+        )
+    }
+
+    private fun teamStatuses(vararg members: Coach): Map<UUID, CcExpiryStatus> =
+        ccExpiryService.findExpiringTeam(today).filter { it.coach.id in members.map { m -> m.id } }
+            .associate { it.coach.id!! to it.status }
+
+    @Test
+    fun `flags coaches and staff on a team of the active season, expired first`() {
+        val soon = coach(today.plusDays(5))
+        val expired = coach(today.minusDays(2), CoachKind.STAFF)
+        val farAway = coach(today.plusDays(200))
+        val noValidity = coach(null)
+        putOnATeam(soon, expired, farAway, noValidity)
+
+        val ids = listOfNotNull(soon.id, expired.id, farAway.id, noValidity.id)
+        val order = ccExpiryService.findExpiringTeam(today).map { it.coach.id }.filter { it in ids }
+
+        assertEquals(listOf(expired.id, soon.id), order)
+        assertEquals(CcExpiryStatus.EXPIRED, teamStatuses(expired)[expired.id])
+    }
+
+    @Test
+    fun `counts the head coach of an activity and ignores people with no team, and inactive ones`() {
+        val head = coach(today.plusDays(5))
+        activityRepository.findBySeasonAndSportAndLevel("2026/2027", "Futsal", "PETIZES").first().let {
+            it.coach = head
+            activityRepository.saveAndFlush(it)
+        }
+        val unassigned = coach(today.plusDays(5))
+        val inactive = coach(today.plusDays(5), active = false)
+        putOnATeam(inactive)
+
+        assertEquals(CcExpiryStatus.EXPIRING, teamStatuses(head)[head.id])
+        assertEquals(emptyMap<UUID, CcExpiryStatus>(), teamStatuses(unassigned, inactive))
+    }
+
+    @Test
+    fun `team CCs count in the badge and appear in their own section`() {
+        // Expired relative to the real clock, so it is flagged whatever today's cutoff is.
+        val before = adminNotificationService.getNotifications().badgeCount
+        val member = coach(LocalDate.now().minusDays(1))
+        putOnATeam(member)
+
+        val notifications = adminNotificationService.getNotifications()
+
+        assertEquals(before + 1, notifications.badgeCount)
+        assertEquals(
+            "EXPIRED",
+            notifications.teamCcExpiry.items.first { it.coachId == member.id.toString() }.status,
+        )
     }
 }

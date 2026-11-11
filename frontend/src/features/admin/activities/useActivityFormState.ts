@@ -19,6 +19,7 @@ export interface ActivityFormValues {
 	insuranceFee: string;
 	annualEnrollmentFee: string;
 	whatsappGroupLink: string;
+	googleCalendarLink: string;
 	maxAthletes: string;
 	waitlistEnabled: boolean;
 }
@@ -64,6 +65,9 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 		initialValues.annualEnrollmentFee ?? "",
 	);
 	const [whatsappGroupLink, setWhatsappGroupLink] = useState(initialValues.whatsappGroupLink ?? "");
+	const [googleCalendarLink, setGoogleCalendarLink] = useState(
+		initialValues.googleCalendarLink ?? "",
+	);
 	const [maxAthletes, setMaxAthletes] = useState(initialValues.maxAthletes ?? "");
 	const [waitlistEnabled, setWaitlistEnabled] = useState(initialValues.waitlistEnabled ?? false);
 
@@ -109,6 +113,7 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 		setInsuranceFee(values.insuranceFee);
 		setAnnualEnrollmentFee(values.annualEnrollmentFee);
 		setWhatsappGroupLink(values.whatsappGroupLink);
+		setGoogleCalendarLink(values.googleCalendarLink);
 		setMaxAthletes(values.maxAthletes);
 		setWaitlistEnabled(values.waitlistEnabled);
 	}, []);
@@ -146,6 +151,8 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 		setAnnualEnrollmentFee,
 		whatsappGroupLink,
 		setWhatsappGroupLink,
+		googleCalendarLink,
+		setGoogleCalendarLink,
 		maxAthletes,
 		setMaxAthletes,
 		waitlistEnabled,

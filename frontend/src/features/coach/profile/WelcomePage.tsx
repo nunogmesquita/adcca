@@ -4,7 +4,7 @@ import { updateMyProfile } from "@/api/coachProfile";
 import { Stepper } from "@/components/form";
 import { Alert, Button, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
-import { hasLicences } from "@/utils/sportRules";
+import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { useCoachProfile } from "./CoachProfileContext";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
 import {
@@ -123,6 +123,7 @@ export function WelcomePage() {
 							coachId={profile.id}
 							documents={profile.documents}
 							licences={hasLicences("COACH", value.sports)}
+							criminalRecord={needsCriminalRecord("COACH", value.sports, profile.securityManager)}
 							securityManager={profile.securityManager}
 							onUploaded={() => reload()}
 						/>

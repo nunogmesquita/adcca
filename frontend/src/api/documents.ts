@@ -12,6 +12,7 @@ export type DocumentType =
 	| "LINK_DECLARATION"
 	| "SBV_DIPLOMA"
 	| "SECURITY_COURSE"
+	| "PHYSIO_LICENCE"
 	| "NEWS_IMAGE"
 	| "EQUIPMENT_IMAGE";
 

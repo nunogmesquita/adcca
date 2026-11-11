@@ -6,7 +6,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.BusinessTime
 import pt.adcca.model.Athlete
+import pt.adcca.model.Coach
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.SeasonRepository
 
 /**
@@ -14,12 +16,16 @@ import pt.adcca.repository.SeasonRepository
  * the parent for a new one. Only live athletes with an ACTIVE or WAITLISTED enrollment in the
  * active season count; athletes with no CC validity on file are ignored.
  *
+ * Technical-team members (coaches and staff) are covered the same way: active ones on a team of the
+ * active season, or heading one of its activities.
+ *
  * "Soon" means before the earlier of the active season's end ([seasonEndDate], always [SEASON_END])
  * and [WARNING_DAYS] from today.
  */
 @Service
 class CcExpiryService(
     private val athleteRepository: AthleteRepository,
+    private val coachRepository: CoachRepository,
     private val seasonRepository: SeasonRepository,
 ) {
 
@@ -31,6 +37,16 @@ class CcExpiryService(
         return athleteRepository.findEnrolledWithCcValidityBefore(cutoff, season.name)
             .map { CcExpiry(it, statusOf(it.ccValidity!!, today)) }
             .sortedWith(compareBy<CcExpiry> { it.status.ordinal }.thenBy { it.athlete.ccValidity })
+    }
+
+    /** Same rule and order as [findExpiring], for the technical team. */
+    @Transactional(readOnly = true)
+    fun findExpiringTeam(today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): List<TeamCcExpiry> {
+        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
+        val cutoff = minOf(seasonEndDate(season.name, SEASON_END, today), today.plusDays(WARNING_DAYS))
+        return coachRepository.findOnSeasonWithCcValidityBefore(cutoff, season.name)
+            .map { TeamCcExpiry(it, statusOf(it.ccValidity!!, today)) }
+            .sortedWith(compareBy<TeamCcExpiry> { it.status.ordinal }.thenBy { it.coach.ccValidity })
     }
 
     companion object {
@@ -61,6 +77,8 @@ class CcExpiryService(
 }
 
 data class CcExpiry(val athlete: Athlete, val status: CcExpiryStatus)
+
+data class TeamCcExpiry(val coach: Coach, val status: CcExpiryStatus)
 
 /** Declaration order is the bell's sort order. */
 enum class CcExpiryStatus {

@@ -177,6 +177,7 @@ class ActivityService(
             insuranceFee = insuranceFee,
             annualEnrollmentFee = annualEnrollmentFee,
             whatsappGroupLink = HttpsLinks.optional(extras.whatsappGroupLink),
+            googleCalendarLink = HttpsLinks.optional(extras.googleCalendarLink),
             maxAthletes = extras.maxAthletes,
             waitlistEnabled = extras.waitlistEnabled,
         )
@@ -235,6 +236,7 @@ class ActivityService(
         activity.insuranceFee = insuranceFee
         activity.annualEnrollmentFee = annualEnrollmentFee
         activity.whatsappGroupLink = HttpsLinks.optional(extras.whatsappGroupLink)
+        activity.googleCalendarLink = HttpsLinks.optional(extras.googleCalendarLink)
         activity.maxAthletes = extras.maxAthletes
         activity.waitlistEnabled = extras.waitlistEnabled
 
@@ -348,10 +350,12 @@ sealed class DeleteActivityResult {
 
 /**
  * Optional activity settings grouped to keep the create/update signatures manageable:
- * the WhatsApp group link plus capacity configuration (max confirmed athletes and waiting-list toggle).
+ * the WhatsApp group and Google Calendar links plus capacity configuration (max confirmed
+ * athletes and waiting-list toggle).
  */
 data class ActivityExtras(
     val whatsappGroupLink: String? = null,
+    val googleCalendarLink: String? = null,
     val maxAthletes: Int? = null,
     val waitlistEnabled: Boolean = false,
     /** The equipment kit the activity's athletes buy (by name); null for none. */

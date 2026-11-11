@@ -3,7 +3,7 @@ import { updateMyProfile } from "@/api/coachProfile";
 import { Alert, Button, PageHeader } from "@/components/ui";
 import { ChangePasswordSection } from "@/features/admin/settings/components/ChangePasswordSection";
 import { t } from "@/i18n";
-import { hasLicences } from "@/utils/sportRules";
+import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { useCoachProfile } from "./CoachProfileContext";
 import { CoachDocuments, PersonalFields, QualificationFields } from "./CoachProfileFields";
@@ -102,6 +102,7 @@ export function CoachProfilePage() {
 					coachId={profile.id}
 					documents={profile.documents}
 					licences={hasLicences("COACH", value.sports)}
+					criminalRecord={needsCriminalRecord("COACH", value.sports, profile.securityManager)}
 					securityManager={profile.securityManager}
 					onUploaded={() => reload()}
 				/>

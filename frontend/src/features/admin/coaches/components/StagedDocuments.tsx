@@ -14,6 +14,7 @@ export const COACH_DOCUMENT_SLOTS: { docType: DocumentType; label: () => string 
 	{ docType: "LINK_DECLARATION", label: () => t("admin.coaches.sections.linkDeclaration") },
 	{ docType: "SBV_DIPLOMA", label: () => t("admin.coaches.sections.sbvDiploma") },
 	{ docType: "SECURITY_COURSE", label: () => t("admin.coaches.sections.securityCourse") },
+	{ docType: "PHYSIO_LICENCE", label: () => t("admin.coaches.sections.physioLicence") },
 ];
 
 interface StagedDocumentsProps {
@@ -22,8 +23,12 @@ interface StagedDocumentsProps {
 	disabled?: boolean;
 	/** The licence documents are offered only to coaches with licences (see sportRules). */
 	licences?: boolean;
+	/** The criminal record is offered to Futsal and Voleibol coaches and to a Gestor de Segurança. */
+	criminalRecord?: boolean;
 	/** The security documents are offered only to a Gestor de Segurança. */
 	securityManager?: boolean;
+	/** The Cédula Profissional is offered only to someone with the Fisioterapeuta role. */
+	physio?: boolean;
 }
 
 /**
@@ -35,7 +40,9 @@ export function StagedDocuments({
 	onChange,
 	disabled = false,
 	licences = true,
+	criminalRecord = true,
 	securityManager = false,
+	physio = false,
 }: Readonly<StagedDocumentsProps>) {
 	return (
 		<div className="space-y-3">
@@ -43,6 +50,8 @@ export function StagedDocuments({
 				{COACH_DOCUMENT_SLOTS.filter(
 					({ docType }) =>
 						(licences || !LICENCE_DOCUMENTS.has(docType)) &&
+						(criminalRecord || docType !== "CRIMINAL_RECORD") &&
+						(physio || docType !== "PHYSIO_LICENCE") &&
 						(securityManager || !SECURITY_DOCUMENTS.has(docType)),
 				).map(({ docType, label }) => (
 					<li key={docType}>

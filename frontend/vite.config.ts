@@ -49,6 +49,10 @@ export default defineConfig({
   },
   test: {
     environment: 'jsdom',
+    // Node 25+ ships its own experimental global localStorage, which shadows jsdom's and prints an
+    // ExperimentalWarning in every worker unless --localstorage-file is given. Turn it off so jsdom's
+    // Storage is the one tests see. Older Node versions reject unknown flags, so only add it on 25+.
+    execArgv: Number(process.versions.node.split('.')[0]) >= 25 ? ['--no-experimental-webstorage'] : [],
     setupFiles: ['./src/test/setup.ts'],
     typecheck: { tsconfig: './tsconfig.test.json' },
     include: ['src/**/*.test.{ts,tsx}'],

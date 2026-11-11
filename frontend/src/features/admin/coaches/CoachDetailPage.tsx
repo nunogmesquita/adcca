@@ -31,7 +31,14 @@ import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
 import { money } from "@/utils/money";
-import { FUTSAL, hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
+import {
+	FUTSAL,
+	hasLicences,
+	isPhysio,
+	LICENCE_DOCUMENTS,
+	needsCriminalRecord,
+	SECURITY_DOCUMENTS,
+} from "@/utils/sportRules";
 import {
 	IBAN_MAX_LENGTH,
 	isValidPtIban,
@@ -663,19 +670,36 @@ export function CoachDetailPage() {
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}
 					/>
-					<DocumentUpload
-						entityType="COACH"
-						entityId={id as string}
-						docType="CRIMINAL_RECORD"
-						label={t("admin.coaches.sections.criminalRecord")}
-						currentDocument={
-							coach.documents?.find((d) => d.docType === "CRIMINAL_RECORD") as
-								| DocumentInfo
-								| undefined
-						}
-						onUploadComplete={() => refreshCoach()}
-						onDelete={() => refreshCoach()}
-					/>
+					{needsCriminalRecord(coach.kind, coach.sports, coach.securityManager) && (
+						<DocumentUpload
+							entityType="COACH"
+							entityId={id as string}
+							docType="CRIMINAL_RECORD"
+							label={t("admin.coaches.sections.criminalRecord")}
+							currentDocument={
+								coach.documents?.find((d) => d.docType === "CRIMINAL_RECORD") as
+									| DocumentInfo
+									| undefined
+							}
+							onUploadComplete={() => refreshCoach()}
+							onDelete={() => refreshCoach()}
+						/>
+					)}
+					{coach.kind === "STAFF" && isPhysio(coach.staffRoles) && (
+						<DocumentUpload
+							entityType="COACH"
+							entityId={id as string}
+							docType="PHYSIO_LICENCE"
+							label={t("admin.coaches.sections.physioLicence")}
+							currentDocument={
+								coach.documents?.find((d) => d.docType === "PHYSIO_LICENCE") as
+									| DocumentInfo
+									| undefined
+							}
+							onUploadComplete={() => refreshCoach()}
+							onDelete={() => refreshCoach()}
+						/>
+					)}
 					{/* Follows the saved flag, so ticking, uploading and cancelling leaves no stray files. */}
 					{coach.securityManager && (
 						<>

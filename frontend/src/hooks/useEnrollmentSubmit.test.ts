@@ -113,6 +113,7 @@ describe("useEnrollmentSubmit", () => {
 			athleteId: "a",
 			parentId: "p",
 			whatsappLinks: [],
+			calendarLinks: [{ sport: "Futsal", level: "PETIZES", link: "https://calendar.google.com/x" }],
 			uploadToken: null,
 			enrollments: [outcome],
 		} as never);
@@ -122,7 +123,14 @@ describe("useEnrollmentSubmit", () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		expect(onSuccess).toHaveBeenCalledWith("a", "p", [], null, [outcome]);
+		expect(onSuccess).toHaveBeenCalledWith(
+			"a",
+			"p",
+			[],
+			null,
+			[outcome],
+			[{ sport: "Futsal", level: "PETIZES", link: "https://calendar.google.com/x" }],
+		);
 	});
 
 	it("sends the stored email verification with a new sign-up", async () => {
@@ -224,7 +232,7 @@ describe("useEnrollmentSubmit", () => {
 			await result.current.handleSubmit(createFields());
 		});
 
-		expect(onSuccess).toHaveBeenCalledWith("a-123", "p-456", [], "grant", []);
+		expect(onSuccess).toHaveBeenCalledWith("a-123", "p-456", [], "grant", [], []);
 	});
 
 	it("should set submitError on failure", async () => {

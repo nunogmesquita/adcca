@@ -15,6 +15,7 @@ import org.hibernate.type.SqlTypes
 
 @Entity
 @Table(name = "activities")
+@Suppress("LongParameterList")
 class Activity(
 
     @Column(nullable = false, length = 50)
@@ -76,6 +77,10 @@ class Activity(
     /** WhatsApp group invite link for this activity (optional) */
     @Column(name = "whatsapp_group_link", length = 500)
     var whatsappGroupLink: String? = null,
+
+    /** Google Calendar link parents can subscribe to for this activity (optional) */
+    @Column(name = "google_calendar_link", length = 500)
+    var googleCalendarLink: String? = null,
 
     /** Maximum number of confirmed athletes for this activity (optional; null means unlimited) */
     @Column(name = "max_athletes")

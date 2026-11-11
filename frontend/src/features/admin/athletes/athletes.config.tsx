@@ -169,6 +169,13 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 	}),
 };
 
+/** The line under an athlete's photo: their sports, with the futsal level when they have one. */
+export function athletePhotoSubtitle(a: AthleteListItem): string {
+	return a.activeSports
+		.map((sport) => (sport === "Futsal" && a.futsalLevel ? `${sport} · ${a.futsalLevel}` : sport))
+		.join(", ");
+}
+
 export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 	switch (field) {
 		case "name":

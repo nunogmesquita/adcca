@@ -27,30 +27,36 @@ export function PaymentsSection({
 	}
 
 	return (
-		<section className="rounded-xl border border-border bg-surface p-6 shadow-sm">
+		<section className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
 			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.payments.title")}
 			</h2>
-			<form onSubmit={onSave}>
-				<div className="space-y-4">
-					<div>
-						<label className="mb-1 block text-sm font-medium text-on-surface" htmlFor="payment-day">
-							{t("admin.settings.payments.paymentDayLabel")}
-						</label>
-						<NumberInput
-							id="payment-day"
-							min={1}
-							max={28}
-							value={form.paymentDayOfMonth}
-							onChange={(v) => setField("paymentDayOfMonth", v)}
-							className="form-input w-24"
-						/>
-					</div>
+			<form onSubmit={onSave} className="flex flex-1 flex-col">
+				{/* Two columns once the card is wide enough for them, one on a narrow card. */}
+				<div className="@container">
+					<div className="grid grid-cols-1 items-start gap-4 @md:grid-cols-2">
+						<div>
+							<label
+								className="mb-1 block text-sm font-medium text-on-surface"
+								htmlFor="payment-day"
+							>
+								{t("admin.settings.payments.paymentDayLabel")}
+							</label>
+							<NumberInput
+								id="payment-day"
+								min={1}
+								max={28}
+								value={form.paymentDayOfMonth}
+								onChange={(v) => setField("paymentDayOfMonth", v)}
+								className="form-input w-24"
+							/>
+						</div>
 
-					<PaymentTermsFields values={form} onChange={setField} />
+						<PaymentTermsFields values={form} onChange={setField} />
+					</div>
 				</div>
 
-				<div className="space-y-3 pt-4">
+				<div className="mt-auto space-y-3 pt-4">
 					{message && <Feedback ok={message.ok} text={message.text} />}
 					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
 						{t("common.save")}

@@ -122,9 +122,12 @@ class CoachServiceTest {
         whenever(staffRoleService.rolesOf(listOf(id))).thenReturn(mapOf(id to listOf(role)))
         whenever(documentService.getDocumentTypes(EntityType.COACH, listOf(id)))
             .thenReturn(mapOf(id to listOf("CITIZEN_CARD")))
+        whenever(documentService.getPhotoUrls(EntityType.COACH, listOf(id)))
+            .thenReturn(mapOf(id to "https://s3.example.com/photo.jpg"))
 
         val listed = coachService.listCoaches().single()
 
+        assertEquals("https://s3.example.com/photo.jpg", listed.photoUrl)
         assertEquals(listOf(role), listed.staffRoles)
         assertEquals(listOf("CITIZEN_CARD"), listed.documentTypes)
         Mockito.verify(documentService, Mockito.never()).getDocuments(any(), any())

@@ -21,6 +21,8 @@ interface FilterBarProps {
 	onClearFilters: () => void;
 	/** Slot for custom filter controls (selects, checkboxes, etc.) */
 	children?: ReactNode;
+	/** Slot at the end of the bar that stays in view on phones too, e.g. a view switch. */
+	trailing?: ReactNode;
 }
 
 /**
@@ -38,6 +40,7 @@ export function FilterBar({
 	resultCount,
 	onClearFilters,
 	children,
+	trailing,
 }: Readonly<FilterBarProps>) {
 	const [open, setOpen] = useState(false);
 	const isPhone = useIsPhone();
@@ -108,6 +111,7 @@ export function FilterBar({
 						</DialogFooter>
 					</Dialog>
 				)}
+				{trailing}
 			</div>
 		);
 	}
@@ -131,6 +135,7 @@ export function FilterBar({
 					{t("filter.clearFilters")}
 				</Button>
 			)}
+			{trailing}
 		</div>
 	);
 }

@@ -1,17 +1,12 @@
 import { Link } from "react-router";
-import { ButtonLink, CourtLines, ResponsiveImage, Section } from "@/components/ui";
+import { CourtLines, ResponsiveImage, Section } from "@/components/ui";
 import { MODALIDADES } from "@/features/modalidades/modalidades";
 import { pt, t } from "@/i18n";
 
 /** The club's sports as photo tiles, each leading to its schedules. */
 export function SportsShowcase() {
 	return (
-		<Section
-			title={t("pages.modalidades.heroTitle")}
-			intro={t("pages.modalidades.heroDescription")}
-			tone="dim"
-			spacing="md"
-		>
+		<Section title={t("pages.modalidades.heroTitle")} tone="dim" spacing="md">
 			<ul className="grid grid-cols-2 gap-3 md:grid-cols-3 md:gap-4">
 				{MODALIDADES.map(({ key, image, icon }) => {
 					const { title } = pt.pages.modalidades[key];
@@ -46,9 +41,6 @@ export function SportsShowcase() {
 					);
 				})}
 			</ul>
-			<ButtonLink to="/modalidades" variant="outline" className="mt-8">
-				{t("pages.home.sportsLink")}
-			</ButtonLink>
 		</Section>
 	);
 }

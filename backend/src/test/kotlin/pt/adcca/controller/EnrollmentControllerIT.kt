@@ -364,6 +364,63 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should return calendarLinks when activities have links configured`() {
+        // Given
+
+        val suffix = System.nanoTime()
+        activityRepository.saveAndFlush(
+            Activity(
+                sport = "Voleibol",
+                level = "CAL-IT-$suffix",
+                season = "2026/2027",
+                schedule = emptyList(),
+                price = BigDecimal("28.00"),
+                location = "Pavilhão",
+                program = "Regular",
+                birthYears = listOf(2015, 2016),
+                schoolYears = listOf("ANO_5"),
+            ).apply {
+                googleCalendarLink = "https://calendar.google.com/voleibol123"
+            },
+        )
+
+        val request = CreateEnrollmentRequest(
+            athlete = AthleteRequest(
+                name = "CAL Athlete $suffix",
+                birthDate = LocalDate.of(2016, 3, 15),
+                gender = "F",
+                schoolYear = "ANO_5",
+                isCaldinhasStudent = false,
+            ),
+            parent = ParentRequest(
+                name = "CAL Parent $suffix",
+                email = "cal-parent-$suffix@example.com",
+                phone = "916789012",
+                relation = "MAE",
+                whatsAppConsent = true,
+            ),
+            selections = listOf(ActivitySelectionRequest(sport = "Voleibol", level = "CAL-IT-$suffix")),
+            isCoachChild = false,
+            consentCancel = true,
+            consentData = true,
+        )
+
+        // When / Then
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(request)
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.calendarLinks") { isArray() }
+            jsonPath("$.calendarLinks.length()") { value(1) }
+            jsonPath("$.calendarLinks[0].sport") { value("Voleibol") }
+            jsonPath("$.calendarLinks[0].level") { value("CAL-IT-$suffix") }
+            jsonPath("$.calendarLinks[0].link") { value("https://calendar.google.com/voleibol123") }
+        }
+    }
+
+    @Test
     fun `Should return empty whatsappLinks when activities have no links`() {
         // Given
 

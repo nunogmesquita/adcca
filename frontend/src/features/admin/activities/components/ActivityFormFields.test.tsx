@@ -58,6 +58,8 @@ function show(sport: string, coaches: Coach[], kits: KitGroupResponse[] = []) {
 				setAnnualEnrollmentFee={noop}
 				whatsappGroupLink=""
 				setWhatsappGroupLink={noop}
+				googleCalendarLink=""
+				setGoogleCalendarLink={noop}
 				maxAthletes=""
 				setMaxAthletes={noop}
 				waitlistEnabled={false}
@@ -72,7 +74,7 @@ function show(sport: string, coaches: Coach[], kits: KitGroupResponse[] = []) {
 			/>
 		</MemoryRouter>,
 	);
-	return { setCoaches, setCoachId, setKitName };
+	return { setCoaches, setCoachId, setKitName, setGoogleCalendarLink: noop };
 }
 
 describe("ActivityFormFields coach", () => {
@@ -126,5 +128,15 @@ describe("ActivityFormFields kit", () => {
 			"href",
 			"/admin/equipamentos",
 		);
+	});
+});
+
+describe("ActivityFormFields Google Calendar link", () => {
+	it("has its own field, reported to the form state as typed", async () => {
+		const { setGoogleCalendarLink } = show("Futsal", []);
+
+		await userEvent.type(screen.getByLabelText("Link Google Calendar"), "h");
+
+		expect(setGoogleCalendarLink).toHaveBeenCalledWith("h");
 	});
 });

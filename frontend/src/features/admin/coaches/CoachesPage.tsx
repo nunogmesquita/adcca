@@ -4,7 +4,9 @@ import type { Coach } from "@/api/coaches";
 import { deleteCoach, fetchCoachById } from "@/api/coaches";
 import type { DocumentType } from "@/api/documents";
 import { DataTable } from "@/components/table/DataTable";
-import { EmptyState } from "@/components/ui";
+import type { ExportSubset } from "@/components/table/ExportDialog";
+import { resultCountLabel } from "@/components/table/resultCountLabel";
+import { EmptyState, PersonGrid } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
@@ -13,12 +15,19 @@ import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
+import { ListViewToggle } from "@/features/admin/shared/ListViewToggle";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
-import { hasLicences } from "@/utils/sportRules";
+import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { CreateCoachForm } from "./CreateCoachForm";
-import { type CoachSortField, coachesConfig, renderCoachCell } from "./coaches.config";
+import {
+	type CoachSortField,
+	coachesConfig,
+	coachPhotoSubtitle,
+	renderCoachCell,
+} from "./coaches.config";
 
 const fetchCoachDocumentUrl = (docType: DocumentType, id: string) =>
 	fetchEntityDocumentUrl(fetchCoachById, docType, id);
@@ -35,6 +44,8 @@ interface CoachDownload {
 }
 
 const holdsLicences = (coach: Coach) => hasLicences(coach.kind, coach.sports);
+const owesCriminalRecord = (coach: Coach) =>
+	needsCriminalRecord(coach.kind, coach.sports, coach.securityManager);
 const isSecurityManager = (coach: Coach) => coach.securityManager;
 
 const titleOf = (document: () => string) => () =>
@@ -69,6 +80,7 @@ const COACH_DOWNLOADS: CoachDownload[] = [
 		title: titleOf(() => t("admin.documentsDropdown.criminalRecord")),
 		filenamePrefix: () => t("common.downloads.docPrefixCriminalRecord"),
 		zipName: () => t("common.downloads.criminalRecordEquipaTecnica"),
+		eligible: owesCriminalRecord,
 	},
 	{
 		key: "tptd",
@@ -121,6 +133,7 @@ export function CoachesPage() {
 	const navigate = useNavigate();
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [downloadKey, setDownloadKey] = useState<string | null>(null);
+	const [view, setView] = useListView("coaches");
 
 	const list = useAdminList<Coach, CoachSortField>(coachesConfig);
 
@@ -137,6 +150,45 @@ export function CoachesPage() {
 		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
 		[list.filtered],
 	);
+
+	// The photo view has no column to sort by: always by name.
+	const photoPeople = useMemo(
+		() =>
+			alphabeticalCoaches.map((c) => ({
+				id: c.id,
+				name: c.name,
+				photoUrl: c.photoUrl,
+				subtitle: coachPhotoSubtitle(c),
+			})),
+		[alphabeticalCoaches],
+	);
+
+	const exportSubsets = useMemo<ExportSubset[]>(() => {
+		const sports = [...new Set(list.items.flatMap((c) => c.sports ?? []))].sort((a, b) =>
+			a.localeCompare(b, "pt"),
+		);
+		const names = [...new Set(list.items.map((c) => c.name))].sort((a, b) =>
+			a.localeCompare(b, "pt"),
+		);
+		return [
+			{
+				key: "sport",
+				label: t("table.exportRowsBySport"),
+				options: sports.map((value) => ({ value, label: value })),
+				matches: (row, sport) =>
+					(row.sports ?? "")
+						.split(", ")
+						.map((s) => s.trim())
+						.includes(sport),
+			},
+			{
+				key: "person",
+				label: t("table.exportRowsByPerson"),
+				options: names.map((value) => ({ value, label: value })),
+				matches: (row, name) => row.name === name,
+			},
+		];
+	}, [list.items]);
 
 	const coachesFor = (download: CoachDownload) =>
 		download.eligible ? alphabeticalCoaches.filter(download.eligible) : alphabeticalCoaches;
@@ -180,23 +232,38 @@ export function CoachesPage() {
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
 					resultCount={list.filtered.length}
+					trailing={<ListViewToggle name="coaches-view" value={view} onChange={setView} />}
 				/>
 
-				<DataTable
-					columns={coachesConfig.columns}
-					rows={list.sorted}
-					renderCell={renderCoachCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					onRowClick={(c) => navigate(`/admin/equipa-tecnica/${c.id}`)}
-					exportTitle={t("admin.coaches.title")}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("admin.coaches.countLabel")}
-					totalCount={list.items.length}
-					onBulkDelete={bulk.onBulkDelete}
-				/>
+				{view === "photos" ? (
+					<PersonGrid
+						people={photoPeople}
+						onSelect={(id) => navigate(`/admin/equipa-tecnica/${id}`)}
+						summary={resultCountLabel(
+							photoPeople.length,
+							list.items.length,
+							t("admin.coaches.countLabel"),
+						)}
+						emptyMessage={t("table.noResults")}
+					/>
+				) : (
+					<DataTable
+						columns={coachesConfig.columns}
+						rows={list.sorted}
+						renderCell={renderCoachCell}
+						sortField={list.sortField}
+						sortDir={list.sortDir}
+						onSort={list.handleSort}
+						onRowClick={(c) => navigate(`/admin/equipa-tecnica/${c.id}`)}
+						exportTitle={t("admin.coaches.title")}
+						exportColumns={list.exportColumns}
+						exportData={list.exportData}
+						exportSubsets={exportSubsets}
+						entityLabel={t("admin.coaches.countLabel")}
+						totalCount={list.items.length}
+						onBulkDelete={bulk.onBulkDelete}
+					/>
+				)}
 				{bulk.resultDialog}
 			</>
 		);

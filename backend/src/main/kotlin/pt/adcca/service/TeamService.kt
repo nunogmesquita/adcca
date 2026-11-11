@@ -297,7 +297,7 @@ class TeamService(
         val defaultName = defaultTeamName(activity)
 
         val existingTeams = teamRepository.findByActivityIdWithDetails(activityId)
-        val defaultTeam = existingTeams.find { it.name == defaultName }
+        val defaultTeam = existingTeams.find { it.name.equals(defaultName, ignoreCase = true) }
 
         if (defaultTeam != null) {
             return defaultTeam
@@ -327,7 +327,9 @@ class TeamService(
         val existingTeams = teamRepository.findByActivityIdWithDetails(activityId)
         val target = when {
             existingTeams.isEmpty() -> getOrCreateDefaultTeam(activityId)
-            else -> existingTeams.find { it.name == defaultTeamName(activity) } ?: existingTeams.singleOrNull()
+            else -> existingTeams.find {
+                it.name.equals(defaultTeamName(activity), ignoreCase = true)
+            } ?: existingTeams.singleOrNull()
         } ?: return false
 
         if (teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(teamId = target.id!!, athleteId = athleteId)) {
@@ -437,5 +439,4 @@ private fun requireSportUses(sport: String, jerseyNumbers: Boolean) {
 }
 
 /** The default team of an activity is named after its level ("INFANTIS" -> "Infantis"). */
-private fun defaultTeamName(activity: Activity): String =
-    activity.level.lowercase().replaceFirstChar { it.uppercase() }
+private fun defaultTeamName(activity: Activity): String = activity.level

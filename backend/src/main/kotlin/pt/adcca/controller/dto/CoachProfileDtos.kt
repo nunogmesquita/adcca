@@ -100,7 +100,7 @@ data class RequestCoachUploadRequest(
     @field:NotBlank(message = Messages.DOCUMENT_TYPE_REQUIRED)
     @field:Pattern(
         regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD|LINK_DECLARATION|" +
-            "SBV_DIPLOMA|SECURITY_COURSE)$",
+            "SBV_DIPLOMA|SECURITY_COURSE|PHYSIO_LICENCE)$",
         message = Messages.DOCUMENT_TYPE_INVALID,
     )
     val docType: String,

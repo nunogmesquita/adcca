@@ -31,6 +31,7 @@ function activity(overrides: Partial<AdminActivity> = {}): AdminActivity {
 		insuranceFee: null,
 		annualEnrollmentFee: null,
 		whatsappGroupLink: null,
+		googleCalendarLink: null,
 		enrolledAthleteCount: 0,
 		suspendedAthleteCount: 0,
 		maxAthletes: null,
@@ -315,6 +316,7 @@ describe("attentionGroups with an older backend", () => {
 			badgeCount: 1,
 			duplicates: { total: 0, items: [] },
 			ccExpiry: { total: 0, items: [] },
+			teamCcExpiry: { total: 0, items: [] },
 		} as unknown as AdminNotifications;
 
 		// When / Then

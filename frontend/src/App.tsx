@@ -18,12 +18,11 @@ import { AboutPage } from "./pages/AboutPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
-import { ConquistaPage } from "./pages/ConquistaPage";
-import { ConquistasPage } from "./pages/ConquistasPage";
 import { ContactsPage } from "./pages/ContactsPage";
 import { HomePage } from "./pages/HomePage";
 import { ModalidadesPage } from "./pages/ModalidadesPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
+import { PalmaresPage, PalmaresRedirect } from "./pages/PalmaresPage";
 import { RecruitmentPage } from "./pages/RecruitmentPage";
 import { SchedulesPage } from "./pages/SchedulesPage";
 import { BirthdaysPage } from "./pages/sports/BirthdaysPage";
@@ -59,8 +58,9 @@ function AppRoutes() {
 				<Route index element={<HomePage />} />
 				<Route path="quem-somos" element={<AboutPage />} />
 				<Route path="modalidades" element={<ModalidadesPage />} />
-				<Route path="modalidades/conquistas" element={<ConquistasPage />} />
-				<Route path="modalidades/conquistas/:slug" element={<ConquistaPage />} />
+				<Route path="modalidades/palmares" element={<PalmaresPage />} />
+				<Route path="modalidades/conquistas" element={<PalmaresRedirect />} />
+				<Route path="modalidades/conquistas/:slug" element={<PalmaresRedirect />} />
 				<Route path="horarios" element={<SchedulesPage />} />
 				<Route path="inscricoes" element={<EnrollmentTypePage />} />
 				<Route path="inscricoes/novo" element={<EnrollmentPage />} />

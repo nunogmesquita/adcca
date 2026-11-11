@@ -73,7 +73,11 @@ function setup() {
 		activity("Futsal", "BENJAMINS"),
 		activity("Voleibol", "INFANTIS"),
 	]);
-	vi.mocked(submitAddActivity).mockResolvedValue({ enrollments: [], whatsappLinks: [] } as never);
+	vi.mocked(submitAddActivity).mockResolvedValue({
+		enrollments: [],
+		whatsappLinks: [],
+		calendarLinks: [],
+	} as never);
 	render(
 		<MemoryRouter initialEntries={["/inscricoes/adicionar/a1"]}>
 			<Routes>

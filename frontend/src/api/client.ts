@@ -145,6 +145,12 @@ export interface WhatsAppGroupLink {
 	link: string;
 }
 
+export interface CalendarLink {
+	sport: string;
+	level: string;
+	link: string;
+}
+
 /** What became of one chosen activity: confirmed, or on the waiting list at a position. */
 export interface EnrollmentOutcome {
 	sport: string;
@@ -160,6 +166,7 @@ export interface EnrollmentSubmissionResponse {
 	enrollmentCount: number;
 	athleteName: string;
 	whatsappLinks: WhatsAppGroupLink[];
+	calendarLinks?: CalendarLink[];
 	enrollments?: EnrollmentOutcome[];
 	/** Grant for the follow-up document uploads; null when none apply. */
 	uploadToken: string | null;

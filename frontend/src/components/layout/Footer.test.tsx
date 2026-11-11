@@ -32,9 +32,9 @@ describe("Footer", () => {
 		);
 
 		const sports = screen.getByRole("navigation", { name: "Modalidades" });
-		expect(within(sports).getByRole("link", { name: "Conquistas" })).toHaveAttribute(
+		expect(within(sports).getByRole("link", { name: "Palmarés" })).toHaveAttribute(
 			"href",
-			"/modalidades/conquistas",
+			"/modalidades/palmares",
 		);
 	});
 });

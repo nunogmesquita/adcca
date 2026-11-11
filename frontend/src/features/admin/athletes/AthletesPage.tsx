@@ -4,7 +4,8 @@ import { archiveAthlete } from "@/api/athleteLifecycle";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { fetchAthleteById, fetchAthletes } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
-import { Alert, Button, EmptyState, type MenuAction } from "@/components/ui";
+import { resultCountLabel } from "@/components/table/resultCountLabel";
+import { Alert, Button, EmptyState, type MenuAction, PersonGrid } from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -19,11 +20,13 @@ import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
+import { ListViewToggle } from "@/features/admin/shared/ListViewToggle";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
+import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
 import {
@@ -36,6 +39,7 @@ import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2";
 import { groupAthletesBySport } from "./athleteGrouping";
 import {
 	type AthleteSortField,
+	athletePhotoSubtitle,
 	athletesConfig,
 	CC_ALERT_FILTER,
 	renderAthleteCell,
@@ -80,6 +84,7 @@ export function AthletesPage() {
 	const [showArchived, setShowArchived] = useState(false);
 	const [showInactiveDialog, setShowInactiveDialog] = useState(false);
 	const [archivedNotice, setArchivedNotice] = useState<string | null>(null);
+	const [view, setView] = useListView("athletes");
 
 	const archivedConfig = useMemo(
 		() => ({
@@ -125,6 +130,21 @@ export function AthletesPage() {
 
 	const athletesForExameMedico = useMemo(
 		() => list.filtered.filter((a) => isEligibleForExameMedico(a.birthDate)),
+		[list.filtered],
+	);
+
+	// The photo view has no column to sort by: always by name.
+	const photoPeople = useMemo(
+		() =>
+			[...list.filtered]
+				.sort((a, b) => a.name.localeCompare(b.name, "pt"))
+				.map((a) => ({
+					id: a.id,
+					name: a.name,
+					photoUrl: a.photoUrl,
+					subtitle: athletePhotoSubtitle(a),
+					dimmed: a.deletedAt != null,
+				})),
 		[list.filtered],
 	);
 
@@ -302,30 +322,44 @@ export function AthletesPage() {
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
 					resultCount={list.filtered.length}
+					trailing={<ListViewToggle name="athletes-view" value={view} onChange={setView} />}
 				/>
 
-				<DataTable
-					// Coaches are not shown what families pay.
-					columns={
-						readOnly
-							? athletesConfig.columns.filter((c) => c.key !== "totalMonthlyFee")
-							: athletesConfig.columns
-					}
-					rows={list.sorted}
-					renderCell={renderAthleteCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					onRowClick={(a) => navigate(`${panelBase}/atletas/${a.id}`)}
-					exportTitle={t("admin.athletes.title")}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					entityLabel={t("admin.athletes.countLabel")}
-					totalCount={list.items.length}
-					readOnly={readOnly}
-					onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
-					bulkRemoveKind="archive"
-				/>
+				{view === "photos" ? (
+					<PersonGrid
+						people={photoPeople}
+						onSelect={(id) => navigate(`${panelBase}/atletas/${id}`)}
+						summary={resultCountLabel(
+							photoPeople.length,
+							list.items.length,
+							t("admin.athletes.countLabel"),
+						)}
+						emptyMessage={t("table.noResults")}
+					/>
+				) : (
+					<DataTable
+						// Coaches are not shown what families pay.
+						columns={
+							readOnly
+								? athletesConfig.columns.filter((c) => c.key !== "totalMonthlyFee")
+								: athletesConfig.columns
+						}
+						rows={list.sorted}
+						renderCell={renderAthleteCell}
+						sortField={list.sortField}
+						sortDir={list.sortDir}
+						onSort={list.handleSort}
+						onRowClick={(a) => navigate(`${panelBase}/atletas/${a.id}`)}
+						exportTitle={t("admin.athletes.title")}
+						exportColumns={list.exportColumns}
+						exportData={list.exportData}
+						entityLabel={t("admin.athletes.countLabel")}
+						totalCount={list.items.length}
+						readOnly={readOnly}
+						onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
+						bulkRemoveKind="archive"
+					/>
+				)}
 				{bulk.resultDialog}
 			</>
 		);

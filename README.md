@@ -80,7 +80,7 @@ After an email one-time code, parents get a read/write portal: children and thei
 
 ### Public site and content
 
-- Public pages: home, about, modalidades (one page per sport), schedules, contacts, recruitment (coaches and monitors) and **Conquistas** (the club's results and titles per sport)
+- Public pages: home, about, modalidades (one page per sport), schedules, contacts, recruitment (coaches and monitors) and **Palmarés** (the club's results and titles per sport)
 - News articles, schedules content and club information are edited by admins
 - Contact form and a club overview ("Clube") for admins
 

@@ -1,3 +1,5 @@
+export type { CalendarLink } from "./CalendarLinks";
+export { CalendarLinks } from "./CalendarLinks";
 export { CcValidityWarning } from "./CcValidityWarning";
 export { CheckboxField } from "./CheckboxField";
 export type { ChoiceCardOption } from "./ChoiceCards";

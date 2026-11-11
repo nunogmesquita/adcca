@@ -95,6 +95,41 @@ class AdminActivityControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should store and return the Google Calendar link of a new activity`() {
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"season":"2026/2027","sport":"Futsal","level":"IT Calendario","price":27,
+                "location":"Pavilhao","program":"Regular","waitlistEnabled":false,"birthYears":[2017],"schoolYears":[],
+                "googleCalendarLink":" https://calendar.google.com/calendar/u/0?cid=abc ",
+                "schedule":[{"weekday":"MONDAY","startTime":"18:00","endTime":"19:00"}]}"""
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.googleCalendarLink") { value("https://calendar.google.com/calendar/u/0?cid=abc") }
+        }
+    }
+
+    @Test
+    fun `Should reject a Google Calendar link that is not https`() {
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"season":"2026/2027","sport":"Futsal","level":"IT Calendario Mau","price":27,
+                "location":"Pavilhao","program":"Regular","waitlistEnabled":false,"birthYears":[2017],"schoolYears":[],
+                "googleCalendarLink":"javascript:alert(1)",
+                "schedule":[{"weekday":"MONDAY","startTime":"18:00","endTime":"19:00"}]}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `Should reject an activity with no schedule`() {
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"season":"2026/2027","sport":"Futsal","level":"IT Sem Horario","price":27,
+                "location":"Pavilhao","program":"Regular","waitlistEnabled":false,"birthYears":[2017],"schoolYears":[],
+                "schedule":[]}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `Should reject a schedule time that is not HH mm`() {
         mockMvc.post("/api/v1/admin/activities") {
             contentType = MediaType.APPLICATION_JSON

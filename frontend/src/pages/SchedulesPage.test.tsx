@@ -77,9 +77,9 @@ describe("SchedulesPage info block", () => {
 		renderPage();
 
 		expect(screen.getByText("Desconto de 20% para irmãos.")).toBeInTheDocument();
-		expect(screen.getByRole("status")).toHaveTextContent(
-			"Desconto de 20% para atletas inscritos em mais do que uma atividade.",
-		);
+		expect(
+			screen.getByText("Desconto de 20% para atletas inscritos em mais do que uma atividade."),
+		).toBeInTheDocument();
 		expect(screen.getByText("Taxa de inscrição (Futsal, Voleibol): 30€/ano.")).toBeInTheDocument();
 		expect(screen.getByText("Nota de teste sobre bebés.")).toBeInTheDocument();
 	});
@@ -97,9 +97,9 @@ describe("SchedulesPage info block", () => {
 		renderPage();
 
 		expect(screen.queryByText(/irmãos/)).not.toBeInTheDocument();
-		expect(screen.getByRole("status")).toHaveTextContent(
-			"Desconto de 20% para atletas inscritos em mais do que uma atividade.",
-		);
+		expect(
+			screen.getByText("Desconto de 20% para atletas inscritos em mais do que uma atividade."),
+		).toBeInTheDocument();
 	});
 
 	it("renders no fee row when all activities have zero combined fee", () => {

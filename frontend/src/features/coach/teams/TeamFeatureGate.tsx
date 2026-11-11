@@ -1,4 +1,4 @@
-import { Navigate, Outlet } from "react-router";
+import { Navigate, Outlet, useOutletContext } from "react-router";
 import type { TeamFeatures } from "@/api/teams";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -20,7 +20,9 @@ export function FeatureGate({
 	const { teamId } = useTeamContext();
 	const features = useTeamFeatures();
 	const base = usePanelBase();
-	if (need(features)) return <Outlet />;
+	// An Outlet without a context hides the parent's, so hand on what the layout above gave this gate.
+	const context = useOutletContext();
+	if (need(features)) return <Outlet context={context} />;
 	// The gate has no path of its own, so a relative link lands beside it, under the game.
 	if (inGame) return <Navigate to="convocatoria" replace />;
 	return <Navigate to={`${base}/equipas/${teamId}/calendario`} replace />;

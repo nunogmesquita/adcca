@@ -60,6 +60,7 @@ class ActivityControllerIT : IntegrationTestBase() {
             price = BigDecimal("28.00"),
             location = "Pavilhão",
             whatsappGroupLink = "https://chat.whatsapp.com/members-only",
+            googleCalendarLink = "https://calendar.google.com/members-only",
             maxAthletes = 20,
         ))
 
@@ -68,6 +69,7 @@ class ActivityControllerIT : IntegrationTestBase() {
                 status { isOk() }
                 jsonPath("$[?(@.id == '${activity.id}')].level") { value("IT Infantis") }
                 jsonPath("$[?(@.id == '${activity.id}')].whatsappGroupLink") { doesNotExist() }
+                jsonPath("$[?(@.id == '${activity.id}')].googleCalendarLink") { doesNotExist() }
                 jsonPath("$[?(@.id == '${activity.id}')].maxAthletes") { doesNotExist() }
                 jsonPath("$[?(@.id == '${activity.id}')].enrolledAthleteCount") { doesNotExist() }
                 jsonPath("$[?(@.id == '${activity.id}')].coachId") { doesNotExist() }

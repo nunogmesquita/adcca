@@ -4,7 +4,7 @@ interface AvatarProps {
 	photoUrl?: string | null;
 	/** Alt text for the photo (falls back to the initials). */
 	alt?: string;
-	size?: "sm" | "md" | "lg";
+	size?: "sm" | "md" | "lg" | "xl";
 	className?: string;
 }
 
@@ -13,6 +13,8 @@ const sizeClasses = {
 	md: "h-16 w-16 text-xl",
 	// Large avatars shrink on phones so the name beside them keeps room.
 	lg: "h-16 w-16 text-xl sm:h-24 sm:w-24 sm:text-2xl",
+	// A photo that is the whole card, as in a grid of people.
+	xl: "h-[4.5rem] w-[4.5rem] text-xl sm:h-24 sm:w-24 sm:text-2xl",
 };
 
 export function Avatar({
@@ -27,6 +29,7 @@ export function Avatar({
 			<img
 				src={photoUrl}
 				alt={alt ?? initial}
+				loading="lazy"
 				className={`shrink-0 rounded-full object-cover ${sizeClasses[size]} ${className}`}
 			/>
 		);

@@ -233,6 +233,8 @@ class AthleteServiceTest {
 
         whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete1, athlete2))
         stubEnrollments(enrollment1, enrollment2)
+        whenever(documentService.getPhotoUrls(any(), any()))
+            .thenReturn(mapOf(athlete1.id!! to "https://s3.example.com/photo.jpg"))
 
         // When
         val result = athleteService.getAthletes()
@@ -242,6 +244,7 @@ class AthleteServiceTest {
 
         val first = result[0]
         assertEquals("Tomás Ferreira", first.name)
+        assertEquals("https://s3.example.com/photo.jpg", first.photoUrl)
         assertEquals("ANO_4", first.schoolYear)
         assertEquals("Ana Ferreira", first.parentName)
         assertEquals("ana@email.com", first.parentEmail)
@@ -255,6 +258,7 @@ class AthleteServiceTest {
 
         val second = result[1]
         assertEquals("Beatriz Ferreira", second.name)
+        assertEquals(null, second.photoUrl)
         assertEquals(0, second.enrollmentCount)
         assertEquals(0, second.activeSports.size)
         assertEquals(1, second.siblingCount)

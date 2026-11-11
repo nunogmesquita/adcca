@@ -54,7 +54,7 @@ describe("Header", () => {
 	});
 
 	it("groups the sports and their achievements under Modalidades", () => {
-		renderHeader("/modalidades/conquistas");
+		renderHeader("/modalidades/palmares");
 
 		const trigger = screen.getByRole("button", { name: /Modalidades/ });
 		const menu = document.getElementById(trigger.getAttribute("aria-controls") ?? "");
@@ -64,7 +64,7 @@ describe("Header", () => {
 			within(menu as HTMLElement).getByRole("link", { name: "Todas as modalidades", hidden: true }),
 		).not.toHaveClass("text-primary");
 		expect(
-			within(menu as HTMLElement).getByRole("link", { name: "Conquistas", hidden: true }),
+			within(menu as HTMLElement).getByRole("link", { name: "Palmarés", hidden: true }),
 		).toHaveClass("text-primary");
 	});
 

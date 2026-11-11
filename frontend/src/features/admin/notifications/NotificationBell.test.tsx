@@ -45,6 +45,7 @@ function withDuplicates(items: DuplicateReview[]): AdminNotifications {
 		badgeCount: items.length,
 		duplicates: { total: items.length, items },
 		ccExpiry: { total: 0, items: [] },
+		teamCcExpiry: { total: 0, items: [] },
 		coachChildClaims: { total: 0, items: [] },
 		waitlist: { total: 0, items: [] },
 		cancelledToSettle: { total: 0, items: [] },
@@ -74,6 +75,7 @@ function withCc(items: CcExpiryNotification[], total = items.length): AdminNotif
 		parentArchived: { total: 0, items: [] },
 		kitsAbovePrice: { total: 0, items: [] },
 		ccExpiry: { total, items },
+		teamCcExpiry: { total: 0, items: [] },
 	};
 }
 
@@ -86,6 +88,46 @@ function renderBell() {
 }
 
 describe("NotificationBell", () => {
+	it("lists technical-team members whose CC expired or expires, without a renewal request", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			badgeCount: 2,
+			teamCcExpiry: {
+				total: 2,
+				items: [
+					{
+						coachId: "c1",
+						coachName: "Rui Lopes",
+						kind: "COACH",
+						ccValidity: "2026-10-01",
+						status: "EXPIRED",
+					},
+					{
+						coachId: "c2",
+						coachName: "Ana Staff",
+						kind: "STAFF",
+						ccValidity: "2026-11-20",
+						status: "EXPIRING",
+					},
+				],
+			},
+		});
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByText("CC a expirar na equipa técnica")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Rui Lopes" })).toHaveAttribute(
+			"href",
+			"/admin/equipa-tecnica/c1",
+		);
+		expect(screen.getByRole("link", { name: /Ana Staff/ })).toHaveAttribute(
+			"href",
+			"/admin/equipa-tecnica/c2",
+		);
+		expect(screen.getByText("Expirado")).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: /Pedir novo CC/ })).not.toBeInTheDocument();
+	});
+
 	it("lists waitlisted enrollments with their place in the queue", async () => {
 		vi.mocked(fetchAdminNotifications).mockResolvedValue({
 			...withDuplicates([]),
@@ -250,6 +292,7 @@ describe("NotificationBell", () => {
 			badgeCount: 1,
 			duplicates: { total: 0, items: [] },
 			ccExpiry: { total: 0, items: [] },
+			teamCcExpiry: { total: 0, items: [] },
 			waitlist: { total: 0, items: [] },
 			cancelledToSettle: { total: 0, items: [] },
 			parentArchived: { total: 0, items: [] },

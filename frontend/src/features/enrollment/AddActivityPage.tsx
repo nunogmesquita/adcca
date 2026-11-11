@@ -10,7 +10,12 @@ import {
 	submitAddActivity,
 } from "@/api/client";
 import { getParentVerificationToken } from "@/api/parentVerification";
-import { EnrollmentOutcomeList, FormPageHeader, WhatsAppGroupLinks } from "@/components/form";
+import {
+	CalendarLinks,
+	EnrollmentOutcomeList,
+	FormPageHeader,
+	WhatsAppGroupLinks,
+} from "@/components/form";
 import { EnrollmentSuccess } from "@/components/form/EnrollmentSuccess";
 import { NavButtons } from "@/components/form/NavButtons";
 import { BackButton } from "@/components/ui";
@@ -242,6 +247,7 @@ export function AddActivityPage() {
 					>
 						<EnrollmentOutcomeList outcomes={result.enrollments ?? []} />
 						{result.whatsappLinks.length > 0 && <WhatsAppGroupLinks links={result.whatsappLinks} />}
+						<CalendarLinks links={result.calendarLinks ?? []} />
 					</EnrollmentSuccess>
 				)}
 			</div>

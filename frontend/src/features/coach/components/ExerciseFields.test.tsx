@@ -26,7 +26,10 @@ describe("ExerciseFields", () => {
 		const spy = vi.fn();
 		render(<Harness initial={emptyExerciseForm()} spy={spy} />);
 		await userEvent.type(screen.getByLabelText(/Nome/), "Rondo");
-		await userEvent.selectOptions(screen.getByRole("combobox"), "INITIAL");
+		await userEvent.selectOptions(
+			screen.getByRole("combobox", { name: /^Parte do treino/ }),
+			"INITIAL",
+		);
 		await userEvent.type(screen.getByLabelText("Duração (min)"), "10");
 		expect(spy).toHaveBeenLastCalledWith(
 			expect.objectContaining({ part: "INITIAL", durationMinutes: "10" }),

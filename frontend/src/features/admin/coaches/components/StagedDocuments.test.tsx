@@ -24,6 +24,28 @@ describe("StagedDocuments", () => {
 		}
 	});
 
+	it("offers the criminal record only when it applies", () => {
+		render(<StagedDocuments files={{}} onChange={() => {}} criminalRecord={false} />);
+
+		expect(screen.queryByText("Registo Criminal")).toBeNull();
+		cleanup();
+
+		render(<StagedDocuments files={{}} onChange={() => {}} />);
+
+		expect(screen.getByText("Registo Criminal")).toBeInTheDocument();
+	});
+
+	it("offers the Cédula Profissional only to a physio", () => {
+		render(<StagedDocuments files={{}} onChange={() => {}} />);
+
+		expect(screen.queryByText("Cédula Profissional")).toBeNull();
+		cleanup();
+
+		render(<StagedDocuments files={{}} onChange={() => {}} physio />);
+
+		expect(screen.getByText("Cédula Profissional")).toBeInTheDocument();
+	});
+
 	it("offers the licence and security documents only to those who can have them", () => {
 		render(<StagedDocuments files={{}} onChange={() => {}} licences={false} />);
 

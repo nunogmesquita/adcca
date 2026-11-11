@@ -14,15 +14,28 @@ import {
 	coachAccountStatusLabel,
 } from "./components/CoachAccountStatusBadge";
 
-export type CoachSortField = "name" | "birthDate" | "phone" | "email" | "sports" | "hasAccount";
+export type CoachSortField =
+	| "name"
+	| "birthDate"
+	| "phone"
+	| "email"
+	| "sports"
+	| "functions"
+	| "hasAccount";
 
 export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] = [
 	{ key: "name", label: t("admin.coaches.columns.name"), toggleable: false },
 	{ key: "sports", card: "subtitle", label: t("admin.coaches.columns.sports") },
-	{ key: "birthDate", priority: "low", label: t("admin.coaches.columns.birthDate") },
+	{ key: "functions", card: "badge", label: t("admin.coaches.columns.functions") },
+	{
+		key: "birthDate",
+		priority: "low",
+		card: "hidden",
+		label: t("admin.coaches.columns.birthDate"),
+	},
 	{ key: "phone", card: "hidden", label: t("admin.coaches.columns.phone") },
-	{ key: "email", priority: "low", label: t("admin.coaches.columns.email") },
-	{ key: "hasAccount", card: "badge", label: t("admin.coaches.columns.hasAccount") },
+	{ key: "email", priority: "low", card: "hidden", label: t("admin.coaches.columns.email") },
+	{ key: "hasAccount", card: "hidden", label: t("admin.coaches.columns.hasAccount") },
 ];
 
 const yesNo = (value: boolean) => (value ? t("common.yes") : t("common.no"));
@@ -60,6 +73,10 @@ const EXTRA_EXPORT_COLUMNS = [
 	...EXPORTED_DOCUMENTS.map(({ docType, label }) => ({ key: docType, label: label() })),
 ];
 
+/** What was chosen when creating the person: "Treinador", or the roles of a staff person. */
+const functionsOf = (c: Coach): string[] =>
+	c.kind === "STAFF" ? (c.staffRoles ?? []).map(staffFunctionLabel) : [coachKindLabel(c.kind)];
+
 export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	fetchFn: () => fetchCoaches(),
 	columns: COACHES_COLUMNS,
@@ -81,23 +98,12 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 				return [...s].sort((a, b) => a.localeCompare(b, "pt")).map((v) => ({ value: v, label: v }));
 			},
 		},
-		{
-			key: "securityManager",
-			label: t("admin.coaches.securityManager.label"),
-			placeholder: t("admin.coaches.filterSportAll"),
-			id: "filter-security-manager",
-			options: [
-				{ value: "yes", label: t("common.yes") },
-				{ value: "no", label: t("common.no") },
-			],
-		},
 	],
 	// The short name too: "Carlos Fernandes" is not part of "Carlos Duarte Fernandes".
 	matchesSearch: (c, q) =>
 		[c.name, c.fullName, c.email].some((text) => text && foldText(text).includes(foldText(q))),
 	matchesFilter: (c, key, value) => {
 		if (key === "sport") return (c.sports ?? []).includes(value);
-		if (key === "securityManager") return c.securityManager === (value === "yes");
 		return true;
 	},
 	getSortValue: (c, field) => {
@@ -112,6 +118,8 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 				return c.email ?? "";
 			case "sports":
 				return (c.sports ?? []).join(", ");
+			case "functions":
+				return functionsOf(c).join(", ");
 			case "hasAccount":
 				return String(
 					["NO_ACCOUNT", "INVITED", "PROFILE_PENDING", "ACTIVE", "INACTIVE"].indexOf(
@@ -123,6 +131,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	exportMapper: (c) => ({
 		name: c.name,
 		sports: (c.sports ?? []).join(", "),
+		functions: functionsOf(c).join(", "),
 		birthDate: formatDate(c.birthDate),
 		phone: c.phone ?? "",
 		email: c.email ?? "",
@@ -154,6 +163,11 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	}),
 };
 
+/** The line under a person's photo: what they do, then their sports. */
+export function coachPhotoSubtitle(c: Coach): string {
+	return [functionsOf(c).join(", "), (c.sports ?? []).join(", ")].filter(Boolean).join(" · ");
+}
+
 export function renderCoachCell(c: Coach, field: CoachSortField) {
 	switch (field) {
 		case "name":
@@ -182,6 +196,8 @@ export function renderCoachCell(c: Coach, field: CoachSortField) {
 			) : (
 				<span className="text-text-light">—</span>
 			);
+		case "functions":
+			return <span className="text-text-light">{functionsOf(c).join(", ") || "—"}</span>;
 		case "hasAccount":
 			return c.kind === "STAFF" ? (
 				<span className="text-xs text-text-light">{t("admin.coaches.account.staff")}</span>

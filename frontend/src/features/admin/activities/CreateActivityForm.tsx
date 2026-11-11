@@ -8,6 +8,7 @@ import { ActivityFormFields } from "./components/ActivityFormFields";
 import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
 import {
 	findOverlappingSlots,
+	hasSlots,
 	hasValidTimes,
 	newScheduleEntry,
 	type SlotOverlap,
@@ -64,6 +65,8 @@ export function CreateActivityForm({
 		setAnnualEnrollmentFee,
 		whatsappGroupLink,
 		setWhatsappGroupLink,
+		googleCalendarLink,
+		setGoogleCalendarLink,
 		maxAthletes,
 		setMaxAthletes,
 		waitlistEnabled,
@@ -93,6 +96,10 @@ export function CreateActivityForm({
 		const parsedBirthYears = parseBirthYears(birthYears);
 		if (parsedBirthYears.error) {
 			setError(parsedBirthYears.error);
+			return;
+		}
+		if (!hasSlots(schedule)) {
+			setError(t("admin.activities.form.scheduleRequired"));
 			return;
 		}
 		if (!hasValidTimes(schedule)) {
@@ -131,6 +138,7 @@ export function CreateActivityForm({
 					? Number.parseFloat(annualEnrollmentFee)
 					: undefined,
 				whatsappGroupLink: whatsappGroupLink.trim() || undefined,
+				googleCalendarLink: googleCalendarLink.trim() || undefined,
 				maxAthletes: maxAthletes ? Number.parseInt(maxAthletes, 10) : undefined,
 				waitlistEnabled,
 			});
@@ -190,6 +198,8 @@ export function CreateActivityForm({
 					setAnnualEnrollmentFee={setAnnualEnrollmentFee}
 					whatsappGroupLink={whatsappGroupLink}
 					setWhatsappGroupLink={setWhatsappGroupLink}
+					googleCalendarLink={googleCalendarLink}
+					setGoogleCalendarLink={setGoogleCalendarLink}
 					maxAthletes={maxAthletes}
 					setMaxAthletes={setMaxAthletes}
 					waitlistEnabled={waitlistEnabled}

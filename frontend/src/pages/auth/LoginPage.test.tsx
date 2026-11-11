@@ -123,4 +123,17 @@ describe("LoginPage", () => {
 
 		expect(screen.getByText(/A sessão do portal terminou/)).toBeInTheDocument();
 	});
+
+	it("says the email has no enrolments, not that the session ended, when it has no family", () => {
+		render(
+			<MemoryRouter initialEntries={["/login?perfil=encarregado&sessao=sem-inscricoes"]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(
+			screen.getByText(/Não encontramos inscrições feitas com este email/),
+		).toBeInTheDocument();
+		expect(screen.queryByText(/A sessão do portal terminou/)).toBeNull();
+	});
 });

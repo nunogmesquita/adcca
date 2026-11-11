@@ -17,6 +17,7 @@ import pt.adcca.controller.dto.CancelledToSettleNotification
 import pt.adcca.controller.dto.CcExpiryNotification
 import pt.adcca.controller.dto.KitAbovePriceNotification
 import pt.adcca.controller.dto.NotificationSection
+import pt.adcca.controller.dto.TeamCcExpiryNotification
 import pt.adcca.controller.dto.ParentArchivedNotification
 import pt.adcca.controller.dto.UnplacedAthleteNotification
 import pt.adcca.controller.dto.WaitlistNotification
@@ -63,6 +64,8 @@ class AdminNotificationService(
         val awaitingParent = Instant.now().minus(REQUEST_GRACE)
         val ccNeedingAction = ccExpiry.count { it.athlete.ccRenewalRequestedAt?.isAfter(awaitingParent) != true }
 
+        val teamCcExpiry = ccExpiryService.findExpiringTeam()
+
         val waitlist = waitlistItems()
         val cancelledToSettle = cancelledToSettleItems()
         val parentArchived = parentArchivedItems()
@@ -72,7 +75,7 @@ class AdminNotificationService(
         val unplaced = unplacedItems()
 
         return AdminNotificationsResponse(
-            badgeCount = duplicates.size + ccNeedingAction + coachChildClaims.size + waitlist.size +
+            badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + coachChildClaims.size + waitlist.size +
                 cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size + emailChangeRequests.size,
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),
@@ -83,6 +86,18 @@ class AdminNotificationService(
             waitlist = NotificationSection(total = waitlist.size, items = waitlist.take(MAX_WAITLIST_ITEMS)),
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
             coachChildClaims = NotificationSection(total = coachChildClaims.size, items = coachChildClaims),
+            teamCcExpiry = NotificationSection(
+                total = teamCcExpiry.size,
+                items = teamCcExpiry.map {
+                    TeamCcExpiryNotification(
+                        coachId = it.coach.id.toString(),
+                        coachName = it.coach.name,
+                        kind = it.coach.kind.name,
+                        ccValidity = it.coach.ccValidity.toString(),
+                        status = it.status.name,
+                    )
+                },
+            ),
             ccExpiry = NotificationSection(
                 total = ccExpiry.size,
                 items = ccExpiry.take(MAX_CC_ITEMS).map {

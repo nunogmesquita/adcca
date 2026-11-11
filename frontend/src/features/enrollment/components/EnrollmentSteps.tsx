@@ -112,6 +112,7 @@ interface Props {
 		whatsappLinks: { sport: string; level: string; link: string }[];
 		uploadToken: string | null;
 		enrollments: EnrollmentOutcome[];
+		calendarLinks: { sport: string; level: string; link: string }[];
 	} | null;
 	onConclude?: () => void;
 	existingDocuments?: DocumentSummary[];
@@ -333,6 +334,7 @@ export function EnrollmentSteps({
 					athleteName={athlete.shortName}
 					athleteGender={athlete.gender}
 					whatsappLinks={submissionResult.whatsappLinks}
+					calendarLinks={submissionResult.calendarLinks}
 					enrollments={submissionResult.enrollments}
 					onConclude={onConclude ?? (() => {})}
 					existingDocuments={existingDocuments}

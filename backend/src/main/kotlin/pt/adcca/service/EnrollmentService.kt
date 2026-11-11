@@ -12,6 +12,7 @@ import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRenewalResponse
 import pt.adcca.controller.dto.AthleteRequest
+import pt.adcca.controller.dto.CalendarLinkDto
 import pt.adcca.controller.dto.CreateEnrollmentRequest
 import pt.adcca.controller.dto.DocumentSummary
 import pt.adcca.controller.dto.EnrollmentOutcomeDto
@@ -493,6 +494,18 @@ class EnrollmentService(
                 }
             }
 
+        val calendarLinks = submission.enrollments
+            .filter { it.status == EnrollmentStatus.ACTIVE }
+            .mapNotNull { enrollment ->
+                enrollment.activity.googleCalendarLink?.let { link ->
+                    CalendarLinkDto(
+                        sport = enrollment.activity.sport,
+                        level = enrollment.activity.level,
+                        link = link,
+                    )
+                }
+            }
+
         return EnrollmentSubmissionResponse(
             submissionId = submission.id.toString(),
             athleteId = athlete.id.toString(),
@@ -500,6 +513,7 @@ class EnrollmentService(
             enrollmentCount = submission.enrollments.size,
             athleteName = athlete.name,
             whatsappLinks = whatsappLinks,
+            calendarLinks = calendarLinks,
             enrollments = submission.enrollments
                 .filter { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.WAITLISTED }
                 .map {

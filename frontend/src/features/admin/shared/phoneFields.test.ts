@@ -24,7 +24,7 @@ describe("phone list fields", () => {
 	it.each<[string, ColumnDef<string>[], string[]]>([
 		["activities", ACTIVITIES_COLUMNS, ["sport", "level", "enrolledAthleteCount"]],
 		["athletes", ATHLETES_COLUMNS, ["name", "activeSports", "totalMonthlyFee"]],
-		["coaches", COACHES_COLUMNS, ["name", "sports", "hasAccount"]],
+		["coaches", COACHES_COLUMNS, ["name", "sports", "functions"]],
 		["parents", PARENTS_COLUMNS, ["name", "athleteNames", "totalMonthlyFee"]],
 		["enrollments", ENROLLMENTS_COLUMNS, ["athleteName", "selections", "createdAt"]],
 		["colónias", COLONIAS_ENROLLMENT_COLUMNS, ["childName", "parentName", "amount", "status"]],

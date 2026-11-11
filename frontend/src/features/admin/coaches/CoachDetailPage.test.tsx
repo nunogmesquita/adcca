@@ -51,6 +51,7 @@ vi.mock("@/api/admin", () => ({
 		id: "cc000001-0000-0000-0000-000000000005",
 		name: "Tiago Ferreira",
 		fullName: "Tiago Ferreira",
+		kind: "COACH",
 		birthDate: "1985-07-19",
 		sports: ["Futsal", "Voleibol"],
 		phone: "912100005",

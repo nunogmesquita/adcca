@@ -21,6 +21,7 @@ export interface AdminActivity {
 	insuranceFee: number | null;
 	annualEnrollmentFee: number | null;
 	whatsappGroupLink: string | null;
+	googleCalendarLink: string | null;
 	enrolledAthleteCount: number;
 	suspendedAthleteCount: number;
 	maxAthletes: number | null;
@@ -46,6 +47,7 @@ export interface CreateActivityRequest {
 	insuranceFee?: number;
 	annualEnrollmentFee?: number;
 	whatsappGroupLink?: string;
+	googleCalendarLink?: string;
 	maxAthletes?: number;
 	waitlistEnabled?: boolean;
 }

@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { FilterBar, FilterSelect } from "@/components/table/FilterBar";
 import type { FilterDef } from "./useAdminList";
 
@@ -13,6 +14,8 @@ interface AdminFilterBarProps {
 	filterOptions: Record<string, { value: string; label: string }[]>;
 	/** Rows the current filters leave; shown on the button that closes the phone filter sheet. */
 	resultCount?: number;
+	/** Shown at the end of the bar, on phones too, e.g. the list/photos switch. */
+	trailing?: ReactNode;
 }
 
 /**
@@ -31,6 +34,7 @@ export function AdminFilterBar({
 	onFilterChange,
 	filterOptions,
 	resultCount,
+	trailing,
 }: Readonly<AdminFilterBarProps>) {
 	const activeFilterCount = filters.filter(
 		(f) => (filterValues[f.key] ?? "") !== (f.defaultValue ?? ""),
@@ -44,6 +48,7 @@ export function AdminFilterBar({
 			activeFilterCount={activeFilterCount}
 			resultCount={resultCount}
 			onClearFilters={onClearFilters}
+			trailing={trailing}
 		>
 			{filters.map((f) => (
 				<FilterSelect

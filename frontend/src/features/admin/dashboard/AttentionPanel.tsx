@@ -6,6 +6,7 @@ import type { AttentionGroup, AttentionKey } from "./dashboardData";
 const ICONS: Record<AttentionKey, string> = {
 	noCoach: "person_off",
 	ccExpiry: "badge",
+	teamCcExpiry: "badge",
 	waitlist: "hourglass_top",
 	cancelledToSettle: "receipt_long",
 	duplicates: "content_copy",
