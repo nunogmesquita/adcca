@@ -28,6 +28,7 @@ export { DetailField } from "./DetailField";
 export { DetailSection } from "./DetailSection";
 export { Dialog, DialogFooter } from "./Dialog";
 export { Disclosure } from "./Disclosure";
+export { DocumentList, DocumentRow } from "./DocumentRow";
 export { EditButton } from "./EditButton";
 export { EditDialog } from "./EditDialog";
 export { EmptyState } from "./EmptyState";

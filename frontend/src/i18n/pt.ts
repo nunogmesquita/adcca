@@ -67,6 +67,10 @@ export const pt = {
 		all: "Todos",
 		allFeminine: "Todas",
 		download: "Descarregar",
+		document: {
+			send: "Enviar",
+			replace: "Substituir",
+		},
 		replace: "Substituir",
 		close: "Fechar",
 		add: "Adicionar",
