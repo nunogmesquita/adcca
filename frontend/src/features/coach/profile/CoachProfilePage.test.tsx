@@ -3,6 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { CoachProfile } from "@/api/coachProfile";
+import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { CoachProfilePage } from "./CoachProfilePage";
 
 const mocks = vi.hoisted(() => ({
@@ -47,10 +48,13 @@ const profile: CoachProfile = {
 	missingFields: [],
 };
 
+/** Inside the coach panel, which is read-only for the admin pages it reuses. */
 function show() {
 	render(
 		<MemoryRouter>
-			<CoachProfilePage />
+			<ReadOnlyProvider readOnly>
+				<CoachProfilePage />
+			</ReadOnlyProvider>
 		</MemoryRouter>,
 	);
 }
