@@ -649,7 +649,7 @@ export function CoachDetailPage() {
 			</EditDialog>
 
 			<DetailSection title={t("admin.coaches.sections.documents")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+				<ul className="divide-y divide-border">
 					<DocumentUpload
 						entityType="COACH"
 						entityId={id as string}
@@ -778,7 +778,7 @@ export function CoachDetailPage() {
 							/>
 						</>
 					)}
-				</div>
+				</ul>
 			</DetailSection>
 
 			{/* Conta de acesso */}

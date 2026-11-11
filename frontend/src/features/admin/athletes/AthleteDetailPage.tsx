@@ -653,7 +653,7 @@ export function AthleteDetailPage() {
 					</DetailSection>
 
 					<DetailSection title={t("admin.athletes.sections.documents")}>
-						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<ul className="divide-y divide-border">
 							<DocumentUpload
 								entityType="ATHLETE"
 								entityId={athleteId}
@@ -667,7 +667,7 @@ export function AthleteDetailPage() {
 								onUploadComplete={() => refreshAthlete()}
 								onDelete={() => refreshAthlete()}
 							/>
-						</div>
+						</ul>
 					</DetailSection>
 
 					<DetailSection title={t("admin.athletes.sections.payments")}>

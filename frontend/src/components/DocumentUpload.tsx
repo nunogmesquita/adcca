@@ -10,15 +10,7 @@ import {
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import {
-	Button,
-	ConfirmDialog,
-	Dialog,
-	DialogFooter,
-	ICONS,
-	Icon,
-	LoadingState,
-} from "@/components/ui";
+import { Button, ConfirmDialog, Dialog, DialogFooter, DocumentRow } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { documentFileProblem, MAX_DOCUMENT_MB } from "@/utils/documentFile";
@@ -118,94 +110,46 @@ export function DocumentUpload({
 	const isImage = currentDocument?.contentType?.startsWith("image/");
 
 	return (
-		<div className="rounded-lg border border-border p-4">
-			<div className="flex items-center justify-between mb-2">
-				<span className="text-sm font-medium text-on-surface">{label}</span>
-				{currentDocument && (
-					<span className="text-xs text-text-light">{formatDate(currentDocument.uploadedAt)}</span>
-				)}
-			</div>
-
-			{currentDocument?.downloadUrl ? (
-				<div className="space-y-3">
-					{isImage ? (
+		<li className="py-2.5">
+			<DocumentRow
+				title={label}
+				detail={
+					currentDocument
+						? [
+								currentDocument.fileName,
+								currentDocument.uploadedAt ? formatDate(currentDocument.uploadedAt) : null,
+							]
+								.filter(Boolean)
+								.join(" · ")
+						: t("components.documentUpload.allowedFormats", { maxSize: MAX_SIZE_MB })
+				}
+				hasFile={Boolean(currentDocument)}
+				downloadHref={isImage ? undefined : (currentDocument?.downloadUrl ?? undefined)}
+				onDownload={isImage ? () => setShowImagePreview(true) : undefined}
+				thumbnail={
+					isImage && currentDocument?.downloadUrl ? (
 						<button
 							type="button"
 							onClick={() => setShowImagePreview(true)}
-							className="cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2 rounded-lg"
+							aria-label={t("components.documentUpload.clickToExpand")}
+							className="shrink-0 cursor-pointer rounded focus-visible:outline-2 focus-visible:outline-primary"
 						>
 							<img
 								src={currentDocument.downloadUrl}
-								alt={label}
-								className="h-24 w-24 rounded-lg object-cover border border-border hover:opacity-80 transition"
+								alt=""
+								className="h-10 w-10 rounded border border-border object-cover"
 							/>
-							<p className="mt-1 text-xs text-text-light">
-								{t("components.documentUpload.clickToExpand")}
-							</p>
 						</button>
-					) : (
-						<>
-							<div className="flex items-center gap-2 rounded-lg bg-bg-light px-3 py-2">
-								<Icon name={ICONS.document} className="text-on-surface-variant" />
-								<span className="min-w-0 truncate text-sm text-text">
-									{currentDocument.fileName}
-								</span>
-							</div>
-							<div className="flex gap-3">
-								<a
-									href={currentDocument.downloadUrl}
-									target="_blank"
-									rel="noopener noreferrer"
-									className="text-xs text-primary hover:underline"
-								>
-									{t("common.download")}
-								</a>
-								<button
-									type="button"
-									onClick={() => inputRef.current?.click()}
-									disabled={disabled || state === "uploading"}
-									className="text-xs text-primary hover:underline cursor-pointer disabled:opacity-50"
-								>
-									{t("common.replace")}
-								</button>
-								{canDelete && (
-									<button
-										type="button"
-										onClick={() => setShowDeleteDialog(true)}
-										disabled={disabled || deleting}
-										className="text-xs text-text-light hover:text-primary hover:underline cursor-pointer disabled:opacity-50"
-									>
-										{t("common.delete")}
-									</button>
-								)}
-							</div>
-						</>
-					)}
-				</div>
-			) : (
-				<button
-					type="button"
-					onClick={() => inputRef.current?.click()}
-					disabled={disabled || state === "uploading"}
-					className="w-full rounded-lg border-2 border-dashed border-border bg-bg-light p-6 text-center hover:border-primary/50 transition cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed"
-				>
-					{state === "uploading" ? (
-						<LoadingState />
-					) : (
-						<>
-							<p className="text-sm text-text-light">
-								{t("components.documentUpload.clickToSelect")}
-							</p>
-							<p className="text-xs text-text-light mt-1">
-								{t("components.documentUpload.allowedFormats", { maxSize: MAX_SIZE_MB })}
-							</p>
-						</>
-					)}
-				</button>
-			)}
+					) : undefined
+				}
+				busy={state === "uploading"}
+				onUpload={disabled ? undefined : () => inputRef.current?.click()}
+				onDelete={canDelete && !disabled ? () => setShowDeleteDialog(true) : undefined}
+				as="div"
+			/>
 
 			{error && (
-				<p role="alert" className="mt-2 text-xs text-status-danger-text">
+				<p role="alert" className="mt-1 text-xs text-status-danger-text">
 					{error}
 				</p>
 			)}
@@ -216,7 +160,7 @@ export function DocumentUpload({
 				accept={accept}
 				onChange={handleInputChange}
 				className="hidden"
-				aria-label={`Upload ${label}`}
+				aria-label={t("components.documentUpload.chooseFile", { label })}
 			/>
 
 			{/* Image preview dialog */}
@@ -282,6 +226,6 @@ export function DocumentUpload({
 				onConfirm={handleDelete}
 				onCancel={() => setShowDeleteDialog(false)}
 			/>
-		</div>
+		</li>
 	);
 }

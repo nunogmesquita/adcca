@@ -14,8 +14,10 @@ import {
 	BackButton,
 	Button,
 	buttonClasses,
+	DocumentList,
+	DocumentRow,
 	EmptyState,
-	Icon,
+	ICONS,
 	PageHeader,
 	Panel,
 } from "@/components/ui";
@@ -349,15 +351,13 @@ function DocumentsSection({
 	const rows = [
 		{
 			docType: "PHOTO" as const,
-			action: has("PHOTO") ? t("parent.docs.replace") : t("parent.docs.send"),
-			icon: "photo_camera",
+			icon: ICONS.photo,
 			label: t("parent.child.photo"),
 			detail: has("PHOTO") ? t("parent.child.submitted") : t("parent.child.missing"),
 		},
 		{
 			docType: "CITIZEN_CARD" as const,
-			action: has("CITIZEN_CARD") ? t("parent.docs.sendNew") : t("parent.docs.send"),
-			icon: "badge",
+			icon: ICONS.idCard,
 			label: t("parent.child.ccDocument"),
 			detail: child.ccValidity
 				? t("parent.child.ccExpires", { date: formatDate(child.ccValidity) })
@@ -368,37 +368,29 @@ function DocumentsSection({
 	];
 	return (
 		<DetailSection title={t("parent.child.documents")}>
-			<ul className="divide-y divide-border">
+			<DocumentList>
 				{rows.map((row) => (
-					<li key={row.label} className="flex items-center gap-3 py-2.5">
-						<Icon name={row.icon} size={24} className="text-on-surface-variant" />
-						<span className="flex-1">
-							<span className="block text-sm text-on-surface">{row.label}</span>
-							<span className="block text-xs text-text-light">{row.detail}</span>
-						</span>
-						{!child.archived && (
-							<button
-								type="button"
-								onClick={() => setReplacing(row.docType)}
-								className="min-h-11 cursor-pointer px-2 text-sm font-semibold text-primary hover:underline"
-							>
-								{row.action}
-							</button>
-						)}
-					</li>
-				))}
-				<li className="flex items-center gap-3 py-2.5">
-					<Icon name="stethoscope" size={24} className="text-on-surface-variant" />
-					<span className="flex-1">
-						<span className="block text-sm text-on-surface">{t("parent.child.emd")}</span>
-						<span className="block text-xs text-text-light">{t("parent.child.emdBy")}</span>
-					</span>
-					<StatusBadge
-						kind="emd"
-						status={child.emd.status}
-						label={emdStatusLabel(child.emd.status, child.emd.expiresOn ? emdDate : null)}
+					<DocumentRow
+						key={row.label}
+						icon={row.icon}
+						title={row.label}
+						detail={row.detail}
+						hasFile={has(row.docType)}
+						onUpload={child.archived ? undefined : () => setReplacing(row.docType)}
 					/>
-				</li>
+				))}
+				<DocumentRow
+					icon={ICONS.medicalExam}
+					title={t("parent.child.emd")}
+					detail={t("parent.child.emdBy")}
+					badge={
+						<StatusBadge
+							kind="emd"
+							status={child.emd.status}
+							label={emdStatusLabel(child.emd.status, child.emd.expiresOn ? emdDate : null)}
+						/>
+					}
+				/>
 				<ConsentRow
 					athleteId={child.id}
 					childName={child.name}
@@ -407,7 +399,7 @@ function DocumentsSection({
 					editable={child.enrollments.length > 0}
 					onChanged={onChanged}
 				/>
-			</ul>
+			</DocumentList>
 			{replacing && (
 				<DocumentReplaceDialog
 					athleteId={child.id}

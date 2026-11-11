@@ -230,7 +230,7 @@ export function CoachDocuments({
 	onUploaded: () => void;
 }>) {
 	return (
-		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+		<ul className="divide-y divide-border">
 			{SLOTS.filter(
 				({ docType }) =>
 					(licences || !LICENCE_DOCUMENTS.has(docType)) &&
@@ -248,6 +248,6 @@ export function CoachDocuments({
 					onUploadComplete={() => onUploaded()}
 				/>
 			))}
-		</div>
+		</ul>
 	);
 }

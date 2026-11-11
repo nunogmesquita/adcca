@@ -475,7 +475,7 @@ export function ParentDetailPage() {
 
 					{/* Documents */}
 					<DetailSection title={t("admin.parents.sections.documents")}>
-						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<ul className="divide-y divide-border">
 							<DocumentUpload
 								entityType="PARENT"
 								entityId={id as string}
@@ -489,7 +489,7 @@ export function ParentDetailPage() {
 								onUploadComplete={() => refreshParent()}
 								onDelete={() => refreshParent()}
 							/>
-						</div>
+						</ul>
 					</DetailSection>
 				</>
 			)}
