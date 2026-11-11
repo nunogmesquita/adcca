@@ -163,3 +163,38 @@ describe("ExportDialog", () => {
 		expect(screen.getByRole("button", { name: /Exportar PDF/ })).toBeInTheDocument();
 	});
 });
+
+describe("ExportDialog subsets", () => {
+	const subsets = [
+		{
+			key: "sport",
+			label: "Por modalidade",
+			options: [
+				{ value: "Futsal", label: "Futsal" },
+				{ value: "Voleibol", label: "Voleibol" },
+			],
+			matches: (row: Record<string, string>, value: string) => row.sport === value,
+		},
+	];
+
+	it("Should count only the rows of the picked sport", async () => {
+		// Given
+		const user = userEvent.setup();
+		renderDialog({ subsets });
+
+		// When
+		await user.click(screen.getByRole("radio", { name: "Por modalidade" }));
+		await user.click(screen.getByRole("checkbox", { name: "Futsal" }));
+
+		// Then
+		expect(screen.getByText("1 registos · 3 campos selecionados")).toBeInTheDocument();
+	});
+
+	it("Should keep every row when no subset is chosen", () => {
+		// Given / When
+		renderDialog({ subsets });
+
+		// Then
+		expect(screen.getByText("2 registos · 3 campos selecionados")).toBeInTheDocument();
+	});
+});

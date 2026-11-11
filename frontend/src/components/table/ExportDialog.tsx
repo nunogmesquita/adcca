@@ -10,12 +10,22 @@ export interface ExportColumn {
 	label: string;
 }
 
+/** A way to narrow the export to some rows, e.g. "by sport" or "by person". */
+export interface ExportSubset {
+	key: string;
+	label: string;
+	options: { value: string; label: string }[];
+	/** Whether a row belongs to the picked option. A row is kept when it matches any picked option. */
+	matches: (row: Record<string, string>, value: string) => boolean;
+}
+
 export interface ExportDialogProps {
 	title: string;
 	columns: ExportColumn[];
 	defaultSelected: string[];
 	pinnedColumns?: string[];
 	data: Record<string, string>[];
+	subsets?: ExportSubset[];
 	onClose: () => void;
 }
 
@@ -26,11 +36,31 @@ export function ExportDialog({
 	columns,
 	defaultSelected,
 	pinnedColumns = [],
-	data,
+	data: allData,
+	subsets = [],
 	onClose,
 }: Readonly<ExportDialogProps>) {
 	const [selectedCols, setSelectedCols] = useState<Set<string>>(new Set(defaultSelected));
 	const [format, setFormat] = useState<ExportFormat>("csv");
+	// Which subset narrows the rows ("" = all of them) and the options picked within it.
+	const [subsetKey, setSubsetKey] = useState("");
+	const [pickedByKey, setPickedByKey] = useState<Record<string, Set<string>>>({});
+	const subset = subsets.find((s) => s.key === subsetKey);
+	const picked = pickedByKey[subsetKey] ?? new Set<string>();
+	const data = subset
+		? allData.filter((row) => [...picked].some((value) => subset.matches(row, value)))
+		: allData;
+
+	function setPicked(next: Set<string>) {
+		setPickedByKey((prev) => ({ ...prev, [subsetKey]: next }));
+	}
+
+	function togglePicked(value: string) {
+		const next = new Set(picked);
+		if (next.has(value)) next.delete(value);
+		else next.add(value);
+		setPicked(next);
+	}
 
 	function toggleCol(key: string) {
 		if (pinnedColumns.includes(key)) return;
@@ -163,6 +193,61 @@ export function ExportDialog({
 				</label>
 			</div>
 
+			{subsets.length > 0 && (
+				<div className="mt-4">
+					<p className="text-xs font-medium text-text-light">{t("table.exportRowsLabel")}</p>
+					<div className="mt-2 flex flex-wrap gap-x-4 gap-y-1">
+						{[{ key: "", label: t("table.exportRowsAll") }, ...subsets].map((s) => (
+							<label
+								key={s.key || "all"}
+								className="flex items-center gap-2 text-sm font-medium text-on-surface cursor-pointer"
+							>
+								<input
+									type="radio"
+									name="rows-subset"
+									checked={subsetKey === s.key}
+									onChange={() => setSubsetKey(s.key)}
+									className="h-4 w-4 text-primary"
+								/>
+								<span>{s.label}</span>
+							</label>
+						))}
+					</div>
+					{subset && (
+						<div className="mt-2">
+							<div className="flex justify-end gap-2">
+								<Button
+									variant="ghost"
+									size="sm"
+									onClick={() => setPicked(new Set(subset.options.map((o) => o.value)))}
+								>
+									{t("table.exportAll")}
+								</Button>
+								<Button variant="ghost" size="sm" onClick={() => setPicked(new Set())}>
+									{t("table.exportClear")}
+								</Button>
+							</div>
+							<div className="mt-1 grid grid-cols-2 gap-1 sm:grid-cols-3 max-h-[160px] overflow-y-auto rounded border border-border p-2">
+								{subset.options.map((option) => (
+									<label
+										key={option.value}
+										className="flex cursor-pointer items-center gap-1.5 rounded px-2 py-1 text-xs hover:bg-bg-light"
+									>
+										<input
+											type="checkbox"
+											checked={picked.has(option.value)}
+											onChange={() => togglePicked(option.value)}
+											className="h-3.5 w-3.5 rounded border-border text-primary"
+										/>
+										{option.label}
+									</label>
+								))}
+							</div>
+						</div>
+					)}
+				</div>
+			)}
+
 			{/* Column selection */}
 			<div className="mt-4">
 				<div className="flex items-center justify-between">
@@ -211,7 +296,7 @@ export function ExportDialog({
 				<Button variant="outline" onClick={onClose}>
 					{t("common.cancel")}
 				</Button>
-				<Button onClick={handleExport}>
+				<Button onClick={handleExport} disabled={data.length === 0}>
 					{t("table.exportBtn", { format: format.toUpperCase() })}
 				</Button>
 			</div>

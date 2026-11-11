@@ -4,6 +4,7 @@ import type { Coach } from "@/api/coaches";
 import { deleteCoach, fetchCoachById } from "@/api/coaches";
 import type { DocumentType } from "@/api/documents";
 import { DataTable } from "@/components/table/DataTable";
+import type { ExportSubset } from "@/components/table/ExportDialog";
 import { EmptyState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -141,6 +142,33 @@ export function CoachesPage() {
 		[list.filtered],
 	);
 
+	const exportSubsets = useMemo<ExportSubset[]>(() => {
+		const sports = [...new Set(list.items.flatMap((c) => c.sports ?? []))].sort((a, b) =>
+			a.localeCompare(b, "pt"),
+		);
+		const names = [...new Set(list.items.map((c) => c.name))].sort((a, b) =>
+			a.localeCompare(b, "pt"),
+		);
+		return [
+			{
+				key: "sport",
+				label: t("table.exportRowsBySport"),
+				options: sports.map((value) => ({ value, label: value })),
+				matches: (row, sport) =>
+					(row.sports ?? "")
+						.split(", ")
+						.map((s) => s.trim())
+						.includes(sport),
+			},
+			{
+				key: "person",
+				label: t("table.exportRowsByPerson"),
+				options: names.map((value) => ({ value, label: value })),
+				matches: (row, name) => row.name === name,
+			},
+		];
+	}, [list.items]);
+
 	const coachesFor = (download: CoachDownload) =>
 		download.eligible ? alphabeticalCoaches.filter(download.eligible) : alphabeticalCoaches;
 	const activeDownload = COACH_DOWNLOADS.find((d) => d.key === downloadKey);
@@ -196,6 +224,7 @@ export function CoachesPage() {
 					exportTitle={t("admin.coaches.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
+					exportSubsets={exportSubsets}
 					entityLabel={t("admin.coaches.countLabel")}
 					totalCount={list.items.length}
 					onBulkDelete={bulk.onBulkDelete}

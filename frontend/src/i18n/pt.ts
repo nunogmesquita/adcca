@@ -3527,6 +3527,10 @@ export const pt = {
 		exportBtn: "Exportar {{format}}",
 		exportPrintedAt: "Impresso em {{date}} · {{count}} registos",
 		exportExportedAt: "Exportado em {{date}}",
+		exportRowsLabel: "Registos a exportar:",
+		exportRowsAll: "Todos",
+		exportRowsBySport: "Por modalidade",
+		exportRowsByPerson: "Por pessoa",
 	},
 
 	filter: {

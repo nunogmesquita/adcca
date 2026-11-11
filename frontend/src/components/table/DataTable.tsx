@@ -5,7 +5,7 @@ import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
 import { DataRowList, type RowGrouping } from "./DataRowList";
-import { type ExportColumn, ExportDialog, printTable } from "./ExportDialog";
+import { type ExportColumn, ExportDialog, type ExportSubset, printTable } from "./ExportDialog";
 import { useListToolsRegistry } from "./ListTools";
 import { SelectionBar } from "./SelectionBar";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
@@ -60,6 +60,8 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 	exportTitle: string;
 	exportColumns: ExportColumn[];
 	exportData: Record<string, string>[];
+	/** Optional ways to narrow the export to some rows, e.g. by sport or by person. */
+	exportSubsets?: ExportSubset[];
 	/** Plural noun for the rows, e.g. "encomendas"; used in the result count and bulk dialogs. */
 	entityLabel: string;
 	/** Rows before filtering. When it differs from `rows.length` the count reads "N de T". */
@@ -94,6 +96,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	exportTitle,
 	exportColumns,
 	exportData,
+	exportSubsets,
 	entityLabel,
 	totalCount,
 	onBulkDelete,
@@ -609,6 +612,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 					defaultSelected={defaultExportCols}
 					pinnedColumns={pinnedColumns.map((c) => c.key)}
 					data={activeExportData}
+					subsets={exportSubsets}
 					onClose={() => setShowExport(false)}
 				/>
 			)}
