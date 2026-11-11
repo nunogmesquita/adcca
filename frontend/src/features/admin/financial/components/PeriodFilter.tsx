@@ -74,7 +74,7 @@ export function PeriodFilter({
 				<select
 					value={season}
 					onChange={(e) => onSeasonChange(e.target.value)}
-					className="min-h-9 rounded-lg border border-border bg-surface px-2 py-1 text-xs sm:ml-2"
+					className="min-h-9 rounded-lg border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11 sm:ml-2"
 					aria-label={t("admin.financial.periods.seasonSelectLabel")}
 				>
 					{seasons.length === 0 && (

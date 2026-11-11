@@ -43,8 +43,8 @@ export function ParentProfilePage() {
 				<p className="mt-2 text-xs text-text-light">{t("parent.profile.loginEmailHint")}</p>
 			</DetailSection>
 			<DetailSection title={t("parent.profile.personal")} onEdit={() => setEditing(true)}>
-				<dl className="grid grid-cols-2 gap-x-3 gap-y-3">
-					<div className="col-span-2">
+				<dl className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2">
+					<div className="sm:col-span-2">
 						<DetailField label={t("parent.profile.name")} value={me.name} />
 					</div>
 					<DetailField label={t("parent.profile.phone")} value={me.phone ?? "—"} />
@@ -55,10 +55,10 @@ export function ParentProfilePage() {
 						label={t("parent.profile.ccValidity")}
 						value={formatDate(me.ccValidity) || "—"}
 					/>
-					<div className="col-span-2">
+					<div className="sm:col-span-2">
 						<DetailField label={t("parent.profile.address")} value={address || "—"} />
 					</div>
-					<div className="col-span-2">
+					<div className="sm:col-span-2">
 						<DetailField
 							label={t("parent.profile.whatsApp")}
 							value={

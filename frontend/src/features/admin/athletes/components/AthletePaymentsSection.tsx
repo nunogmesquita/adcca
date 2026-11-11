@@ -8,7 +8,7 @@ import {
 	setAthleteFeeOverride,
 	setEnrollmentFeeOverride,
 } from "@/api/admin.ts";
-import { EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
+import { Badge, EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -117,9 +117,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 						{money(data.totalMonthlyFee)}
 					</span>
 					{data.athleteFeeOverride && (
-						<span className="rounded bg-status-info-bg px-2 py-0.5 text-xs font-medium text-status-info-text">
-							{t("admin.athletes.payments.fixedValue")}
-						</span>
+						<Badge variant="navy">{t("admin.athletes.payments.fixedValue")}</Badge>
 					)}
 					<button
 						type="button"
@@ -203,21 +201,18 @@ function EnrollmentPaymentCard({
 			<button
 				type="button"
 				onClick={onToggle}
-				className="w-full flex items-center justify-between px-4 py-3 hover:bg-bg-light cursor-pointer"
+				aria-expanded={expanded}
+				className="flex w-full cursor-pointer flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 text-left hover:bg-bg-light"
 			>
-				<div className="flex items-center gap-3">
+				<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
 					<span className="text-sm font-medium text-on-surface">
 						{enrollment.sport} — {enrollment.level}
 					</span>
 					{!enrollment.activityId && feeBreakdown.basePrice === 0 && (
-						<span className="rounded bg-status-warning-bg px-2 py-0.5 text-xs text-status-warning-text">
-							{t("admin.athletes.payments.notAssigned")}
-						</span>
+						<Badge variant="amber">{t("admin.athletes.payments.notAssigned")}</Badge>
 					)}
 					{feeBreakdown.isOverridden && (
-						<span className="rounded bg-status-info-bg px-2 py-0.5 text-xs text-status-info-text">
-							{t("admin.athletes.payments.fixedValue")}
-						</span>
+						<Badge variant="navy">{t("admin.athletes.payments.fixedValue")}</Badge>
 					)}
 				</div>
 				<div className="flex items-center gap-3">

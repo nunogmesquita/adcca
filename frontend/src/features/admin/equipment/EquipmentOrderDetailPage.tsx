@@ -391,69 +391,73 @@ function EditableItemsSection({
 						onChange={setEditKits}
 					/>
 				)}
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-b border-border text-start text-xs text-text-light uppercase">
-							<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
-							<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
-							<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
-							<th className="pb-2 text-right" />
-						</tr>
-					</thead>
-					<tbody>
-						{editItems.map((item) => {
-							const original = order.items.find((i) => i.itemId === item.itemId);
-							const catalogItem = getCatalogItem(item.itemId);
-							const sizes = catalogItem?.availableSizes ?? [];
-							const itemName = original?.name ?? catalogItem?.name ?? item.itemId;
+				<div className="overflow-x-auto">
+					<table className="w-full text-sm">
+						<thead>
+							<tr className="border-b border-border text-start text-xs text-text-light uppercase">
+								<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
+								<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
+								<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
+								<th className="pb-2 text-right" />
+							</tr>
+						</thead>
+						<tbody>
+							{editItems.map((item) => {
+								const original = order.items.find((i) => i.itemId === item.itemId);
+								const catalogItem = getCatalogItem(item.itemId);
+								const sizes = catalogItem?.availableSizes ?? [];
+								const itemName = original?.name ?? catalogItem?.name ?? item.itemId;
 
-							return (
-								<tr key={item.itemId} className="border-b border-border/50">
-									<td className="py-2 pr-4 font-medium">{itemName}</td>
-									<td className="py-2 pr-4">
-										{sizes.length > 0 ? (
-											<select
-												value={item.size ?? ""}
-												onChange={(e) => handleSizeChange(item.itemId, e.target.value)}
-												className="rounded border border-border bg-surface px-2 py-1 text-xs"
+								return (
+									<tr key={item.itemId} className="border-b border-border/50">
+										<td className="py-2 pr-4 font-medium">{itemName}</td>
+										<td className="py-2 pr-4">
+											{sizes.length > 0 ? (
+												<select
+													value={item.size ?? ""}
+													onChange={(e) => handleSizeChange(item.itemId, e.target.value)}
+													className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
+												>
+													<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
+													{sizes.map((s) => (
+														<option key={s} value={s}>
+															{s}
+														</option>
+													))}
+												</select>
+											) : (
+												<span className="text-xs text-text-light">—</span>
+											)}
+										</td>
+										<td className="py-2 pr-4 text-center">
+											<input
+												type="number"
+												min={0}
+												max={99}
+												step={1}
+												value={item.quantity}
+												onChange={(e) =>
+													handleQtyChange(item.itemId, toQuantity(e.target.value, 99))
+												}
+												className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
+											/>
+										</td>
+										<td className="py-2 text-right">
+											<Button
+												size="sm"
+												variant="ghost"
+												onClick={() => handleRemoveItem(item.itemId)}
+												className="text-text-light hover:text-status-danger-text"
 											>
-												<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
-												{sizes.map((s) => (
-													<option key={s} value={s}>
-														{s}
-													</option>
-												))}
-											</select>
-										) : (
-											<span className="text-xs text-text-light">—</span>
-										)}
-									</td>
-									<td className="py-2 pr-4 text-center">
-										<input
-											type="number"
-											min={0}
-											max={99}
-											step={1}
-											value={item.quantity}
-											onChange={(e) => handleQtyChange(item.itemId, toQuantity(e.target.value, 99))}
-											className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
-										/>
-									</td>
-									<td className="py-2 text-right">
-										<Button
-											size="sm"
-											variant="ghost"
-											onClick={() => handleRemoveItem(item.itemId)}
-											className="text-text-light hover:text-status-danger-text"
-										>
-											{t("common.remove")}
-										</Button>
-									</td>
-								</tr>
-							);
-						})}
-					</tbody>
-				</table>
+												{t("common.remove")}
+											</Button>
+										</td>
+									</tr>
+								);
+							})}
+						</tbody>
+					</table>
+				</div>
 
 				{/* Add item / kit */}
 				{!loadingCatalog && catalog.length > 0 && (
@@ -463,7 +467,7 @@ function EditableItemsSection({
 								<select
 									value={addItemId}
 									onChange={(e) => setAddItemId(e.target.value)}
-									className="rounded border border-border bg-surface px-2 py-1 text-xs"
+									className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
 								>
 									<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
 									{availableItems.map((item) => (

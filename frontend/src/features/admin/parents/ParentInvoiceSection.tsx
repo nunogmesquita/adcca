@@ -68,7 +68,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	}
 
 	if (invoices.length === 0) {
-		return <EmptyState message={t("admin.parents.invoices.noInvoices")} />;
+		return <EmptyState variant="section" message={t("admin.parents.invoices.noInvoices")} />;
 	}
 
 	return (

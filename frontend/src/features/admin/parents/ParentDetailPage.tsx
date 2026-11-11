@@ -324,15 +324,15 @@ export function ParentDetailPage() {
 								key={a.id}
 								className="rounded-lg border border-border bg-surface overflow-hidden"
 							>
-								<div className="flex items-center justify-between px-4 py-3 hover:bg-bg-light">
+								<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 hover:bg-bg-light">
 									<button
 										type="button"
 										onClick={() => navigate(`${panelBase}/atletas/${a.id}`)}
-										className="text-sm font-medium text-primary hover:underline cursor-pointer text-start"
+										className="min-w-0 cursor-pointer text-start text-sm font-medium text-primary hover:underline"
 									>
 										{a.name}
 									</button>
-									<div className="flex items-center gap-3">
+									<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
 										<span className="text-xs text-text-light">
 											{a.activeSports.join(", ") || "—"}
 										</span>

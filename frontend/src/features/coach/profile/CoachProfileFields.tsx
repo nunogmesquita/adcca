@@ -9,6 +9,7 @@ import {
 	Field,
 } from "@/components/form";
 import { EmptyState, MultiSelectChips } from "@/components/ui";
+import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { hasLicences, LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
 import {
@@ -230,24 +231,27 @@ export function CoachDocuments({
 	onUploaded: () => void;
 }>) {
 	return (
-		<ul className="divide-y divide-border">
-			{SLOTS.filter(
-				({ docType }) =>
-					(licences || !LICENCE_DOCUMENTS.has(docType)) &&
-					(criminalRecord || docType !== "CRIMINAL_RECORD") &&
-					(securityManager || !SECURITY_DOCUMENTS.has(docType)),
-			).map(({ docType, label }) => (
-				<DocumentUpload
-					key={docType}
-					entityType="COACH"
-					entityId={coachId}
-					docType={docType}
-					label={label()}
-					source={coachDocumentSource}
-					currentDocument={documents.find((d) => d.docType === docType)}
-					onUploadComplete={() => onUploaded()}
-				/>
-			))}
-		</ul>
+		// The coach always manages their own documents, even inside the read-only coach panel.
+		<ReadOnlyProvider readOnly={false}>
+			<ul className="divide-y divide-border">
+				{SLOTS.filter(
+					({ docType }) =>
+						(licences || !LICENCE_DOCUMENTS.has(docType)) &&
+						(criminalRecord || docType !== "CRIMINAL_RECORD") &&
+						(securityManager || !SECURITY_DOCUMENTS.has(docType)),
+				).map(({ docType, label }) => (
+					<DocumentUpload
+						key={docType}
+						entityType="COACH"
+						entityId={coachId}
+						docType={docType}
+						label={label()}
+						source={coachDocumentSource}
+						currentDocument={documents.find((d) => d.docType === docType)}
+						onUploadComplete={() => onUploaded()}
+					/>
+				))}
+			</ul>
+		</ReadOnlyProvider>
 	);
 }

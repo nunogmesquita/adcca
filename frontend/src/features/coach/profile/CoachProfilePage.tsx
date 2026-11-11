@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { updateMyProfile } from "@/api/coachProfile";
 import { Alert, DetailSection, EditDialog, PageHeader, useSectionEdit } from "@/components/ui";
+import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ChangePasswordSection } from "@/features/admin/settings/components/ChangePasswordSection";
 import { t } from "@/i18n";
 import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
@@ -57,81 +58,87 @@ export function CoachProfilePage() {
 			</ul>
 		) : null;
 
+	// The coach panel is read-only for the admin pages it reuses; this page is the coach's own.
 	return (
-		<div className="max-w-3xl">
-			<PageHeader title={t("coach.profile.title")} subtitle={t("coach.profile.subtitle")} />
+		<ReadOnlyProvider readOnly={false}>
+			<div className="max-w-3xl">
+				<PageHeader title={t("coach.profile.title")} subtitle={t("coach.profile.subtitle")} />
 
-			<DetailSection title={t("coach.profile.sectionPersonal")} onEdit={personal.open}>
-				<PersonalFields value={saved} onChange={() => {}} email={profile.email} editing={false} />
-			</DetailSection>
+				<DetailSection title={t("coach.profile.sectionPersonal")} onEdit={personal.open}>
+					<PersonalFields value={saved} onChange={() => {}} email={profile.email} editing={false} />
+				</DetailSection>
 
-			<DetailSection title={t("coach.profile.sectionQualifications")} onEdit={qualifications.open}>
-				<QualificationFields
-					value={saved}
-					onChange={() => {}}
-					availableSports={profile.availableSports}
-					editing={false}
-				/>
-			</DetailSection>
-
-			<DetailSection title={t("coach.profile.sectionDocuments")}>
-				<CoachDocuments
-					coachId={profile.id}
-					documents={profile.documents}
-					licences={hasLicences("COACH", saved.sports)}
-					criminalRecord={needsCriminalRecord("COACH", saved.sports, profile.securityManager)}
-					securityManager={profile.securityManager}
-					onUploaded={() => reload()}
-				/>
-			</DetailSection>
-
-			<ChangePasswordSection />
-
-			<EditDialog
-				open={personal.isOpen}
-				title={t("common.editSection", {
-					section: t("coach.profile.sectionPersonal").toLowerCase(),
-				})}
-				dirty={personal.dirty}
-				error={problemList}
-				maxWidth="max-w-2xl"
-				onSave={() => save(personal.draft)}
-				onClose={() => {
-					personal.close();
-					setProblems([]);
-				}}
-			>
-				{personal.draft && (
-					<PersonalFields
-						value={personal.draft}
-						onChange={personal.setDraft}
-						email={profile.email}
-					/>
-				)}
-			</EditDialog>
-			<EditDialog
-				open={qualifications.isOpen}
-				title={t("common.editSection", {
-					section: t("coach.profile.sectionQualifications").toLowerCase(),
-				})}
-				dirty={qualifications.dirty}
-				error={problemList}
-				maxWidth="max-w-2xl"
-				onSave={() => save(qualifications.draft)}
-				onClose={() => {
-					qualifications.close();
-					setProblems([]);
-				}}
-			>
-				{qualifications.draft && (
+				<DetailSection
+					title={t("coach.profile.sectionQualifications")}
+					onEdit={qualifications.open}
+				>
 					<QualificationFields
-						value={qualifications.draft}
-						onChange={qualifications.setDraft}
+						value={saved}
+						onChange={() => {}}
 						availableSports={profile.availableSports}
-						licenceDocuments={hasLicenceDocuments(profile.documents)}
+						editing={false}
 					/>
-				)}
-			</EditDialog>
-		</div>
+				</DetailSection>
+
+				<DetailSection title={t("coach.profile.sectionDocuments")}>
+					<CoachDocuments
+						coachId={profile.id}
+						documents={profile.documents}
+						licences={hasLicences("COACH", saved.sports)}
+						criminalRecord={needsCriminalRecord("COACH", saved.sports, profile.securityManager)}
+						securityManager={profile.securityManager}
+						onUploaded={() => reload()}
+					/>
+				</DetailSection>
+
+				<ChangePasswordSection />
+
+				<EditDialog
+					open={personal.isOpen}
+					title={t("common.editSection", {
+						section: t("coach.profile.sectionPersonal").toLowerCase(),
+					})}
+					dirty={personal.dirty}
+					error={problemList}
+					maxWidth="max-w-2xl"
+					onSave={() => save(personal.draft)}
+					onClose={() => {
+						personal.close();
+						setProblems([]);
+					}}
+				>
+					{personal.draft && (
+						<PersonalFields
+							value={personal.draft}
+							onChange={personal.setDraft}
+							email={profile.email}
+						/>
+					)}
+				</EditDialog>
+				<EditDialog
+					open={qualifications.isOpen}
+					title={t("common.editSection", {
+						section: t("coach.profile.sectionQualifications").toLowerCase(),
+					})}
+					dirty={qualifications.dirty}
+					error={problemList}
+					maxWidth="max-w-2xl"
+					onSave={() => save(qualifications.draft)}
+					onClose={() => {
+						qualifications.close();
+						setProblems([]);
+					}}
+				>
+					{qualifications.draft && (
+						<QualificationFields
+							value={qualifications.draft}
+							onChange={qualifications.setDraft}
+							availableSports={profile.availableSports}
+							licenceDocuments={hasLicenceDocuments(profile.documents)}
+						/>
+					)}
+				</EditDialog>
+			</div>
+		</ReadOnlyProvider>
 	);
 }

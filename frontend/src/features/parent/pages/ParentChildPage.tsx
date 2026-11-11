@@ -229,7 +229,7 @@ function EnrollmentCard({
 				</h3>
 				<StatusBadge kind="enrollment" status={enrollment.status} />
 			</div>
-			<dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
+			<dl className="mt-2 grid grid-cols-1 gap-x-3 gap-y-2 sm:grid-cols-2">
 				{!team && enrollment.teamPending && (
 					<DetailField label={t("parent.child.team")} value={t("parent.child.teamPending")} />
 				)}
@@ -310,7 +310,7 @@ function PersonalSection({
 					}}
 				/>
 			)}
-			<dl className="grid grid-cols-2 gap-x-3 gap-y-3">
+			<dl className="grid grid-cols-1 gap-x-3 gap-y-3 sm:grid-cols-2">
 				<DetailField label={t("parent.child.nif")} value={child.nif ?? "—"} />
 				<DetailField
 					label={t("parent.child.schoolYear")}
@@ -321,7 +321,7 @@ function PersonalSection({
 					label={t("parent.child.ccValidity")}
 					value={formatDate(child.ccValidity) || "—"}
 				/>
-				<div className="col-span-2">
+				<div className="sm:col-span-2">
 					<DetailField label={t("parent.child.address")} value={address || "—"} />
 				</div>
 				{height && (

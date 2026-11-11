@@ -147,7 +147,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 			{error && <Alert className="mb-4">{error}</Alert>}
 
 			{payments.length === 0 ? (
-				<EmptyState message={t("admin.coaches.payments.empty")} />
+				<EmptyState variant="section" message={t("admin.coaches.payments.empty")} />
 			) : (
 				<div className="space-y-2">
 					{payments.map((p) => (

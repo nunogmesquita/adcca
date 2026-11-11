@@ -12,7 +12,7 @@ export function SeasonSelector({ seasons, selected, onSelect }: Readonly<SeasonS
 		<select
 			value={selected}
 			onChange={(e) => onSelect(e.target.value)}
-			className="rounded-md border border-border bg-surface px-2 py-0.5 text-xs text-text-muted"
+			className="min-h-8 rounded-md border border-border bg-surface px-2 py-0.5 text-xs text-text-muted pointer-coarse:min-h-11"
 			aria-label={t("admin.shared.seasonSelector")}
 		>
 			{/* Without an active season nothing is preselected; make that visible and selectable */}

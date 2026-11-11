@@ -28,7 +28,7 @@ export function AttendanceSummary({ attendance }: Readonly<{ attendance: PortalA
 				value={total === 0 ? 0 : (month.present + month.late) / total}
 				label={t("parent.attendance.meterLabel", { ...month })}
 			/>
-			<dl className="grid grid-cols-4 gap-2">
+			<dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
 				{counts.map((c) => (
 					<div key={c.label}>
 						<dt className="text-xs text-text-light">{c.label}</dt>
