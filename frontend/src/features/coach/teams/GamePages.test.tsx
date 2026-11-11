@@ -154,7 +154,9 @@ afterEach(cleanup);
 describe("GameLayout", () => {
 	it("heads the game with the opponent, the day, the score and the two tabs", async () => {
 		show("/jogos/g1/convocatoria");
-		expect(await screen.findByRole("heading", { name: "vs Académico" })).toBeInTheDocument();
+		expect(
+			await screen.findByRole("heading", { name: "Iniciados A vs Académico" }),
+		).toBeInTheDocument();
 		// The same line is also on the printable call-up, outside the page.
 		expect(screen.getAllByText(/sábado, 17 de outubro · 10:00 · Pavilhão/).length).toBeGreaterThan(
 			0,
@@ -172,7 +174,7 @@ describe("GameLayout", () => {
 	it("saves a new result keeping the rest of the game, with the event's version", async () => {
 		cal.updateEvent.mockResolvedValue({});
 		show("/jogos/g1/convocatoria");
-		await screen.findByRole("heading", { name: "vs Académico" });
+		await screen.findByRole("heading", { name: "Iniciados A vs Académico" });
 		await userEvent.click(screen.getByText("Resultado", { selector: "summary" }));
 		const goalsFor = screen.getByLabelText("Resultado · Golos da ADCCA");
 		await userEvent.clear(goalsFor);

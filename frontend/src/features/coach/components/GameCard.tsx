@@ -3,6 +3,7 @@ import type { TeamEvent } from "@/api/coachCalendar";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
+import { gameMatchup } from "../calendar/eventStyle";
 import { outcome, scoreLine, setsLine } from "../calendar/gameForm";
 import { dayTitle } from "./CalendarAgenda";
 
@@ -11,12 +12,14 @@ interface GameCardProps {
 	readonly event: TeamEvent;
 	/** Where opening the game leads. */
 	readonly to: string;
+	/** Our team, listed first when the game is at home and second when away. */
+	readonly teamName: string;
 }
 
 const OUTCOME_VARIANT = { win: "green", draw: "amber", loss: "red" } as const;
 
 /** One game in the list: when, against whom, where, and the score once it is known. */
-export function GameCard({ event, to }: GameCardProps) {
+export function GameCard({ event, to, teamName }: GameCardProps) {
 	const game = event.game;
 	if (!game) return null;
 	const when = lisbonParts(event.startsAt);
@@ -34,7 +37,7 @@ export function GameCard({ event, to }: GameCardProps) {
 					{dayTitle(when.date)} · {when.time}
 				</p>
 				<p className="mt-0.5 truncate text-base font-semibold text-on-surface">
-					{t("coach.games.vs", { opponent: game.opponent })}
+					{gameMatchup(teamName, game)}
 				</p>
 				<p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-light">
 					<Badge variant="gray">

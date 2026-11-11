@@ -49,6 +49,8 @@ interface EventDialogProps {
 	readonly liveGame?: boolean;
 	/** Whether the team types results set by set (volleyball), so they are kept on save. */
 	readonly setScores?: boolean;
+	/** Our team, shown with the opponent when the event is a game. */
+	readonly teamName?: string;
 }
 
 /** Creates or edits one calendar event; times are entered in Lisbon time. */
@@ -63,6 +65,7 @@ export function EventDialog({
 	eventTypes = EVENT_TYPES,
 	liveGame = true,
 	setScores = false,
+	teamName,
 }: EventDialogProps) {
 	const initial = event
 		? { start: lisbonParts(event.startsAt), end: lisbonParts(event.endsAt) }
@@ -142,7 +145,9 @@ export function EventDialog({
 						}),
 					)}
 				/>
-				{type === "GAME" && <GameFields value={game} onChange={setGame} live={liveGame} />}
+				{type === "GAME" && (
+					<GameFields value={game} onChange={setGame} live={liveGame} teamName={teamName} />
+				)}
 				<Field
 					label={t("coach.calendar.eventTitle")}
 					value={title}

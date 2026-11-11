@@ -111,13 +111,13 @@ describe("GamesPage", () => {
 			]),
 		);
 		show();
-		expect(await screen.findByText("vs Futuro")).toBeInTheDocument();
+		expect(await screen.findByText("Iniciados A vs Futuro")).toBeInTheDocument();
 		const played = screen.getByRole("region", { name: "Jogados" });
 		expect(
 			within(played)
-				.getAllByText(/^vs /)
+				.getAllByText(/^Iniciados A vs /)
 				.map((e) => e.textContent),
-		).toEqual(["vs Segundo", "vs Primeiro"]);
+		).toEqual(["Iniciados A vs Segundo", "Iniciados A vs Primeiro"]);
 		expect(within(played).getByText("2 – 2")).toBeInTheDocument();
 		expect(
 			within(screen.getByRole("region", { name: "Próximos" })).getByText("Sem resultado"),
@@ -138,7 +138,7 @@ describe("GamesPage", () => {
 		);
 		api.createEvent.mockResolvedValue({});
 		show();
-		await screen.findByText("vs Primeiro");
+		await screen.findByText("Iniciados A vs Primeiro");
 		await userEvent.click(screen.getByRole("button", { name: "Novo jogo" }));
 		expect(screen.getByDisplayValue("Distrital")).toBeInTheDocument();
 		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Novo");

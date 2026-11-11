@@ -217,6 +217,7 @@ export function PlansLayout() {
 					defaults={{ date: editing.date, location: trainingLocation }}
 					liveGame={features.liveGame}
 					setScores={features.setScores}
+					teamName={teamName}
 					onSave={save}
 					onDelete={
 						editing.event

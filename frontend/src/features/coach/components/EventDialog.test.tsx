@@ -52,6 +52,20 @@ describe("EventDialog", () => {
 		);
 	});
 
+	it("shows our team beside the opponent, first at home and second away", async () => {
+		show({ teamName: "Iniciados A" });
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		const order = () =>
+			screen
+				.getAllByText(/^(A nossa equipa|Adversário)/)
+				.map((label) => label.textContent?.replace(/\W*$/, ""));
+		expect(screen.getByText("Iniciados A")).toBeInTheDocument();
+		expect(order()).toEqual(["A nossa equipa", "Adversário"]);
+
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: /Local/ }), "AWAY");
+		expect(order()).toEqual(["Adversário", "A nossa equipa"]);
+	});
+
 	it("asks a game only for its start, and keeps it 90 minutes", async () => {
 		const { onSave } = show();
 		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");

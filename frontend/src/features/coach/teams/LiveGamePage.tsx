@@ -7,6 +7,7 @@ import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
+import { gameMatchup } from "../calendar/eventStyle";
 import { BancoBar } from "../live/components/BancoBar";
 import { BenchRail } from "../live/components/BenchRail";
 import { CourtBoard } from "../live/components/CourtBoard";
@@ -220,7 +221,7 @@ export function LiveGamePage() {
 					{t("coach.live.exit")}
 				</Link>
 				<p className="hidden min-w-0 truncate text-sm font-semibold text-on-surface sm:block">
-					{teamName} {t("coach.games.vs", { opponent: game.opponent })}
+					{gameMatchup(teamName, game)}
 				</p>
 				<div className="flex items-center gap-2">
 					<SyncBadge state={live.sync} pending={live.pendingCount} />

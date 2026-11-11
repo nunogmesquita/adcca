@@ -48,7 +48,7 @@ const game = (
 function show(event: TeamEvent) {
 	render(
 		<MemoryRouter>
-			<GameCard event={event} to="/jogo/g1" />
+			<GameCard event={event} to="/jogo/g1" teamName="Iniciados A" />
 		</MemoryRouter>,
 	);
 }
@@ -57,7 +57,7 @@ describe("GameCard", () => {
 	it("shows the day and Lisbon time, the opponent, where and the competition", () => {
 		show(game());
 		expect(screen.getByText(/sábado, 17 de outubro · 10:00/)).toBeInTheDocument();
-		expect(screen.getByText("vs Académico")).toBeInTheDocument();
+		expect(screen.getByText("Iniciados A vs Académico")).toBeInTheDocument();
 		expect(screen.getByText("Casa")).toBeInTheDocument();
 		expect(screen.getByText("Distrital")).toBeInTheDocument();
 		expect(screen.getByText("J3")).toBeInTheDocument();
@@ -71,6 +71,7 @@ describe("GameCard", () => {
 
 	it("shows the score with the home side first, and marks friendlies", () => {
 		show(game({ homeAway: "AWAY", official: false }, { goalsFor: 4, goalsAgainst: 2 }));
+		expect(screen.getByText("Académico vs Iniciados A")).toBeInTheDocument();
 		expect(screen.getByText("2 – 4")).toBeInTheDocument();
 		expect(screen.getByText("Fora")).toBeInTheDocument();
 		expect(screen.getByText("Particular")).toBeInTheDocument();
@@ -79,7 +80,7 @@ describe("GameCard", () => {
 	it("renders nothing for an event that is not a game", () => {
 		const { container } = render(
 			<MemoryRouter>
-				<GameCard event={{ ...game(), game: null }} to="/x" />
+				<GameCard event={{ ...game(), game: null }} to="/x" teamName="Iniciados A" />
 			</MemoryRouter>,
 		);
 		expect(container).toBeEmptyDOMElement();
@@ -101,6 +102,7 @@ describe("GameCard", () => {
 						},
 					)}
 					to="/x"
+					teamName="Iniciados A"
 				/>
 			</MemoryRouter>,
 		);

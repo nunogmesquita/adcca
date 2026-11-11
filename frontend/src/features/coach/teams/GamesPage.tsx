@@ -11,7 +11,7 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** The team's games, next ones first and played ones below, newest first. */
 export function GamesPage() {
-	const { teamId } = useTeamContext();
+	const { teamId, teamName } = useTeamContext();
 	const features = useTeamFeatures();
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const [adding, setAdding] = useState(false);
@@ -51,7 +51,7 @@ export function GamesPage() {
 						<ul className="space-y-3">
 							{group.list.map((event) => (
 								<li key={event.id}>
-									<GameCard event={event} to={event.id} />
+									<GameCard event={event} to={event.id} teamName={teamName} />
 								</li>
 							))}
 						</ul>
@@ -66,6 +66,7 @@ export function GamesPage() {
 					onClose={() => setAdding(false)}
 					liveGame={features.liveGame}
 					setScores={features.setScores}
+					teamName={teamName}
 				/>
 			)}
 		</div>

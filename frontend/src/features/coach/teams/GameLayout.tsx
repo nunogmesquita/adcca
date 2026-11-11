@@ -5,6 +5,7 @@ import type { TeamFeatures } from "@/api/teams";
 import { Alert, Badge, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
+import { gameMatchup } from "../calendar/eventStyle";
 import {
 	type emptyGameForm,
 	gameProblem,
@@ -135,7 +136,7 @@ export function GameLayout() {
 			<header className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
 					<h2 className="text-xl font-semibold text-on-surface">
-						{t("coach.games.vs", { opponent: game.opponent })}
+						{gameMatchup(team.teamName, game)}
 					</h2>
 					<p className="mt-1 text-sm text-text-light first-letter:uppercase">
 						{dayTitle(when.date)} · {when.time}

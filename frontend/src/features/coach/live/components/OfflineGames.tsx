@@ -3,6 +3,7 @@ import { Link } from "react-router";
 import { Panel } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../../calendar/calendarDates";
+import { gameMatchup } from "../../calendar/eventStyle";
 import { dayTitle } from "../../components/CalendarAgenda";
 import { liveStore } from "../liveQueue";
 import { type GameSnapshot, pruneSnapshots } from "../liveSnapshot";
@@ -51,8 +52,9 @@ export function OfflineGames() {
 								className="flex min-h-11 flex-wrap items-center gap-x-2 text-sm text-on-surface hover:text-primary"
 							>
 								<span className="font-medium">
-									{snapshot.teamName}{" "}
-									{t("coach.games.vs", { opponent: snapshot.event.game?.opponent ?? "" })}
+									{snapshot.event.game
+										? gameMatchup(snapshot.teamName, snapshot.event.game)
+										: snapshot.teamName}
 								</span>
 								<span className="text-text-light first-letter:uppercase">
 									{dayTitle(when.date)} · {when.time}

@@ -15,25 +15,42 @@ interface GameFieldsProps {
 	readonly onChange: (value: GameForm) => void;
 	/** The half length and the recording mode belong to games recorded live (futsal). */
 	readonly live?: boolean;
+	/** Our team, shown beside the opponent: first when the game is at home, second when away. */
+	readonly teamName?: string;
 }
 
 /** What makes a calendar event a game: the opponent, the competition, the half length and the mode. */
-export function GameFields({ value, onChange, live = true }: GameFieldsProps) {
+export function GameFields({ value, onChange, live = true, teamName }: GameFieldsProps) {
 	const set = <K extends keyof GameForm>(key: K, next: GameForm[K]) =>
 		onChange({ ...value, [key]: next });
+
+	const opponent = (
+		<Field
+			key="opponent"
+			label={t("coach.games.opponent")}
+			value={value.opponent}
+			onChange={(v) => set("opponent", v)}
+			maxLength={NAME_MAX}
+			required
+		/>
+	);
+	const ours = teamName ? (
+		<Field
+			key="ours"
+			label={t("coach.games.ourTeam")}
+			value={teamName}
+			editing={false}
+			onChange={() => undefined}
+		/>
+	) : null;
+	// The home team is listed first, as on the match sheet.
+	const teams = value.homeAway === "HOME" ? [ours, opponent] : [opponent, ours];
 
 	return (
 		<fieldset className="space-y-3 rounded-lg border border-border p-3">
 			<legend className="px-1 text-sm font-semibold text-on-surface">
 				{t("coach.games.details")}
 			</legend>
-			<Field
-				label={t("coach.games.opponent")}
-				value={value.opponent}
-				onChange={(v) => set("opponent", v)}
-				maxLength={NAME_MAX}
-				required
-			/>
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<SelectField
 					label={t("coach.games.homeAway")}
@@ -56,6 +73,7 @@ export function GameFields({ value, onChange, live = true }: GameFieldsProps) {
 					/>
 				)}
 			</div>
+			{teams}
 			<Field
 				label={t("coach.games.competition")}
 				value={value.competition}
