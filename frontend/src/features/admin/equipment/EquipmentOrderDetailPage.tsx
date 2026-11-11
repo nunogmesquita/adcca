@@ -416,7 +416,7 @@ function EditableItemsSection({
 												<select
 													value={item.size ?? ""}
 													onChange={(e) => handleSizeChange(item.itemId, e.target.value)}
-													className="rounded border border-border bg-surface px-2 py-1 text-xs"
+													className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
 												>
 													<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
 													{sizes.map((s) => (
@@ -467,7 +467,7 @@ function EditableItemsSection({
 								<select
 									value={addItemId}
 									onChange={(e) => setAddItemId(e.target.value)}
-									className="rounded border border-border bg-surface px-2 py-1 text-xs"
+									className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
 								>
 									<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
 									{availableItems.map((item) => (

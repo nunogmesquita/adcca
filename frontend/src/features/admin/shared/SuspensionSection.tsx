@@ -224,7 +224,7 @@ function CreateSuspensionDialog({
 						<select
 							value={selectedEnrollment}
 							onChange={(e) => setSelectedEnrollment(e.target.value)}
-							className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"
+							className="form-input mt-1 w-full"
 						>
 							<option value="">{t("admin.parents.suspensions.allActivities")}</option>
 							{enrollmentOptions.map((opt) => (
@@ -240,7 +240,7 @@ function CreateSuspensionDialog({
 					<DateInput
 						value={startDate}
 						onChange={(e) => setStartDate(e.target.value)}
-						className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"
+						className="form-input mt-1 w-full"
 					/>
 				</label>
 				<label className="block text-xs font-medium text-text-light">
@@ -248,7 +248,7 @@ function CreateSuspensionDialog({
 					<DateInput
 						value={endDate}
 						onChange={(e) => setEndDate(e.target.value)}
-						className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"
+						className="form-input mt-1 w-full"
 					/>
 				</label>
 				<label className="block text-xs font-medium text-text-light">
@@ -257,7 +257,7 @@ function CreateSuspensionDialog({
 						type="text"
 						value={reason}
 						onChange={(e) => setReason(e.target.value)}
-						className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"
+						className="form-input mt-1 w-full"
 					/>
 				</label>
 			</div>
