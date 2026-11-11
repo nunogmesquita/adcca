@@ -78,10 +78,7 @@ export function CreateTeamDialog({
 	// Only coaches who list the team's sport as a speciality; coaches already on the
 	// team stay visible so editing never silently drops them.
 	const sportCoaches = useMemo(
-		() =>
-			coaches.filter(
-				(c) => c.sports.includes(selectedSport) || initialCoachIds.includes(c.id),
-			),
+		() => coaches.filter((c) => c.sports.includes(selectedSport) || initialCoachIds.includes(c.id)),
 		[coaches, selectedSport, initialCoachIds],
 	);
 
