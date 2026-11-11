@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
-import { emdStatusLabel, STATUS_TONES, type StatusKind, statusLabel, statusTone } from "./status";
 import { StatusBadge } from "./StatusBadge";
+import { emdStatusLabel, STATUS_TONES, type StatusKind, statusLabel, statusTone } from "./status";
 
 afterEach(() => {
 	cleanup();
