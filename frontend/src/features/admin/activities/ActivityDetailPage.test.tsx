@@ -8,6 +8,7 @@ const api = vi.hoisted(() => ({
 	fetchAdminActivity: vi.fn(),
 	fetchActivityAthletes: vi.fn(),
 	updateActivity: vi.fn(),
+	createActivity: vi.fn(),
 	deleteActivity: vi.fn(),
 	fetchCoaches: vi.fn(),
 	fetchSports: vi.fn(),
@@ -137,5 +138,19 @@ describe("ActivityDetailPage", () => {
 
 		expect(await screen.findByText(/Preencha as horas/)).toBeInTheDocument();
 		expect(api.updateActivity).not.toHaveBeenCalled();
+	});
+
+	it("blocks creating a duplicate until it has at least one schedule slot", async () => {
+		const user = userEvent.setup();
+		renderPage();
+		await screen.findByText("Futsal — Petizes");
+		await user.click(screen.getByRole("button", { name: "Duplicar atividade" }));
+		expect(await screen.findByDisplayValue("Petizes")).toBeInTheDocument();
+		expect(screen.getByRole("alert")).toHaveTextContent("Adicione pelo menos um horário.");
+
+		await user.click(screen.getByRole("button", { name: "Criar atividade" }));
+
+		expect(await screen.findAllByText("Adicione pelo menos um horário.")).not.toHaveLength(0);
+		expect(api.createActivity).not.toHaveBeenCalled();
 	});
 });

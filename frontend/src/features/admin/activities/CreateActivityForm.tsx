@@ -8,6 +8,7 @@ import { ActivityFormFields } from "./components/ActivityFormFields";
 import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
 import {
 	findOverlappingSlots,
+	hasSlots,
 	hasValidTimes,
 	newScheduleEntry,
 	type SlotOverlap,
@@ -93,6 +94,10 @@ export function CreateActivityForm({
 		const parsedBirthYears = parseBirthYears(birthYears);
 		if (parsedBirthYears.error) {
 			setError(parsedBirthYears.error);
+			return;
+		}
+		if (!hasSlots(schedule)) {
+			setError(t("admin.activities.form.scheduleRequired"));
 			return;
 		}
 		if (!hasValidTimes(schedule)) {

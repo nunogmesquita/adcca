@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { findOverlappingSlots, hasValidTimes } from "./scheduleEntries";
+import { findOverlappingSlots, hasSlots, hasValidTimes } from "./scheduleEntries";
 
 const slot = (weekday: string, startTime: string, endTime: string) => ({
 	weekday,
@@ -34,5 +34,12 @@ describe("hasValidTimes", () => {
 		expect(hasValidTimes([slot("MONDAY", "18:00", "18:00")])).toBe(false);
 		expect(hasValidTimes([slot("MONDAY", "19:00", "18:00")])).toBe(false);
 		expect(hasValidTimes([slot("MONDAY", "17:00", "18:00")])).toBe(true);
+	});
+});
+
+describe("hasSlots", () => {
+	it("needs at least one slot", () => {
+		expect(hasSlots([])).toBe(false);
+		expect(hasSlots([slot("MONDAY", "17:00", "18:00")])).toBe(true);
 	});
 });

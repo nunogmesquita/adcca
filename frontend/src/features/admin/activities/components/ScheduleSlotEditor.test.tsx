@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
-import { afterEach, describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { newScheduleEntry, type ScheduleEntry } from "../scheduleEntries";
 import { ScheduleSlotEditor } from "./ScheduleSlotEditor";
 
@@ -53,5 +53,11 @@ describe("ScheduleSlotEditor", () => {
 
 		await user.click(screen.getAllByRole("button", { name: "Remover horário" })[0] as HTMLElement);
 		expect(screen.getAllByRole("radiogroup")).toHaveLength(1);
+	});
+
+	it("tells the admin a schedule is needed while there are no slots", () => {
+		render(<ScheduleSlotEditor schedule={[]} onChange={vi.fn()} />);
+
+		expect(screen.getByRole("alert")).toHaveTextContent("Adicione pelo menos um horário.");
 	});
 });

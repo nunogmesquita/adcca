@@ -40,6 +40,14 @@ export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlot
 					{t("admin.activities.form.scheduleAdd")}
 				</button>
 			</div>
+			{schedule.length === 0 && (
+				<p
+					role="alert"
+					className="rounded-lg border border-dashed border-status-danger-text/40 p-3 text-sm text-status-danger-text"
+				>
+					{t("admin.activities.form.scheduleRequired")}
+				</p>
+			)}
 			<div className="space-y-3">
 				{schedule.map((slot, i) => (
 					<div key={slot.uid} className="space-y-2 rounded-lg border border-border p-3">

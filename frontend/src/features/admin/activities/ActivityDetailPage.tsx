@@ -27,6 +27,7 @@ import { ScheduleOverlapDialog } from "./components/ScheduleOverlapDialog";
 import { EmailParentsButton } from "./EmailParentsButton";
 import {
 	findOverlappingSlots,
+	hasSlots,
 	hasValidTimes,
 	newScheduleEntry,
 	type SlotOverlap,
@@ -155,6 +156,10 @@ export function ActivityDetailPage() {
 		const parsedBirthYears = parseBirthYears(birthYears);
 		if (parsedBirthYears.error) {
 			setError(parsedBirthYears.error);
+			return;
+		}
+		if (!hasSlots(schedule)) {
+			setError(t("admin.activities.form.scheduleRequired"));
 			return;
 		}
 		if (!hasValidTimes(schedule)) {

@@ -23,6 +23,11 @@ export interface SlotOverlap {
 	second: ScheduleSlot;
 }
 
+/** An activity needs at least one slot: without one it has no day or time to show or enrol in. */
+export function hasSlots(schedule: ScheduleSlot[]): boolean {
+	return schedule.length > 0;
+}
+
 /** True when every slot has both times filled in and ends after it starts. */
 export function hasValidTimes(schedule: ScheduleSlot[]): boolean {
 	return schedule.every(
