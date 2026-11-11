@@ -19,6 +19,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
+import { shortName } from "@/utils/shortName";
 import {
 	validationMessages as msg,
 	validateEmail,
@@ -202,7 +203,7 @@ export function ParentDetailPage() {
 		<AdminDetailPage
 			backLabel={t("admin.parents.backToList")}
 			onBack={() => navigate(`${panelBase}/encarregados-educacao`)}
-			title={detail.name}
+			title={shortName(detail.name)}
 			subtitle={detail.email}
 			avatarInitial={detail.name.charAt(0)}
 			editing={editing}

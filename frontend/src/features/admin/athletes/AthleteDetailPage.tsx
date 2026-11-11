@@ -28,6 +28,7 @@ import {
 } from "@/utils/fillExameMedico";
 import { downloadModelo2, printModelo2 } from "@/utils/fillModelo2";
 import { formatSchoolYear } from "@/utils/schoolYear";
+import { shortName } from "@/utils/shortName";
 import {
 	validationMessages as msg,
 	validateCc,
@@ -479,7 +480,7 @@ export function AthleteDetailPage() {
 		<AdminDetailPage
 			backLabel={t("admin.athletes.backToList")}
 			onBack={() => navigate(`${panelBase}/atletas`)}
-			title={athlete.name}
+			title={shortName(athlete.name)}
 			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
 			avatarInitial={athlete.name.charAt(0)}
 			avatarContent={

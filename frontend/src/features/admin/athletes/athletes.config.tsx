@@ -5,6 +5,7 @@ import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { formatDate, formatSchoolYear } from "@/utils/schoolYear";
+import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 /** "cc" filter value for athletes in the CC-expiry alert; also the ?cc= value the bell links to. */
@@ -181,7 +182,7 @@ export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 		case "name":
 			return (
 				<span className={`font-medium ${a.deletedAt ? "text-text-light" : "text-on-surface"}`}>
-					{a.name}
+					{shortName(a.name)}
 					{a.deletedAt && <ArchivedBadge className="ml-2" />}
 				</span>
 			);
@@ -200,7 +201,7 @@ export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 		case "isCaldinhasStudent":
 			return a.isCaldinhasStudent ? t("common.yes") : t("common.no");
 		case "parentName":
-			return a.parentName;
+			return shortName(a.parentName);
 		case "parentEmail":
 			return <span className="block truncate text-text-light">{a.parentEmail}</span>;
 		case "activeSports":
