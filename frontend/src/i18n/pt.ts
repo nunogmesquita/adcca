@@ -3804,6 +3804,7 @@ export const pt = {
 			errorUploadUrl: "Erro ao obter URL de upload",
 			errorUploadFile: "Erro ao enviar ficheiro",
 			errorConfirmUpload: "Erro ao confirmar upload",
+			errorDelete: "Erro ao remover documento",
 		},
 		photoAvatar: {
 			invalidType: "Use JPG ou PNG",

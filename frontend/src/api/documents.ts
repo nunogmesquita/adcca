@@ -131,6 +131,15 @@ export async function confirmPublicUpload(
 	return response.json();
 }
 
+/** Removes a document the parent submitted with the enrollment; the grant must list its owner. */
+export async function deletePublicDocument(documentId: string, grant: string): Promise<void> {
+	await publicFetch(
+		`${API_BASE_URL}/api/v1/documents/${documentId}`,
+		{ method: "DELETE", headers: { [UPLOAD_GRANT_HEADER]: grant } },
+		t("components.documentUpload.errorDelete"),
+	);
+}
+
 export async function deleteDocument(documentId: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/documents/${documentId}`, {
 		method: "DELETE",

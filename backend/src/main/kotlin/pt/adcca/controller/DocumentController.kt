@@ -84,6 +84,25 @@ class DocumentController(
         return documentService.confirmUpload(id)
     }
 
+    /**
+     * Lets a parent remove a document they submitted with the enrollment (the upload grant must
+     * list its owner). Only the photo and citizen card the form collects can go this way.
+     */
+    @DeleteMapping("/documents/{id}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun deletePublicDocument(
+        @RequestHeader(UploadGrantService.HEADER, required = false) grant: String?,
+        @PathVariable id: UUID,
+    ) {
+        if (documentService.entityTypeOf(id) !in PUBLIC_ENTITY_TYPES ||
+            documentService.docTypeOf(id) !in PUBLIC_DOCUMENT_TYPES
+        ) {
+            throw ForbiddenException(Messages.UPLOAD_NOT_ALLOWED)
+        }
+        requireGranted(grant, documentService.entityIdOf(id))
+        documentService.deleteDocument(id)
+    }
+
     private fun requireGranted(grant: String?, entityId: UUID) {
         val granted = uploadGrantService.entityIdsOrNull(grant) ?: emptySet()
         if (entityId !in granted) throw ForbiddenException(Messages.UPLOAD_NOT_ALLOWED)

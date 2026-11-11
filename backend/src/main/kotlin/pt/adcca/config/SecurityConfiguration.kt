@@ -110,6 +110,7 @@ class SecurityConfiguration(
             .requestMatchers("/api/v1/parent", "/api/v1/parent/**").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/v1/documents/public-upload-url").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/v1/documents/*/confirm").permitAll()
+            .requestMatchers(HttpMethod.DELETE, "/api/v1/documents/*").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/webhooks/**").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/ferias-desportivas/**").permitAll()
             // Only the public enrollment endpoint is open; admin routes live under /admin/**.
