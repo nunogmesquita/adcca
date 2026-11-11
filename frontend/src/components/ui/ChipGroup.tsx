@@ -21,6 +21,8 @@ interface ChipGroupProps<T extends string> {
 	readonly className?: string;
 	/** Wrap onto more lines on a phone instead of scrolling sideways, so every choice stays in view. */
 	readonly wrap?: boolean;
+	/** Chips of equal width filling the row (one per line on a phone), for a few long labels. */
+	readonly fill?: boolean;
 }
 
 /**
@@ -40,6 +42,7 @@ export function ChipGroup<T extends string>({
 	hint,
 	className = "",
 	wrap = false,
+	fill = false,
 }: ChipGroupProps<T>) {
 	return (
 		<fieldset className={`min-w-0 ${className}`}>
@@ -49,13 +52,15 @@ export function ChipGroup<T extends string>({
 			{hint && <p className="text-body-sm -mt-2 mb-3 text-text-muted">{hint}</p>}
 			<div
 				className={
-					wrap
-						? "flex flex-wrap gap-2"
-						: "-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
+					fill
+						? "grid grid-cols-1 gap-2 sm:grid-flow-col sm:auto-cols-fr"
+						: wrap
+							? "flex flex-wrap gap-2"
+							: "-mx-4 flex gap-2 overflow-x-auto px-4 pb-2 [scrollbar-width:thin] sm:mx-0 sm:flex-wrap sm:overflow-visible sm:px-0"
 				}
 			>
 				{options.map((option) => (
-					<label key={option.value} className="relative shrink-0">
+					<label key={option.value} className={`relative ${fill ? "" : "shrink-0"}`}>
 						<input
 							type="radio"
 							name={name}
@@ -66,7 +71,9 @@ export function ChipGroup<T extends string>({
 							aria-invalid={error ? true : undefined}
 							className="peer sr-only"
 						/>
-						<span className="text-body-md flex min-h-11 min-w-14 cursor-pointer items-center justify-center border border-outline bg-surface px-4 font-semibold tabular-nums text-on-surface transition hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary">
+						<span
+							className={`text-body-md flex min-h-11 min-w-14 cursor-pointer items-center justify-center border border-outline bg-surface px-4 font-semibold tabular-nums text-on-surface transition hover:border-primary peer-checked:border-primary peer-checked:bg-primary peer-checked:text-white peer-focus-visible:outline-2 peer-focus-visible:outline-offset-2 peer-focus-visible:outline-primary ${fill ? "h-full text-center" : ""}`}
+						>
 							{option.label}
 						</span>
 					</label>

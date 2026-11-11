@@ -89,6 +89,7 @@ export function ChangeGuardianDialog({
 					legend={t("admin.athletes.guardian.title")}
 					hideLegend
 					name="guardian-mode"
+					fill
 					options={[
 						{ value: "existing", label: t("admin.athletes.guardian.existing") },
 						{ value: "create", label: t("admin.athletes.guardian.create") },
