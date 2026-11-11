@@ -7,7 +7,7 @@ import {
 	fetchFunctionDocSources,
 	saveFunctionDoc,
 } from "@/api/coachTeams";
-import { Alert, Button, LoadingState } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { CopyFunctionDocDialog } from "../components/CopyFunctionDocDialog";
 import { FunctionsEditor } from "../components/FunctionsEditor";
@@ -57,10 +57,11 @@ export function FunctionsPage() {
 	const dirty = draft !== null && saved !== null && JSON.stringify(draft) !== JSON.stringify(saved);
 	const problem = draft ? saveProblem(draft) : null;
 
+	const [pendingKind, setPendingKind] = useState<FunctionDocKind | null>(null);
 	const switchKind = (next: FunctionDocKind) => {
 		if (next === kind) return;
-		if (dirty && !window.confirm(t("coach.functions.discardConfirm"))) return;
-		setKind(next);
+		if (dirty) setPendingKind(next);
+		else setKind(next);
 	};
 
 	const save = async () => {
@@ -170,6 +171,18 @@ export function FunctionsPage() {
 					onClose={() => setCopying(false)}
 				/>
 			)}
+			<ConfirmDialog
+				open={pendingKind !== null}
+				title={t("common.discard.title")}
+				message={t("coach.functions.discardConfirm")}
+				confirmLabel={t("common.discard.confirm")}
+				cancelLabel={t("common.discard.keepEditing")}
+				onConfirm={() => {
+					if (pendingKind) setKind(pendingKind);
+					setPendingKind(null);
+				}}
+				onCancel={() => setPendingKind(null)}
+			/>
 		</div>
 	);
 }

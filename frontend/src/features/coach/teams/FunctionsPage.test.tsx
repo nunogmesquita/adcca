@@ -111,13 +111,12 @@ describe("FunctionsPage", () => {
 	});
 
 	it("asks before dropping unsaved changes when switching documents", async () => {
-		const confirm = vi.spyOn(window, "confirm").mockReturnValue(false);
 		show();
 		await addTask("Bolas");
 		await userEvent.click(screen.getByRole("tab", { name: "Funções de treino" }));
-		expect(confirm).toHaveBeenCalled();
+		expect(screen.getByText("Descartar alterações?")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Continuar a editar" }));
 		expect(api.fetchFunctionDoc).toHaveBeenCalledTimes(1);
-		confirm.mockRestore();
 	});
 
 	it("prints only a saved document", async () => {

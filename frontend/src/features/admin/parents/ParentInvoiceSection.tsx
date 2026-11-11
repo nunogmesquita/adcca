@@ -8,7 +8,7 @@ import {
 	remindInvoice,
 	resendInvoiceEmail,
 } from "@/api/invoices";
-import { EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
+import { ConfirmDialog, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -26,6 +26,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [detail, setDetail] = useState<InvoiceDetail | null>(null);
 	const [remindedId, setRemindedId] = useState<string | null>(null);
+	const [cancellingId, setCancellingId] = useState<string | null>(null);
 
 	async function handleRemind(invoiceId: string) {
 		await remindInvoice(invoiceId);
@@ -33,7 +34,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	}
 
 	async function handleCancel(invoiceId: string) {
-		if (!window.confirm(t("admin.parents.invoices.cancelConfirm"))) return;
+		setCancellingId(null);
 		const updated = await cancelInvoice(invoiceId);
 		setInvoices((prev) =>
 			prev.map((inv) => (inv.id === invoiceId ? { ...inv, status: updated.status } : inv)),
@@ -159,7 +160,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								{cancellable(inv.status) && (
 									<button
 										type="button"
-										onClick={() => void handleCancel(inv.id)}
+										onClick={() => setCancellingId(inv.id)}
 										className="text-xs text-primary hover:underline cursor-pointer"
 									>
 										{t("admin.parents.invoices.cancelInvoice")}
@@ -177,6 +178,14 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 					)}
 				</div>
 			))}
+			<ConfirmDialog
+				open={cancellingId !== null}
+				title={t("admin.parents.invoices.cancelInvoice")}
+				message={t("admin.parents.invoices.cancelConfirm")}
+				confirmLabel={t("admin.parents.invoices.cancelInvoice")}
+				onConfirm={() => cancellingId && void handleCancel(cancellingId)}
+				onCancel={() => setCancellingId(null)}
+			/>
 		</div>
 	);
 }
