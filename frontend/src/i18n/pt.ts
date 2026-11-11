@@ -27,6 +27,7 @@ export const pt = {
 		loading: "A carregar...",
 		retry: "Tentar de novo",
 		saving: "A guardar...",
+		saved: "Alterações guardadas",
 		deleting: "A eliminar...",
 		uploading: "A enviar...",
 		searching: "A pesquisar...",

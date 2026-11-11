@@ -2,7 +2,7 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
-import { ErrorToast, ThemeToggle } from "@/components/ui";
+import { ErrorToast, SuccessToast, ThemeToggle } from "@/components/ui";
 import { t } from "@/i18n";
 
 export interface PanelNavLeaf {
@@ -89,6 +89,7 @@ export function PanelShell({
 	return (
 		<div className="flex min-h-screen">
 			<ErrorToast />
+			<SuccessToast />
 			<aside
 				className={`sticky top-0 hidden h-screen shrink-0 flex-col border-r border-border bg-surface transition-[width] duration-200 md:flex ${collapsed ? "w-14" : "w-56"}`}
 			>

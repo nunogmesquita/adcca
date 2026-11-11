@@ -17,7 +17,7 @@ const VARIANTS: Record<ButtonVariant, string> = {
 	// Navy on orange (6.5:1); white on orange is only 2.2:1.
 	secondary: "bg-secondary text-navy hover:bg-secondary-dark",
 	danger: "border border-status-danger-text/30 text-status-danger-text hover:bg-status-danger-bg",
-	destructive: "bg-red-600 text-white hover:bg-red-700",
+	destructive: "bg-destructive text-white hover:bg-destructive-dark",
 	outline: "border border-outline bg-surface text-on-surface hover:bg-surface-dim",
 	// For dark backgrounds (navy sections, photo heroes).
 	inverse: "border border-white/50 text-white hover:bg-white/10 focus-visible:outline-white",
