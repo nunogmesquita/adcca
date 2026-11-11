@@ -51,7 +51,7 @@ export function DiscountsSection({
 	}
 
 	return (
-		<section className="flex flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
+		<section className="flex h-full flex-col rounded-xl border border-border bg-surface p-6 shadow-sm">
 			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.discounts.title")}
 			</h2>

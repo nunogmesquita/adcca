@@ -105,26 +105,28 @@ export function SettingsPage() {
 				</div>
 			)}
 
-			{/* Cards of different lengths: each keeps its own height instead of padding out. */}
-			<div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-2">
-				<div className="flex flex-col gap-6">
-					<DiscountsSection
-						form={form}
-						onChange={setForm}
-						onSave={createSaveHandler("discounts")}
-						loading={savingSource === "discounts"}
-						message={settingsMsg?.source === "discounts" ? settingsMsg : null}
-					/>
-					<PaymentsSection
-						form={form}
-						onChange={setForm}
-						onSave={createSaveHandler("payments")}
-						loading={savingSource === "payments"}
-						message={settingsMsg?.source === "payments" ? settingsMsg : null}
-					/>
-				</div>
-				<div className="flex flex-col gap-6">
+			{/* Money first, two cards to a row stretched to the same height so tops and bottoms line up.
+			    The seasons and the birthday email run the full width, each in its own row, because
+			    their heights differ too much to share one. */}
+			<div className="grid grid-cols-1 items-stretch gap-6 lg:grid-cols-2">
+				<DiscountsSection
+					form={form}
+					onChange={setForm}
+					onSave={createSaveHandler("discounts")}
+					loading={savingSource === "discounts"}
+					message={settingsMsg?.source === "discounts" ? settingsMsg : null}
+				/>
+				<PaymentsSection
+					form={form}
+					onChange={setForm}
+					onSave={createSaveHandler("payments")}
+					loading={savingSource === "payments"}
+					message={settingsMsg?.source === "payments" ? settingsMsg : null}
+				/>
+				<div className="lg:col-span-2">
 					<SeasonsSection />
+				</div>
+				<div className="lg:col-span-2">
 					<BirthdayEmailSection
 						form={form}
 						onChange={setForm}
