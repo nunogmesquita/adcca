@@ -533,3 +533,25 @@ layer(base);
 		font-size: max(16px, 1em);
 	}
 }
+
+/* Dropdown arrow: the browser's own sits hard against the right border and cannot be moved, so
+ * every plain <select> draws a chevron inset from the edge instead. Unlayered, so the padding
+ * beats the px-* utilities and the text never runs under the arrow. Selects that draw their own
+ * arrow (SelectField) opt out with appearance-none. */
+select:not([multiple], [size], .appearance-none) {
+	-webkit-appearance: none;
+	appearance: none;
+	padding-inline-end: 2.5rem;
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%234a4a4a' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+	background-repeat: no-repeat;
+	background-position: right 0.875rem center;
+	background-size: 1rem;
+}
+
+.dark select:not([multiple], [size], .appearance-none) {
+	background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23b0b8c8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+select:not([multiple], [size], .appearance-none):disabled {
+	opacity: 0.6;
+}
