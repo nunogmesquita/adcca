@@ -1,16 +1,11 @@
 import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { type EquipmentOrderResponse, fetchAllEquipmentOrders } from "@/api/equipment";
-import { Badge, EmptyState } from "@/components/ui";
+import { EmptyState } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
-import {
-	formatDate,
-	PAYMENT_STATUS_LABELS,
-	paymentVariant,
-	STATUS_LABELS,
-	statusVariant,
-} from "./equipmentOrders.utils";
+import { formatDate } from "./equipmentOrders.utils";
 
 interface EquipmentOrdersSectionProps {
 	athleteId?: string;
@@ -89,25 +84,8 @@ export function EquipmentOrdersSection({
 							</ul>
 						</div>
 						<div className="flex items-center gap-2">
-							<Badge
-								variant={
-									statusVariant(order.status) as "primary" | "amber" | "green" | "red" | "gray"
-								}
-							>
-								{STATUS_LABELS[order.status] ?? order.status}
-							</Badge>
-							<Badge
-								variant={
-									paymentVariant(order.paymentStatus) as
-										| "primary"
-										| "amber"
-										| "green"
-										| "red"
-										| "gray"
-								}
-							>
-								{PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "—"}
-							</Badge>
+							<StatusBadge kind="equipmentOrder" status={order.status} />
+							<StatusBadge kind="equipmentPayment" status={order.paymentStatus ?? "NOT_INVOICED"} />
 							<span className="text-sm font-semibold text-on-surface">
 								{money(order.totalAmount)}
 							</span>

@@ -1,6 +1,7 @@
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { fetchEntries } from "@/api/financial";
 import { fetchInvoices, type InvoiceListItem } from "@/api/invoices";
+import { statusLabel } from "@/components/ui/status";
 import {
 	formatReferenceMonth,
 	InvoiceStatusBadge,
@@ -91,9 +92,9 @@ export function buildEntriesConfig(
 				label: t("admin.financial.entries.status"),
 				placeholder: t("common.all"),
 				options: [
-					{ value: "SENT", label: t("admin.parents.invoices.statusSent") },
-					{ value: "PAID", label: t("admin.parents.invoices.statusPaid") },
-					{ value: "OVERDUE", label: t("admin.parents.invoices.statusOverdue") },
+					{ value: "SENT", label: statusLabel("invoice", "SENT") },
+					{ value: "PAID", label: statusLabel("invoice", "PAID") },
+					{ value: "OVERDUE", label: statusLabel("invoice", "OVERDUE") },
 					{ value: "MANUAL", label: t("admin.financial.entries.manual") },
 				],
 			},
@@ -133,24 +134,11 @@ export function buildEntriesConfig(
 		exportMapper: (e) => ({
 			date: formatDate(e.date),
 			category: e.categoryName,
-			status: e.invoice ? statusLabel(e.invoice.status) : "",
+			status: e.invoice ? statusLabel("invoice", e.invoice.status) : "",
 			description: e.description,
 			amount: money(e.amount),
 		}),
 	};
-}
-
-function statusLabel(status: string): string {
-	switch (status) {
-		case "SENT":
-			return t("admin.parents.invoices.statusSent");
-		case "PAID":
-			return t("admin.parents.invoices.statusPaid");
-		case "OVERDUE":
-			return t("admin.parents.invoices.statusOverdue");
-		default:
-			return status;
-	}
 }
 
 export function renderEntryCell(e: RegistryRow, field: EntrySortField) {

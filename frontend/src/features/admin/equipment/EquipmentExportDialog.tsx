@@ -8,10 +8,10 @@ import {
 } from "@/components/table/ExportDialog";
 import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { PAYMENT_STATUS_LABELS, STATUS_LABELS } from "./equipmentOrders.utils";
 
 type ExportMode = "per-order" | "per-item";
 
@@ -53,8 +53,8 @@ export function EquipmentExportDialog({
 						return `${i.name}${size} x${i.quantity}`;
 					})
 					.join(", "),
-				status: STATUS_LABELS[order.status] ?? order.status,
-				paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
+				status: statusLabel("equipmentOrder", order.status),
+				paymentStatus: statusLabel("equipmentPayment", order.paymentStatus ?? "NOT_INVOICED"),
 				total: money(order.totalAmount),
 			})),
 		[filteredOrders],
@@ -180,10 +180,10 @@ export function EquipmentExportDialog({
 						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
 					>
 						<option value="">{t("common.all")}</option>
-						<option value="PENDING">{t("admin.equipment.status.PENDING")}</option>
-						<option value="AWAITING">{t("admin.equipment.status.AWAITING")}</option>
-						<option value="COMPLETED">{t("admin.equipment.status.COMPLETED")}</option>
-						<option value="CANCELLED">{t("admin.equipment.status.CANCELLED")}</option>
+						<option value="PENDING">{statusLabel("equipmentOrder", "PENDING")}</option>
+						<option value="AWAITING">{statusLabel("equipmentOrder", "AWAITING")}</option>
+						<option value="COMPLETED">{statusLabel("equipmentOrder", "COMPLETED")}</option>
+						<option value="CANCELLED">{statusLabel("equipmentOrder", "CANCELLED")}</option>
 					</select>
 				</div>
 

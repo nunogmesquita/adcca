@@ -223,6 +223,68 @@ export const pt = {
 			"© {{year}} ADCCA - Associação Desportiva do Colégio das Caldinhas. Todos os direitos reservados.",
 	},
 
+	status: {
+		enrollment: {
+			ACTIVE: "Ativa",
+			WAITLISTED: "Lista de espera",
+			CANCELLED: "Cancelada",
+			COMPLETED: "Terminada",
+		},
+		invoice: {
+			PAID: "Paga",
+			SENT: "Por pagar",
+			OVERDUE: "Em atraso",
+			DRAFT: "Rascunho",
+			CANCELLED: "Anulada",
+			SUSPENDED: "Suspensa",
+		},
+		equipmentOrder: {
+			PENDING: "Recebida",
+			AWAITING: "À espera do fornecedor",
+			COMPLETED: "Concluída",
+			CANCELLED: "Cancelada",
+		},
+		equipmentPayment: {
+			NOT_INVOICED: "Por faturar",
+			INVOICED: "Faturada",
+			PAID: "Paga",
+		},
+		camp: {
+			PENDING: "Por faturar",
+			INVOICED: "Faturada",
+			CANCELLED: "Cancelada",
+		},
+		emd: {
+			VALID: "EMD válido",
+			EXPIRING: "EMD a caducar",
+			EXPIRED: "EMD caducado",
+			NOT_FIT: "Não apto",
+			MISSING: "EMD em falta",
+		},
+		emdDated: {
+			VALID: "Válido até {{date}}",
+			EXPIRING: "Caduca a {{date}}",
+			EXPIRED: "Caducou a {{date}}",
+		},
+		attendance: {
+			PRESENT: "Presente",
+			LATE: "Chegou tarde",
+			EXCUSED: "Falta justificada",
+			ABSENT: "Falta",
+		},
+		user: {
+			ACTIVE: "Ativo",
+			PENDING: "Convite pendente",
+			DISABLED: "Desativado",
+		},
+		coachAccount: {
+			NO_ACCOUNT: "Sem conta",
+			INVITED: "Convite enviado",
+			PROFILE_PENDING: "Perfil por completar",
+			ACTIVE: "Ativo",
+			INACTIVE: "Inativo",
+		},
+	},
 	data: {
 		schoolYears: {
 			VERDES: "Verdes",
@@ -1592,11 +1654,6 @@ export const pt = {
 				COACH: "Treinador",
 				none: "Sem função",
 			},
-			status: {
-				ACTIVE: "Ativo",
-				PENDING: "Convite pendente",
-				DISABLED: "Desativado",
-			},
 			you: "(você)",
 			actions: {
 				grantAdmin: "Tornar admin",
@@ -1676,13 +1733,6 @@ export const pt = {
 				openCoach: "Abrir treinador",
 			},
 			account: {
-				status: {
-					noAccount: "Sem conta",
-					invited: "Convite enviado",
-					profilePending: "Perfil por completar",
-					active: "Ativo",
-					inactive: "Inativo",
-				},
 				invite: "Enviar convite",
 				inviting: "A enviar...",
 				resend: "Reenviar convite",
@@ -1901,12 +1951,6 @@ export const pt = {
 				cancelConfirm:
 					"Tem a certeza que pretende anular esta fatura? O crédito aplicado será reposto e o enc. de educação será notificado.",
 				paidAt: "Pago em {{date}}",
-				statusPaid: "Pago",
-				statusSent: "Enviado",
-				statusOverdue: "Em atraso",
-				statusDraft: "Rascunho",
-				statusCancelled: "Cancelado",
-				statusSuspended: "Suspenso",
 			},
 			credits: {
 				errorLoading: "Erro ao carregar créditos.",
@@ -2016,8 +2060,6 @@ export const pt = {
 				colGender: "Género",
 				colSchoolYear: "Ano escolar",
 				colParent: "Encarregado de Educação",
-				statusConfirmed: "Confirmado",
-				statusWaitlisted: "Lista de espera",
 				capacityInfo: "{{confirmed}}/{{max}} vagas ocupadas",
 				waitlistCount: "{{count}} em lista de espera",
 			},
@@ -2255,9 +2297,6 @@ export const pt = {
 			filters: {
 				status: "Estado",
 				statusAll: "Todos",
-				statusPending: "Pendente",
-				statusInvoiced: "Faturado",
-				statusCancelled: "Cancelado",
 				isAdccaAthlete: "Atleta ADCCA",
 				isAdccaAthleteAll: "Todos",
 			},
@@ -2442,9 +2481,6 @@ export const pt = {
 			filters: {
 				status: "Estado",
 				statusAll: "Todos",
-				statusPending: "Pendente",
-				statusInvoiced: "Faturado",
-				statusCancelled: "Cancelado",
 			},
 			form: {
 				title: "Nova Inscrição",
@@ -2595,17 +2631,6 @@ export const pt = {
 				statusAll: "Todos",
 				payment: "Pagamento",
 				paymentAll: "Todos",
-			},
-			status: {
-				PENDING: "Pendente",
-				AWAITING: "A Aguardar",
-				COMPLETED: "Concluído",
-				CANCELLED: "Cancelado",
-			},
-			paymentStatus: {
-				NOT_INVOICED: "Não faturado",
-				INVOICED: "Faturado",
-				PAID: "Pago",
 			},
 			config: {
 				title: "Configurar Equipamentos",
@@ -3216,13 +3241,6 @@ export const pt = {
 			missing: "Em falta",
 			emd: "Exame médico",
 			emdBy: "Entregue ao treinador, que o regista aqui",
-			emdStatus: {
-				VALID: "Válido até {{date}}",
-				EXPIRING: "Válido até {{date}}",
-				EXPIRED: "Expirou a {{date}}",
-				NOT_FIT: "Sem aptidão",
-				MISSING: "Em falta",
-			},
 			imageConsent: "Uso de imagem",
 			consentGiven: "Dada a {{date}}",
 			consentGivenNoDate: "Dada",
@@ -3230,19 +3248,9 @@ export const pt = {
 			equipment: "Equipamentos",
 			orderEquipment: "Encomendar",
 		},
-		status: {
-			ACTIVE: "Ativa",
-			WAITLISTED: "Lista de espera",
-			CANCELLED: "Cancelada",
-			COMPLETED: "Terminada",
-		},
 		attendance: {
-			PRESENT: "Presente",
-			LATE: "Atraso",
-			EXCUSED: "Falta justificada",
-			ABSENT: "Falta",
 			shortPresent: "Presente",
-			shortLate: "Atraso",
+			shortLate: "Chegou tarde",
 			shortExcused: "Justificada",
 			shortAbsent: "Falta",
 			meterLabel:
@@ -3304,12 +3312,6 @@ export const pt = {
 			order: "Encomendar equipamento",
 			orderedOn: "Encomendado a {{date}}",
 			for: "Para {{name}}",
-			status: {
-				PENDING: "Recebida",
-				AWAITING: "À espera do fornecedor",
-				COMPLETED: "Concluída",
-				CANCELLED: "Cancelada",
-			},
 		},
 		camps: {
 			title: "Férias e Colónias",
@@ -4628,7 +4630,7 @@ export const pt = {
 				PRESENT: "Presente",
 				ABSENT: "Falta",
 				EXCUSED: "Falta justificada",
-				LATE: "Atraso",
+				LATE: "Chegou tarde",
 				INJURED: "Lesionado",
 			},
 			statusFor: "Presença de {{name}}",
@@ -5585,11 +5587,6 @@ export const pt = {
 				errorLoad: "Não foi possível carregar o EMD.",
 				errorSave: "Não foi possível guardar o EMD.",
 				required: "Indique a validade do exame.",
-				VALID: "EMD válido",
-				EXPIRING: "EMD a caducar",
-				EXPIRED: "EMD caducado",
-				NOT_FIT: "Não apto",
-				MISSING: "Sem EMD",
 			},
 			rtp: {
 				title: "Regresso à competição",

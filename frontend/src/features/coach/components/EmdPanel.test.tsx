@@ -30,7 +30,7 @@ describe("EmdPanel", () => {
 			status: "VALID",
 		});
 		render(<EmdPanel athleteId="a1" canEdit />);
-		expect(await screen.findByText("Sem EMD")).toBeInTheDocument();
+		expect(await screen.findByText("EMD em falta")).toBeInTheDocument();
 		fireEvent.change(screen.getByLabelText("Validade"), { target: { value: "2027-01-01" } });
 		fireEvent.click(screen.getByRole("button", { name: "Guardar EMD" }));
 		await waitFor(() =>

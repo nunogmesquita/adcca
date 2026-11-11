@@ -2,11 +2,10 @@ import { type FormEvent, useEffect, useState } from "react";
 import { type Emd, fetchEmd, saveEmd } from "@/api/coachPhysical";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
-import { Alert, Badge, Button } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { emdLabel } from "../physical/rtp";
-import { EmdBadge } from "./EmdBadge";
 
 interface EmdPanelProps {
 	readonly athleteId: string;
@@ -68,11 +67,7 @@ export function EmdPanel({ athleteId, canEdit }: EmdPanelProps) {
 		<section aria-label={t("coach.physical.emd.title")} className="space-y-3">
 			<div className="flex flex-wrap items-center gap-2">
 				<h2 className="text-base font-semibold text-on-surface">{t("coach.physical.emd.title")}</h2>
-				{emd.status === "VALID" ? (
-					<Badge variant="green">{emdLabel("VALID")}</Badge>
-				) : (
-					<EmdBadge status={emd.status} />
-				)}
+				<StatusBadge kind="emd" status={emd.status} />
 			</div>
 			{!canEdit && emd.expiresOn && (
 				<p className="text-sm text-text-light">

@@ -10,6 +10,7 @@ import {
 } from "@/api/admin.ts";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
 import { Button, EntityLink } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { weekdayLabel } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -545,16 +546,13 @@ export function ActivityDetailPage() {
 												key: "status",
 												label: t("admin.activities.detail.colStatus"),
 												card: "badge",
-												render: (a) =>
-													a.enrollmentStatus === "WAITLISTED" ? (
-														<span className="inline-block whitespace-nowrap rounded bg-status-warning-bg px-1.5 py-0.5 text-[10px] font-medium text-status-warning-text">
-															{t("admin.activities.detail.statusWaitlisted")}
-														</span>
-													) : (
-														<span className="inline-block whitespace-nowrap rounded bg-status-success-bg px-1.5 py-0.5 text-[10px] font-medium text-status-success-text">
-															{t("admin.activities.detail.statusConfirmed")}
-														</span>
-													),
+												render: (a) => (
+													<StatusBadge
+														kind="enrollment"
+														status={a.enrollmentStatus === "WAITLISTED" ? "WAITLISTED" : "ACTIVE"}
+														className="whitespace-nowrap"
+													/>
+												),
 											},
 											{
 												key: "parent",

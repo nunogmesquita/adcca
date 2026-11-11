@@ -1,18 +1,6 @@
-import { Badge } from "@/components/ui/Badge";
-import { statusLabel } from "./statusLabel";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 
-type BadgeVariant = "amber" | "green" | "red" | "gray";
-
-const STATUS_VARIANTS: Record<string, BadgeVariant> = {
-	PENDING: "amber",
-	INVOICED: "green",
-	CANCELLED: "red",
-};
-
-/**
- * Status pill shared by the Colónias and Férias Desportivas enrollment tables.
- * Maps the enrollment status to a Badge variant and a localized label.
- */
+/** Status pill shared by the Colónias and Férias Desportivas enrollment tables and the parent portal. */
 export function EnrollmentStatusBadge({ status }: Readonly<{ status: string }>) {
-	return <Badge variant={STATUS_VARIANTS[status] ?? "gray"}>{statusLabel(status)}</Badge>;
+	return <StatusBadge kind="camp" status={status} />;
 }

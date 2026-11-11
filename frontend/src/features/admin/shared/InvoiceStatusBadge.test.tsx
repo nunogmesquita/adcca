@@ -10,7 +10,7 @@ describe("InvoiceStatusBadge", () => {
 	it("labels a known status", () => {
 		render(<InvoiceStatusBadge status="PAID" />);
 
-		expect(screen.getByText("Pago")).toBeInTheDocument();
+		expect(screen.getByText("Paga")).toBeInTheDocument();
 	});
 
 	it("shows an unknown status as it came", () => {

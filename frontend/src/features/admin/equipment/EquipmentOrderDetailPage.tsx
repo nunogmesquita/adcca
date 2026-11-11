@@ -15,20 +15,16 @@ import {
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
 import { apiErrorMessage } from "@/api/http";
-import { BackLink, Badge, Button, ConfirmDialog } from "@/components/ui";
+import { BackLink, Button, ConfirmDialog } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { statusLabel } from "@/components/ui/status";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { toQuantity } from "@/utils/quantity";
-import {
-	formatDateTime,
-	PAYMENT_STATUS_LABELS,
-	paymentVariant,
-	STATUS_LABELS,
-	statusVariant,
-} from "./equipmentOrders.utils";
+import { formatDateTime } from "./equipmentOrders.utils";
 import { KitLinesEditor } from "./KitLinesEditor";
 import { type KitLine, kitSizesComplete, orderedKitLines, toKitDtos } from "./kitLines";
 
@@ -134,34 +130,19 @@ export function EquipmentOrderDetailPage() {
 							className="rounded border border-border px-2 py-1 text-sm font-medium"
 							aria-label={t("admin.equipment.orderLabel")}
 						>
-							{Object.entries(STATUS_LABELS).map(([value, label]) => (
-								<option key={value} value={value}>
-									{label}
-								</option>
-							))}
+							{(["PENDING", "AWAITING", "COMPLETED", "CANCELLED"] as const)
+								.map((value) => [value, statusLabel("equipmentOrder", value)] as const)
+								.map(([value, label]) => (
+									<option key={value} value={value}>
+										{label}
+									</option>
+								))}
 						</select>
-						<Badge
-							variant={
-								statusVariant(order.status) as "primary" | "amber" | "green" | "red" | "gray"
-							}
-						>
-							{STATUS_LABELS[order.status] ?? order.status}
-						</Badge>
+						<StatusBadge kind="equipmentOrder" status={order.status} />
 					</div>
 					<div className="flex items-center gap-2">
 						<span className="text-sm text-text-light">{t("admin.equipment.paymentLabel")}</span>
-						<Badge
-							variant={
-								paymentVariant(order.paymentStatus) as
-									| "primary"
-									| "amber"
-									| "green"
-									| "red"
-									| "gray"
-							}
-						>
-							{PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "—"}
-						</Badge>
+						<StatusBadge kind="equipmentPayment" status={order.paymentStatus ?? "NOT_INVOICED"} />
 					</div>
 					<PickupEmailControl order={order} onUpdate={setOrder} />
 				</div>

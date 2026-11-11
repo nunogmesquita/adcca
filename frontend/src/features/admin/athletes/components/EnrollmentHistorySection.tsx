@@ -1,4 +1,5 @@
 import type { AthleteEnrollmentHistoryEntry } from "@/api/athletes";
+import { statusLabel, statusTone, TONE_CLASSES } from "@/components/ui/status";
 import { t } from "@/i18n";
 
 interface EnrollmentHistorySectionProps {
@@ -26,7 +27,8 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 						{entry.selections.map((sel) => (
 							<span
 								key={sel.enrollmentId}
-								className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${getStatusClass(sel.status)}`}
+								title={statusLabel("enrollment", sel.status)}
+								className={`inline-flex items-center gap-1 rounded px-2 py-1 text-xs font-medium ${TONE_CLASSES[statusTone("enrollment", sel.status)]}`}
 							>
 								{sel.sport} — {sel.level}
 							</span>
@@ -41,10 +43,4 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 			))}
 		</div>
 	);
-}
-
-function getStatusClass(status: string): string {
-	if (status === "ACTIVE") return "bg-status-success-bg text-status-success-text";
-	if (status === "CANCELLED") return "bg-status-danger-bg text-status-danger-text";
-	return "bg-surface-container text-text-muted";
 }

@@ -1,9 +1,9 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { Button, ConfirmDialog } from "@/components/ui";
+import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { AdminDetailPage } from "./AdminDetailPage";
-import { statusLabel } from "./statusLabel";
 
 // --- Generic enrollment type constraint ---
 
@@ -176,7 +176,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 				backLabel={config.backLabel}
 				onBack={() => navigate(config.backPath)}
 				title={enrollment.childName}
-				subtitle={`${enrollment.editionName} · ${statusLabel(enrollment.status)}`}
+				subtitle={`${enrollment.editionName} · ${statusLabel("camp", enrollment.status)}`}
 				editing={editing}
 				onEdit={handleEdit}
 				onCancelEdit={handleCancelEdit}

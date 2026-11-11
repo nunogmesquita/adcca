@@ -1,6 +1,8 @@
 import type { AppUser, UserGroup, UserStatus } from "@/api/users";
 import { fetchUsers } from "@/api/users";
 import { Badge } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/schoolYear";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -11,11 +13,6 @@ const GROUPS: UserGroup[] = ["ADMIN", "COACH"];
 const STATUSES: UserStatus[] = ["ACTIVE", "PENDING", "DISABLED"];
 
 const groupBadgeVariant: Record<UserGroup, "navy" | "blue"> = { ADMIN: "navy", COACH: "blue" };
-const statusBadgeVariant: Record<UserStatus, "green" | "amber" | "gray"> = {
-	ACTIVE: "green",
-	PENDING: "amber",
-	DISABLED: "gray",
-};
 
 export function typeLabel(u: AppUser): string {
 	if (u.groups.length === 0) return t("admin.users.type.none");
@@ -36,7 +33,7 @@ export function UserTypeBadges({ user }: Readonly<{ user: AppUser }>) {
 }
 
 export function UserStatusBadge({ status }: Readonly<{ status: UserStatus }>) {
-	return <Badge variant={statusBadgeVariant[status]}>{t(`admin.users.status.${status}`)}</Badge>;
+	return <StatusBadge kind="user" status={status} />;
 }
 
 export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
@@ -52,11 +49,11 @@ export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
 		of: (user) => user.status,
 		column: "status",
 		groups: [
-			{ key: "PENDING", label: t("admin.users.status.PENDING"), tone: "warning" },
-			{ key: "ACTIVE", label: t("admin.users.status.ACTIVE"), tone: "success" },
+			{ key: "PENDING", label: statusLabel("user", "PENDING"), tone: "warning" },
+			{ key: "ACTIVE", label: statusLabel("user", "ACTIVE"), tone: "success" },
 			{
 				key: "DISABLED",
-				label: t("admin.users.status.DISABLED"),
+				label: statusLabel("user", "DISABLED"),
 				tone: "neutral",
 				collapsed: true,
 			},
@@ -77,7 +74,7 @@ export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
 			label: t("admin.users.filterStatus"),
 			placeholder: t("admin.users.filterStatusAll"),
 			id: "filter-user-status",
-			options: STATUSES.map((s) => ({ value: s, label: t(`admin.users.status.${s}`) })),
+			options: STATUSES.map((s) => ({ value: s, label: statusLabel("user", s) })),
 			defaultValue: "ACTIVE",
 		},
 	],
@@ -96,7 +93,7 @@ export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
 			case "type":
 				return typeLabel(u);
 			case "status":
-				return t(`admin.users.status.${u.status}`);
+				return statusLabel("user", u.status);
 			case "createdAt":
 				return u.createdAt ?? "";
 		}
@@ -105,7 +102,7 @@ export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
 		email: u.email,
 		name: u.name ?? "",
 		type: typeLabel(u),
-		status: t(`admin.users.status.${u.status}`),
+		status: statusLabel("user", u.status),
 		createdAt: formatDate(u.createdAt),
 	}),
 };

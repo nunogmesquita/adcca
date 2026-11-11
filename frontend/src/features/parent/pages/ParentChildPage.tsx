@@ -10,15 +10,9 @@ import {
 	type PortalScheduleSlot,
 } from "@/api/parentPortal";
 import { eurosWithCents } from "@/components/charts/chartTooltip";
-import {
-	Avatar,
-	BackButton,
-	Badge,
-	Button,
-	buttonClasses,
-	PageHeader,
-	Panel,
-} from "@/components/ui";
+import { Avatar, BackButton, Button, buttonClasses, PageHeader, Panel } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { emdStatusLabel } from "@/components/ui/status";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { t } from "@/i18n";
@@ -33,13 +27,6 @@ import { OriginalSubmissionDialog } from "../components/OriginalSubmissionDialog
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 import { addActivityPath, equipmentOrderPath, renewalPath } from "../portalLinks";
-
-const STATUS_VARIANT: Record<string, "green" | "amber" | "gray"> = {
-	ACTIVE: "green",
-	WAITLISTED: "amber",
-	CANCELLED: "gray",
-	COMPLETED: "gray",
-};
 
 /** A child's page: activities this season, attendance, personal data, documents and orders. */
 export function ParentChildPage() {
@@ -230,9 +217,7 @@ function EnrollmentCard({
 						<span className="ml-2 text-xs font-normal text-text-light">{enrollment.season}</span>
 					)}
 				</h3>
-				<Badge variant={STATUS_VARIANT[enrollment.status] ?? "gray"}>
-					{t(`parent.status.${enrollment.status as "ACTIVE"}`)}
-				</Badge>
+				<StatusBadge kind="enrollment" status={enrollment.status} />
 			</div>
 			<dl className="mt-2 grid grid-cols-2 gap-x-3 gap-y-2">
 				{!team && enrollment.teamPending && (
@@ -369,8 +354,6 @@ function DocumentsSection({
 	const [replacing, setReplacing] = useState<"PHOTO" | "CITIZEN_CARD" | null>(null);
 	const has = (type: string) => child.documents.some((d) => d.docType === type);
 	const emdDate = formatDate(child.emd.expiresOn);
-	const emdVariant =
-		child.emd.status === "VALID" ? "green" : child.emd.status === "EXPIRING" ? "amber" : "red";
 	const rows = [
 		{
 			docType: "PHOTO" as const,
@@ -422,9 +405,11 @@ function DocumentsSection({
 						<span className="block text-sm text-on-surface">{t("parent.child.emd")}</span>
 						<span className="block text-xs text-text-light">{t("parent.child.emdBy")}</span>
 					</span>
-					<Badge variant={emdVariant}>
-						{t(`parent.child.emdStatus.${child.emd.status}`, { date: emdDate })}
-					</Badge>
+					<StatusBadge
+						kind="emd"
+						status={child.emd.status}
+						label={emdStatusLabel(child.emd.status, child.emd.expiresOn ? emdDate : null)}
+					/>
 				</li>
 				<ConsentRow
 					athleteId={child.id}
@@ -481,17 +466,7 @@ function EquipmentSection({
 									{t("parent.equipment.orderedOn", { date: formatDate(order.createdAt) })}
 								</span>
 							</span>
-							<Badge
-								variant={
-									order.status === "COMPLETED"
-										? "green"
-										: order.status === "CANCELLED"
-											? "gray"
-											: "amber"
-								}
-							>
-								{t(`parent.equipment.status.${order.status as "PENDING"}`)}
-							</Badge>
+							<StatusBadge kind="equipmentOrder" status={order.status} />
 						</li>
 					))}
 				</ul>

@@ -1,16 +1,11 @@
 import type { EquipmentOrderResponse } from "@/api/equipment";
 import { fetchAllEquipmentOrders } from "@/api/equipment";
-import { Badge } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import type { AdminListConfig } from "../shared/useAdminList";
-import {
-	formatDate,
-	PAYMENT_STATUS_LABELS,
-	paymentVariant,
-	STATUS_LABELS,
-	statusVariant,
-} from "./equipmentOrders.utils";
+import { formatDate } from "./equipmentOrders.utils";
 
 export type EquipmentOrderSortField =
 	| "athleteName"
@@ -42,17 +37,17 @@ export const equipmentOrdersConfig: AdminListConfig<
 		of: (order) => order.status,
 		column: "status",
 		groups: [
-			{ key: "PENDING", label: t("admin.equipment.status.PENDING"), tone: "warning" },
-			{ key: "AWAITING", label: t("admin.equipment.status.AWAITING"), tone: "danger" },
+			{ key: "PENDING", label: statusLabel("equipmentOrder", "PENDING"), tone: "warning" },
+			{ key: "AWAITING", label: statusLabel("equipmentOrder", "AWAITING"), tone: "warning" },
 			{
 				key: "COMPLETED",
-				label: t("admin.equipment.status.COMPLETED"),
+				label: statusLabel("equipmentOrder", "COMPLETED"),
 				tone: "success",
 				collapsed: true,
 			},
 			{
 				key: "CANCELLED",
-				label: t("admin.equipment.status.CANCELLED"),
+				label: statusLabel("equipmentOrder", "CANCELLED"),
 				tone: "neutral",
 				collapsed: true,
 			},
@@ -69,10 +64,10 @@ export const equipmentOrdersConfig: AdminListConfig<
 			label: t("admin.equipment.ordersFilters.status"),
 			placeholder: t("admin.equipment.ordersFilters.statusAll"),
 			options: [
-				{ value: "PENDING", label: t("admin.equipment.status.PENDING") },
-				{ value: "AWAITING", label: t("admin.equipment.status.AWAITING") },
-				{ value: "COMPLETED", label: t("admin.equipment.status.COMPLETED") },
-				{ value: "CANCELLED", label: t("admin.equipment.status.CANCELLED") },
+				{ value: "PENDING", label: statusLabel("equipmentOrder", "PENDING") },
+				{ value: "AWAITING", label: statusLabel("equipmentOrder", "AWAITING") },
+				{ value: "COMPLETED", label: statusLabel("equipmentOrder", "COMPLETED") },
+				{ value: "CANCELLED", label: statusLabel("equipmentOrder", "CANCELLED") },
 			],
 		},
 		{
@@ -80,9 +75,9 @@ export const equipmentOrdersConfig: AdminListConfig<
 			label: t("admin.equipment.ordersFilters.payment"),
 			placeholder: t("admin.equipment.ordersFilters.paymentAll"),
 			options: [
-				{ value: "NOT_INVOICED", label: t("admin.equipment.paymentStatus.NOT_INVOICED") },
-				{ value: "INVOICED", label: t("admin.equipment.paymentStatus.INVOICED") },
-				{ value: "PAID", label: t("admin.equipment.paymentStatus.PAID") },
+				{ value: "NOT_INVOICED", label: statusLabel("equipmentPayment", "NOT_INVOICED") },
+				{ value: "INVOICED", label: statusLabel("equipmentPayment", "INVOICED") },
+				{ value: "PAID", label: statusLabel("equipmentPayment", "PAID") },
 			],
 		},
 	],
@@ -125,8 +120,8 @@ export const equipmentOrdersConfig: AdminListConfig<
 			})
 			.join(", "),
 		totalAmount: money(order.totalAmount),
-		status: STATUS_LABELS[order.status] ?? order.status,
-		paymentStatus: PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "",
+		status: statusLabel("equipmentOrder", order.status),
+		paymentStatus: statusLabel("equipmentPayment", order.paymentStatus ?? "NOT_INVOICED"),
 		createdAt: formatDate(order.createdAt),
 	}),
 };
@@ -143,23 +138,9 @@ export function renderEquipmentOrderCell(
 		case "totalAmount":
 			return <span className="font-medium">{money(order.totalAmount)}</span>;
 		case "status":
-			return (
-				<Badge
-					variant={statusVariant(order.status) as "primary" | "amber" | "green" | "red" | "gray"}
-				>
-					{STATUS_LABELS[order.status] ?? order.status}
-				</Badge>
-			);
+			return <StatusBadge kind="equipmentOrder" status={order.status} />;
 		case "paymentStatus":
-			return (
-				<Badge
-					variant={
-						paymentVariant(order.paymentStatus) as "primary" | "amber" | "green" | "red" | "gray"
-					}
-				>
-					{PAYMENT_STATUS_LABELS[order.paymentStatus ?? "NOT_INVOICED"] ?? "—"}
-				</Badge>
-			);
+			return <StatusBadge kind="equipmentPayment" status={order.paymentStatus ?? "NOT_INVOICED"} />;
 		case "createdAt":
 			return <span className="text-text-light">{formatDate(order.createdAt)}</span>;
 	}

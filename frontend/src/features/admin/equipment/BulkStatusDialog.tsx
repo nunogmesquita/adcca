@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
-import { STATUS_LABELS } from "./equipmentOrders.utils";
 
 const STATUSES = ["PENDING", "AWAITING", "COMPLETED", "CANCELLED"] as const;
 type BulkStatus = (typeof STATUSES)[number];
@@ -62,7 +62,7 @@ export function BulkStatusDialog({
 								onChange={() => setStatus(s)}
 								className="h-5 w-5 cursor-pointer accent-primary"
 							/>
-							{STATUS_LABELS[s]}
+							{statusLabel("equipmentOrder", s)}
 						</label>
 					))}
 				</div>

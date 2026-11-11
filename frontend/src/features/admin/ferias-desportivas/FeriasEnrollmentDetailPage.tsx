@@ -7,11 +7,11 @@ import {
 } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { DateInput } from "@/components/form/DateInput";
+import { statusLabel } from "@/components/ui/status";
 import { DetailField } from "@/features/admin/shared/DetailField";
 import { DetailSection } from "@/features/admin/shared/DetailSection";
 import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
 import { formatReferenceMonth } from "@/features/admin/shared/InvoiceStatusBadge";
-import { statusLabel } from "@/features/admin/shared/statusLabel";
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -155,7 +155,7 @@ export function FeriasEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.status")}
-								value={statusLabel(enrollment.status)}
+								value={statusLabel("camp", enrollment.status)}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.totalAmount")}

@@ -2,7 +2,6 @@ import type {
 	BodyPart,
 	ClearanceRole,
 	DiagnosedBy,
-	EmdStatus,
 	GateTestKind,
 	Injury,
 	InjuryAction,
@@ -187,13 +186,6 @@ const LABELS = {
 		MODERATE: () => t("coach.physical.rtp.severity.MODERATE"),
 		SEVERE: () => t("coach.physical.rtp.severity.SEVERE"),
 	},
-	emd: {
-		VALID: () => t("coach.physical.emd.VALID"),
-		EXPIRING: () => t("coach.physical.emd.EXPIRING"),
-		EXPIRED: () => t("coach.physical.emd.EXPIRED"),
-		NOT_FIT: () => t("coach.physical.emd.NOT_FIT"),
-		MISSING: () => t("coach.physical.emd.MISSING"),
-	},
 } as const;
 
 export const bodyPartLabel = (v: BodyPart) => LABELS.bodyPart[v]();
@@ -206,7 +198,6 @@ export const modificationLabel = (v: InjuryModification) => LABELS.modification[
 export const roleLabel = (v: ClearanceRole) => LABELS.role[v]();
 export const gateLabel = (v: GateTestKind) => LABELS.gate[v]();
 export const severityLabel = (v: InjurySeverity) => LABELS.severity[v]();
-export const emdLabel = (v: EmdStatus) => LABELS.emd[v]();
 
 const STAGE_NAMES = [
 	() => t("coach.physical.rtp.stage0"),

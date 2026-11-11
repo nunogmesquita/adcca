@@ -1,10 +1,10 @@
 import { fetchColoniasEnrollmentsByEdition } from "@/api/adminColonias";
 import type { ColoniasEnrollmentResponse } from "@/api/colonias";
+import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { formatDate, formatDateTime } from "@/utils/schoolYear";
 import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
-import { statusLabel } from "../shared/statusLabel";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type ColoniasEnrollmentSortField =
@@ -44,16 +44,16 @@ export function createColoniasEnrollmentsConfig(
 			of: (e) => e.status,
 			column: "status",
 			groups: [
-				{ key: "PENDING", label: t("admin.colonias.filters.statusPending"), tone: "warning" },
+				{ key: "PENDING", label: statusLabel("camp", "PENDING"), tone: "warning" },
 				{
 					key: "INVOICED",
-					label: t("admin.colonias.filters.statusInvoiced"),
+					label: statusLabel("camp", "INVOICED"),
 					tone: "success",
 					collapsed: true,
 				},
 				{
 					key: "CANCELLED",
-					label: t("admin.colonias.filters.statusCancelled"),
+					label: statusLabel("camp", "CANCELLED"),
 					tone: "neutral",
 					collapsed: true,
 				},
@@ -70,9 +70,9 @@ export function createColoniasEnrollmentsConfig(
 				label: t("admin.colonias.filters.status"),
 				placeholder: t("admin.colonias.filters.statusAll"),
 				options: [
-					{ value: "PENDING", label: t("admin.colonias.filters.statusPending") },
-					{ value: "INVOICED", label: t("admin.colonias.filters.statusInvoiced") },
-					{ value: "CANCELLED", label: t("admin.colonias.filters.statusCancelled") },
+					{ value: "PENDING", label: statusLabel("camp", "PENDING") },
+					{ value: "INVOICED", label: statusLabel("camp", "INVOICED") },
+					{ value: "CANCELLED", label: statusLabel("camp", "CANCELLED") },
 				],
 			},
 		],
@@ -111,7 +111,7 @@ export function createColoniasEnrollmentsConfig(
 			parentEmail: e.parentEmail,
 			schoolYear: e.schoolYear ?? "",
 			amount: money(e.amount),
-			status: statusLabel(e.status),
+			status: statusLabel("camp", e.status),
 			createdAt: formatDateTime(e.createdAt),
 		}),
 	};

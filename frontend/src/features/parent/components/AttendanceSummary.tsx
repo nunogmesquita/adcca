@@ -1,6 +1,7 @@
 import { useState } from "react";
-import type { PortalAttendance, PortalAttendanceStatus } from "@/api/parentPortal";
-import { Badge, Meter } from "@/components/ui";
+import type { PortalAttendance } from "@/api/parentPortal";
+import { Meter } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/schoolYear";
 
@@ -18,13 +19,6 @@ const MONTH_NAMES = [
 	"novembro",
 	"dezembro",
 ];
-
-const VARIANT: Record<PortalAttendanceStatus, "green" | "amber" | "gray" | "red"> = {
-	PRESENT: "green",
-	LATE: "amber",
-	EXCUSED: "gray",
-	ABSENT: "red",
-};
 
 function monthName(key: string): string {
 	return MONTH_NAMES[Number(key.slice(5, 7)) - 1] ?? key;
@@ -81,7 +75,7 @@ export function AttendanceSummary({ attendance }: Readonly<{ attendance: PortalA
 							<span>
 								{formatDate(s.date)} <span className="text-text-light">{s.team}</span>
 							</span>
-							<Badge variant={VARIANT[s.status]}>{t(`parent.attendance.${s.status}`)}</Badge>
+							<StatusBadge kind="attendance" status={s.status} />
 						</li>
 					))}
 				</ul>

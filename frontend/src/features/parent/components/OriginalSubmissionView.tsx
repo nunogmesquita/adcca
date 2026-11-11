@@ -1,5 +1,6 @@
 import type { PortalOriginal } from "@/api/parentPortal";
 import { eurosWithCents } from "@/components/charts/chartTooltip";
+import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/schoolYear";
 
@@ -58,7 +59,7 @@ export function OriginalSubmissionView({ original }: Readonly<{ original: Portal
 							<li key={a.name} className="flex justify-between gap-3">
 								<span>
 									{a.name}
-									{a.status === "WAITLISTED" && ` (${t("parent.status.WAITLISTED")})`}
+									{a.status === "WAITLISTED" && ` (${statusLabel("enrollment", "WAITLISTED")})`}
 								</span>
 								{a.monthlyFee && (
 									<span className="tabular-nums text-text-light">

@@ -1,7 +1,8 @@
 import { Link } from "react-router";
 import { fetchPortalEquipmentOrders } from "@/api/parentPortal";
 import { eurosWithCents } from "@/components/charts/chartTooltip";
-import { Badge, buttonClasses, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { buttonClasses, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/schoolYear";
 import { usePortalData } from "../hooks/usePortalData";
@@ -45,17 +46,7 @@ export function ParentEquipmentPage() {
 								</span>
 							</span>
 							<span className="flex flex-col items-end gap-1">
-								<Badge
-									variant={
-										order.status === "COMPLETED"
-											? "green"
-											: order.status === "CANCELLED"
-												? "gray"
-												: "amber"
-									}
-								>
-									{t(`parent.equipment.status.${order.status as "PENDING"}`)}
-								</Badge>
+								<StatusBadge kind="equipmentOrder" status={order.status} />
 								<span className="text-sm font-semibold tabular-nums">
 									{eurosWithCents(order.total)}
 								</span>
