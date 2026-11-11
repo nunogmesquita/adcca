@@ -5,7 +5,8 @@ import { deleteCoach, fetchCoachById } from "@/api/coaches";
 import type { DocumentType } from "@/api/documents";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportSubset } from "@/components/table/ExportDialog";
-import { EmptyState } from "@/components/ui";
+import { resultCountLabel } from "@/components/table/resultCountLabel";
+import { EmptyState, PersonGrid } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
@@ -14,12 +15,19 @@ import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
+import { ListViewToggle } from "@/features/admin/shared/ListViewToggle";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
 import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { CreateCoachForm } from "./CreateCoachForm";
-import { type CoachSortField, coachesConfig, renderCoachCell } from "./coaches.config";
+import {
+	type CoachSortField,
+	coachesConfig,
+	coachPhotoSubtitle,
+	renderCoachCell,
+} from "./coaches.config";
 
 const fetchCoachDocumentUrl = (docType: DocumentType, id: string) =>
 	fetchEntityDocumentUrl(fetchCoachById, docType, id);
@@ -125,6 +133,7 @@ export function CoachesPage() {
 	const navigate = useNavigate();
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [downloadKey, setDownloadKey] = useState<string | null>(null);
+	const [view, setView] = useListView("coaches");
 
 	const list = useAdminList<Coach, CoachSortField>(coachesConfig);
 
@@ -140,6 +149,18 @@ export function CoachesPage() {
 	const alphabeticalCoaches = useMemo(
 		() => [...list.filtered].sort((a, b) => a.name.localeCompare(b.name, "pt")),
 		[list.filtered],
+	);
+
+	// The photo view has no column to sort by: always by name.
+	const photoPeople = useMemo(
+		() =>
+			alphabeticalCoaches.map((c) => ({
+				id: c.id,
+				name: c.name,
+				photoUrl: c.photoUrl,
+				subtitle: coachPhotoSubtitle(c),
+			})),
+		[alphabeticalCoaches],
 	);
 
 	const exportSubsets = useMemo<ExportSubset[]>(() => {
@@ -211,24 +232,38 @@ export function CoachesPage() {
 					onFilterChange={list.setFilterValue}
 					filterOptions={list.filterOptions}
 					resultCount={list.filtered.length}
+					trailing={<ListViewToggle name="coaches-view" value={view} onChange={setView} />}
 				/>
 
-				<DataTable
-					columns={coachesConfig.columns}
-					rows={list.sorted}
-					renderCell={renderCoachCell}
-					sortField={list.sortField}
-					sortDir={list.sortDir}
-					onSort={list.handleSort}
-					onRowClick={(c) => navigate(`/admin/equipa-tecnica/${c.id}`)}
-					exportTitle={t("admin.coaches.title")}
-					exportColumns={list.exportColumns}
-					exportData={list.exportData}
-					exportSubsets={exportSubsets}
-					entityLabel={t("admin.coaches.countLabel")}
-					totalCount={list.items.length}
-					onBulkDelete={bulk.onBulkDelete}
-				/>
+				{view === "photos" ? (
+					<PersonGrid
+						people={photoPeople}
+						onSelect={(id) => navigate(`/admin/equipa-tecnica/${id}`)}
+						summary={resultCountLabel(
+							photoPeople.length,
+							list.items.length,
+							t("admin.coaches.countLabel"),
+						)}
+						emptyMessage={t("table.noResults")}
+					/>
+				) : (
+					<DataTable
+						columns={coachesConfig.columns}
+						rows={list.sorted}
+						renderCell={renderCoachCell}
+						sortField={list.sortField}
+						sortDir={list.sortDir}
+						onSort={list.handleSort}
+						onRowClick={(c) => navigate(`/admin/equipa-tecnica/${c.id}`)}
+						exportTitle={t("admin.coaches.title")}
+						exportColumns={list.exportColumns}
+						exportData={list.exportData}
+						exportSubsets={exportSubsets}
+						entityLabel={t("admin.coaches.countLabel")}
+						totalCount={list.items.length}
+						onBulkDelete={bulk.onBulkDelete}
+					/>
+				)}
 				{bulk.resultDialog}
 			</>
 		);

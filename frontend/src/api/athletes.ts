@@ -26,6 +26,8 @@ export interface AthleteListItem {
 	deletedAt?: string | null;
 	/** Set when the athlete is in the CC-expiry alert. */
 	ccStatus?: CcExpiryStatus | null;
+	/** Signed link to the photo, for the photo view. */
+	photoUrl?: string | null;
 }
 
 export type CcExpiryStatus = "EXPIRED" | "EXPIRING";

@@ -114,6 +114,7 @@ vi.mock("@/api/coaches", async () => {
 
 afterEach(() => {
 	cleanup();
+	localStorage.clear();
 });
 
 async function renderAndWait() {
@@ -198,6 +199,19 @@ describe("AdminCoaches", () => {
 		await waitFor(() => {
 			expect(screen.getByText("Nenhum resultado com os filtros aplicados.")).toBeInTheDocument();
 		});
+	});
+
+	it("shows the people as photos and opens the one that is chosen", async () => {
+		const user = userEvent.setup();
+		await renderAndWait();
+
+		await user.click(screen.getByRole("radio", { name: "Vista em fotos" }));
+
+		expect(screen.queryByRole("table")).not.toBeInTheDocument();
+		await user.click(screen.getByRole("button", { name: /Ricardo Pinto/ }));
+		expect(mockNavigate).toHaveBeenCalledWith(
+			"/admin/equipa-tecnica/cc000001-0000-0000-0000-000000000001",
+		);
 	});
 
 	it("should navigate to coach detail on row click", async () => {

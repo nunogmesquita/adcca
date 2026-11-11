@@ -163,6 +163,11 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	}),
 };
 
+/** The line under a person's photo: what they do, then their sports. */
+export function coachPhotoSubtitle(c: Coach): string {
+	return [functionsOf(c).join(", "), (c.sports ?? []).join(", ")].filter(Boolean).join(" · ");
+}
+
 export function renderCoachCell(c: Coach, field: CoachSortField) {
 	switch (field) {
 		case "name":
