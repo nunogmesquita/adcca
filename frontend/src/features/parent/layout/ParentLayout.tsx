@@ -40,7 +40,6 @@ const NAV: PanelNavItem[] = [
 	agenda,
 	{ to: `${PARENT_BASE}/equipamentos`, label: t("parent.layout.equipment"), icon: "apparel" },
 	{ to: `${PARENT_BASE}/ferias-e-colonias`, label: t("parent.layout.camps"), icon: "beach_access" },
-	{ to: `${PARENT_BASE}/dados`, label: t("parent.layout.profile"), icon: "person" },
 ];
 
 /** The parent portal's frame: the admin panel's shell, a phone tab bar and the parent's session. */
