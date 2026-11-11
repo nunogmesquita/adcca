@@ -9,7 +9,7 @@ const mockCoaches = [
 		id: "c1",
 		name: "Ricardo Pinto",
 		birthDate: null,
-		sports: [],
+		sports: ["Futsal"],
 		phone: null,
 		email: null,
 		nif: null,
@@ -19,7 +19,7 @@ const mockCoaches = [
 		id: "c2",
 		name: "Filipa Sousa",
 		birthDate: null,
-		sports: [],
+		sports: ["Voleibol"],
 		phone: null,
 		email: null,
 		nif: null,
@@ -97,6 +97,18 @@ describe("CreateTeamDialog", () => {
 		const { dialog } = renderDialog();
 
 		expect(within(dialog).getByText("Ricardo Pinto")).toBeInTheDocument();
+		expect(within(dialog).getAllByRole("checkbox")).toHaveLength(1);
+	});
+
+	it("should only offer coaches that have the selected sport as speciality", async () => {
+		const user = userEvent.setup();
+		const { dialog } = renderDialog();
+
+		expect(within(dialog).getByText("Ricardo Pinto")).toBeInTheDocument();
+		expect(within(dialog).queryByText("Filipa Sousa")).not.toBeInTheDocument();
+
+		await user.selectOptions(within(dialog).getByLabelText("Modalidade"), "Voleibol");
+		expect(within(dialog).queryByText("Ricardo Pinto")).not.toBeInTheDocument();
 		expect(within(dialog).getByText("Filipa Sousa")).toBeInTheDocument();
 	});
 

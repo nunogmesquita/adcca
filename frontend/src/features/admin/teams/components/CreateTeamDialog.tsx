@@ -75,6 +75,16 @@ export function CreateTeamDialog({
 		[activities, selectedSport],
 	);
 
+	// Only coaches who list the team's sport as a speciality; coaches already on the
+	// team stay visible so editing never silently drops them.
+	const sportCoaches = useMemo(
+		() =>
+			coaches.filter(
+				(c) => c.sports.includes(selectedSport) || initialCoachIds.includes(c.id),
+			),
+		[coaches, selectedSport, initialCoachIds],
+	);
+
 	// Get the selected activity's schedule slots
 	const selectedActivity = useMemo(
 		() => activities.find((a) => a.id === (activityId || initialActivityId)),
@@ -138,6 +148,13 @@ export function CreateTeamDialog({
 										setSelectedSport(e.target.value);
 										setActivityId("");
 										setSelectedSlots(new Set());
+										// Drop coaches that don't have the new sport as a speciality
+										setSelectedCoachIds((prev) => {
+											const allowed = new Set(
+												coaches.filter((c) => c.sports.includes(e.target.value)).map((c) => c.id),
+											);
+											return new Set([...prev].filter((id) => allowed.has(id)));
+										});
 									}}
 									className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
 									aria-label={t("admin.teams.sport")}
@@ -200,7 +217,7 @@ export function CreateTeamDialog({
 							{t("admin.teams.coachOptional")}
 						</label>
 						<div className="mt-1 max-h-32 overflow-y-auto rounded-lg border border-border p-2 space-y-1">
-							{coaches.map((coach) => (
+							{sportCoaches.map((coach) => (
 								<label
 									key={coach.id}
 									className={`flex items-center gap-2 rounded px-2 py-1 cursor-pointer transition ${
@@ -225,7 +242,7 @@ export function CreateTeamDialog({
 									<span className="text-sm text-on-surface">{coach.name}</span>
 								</label>
 							))}
-							{coaches.length === 0 && (
+							{sportCoaches.length === 0 && (
 								<p className="text-xs text-text-light italic">{t("common.noCoach")}</p>
 							)}
 						</div>
