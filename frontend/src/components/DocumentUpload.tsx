@@ -10,9 +10,10 @@ import {
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
+import { CcValidityWarning, Field } from "@/components/form";
 import { Button, ConfirmDialog, Dialog, DialogFooter, DocumentRow } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/dateUtils";
+import { formatDate, todayIso } from "@/utils/dateUtils";
 import { documentFileProblem, MAX_DOCUMENT_MB } from "@/utils/documentFile";
 
 const MAX_SIZE_MB = MAX_DOCUMENT_MB;
@@ -51,15 +52,28 @@ export function DocumentUpload({
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [showImagePreview, setShowImagePreview] = useState(false);
+	/** A new Cartão de Cidadão waits here until its expiry date is given. */
+	const [pendingCard, setPendingCard] = useState<File | null>(null);
+	const [ccValidity, setCcValidity] = useState("");
 	const inputRef = useRef<HTMLInputElement>(null);
+	const isCard = docType === "CITIZEN_CARD";
 
-	async function handleFile(file: File) {
+	function handleFile(file: File) {
 		const problem = documentFileProblem(file);
 		if (problem) {
 			setError(problem);
 			return;
 		}
+		if (isCard) {
+			setError(null);
+			setCcValidity("");
+			setPendingCard(file);
+			return;
+		}
+		upload(file);
+	}
 
+	async function upload(file: File, cardValidity?: string) {
 		setState("uploading");
 		setError(null);
 
@@ -74,7 +88,7 @@ export function DocumentUpload({
 			});
 
 			await uploadFileToS3(uploadUrl, file);
-			const confirmed = await source.confirmUpload(documentId);
+			const confirmed = await source.confirmUpload(documentId, cardValidity);
 
 			setState("success");
 			onUploadComplete?.(confirmed);
@@ -106,6 +120,7 @@ export function DocumentUpload({
 	}
 
 	const canDelete = source.deleteDocument !== undefined;
+	const cardReady = ccValidity !== "" && ccValidity >= todayIso();
 	const accept = ".jpg,.jpeg,.png,.pdf";
 	const isImage = currentDocument?.contentType?.startsWith("image/");
 
@@ -211,6 +226,45 @@ export function DocumentUpload({
 							</Button>
 						)}
 					</DialogFooter>
+				</Dialog>
+			)}
+
+			{/* A new citizen card needs its expiry date before it is sent */}
+			{pendingCard && (
+				<Dialog
+					open
+					onClose={() => setPendingCard(null)}
+					title={t("components.documentUpload.ccValidityTitle")}
+					description={t("components.documentUpload.ccValidityHint")}
+				>
+					<form
+						onSubmit={(e) => {
+							e.preventDefault();
+							if (!cardReady) return;
+							const file = pendingCard;
+							setPendingCard(null);
+							upload(file, ccValidity);
+						}}
+					>
+						<p className="mb-3 truncate text-sm text-on-surface-variant">{pendingCard.name}</p>
+						<Field
+							label={t("components.documentUpload.ccValidityLabel")}
+							type="date"
+							value={ccValidity}
+							onChange={setCcValidity}
+							min={todayIso()}
+							required
+						/>
+						<CcValidityWarning ccValidity={ccValidity} />
+						<DialogFooter>
+							<Button variant="outline" type="button" onClick={() => setPendingCard(null)}>
+								{t("common.cancel")}
+							</Button>
+							<Button type="submit" disabled={!cardReady}>
+								{t("components.documentUpload.send")}
+							</Button>
+						</DialogFooter>
+					</form>
 				</Dialog>
 			)}
 

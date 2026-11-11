@@ -260,6 +260,8 @@ object Messages {
 
     // Document
     const val DOCUMENT_NOT_FOUND = "Documento não encontrado"
+    const val CC_VALIDITY_PAST = "A validade do novo Cartão de Cidadão tem de ser hoje ou uma data futura."
+    const val CC_VALIDITY_NOT_A_CARD = "Só o Cartão de Cidadão tem validade."
     const val DOCUMENT_FILE_NOT_FOUND = "Ficheiro não encontrado no armazenamento"
     const val DOCUMENT_ALREADY_EXISTS = "Já existe um documento deste tipo para este registo"
 

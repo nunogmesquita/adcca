@@ -34,7 +34,8 @@ export interface DocumentInfo {
  */
 export interface DocumentSource {
 	requestUploadUrl: (params: RequestUploadParams) => Promise<UploadUrlResponse>;
-	confirmUpload: (documentId: string) => Promise<DocumentInfo>;
+	/** `ccValidity` (yyyy-mm-dd) comes with a new Cartão de Cidadão and updates the record's. */
+	confirmUpload: (documentId: string, ccValidity?: string) => Promise<DocumentInfo>;
 	/** Left out where deleting is not allowed; the component then offers only replacing. */
 	deleteDocument?: (documentId: string) => Promise<void>;
 }
@@ -109,9 +110,13 @@ export async function uploadFileToS3(uploadUrl: string, file: File): Promise<voi
 	await throwIfNotOk(response, t("components.documentUpload.errorUploadFile"));
 }
 
-export async function confirmUpload(documentId: string): Promise<DocumentInfo> {
+export async function confirmUpload(
+	documentId: string,
+	ccValidity?: string,
+): Promise<DocumentInfo> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/documents/${documentId}/confirm`, {
 		method: "POST",
+		body: ccValidity ? JSON.stringify({ ccValidity }) : undefined,
 	});
 	return response.json();
 }

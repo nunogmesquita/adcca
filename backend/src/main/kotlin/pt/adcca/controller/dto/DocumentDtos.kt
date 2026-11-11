@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Positive
 import jakarta.validation.constraints.Size
+import java.time.LocalDate
 import pt.adcca.error.Messages
 
 data class RequestUploadUrlRequest(
@@ -66,4 +67,10 @@ data class DocumentResponse(
     val fileSize: Long?,
     val downloadUrl: String?,
     val uploadedAt: String?,
+)
+
+/** Optional body of an upload confirm. */
+data class ConfirmUploadRequest(
+    /** A new Cartão de Cidadão's expiry date; sets the owner's CC validity. */
+    val ccValidity: LocalDate? = null,
 )

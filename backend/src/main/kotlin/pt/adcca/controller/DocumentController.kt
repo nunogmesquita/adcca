@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.ConfirmUploadRequest
 import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.RequestUploadUrlRequest
 import pt.adcca.controller.dto.UploadUrlResponse
@@ -22,6 +23,7 @@ import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
+import pt.adcca.service.CitizenCardValidityService
 import pt.adcca.service.DocumentService
 import pt.adcca.service.UploadGrantService
 
@@ -30,6 +32,7 @@ import pt.adcca.service.UploadGrantService
 class DocumentController(
     private val documentService: DocumentService,
     private val uploadGrantService: UploadGrantService,
+    private val citizenCardValidityService: CitizenCardValidityService,
 ) {
 
     @PostMapping("/admin/documents/upload-url")
@@ -74,14 +77,22 @@ class DocumentController(
         )
     }
 
-    /** Confirms an upload: admins for any document, parents for entities their grant lists. */
+    /**
+     * Confirms an upload: admins for any document, parents for entities their grant lists. An admin
+     * confirming a new Cartão de Cidadão sends its expiry date, which updates the owner's record;
+     * the enrollment form collects that date in its own field, so a parent's date is ignored here.
+     */
     @PostMapping("/documents/{id}/confirm")
     fun confirmUpload(
         @RequestHeader(UploadGrantService.HEADER, required = false) grant: String?,
         @PathVariable id: UUID,
+        @RequestBody(required = false) request: ConfirmUploadRequest? = null,
     ): DocumentResponse {
-        if (!callerIsAdmin()) requireGranted(grant, documentService.entityIdOf(id))
-        return documentService.confirmUpload(id)
+        if (!callerIsAdmin()) {
+            requireGranted(grant, documentService.entityIdOf(id))
+            return documentService.confirmUpload(id)
+        }
+        return citizenCardValidityService.confirmUpload(id, request?.ccValidity)
     }
 
     /**

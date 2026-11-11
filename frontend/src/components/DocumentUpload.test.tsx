@@ -1,7 +1,8 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { confirmUpload, deleteDocument, requestUploadUrl, uploadFileToS3 } from "@/api/documents";
+import { todayIso } from "@/utils/dateUtils";
 import { DocumentUpload } from "./DocumentUpload";
 
 vi.mock("@/api/documents", () => ({
@@ -9,6 +10,10 @@ vi.mock("@/api/documents", () => ({
 	uploadFileToS3: vi.fn(),
 	confirmUpload: vi.fn(),
 	deleteDocument: vi.fn(),
+}));
+
+vi.mock("@/hooks/useActiveSeason", () => ({
+	useActiveSeason: () => ({ season: "2026/2027", endDate: "2027-07-31", loading: false }),
 }));
 
 const mockRequestUploadUrl = requestUploadUrl as ReturnType<typeof vi.fn>;
@@ -92,7 +97,13 @@ describe("DocumentUpload", () => {
 		mockUploadFileToS3.mockResolvedValue(undefined);
 		mockConfirmUpload.mockResolvedValue(confirmedDoc);
 
-		render(<DocumentUpload {...defaultProps} onUploadComplete={onUploadComplete} />);
+		render(
+			<DocumentUpload
+				{...defaultProps}
+				docType="TPTD_CERTIFICATE"
+				onUploadComplete={onUploadComplete}
+			/>,
+		);
 
 		const file = new File(["content"], "cc.pdf", { type: "application/pdf" });
 		const input = screen.getByLabelText("Escolher ficheiro para Cartão de Cidadão");
@@ -102,7 +113,7 @@ describe("DocumentUpload", () => {
 			expect(mockRequestUploadUrl).toHaveBeenCalledWith({
 				entityType: "ATHLETE",
 				entityId: "123",
-				docType: "CITIZEN_CARD",
+				docType: "TPTD_CERTIFICATE",
 				fileName: "cc.pdf",
 				contentType: "application/pdf",
 				fileSize: 7,
@@ -111,6 +122,73 @@ describe("DocumentUpload", () => {
 
 		await waitFor(() => {
 			expect(onUploadComplete).toHaveBeenCalledWith(confirmedDoc);
+		});
+		expect(mockConfirmUpload).toHaveBeenCalledWith("new-doc", undefined);
+	});
+
+	describe("a new Cartão de Cidadão", () => {
+		const nextYear = `${Number(todayIso().slice(0, 4)) + 1}-12-31`;
+
+		async function chooseCard() {
+			mockRequestUploadUrl.mockResolvedValue({
+				documentId: "card",
+				uploadUrl: "https://s3.example.com/put",
+				expiresInSeconds: 900,
+			});
+			mockUploadFileToS3.mockResolvedValue(undefined);
+			mockConfirmUpload.mockResolvedValue({ id: "card" });
+			await userEvent.upload(
+				screen.getByLabelText("Escolher ficheiro para Cartão de Cidadão"),
+				new File(["content"], "cc.pdf", { type: "application/pdf" }),
+			);
+			return screen.getByRole("dialog");
+		}
+
+		it("asks for the expiry date and sends it with the file", async () => {
+			const onUploadComplete = vi.fn();
+			render(<DocumentUpload {...defaultProps} onUploadComplete={onUploadComplete} />);
+
+			const dialog = await chooseCard();
+			expect(mockRequestUploadUrl).not.toHaveBeenCalled();
+			const send = within(dialog).getByRole("button", { name: "Enviar" });
+			expect(send).toBeDisabled();
+
+			await userEvent.type(within(dialog).getByLabelText(/Válido até/), nextYear);
+			await userEvent.click(send);
+
+			await waitFor(() => expect(onUploadComplete).toHaveBeenCalledWith({ id: "card" }));
+			expect(mockConfirmUpload).toHaveBeenCalledWith("card", nextYear);
+			expect(screen.queryByRole("dialog")).toBeNull();
+		});
+
+		it("refuses an expiry date in the past and warns about it", async () => {
+			render(<DocumentUpload {...defaultProps} />);
+
+			const dialog = await chooseCard();
+			await userEvent.type(within(dialog).getByLabelText(/Válido até/), "2020-01-31");
+
+			expect(within(dialog).getByRole("button", { name: "Enviar" })).toBeDisabled();
+			expect(within(dialog).getByText(/já expirou/)).toBeInTheDocument();
+		});
+
+		it("warns when the card expires before the season ends", async () => {
+			render(<DocumentUpload {...defaultProps} />);
+
+			const dialog = await chooseCard();
+			await userEvent.type(within(dialog).getByLabelText(/Válido até/), todayIso());
+
+			expect(within(dialog).getByRole("button", { name: "Enviar" })).toBeEnabled();
+			expect(within(dialog).getByRole("status")).toBeInTheDocument();
+		});
+
+		it("uploads nothing when cancelled", async () => {
+			render(<DocumentUpload {...defaultProps} />);
+
+			const dialog = await chooseCard();
+			await userEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+			expect(screen.queryByRole("dialog")).toBeNull();
+			expect(mockRequestUploadUrl).not.toHaveBeenCalled();
 		});
 	});
 
@@ -185,7 +263,12 @@ describe("DocumentUpload", () => {
 			mockUploadFileToS3.mockResolvedValue(undefined);
 			const onUploadComplete = vi.fn();
 			render(
-				<DocumentUpload {...defaultProps} source={source} onUploadComplete={onUploadComplete} />,
+				<DocumentUpload
+					{...defaultProps}
+					docType="TPTD_CERTIFICATE"
+					source={source}
+					onUploadComplete={onUploadComplete}
+				/>,
 			);
 
 			const file = new File(["x"], "foto.png", { type: "image/png" });
@@ -197,12 +280,12 @@ describe("DocumentUpload", () => {
 			await waitFor(() => expect(onUploadComplete).toHaveBeenCalledWith({ ...doc, id: "d9" }));
 			expect(source.requestUploadUrl).toHaveBeenCalledWith(
 				expect.objectContaining({
-					docType: "CITIZEN_CARD",
+					docType: "TPTD_CERTIFICATE",
 					fileName: "foto.png",
 					contentType: "image/png",
 				}),
 			);
-			expect(source.confirmUpload).toHaveBeenCalledWith("d9");
+			expect(source.confirmUpload).toHaveBeenCalledWith("d9", undefined);
 			expect(mockRequestUploadUrl).not.toHaveBeenCalled();
 			expect(mockConfirmUpload).not.toHaveBeenCalled();
 		});

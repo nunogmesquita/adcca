@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CoachProfileResponse
+import pt.adcca.controller.dto.ConfirmUploadRequest
 import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.RequestCoachUploadRequest
 import pt.adcca.controller.dto.UpdateCoachProfileRequest
@@ -49,7 +50,8 @@ class CoachProfileController(
     fun confirmUpload(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable id: UUID,
-    ): DocumentResponse = coachProfileService.confirmUpload(coachId(jwt), id)
+        @RequestBody(required = false) request: ConfirmUploadRequest? = null,
+    ): DocumentResponse = coachProfileService.confirmUpload(coachId(jwt), id, request?.ccValidity)
 
     private fun coachId(jwt: Jwt?): UUID = coachAuthService.resolveCoach(jwt).id!!
 }
