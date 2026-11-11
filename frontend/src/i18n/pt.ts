@@ -3780,6 +3780,10 @@ export const pt = {
 			errorUploadFile: "Erro ao enviar ficheiro",
 			errorConfirmUpload: "Erro ao confirmar upload",
 			errorDelete: "Erro ao remover documento",
+			ccValidityTitle: "Validade do novo Cartão de Cidadão",
+			ccValidityHint: "A data de validade fica guardada na ficha com o novo cartão.",
+			ccValidityLabel: "Válido até",
+			send: "Enviar",
 		},
 		photoAvatar: {
 			invalidType: "Use JPG ou PNG",

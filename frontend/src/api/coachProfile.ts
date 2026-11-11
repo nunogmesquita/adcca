@@ -82,8 +82,11 @@ export const coachDocumentSource: DocumentSource = {
 		});
 		return response.json();
 	},
-	confirmUpload: async (documentId) => {
-		const response = await authFetch(`${ME}/documents/${documentId}/confirm`, { method: "POST" });
+	confirmUpload: async (documentId, ccValidity) => {
+		const response = await authFetch(`${ME}/documents/${documentId}/confirm`, {
+			method: "POST",
+			body: ccValidity ? JSON.stringify({ ccValidity }) : undefined,
+		});
 		return response.json();
 	},
 };
