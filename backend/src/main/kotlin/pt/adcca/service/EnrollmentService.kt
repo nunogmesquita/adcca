@@ -83,6 +83,12 @@ class EnrollmentService(
             whatsAppConsent = request.parent.whatsAppConsent,
         )
 
+        parentService.fillBlankAddress(
+            parent,
+            request.athlete.address,
+            request.athlete.zipCode,
+            request.athlete.city,
+        )
         val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
         measurementService.reconcile(athlete)
 
