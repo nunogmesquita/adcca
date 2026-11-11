@@ -81,23 +81,12 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 				return [...s].sort((a, b) => a.localeCompare(b, "pt")).map((v) => ({ value: v, label: v }));
 			},
 		},
-		{
-			key: "securityManager",
-			label: t("admin.coaches.securityManager.label"),
-			placeholder: t("admin.coaches.filterSportAll"),
-			id: "filter-security-manager",
-			options: [
-				{ value: "yes", label: t("common.yes") },
-				{ value: "no", label: t("common.no") },
-			],
-		},
 	],
 	// The short name too: "Carlos Fernandes" is not part of "Carlos Duarte Fernandes".
 	matchesSearch: (c, q) =>
 		[c.name, c.fullName, c.email].some((text) => text && foldText(text).includes(foldText(q))),
 	matchesFilter: (c, key, value) => {
 		if (key === "sport") return (c.sports ?? []).includes(value);
-		if (key === "securityManager") return c.securityManager === (value === "yes");
 		return true;
 	},
 	getSortValue: (c, field) => {

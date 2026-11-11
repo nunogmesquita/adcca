@@ -181,17 +181,11 @@ describe("AdminCoaches", () => {
 		});
 	});
 
-	it("should filter by Gestor de Segurança", async () => {
-		const user = userEvent.setup();
+	it("offers no Gestor de Segurança filter", async () => {
 		await renderAndWait();
 
-		const filter = document.getElementById("filter-security-manager") as HTMLSelectElement;
-		await user.selectOptions(filter, "Sim");
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Bruno Carvalho").length).toBeGreaterThanOrEqual(1);
-			expect(screen.queryAllByText("Ricardo Pinto")).toHaveLength(0);
-		});
+		expect(document.getElementById("filter-security-manager")).toBeNull();
+		expect(document.getElementById("filter-sport")).not.toBeNull();
 	});
 
 	it("should show empty message when no coaches match filters", async () => {
