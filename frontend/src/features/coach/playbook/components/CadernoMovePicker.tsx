@@ -1,7 +1,7 @@
 import { useState } from "react";
 import type { MoveSummary } from "@/api/coachMoves";
 import type { PlaybookChapter } from "@/api/coachPlaybook";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { MoveThumb } from "./MoveThumb";
 
@@ -29,7 +29,7 @@ export function CadernoMovePicker({ chapters, exclude, onAdd, onClose }: Caderno
 	return (
 		<Dialog open onClose={onClose} title={t("coach.gamePlan.pickTitle")} maxWidth="max-w-3xl">
 			{shown.length === 0 ? (
-				<p className="text-sm text-on-surface-variant">{t("coach.gamePlan.noPlaybook")}</p>
+				<EmptyState variant="section" message={t("coach.gamePlan.noPlaybook")} />
 			) : (
 				<div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto">
 					{shown.map(({ chapter, moves }) => (

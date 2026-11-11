@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FunctionDocSource } from "@/api/coachTeams";
-import { LoadingState } from "@/components/ui";
+import { EmptyState, LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
@@ -63,7 +63,7 @@ export function CopyFunctionDocDialog({
 
 				{sources === null && <LoadingState className="mt-4" />}
 				{sources?.length === 0 && !error && (
-					<p className="mt-4 text-sm text-text-light">{t("coach.functions.copyEmpty")}</p>
+					<EmptyState variant="section" message={t("coach.functions.copyEmpty")} className="mt-4" />
 				)}
 				{sources && sources.length > 0 && (
 					<fieldset className="mt-4">

@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import type { PlaybookChapter } from "@/api/coachPlaybook";
-import { Alert, Button, ButtonLink, LoadingState } from "@/components/ui";
+import { Alert, Button, ButtonLink, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { playbookChoices } from "../print/playbookChoices";
@@ -144,9 +144,11 @@ export function PlaybookPage() {
 							</div>
 						</div>
 						{chapter.moves.length === 0 ? (
-							<p className="mt-3 text-sm text-on-surface-variant">
-								{t("coach.playbook.movesEmpty")}
-							</p>
+							<EmptyState
+								variant="section"
+								message={t("coach.playbook.movesEmpty")}
+								className="mt-3"
+							/>
 						) : (
 							<ol>
 								{chapter.moves.map((move, index) => (

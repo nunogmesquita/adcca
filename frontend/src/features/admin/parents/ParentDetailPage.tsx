@@ -17,6 +17,7 @@ import {
 	Badge,
 	Button,
 	ConfirmDialog,
+	EmptyState,
 	ICONS,
 	Icon,
 	LoadingState,
@@ -295,7 +296,7 @@ export function ParentDetailPage() {
 			{/* Athletes */}
 			<DetailSection title={t("admin.parents.sections.athletes")} count={detail.athletes.length}>
 				{detail.athletes.length === 0 ? (
-					<p className="text-sm text-text-light">{t("admin.parents.detail.noAthletes")}</p>
+					<EmptyState variant="section" message={t("admin.parents.detail.noAthletes")} />
 				) : (
 					<div className="space-y-2">
 						{detail.athletes.map((a) => (

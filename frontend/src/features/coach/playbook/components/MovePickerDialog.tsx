@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchMoves, type MoveSummary } from "@/api/coachMoves";
-import { Alert, Button, Dialog, DialogFooter } from "@/components/ui";
+import { Alert, Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { MoveThumb } from "./MoveThumb";
 
@@ -56,7 +56,7 @@ export function MovePickerDialog({ exclude, onAdd, onClose }: MovePickerDialogPr
 				/>
 				{error && <Alert>{error}</Alert>}
 				{items.length === 0 && !error ? (
-					<p className="text-sm text-on-surface-variant">{t("coach.playbook.pickEmpty")}</p>
+					<EmptyState variant="section" message={t("coach.playbook.pickEmpty")} />
 				) : (
 					<ul className="grid max-h-[55vh] grid-cols-1 gap-3 overflow-y-auto sm:grid-cols-2">
 						{items.map((move) => {

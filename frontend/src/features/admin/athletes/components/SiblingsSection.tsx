@@ -2,7 +2,7 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
-import { Avatar, ConfirmDialog, ICONS, Icon } from "@/components/ui";
+import { Avatar, ConfirmDialog, EmptyState, ICONS, Icon } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -61,7 +61,7 @@ export function SiblingsSection({
 	return (
 		<div className="space-y-3">
 			{(athlete.siblings ?? []).length === 0 ? (
-				<p className="text-sm text-text-light">{t("admin.athletes.siblings.noSiblings")}</p>
+				<EmptyState variant="section" message={t("admin.athletes.siblings.noSiblings")} />
 			) : (
 				<div className="flex flex-wrap gap-3">
 					{athlete.siblings.map((sibling) => (

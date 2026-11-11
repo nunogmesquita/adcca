@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import type { TeamAthlete } from "@/api/teams.ts";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { Button, Dialog, DialogFooter, EmptyState } from "@/components/ui";
 import { useCheckboxSet } from "@/features/admin/shared/useCheckboxSet";
 import { t } from "@/i18n";
 
@@ -69,7 +69,7 @@ export function TeamPdfDialog<TData>({
 	return (
 		<Dialog open onClose={onClose} title={title} description={subtitle} maxWidth="max-w-md">
 			{athletes.length === 0 ? (
-				<p className="text-sm text-text-light">{t("admin.teams.noEligibleAthletes")}</p>
+				<EmptyState variant="section" message={t("admin.teams.noEligibleAthletes")} />
 			) : (
 				<div className="space-y-1 max-h-64 overflow-y-auto">
 					<label className="flex items-center gap-2 rounded px-2 py-1.5 text-xs font-semibold text-text-light hover:bg-bg-light cursor-pointer">

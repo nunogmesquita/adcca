@@ -90,7 +90,7 @@ export function ColoniasAdminPage() {
 	} else if (!currentEdition) {
 		content = (
 			<div className="mt-6 rounded-xl border border-border bg-surface p-8 text-center">
-				<p className="text-sm text-text-light">{t("admin.colonias.noEdition")}</p>
+				<EmptyState variant="section" message={t("admin.colonias.noEdition")} />
 				<Button
 					className="mt-4"
 					onClick={() => navigate(`/admin/colonias/editions/new?season=${selectedSeason}`)}

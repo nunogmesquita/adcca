@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import type { CoachTodo } from "@/api/coachPhysical";
-import { Icon } from "@/components/ui";
+import { EmptyState, Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { groupMissingAttendance, todoHref, todoText } from "../physical/physical";
@@ -23,7 +23,7 @@ export function CoachTodos({ todos, error }: CoachTodosProps) {
 				{t("coach.todos.title")}
 			</h2>
 			{items.length === 0 ? (
-				<p className="text-sm text-text-light">{t("coach.todos.empty")}</p>
+				<EmptyState variant="section" message={t("coach.todos.empty")} />
 			) : (
 				<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
 					{items.map((todo) => (

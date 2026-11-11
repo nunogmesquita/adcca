@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import type { WeekPlan, WeekPlanInput } from "@/api/coachPlan";
 import { TextAreaField } from "@/components/form/TextAreaField";
+import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
@@ -55,7 +56,7 @@ export function WeekObjectives({ week, offered, lastGame, readOnly, onSave }: We
 						{t("coach.yearPlan.weekObjectives")}
 					</h2>
 					{options.length === 0 ? (
-						<p className="text-sm text-text-light">{t("coach.yearPlan.noObjectives")}</p>
+						<EmptyState variant="section" message={t("coach.yearPlan.noObjectives")} />
 					) : (
 						<MultiSelectChips
 							options={options}

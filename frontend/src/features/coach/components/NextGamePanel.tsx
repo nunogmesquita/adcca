@@ -3,6 +3,7 @@ import type { TeamEvent } from "@/api/coachCalendar";
 import type { GameLogistics } from "@/api/coachPlan";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
+import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
@@ -36,7 +37,7 @@ export function NextGamePanel({ game, readOnly, tactics = [], onSave }: NextGame
 	}, [details]);
 
 	if (!game || !details) {
-		return <p className="text-sm text-text-light">{t("coach.yearPlan.noGame")}</p>;
+		return <EmptyState variant="section" message={t("coach.yearPlan.noGame")} />;
 	}
 
 	const { date, time } = lisbonParts(game.startsAt);

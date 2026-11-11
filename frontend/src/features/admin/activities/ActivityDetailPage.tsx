@@ -9,7 +9,16 @@ import {
 	updateActivity,
 } from "@/api/admin.ts";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { Alert, BackLink, Button, EntityLink, ICONS, Icon, LoadingState } from "@/components/ui";
+import {
+	Alert,
+	BackLink,
+	Button,
+	EmptyState,
+	EntityLink,
+	ICONS,
+	Icon,
+	LoadingState,
+} from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -479,9 +488,10 @@ export function ActivityDetailPage() {
 
 						<DetailSection title={t("admin.activities.detail.enrolledAthletes")}>
 							{athletes.length === 0 ? (
-								<p className="text-sm text-text-light">
-									{t("admin.activities.detail.noEnrolledAthletes")}
-								</p>
+								<EmptyState
+									variant="section"
+									message={t("admin.activities.detail.noEnrolledAthletes")}
+								/>
 							) : (
 								<div className="overflow-x-auto">
 									<div className="mb-4">

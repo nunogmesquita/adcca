@@ -1,7 +1,7 @@
 import type React from "react";
 import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
-import { Button, ConfirmDialog, Icon } from "@/components/ui";
+import { Button, ConfirmDialog, EmptyState, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { Feedback } from "./Feedback";
@@ -65,9 +65,7 @@ export function SchedulesContentSection({
 			<form onSubmit={onSave} className="space-y-4">
 				<div className="space-y-2">
 					{items.length === 0 && (
-						<p className="text-sm text-text-light">
-							{t("admin.settings.schedulesContent.noItems")}
-						</p>
+						<EmptyState variant="section" message={t("admin.settings.schedulesContent.noItems")} />
 					)}
 					{items.map((item, index) => (
 						// biome-ignore lint/suspicious/noArrayIndexKey: items are plain strings with no stable id; rows hold no local state

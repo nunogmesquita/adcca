@@ -14,6 +14,7 @@ import {
 	BackButton,
 	Button,
 	buttonClasses,
+	EmptyState,
 	Icon,
 	PageHeader,
 	Panel,
@@ -451,7 +452,7 @@ function EquipmentSection({
 			}
 		>
 			{orders.length === 0 ? (
-				<p className="text-sm text-text-light">{t("parent.equipment.empty")}</p>
+				<EmptyState variant="section" message={t("parent.equipment.empty")} />
 			) : (
 				<ul className="divide-y divide-border">
 					{orders.map((order) => (

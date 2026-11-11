@@ -1,5 +1,6 @@
 import type { AthleteDetail, AthleteTeamMembership } from "@/api/athletes";
 import { addAthletesToTeam, removeAthleteFromTeam, type Team } from "@/api/teams";
+import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { type PlayerPosition, positionLabel } from "@/utils/playerPosition";
 
@@ -31,9 +32,7 @@ export function TeamsSection({
 		.filter((s) => s.status === "ACTIVE" && !seen.has(s.sport) && seen.add(s.sport));
 
 	if (activeSelections.length === 0) {
-		return (
-			<p className="text-sm text-text-light">{t("admin.athletes.teams.noActiveEnrollments")}</p>
-		);
+		return <EmptyState variant="section" message={t("admin.athletes.teams.noActiveEnrollments")} />;
 	}
 
 	async function handleTeamChange(
@@ -74,7 +73,7 @@ export function TeamsSection({
 						<div className="min-w-0 flex-1">
 							<p className="text-xs font-medium text-text-light mb-1">{sel.sport}</p>
 							{teams.length === 0 ? (
-								<p className="text-sm text-text-light">{t("admin.athletes.teams.noTeams")}</p>
+								<EmptyState variant="section" message={t("admin.athletes.teams.noTeams")} />
 							) : (
 								<select
 									value={currentTeamId}

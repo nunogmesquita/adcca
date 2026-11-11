@@ -231,7 +231,7 @@ export function FitnessComparisonPanel({
 						</>
 					)}
 					{comparison && !metric && (
-						<p className="text-sm text-text-light">{t("coach.physical.fitness.noResults")}</p>
+						<EmptyState variant="section" message={t("coach.physical.fitness.noResults")} />
 					)}
 				</>
 			)}

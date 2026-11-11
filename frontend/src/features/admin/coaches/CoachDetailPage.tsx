@@ -24,6 +24,7 @@ import {
 	Alert,
 	BackLink,
 	ConfirmDialog,
+	EmptyState,
 	ICONS,
 	Icon,
 	LoadingState,
@@ -298,7 +299,7 @@ export function CoachDetailPage() {
 
 	function renderSportsReadOnly() {
 		if ((form?.sports ?? []).length === 0) {
-			return <p className="text-sm text-text-light">{t("admin.coaches.sports.noSports")}</p>;
+			return <EmptyState variant="section" message={t("admin.coaches.sports.noSports")} />;
 		}
 		return (
 			<div className="flex flex-wrap gap-2">

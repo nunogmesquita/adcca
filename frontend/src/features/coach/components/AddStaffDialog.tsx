@@ -9,6 +9,7 @@ import {
 } from "@/api/coachTeams";
 import { Field } from "@/components/form/Field";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
+import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
@@ -143,7 +144,11 @@ export function AddStaffDialog({
 							placeholder={t("coach.staff.searchPlaceholder")}
 						/>
 						{candidates.length === 0 ? (
-							<p className="mt-3 text-sm text-text-light">{t("coach.staff.noCandidates")}</p>
+							<EmptyState
+								variant="section"
+								message={t("coach.staff.noCandidates")}
+								className="mt-3"
+							/>
 						) : (
 							<ul className="mt-3 max-h-56 divide-y divide-border overflow-y-auto rounded-lg border border-border">
 								{candidates.map((c) => (

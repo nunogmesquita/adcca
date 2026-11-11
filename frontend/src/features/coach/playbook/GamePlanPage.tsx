@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchGamePlan, type GamePlan, type GamePlanMove, saveGamePlan } from "@/api/coachGamePlan";
 import { fetchPlaybook, type Playbook } from "@/api/coachPlaybook";
 import { ApiError } from "@/api/http";
-import { Alert, Button, ICONS, Icon, LoadingState } from "@/components/ui";
+import { Alert, Button, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
@@ -116,7 +116,7 @@ export function GamePlanPage() {
 					</Button>
 				</div>
 				{moves.length === 0 ? (
-					<p className="text-sm text-on-surface-variant">{t("coach.gamePlan.empty")}</p>
+					<EmptyState variant="section" message={t("coach.gamePlan.empty")} />
 				) : (
 					<ol className="flex flex-col gap-3">
 						{moves.map((entry, index) => (

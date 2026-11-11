@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { SelectField } from "@/components/form/SelectField";
-import { Icon } from "@/components/ui";
+import { EmptyState, Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
@@ -92,7 +92,7 @@ export function GameEventLog({
 			<h3 className="text-sm font-semibold text-on-surface">{t("coach.stats.correct")}</h3>
 			<p className="text-xs text-text-light">{t("coach.stats.correctHint")}</p>
 			{error && <Alert>{error}</Alert>}
-			{lines.length === 0 && <p className="text-sm text-text-light">{t("coach.stats.noEvents")}</p>}
+			{lines.length === 0 && <EmptyState variant="section" message={t("coach.stats.noEvents")} />}
 			<ol className="divide-y divide-border rounded-lg border border-border">
 				{lines.map((e) => (
 					<li key={e.id} className="flex items-center justify-between gap-2 px-3 py-2 text-sm">

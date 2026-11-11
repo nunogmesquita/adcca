@@ -6,8 +6,11 @@ interface EmptyStateProps {
 	/** Optional call to action rendered under the message (card variant only) */
 	action?: ReactNode;
 	className?: string;
-	/** "inline" renders a centered text block; "card" wraps in a prominent card with icon and background */
-	variant?: "inline" | "card";
+	/**
+	 * "inline": a centred text block (an empty table or page). "section": one muted line at the
+	 * start of a record section or dashboard panel. "card": a prominent card with an icon.
+	 */
+	variant?: "inline" | "section" | "card";
 }
 
 export function EmptyState({
@@ -26,6 +29,9 @@ export function EmptyState({
 				{action}
 			</div>
 		);
+	}
+	if (variant === "section") {
+		return <p className={`text-sm text-text-light ${className}`}>{message}</p>;
 	}
 	return (
 		<p className={`py-6 text-center text-body-md text-on-surface-variant ${className}`}>

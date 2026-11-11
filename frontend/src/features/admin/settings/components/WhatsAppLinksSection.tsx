@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchWhatsAppLinks, updateWhatsAppLink, type WhatsAppLinkItem } from "@/api/activities";
-import { Button, LoadingState } from "@/components/ui";
+import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
 
@@ -73,7 +73,7 @@ export function WhatsAppLinksSection() {
 			return <LoadingState />;
 		}
 		if (links.length === 0) {
-			return <p className="text-sm text-text-light">{t("admin.settings.whatsapp.noActivities")}</p>;
+			return <EmptyState variant="section" message={t("admin.settings.whatsapp.noActivities")} />;
 		}
 		return (
 			<div className="overflow-x-auto">

@@ -1,7 +1,7 @@
 import { useId } from "react";
 import { Area, AreaChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { tooltipStyle } from "@/components/charts";
-import { Panel, type PanelStatus } from "@/components/ui";
+import { EmptyState, Panel, type PanelStatus } from "@/components/ui";
 import { useChartTheme } from "@/hooks/useChartTheme";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
@@ -37,7 +37,7 @@ export function EnrollmentTrendPanel({
 			className={className}
 		>
 			{trend.length === 0 ? (
-				<p className="text-sm text-text-light">{t("admin.dashboard.trend.empty")}</p>
+				<EmptyState variant="section" message={t("admin.dashboard.trend.empty")} />
 			) : (
 				<>
 					<p className="font-display text-4xl font-extrabold leading-none text-on-surface">

@@ -1,4 +1,5 @@
 import type { SportRevenue } from "@/api/dashboard";
+import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { wholeMoney } from "@/utils/money";
 
@@ -13,7 +14,7 @@ export function SportBreakdown({ data }: Readonly<SportBreakdownProps>) {
 				<h3 className="text-sm font-semibold text-on-surface-variant mb-3">
 					{t("admin.financial.revenueBySport")}
 				</h3>
-				<p className="text-sm text-text-light">{t("admin.financial.noData")}</p>
+				<EmptyState variant="section" message={t("admin.financial.noData")} />
 			</div>
 		);
 	}

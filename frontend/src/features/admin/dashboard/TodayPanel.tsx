@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { Panel, type PanelStatus } from "@/components/ui";
+import { EmptyState, Panel, type PanelStatus } from "@/components/ui";
 import { t } from "@/i18n";
 import type { Session } from "./dashboardData";
 
@@ -20,7 +20,7 @@ export function TodayPanel({ sessions, status, onRetry }: Readonly<TodayPanelPro
 			skeletonRows={4}
 		>
 			{sessions.length === 0 ? (
-				<p className="text-sm text-text-light">{t("admin.dashboard.today.empty")}</p>
+				<EmptyState variant="section" message={t("admin.dashboard.today.empty")} />
 			) : (
 				<ol className="-mx-2 divide-y divide-border">
 					{sessions.map((s) => (

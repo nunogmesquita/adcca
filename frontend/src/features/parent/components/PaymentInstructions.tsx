@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PortalInvoiceDetail } from "@/api/parentPortal";
-import { buttonClasses, Icon } from "@/components/ui";
+import { buttonClasses, EmptyState, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -9,7 +9,7 @@ import { money } from "@/utils/money";
 export function PaymentInstructions({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
 	const { multibanco, mbway } = detail;
 	if (!multibanco && !mbway) {
-		return <p className="text-sm text-on-surface-variant">{t("parent.invoice.noInstruments")}</p>;
+		return <EmptyState variant="section" message={t("parent.invoice.noInstruments")} />;
 	}
 	return (
 		<div className="space-y-3">

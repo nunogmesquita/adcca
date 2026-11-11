@@ -1,4 +1,5 @@
 import type { AthleteEnrollmentHistoryEntry } from "@/api/athletes";
+import { EmptyState } from "@/components/ui";
 import { statusLabel, statusTone, TONE_CLASSES } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -9,7 +10,7 @@ interface EnrollmentHistorySectionProps {
 
 export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistorySectionProps>) {
 	if (history.length === 0) {
-		return <p className="text-sm text-text-light">{t("admin.athletes.history.noHistory")}</p>;
+		return <EmptyState variant="section" message={t("admin.athletes.history.noHistory")} />;
 	}
 
 	return (

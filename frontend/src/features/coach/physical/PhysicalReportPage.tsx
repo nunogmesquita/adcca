@@ -13,7 +13,7 @@ import {
 	updateInjury,
 	uploadClearance,
 } from "@/api/coachPhysical";
-import { Alert, Button, Icon, LoadingState, PageHeader } from "@/components/ui";
+import { Alert, Button, EmptyState, Icon, LoadingState, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -84,7 +84,7 @@ export function PhysicalReportPage() {
 
 			<ReportIndicators report={report} />
 			{report.sessions.length === 0 && (
-				<p className="text-sm text-text-light">{t("coach.physical.report.noSessions")}</p>
+				<EmptyState variant="section" message={t("coach.physical.report.noSessions")} />
 			)}
 			<ReportCharts report={report} />
 			{report.allSeasons && <GrowthPanel athleteId={id} canEdit={canEdit} />}
