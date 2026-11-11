@@ -3533,6 +3533,12 @@ export const pt = {
 		exportRowsByPerson: "Por pessoa",
 	},
 
+	listView: {
+		legend: "Vista",
+		table: "Vista em lista",
+		photos: "Vista em fotos",
+	},
+
 	filter: {
 		searchLabel: "Pesquisa",
 		clearFilters: "Limpar filtros",

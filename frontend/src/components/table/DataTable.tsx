@@ -7,6 +7,7 @@ import { BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
 import { DataRowList, type RowGrouping } from "./DataRowList";
 import { type ExportColumn, ExportDialog, type ExportSubset, printTable } from "./ExportDialog";
 import { useListToolsRegistry } from "./ListTools";
+import { resultCountLabel } from "./resultCountLabel";
 import { SelectionBar } from "./SelectionBar";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
 
@@ -277,18 +278,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	const printLabel = `${t("table.print")}${selectionSuffix}`;
 	const exportLabel = `${t("table.export")}${selectionSuffix}`;
 
-	let resultLabel: string;
-	if (totalCount !== undefined && totalCount !== rows.length) {
-		resultLabel = t("table.resultCountFiltered", {
-			count: String(rows.length),
-			total: String(totalCount),
-			entity: entityLabel,
-		});
-	} else if (rows.length === 1) {
-		resultLabel = t("table.resultCountOne");
-	} else {
-		resultLabel = t("table.resultCount", { count: String(rows.length), entity: entityLabel });
-	}
+	const resultLabel = resultCountLabel(rows.length, totalCount, entityLabel);
 
 	const phoneTools: MenuAction[] = [
 		{ key: "sort", label: t("table.sortBy"), icon: "swap_vert", onSelect: () => setShowSort(true) },
