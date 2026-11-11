@@ -11,7 +11,7 @@ import {
 	type TeamEventInput,
 	updateEvent,
 } from "@/api/coachCalendar";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, CreateButton } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import {
@@ -172,9 +172,10 @@ export function CalendarPage() {
 						</button>
 					))}
 				</div>
-				<Button onClick={() => addOn(view === "season" ? today : focus)}>
-					{t("coach.calendar.addEvent")}
-				</Button>
+				<CreateButton
+					label={t("coach.calendar.addEvent")}
+					onClick={() => addOn(view === "season" ? today : focus)}
+				/>
 			</div>
 
 			{view !== "season" && (

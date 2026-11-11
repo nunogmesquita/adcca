@@ -22,6 +22,7 @@ export { ChoiceButton } from "./ChoiceButton";
 export { ChoiceRow } from "./ChoiceRow";
 export { ConfirmDialog } from "./ConfirmDialog";
 export { CourtLines } from "./CourtLines";
+export { CreateButton } from "./CreateButton";
 export { Crest } from "./Crest";
 export { Dialog, DialogFooter } from "./Dialog";
 export { Disclosure } from "./Disclosure";

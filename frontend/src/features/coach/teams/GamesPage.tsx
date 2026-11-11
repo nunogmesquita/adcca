@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { createEvent, type TeamEventInput } from "@/api/coachCalendar";
-import { Alert, Button, EmptyState } from "@/components/ui";
+import { Alert, CreateButton, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -35,7 +35,7 @@ export function GamesPage() {
 		<div className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<h2 className="text-lg font-semibold text-on-surface">{t("coach.games.title")}</h2>
-				<Button onClick={() => setAdding(true)}>{t("coach.games.add")}</Button>
+				<CreateButton label={t("coach.games.add")} onClick={() => setAdding(true)} />
 			</div>
 
 			{games.length === 0 && <EmptyState variant="card" message={t("coach.games.empty")} />}

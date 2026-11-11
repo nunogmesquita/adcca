@@ -10,9 +10,9 @@ import {
 import { Field } from "@/components/form/Field";
 import {
 	Alert,
-	Button,
 	ChipGroup,
 	ConfirmDialog,
+	CreateButton,
 	EmptyState,
 	PageHeader,
 	Panel,
@@ -92,7 +92,7 @@ export function CoachResourcesPage() {
 			<PageHeader
 				title={t("coach.resources.title")}
 				subtitle={t("coach.resources.hint")}
-				actions={<Button onClick={() => setAdding(true)}>{t("coach.resources.add")}</Button>}
+				actions={<CreateButton label={t("coach.resources.add")} onClick={() => setAdding(true)} />}
 			/>
 
 			<Field
