@@ -5,7 +5,7 @@
 </head>
 <body>
 <th:block th:fragment="content">
-    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <h2>Olá <span th:text="${parentGreetingName}">Maria</span>,</h2>
     <p>Abriu uma vaga na atividade <strong th:text="${activity}">Futsal</strong><th:block th:unless="${#strings.isEmpty(season)}"> para a época <strong th:text="${season}">2026/2027</strong></th:block>
         e <strong th:text="${athleteName}">Tomás</strong> passou da lista de espera para inscrito.</p>
     <p>A inscrição está agora confirmada. Receberá em breve as informações de pagamento.</p>

@@ -5,7 +5,7 @@
 </head>
 <body>
 <th:block th:fragment="content">
-    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <h2>Olá <span th:text="${parentGreetingName}">Maria</span>,</h2>
     <p th:if="${expired}">
         O Cartão de Cidadão de <strong th:text="${athleteName}">Tomás Silva</strong> que temos registado
         expirou a <strong th:text="${ccValidity}">01/10/2026</strong>.
