@@ -71,53 +71,67 @@ describe("CoachProfilePage", () => {
 		show();
 
 		expect(screen.getByRole("heading", { name: "O meu perfil" })).toBeInTheDocument();
-		expect(screen.getByLabelText(/Nome completo/)).toHaveValue("Rita Costa");
-		expect(screen.getByLabelText("N.º da cédula")).toHaveValue("TPTD-1");
-		expect(screen.getByRole("button", { name: "Futsal" })).toHaveAttribute("aria-pressed", "true");
+		expect(screen.getByText("Rita Costa")).toBeInTheDocument();
+		expect(screen.getByText("TPTD-1")).toBeInTheDocument();
+		expect(screen.getByText("Futsal")).toBeInTheDocument();
 		expect(screen.getByText("Fotografia")).toBeInTheDocument();
 		expect(screen.getByLabelText("Palavra-passe atual")).toBeInTheDocument();
 	});
 
-	it("saves the edits, hands the result to the panel and confirms", async () => {
+	it("edits the personal data in its own dialog and hands the result to the panel", async () => {
 		show();
 
+		await userEvent.click(screen.getByRole("button", { name: "Editar dados pessoais" }));
 		await userEvent.clear(screen.getByLabelText(/Nome completo/));
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita da Costa");
-		await userEvent.click(screen.getByRole("button", { name: "Xadrez" }));
-		await userEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
 		await waitFor(() => expect(mocks.updateMyProfile).toHaveBeenCalledTimes(1));
-		expect(mocks.updateMyProfile.mock.calls[0][0]).toMatchObject({
-			fullName: "Rita da Costa",
-			sports: ["Futsal", "Xadrez"],
-		});
+		expect(mocks.updateMyProfile.mock.calls[0][0]).toMatchObject({ fullName: "Rita da Costa" });
 		expect(mocks.updateMyProfile.mock.calls[0][0]).not.toHaveProperty("complete");
 		expect(mocks.setProfile).toHaveBeenCalled();
-		expect(await screen.findByText("Alterações guardadas")).toBeInTheDocument();
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+	});
+
+	it("adds a sport in the qualifications dialog", async () => {
+		show();
+
+		await userEvent.click(screen.getByRole("button", { name: "Editar qualificações" }));
+		await userEvent.click(screen.getByRole("button", { name: "Xadrez" }));
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() =>
+			expect(mocks.updateMyProfile.mock.calls[0][0]).toMatchObject({
+				sports: ["Futsal", "Xadrez"],
+			}),
+		);
 	});
 
 	it("does not save a profile with a missing name or a malformed field, and says why", async () => {
 		show();
 
+		await userEvent.click(screen.getByRole("button", { name: "Editar dados pessoais" }));
 		await userEvent.clear(screen.getByLabelText(/Nome completo/));
 		await userEvent.clear(screen.getByLabelText(/Telemóvel/));
 		await userEvent.type(screen.getByLabelText(/Telemóvel/), "123");
-		await userEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
-		const alert = screen.getByRole("alert");
+		const alert = await screen.findByRole("alert");
 		expect(alert).toHaveTextContent("Indique o seu nome completo");
 		expect(alert).toHaveTextContent("Telemóvel inválido");
 		expect(mocks.updateMyProfile).not.toHaveBeenCalled();
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
 	});
 
-	it("shows why saving failed, without claiming it saved", async () => {
+	it("shows why saving failed and keeps the dialog open", async () => {
 		mocks.updateMyProfile.mockRejectedValue(new Error("Sem ligação"));
 		show();
 
-		await userEvent.click(screen.getByRole("button", { name: "Guardar alterações" }));
+		await userEvent.click(screen.getByRole("button", { name: "Editar dados pessoais" }));
+		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("Sem ligação");
-		expect(screen.queryByText("Alterações guardadas")).toBeNull();
+		expect(screen.getByRole("dialog")).toBeInTheDocument();
 	});
 
 	it("explains an account without a coach record instead of an empty form", () => {

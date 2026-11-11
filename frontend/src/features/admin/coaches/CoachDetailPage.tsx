@@ -24,11 +24,13 @@ import {
 	Alert,
 	BackLink,
 	ConfirmDialog,
+	EditDialog,
 	EmptyState,
 	ICONS,
 	Icon,
 	LoadingState,
 	PhotoAvatar,
+	showSuccess,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
@@ -39,6 +41,7 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
+import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import {
 	FUTSAL,
@@ -57,6 +60,8 @@ import {
 	validateZipCode,
 	yesterdayIso,
 } from "@/utils/validation.ts";
+
+type CoachSection = "personalData" | "license" | "monthlyPayment" | "sports";
 
 function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 	return {
@@ -89,8 +94,9 @@ export function CoachDetailPage() {
 	const navigate = useNavigate();
 	const [coach, setCoach] = useState<CoachDetail | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [editing, setEditing] = useState(false);
-	const [saving, setSaving] = useState(false);
+	/** The section whose dialog is open; `form` is its draft. */
+	const [section, setSection] = useState<CoachSection | null>(null);
+	const [editError, setEditError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [confirmingDropFutsal, setConfirmingDropFutsal] = useState(false);
@@ -127,7 +133,7 @@ export function CoachDetailPage() {
 	/** The server's coach after an account action: the form follows it unless it is being edited. */
 	function applyServerCoach(updated: CoachDetail) {
 		setCoach(updated);
-		if (!editing) setForm(buildFormFromCoach(updated));
+		if (!section) setForm(buildFormFromCoach(updated));
 	}
 
 	/** Reloads the documents and photo. The form is left alone so edits in progress survive an upload. */
@@ -150,28 +156,31 @@ export function CoachDetailPage() {
 		return false;
 	}
 
-	function handleSave() {
-		if (!form) return;
+	/** Checks the draft, asks about a coach/staff switch, then saves; true when it was saved. */
+	async function requestSave(): Promise<boolean> {
+		if (!form) return false;
 		if (hasValidationErrors()) {
-			setError(t("admin.coaches.validationErrors"));
-			return;
+			setEditError(t("admin.coaches.validationErrors"));
+			return false;
 		}
 		const rolesProblem =
 			form.kind === "STAFF" ? staffFunctionsProblem(form.staffRoles ?? []) : null;
 		if (rolesProblem) {
-			setError(rolesProblem);
-			return;
+			setEditError(rolesProblem);
+			return false;
 		}
 		// Moving between coach and staff changes who can sign in, so it is confirmed first.
-		if (form.kind !== coach?.kind) setConfirmingKindChange(true);
-		else save();
+		if (form.kind !== coach?.kind) {
+			setConfirmingKindChange(true);
+			return false;
+		}
+		return save();
 	}
 
-	async function save() {
-		if (!id || !form) return;
+	async function save(): Promise<boolean> {
+		if (!id || !form) return false;
 		setConfirmingKindChange(false);
-		setSaving(true);
-		setError(null);
+		setEditError(null);
 		try {
 			const cleaned: UpdateCoachRequest = {
 				...form,
@@ -196,22 +205,27 @@ export function CoachDetailPage() {
 			const updated = await updateCoach(id, cleaned);
 			setCoach(updated);
 			setForm(buildFormFromCoach(updated));
-			setEditing(false);
+			return true;
 		} catch (err) {
-			setError(
+			setEditError(
 				err instanceof Error
 					? err.message
 					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
-		} finally {
-			setSaving(false);
+			return false;
 		}
 	}
 
-	function handleCancel() {
+	function openSection(next: CoachSection) {
 		if (coach) setForm(buildFormFromCoach(coach));
-		setEditing(false);
-		setError(null);
+		setEditError(null);
+		setSection(next);
+	}
+
+	function closeSection() {
+		if (coach) setForm(buildFormFromCoach(coach));
+		setEditError(null);
+		setSection(null);
 	}
 
 	async function handleDelete() {
@@ -297,13 +311,13 @@ export function CoachDetailPage() {
 
 	if (!coach || !form) return null;
 
-	function renderSportsReadOnly() {
-		if ((form?.sports ?? []).length === 0) {
+	function renderSportsReadOnly(f: UpdateCoachRequest) {
+		if ((f.sports ?? []).length === 0) {
 			return <EmptyState variant="section" message={t("admin.coaches.sports.noSports")} />;
 		}
 		return (
 			<div className="flex flex-wrap gap-2">
-				{(form?.sports ?? []).map((s) => (
+				{(f.sports ?? []).map((s) => (
 					<span
 						key={s}
 						className="rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
@@ -315,104 +329,82 @@ export function CoachDetailPage() {
 		);
 	}
 
-	return (
-		<AdminDetailPage
-			backLabel={t("admin.coaches.backToList")}
-			onBack={() => navigate("/admin/equipa-tecnica")}
-			title={coach.name}
-			avatarContent={
-				<PhotoAvatar
-					photoUrl={coach.photoUrl}
-					photoDocumentId={coach.documents?.find((d) => d.docType === "PHOTO")?.id}
-					initial={coach.name.charAt(0)}
-					name={coach.name}
-					entityType="COACH"
-					entityId={id as string}
-					onPhotoChange={() => refreshCoach()}
-				/>
-			}
-			subtitle={(coach.sports ?? []).length > 0 ? (coach.sports ?? []).join(", ") : undefined}
-			editing={editing}
-			onEdit={() => setEditing(true)}
-			onCancelEdit={handleCancel}
-			onSave={handleSave}
-			onDelete={() => setShowDeleteDialog(true)}
-			saving={saving}
-			error={error}
-		>
-			{/* Personal Info */}
-			<DetailSection title={t("admin.coaches.sections.personalData")}>
+	const saved = buildFormFromCoach(coach);
+
+	function renderPersonal(f: UpdateCoachRequest, editing: boolean) {
+		return (
+			<>
 				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
 					<Field
 						label={t("admin.coaches.form.labelFullName")}
-						value={form.fullName ?? ""}
+						value={f.fullName ?? ""}
 						required
 						editing={editing}
-						onChange={(v) => setForm({ ...form, fullName: v })}
+						onChange={(v) => setForm({ ...f, fullName: v })}
 					/>
 					<CoachKindField
-						value={form.kind ?? "COACH"}
+						value={f.kind ?? "COACH"}
 						editing={editing}
-						onChange={(kind) => setForm({ ...form, kind })}
+						onChange={(kind) => setForm({ ...f, kind })}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelBirthDate")}
-						value={form.birthDate ?? ""}
+						value={f.birthDate ?? ""}
 						type="date"
 						editing={editing}
 						max={yesterdayIso()}
-						onChange={(v) => setForm({ ...form, birthDate: v || null })}
+						onChange={(v) => setForm({ ...f, birthDate: v || null })}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelPhone")}
-						value={form.phone ?? ""}
+						value={f.phone ?? ""}
 						digitsOnly
 						editing={editing}
-						onChange={(v) => setForm({ ...form, phone: v || null })}
+						onChange={(v) => setForm({ ...f, phone: v || null })}
 						maxLength={9}
 						validate={(v) => /^9\d{8}$/.test(v)}
 						errorMessage={t("admin.coaches.form.errorInvalidPhone")}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelEmail")}
-						value={form.email ?? ""}
+						value={f.email ?? ""}
 						type="email"
 						editing={editing}
-						onChange={(v) => setForm({ ...form, email: v || null })}
+						onChange={(v) => setForm({ ...f, email: v || null })}
 						validate={(v) => /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(v)}
 						errorMessage={t("admin.coaches.form.errorInvalidEmail")}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelNif")}
-						value={form.nif ?? ""}
+						value={f.nif ?? ""}
 						digitsOnly
 						editing={editing}
-						onChange={(v) => setForm({ ...form, nif: v || null })}
+						onChange={(v) => setForm({ ...f, nif: v || null })}
 						maxLength={9}
 						validate={validateNif}
 						errorMessage={t("admin.coaches.form.errorInvalidNif")}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelCc")}
-						value={form.cc ?? ""}
+						value={f.cc ?? ""}
 						editing={editing}
-						onChange={(v) => setForm({ ...form, cc: v || null })}
+						onChange={(v) => setForm({ ...f, cc: v || null })}
 						maxLength={14}
 						validate={validateCc}
 						errorMessage={t("enrollment.validation.invalidCc")}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelCcValidity")}
-						value={form.ccValidity ?? ""}
+						value={f.ccValidity ?? ""}
 						type="date"
 						editing={editing}
-						onChange={(v) => setForm({ ...form, ccValidity: v || null })}
+						onChange={(v) => setForm({ ...f, ccValidity: v || null })}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelIban")}
-						value={form.iban ?? ""}
+						value={f.iban ?? ""}
 						editing={editing}
-						onChange={(v) => setForm({ ...form, iban: v || null })}
+						onChange={(v) => setForm({ ...f, iban: v || null })}
 						maxLength={IBAN_MAX_LENGTH}
 						validate={isValidPtIban}
 						errorMessage={t("admin.coaches.form.errorInvalidIban")}
@@ -420,12 +412,12 @@ export function CoachDetailPage() {
 					<CoachDetailsFields
 						editing={editing}
 						value={{
-							address: form.address ?? "",
-							postalCode: form.postalCode ?? "",
-							city: form.city ?? "",
-							profession: form.profession ?? "",
+							address: f.address ?? "",
+							postalCode: f.postalCode ?? "",
+							city: f.city ?? "",
+							profession: f.profession ?? "",
 						}}
-						onChange={(details) => setForm({ ...form, ...details })}
+						onChange={(details) => setForm({ ...f, ...details })}
 					/>
 					<CheckboxField
 						label={t("admin.coaches.securityManager.label")}
@@ -433,17 +425,17 @@ export function CoachDetailPage() {
 							title: t("admin.coaches.securityManager.label"),
 							text: t("admin.coaches.securityManager.info"),
 						}}
-						checked={form.securityManager ?? false}
+						checked={f.securityManager ?? false}
 						editing={editing}
 						onChange={changeSecurityManager}
 					/>
 				</div>
-				{form.kind === "STAFF" && (
+				{f.kind === "STAFF" && (
 					<div className="mt-4">
 						{editing ? (
 							<StaffFunctionPicker
-								value={form.staffRoles ?? []}
-								onChange={(staffRoles) => setForm({ ...form, staffRoles })}
+								value={f.staffRoles ?? []}
+								onChange={(staffRoles) => setForm({ ...f, staffRoles })}
 								options={STAFF_ROLES}
 								legend={t("admin.coaches.staffRoles.title")}
 								hint={t("admin.coaches.staffRoles.hint")}
@@ -454,43 +446,46 @@ export function CoachDetailPage() {
 									{t("admin.coaches.staffRoles.title")}
 								</p>
 								<p className="text-body-md text-on-surface">
-									{(form.staffRoles ?? []).map(staffFunctionLabel).join(", ") || "—"}
+									{(f.staffRoles ?? []).map(staffFunctionLabel).join(", ") || "—"}
 								</p>
 							</div>
 						)}
 					</div>
 				)}
-			</DetailSection>
+			</>
+		);
+	}
 
-			{hasLicences(form.kind ?? "COACH", form.sports) && (
-				<DetailSection title={t("admin.coaches.sections.license")}>
-					<CoachLicenseFields
-						editing={editing}
-						value={{
-							tptdNumber: form.tptdNumber ?? "",
-							tptdGrade: form.tptdGrade ?? "",
-							tptdValidity: form.tptdValidity ?? "",
-							uefaGrade: form.uefaGrade ?? "",
-						}}
-						onChange={(license) =>
-							setForm({
-								...form,
-								tptdNumber: license.tptdNumber,
-								tptdGrade: license.tptdGrade || null,
-								tptdValidity: license.tptdValidity,
-								uefaGrade: license.uefaGrade || null,
-							})
-						}
-					/>
-				</DetailSection>
-			)}
+	function renderLicense(f: UpdateCoachRequest, editing: boolean) {
+		return (
+			<CoachLicenseFields
+				editing={editing}
+				value={{
+					tptdNumber: f.tptdNumber ?? "",
+					tptdGrade: f.tptdGrade ?? "",
+					tptdValidity: f.tptdValidity ?? "",
+					uefaGrade: f.uefaGrade ?? "",
+				}}
+				onChange={(license) =>
+					setForm({
+						...form,
+						tptdNumber: license.tptdNumber,
+						tptdGrade: license.tptdGrade || null,
+						tptdValidity: license.tptdValidity,
+						uefaGrade: license.uefaGrade || null,
+					})
+				}
+			/>
+		);
+	}
 
-			{/* Pagamento */}
-			<DetailSection title={t("admin.coaches.sections.monthlyPayment")}>
+	function renderPayment(f: UpdateCoachRequest, editing: boolean) {
+		return (
+			<>
 				{!editing ? (
 					<div className="flex items-center gap-2">
 						<span className="text-sm font-medium text-on-surface-variant">
-							{getPaymentDisplayValue(showPayment, form.monthlyPayment)}
+							{getPaymentDisplayValue(showPayment, f.monthlyPayment)}
 						</span>
 						<button
 							type="button"
@@ -514,7 +509,7 @@ export function CoachDetailPage() {
 								step="0.01"
 								min="0"
 								className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-on-surface focus:outline-none"
-								value={form.monthlyPayment ?? ""}
+								value={f.monthlyPayment ?? ""}
 								onChange={(e) =>
 									setForm({
 										...form,
@@ -526,16 +521,19 @@ export function CoachDetailPage() {
 						</label>
 					</div>
 				)}
-			</DetailSection>
+			</>
+		);
+	}
 
-			{/* Sports */}
-			<DetailSection title={t("admin.coaches.sections.sports")}>
+	function renderSports(f: UpdateCoachRequest, editing: boolean) {
+		return (
+			<>
 				{!editing ? (
-					renderSportsReadOnly()
+					renderSportsReadOnly(f)
 				) : (
 					<div className="space-y-3">
 						<div className="flex flex-wrap gap-2">
-							{(form.sports ?? []).map((s) => (
+							{(f.sports ?? []).map((s) => (
 								<span
 									key={s}
 									className="flex items-center gap-1 rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
@@ -544,9 +542,10 @@ export function CoachDetailPage() {
 									<button
 										type="button"
 										onClick={() => removeSport(s)}
-										className="ml-1 text-primary/60 hover:text-status-danger-text cursor-pointer"
+										aria-label={t("admin.coaches.sports.remove", { sport: s })}
+										className="ml-1 inline-flex cursor-pointer text-primary/60 hover:text-status-danger-text"
 									>
-										×
+										<Icon name={ICONS.remove} size={16} />
 									</button>
 								</span>
 							))}
@@ -572,10 +571,86 @@ export function CoachDetailPage() {
 						</div>
 					</div>
 				)}
+			</>
+		);
+	}
+
+	return (
+		<AdminDetailPage
+			backLabel={t("admin.coaches.backToList")}
+			onBack={() => navigate("/admin/equipa-tecnica")}
+			title={coach.name}
+			avatarContent={
+				<PhotoAvatar
+					photoUrl={coach.photoUrl}
+					photoDocumentId={coach.documents?.find((d) => d.docType === "PHOTO")?.id}
+					initial={initials(coach.name)}
+					name={coach.name}
+					entityType="COACH"
+					entityId={id as string}
+					onPhotoChange={() => refreshCoach()}
+				/>
+			}
+			subtitle={(coach.sports ?? []).length > 0 ? (coach.sports ?? []).join(", ") : undefined}
+			onDelete={() => setShowDeleteDialog(true)}
+			error={error}
+		>
+			{/* Personal Info */}
+			<DetailSection
+				title={t("admin.coaches.sections.personalData")}
+				onEdit={() => openSection("personalData")}
+			>
+				{renderPersonal(saved, false)}
 			</DetailSection>
 
+			{hasLicences(saved.kind ?? "COACH", saved.sports) && (
+				<DetailSection
+					title={t("admin.coaches.sections.license")}
+					onEdit={() => openSection("license")}
+				>
+					{renderLicense(saved, false)}
+				</DetailSection>
+			)}
+
+			{/* Pagamento */}
+			<DetailSection
+				title={t("admin.coaches.sections.monthlyPayment")}
+				onEdit={() => openSection("monthlyPayment")}
+			>
+				{renderPayment(saved, false)}
+			</DetailSection>
+
+			{/* Sports */}
+			<DetailSection
+				title={t("admin.coaches.sections.sports")}
+				onEdit={() => openSection("sports")}
+			>
+				{renderSports(saved, false)}
+			</DetailSection>
+
+			<EditDialog
+				open={section !== null}
+				title={
+					section
+						? t("common.editSection", {
+								section: t(`admin.coaches.sections.${section}`).toLowerCase(),
+							})
+						: ""
+				}
+				dirty={section !== null && JSON.stringify(form) !== JSON.stringify(saved)}
+				error={editError}
+				maxWidth="max-w-2xl"
+				onSave={requestSave}
+				onClose={closeSection}
+			>
+				{section === "personalData" && renderPersonal(form, true)}
+				{section === "license" && renderLicense(form, true)}
+				{section === "monthlyPayment" && renderPayment(form, true)}
+				{section === "sports" && renderSports(form, true)}
+			</EditDialog>
+
 			<DetailSection title={t("admin.coaches.sections.documents")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+				<ul className="divide-y divide-border">
 					<DocumentUpload
 						entityType="COACH"
 						entityId={id as string}
@@ -587,7 +662,7 @@ export function CoachDetailPage() {
 						onUploadComplete={() => refreshCoach()}
 						onDelete={() => refreshCoach()}
 					/>
-					{hasLicences(form.kind ?? "COACH", form.sports) && (
+					{hasLicences(saved.kind ?? "COACH", saved.sports) && (
 						<DocumentUpload
 							entityType="COACH"
 							entityId={id as string}
@@ -602,7 +677,7 @@ export function CoachDetailPage() {
 							onDelete={() => refreshCoach()}
 						/>
 					)}
-					{hasLicences(form.kind ?? "COACH", form.sports) && (
+					{hasLicences(saved.kind ?? "COACH", saved.sports) && (
 						<DocumentUpload
 							entityType="COACH"
 							entityId={id as string}
@@ -617,7 +692,7 @@ export function CoachDetailPage() {
 							onDelete={() => refreshCoach()}
 						/>
 					)}
-					{hasLicences(form.kind ?? "COACH", form.sports) && (
+					{hasLicences(saved.kind ?? "COACH", saved.sports) && (
 						<DocumentUpload
 							entityType="COACH"
 							entityId={id as string}
@@ -704,7 +779,7 @@ export function CoachDetailPage() {
 							/>
 						</>
 					)}
-				</div>
+				</ul>
 			</DetailSection>
 
 			{/* Conta de acesso */}
@@ -742,7 +817,12 @@ export function CoachDetailPage() {
 						: "admin.coaches.kindChange.toCoachMessage",
 				)}
 				confirmLabel={t("admin.coaches.kindChange.confirm")}
-				onConfirm={save}
+				onConfirm={async () => {
+					if (await save()) {
+						setSection(null);
+						showSuccess();
+					}
+				}}
 				onCancel={() => setConfirmingKindChange(false)}
 			/>
 			<ConfirmDialog

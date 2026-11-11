@@ -78,5 +78,6 @@ export { Tooltip } from "./Tooltip";
 export type { TypeaheadItem } from "./Typeahead";
 export { Typeahead } from "./Typeahead";
 export { TypedConfirmDialog } from "./TypedConfirmDialog";
+export { useSectionEdit } from "./useSectionEdit";
 export type { ViewOption } from "./ViewToggle";
 export { ViewToggle } from "./ViewToggle";

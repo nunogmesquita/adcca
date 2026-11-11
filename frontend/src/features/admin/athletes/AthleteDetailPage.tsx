@@ -14,12 +14,16 @@ import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	Alert,
+	Avatar,
 	BackLink,
 	Button,
+	EditDialog,
+	EntityLink,
 	LoadingState,
 	type MenuAction,
 	PhotoAvatar,
 	TypedConfirmDialog,
+	useSectionEdit,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
@@ -35,6 +39,7 @@ import {
 	printExameMedico,
 } from "@/utils/fillExameMedico";
 import { downloadModelo2, printModelo2 } from "@/utils/fillModelo2";
+import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import {
@@ -47,7 +52,7 @@ import {
 } from "@/utils/validation";
 import { ArchiveAthleteDialog } from "./components/ArchiveAthleteDialog";
 import { AthleteCoachSection } from "./components/AthleteCoachSection";
-import { AthleteForm } from "./components/AthleteForm";
+import { AthleteGuardianFields, AthletePersonalFields } from "./components/AthleteForm";
 import { AthleteHistorySection } from "./components/AthleteHistorySection";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
@@ -122,8 +127,7 @@ export function AthleteDetailPage() {
 	const { status: seasonStatus } = useActiveSeasonStatus();
 	const [athlete, setAthlete] = useState<AthleteDetail | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [editing, setEditing] = useState(false);
-	const [saving, setSaving] = useState(false);
+	const [editError, setEditError] = useState<string | null>(null);
 	const [restoring, setRestoring] = useState(false);
 	const [showArchiveDialog, setShowArchiveDialog] = useState(false);
 	const [showGuardianDialog, setShowGuardianDialog] = useState(false);
@@ -132,6 +136,8 @@ export function AthleteDetailPage() {
 	const [eraseError, setEraseError] = useState<string | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateAthleteRequest | null>(null);
+	const personal = useSectionEdit(form);
+	const guardian = useSectionEdit(form);
 
 	// Teams state
 	const [athleteTeams, setAthleteTeams] = useState<AthleteTeamMembership[]>([]);
@@ -206,48 +212,40 @@ export function AthleteDetailPage() {
 	}, [athlete, seasonStatus]);
 
 	// --- Actions ---
-	function hasValidationErrors(): boolean {
-		if (!form) return true;
+	function hasValidationErrors(draft: UpdateAthleteRequest): boolean {
 		const checks: [string | null | undefined, (v: string) => boolean][] = [
-			[form.phone, validatePhone],
-			[form.nif, validateNif],
-			[form.cc, validateCc],
-			[form.zipCode, validateZipCode],
-			[form.parent?.email, validateEmail],
-			[form.parent?.phone, validatePhone],
-			[form.parent?.nif, validateNif],
+			[draft.phone, validatePhone],
+			[draft.nif, validateNif],
+			[draft.cc, validateCc],
+			[draft.zipCode, validateZipCode],
+			[draft.parent?.email, validateEmail],
+			[draft.parent?.phone, validatePhone],
+			[draft.parent?.nif, validateNif],
 		];
 		return checks.some(([value, validate]) => value && !validate(value));
 	}
 
-	async function handleSave() {
-		if (!id || !form) return;
-		if (hasValidationErrors()) {
-			setError(msg.formHasErrors);
-			return;
+	/** Saves one section's draft; the dialog closes when this resolves true. */
+	async function saveDraft(draft: UpdateAthleteRequest | null): Promise<boolean> {
+		if (!id || !draft) return false;
+		if (hasValidationErrors(draft)) {
+			setEditError(msg.formHasErrors);
+			return false;
 		}
-		setSaving(true);
-		setError(null);
+		setEditError(null);
 		try {
-			const updated = await updateAthlete(id, cleanFormForSubmission(form));
+			const updated = await updateAthlete(id, cleanFormForSubmission(draft));
 			setAthlete(updated);
 			setForm(buildFormFromAthlete(updated));
-			setEditing(false);
+			return true;
 		} catch (err) {
-			setError(
+			setEditError(
 				err instanceof Error
 					? err.message
 					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
-		} finally {
-			setSaving(false);
+			return false;
 		}
-	}
-
-	function handleCancel() {
-		if (athlete) setForm(buildFormFromAthlete(athlete));
-		setEditing(false);
-		setError(null);
 	}
 
 	async function handleRestore() {
@@ -486,13 +484,15 @@ export function AthleteDetailPage() {
 			onBack={() => navigate(`${panelBase}/atletas`)}
 			title={shortName(athlete.name)}
 			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
-			avatarInitial={athlete.name.charAt(0)}
+			avatarInitial={initials(athlete.name)}
 			avatarContent={
-				readOnly ? undefined : (
+				readOnly ? (
+					<Avatar initial={initials(athlete.name)} photoUrl={athlete.photoUrl} alt={athlete.name} />
+				) : (
 					<PhotoAvatar
 						photoUrl={athlete.photoUrl}
 						photoDocumentId={athlete.documents.find((d) => d.docType === "PHOTO")?.id}
-						initial={athlete.name.charAt(0)}
+						initial={initials(athlete.name)}
 						name={athlete.name}
 						entityType="ATHLETE"
 						entityId={athleteId}
@@ -500,14 +500,9 @@ export function AthleteDetailPage() {
 					/>
 				)
 			}
-			editing={editing}
-			onEdit={isArchived ? undefined : () => setEditing(true)}
-			onCancelEdit={handleCancel}
-			onSave={handleSave}
 			onDelete={isArchived ? undefined : () => setShowArchiveDialog(true)}
 			deleteLabel={t("common.archive")}
 			deleteIcon="archive"
-			saving={saving}
 			error={error}
 			extraActions={extraActions}
 			menuActions={menuActions}
@@ -530,13 +525,81 @@ export function AthleteDetailPage() {
 				</Alert>
 			)}
 
-			<AthleteForm
-				form={form}
-				editing={editing}
-				onChange={setForm}
-				parentHref={`${panelBase}/encarregados-educacao/${athlete.parent.id}`}
-				hideIdentity={readOnly}
-			/>
+			<DetailSection
+				title={t("admin.athletes.form.personalData")}
+				onEdit={isArchived ? undefined : personal.open}
+			>
+				<AthletePersonalFields
+					form={form}
+					editing={false}
+					onChange={setForm}
+					hideIdentity={readOnly}
+				/>
+			</DetailSection>
+
+			<DetailSection
+				title={t("admin.athletes.form.parent")}
+				onEdit={isArchived ? undefined : guardian.open}
+			>
+				<p className="mb-4 text-sm font-medium text-primary">
+					<EntityLink to={`${panelBase}/encarregados-educacao/${athlete.parent.id}`}>
+						{t("admin.athletes.form.openParent")}
+					</EntityLink>
+				</p>
+				<AthleteGuardianFields
+					form={form}
+					editing={false}
+					onChange={setForm}
+					hideIdentity={readOnly}
+				/>
+			</DetailSection>
+
+			<EditDialog
+				open={personal.isOpen}
+				title={t("common.editSection", {
+					section: t("admin.athletes.form.personalData").toLowerCase(),
+				})}
+				dirty={personal.dirty}
+				error={editError}
+				maxWidth="max-w-2xl"
+				onSave={() => saveDraft(personal.draft)}
+				onClose={() => {
+					personal.close();
+					setEditError(null);
+				}}
+			>
+				{personal.draft && (
+					<AthletePersonalFields
+						form={personal.draft}
+						editing
+						onChange={personal.setDraft}
+						inDialog
+					/>
+				)}
+			</EditDialog>
+			<EditDialog
+				open={guardian.isOpen}
+				title={t("common.editSection", {
+					section: t("admin.athletes.form.parent").toLowerCase(),
+				})}
+				dirty={guardian.dirty}
+				error={editError}
+				maxWidth="max-w-2xl"
+				onSave={() => saveDraft(guardian.draft)}
+				onClose={() => {
+					guardian.close();
+					setEditError(null);
+				}}
+			>
+				{guardian.draft && (
+					<AthleteGuardianFields
+						form={guardian.draft}
+						editing
+						onChange={guardian.setDraft}
+						inDialog
+					/>
+				)}
+			</EditDialog>
 
 			{!readOnly && (
 				<DetailSection title={t("admin.coachFamily.coachTitle")}>
@@ -594,7 +657,7 @@ export function AthleteDetailPage() {
 					</DetailSection>
 
 					<DetailSection title={t("admin.athletes.sections.documents")}>
-						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<ul className="divide-y divide-border">
 							<DocumentUpload
 								entityType="ATHLETE"
 								entityId={athleteId}
@@ -608,7 +671,7 @@ export function AthleteDetailPage() {
 								onUploadComplete={() => refreshAthlete()}
 								onDelete={() => refreshAthlete()}
 							/>
-						</div>
+						</ul>
 					</DetailSection>
 
 					<DetailSection title={t("admin.athletes.sections.payments")}>

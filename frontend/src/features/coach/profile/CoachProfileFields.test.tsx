@@ -190,7 +190,7 @@ describe("CoachDocuments", () => {
 		]) {
 			expect(screen.getByText(label)).toBeInTheDocument();
 		}
-		expect(screen.getByText("registo.pdf")).toBeInTheDocument();
+		expect(screen.getByText(/registo\.pdf/)).toBeInTheDocument();
 	});
 
 	it("leaves out the TPTD and UEFA slots for a coach without licences", () => {

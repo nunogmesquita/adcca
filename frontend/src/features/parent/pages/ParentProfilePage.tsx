@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { fetchPortalChanges } from "@/api/parentPortal";
-import { Alert, Button, Icon, PageHeader, Panel } from "@/components/ui";
+import { Alert, Button, PageHeader, Panel } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
@@ -42,19 +42,7 @@ export function ParentProfilePage() {
 				)}
 				<p className="mt-2 text-xs text-text-light">{t("parent.profile.loginEmailHint")}</p>
 			</DetailSection>
-			<DetailSection
-				title={t("parent.profile.personal")}
-				action={
-					<button
-						type="button"
-						onClick={() => setEditing(true)}
-						className="flex min-h-11 cursor-pointer items-center gap-1 text-sm font-semibold text-primary hover:underline"
-					>
-						<Icon name="edit" size={18} />
-						{t("parent.edit.edit")}
-					</button>
-				}
-			>
+			<DetailSection title={t("parent.profile.personal")} onEdit={() => setEditing(true)}>
 				<dl className="grid grid-cols-2 gap-x-3 gap-y-3">
 					<div className="col-span-2">
 						<DetailField label={t("parent.profile.name")} value={me.name} />

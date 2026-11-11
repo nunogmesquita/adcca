@@ -33,7 +33,7 @@ describe("DocumentUpload", () => {
 		render(<DocumentUpload {...defaultProps} />);
 
 		expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
-		expect(screen.getByText("Clique para selecionar ficheiro")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Enviar" })).toBeInTheDocument();
 	});
 
 	it("should render current document with download link", () => {
@@ -51,10 +51,10 @@ describe("DocumentUpload", () => {
 
 		render(<DocumentUpload {...defaultProps} currentDocument={doc} />);
 
-		expect(screen.getByText("cc.pdf")).toBeInTheDocument();
-		expect(screen.getByText("Descarregar")).toBeInTheDocument();
-		expect(screen.getByText("Substituir")).toBeInTheDocument();
-		expect(screen.getByText("Eliminar")).toBeInTheDocument();
+		expect(screen.getByText(/cc\.pdf/)).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Descarregar" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Substituir" })).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Eliminar" })).toBeInTheDocument();
 	});
 
 	it("should render image preview for image documents", () => {
@@ -72,8 +72,11 @@ describe("DocumentUpload", () => {
 
 		render(<DocumentUpload {...defaultProps} currentDocument={doc} />);
 
-		const img = screen.getByAltText("Cartão de Cidadão");
-		expect(img).toHaveAttribute("src", "https://s3.example.com/photo.jpg");
+		const thumbnail = screen.getByRole("button", { name: "Ver em tamanho grande" });
+		expect(thumbnail.querySelector("img")).toHaveAttribute(
+			"src",
+			"https://s3.example.com/photo.jpg",
+		);
 	});
 
 	it("should upload file successfully", async () => {
@@ -92,7 +95,7 @@ describe("DocumentUpload", () => {
 		render(<DocumentUpload {...defaultProps} onUploadComplete={onUploadComplete} />);
 
 		const file = new File(["content"], "cc.pdf", { type: "application/pdf" });
-		const input = screen.getByLabelText("Upload Cartão de Cidadão");
+		const input = screen.getByLabelText("Escolher ficheiro para Cartão de Cidadão");
 		await user.upload(input, file);
 
 		await waitFor(() => {
@@ -137,7 +140,7 @@ describe("DocumentUpload", () => {
 
 		render(<DocumentUpload {...defaultProps} currentDocument={doc} onDelete={onDelete} />);
 
-		await user.click(screen.getByText("Eliminar"));
+		await user.click(screen.getByRole("button", { name: "Eliminar" }));
 
 		// Confirm in the dialog
 		await waitFor(() => {
@@ -154,8 +157,7 @@ describe("DocumentUpload", () => {
 	it("should be disabled when disabled prop is true", () => {
 		render(<DocumentUpload {...defaultProps} disabled />);
 
-		const uploadArea = screen.getByText("Clique para selecionar ficheiro").closest("button");
-		expect(uploadArea).toBeDisabled();
+		expect(screen.queryByRole("button", { name: "Enviar" })).not.toBeInTheDocument();
 	});
 
 	describe("with another source", () => {
@@ -187,7 +189,10 @@ describe("DocumentUpload", () => {
 			);
 
 			const file = new File(["x"], "foto.png", { type: "image/png" });
-			await userEvent.upload(screen.getByLabelText("Upload Cartão de Cidadão"), file);
+			await userEvent.upload(
+				screen.getByLabelText("Escolher ficheiro para Cartão de Cidadão"),
+				file,
+			);
 
 			await waitFor(() => expect(onUploadComplete).toHaveBeenCalledWith({ ...doc, id: "d9" }));
 			expect(source.requestUploadUrl).toHaveBeenCalledWith(
@@ -206,7 +211,7 @@ describe("DocumentUpload", () => {
 			const source = { requestUploadUrl: vi.fn(), confirmUpload: vi.fn() };
 			render(<DocumentUpload {...defaultProps} currentDocument={doc} source={source} />);
 
-			expect(screen.getByText("Substituir")).toBeInTheDocument();
+			expect(screen.getByRole("button", { name: "Substituir" })).toBeInTheDocument();
 			expect(screen.queryByText("Eliminar")).toBeNull();
 		});
 

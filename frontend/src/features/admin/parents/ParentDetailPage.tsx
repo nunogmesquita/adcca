@@ -17,21 +17,25 @@ import {
 	Badge,
 	Button,
 	ConfirmDialog,
+	EditDialog,
 	EmptyState,
 	ICONS,
 	Icon,
 	LoadingState,
 	TypedConfirmDialog,
+	useSectionEdit,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
+import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
 import {
 	validationMessages as msg,
+	validateCc,
 	validateEmail,
 	validateNif,
 	validatePhone,
@@ -40,7 +44,7 @@ import { ArchivedAthletesList } from "./components/ArchivedAthletesList";
 import { FamilyChangesSection } from "./FamilyChangesSection";
 import { ParentCoachLinks } from "./ParentCoachLinks";
 import { ParentCreditSection } from "./ParentCreditSection";
-import { ParentForm } from "./ParentForm";
+import { ParentFields } from "./ParentForm";
 import { ParentInvoiceSection } from "./ParentInvoiceSection";
 import { ParentSuspensionSection } from "./ParentSuspensionSection";
 
@@ -65,12 +69,12 @@ export function ParentDetailPage() {
 	const readOnly = useReadOnly();
 	const [detail, setDetail] = useState<ParentDetail | null>(null);
 	const [loading, setLoading] = useState(true);
-	const [editing, setEditing] = useState(false);
-	const [saving, setSaving] = useState(false);
+	const [editError, setEditError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [form, setForm] = useState<UpdateParentRequest | null>(null);
+	const personal = useSectionEdit(form);
 	const [expandedAthlete, setExpandedAthlete] = useState<string | null>(null);
 	const [restoring, setRestoring] = useState(false);
 	const [showEraseDialog, setShowEraseDialog] = useState(false);
@@ -99,44 +103,37 @@ export function ParentDetailPage() {
 			.catch(() => {});
 	}
 
-	function hasValidationErrors(): boolean {
-		if (!form) return true;
+	function hasValidationErrors(draft: UpdateParentRequest): boolean {
 		const checks: [string | undefined, (v: string) => boolean][] = [
-			[form.phone, validatePhone],
-			[form.email, validateEmail],
-			[form.nif, validateNif],
+			[draft.phone, validatePhone],
+			[draft.email, validateEmail],
+			[draft.nif, validateNif],
+			[draft.cc, validateCc],
 		];
 		return checks.some(([value, validate]) => value && !validate(value));
 	}
 
-	async function handleSave() {
-		if (!id || !form) return;
-		if (hasValidationErrors()) {
-			setError(msg.formHasErrors);
-			return;
+	/** Saves the personal-data draft; the dialog closes when this resolves true. */
+	async function saveDraft(draft: UpdateParentRequest | null): Promise<boolean> {
+		if (!id || !draft) return false;
+		if (hasValidationErrors(draft)) {
+			setEditError(msg.formHasErrors);
+			return false;
 		}
-		setSaving(true);
-		setError(null);
+		setEditError(null);
 		try {
-			const updated = await updateParent(id, form);
+			const updated = await updateParent(id, draft);
 			setDetail(updated);
 			setForm(buildFormFromParent(updated));
-			setEditing(false);
+			return true;
 		} catch (err) {
-			setError(
+			setEditError(
 				err instanceof Error
 					? err.message
 					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
-		} finally {
-			setSaving(false);
+			return false;
 		}
-	}
-
-	function handleCancelEdit() {
-		if (detail) setForm(buildFormFromParent(detail));
-		setEditing(false);
-		setError(null);
 	}
 
 	async function handleDelete() {
@@ -201,7 +198,7 @@ export function ParentDetailPage() {
 				<BackLink onClick={() => navigate(`${panelBase}/encarregados-educacao`)} className="mb-4">
 					{t("admin.parents.backToList")}
 				</BackLink>
-				<p className="text-sm text-primary">{t("admin.parents.notFound")}</p>
+				<Alert>{t("admin.parents.notFound")}</Alert>
 			</div>
 		);
 	}
@@ -215,15 +212,10 @@ export function ParentDetailPage() {
 			onBack={() => navigate(`${panelBase}/encarregados-educacao`)}
 			title={shortName(detail.name)}
 			subtitle={detail.email}
-			avatarInitial={detail.name.charAt(0)}
-			editing={editing}
-			onEdit={isArchived ? undefined : () => setEditing(true)}
-			onCancelEdit={handleCancelEdit}
-			onSave={handleSave}
+			avatarInitial={initials(detail.name)}
 			onDelete={isArchived ? undefined : () => setShowDeleteDialog(true)}
 			deleteLabel={t("common.archive")}
 			deleteIcon="archive"
-			saving={saving}
 			error={error}
 			menuActions={
 				isArchived && !isErased
@@ -280,16 +272,44 @@ export function ParentDetailPage() {
 				</TypedConfirmDialog>
 			)}
 
-			{/* Personal Info - inline editable */}
 			{form && (
-				<ParentForm
-					form={form}
-					editing={editing}
-					onChange={setForm}
-					coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
-					hideIdentity={readOnly}
-				/>
+				<DetailSection
+					title={t("admin.parents.sections.personalInfo")}
+					onEdit={isArchived ? undefined : personal.open}
+				>
+					<ParentFields
+						form={form}
+						editing={false}
+						onChange={setForm}
+						coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
+						hideIdentity={readOnly}
+					/>
+				</DetailSection>
 			)}
+			<EditDialog
+				open={personal.isOpen}
+				title={t("common.editSection", {
+					section: t("admin.parents.sections.personalInfo").toLowerCase(),
+				})}
+				dirty={personal.dirty}
+				error={editError}
+				maxWidth="max-w-2xl"
+				onSave={() => saveDraft(personal.draft)}
+				onClose={() => {
+					personal.close();
+					setEditError(null);
+				}}
+			>
+				{personal.draft && (
+					<ParentFields
+						form={personal.draft}
+						editing
+						onChange={personal.setDraft}
+						coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
+						inDialog
+					/>
+				)}
+			</EditDialog>
 
 			{!readOnly && <ParentCoachLinks parentId={detail.id} />}
 
@@ -456,7 +476,7 @@ export function ParentDetailPage() {
 
 					{/* Documents */}
 					<DetailSection title={t("admin.parents.sections.documents")}>
-						<div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+						<ul className="divide-y divide-border">
 							<DocumentUpload
 								entityType="PARENT"
 								entityId={id as string}
@@ -470,7 +490,7 @@ export function ParentDetailPage() {
 								onUploadComplete={() => refreshParent()}
 								onDelete={() => refreshParent()}
 							/>
-						</div>
+						</ul>
 					</DetailSection>
 				</>
 			)}

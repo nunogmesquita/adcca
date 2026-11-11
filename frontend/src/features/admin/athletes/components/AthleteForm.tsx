@@ -1,7 +1,5 @@
 import type { UpdateAthleteRequest } from "@/api/athletes";
 import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/components/form";
-import { EntityLink } from "@/components/ui";
-import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import {
@@ -35,254 +33,261 @@ const SCHOOL_YEAR_OPTIONS = [
 	{ value: "ANO_FAC_1", label: t("data.schoolYears.ANO_FAC_1") },
 ];
 
-interface AthleteFormProps {
+interface AthleteFieldsProps {
 	form: UpdateAthleteRequest;
 	editing: boolean;
 	onChange: (form: UpdateAthleteRequest) => void;
-	/** The guardian's own page, when the form is showing a saved athlete. */
-	parentHref?: string;
 	/** Leaves out NIF and CC, which coaches are not shown, instead of listing them as blank. */
 	hideIdentity?: boolean;
+	/** Two columns at most, for the narrower edit dialog. */
+	inDialog?: boolean;
 }
 
-export function AthleteForm({
+function gridClass(inDialog: boolean | undefined): string {
+	return inDialog
+		? "grid grid-cols-1 gap-4 sm:grid-cols-2"
+		: "grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3";
+}
+
+const EMPTY_PARENT: NonNullable<UpdateAthleteRequest["parent"]> = {
+	name: "",
+	email: "",
+	phone: null,
+	nif: null,
+	cc: null,
+	ccValidity: null,
+	relation: "PAI",
+	whatsAppConsent: false,
+};
+
+/** The athlete's own data: read-only in the record's section, editable in its dialog. */
+export function AthletePersonalFields({
 	form,
 	editing,
 	onChange,
-	parentHref,
 	hideIdentity = false,
-}: Readonly<AthleteFormProps>) {
-	const parent = form.parent ?? {
-		name: "",
-		email: "",
-		phone: null,
-		nif: null,
-		cc: null,
-		ccValidity: null,
-		relation: "PAI",
-		whatsAppConsent: false,
-	};
-
+	inDialog,
+}: Readonly<AthleteFieldsProps>) {
 	function set(patch: Partial<UpdateAthleteRequest>) {
 		onChange({ ...form, ...patch });
 	}
+	return (
+		<div className={gridClass(inDialog)}>
+			<Field
+				label={t("admin.shared.fieldLabels.name")}
+				value={form.name}
+				required
+				editing={editing}
+				onChange={(v) => set({ name: v })}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.birthDate")}
+				value={form.birthDate}
+				type="date"
+				required
+				editing={editing}
+				max={yesterdayIso()}
+				onChange={(v) => set({ birthDate: v })}
+			/>
+			<SelectField
+				label={t("admin.shared.fieldLabels.gender")}
+				value={form.gender}
+				options={[
+					{ value: "M", label: t("data.genders.M") },
+					{ value: "F", label: t("data.genders.F") },
+				]}
+				required
+				editing={editing}
+				onChange={(v) => set({ gender: v })}
+			/>
+			<SelectField
+				label={t("admin.shared.fieldLabels.schoolYear")}
+				value={form.schoolYear ?? ""}
+				options={SCHOOL_YEAR_OPTIONS}
+				nullable
+				nullLabel={t("admin.athletes.form.noSchoolYear")}
+				displayValue={formatSchoolYear(form.schoolYear)}
+				editing={editing}
+				onChange={(v) => set({ schoolYear: v || null })}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.phone")}
+				value={form.phone ?? ""}
+				editing={editing}
+				onChange={(v) => set({ phone: v || null })}
+				maxLength={9}
+				digitsOnly
+				validate={validatePhone}
+				errorMessage={msg.invalidPhone}
+			/>
+			{!hideIdentity && (
+				<>
+					<Field
+						label={t("admin.shared.fieldLabels.nif")}
+						value={form.nif ?? ""}
+						editing={editing}
+						onChange={(v) => set({ nif: v || null })}
+						maxLength={9}
+						digitsOnly
+						validate={validateNif}
+						errorMessage={msg.invalidNif}
+					/>
+					<Field
+						label={t("admin.shared.fieldLabels.cc")}
+						value={form.cc ?? ""}
+						editing={editing}
+						onChange={(v) => set({ cc: v || null })}
+						maxLength={13}
+						validate={validateCc}
+						errorMessage={msg.invalidCc}
+					/>
+					<div>
+						<Field
+							label={t("admin.shared.fieldLabels.ccValidity")}
+							value={form.ccValidity ?? ""}
+							type="date"
+							editing={editing}
+							onChange={(v) => set({ ccValidity: v || null })}
+						/>
+						{editing && <CcValidityWarning ccValidity={form.ccValidity} />}
+					</div>
+				</>
+			)}
+			<Field
+				label={t("admin.shared.fieldLabels.address")}
+				value={form.address ?? ""}
+				editing={editing}
+				onChange={(v) => set({ address: v || null })}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.zipCode")}
+				value={form.zipCode ?? ""}
+				editing={editing}
+				onChange={(v) => set({ zipCode: v || null })}
+				maxLength={8}
+				validate={validateZipCode}
+				errorMessage={msg.invalidZipCode}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.city")}
+				value={form.city ?? ""}
+				editing={editing}
+				onChange={(v) => set({ city: v || null })}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.height")}
+				value={form.height != null ? String(form.height) : ""}
+				type="number"
+				editing={editing}
+				onChange={(v) => set({ height: v ? Number(v) : null })}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.weight")}
+				value={form.weight != null ? String(form.weight) : ""}
+				type="number"
+				editing={editing}
+				onChange={(v) => set({ weight: v ? Number(v) : null })}
+			/>
+			<CheckboxField
+				label={t("admin.athletes.form.caldinhasStudent")}
+				checked={form.isCaldinhasStudent}
+				editing={editing}
+				onChange={(v) => set({ isCaldinhasStudent: v })}
+			/>
+		</div>
+	);
+}
+
+/** The guardian's data as kept on the athlete: read-only in its section, editable in its dialog. */
+export function AthleteGuardianFields({
+	form,
+	editing,
+	onChange,
+	hideIdentity = false,
+	inDialog,
+}: Readonly<AthleteFieldsProps>) {
+	const parent = form.parent ?? EMPTY_PARENT;
 	function setParent(patch: Partial<UpdateAthleteRequest["parent"]>) {
 		onChange({ ...form, parent: { ...parent, ...patch } });
 	}
-
 	return (
-		<>
-			<DetailSection title={t("admin.athletes.form.personalData")}>
-				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
+		<div className={gridClass(inDialog)}>
+			<Field
+				label={t("admin.shared.fieldLabels.name")}
+				value={parent.name}
+				required
+				editing={editing}
+				onChange={(v) => setParent({ name: v })}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.email")}
+				value={parent.email}
+				type="email"
+				required
+				editing={editing}
+				onChange={(v) => setParent({ email: v })}
+				validate={validateEmail}
+				errorMessage={msg.invalidEmail}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.phone")}
+				value={parent.phone ?? ""}
+				editing={editing}
+				onChange={(v) => setParent({ phone: v })}
+				maxLength={9}
+				digitsOnly
+				validate={validatePhone}
+				errorMessage={msg.invalidPhone}
+			/>
+			{!hideIdentity && (
+				<>
 					<Field
-						label={t("admin.shared.fieldLabels.name")}
-						value={form.name}
-						required
+						label={t("admin.shared.fieldLabels.nif")}
+						value={parent.nif ?? ""}
 						editing={editing}
-						onChange={(v) => set({ name: v })}
+						onChange={(v) => setParent({ nif: v || null })}
+						maxLength={9}
+						digitsOnly
+						validate={validateNif}
+						errorMessage={msg.invalidNif}
 					/>
 					<Field
-						label={t("admin.shared.fieldLabels.birthDate")}
-						value={form.birthDate}
+						label={t("admin.shared.fieldLabels.cc")}
+						value={parent.cc ?? ""}
+						editing={editing}
+						onChange={(v) => setParent({ cc: v || null })}
+						maxLength={13}
+						validate={validateCc}
+						errorMessage={msg.invalidCc}
+					/>
+					<Field
+						label={t("admin.shared.fieldLabels.ccValidity")}
+						value={parent.ccValidity ?? ""}
 						type="date"
-						required
 						editing={editing}
-						max={yesterdayIso()}
-						onChange={(v) => set({ birthDate: v })}
+						onChange={(v) => setParent({ ccValidity: v || null })}
 					/>
-					<SelectField
-						label={t("admin.shared.fieldLabels.gender")}
-						value={form.gender}
-						options={[
-							{ value: "M", label: t("data.genders.M") },
-							{ value: "F", label: t("data.genders.F") },
-						]}
-						required
-						editing={editing}
-						onChange={(v) => set({ gender: v })}
-					/>
-					<SelectField
-						label={t("admin.shared.fieldLabels.schoolYear")}
-						value={form.schoolYear ?? ""}
-						options={SCHOOL_YEAR_OPTIONS}
-						nullable
-						nullLabel={t("admin.athletes.form.noSchoolYear")}
-						displayValue={formatSchoolYear(form.schoolYear)}
-						editing={editing}
-						onChange={(v) => set({ schoolYear: v || null })}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.phone")}
-						value={form.phone ?? ""}
-						editing={editing}
-						onChange={(v) => set({ phone: v || null })}
-						maxLength={9}
-						digitsOnly
-						validate={validatePhone}
-						errorMessage={msg.invalidPhone}
-					/>
-					{!hideIdentity && (
-						<>
-							<Field
-								label={t("admin.shared.fieldLabels.nif")}
-								value={form.nif ?? ""}
-								editing={editing}
-								onChange={(v) => set({ nif: v || null })}
-								maxLength={9}
-								digitsOnly
-								validate={validateNif}
-								errorMessage={msg.invalidNif}
-							/>
-							<Field
-								label={t("admin.shared.fieldLabels.cc")}
-								value={form.cc ?? ""}
-								editing={editing}
-								onChange={(v) => set({ cc: v || null })}
-								maxLength={13}
-								validate={validateCc}
-								errorMessage={msg.invalidCc}
-							/>
-							<div>
-								<Field
-									label={t("admin.shared.fieldLabels.ccValidity")}
-									value={form.ccValidity ?? ""}
-									type="date"
-									editing={editing}
-									onChange={(v) => set({ ccValidity: v || null })}
-								/>
-								{editing && <CcValidityWarning ccValidity={form.ccValidity} />}
-							</div>
-						</>
-					)}
-					<Field
-						label={t("admin.shared.fieldLabels.address")}
-						value={form.address ?? ""}
-						editing={editing}
-						onChange={(v) => set({ address: v || null })}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.zipCode")}
-						value={form.zipCode ?? ""}
-						editing={editing}
-						onChange={(v) => set({ zipCode: v || null })}
-						maxLength={8}
-						validate={validateZipCode}
-						errorMessage={msg.invalidZipCode}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.city")}
-						value={form.city ?? ""}
-						editing={editing}
-						onChange={(v) => set({ city: v || null })}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.height")}
-						value={form.height != null ? String(form.height) : ""}
-						type="number"
-						editing={editing}
-						onChange={(v) => set({ height: v ? Number(v) : null })}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.weight")}
-						value={form.weight != null ? String(form.weight) : ""}
-						type="number"
-						editing={editing}
-						onChange={(v) => set({ weight: v ? Number(v) : null })}
-					/>
-					<CheckboxField
-						label={t("admin.athletes.form.caldinhasStudent")}
-						checked={form.isCaldinhasStudent}
-						editing={editing}
-						onChange={(v) => set({ isCaldinhasStudent: v })}
-					/>
-				</div>
-			</DetailSection>
-
-			<DetailSection title={t("admin.athletes.form.parent")}>
-				{parentHref && (
-					<p className="mb-4 text-sm font-medium text-primary">
-						<EntityLink to={parentHref}>{t("admin.athletes.form.openParent")}</EntityLink>
-					</p>
-				)}
-				<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-					<Field
-						label={t("admin.shared.fieldLabels.name")}
-						value={parent.name}
-						required
-						editing={editing}
-						onChange={(v) => setParent({ name: v })}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.email")}
-						value={parent.email}
-						type="email"
-						required
-						editing={editing}
-						onChange={(v) => setParent({ email: v })}
-						validate={validateEmail}
-						errorMessage={msg.invalidEmail}
-					/>
-					<Field
-						label={t("admin.shared.fieldLabels.phone")}
-						value={parent.phone ?? ""}
-						editing={editing}
-						onChange={(v) => setParent({ phone: v })}
-						maxLength={9}
-						digitsOnly
-						validate={validatePhone}
-						errorMessage={msg.invalidPhone}
-					/>
-					{!hideIdentity && (
-						<>
-							<Field
-								label={t("admin.shared.fieldLabels.nif")}
-								value={parent.nif ?? ""}
-								editing={editing}
-								onChange={(v) => setParent({ nif: v || null })}
-								maxLength={9}
-								digitsOnly
-								validate={validateNif}
-								errorMessage={msg.invalidNif}
-							/>
-							<Field
-								label={t("admin.shared.fieldLabels.cc")}
-								value={parent.cc ?? ""}
-								editing={editing}
-								onChange={(v) => setParent({ cc: v || null })}
-								maxLength={13}
-								validate={validateCc}
-								errorMessage={msg.invalidCc}
-							/>
-							<Field
-								label={t("admin.shared.fieldLabels.ccValidity")}
-								value={parent.ccValidity ?? ""}
-								type="date"
-								editing={editing}
-								onChange={(v) => setParent({ ccValidity: v || null })}
-							/>
-						</>
-					)}
-					<SelectField
-						label={t("admin.shared.fieldLabels.relation")}
-						value={parent.relation}
-						options={[
-							{ value: "PAI", label: t("data.relations.PAI") },
-							{ value: "MAE", label: t("data.relations.MAE") },
-							{ value: "TUTOR", label: t("data.relations.TUTOR") },
-							{ value: "OUTRO", label: t("data.relations.OUTRO") },
-						]}
-						required
-						editing={editing}
-						onChange={(v) => setParent({ relation: v })}
-					/>
-					<CheckboxField
-						label={t("admin.athletes.form.whatsAppConsent")}
-						checked={parent.whatsAppConsent}
-						editing={editing}
-						onChange={(v) => setParent({ whatsAppConsent: v })}
-					/>
-				</div>
-			</DetailSection>
-		</>
+				</>
+			)}
+			<SelectField
+				label={t("admin.shared.fieldLabels.relation")}
+				value={parent.relation}
+				options={[
+					{ value: "PAI", label: t("data.relations.PAI") },
+					{ value: "MAE", label: t("data.relations.MAE") },
+					{ value: "TUTOR", label: t("data.relations.TUTOR") },
+					{ value: "OUTRO", label: t("data.relations.OUTRO") },
+				]}
+				required
+				editing={editing}
+				onChange={(v) => setParent({ relation: v })}
+			/>
+			<CheckboxField
+				label={t("admin.athletes.form.whatsAppConsent")}
+				checked={parent.whatsAppConsent}
+				editing={editing}
+				onChange={(v) => setParent({ whatsAppConsent: v })}
+			/>
+		</div>
 	);
 }

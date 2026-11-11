@@ -6,6 +6,7 @@ import { Avatar, ConfirmDialog, EmptyState, ICONS, Icon } from "@/components/ui"
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 
 interface SiblingsSectionProps {
@@ -195,7 +196,7 @@ function SiblingCard({
 				onClick={onNavigate}
 				className="flex items-center gap-3 hover:opacity-75 transition cursor-pointer"
 			>
-				<Avatar initial={sibling.name.charAt(0)} size="sm" />
+				<Avatar initial={initials(sibling.name)} size="sm" />
 				<div className="text-start">
 					<p className="text-sm font-medium text-on-surface">{sibling.name}</p>
 					<p className="text-xs text-text-light">

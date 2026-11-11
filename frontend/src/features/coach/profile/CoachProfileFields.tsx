@@ -23,6 +23,8 @@ import type { CoachProfileFormValue } from "./profileForm";
 interface FieldsProps {
 	value: CoachProfileFormValue;
 	onChange: (value: CoachProfileFormValue) => void;
+	/** False shows the saved values as text, in the profile's sections; true is the edit dialog. */
+	editing?: boolean;
 }
 
 /** Names, birth date, contact and identity: what the club needs to know about the person. */
@@ -30,12 +32,14 @@ export function PersonalFields({
 	value,
 	onChange,
 	email,
+	editing = true,
 }: Readonly<FieldsProps & { email: string | null }>) {
 	const set = (patch: Partial<CoachProfileFormValue>) => onChange({ ...value, ...patch });
 
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<Field
+				editing={editing}
 				label={t("coach.profile.fullName")}
 				value={value.fullName}
 				required
@@ -44,6 +48,7 @@ export function PersonalFields({
 				onChange={(fullName) => set({ fullName })}
 			/>
 			<Field
+				editing={editing}
 				label={t("coach.profile.birthDate")}
 				type="date"
 				required
@@ -51,6 +56,7 @@ export function PersonalFields({
 				onChange={(birthDate) => set({ birthDate })}
 			/>
 			<Field
+				editing={editing}
 				label={t("coach.profile.phone")}
 				required
 				value={value.phone}
@@ -62,6 +68,7 @@ export function PersonalFields({
 				onChange={(phone) => set({ phone })}
 			/>
 			<Field
+				editing={editing}
 				label={t("coach.profile.nif")}
 				value={value.nif}
 				digitsOnly
@@ -71,6 +78,7 @@ export function PersonalFields({
 				onChange={(nif) => set({ nif })}
 			/>
 			<Field
+				editing={editing}
 				label={t("coach.profile.cc")}
 				value={value.cc}
 				maxLength={14}
@@ -79,12 +87,14 @@ export function PersonalFields({
 				onChange={(cc) => set({ cc })}
 			/>
 			<Field
+				editing={editing}
 				label={t("coach.profile.ccValidity")}
 				type="date"
 				value={value.ccValidity}
 				onChange={(ccValidity) => set({ ccValidity })}
 			/>
 			<Field
+				editing={editing}
 				label={t("coach.profile.iban")}
 				value={value.iban}
 				maxLength={IBAN_MAX_LENGTH}
@@ -93,6 +103,7 @@ export function PersonalFields({
 				onChange={(iban) => set({ iban })}
 			/>
 			<CoachDetailsFields
+				editing={editing}
 				value={{
 					address: value.address,
 					postalCode: value.postalCode,
@@ -115,6 +126,7 @@ export function QualificationFields({
 	onChange,
 	availableSports,
 	licenceDocuments = false,
+	editing = true,
 }: Readonly<
 	FieldsProps & {
 		availableSports: string[];
@@ -139,7 +151,13 @@ export function QualificationFields({
 				<h3 className="text-label mb-2 text-on-surface-variant">
 					{t("coach.profile.sectionSports")}
 				</h3>
-				{availableSports.length === 0 ? (
+				{!editing ? (
+					value.sports.length === 0 ? (
+						<EmptyState variant="section" message={t("coach.profile.noSports")} />
+					) : (
+						<p className="text-body-md text-on-surface">{value.sports.join(", ")}</p>
+					)
+				) : availableSports.length === 0 ? (
 					<EmptyState variant="section" message={t("coach.profile.noSports")} />
 				) : (
 					<MultiSelectChips
@@ -151,6 +169,7 @@ export function QualificationFields({
 			</div>
 			{hasLicences("COACH", value.sports) && (
 				<CoachLicenseFields
+					editing={editing}
 					value={{
 						tptdNumber: value.tptdNumber,
 						tptdGrade: value.tptdGrade,
@@ -211,7 +230,7 @@ export function CoachDocuments({
 	onUploaded: () => void;
 }>) {
 	return (
-		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+		<ul className="divide-y divide-border">
 			{SLOTS.filter(
 				({ docType }) =>
 					(licences || !LICENCE_DOCUMENTS.has(docType)) &&
@@ -229,6 +248,6 @@ export function CoachDocuments({
 					onUploadComplete={() => onUploaded()}
 				/>
 			))}
-		</div>
+		</ul>
 	);
 }
