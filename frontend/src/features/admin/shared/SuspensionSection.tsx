@@ -8,7 +8,7 @@ import {
 	fetchSuspensionsByParent,
 } from "@/api/suspensions";
 import { DateInput } from "@/components/form/DateInput";
-import { Badge, Button, Dialog, DialogFooter } from "@/components/ui";
+import { Badge, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 
@@ -88,7 +88,7 @@ export function SuspensionSection({
 		reload();
 	}
 
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 
 	const active = suspensions.filter((s) => s.isActive);
 	const inactive = suspensions.filter((s) => !s.isActive);

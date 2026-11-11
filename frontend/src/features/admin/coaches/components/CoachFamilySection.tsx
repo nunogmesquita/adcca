@@ -2,7 +2,7 @@ import { useCallback, useRef, useState } from "react";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import type { Coach } from "@/api/coaches";
 import { type CoachFamily, fetchCoachFamily, unlinkCoachChild } from "@/api/coachFamily";
-import { Alert, ConfirmDialog, EntityLink } from "@/components/ui";
+import { Alert, ConfirmDialog, EntityLink, LoadingState } from "@/components/ui";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
@@ -53,7 +53,7 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 	}
 
 	if (family.status === "loading") {
-		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+		return <LoadingState />;
 	}
 	if (family.status === "error") {
 		return <p className="text-sm text-text-light">{t("common.panel.loadError")}</p>;

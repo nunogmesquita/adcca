@@ -22,7 +22,7 @@ import {
 	updateRosterEntry,
 	updateTeam,
 } from "@/api/teams.ts";
-import { ConfirmDialog, PageHeader } from "@/components/ui";
+import { ConfirmDialog, LoadingState, PageHeader } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
@@ -355,7 +355,7 @@ export function TeamsPage() {
 			)}
 
 			{/* Loading */}
-			{loading && <p className="mt-6 text-sm text-text-light">{t("common.loading")}</p>}
+			{loading && <LoadingState className="mt-6" />}
 
 			{/* Teams grid with DnD */}
 			{!loading && (

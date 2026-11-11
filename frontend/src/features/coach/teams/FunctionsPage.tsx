@@ -7,7 +7,7 @@ import {
 	fetchFunctionDocSources,
 	saveFunctionDoc,
 } from "@/api/coachTeams";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { CopyFunctionDocDialog } from "../components/CopyFunctionDocDialog";
 import { FunctionsEditor } from "../components/FunctionsEditor";
@@ -120,7 +120,7 @@ export function FunctionsPage() {
 			</div>
 
 			{error && <Alert>{error}</Alert>}
-			{loading && <p className="text-sm text-text-light">{t("coach.functions.loading")}</p>}
+			{loading && <LoadingState />}
 
 			{draft && !loading && (
 				<>

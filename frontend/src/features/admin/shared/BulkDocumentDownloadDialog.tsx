@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from "react";
-import { Button, Dialog } from "@/components/ui";
+import { Button, Dialog, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import type { DocumentDownloadEntry } from "@/utils/documentDownload";
 import { downloadDocumentsZip } from "@/utils/documentDownload";
@@ -191,7 +191,7 @@ export function BulkDocumentDownloadDialog({
 				)}
 			</div>
 
-			{loadingUrls && <p className="mt-3 text-xs text-text-light">{t("common.loading")}</p>}
+			{loadingUrls && <LoadingState className="mt-3" />}
 			{downloading && (
 				<p className="mt-3 text-xs text-text-light">{t("admin.athletes.processing")}</p>
 			)}

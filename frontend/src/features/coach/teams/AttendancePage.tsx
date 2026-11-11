@@ -8,7 +8,7 @@ import {
 	saveAttendance,
 } from "@/api/coachAttendance";
 import { addMedia, fetchMedia, type MediaLink, removeMedia } from "@/api/coachGameExtras";
-import { Alert, Button, Icon } from "@/components/ui";
+import { Alert, Button, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import {
 	addGuest,
@@ -121,7 +121,7 @@ export function AttendancePage() {
 		}
 	};
 
-	if (loading) return <p className="text-sm text-text-light">{t("coach.attendance.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (!sheet) return <Alert>{error ?? t("coach.attendance.errorLoad")}</Alert>;
 
 	const start = lisbonParts(sheet.startsAt);

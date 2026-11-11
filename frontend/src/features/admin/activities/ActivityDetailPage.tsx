@@ -9,7 +9,7 @@ import {
 	updateActivity,
 } from "@/api/admin.ts";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { BackLink, Button, EntityLink, ICONS, Icon } from "@/components/ui";
+import { BackLink, Button, EntityLink, ICONS, Icon, LoadingState } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -243,7 +243,7 @@ export function ActivityDetailPage() {
 		);
 	}
 
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 
 	if (error || !activity) {
 		return (

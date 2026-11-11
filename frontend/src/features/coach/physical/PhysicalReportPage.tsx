@@ -13,7 +13,7 @@ import {
 	updateInjury,
 	uploadClearance,
 } from "@/api/coachPhysical";
-import { Alert, Button, Icon, PageHeader } from "@/components/ui";
+import { Alert, Button, Icon, LoadingState, PageHeader } from "@/components/ui";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -50,7 +50,7 @@ export function PhysicalReportPage() {
 
 	if (error) return <Alert>{error}</Alert>;
 	if (!report || injuries === null) {
-		return <p className="text-sm text-text-light">{t("coach.physical.report.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	// Only the coaches of the athlete's current squad write; the admin only reads.

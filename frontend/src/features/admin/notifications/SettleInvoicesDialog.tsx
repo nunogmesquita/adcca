@@ -12,7 +12,7 @@ import {
 	invoiceChoicesValid,
 	toInvoiceAdjustments,
 } from "@/components/form";
-import { Button } from "@/components/ui";
+import { Button, LoadingState } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 
@@ -75,9 +75,7 @@ export function SettleInvoicesDialog({
 				<p className="text-sm text-text-light">
 					{t("admin.notifications.settle.intro", { activity })}
 				</p>
-				{invoices === null && !error && (
-					<p className="text-sm text-text-light">{t("admin.notifications.settle.loading")}</p>
-				)}
+				{invoices === null && !error && <LoadingState />}
 				{invoices?.length === 0 && (
 					<p className="text-sm text-text-light">{t("admin.notifications.settle.none")}</p>
 				)}

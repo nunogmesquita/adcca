@@ -9,7 +9,7 @@ import {
 import type { ColoniasEdition, ColoniasEnrollmentResponse } from "@/api/colonias";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
-import { Button, EmptyState } from "@/components/ui";
+import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
@@ -84,7 +84,7 @@ export function ColoniasAdminPage() {
 
 	let content: ReactNode;
 	if (loadingEditions || list.loading) {
-		content = <EmptyState message={t("common.loading")} className="mt-6" />;
+		content = <LoadingState className="mt-6" />;
 	} else if (list.error) {
 		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
 	} else if (!currentEdition) {

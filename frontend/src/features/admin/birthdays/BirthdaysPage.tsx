@@ -2,7 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
-import { Button, ICONS, Icon, PageHeader } from "@/components/ui";
+import { Button, ICONS, Icon, LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { ageAt, parseLocalDate } from "@/utils/dateUtils";
 
@@ -194,7 +194,7 @@ export function BirthdaysPage() {
 		return (
 			<div>
 				<PageHeader title={t("admin.birthdays.title")} />
-				<p className="mt-4 text-sm text-text-light">{t("common.loading")}</p>
+				<LoadingState className="mt-4" />
 			</div>
 		);
 	}

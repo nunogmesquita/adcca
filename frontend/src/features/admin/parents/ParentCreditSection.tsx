@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { addParentCredit, fetchParentBalance, type ParentBalance } from "@/api/credits";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -32,7 +32,7 @@ export function ParentCreditSection({ parentId }: Readonly<ParentCreditSectionPr
 		reload();
 	}
 
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (!balance)
 		return <p className="text-sm text-text-light">{t("admin.parents.credits.errorLoading")}</p>;
 

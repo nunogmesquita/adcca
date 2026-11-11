@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import type { FunctionDocSource } from "@/api/coachTeams";
+import { LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
@@ -60,9 +61,7 @@ export function CopyFunctionDocDialog({
 				<p className="text-sm text-text-light">{t("coach.functions.copyHint")}</p>
 				{error && <Alert className="mt-3">{error}</Alert>}
 
-				{sources === null && (
-					<p className="mt-4 text-sm text-text-light">{t("coach.functions.copyLoading")}</p>
-				)}
+				{sources === null && <LoadingState className="mt-4" />}
 				{sources?.length === 0 && !error && (
 					<p className="mt-4 text-sm text-text-light">{t("coach.functions.copyEmpty")}</p>
 				)}

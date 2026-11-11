@@ -8,7 +8,7 @@ import {
 	remindInvoice,
 	resendInvoiceEmail,
 } from "@/api/invoices";
-import { EmptyState, ICONS, Icon } from "@/components/ui";
+import { EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -63,7 +63,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	}
 
 	if (loading) {
-		return <p className="text-sm text-text-light">{t("admin.parents.invoices.loadingInvoices")}</p>;
+		return <LoadingState />;
 	}
 
 	if (invoices.length === 0) {

@@ -13,7 +13,7 @@ import {
 	updateEvent,
 } from "@/api/coachCalendar";
 import type { SeasonPlan } from "@/api/coachPlan";
-import { Alert, Button, CreateButton } from "@/components/ui";
+import { Alert, Button, CreateButton, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -93,9 +93,9 @@ export function PlansLayout() {
 	const [exporting, setExporting] = useState(false);
 
 	const error = planError ?? calendarError;
-	if (loading) return <p className="text-sm text-text-light">{t("coach.calendar.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (error || !calendar) return <Alert>{error ?? t("coach.calendar.errorLoad")}</Alert>;
-	if (plans && !plan) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (plans && !plan) return <LoadingState />;
 
 	const { settings, events } = calendar;
 	const reload = async () => {

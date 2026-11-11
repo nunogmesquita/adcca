@@ -16,6 +16,7 @@ import {
 	Alert,
 	BackLink,
 	Button,
+	LoadingState,
 	type MenuAction,
 	PhotoAvatar,
 	TypedConfirmDialog,
@@ -343,7 +344,7 @@ export function AthleteDetailPage() {
 	}
 
 	// --- Render ---
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (error && !athlete) {
 		return (
 			<div>

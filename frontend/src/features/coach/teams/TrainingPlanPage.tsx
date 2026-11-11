@@ -20,7 +20,7 @@ import {
 	type TemplateSummary,
 } from "@/api/coachPlans";
 import { TextAreaField } from "@/components/form/TextAreaField";
-import { Alert, Button, ConfirmDialog, Icon } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -165,7 +165,7 @@ export function TrainingPlanPage() {
 
 	const event = calendar?.events.find((e) => e.id === eventId && e.type === "TRAINING");
 	if (calendarLoading || (!saved && !loadError)) {
-		return <p className="text-sm text-text-light">{t("coach.plan.loading")}</p>;
+		return <LoadingState />;
 	}
 	const failure = calendarError ?? loadError;
 	if (failure || !event || !saved) return <Alert>{failure ?? t("coach.plan.notTraining")}</Alert>;

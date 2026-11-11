@@ -18,7 +18,7 @@ import {
 } from "@/api/coachPhysical";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
-import { Alert, Button, ConfirmDialog, Icon } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
 import { AssessmentGrid } from "../components/AssessmentGrid";
@@ -99,8 +99,7 @@ export function AssessmentPage() {
 		};
 	}, [teamId, assessmentId, isNew, apply]);
 
-	if (loading)
-		return <p className="text-sm text-text-light">{t("coach.physical.assessment.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (loadError) return <Alert>{loadError}</Alert>;
 
 	const shown = metrics.filter((m) => selected.includes(m.id));

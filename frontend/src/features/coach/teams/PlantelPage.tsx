@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { type AttendanceSummary, fetchAttendanceSummary } from "@/api/coachAttendance";
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
-import { Alert, EmptyState } from "@/components/ui";
+import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { SquadList } from "../components/SquadList";
@@ -95,7 +95,7 @@ export function PlantelPage() {
 
 			{!loading && !error && features.games && <CompetitionCard />}
 
-			{loading && <p className="text-sm text-text-light">{t("coach.plantel.loading")}</p>}
+			{loading && <LoadingState />}
 
 			{!loading && !error && squad.length === 0 && (
 				<EmptyState variant="card" message={t("coach.plantel.noAthletes")} />

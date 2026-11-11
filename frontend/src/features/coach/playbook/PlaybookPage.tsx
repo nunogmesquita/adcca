@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { useSearchParams } from "react-router";
 import type { PlaybookChapter } from "@/api/coachPlaybook";
-import { Alert, Button, ButtonLink } from "@/components/ui";
+import { Alert, Button, ButtonLink, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { playbookChoices } from "../print/playbookChoices";
@@ -27,7 +27,7 @@ export function PlaybookPage() {
 	const [printing, setPrinting] = useState(false);
 	const referencial = useReferencial();
 
-	if (loading) return <p className="text-sm text-text-light">{t("coach.playbook.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (!playbook) return <Alert>{error ?? t("coach.playbook.errorLoad")}</Alert>;
 
 	if (!playbook.exists) {

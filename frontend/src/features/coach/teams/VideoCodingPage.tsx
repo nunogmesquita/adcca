@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchMedia } from "@/api/coachGameExtras";
 import { fetchCallUp } from "@/api/coachGames";
 import { Field } from "@/components/form/Field";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, LoadingState } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
 import { LiveEventPad } from "../live/components/LiveEventPad";
@@ -50,7 +50,7 @@ export function VideoCodingPage() {
 	}, [teamId, event.id, game?.halfMinutes, live.events]);
 
 	if (!game) return <Alert>{t("coach.team.notFound")}</Alert>;
-	if (live.loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (live.loading) return <LoadingState />;
 
 	const kickoff = parseVideoTime(kickoffs[half]);
 	const now = parseVideoTime(videoTime);

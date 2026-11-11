@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchMyTeams, type MyTeam } from "@/api/coachTeams";
-import { Alert, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { t } from "@/i18n";
@@ -65,7 +65,7 @@ export function MinhasEquipasPage() {
 			)}
 			{error && <Alert className="mt-4">{error}</Alert>}
 
-			{loading && <p className="mt-6 text-sm text-text-light">{t("coach.myTeams.loading")}</p>}
+			{loading && <LoadingState className="mt-6" />}
 
 			{!loading && !error && !notACoach && selectedSeason && teams.length === 0 && (
 				<EmptyState variant="card" message={t("coach.myTeams.noTeams")} className="mt-8" />

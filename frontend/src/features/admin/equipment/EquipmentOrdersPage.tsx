@@ -10,7 +10,7 @@ import {
 import { apiErrorMessage } from "@/api/http";
 import { DataTable } from "@/components/table/DataTable";
 import type { ExportColumn } from "@/components/table/ExportDialog";
-import { Alert, Button, EmptyState, Icon, type MenuAction } from "@/components/ui";
+import { Alert, Button, EmptyState, Icon, LoadingState, type MenuAction } from "@/components/ui";
 import { statusLabel } from "@/components/ui/status";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -179,7 +179,7 @@ export function EquipmentOrdersPage() {
 	if (list.noActiveSeason) {
 		content = <NoActiveSeasonState className="mt-6" />;
 	} else if (list.loading) {
-		content = <EmptyState message={t("common.loading")} className="mt-6" />;
+		content = <LoadingState className="mt-6" />;
 	} else if (list.error) {
 		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
 	} else if (list.items.length === 0) {

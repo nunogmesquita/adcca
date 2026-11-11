@@ -6,7 +6,7 @@ import {
 	unlinkCoachChild,
 } from "@/api/coachFamily";
 import { CoachTypeahead } from "@/components/form";
-import { Alert, ConfirmDialog } from "@/components/ui";
+import { Alert, ConfirmDialog, LoadingState } from "@/components/ui";
 import { LinkCoachChildDialog } from "@/features/admin/coaches/components/LinkCoachChildDialog";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
@@ -49,7 +49,7 @@ export function AthleteCoachSection({
 	}
 
 	if (family.status === "loading") {
-		return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+		return <LoadingState />;
 	}
 	if (family.status === "error") {
 		return <p className="text-sm text-text-light">{t("common.panel.loadError")}</p>;

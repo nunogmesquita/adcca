@@ -1,7 +1,7 @@
 import { Navigate, Outlet, useNavigate } from "react-router";
 import { clearParentVerificationToken, getParentVerificationToken } from "@/api/parentVerification";
 import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
-import { Button, ICONS } from "@/components/ui";
+import { Button, ICONS, LoadingState } from "@/components/ui";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
@@ -48,7 +48,7 @@ export function ParentLayout() {
 	return (
 		<ThemeProvider>
 			<ParentPortalProvider
-				loading={<p className="p-6 text-sm text-text-light">{t("common.loading")}</p>}
+				loading={<LoadingState />}
 				error={(retry) => (
 					<div className="space-y-3 p-6 text-sm text-text-light">
 						<p>{t("parent.common.loadError")}</p>

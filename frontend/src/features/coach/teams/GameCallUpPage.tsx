@@ -2,7 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchGuestCandidates } from "@/api/coachAttendance";
 import { type CallUp, fetchCallUp, saveCallUp } from "@/api/coachGames";
 import { type FunctionDoc, fetchFunctionDoc } from "@/api/coachTeams";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
@@ -61,7 +61,7 @@ export function GameCallUpPage() {
 		[teamId],
 	);
 
-	if (loading) return <p className="text-sm text-text-light">{t("coach.callUp.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (!callUp || !draft || !saved) return <Alert>{error ?? t("coach.callUp.errorLoad")}</Alert>;
 
 	const dirty = isDirty(draft, saved);

@@ -12,7 +12,7 @@ import {
 	updateMove,
 } from "@/api/coachMoves";
 import { chapterInputs, fetchPlaybook, savePlaybook } from "@/api/coachPlaybook";
-import { Alert, BackLink, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, BackLink, Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { useReferencial } from "../referencial/useReferencial";
@@ -142,7 +142,7 @@ export function MoveEditorPage() {
 			navigate(`/treinador/biblioteca/jogadas/${mine.id}${teamId ? `?equipa=${teamId}` : ""}`);
 		}, t("coach.moves.errorCopy"));
 
-	if (loading) return <p className="text-sm text-text-light">{t("coach.moves.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (!isNew && !move) return <Alert>{error ?? t("coach.moves.errorLoad")}</Alert>;
 
 	const canEdit = isNew || Boolean(move?.canEdit);

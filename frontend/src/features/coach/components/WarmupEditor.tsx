@@ -8,7 +8,7 @@ import {
 	type WarmupContent,
 	type WarmupTrack,
 } from "@/api/coachWarmup";
-import { Alert, Button } from "@/components/ui";
+import { Alert, Button, LoadingState } from "@/components/ui";
 import { TrackTimeline } from "@/components/ui/TrackTimeline";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -65,11 +65,7 @@ export function WarmupEditor({ teamId, eventId, game }: WarmupEditorProps) {
 	}, [teamId, eventId]);
 
 	if (!saved || !content) {
-		return error ? (
-			<Alert>{error}</Alert>
-		) : (
-			<p className="text-sm text-text-light">{t("common.loading")}</p>
-		);
+		return error ? <Alert>{error}</Alert> : <LoadingState />;
 	}
 
 	const dirty = !saved.exists || JSON.stringify(content) !== JSON.stringify(saved.content);

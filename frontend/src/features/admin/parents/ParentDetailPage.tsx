@@ -19,6 +19,7 @@ import {
 	ConfirmDialog,
 	ICONS,
 	Icon,
+	LoadingState,
 	TypedConfirmDialog,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
@@ -192,7 +193,7 @@ export function ParentDetailPage() {
 		}
 	}
 
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 	if (!detail) {
 		return (
 			<div>

@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { type ClubView, fetchClubView } from "@/api/clubView";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { SelectField } from "@/components/form/SelectField";
-import { Alert, EmptyState, PageHeader } from "@/components/ui";
+import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { formatNumber } from "@/features/coach/physical/physical";
 import { t } from "@/i18n";
 import { QuarterShare } from "./QuarterShare";
@@ -41,7 +41,7 @@ export function ClubViewPage() {
 		<div className="space-y-5">
 			<PageHeader title={t("admin.clubView.title")} subtitle={t("admin.clubView.subtitle")} />
 			{error && <Alert>{error}</Alert>}
-			{!view && !error && <p className="text-sm text-text-light">{t("admin.clubView.loading")}</p>}
+			{!view && !error && <LoadingState />}
 			{view && (
 				<>
 					{seasons.length > 1 && (

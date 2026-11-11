@@ -3,7 +3,7 @@ import { Link } from "react-router";
 import { fetchCallUp } from "@/api/coachGames";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import { useGameSessionHold } from "@/auth/useGameSessionHold";
-import { Alert, Button, Dialog, DialogFooter, Icon } from "@/components/ui";
+import { Alert, Button, Dialog, DialogFooter, Icon, LoadingState } from "@/components/ui";
 import { useWakeLock } from "@/hooks/useWakeLock";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -122,7 +122,7 @@ export function LiveGamePage() {
 	}, [holding, clock.phase, clock.half, seconds, halfMinutes, record, say]);
 
 	if (!game) return <Alert>{t("coach.team.notFound")}</Alert>;
-	if (live.loading) return <p className="text-sm text-text-light">{t("coach.callUp.loading")}</p>;
+	if (live.loading) return <LoadingState />;
 	if (live.error) return <Alert>{live.error}</Alert>;
 	if (callUpError) return <Alert>{callUpError}</Alert>;
 	if (live.conflict) {

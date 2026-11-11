@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
-import { Alert, EmptyState, PageHeader, StatCard } from "@/components/ui";
+import { Alert, EmptyState, LoadingState, PageHeader, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
 import { coachIsSimple, coachSports, FUTSAL } from "@/utils/sportRules";
 import { CoachTodos } from "../components/CoachTodos";
@@ -45,7 +45,7 @@ export function CoachDashboard() {
 			{coachSports(profile).includes(FUTSAL) && <OfflineGames />}
 			{notACoach && <NotACoachNotice />}
 			{error && <Alert>{error}</Alert>}
-			{loading && <p className="text-sm text-text-light">{t("coach.myTeams.loading")}</p>}
+			{loading && <LoadingState />}
 
 			{!loading && !error && !notACoach && (
 				<>

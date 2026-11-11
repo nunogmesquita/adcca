@@ -20,7 +20,7 @@ import {
 	Field,
 } from "@/components/form";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
-import { BackLink, ConfirmDialog, ICONS, Icon, PhotoAvatar } from "@/components/ui";
+import { BackLink, ConfirmDialog, ICONS, Icon, LoadingState, PhotoAvatar } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
@@ -273,7 +273,7 @@ export function CoachDetailPage() {
 		});
 	}
 
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 
 	if (error && !coach) {
 		return (

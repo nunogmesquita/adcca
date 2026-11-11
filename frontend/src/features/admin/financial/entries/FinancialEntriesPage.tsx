@@ -11,7 +11,7 @@ import {
 import { apiErrorMessage } from "@/api/http";
 import { uploadAttachment } from "@/api/paymentAttachments";
 import { DataTable } from "@/components/table/DataTable";
-import { Alert, Button, EmptyState } from "@/components/ui";
+import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -153,7 +153,7 @@ export function FinancialEntriesPage() {
 
 	let content: ReactNode;
 	if (isLoading) {
-		content = <EmptyState message={t("common.loading")} />;
+		content = <LoadingState />;
 	} else if (list.error) {
 		content = <EmptyState message={list.error} variant="card" />;
 	} else if (list.items.length === 0) {

@@ -15,6 +15,7 @@ import {
 	ConfirmDialog,
 	CreateButton,
 	EmptyState,
+	LoadingState,
 	PageHeader,
 	Panel,
 } from "@/components/ui";
@@ -120,7 +121,7 @@ export function CoachResourcesPage() {
 			/>
 
 			{error && <Alert>{error}</Alert>}
-			{loading && <p className="text-sm text-text-light">{t("coach.resources.loading")}</p>}
+			{loading && <LoadingState />}
 			{!loading && groups.length === 0 && !error && (
 				<EmptyState
 					message={filtered ? t("coach.resources.emptyFiltered") : t("coach.resources.empty")}

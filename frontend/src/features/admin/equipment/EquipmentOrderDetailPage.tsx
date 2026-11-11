@@ -15,7 +15,7 @@ import {
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
 import { apiErrorMessage } from "@/api/http";
-import { BackLink, Button, ConfirmDialog } from "@/components/ui";
+import { BackLink, Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
@@ -82,7 +82,7 @@ export function EquipmentOrderDetailPage() {
 	if (loading) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-text-light">{t("common.loading")}</p>
+				<LoadingState />
 			</div>
 		);
 	}

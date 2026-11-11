@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { type CoachTeam, fetchCoachTeams } from "@/api/coaches";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, LoadingState } from "@/components/ui";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
@@ -36,9 +36,7 @@ export function CoachTeamsSection({ coachId }: Readonly<CoachTeamsSectionProps>)
 		<div className="space-y-3">
 			<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
 			{error && <p className="text-sm text-status-danger-text">{error}</p>}
-			{!error && teams === null && (
-				<p className="text-sm text-text-light">{t("admin.coaches.teams.loading")}</p>
-			)}
+			{!error && teams === null && <LoadingState />}
 			{teams?.length === 0 && (
 				<EmptyState variant="card" message={t("admin.coaches.teams.empty")} />
 			)}

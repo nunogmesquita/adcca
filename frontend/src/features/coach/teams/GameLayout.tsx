@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, Outlet, useParams } from "react-router";
 import { type TeamEvent, type TeamEventInput, updateEvent } from "@/api/coachCalendar";
 import type { TeamFeatures } from "@/api/teams";
-import { Alert, Badge, Button, Icon } from "@/components/ui";
+import { Alert, Badge, Button, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
@@ -72,8 +72,7 @@ export function GameLayout() {
 		undefined;
 	const readiness = useGameSnapshot(team, calendar ? event : undefined);
 
-	if (loading || (offline && saved === undefined))
-		return <p className="text-sm text-text-light">{t("coach.games.loading")}</p>;
+	if (loading || (offline && saved === undefined)) return <LoadingState />;
 	if (!event?.game) return <Alert>{error ?? t("coach.team.notFound")}</Alert>;
 
 	const game = event.game;

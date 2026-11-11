@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { deleteNewsArticle, type NewsArticle, updateNewsArticleVisibility } from "@/api/news";
 import { DataTable } from "@/components/table/DataTable";
-import { EmptyState } from "@/components/ui";
+import { EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -57,7 +57,7 @@ export function NewsPage() {
 	const filters = newsConfig.filters ?? [];
 	let content: ReactNode;
 	if (list.loading) {
-		content = <EmptyState message={t("common.loading")} className="mt-6" />;
+		content = <LoadingState className="mt-6" />;
 	} else if (list.error) {
 		content = <EmptyState message={list.error} variant="card" className="mt-6" />;
 	} else if (list.items.length === 0) {

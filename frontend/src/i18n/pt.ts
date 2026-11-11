@@ -1306,7 +1306,6 @@ export const pt = {
 				title: "Acertar faturas de {{name}}",
 				intro:
 					"A inscrição {{activity}} foi cancelada, mas estas faturas já emitidas ainda a incluem. Escolha o que fazer a cada uma.",
-				loading: "A carregar faturas...",
 				none: "Não há faturas por acertar.",
 				confirm: "Confirmar",
 				error: "Não foi possível acertar as faturas.",
@@ -1332,7 +1331,6 @@ export const pt = {
 			percent: "{{value}}%",
 			empty: "Esta época ainda não tem equipas de futsal.",
 			errorLoad: "Não foi possível carregar a vista do clube.",
-			loading: "A carregar a vista do clube...",
 		},
 		layout: {
 			roleLabel: "Admin",
@@ -1498,7 +1496,6 @@ export const pt = {
 			},
 			archive: {
 				title: "Arquivar {{name}}",
-				loading: "A preparar...",
 				intro: "Arquivar termina a participação deste/a atleta na época ativa:",
 				cancels: "Estas inscrições são canceladas:",
 				noLive: "Não tem inscrições ativas na época ativa.",
@@ -1515,7 +1512,6 @@ export const pt = {
 				title: "Atletas sem inscrição na época ativa",
 				intro:
 					"Estes atletas não têm nenhuma inscrição ativa ou em lista de espera na época ativa. Os selecionados são arquivados (e os encarregados de educação que fiquem sem atletas ativos). Quem renovar mais tarde volta automaticamente.",
-				loading: "A procurar...",
 				none: "Todos os atletas ativos têm inscrição na época ativa.",
 				lastSeason: "Última época: {{season}}",
 				neverEnrolled: "Nunca inscrito/a",
@@ -1613,7 +1609,6 @@ export const pt = {
 				isCoachChild: "Filho de treinador",
 			},
 			payments: {
-				loadingPayments: "A carregar pagamentos...",
 				noActivePayments: "Nenhuma inscrição ativa com pagamentos.",
 				totalMonthly: "Total mensal",
 				fixedValue: "Valor fixado",
@@ -1768,7 +1763,6 @@ export const pt = {
 				errorAction: "Não foi possível concluir a ação.",
 			},
 			teams: {
-				loading: "A carregar as equipas...",
 				empty: "Sem equipas nesta época.",
 				errorLoading: "Não foi possível carregar as equipas.",
 				team: "Equipa",
@@ -1823,7 +1817,6 @@ export const pt = {
 				showValue: "Mostrar valor",
 			},
 			payments: {
-				loading: "A carregar pagamentos...",
 				empty: "Sem pagamentos registados.",
 				errorLoading: "Erro ao carregar pagamentos.",
 				kindRegular: "Mensalidade",
@@ -1938,7 +1931,6 @@ export const pt = {
 				monthlyFee: "{{amount}}/mês",
 			},
 			invoices: {
-				loadingInvoices: "A carregar faturas...",
 				noInvoices: "Nenhuma fatura registada.",
 				creditApplied: "Crédito aplicado",
 				paymentLink: "Link MB WAY",
@@ -2572,7 +2564,6 @@ export const pt = {
 			cancelOrderConfirm:
 				"Tem a certeza que pretende cancelar esta encomenda? Esta ação não pode ser revertida.",
 			updating: "A atualizar...",
-			loadingOrders: "A carregar encomendas...",
 			noOrders: "Nenhuma encomenda de equipamento.",
 			bulkStatusLabel: "Alterar estado",
 			bulkApply: "Aplicar",
@@ -2780,7 +2771,6 @@ export const pt = {
 		},
 		financial: {
 			title: "Painel Financeiro",
-			loadingFinancial: "A carregar dados financeiros...",
 			revenueThisMonth: "Receita este mês",
 			outstandingDebt: "Dívida pendente",
 			paymentRate: "Taxa pagamento",
@@ -3842,7 +3832,6 @@ export const pt = {
 			title: "Minhas Equipas",
 			subtitle: "Consulte as equipas que lhe estão atribuídas.",
 			noTeams: "Não tem equipas atribuídas para esta época.",
-			loading: "A carregar equipas...",
 			errorLoad: "Erro ao carregar equipas",
 			seasonLabel: "Época:",
 			athleteCount: "{{count}} atleta",
@@ -4122,7 +4111,6 @@ export const pt = {
 			title: "Plantel",
 			subtitle: "Consulte o plantel e o estado clínico dos atletas.",
 			noAthletes: "Nenhum atleta nesta equipa.",
-			loading: "A carregar plantel...",
 			errorLoad: "Erro ao carregar plantel",
 			sortLabel: "Ordenar:",
 			sortJersey: "Nº camisola",
@@ -4150,7 +4138,6 @@ export const pt = {
 			errorLoad: "Não foi possível carregar a competição.",
 			errorSave: "Não foi possível guardar a competição.",
 			errorDelete: "Não foi possível eliminar a competição.",
-			loading: "A carregar a competição...",
 			cancel: "Cancelar",
 			save: "Guardar",
 			saving: "A guardar...",
@@ -4177,7 +4164,6 @@ export const pt = {
 		games: {
 			tab: "Jogos",
 			title: "Jogos",
-			loading: "A carregar os jogos...",
 			empty: "Ainda não há jogos. Adicione o primeiro.",
 			add: "Novo jogo",
 			upcoming: "Próximos",
@@ -4232,7 +4218,6 @@ export const pt = {
 		season: {
 			tab: "Estatísticas",
 			title: "Estatísticas da época",
-			loading: "A carregar as estatísticas...",
 			errorLoad: "Não foi possível carregar as estatísticas da época.",
 			empty: "Ainda não há jogos registados ao vivo. As estatísticas aparecem depois do primeiro.",
 			games: "Jogos",
@@ -4294,7 +4279,6 @@ export const pt = {
 			yellowShort: "CA",
 			redShort: "CV",
 			tab: "Estatísticas",
-			loading: "A carregar as estatísticas...",
 			errorLoad: "Não foi possível carregar as estatísticas.",
 			changesQueued: "Sem rede: as correções ficam neste aparelho e seguem quando houver ligação.",
 			empty: "Ainda não há eventos registados neste jogo.",
@@ -4577,7 +4561,6 @@ export const pt = {
 			copyFrom: "Copiar a convocatória de outro jogo do dia:",
 			copyGame: "{{time}} vs {{opponent}}",
 			title: "Convocatória",
-			loading: "A carregar a convocatória...",
 			errorLoad: "Não foi possível carregar a convocatória.",
 			errorSave: "Não foi possível guardar a convocatória.",
 			save: "Guardar convocatória",
@@ -4611,7 +4594,6 @@ export const pt = {
 		attendance: {
 			title: "Presenças",
 			back: "Voltar aos planos",
-			loading: "A carregar as presenças...",
 			errorLoad: "Não foi possível carregar as presenças.",
 			errorSave: "Não foi possível guardar as presenças.",
 			errorSaveOffline:
@@ -4682,7 +4664,6 @@ export const pt = {
 			monthEvents: "Eventos do mês",
 		},
 		calendar: {
-			loading: "A carregar os planos...",
 			errorLoad: "Não foi possível carregar o calendário.",
 			errorSave: "Não foi possível guardar.",
 			today: "Hoje",
@@ -4756,7 +4737,6 @@ export const pt = {
 			subtitle: "Quem faz o quê em cada momento. Fica guardado por equipa e por época.",
 			kindGame: "Funções de jogo",
 			kindTraining: "Funções de treino",
-			loading: "A carregar as funções...",
 			errorLoad: "Não foi possível carregar as funções.",
 			errorSave: "Não foi possível guardar as funções.",
 			save: "Guardar funções",
@@ -4787,7 +4767,6 @@ export const pt = {
 			copyTitle: "Copiar de outra equipa",
 			copyHint:
 				"Traz os momentos, as tarefas e as notas. Quem não estiver nesta equipa fica como coluna sem pessoa, com o nome da função.",
-			copyLoading: "A procurar documentos...",
 			copyEmpty: "Nenhuma das suas equipas, de qualquer época, tem este documento.",
 			copyReplaces: "Substitui o que está neste documento.",
 			copyConfirm: "Copiar",
@@ -4801,7 +4780,6 @@ export const pt = {
 			tab: "Equipa técnica",
 			title: "Equipa técnica",
 			subtitle: "Quem acompanha a equipa e o que faz. Qualquer treinador da equipa pode alterar.",
-			loading: "A carregar a equipa técnica...",
 			errorLoad: "Não foi possível carregar a equipa técnica.",
 			errorSave: "Não foi possível guardar a equipa técnica.",
 			empty: "Ainda não há ninguém na equipa técnica.",
@@ -4959,7 +4937,6 @@ export const pt = {
 			nav: "Documentação",
 			hint: "Manuais, estudos e vídeos para preparar a época, partilhados por todos os treinadores",
 			add: "Adicionar",
-			loading: "A carregar a documentação...",
 			errorLoad: "Não foi possível carregar a documentação.",
 			empty: "Ainda não há documentos. Adicione o primeiro.",
 			emptyFiltered: "Nenhum documento com estes filtros.",
@@ -5017,7 +4994,6 @@ export const pt = {
 			title: "Referencial de jogo",
 			hint: "A linguagem comum a exercícios, planos e jogos: que fundamentos servem cada princípio, e as ações do jogo.",
 			back: "Biblioteca",
-			loading: "A carregar o referencial...",
 			errorLoad: "Não foi possível carregar o referencial.",
 			fundamento: "Fundamento",
 			serves: "Serve {{principle}}",
@@ -5040,7 +5016,6 @@ export const pt = {
 			hint: "As jogadas de todo o clube, desenhadas no campo. Cada equipa junta as suas ao seu caderno.",
 			nav: "Jogadas",
 			add: "Nova jogada",
-			loading: "A carregar as jogadas...",
 			errorLoad: "Não foi possível carregar as jogadas.",
 			errorSave: "Não foi possível guardar a jogada.",
 			errorDelete: "Não foi possível eliminar a jogada.",
@@ -5137,7 +5112,6 @@ export const pt = {
 			},
 		},
 		gamePlan: {
-			loading: "A carregar o plano de jogo...",
 			errorLoad: "Não foi possível carregar o plano de jogo.",
 			errorSave: "Não foi possível guardar o plano de jogo.",
 			stale: "Outro treinador mudou o plano. Recarregue a página para ver a versão nova.",
@@ -5165,7 +5139,6 @@ export const pt = {
 		},
 		playbook: {
 			title: "Caderno tático",
-			loading: "A carregar o caderno...",
 			errorLoad: "Não foi possível carregar o caderno.",
 			errorSave: "Não foi possível guardar o caderno.",
 			summary: "{{chapters}} capítulos, {{moves}} jogadas.",
@@ -5245,7 +5218,6 @@ export const pt = {
 			title: "Biblioteca de exercícios",
 			nav: "Biblioteca",
 			hint: "Os exercícios de todo o clube. Qualquer treinador pode melhorar um exercício; as versões anteriores ficam guardadas.",
-			loading: "A carregar os exercícios...",
 			errorLoad: "Não foi possível carregar os exercícios.",
 			errorSave: "Não foi possível guardar o exercício.",
 			errorDelete: "Não foi possível eliminar o exercício.",
@@ -5393,7 +5365,6 @@ export const pt = {
 			tabAttendance: "Presenças",
 			open: "Plano",
 			back: "Voltar ao calendário",
-			loading: "A carregar o plano...",
 			errorLoad: "Não foi possível carregar o plano.",
 			errorSave: "Não foi possível guardar o plano.",
 			notTraining: "Só as sessões de treino têm plano.",
@@ -5494,7 +5465,6 @@ export const pt = {
 			tab: "Físico",
 			title: "Monitorização física",
 			hint: "Testes físicos, carga de treino e lesões. Só se regista e se mostra o que o encarregado de educação autorizou.",
-			loading: "A carregar a monitorização física...",
 			errorLoad: "Não foi possível carregar a monitorização física.",
 			squad: {
 				title: "Plantel",
@@ -5563,7 +5533,6 @@ export const pt = {
 				title: "Crescimento",
 				heightChart: "Altura (cm)",
 				weightChart: "Peso (kg)",
-				loading: "A carregar o crescimento...",
 				errorLoad: "Não foi possível carregar o crescimento.",
 				errorSave: "Não foi possível guardar as alturas dos pais.",
 				predicted: "Altura final estimada: {{height}} cm",
@@ -5736,7 +5705,6 @@ export const pt = {
 				newTitle: "Nova avaliação",
 				editTitle: "Avaliação física",
 				back: "Voltar ao físico",
-				loading: "A carregar a avaliação...",
 				errorLoad: "Não foi possível carregar a avaliação.",
 				date: "Data",
 				titleField: "Título",
@@ -5776,7 +5744,6 @@ export const pt = {
 			report: {
 				title: "Relatório físico",
 				back: "Voltar",
-				loading: "A carregar o relatório...",
 				errorLoad: "Não foi possível carregar o relatório.",
 				partial: "Vê apenas as épocas em que o atleta esteve nas suas equipas.",
 				print: "Imprimir",

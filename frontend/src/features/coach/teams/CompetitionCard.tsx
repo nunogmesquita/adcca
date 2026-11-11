@@ -6,7 +6,7 @@ import {
 	type TeamCompetition,
 	updateCompetition,
 } from "@/api/coachTeams";
-import { Alert, Button, ConfirmDialog, Icon } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { CompetitionForm } from "../components/CompetitionForm";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -83,7 +83,7 @@ export function CompetitionCard() {
 	}
 
 	if (loading) {
-		return <p className="text-sm text-text-light">{t("coach.competition.loading")}</p>;
+		return <LoadingState />;
 	}
 
 	if (loadError) {

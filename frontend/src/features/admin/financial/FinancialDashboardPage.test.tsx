@@ -146,7 +146,7 @@ describe("FinancialDashboardPage", () => {
 	it("should show loading state", () => {
 		mockFetch.mockReturnValue(new Promise(() => {}));
 		renderPage();
-		expect(screen.getByText("A carregar dados financeiros...")).toBeInTheDocument();
+		expect(screen.getByRole("status")).toHaveTextContent("A carregar...");
 	});
 
 	it("should render revenue breakdown with categories", async () => {

@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { deleteNewsArticle, fetchAdminNewsArticle, type NewsArticle } from "@/api/news";
-import { BackLink, ConfirmDialog, HtmlContent } from "@/components/ui";
+import { BackLink, ConfirmDialog, HtmlContent, LoadingState } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
@@ -42,7 +42,7 @@ export function NewsDetailPage() {
 		}
 	}
 
-	if (loading) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (loading) return <LoadingState />;
 
 	if (error || !article) {
 		return (

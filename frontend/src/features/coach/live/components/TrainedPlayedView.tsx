@@ -2,6 +2,7 @@ import { useEffect, useMemo, useState } from "react";
 import { fetchPlayerRatings, fetchTrained, type TrainedMinutes } from "@/api/coachAnalysis";
 import type { SeasonGameLog } from "@/api/coachGameExtras";
 import { SelectField } from "@/components/form/SelectField";
+import { LoadingState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { usePlan } from "../../plan/usePlan";
@@ -63,7 +64,7 @@ export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProp
 	);
 
 	if (error) return <Alert>{error}</Alert>;
-	if (!trained) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (!trained) return <LoadingState />;
 
 	const rows = concededAgainstTrained(inPeriod, trained);
 	const discuss = momentToDiscuss(rows);

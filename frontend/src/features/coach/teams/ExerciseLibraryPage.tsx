@@ -12,7 +12,14 @@ import {
 	updateExercise,
 	uploadDiagram,
 } from "@/api/coachLibrary";
-import { Alert, ButtonLink, CreateButton, EmptyState, PageHeader } from "@/components/ui";
+import {
+	Alert,
+	ButtonLink,
+	CreateButton,
+	EmptyState,
+	LoadingState,
+	PageHeader,
+} from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
@@ -116,7 +123,7 @@ export function ExerciseLibraryPage() {
 			<ExerciseFilters filters={filters} authors={authorOptions} onChange={setFilters} />
 
 			{error && <Alert>{error}</Alert>}
-			{loading && <p className="text-sm text-text-light">{t("coach.library.loading")}</p>}
+			{loading && <LoadingState />}
 			{!loading && items.length === 0 && !error && (
 				<EmptyState
 					message={filtered ? t("coach.library.emptyFiltered") : t("coach.library.empty")}

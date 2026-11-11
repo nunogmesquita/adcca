@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { type AthleteEvent, fetchAthleteHistory } from "@/api/athleteLifecycle";
-import { Timeline, type TimelineItem } from "@/components/ui";
+import { LoadingState, Timeline, type TimelineItem } from "@/components/ui";
 import { t } from "@/i18n";
 
 /** "admin:<email>" → "Secretaria (email)", "parent:<email>" → "Encarregado (email)". */
@@ -40,6 +40,6 @@ export function AthleteHistorySection({
 			.catch(() => setEvents([]));
 	}, [athleteId, refreshKey]);
 
-	if (events === null) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (events === null) return <LoadingState />;
 	return <Timeline items={events.map(toItem)} emptyMessage={t("admin.athletes.lifecycle.empty")} />;
 }

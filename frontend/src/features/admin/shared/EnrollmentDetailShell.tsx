@@ -1,6 +1,6 @@
 import { type ReactNode, useCallback, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { AdminDetailPage } from "./AdminDetailPage";
@@ -155,7 +155,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 	if (loading) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-text-light">{t("common.loading")}</p>
+				<LoadingState />
 			</div>
 		);
 	}

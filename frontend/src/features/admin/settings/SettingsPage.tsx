@@ -7,7 +7,7 @@ import {
 	type Season,
 	updateSettings,
 } from "@/api/admin";
-import { PageHeader } from "@/components/ui";
+import { LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { CollapsibleGroup } from "./components/CollapsibleSection";
@@ -90,7 +90,7 @@ export function SettingsPage() {
 		};
 	}
 
-	if (!form) return <p className="text-sm text-text-light">{t("common.loading")}</p>;
+	if (!form) return <LoadingState />;
 
 	const activeSeason = seasons.find((s) => s.active);
 

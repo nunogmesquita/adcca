@@ -2,7 +2,7 @@ import { useEffect, useState } from "react";
 import { fetchGamePlan, type GamePlan, type GamePlanMove, saveGamePlan } from "@/api/coachGamePlan";
 import { fetchPlaybook, type Playbook } from "@/api/coachPlaybook";
 import { ApiError } from "@/api/http";
-import { Alert, Button, ICONS, Icon } from "@/components/ui";
+import { Alert, Button, ICONS, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
@@ -56,7 +56,7 @@ export function GamePlanPage() {
 		};
 	}, [teamId, event.id]);
 
-	if (loading) return <p className="text-sm text-text-light">{t("coach.gamePlan.loading")}</p>;
+	if (loading) return <LoadingState />;
 
 	const save = async () => {
 		setBusy(true);

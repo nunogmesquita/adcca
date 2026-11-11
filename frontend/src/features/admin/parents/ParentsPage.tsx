@@ -4,7 +4,7 @@ import { fetchGuardianCoaches } from "@/api/coachFamily";
 import type { ParentListItem } from "@/api/parents";
 import { deleteParent, fetchParentById, fetchParents } from "@/api/parents";
 import { DataTable } from "@/components/table/DataTable";
-import { Button, EmptyState, type MenuAction } from "@/components/ui";
+import { Button, EmptyState, LoadingState, type MenuAction } from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -97,7 +97,7 @@ export function ParentsPage() {
 	if (list.noActiveSeason) {
 		content = <NoActiveSeasonState />;
 	} else if (list.loading) {
-		content = <EmptyState message={t("common.loading")} />;
+		content = <LoadingState />;
 	} else if (list.error) {
 		content = <EmptyState message={list.error} variant="card" />;
 	} else if (list.items.length === 0) {
