@@ -1,12 +1,13 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useParams } from "react-router";
+import { fetchStaff } from "@/api/coachTeams";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import type { TeamFeatures } from "@/api/teams";
 import { fetchTeamById } from "@/api/teams";
 import { Alert } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
-import { TeamHubHeader } from "../components/TeamHubHeader";
+import { type HeaderPerson, TeamHubHeader } from "../components/TeamHubHeader";
 import { liveStore } from "../live/liveQueue";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 import { featuresOfSport } from "./teamFeatures";
@@ -40,7 +41,7 @@ const TABS: { path: string; key: TabKey; shows: (features: TeamFeatures) => bool
 export function TeamDetailLayout() {
 	const { teamId } = useParams<{ teamId: string }>();
 	const [teamContext, setTeamContext] = useState<TeamContextValue | null>(null);
-	const [staff, setStaff] = useState<{ id: string; name: string }[]>([]);
+	const [staff, setStaff] = useState<HeaderPerson[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
@@ -69,6 +70,14 @@ export function TeamDetailLayout() {
 					tactics: team.tactics,
 					schedule: team.schedule,
 				});
+				// The photos come with the staff list; the initials show until it arrives or if it fails.
+				fetchStaff(team.id)
+					.then((members) => {
+						if (!cancelled) {
+							setStaff(members.map((m) => ({ id: m.coachId, name: m.name, photoUrl: m.photoUrl })));
+						}
+					})
+					.catch(() => {});
 			})
 			.catch(async (err) => {
 				// With no connection, a team with a game saved on this device still opens.

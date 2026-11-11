@@ -8,6 +8,8 @@ import { featuresOfSport } from "./teamFeatures";
 
 const api = vi.hoisted(() => ({ fetchTeamById: vi.fn() }));
 vi.mock("@/api/teams", () => api);
+const staffApi = vi.hoisted(() => ({ fetchStaff: vi.fn() }));
+vi.mock("@/api/coachTeams", () => staffApi);
 
 const team = {
 	id: "t1",
@@ -35,10 +37,29 @@ function show(path = "/treinador/equipas/t1/plantel") {
 
 beforeEach(() => {
 	api.fetchTeamById.mockReset();
+	staffApi.fetchStaff.mockReset();
+	staffApi.fetchStaff.mockResolvedValue([]);
 });
 afterEach(cleanup);
 
 describe("TeamDetailLayout", () => {
+	it("shows the staff photos in the header once the staff list arrives", async () => {
+		api.fetchTeamById.mockResolvedValue(team);
+		staffApi.fetchStaff.mockResolvedValue([
+			{
+				coachId: "c1",
+				name: "Marta Reis",
+				photoUrl: "https://img.example/marta.jpg",
+				functions: [],
+			},
+		]);
+		show();
+		expect(await screen.findByRole("img", { name: "Marta Reis" })).toHaveAttribute(
+			"src",
+			"https://img.example/marta.jpg",
+		);
+	});
+
 	it("shows the team's level beside its sport and escalão", async () => {
 		api.fetchTeamById.mockResolvedValue({
 			id: "t1",

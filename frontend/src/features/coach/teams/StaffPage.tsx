@@ -56,7 +56,8 @@ export function StaffPage() {
 	}, [teamId]);
 
 	useEffect(() => {
-		if (!loading && !error) onStaffChange?.(staff.map((m) => ({ id: m.coachId, name: m.name })));
+		if (!loading && !error)
+			onStaffChange?.(staff.map((m) => ({ id: m.coachId, name: m.name, photoUrl: m.photoUrl })));
 	}, [staff, loading, error, onStaffChange]);
 
 	const search = useCallback((query: string) => fetchStaffCandidates(teamId, query), [teamId]);

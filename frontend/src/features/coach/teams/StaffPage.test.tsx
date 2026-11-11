@@ -102,8 +102,8 @@ describe("StaffPage", () => {
 		expect(screen.getByText("Treinador principal")).toBeInTheDocument();
 		await waitFor(() =>
 			expect(onStaffChange).toHaveBeenLastCalledWith([
-				{ id: "me", name: "Eu Treinador" },
-				{ id: "c2", name: "Rita Gomes" },
+				{ id: "me", name: "Eu Treinador", photoUrl: null },
+				{ id: "c2", name: "Rita Gomes", photoUrl: null },
 			]),
 		);
 	});
