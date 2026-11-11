@@ -18,7 +18,6 @@ function show(overrides: Partial<React.ComponentProps<typeof LiveEventPad>> = {}
 		<LiveEventPad
 			teamName="Iniciados A"
 			opponent="Académico"
-			mode="SIMPLE"
 			recordPlayers
 			onCourt={court}
 			timeoutUsed={() => false}
@@ -136,27 +135,17 @@ describe("LiveEventPad", () => {
 		]);
 	});
 
-	it("offers only enquadrado and fora for shots in simple mode, and more in advanced", async () => {
+	it("offers every shot outcome", async () => {
 		show();
 		await pickTeam("Académico");
 		await tap("Remate");
-		expect(screen.getByRole("button", { name: "Enquadrado" })).toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: "Poste" })).not.toBeInTheDocument();
-		cleanup();
-		show({ mode: "ADVANCED" });
-		await pickTeam("Académico");
-		await tap("Remate");
-		for (const name of ["Poste", "Defesa do GR", "Bloqueado"]) {
+		for (const name of ["Enquadrado", "Fora", "Poste", "Defesa do GR", "Bloqueado"]) {
 			expect(screen.getByRole("button", { name })).toBeInTheDocument();
 		}
 	});
 
-	it("has transitions and the advanced goalkeeper only in advanced mode", async () => {
-		show();
-		expect(screen.queryByRole("button", { name: "Transição" })).not.toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: /GR avançado/ })).not.toBeInTheDocument();
-		cleanup();
-		const onRecord = show({ mode: "ADVANCED" });
+	it("has transitions and the advanced goalkeeper", async () => {
+		const onRecord = show();
 		await pickTeam("Iniciados A");
 		await tap("GR avançado (5x4)");
 		expect(onRecord).toHaveBeenCalledWith([
@@ -171,7 +160,7 @@ describe("LiveEventPad", () => {
 	});
 
 	it("turns the goalkeeper button into its end once it is on", async () => {
-		const onRecord = show({ mode: "ADVANCED", gkAdvancedActive: (team) => team === "US" });
+		const onRecord = show({ gkAdvancedActive: (team) => team === "US" });
 		await pickTeam("Iniciados A");
 		await tap("Fim do GR avançado");
 		expect(onRecord).toHaveBeenCalledWith([

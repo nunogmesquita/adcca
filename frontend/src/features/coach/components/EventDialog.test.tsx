@@ -182,7 +182,6 @@ describe("EventDialog", () => {
 				round: null,
 				venue: null,
 				halfMinutes: 30,
-				analysisMode: "ADVANCED",
 				recordPlayers: false,
 				result: {
 					goalsFor: null,
@@ -198,7 +197,6 @@ describe("EventDialog", () => {
 		});
 		show({ event });
 		expect(screen.getByDisplayValue("Académico")).toBeInTheDocument();
-		expect(screen.getByRole("radio", { name: "Observador" })).toBeChecked();
 		expect(screen.getByLabelText(/Jogo oficial/)).not.toBeChecked();
 	});
 });

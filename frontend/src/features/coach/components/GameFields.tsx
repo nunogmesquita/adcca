@@ -1,8 +1,7 @@
-import type { AnalysisMode, HomeAway } from "@/api/coachCalendar";
+import type { HomeAway } from "@/api/coachCalendar";
 import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
-import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
 import { type GameForm, HALF_MINUTES } from "../calendar/gameForm";
 
@@ -13,13 +12,13 @@ const VENUE_MAX = 160;
 interface GameFieldsProps {
 	readonly value: GameForm;
 	readonly onChange: (value: GameForm) => void;
-	/** The half length and the recording mode belong to games recorded live (futsal). */
+	/** The half length and the player records belong to games recorded live (futsal). */
 	readonly live?: boolean;
 	/** Our team, shown beside the opponent: first when the game is at home, second when away. */
 	readonly teamName?: string;
 }
 
-/** What makes a calendar event a game: the opponent, the competition, the half length and the mode. */
+/** What makes a calendar event a game: the opponent, the competition, the half length and whether players are recorded. */
 export function GameFields({ value, onChange, live = true, teamName }: GameFieldsProps) {
 	const set = <K extends keyof GameForm>(key: K, next: GameForm[K]) =>
 		onChange({ ...value, [key]: next });
@@ -100,18 +99,6 @@ export function GameFields({ value, onChange, live = true, teamName }: GameField
 				onChange={(v) => set("venue", v)}
 				maxLength={VENUE_MAX}
 			/>
-			{live && (
-				<ChipGroup<AnalysisMode>
-					legend={t("coach.games.analysisMode")}
-					name="analysis-mode"
-					options={[
-						{ value: "SIMPLE", label: t("coach.games.modeSimple") },
-						{ value: "ADVANCED", label: t("coach.games.modeAdvanced") },
-					]}
-					value={value.analysisMode}
-					onChange={(v) => set("analysisMode", v)}
-				/>
-			)}
 			<div className="flex flex-wrap gap-x-6">
 				<CheckboxField
 					label={t("coach.games.official")}

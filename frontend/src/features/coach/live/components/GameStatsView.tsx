@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { AnalysisMode } from "@/api/coachCalendar";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
 import { GOAL_TYPES, type LiveEvent, type Team, TRANSITIONS } from "../liveGame";
@@ -13,7 +12,6 @@ interface GameStatsViewProps {
 	readonly teamName: string;
 	readonly opponent: string;
 	readonly halfMinutes: number;
-	readonly mode: AnalysisMode;
 	/** Our players with what they did; left out when players were not recorded. */
 	readonly players?: readonly PlayerLine[];
 	readonly playerNames?: readonly LivePlayer[];
@@ -28,7 +26,6 @@ export function GameStatsView({
 	teamName,
 	opponent,
 	halfMinutes,
-	mode,
 	players,
 	playerNames = [],
 }: GameStatsViewProps) {
@@ -53,11 +50,7 @@ export function GameStatsView({
 						stats.us.timeouts.map((x) => `P${x.half}: ${x.minute}'`).join(", ") || "—",
 						stats.them.timeouts.map((x) => `P${x.half}: ${x.minute}'`).join(", ") || "—",
 					],
-					...(mode === "ADVANCED"
-						? ([
-								[t("coach.live.statTransitions"), stats.us.transitions, stats.them.transitions],
-							] as [string, number, number][])
-						: []),
+					[t("coach.live.statTransitions"), stats.us.transitions, stats.them.transitions],
 					[t("coach.live.statOnTargetPct"), pct(stats.us.onTargetPct), pct(stats.them.onTargetPct)],
 					[
 						t("coach.live.statConversionPct"),
@@ -124,19 +117,17 @@ export function GameStatsView({
 						stats.us.goalTypes,
 						stats.them.goalTypes,
 					)}
-					{mode === "ADVANCED" &&
-						breakdown(
-							t("coach.stats.transitions"),
-							TRANSITIONS,
-							stats.us.transitionTypes,
-							stats.them.transitionTypes,
-						)}
+					{breakdown(
+						t("coach.stats.transitions"),
+						TRANSITIONS,
+						stats.us.transitionTypes,
+						stats.them.transitionTypes,
+					)}
 					<Intervals
 						events={events}
 						teamName={teamName}
 						opponent={opponent}
 						halfMinutes={halfMinutes}
-						mode={mode}
 					/>
 					{players && players.length > 0 && (
 						<section aria-label={t("coach.stats.players")}>
@@ -268,11 +259,8 @@ function Intervals({
 	teamName,
 	opponent,
 	halfMinutes,
-	mode,
-}: Readonly<
-	Pick<GameStatsViewProps, "events" | "teamName" | "opponent" | "halfMinutes" | "mode">
->) {
-	const kinds = INTERVAL_EVENTS.filter((k) => k !== "TRANSITION" || mode === "ADVANCED");
+}: Readonly<Pick<GameStatsViewProps, "events" | "teamName" | "opponent" | "halfMinutes">>) {
+	const kinds = INTERVAL_EVENTS;
 	const labels = Array.from(
 		{ length: Math.ceil(halfMinutes / 5) },
 		(_, i) => `${i * 5}-${Math.min((i + 1) * 5, halfMinutes)}'`,

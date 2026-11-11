@@ -243,13 +243,14 @@ class LiveGameIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `advanced shot outcomes need the advanced mode`() {
+    fun `a shot may be on target, off, on the post, saved or blocked, and nothing else`() {
         lock(deviceA)
         val shot = { outcome: String ->
             """{"id":"${UUID.randomUUID()}","half":1,"second":10,"seq":1,"team":"US","type":"SHOT","outcome":"$outcome","recordedAt":"2026-10-17T09:10:00Z"}"""
         }
         post("${live()}/events", """{"deviceId":"$deviceA","events":[${shot("ENQUADRADO")}]}""").andExpect { status { isOk() } }
-        post("${live()}/events", """{"deviceId":"$deviceA","events":[${shot("POSTE")}]}""").andExpect(refusedOne)
+        post("${live()}/events", """{"deviceId":"$deviceA","events":[${shot("POSTE")}]}""").andExpect { status { isOk() } }
+        post("${live()}/events", """{"deviceId":"$deviceA","events":[${shot("TRAVE")}]}""").andExpect(refusedOne)
     }
 
     @Test

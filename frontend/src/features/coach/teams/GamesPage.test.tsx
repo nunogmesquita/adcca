@@ -45,7 +45,6 @@ const game = (
 		round: null,
 		venue: null,
 		halfMinutes: 25,
-		analysisMode: "SIMPLE",
 		recordPlayers: true,
 		result: {
 			goalsFor: goals?.[0] ?? null,

@@ -48,7 +48,6 @@ const game: TeamEvent = {
 		round: null,
 		venue: null,
 		halfMinutes: 25,
-		analysisMode: "SIMPLE",
 		recordPlayers: true,
 		result: {
 			goalsFor: null,

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { AnalysisMode } from "@/api/coachCalendar";
 import { t } from "@/i18n";
 import { type LiveEventType, outcomesFor, type Team } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
@@ -37,7 +36,6 @@ const ICONS: Partial<Record<LiveEventType, string>> = {
 interface LiveEventPadProps {
 	readonly teamName: string;
 	readonly opponent: string;
-	readonly mode: AnalysisMode;
 	readonly recordPlayers: boolean;
 	readonly onCourt: readonly LivePlayer[];
 	readonly timeoutUsed: (team: Team) => boolean;
@@ -53,7 +51,6 @@ type Pending = { type: LiveEventType; outcome: string | null } | null;
 export function LiveEventPad({
 	teamName,
 	opponent,
-	mode,
 	recordPlayers,
 	onCourt,
 	timeoutUsed,
@@ -66,12 +63,11 @@ export function LiveEventPad({
 	const [choosingOutcome, setChoosingOutcome] = useState<LiveEventType | null>(null);
 	const [choosingPlayer, setChoosingPlayer] = useState<Pending>(null);
 
-	const events: LiveEventType[] = [...BASE_EVENTS];
-	if (mode === "ADVANCED")
-		events.push(
-			"TRANSITION",
-			team && gkAdvancedActive(team) ? "GK_ADVANCED_END" : "GK_ADVANCED_START",
-		);
+	const events: LiveEventType[] = [
+		...BASE_EVENTS,
+		"TRANSITION",
+		team && gkAdvancedActive(team) ? "GK_ADVANCED_END" : "GK_ADVANCED_START",
+	];
 
 	const finish = (type: LiveEventType, outcome: string | null, athleteId: string | null) => {
 		if (!team) return;
@@ -104,7 +100,7 @@ export function LiveEventPad({
 			return;
 		}
 		setNotice(null);
-		if (outcomesFor(type, mode).length > 0) setChoosingOutcome(type);
+		if (outcomesFor(type).length > 0) setChoosingOutcome(type);
 		else afterOutcome(type, null);
 	};
 
@@ -160,7 +156,7 @@ export function LiveEventPad({
 				<OutcomeSheet
 					title={label(choosingOutcome)}
 					hint={choosingOutcome === "GOAL" ? t("coach.live.ownGoalHint") : undefined}
-					options={outcomesFor(choosingOutcome, mode).map((value) => ({
+					options={outcomesFor(choosingOutcome).map((value) => ({
 						value,
 						label: t(`coach.live.outcome.${value}`),
 					}))}

@@ -41,7 +41,6 @@ function show(overrides: Partial<React.ComponentProps<typeof GameEventLog>> = {}
 			players={players}
 			teamName="Iniciados A"
 			opponent="Académico"
-			mode="SIMPLE"
 			onSave={onSave}
 			onDelete={onDelete}
 			{...overrides}

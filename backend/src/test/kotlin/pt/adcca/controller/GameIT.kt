@@ -58,7 +58,6 @@ class GameIT : IntegrationTestBase() {
             jsonPath("$.game.halfMinutes") { value(30) }
             jsonPath("$.game.competition") { value("Distrital") }
             jsonPath("$.game.homeAway") { value("HOME") }
-            jsonPath("$.game.analysisMode") { value("SIMPLE") }
             jsonPath("$.game.recordPlayers") { value(true) }
         }
     }

@@ -8,7 +8,6 @@ import jakarta.persistence.Table
 import java.util.UUID
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
-import pt.adcca.model.enums.AnalysisMode
 import pt.adcca.model.enums.HomeAway
 
 /** The points of one set, ours first. */
@@ -62,10 +61,6 @@ class GameDetails(
     /** Length of each half in minutes: 20, 25 or 30. */
     @Column(name = "half_minutes", nullable = false)
     var halfMinutes: Int = 25,
-
-    @Enumerated(EnumType.STRING)
-    @Column(name = "analysis_mode", nullable = false, length = 10)
-    var analysisMode: AnalysisMode = AnalysisMode.SIMPLE,
 
     /** Whether the live game ties events to players. */
     @Column(name = "record_players", nullable = false)

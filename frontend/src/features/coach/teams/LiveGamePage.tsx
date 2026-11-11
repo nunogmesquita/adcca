@@ -194,7 +194,6 @@ export function LiveGamePage() {
 		<LiveEventPad
 			teamName={teamName}
 			opponent={game.opponent}
-			mode={game.analysisMode}
 			recordPlayers={recordPlayers}
 			onCourt={onCourtPlayers}
 			timeoutUsed={(team) => timeoutUsed(events, clock.half, team)}
@@ -369,7 +368,7 @@ export function LiveGamePage() {
 
 				{!needsLineup && showBanco && (
 					<div className="space-y-3">
-						{game.analysisMode === "ADVANCED" && (
+						{
 							<nav aria-label={t("coach.live.mode")} className="inline-flex border border-border">
 								{(["banco", "observador"] as const).map((name) => (
 									<button
@@ -385,7 +384,7 @@ export function LiveGamePage() {
 									</button>
 								))}
 							</nav>
-						)}
+						}
 						{screen === "observador" ? (
 							<ObserverPanel
 								onCourt={onCourtPlayers}
@@ -458,7 +457,6 @@ export function LiveGamePage() {
 										<BancoBar
 											teamName={teamName}
 											opponent={game.opponent}
-											mode={game.analysisMode}
 											onCourt={onCourtPlayers}
 											enabled={canRecord}
 											onRecord={(lines) => {
@@ -548,7 +546,6 @@ export function LiveGamePage() {
 							teamName={teamName}
 							opponent={game.opponent}
 							halfMinutes={halfMinutes}
-							mode={game.analysisMode}
 							players={
 								recordPlayers
 									? playersOf(events, halfMinutes, {

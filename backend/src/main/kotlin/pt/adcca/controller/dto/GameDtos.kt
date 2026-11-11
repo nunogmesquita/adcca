@@ -2,7 +2,6 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.Size
 import pt.adcca.model.SetScore
-import pt.adcca.model.enums.AnalysisMode
 import pt.adcca.model.enums.HomeAway
 
 /** The result of a game, as far as it is known; extra time and penalties are entered after the game. */
@@ -31,7 +30,6 @@ data class GameDetailsRequest(
     @field:Size(max = 160)
     val venue: String? = null,
     val halfMinutes: Int? = null,
-    val analysisMode: AnalysisMode? = null,
     val recordPlayers: Boolean? = null,
     val result: GameResultDto? = null,
 )
@@ -45,7 +43,6 @@ data class GameDetailsResponse(
     val round: String?,
     val venue: String?,
     val halfMinutes: Int,
-    val analysisMode: AnalysisMode,
     val recordPlayers: Boolean,
     val result: GameResultDto,
     val externalSource: String?,

@@ -1,5 +1,4 @@
 import { useState } from "react";
-import type { AnalysisMode } from "@/api/coachCalendar";
 import { SelectField } from "@/components/form/SelectField";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
@@ -21,7 +20,6 @@ interface GameEventLogProps {
 	readonly players: readonly LivePlayer[];
 	readonly teamName: string;
 	readonly opponent: string;
-	readonly mode: AnalysisMode;
 	/** Saves a corrected line; a rejection is shown in the dialog. */
 	readonly onSave: (line: LiveEvent) => Promise<void>;
 	readonly onDelete: (id: string) => Promise<void>;
@@ -50,7 +48,6 @@ export function GameEventLog({
 	players,
 	teamName,
 	opponent,
-	mode,
 	onSave,
 	onDelete,
 	videoKickoff = null,
@@ -131,7 +128,6 @@ export function GameEventLog({
 					players={players}
 					teamName={teamName}
 					opponent={opponent}
-					mode={mode}
 					onSave={async (line) => {
 						await onSave(line);
 						setEditing(null);
@@ -160,7 +156,6 @@ function EditDialog({
 	players,
 	teamName,
 	opponent,
-	mode,
 	onSave,
 	onClose,
 }: Readonly<{
@@ -168,7 +163,6 @@ function EditDialog({
 	players: readonly LivePlayer[];
 	teamName: string;
 	opponent: string;
-	mode: AnalysisMode;
 	onSave: (line: LiveEvent) => Promise<void>;
 	onClose: () => void;
 }>) {
@@ -181,7 +175,7 @@ function EditDialog({
 	const [athleteIn, setAthleteIn] = useState(line.athleteInId ?? "");
 	const [error, setError] = useState<string | null>(null);
 	const [saving, setSaving] = useState(false);
-	const outcomes = outcomesFor(line.type, mode);
+	const outcomes = outcomesFor(line.type);
 	const playerOptions = players.map((p) => ({ value: p.id, label: playerLabel(p) }));
 	const seconds = Number(minute) * 60 + Number(sec);
 	const invalid =

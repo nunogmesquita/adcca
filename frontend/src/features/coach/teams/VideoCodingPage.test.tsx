@@ -35,7 +35,6 @@ vi.mock("./GameContext", () => ({
 			game: {
 				opponent: "GD Vilar",
 				halfMinutes: 25,
-				analysisMode: "SIMPLE",
 				recordPlayers: false,
 			},
 		},

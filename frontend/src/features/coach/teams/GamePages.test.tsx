@@ -46,7 +46,6 @@ const event: TeamEvent = {
 		round: null,
 		venue: "Pavilhão",
 		halfMinutes: 25,
-		analysisMode: "SIMPLE",
 		recordPlayers: true,
 		result: {
 			goalsFor: 4,
