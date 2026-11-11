@@ -1,7 +1,7 @@
 import { useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { deleteNewsArticle, fetchAdminNewsArticle, type NewsArticle } from "@/api/news";
-import { BackLink, ConfirmDialog, HtmlContent, LoadingState } from "@/components/ui";
+import { Alert, BackLink, ConfirmDialog, HtmlContent, LoadingState } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
@@ -50,7 +50,7 @@ export function NewsDetailPage() {
 				<BackLink onClick={() => navigate("/admin/noticias")} className="mb-4">
 					{t("admin.news.backToNews")}
 				</BackLink>
-				<p className="text-sm text-primary">{error ?? t("admin.news.notFound")}</p>
+				<Alert>{error ?? t("admin.news.notFound")}</Alert>
 			</div>
 		);
 	}

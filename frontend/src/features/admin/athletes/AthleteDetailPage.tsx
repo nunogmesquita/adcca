@@ -351,7 +351,7 @@ export function AthleteDetailPage() {
 				<BackLink onClick={() => navigate(`${panelBase}/atletas`)} className="mb-4">
 					{t("admin.athletes.backToList")}
 				</BackLink>
-				<p className="text-sm text-primary">{error}</p>
+				<Alert>{error}</Alert>
 			</div>
 		);
 	}

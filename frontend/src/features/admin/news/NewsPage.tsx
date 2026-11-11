@@ -2,7 +2,7 @@ import { type ReactNode, useCallback, useState } from "react";
 import { useNavigate } from "react-router";
 import { deleteNewsArticle, type NewsArticle, updateNewsArticleVisibility } from "@/api/news";
 import { DataTable } from "@/components/table/DataTable";
-import { EmptyState, LoadingState } from "@/components/ui";
+import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
@@ -78,7 +78,7 @@ export function NewsPage() {
 					resultCount={list.filtered.length}
 				/>
 
-				{deleteError && <p className="mb-3 text-sm text-primary">{deleteError}</p>}
+				{deleteError && <Alert className="mb-3">{deleteError}</Alert>}
 
 				<DataTable
 					columns={newsConfig.columns}

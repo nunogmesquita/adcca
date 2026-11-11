@@ -15,7 +15,7 @@ import {
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
 import { apiErrorMessage } from "@/api/http";
-import { BackLink, Button, ConfirmDialog, LoadingState } from "@/components/ui";
+import { Alert, BackLink, Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
@@ -93,7 +93,7 @@ export function EquipmentOrderDetailPage() {
 				<BackLink onClick={() => navigate("/admin/equipamentos")}>
 					{t("admin.equipment.backLabel")}
 				</BackLink>
-				<p className="mt-4 text-sm text-primary">{error ?? t("admin.equipment.notFound")}</p>
+				<Alert className="mt-4">{error ?? t("admin.equipment.notFound")}</Alert>
 			</div>
 		);
 	}

@@ -1,6 +1,6 @@
 import { type SubmitEvent, useEffect, useState } from "react";
 import type { FinancialCategory } from "@/api/financial";
-import { Button } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 
@@ -113,7 +113,7 @@ export function CategoryFormDialog({
 					)}
 				</div>
 
-				{error && <p className="text-sm text-primary">{error}</p>}
+				{error && <Alert>{error}</Alert>}
 
 				<div className="flex justify-end gap-3 pt-2">
 					<Button variant="outline" type="button" onClick={onClose}>

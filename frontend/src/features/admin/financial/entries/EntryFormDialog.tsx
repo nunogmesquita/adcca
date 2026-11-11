@@ -2,7 +2,7 @@ import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from "rea
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { MAX_ATTACHMENTS } from "@/api/paymentAttachments";
 import { DateInput } from "@/components/form/DateInput";
-import { AttachmentList, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, AttachmentList, Button, ConfirmDialog } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAttachments } from "@/features/admin/shared/useAttachments";
 import { t } from "@/i18n";
@@ -288,7 +288,7 @@ export function EntryFormDialog({
 					/>
 				)}
 
-				{error && <p className="text-sm text-primary">{error}</p>}
+				{error && <Alert>{error}</Alert>}
 
 				<div className="flex items-center gap-3 pt-2">
 					{onDelete && (

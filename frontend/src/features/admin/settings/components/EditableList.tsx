@@ -92,7 +92,11 @@ export function EditableList({
 				/>
 				<AddButton type="submit" label={t("common.add")} disabled={loading || !newItem.trim()} />
 			</form>
-			{error && <p className="mt-1 text-xs text-primary">{error}</p>}
+			{error && (
+				<p role="alert" className="mt-1 text-xs text-status-danger-text">
+					{error}
+				</p>
+			)}
 
 			<ConfirmDialog
 				open={confirmAdd}

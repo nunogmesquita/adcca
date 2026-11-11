@@ -152,7 +152,12 @@ export function PhotoAvatar({
 			</button>
 
 			{error && (
-				<p className="absolute -bottom-5 left-0 text-xs text-primary whitespace-nowrap">{error}</p>
+				<p
+					role="alert"
+					className="absolute -bottom-5 left-0 text-xs text-status-danger-text whitespace-nowrap"
+				>
+					{error}
+				</p>
 			)}
 
 			<input

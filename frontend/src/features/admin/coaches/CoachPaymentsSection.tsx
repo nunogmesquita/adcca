@@ -8,6 +8,7 @@ import {
 } from "@/api/coachPayments";
 import { DateInput } from "@/components/form/DateInput";
 import {
+	Alert,
 	Badge,
 	Button,
 	ConfirmDialog,
@@ -143,7 +144,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 				</Button>
 			}
 		>
-			{error && <p className="mb-4 text-sm text-status-danger-text">{error}</p>}
+			{error && <Alert className="mb-4">{error}</Alert>}
 
 			{payments.length === 0 ? (
 				<EmptyState message={t("admin.coaches.payments.empty")} />

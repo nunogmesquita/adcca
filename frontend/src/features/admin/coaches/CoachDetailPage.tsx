@@ -20,7 +20,15 @@ import {
 	Field,
 } from "@/components/form";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
-import { BackLink, ConfirmDialog, ICONS, Icon, LoadingState, PhotoAvatar } from "@/components/ui";
+import {
+	Alert,
+	BackLink,
+	ConfirmDialog,
+	ICONS,
+	Icon,
+	LoadingState,
+	PhotoAvatar,
+} from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
@@ -281,7 +289,7 @@ export function CoachDetailPage() {
 				<BackLink onClick={() => navigate("/admin/equipa-tecnica")} className="mb-4">
 					{t("admin.coaches.backToList")}
 				</BackLink>
-				<p className="text-sm text-primary">{error}</p>
+				<Alert>{error}</Alert>
 			</div>
 		);
 	}

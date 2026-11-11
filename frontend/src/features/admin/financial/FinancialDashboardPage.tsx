@@ -8,7 +8,7 @@ import {
 } from "@/api/dashboard";
 import { apiErrorMessage } from "@/api/http";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
-import { Button, LoadingState, PageHeader } from "@/components/ui";
+import { Button, LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { pt, t } from "@/i18n";
 import { money } from "@/utils/money";
 import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
@@ -93,7 +93,7 @@ export function FinancialDashboardPage() {
 	}
 
 	if (error && !data) {
-		return <p className="text-sm text-primary">{error}</p>;
+		return <LoadError message={error} />;
 	}
 
 	if (!data) return null;

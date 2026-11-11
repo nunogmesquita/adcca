@@ -8,7 +8,7 @@ import {
 	setAthleteFeeOverride,
 	setEnrollmentFeeOverride,
 } from "@/api/admin.ts";
-import { ICONS, Icon, LoadingState } from "@/components/ui";
+import { ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -98,7 +98,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 	}
 
 	if (error) {
-		return <p className="text-sm text-primary">{error}</p>;
+		return <LoadError message={error} />;
 	}
 
 	if (!data || data.enrollments.length === 0) {

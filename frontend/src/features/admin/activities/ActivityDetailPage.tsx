@@ -9,7 +9,7 @@ import {
 	updateActivity,
 } from "@/api/admin.ts";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { BackLink, Button, EntityLink, ICONS, Icon, LoadingState } from "@/components/ui";
+import { Alert, BackLink, Button, EntityLink, ICONS, Icon, LoadingState } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -251,7 +251,7 @@ export function ActivityDetailPage() {
 				<BackLink onClick={() => navigate(`${panelBase}/atividades`)} className="mb-4">
 					{t("admin.activities.backToActivities")}
 				</BackLink>
-				<p className="text-sm text-primary">{error ?? t("admin.activities.notFound")}</p>
+				<Alert>{error ?? t("admin.activities.notFound")}</Alert>
 			</div>
 		);
 	}
