@@ -8,7 +8,6 @@ import {
 	useRef,
 	useState,
 } from "react";
-import { Button } from "@/components/ui";
 
 interface CollapsibleGroupValue {
 	openId: string | null;
@@ -64,11 +63,17 @@ export function CollapsibleSection({
 			ref={sectionRef}
 			className="scroll-mt-20 rounded-xl border border-border bg-surface shadow-sm"
 		>
-			<div className="flex items-center justify-between p-6">
-				<h2 className="text-sm font-semibold text-on-surface-variant">{title}</h2>
-				<Button variant="ghost" size="sm" onClick={toggle} aria-expanded={open} aria-label={title}>
+			<h2 className="text-sm font-semibold text-on-surface-variant">
+				{/* The whole row is the button, so a click anywhere on it opens or closes the section. */}
+				<button
+					type="button"
+					onClick={toggle}
+					aria-expanded={open}
+					className={`flex w-full cursor-pointer items-center justify-between gap-4 rounded-xl p-6 text-left transition-colors hover:bg-surface-variant/40 focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-primary ${open ? "rounded-b-none" : ""}`}
+				>
+					{title}
 					<svg
-						className={`h-4 w-4 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
+						className={`h-4 w-4 shrink-0 transition-transform duration-200 ${open ? "rotate-180" : ""}`}
 						fill="none"
 						viewBox="0 0 24 24"
 						stroke="currentColor"
@@ -77,8 +82,8 @@ export function CollapsibleSection({
 					>
 						<path strokeLinecap="round" strokeLinejoin="round" d="M19 9l-7 7-7-7" />
 					</svg>
-				</Button>
-			</div>
+				</button>
+			</h2>
 			{/* Stays mounted while closed: a section closed by opening another keeps its drafts. */}
 			<div hidden={!open} className="px-6 pb-6">
 				{children}

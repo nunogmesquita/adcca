@@ -88,4 +88,13 @@ describe("CollapsibleSection alone", () => {
 
 		expect(toggle("Horários")).toHaveAttribute("aria-expanded", "true");
 	});
+
+	it("opens when the title text is clicked, not just the arrow", async () => {
+		render(<CollapsibleSection title="Horários">Conteúdo</CollapsibleSection>);
+
+		await userEvent.click(screen.getByText("Horários"));
+
+		expect(toggle("Horários")).toHaveAttribute("aria-expanded", "true");
+		expect(screen.getByText("Conteúdo")).toBeVisible();
+	});
 });
