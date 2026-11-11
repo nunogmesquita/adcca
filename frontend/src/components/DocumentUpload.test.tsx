@@ -73,7 +73,10 @@ describe("DocumentUpload", () => {
 		render(<DocumentUpload {...defaultProps} currentDocument={doc} />);
 
 		const thumbnail = screen.getByRole("button", { name: "Ver em tamanho grande" });
-		expect(thumbnail.querySelector("img")).toHaveAttribute("src", "https://s3.example.com/photo.jpg");
+		expect(thumbnail.querySelector("img")).toHaveAttribute(
+			"src",
+			"https://s3.example.com/photo.jpg",
+		);
 	});
 
 	it("should upload file successfully", async () => {
@@ -186,7 +189,10 @@ describe("DocumentUpload", () => {
 			);
 
 			const file = new File(["x"], "foto.png", { type: "image/png" });
-			await userEvent.upload(screen.getByLabelText("Escolher ficheiro para Cartão de Cidadão"), file);
+			await userEvent.upload(
+				screen.getByLabelText("Escolher ficheiro para Cartão de Cidadão"),
+				file,
+			);
 
 			await waitFor(() => expect(onUploadComplete).toHaveBeenCalledWith({ ...doc, id: "d9" }));
 			expect(source.requestUploadUrl).toHaveBeenCalledWith(

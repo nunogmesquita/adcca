@@ -30,6 +30,7 @@ import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
+import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
 import {
@@ -211,7 +212,7 @@ export function ParentDetailPage() {
 			onBack={() => navigate(`${panelBase}/encarregados-educacao`)}
 			title={shortName(detail.name)}
 			subtitle={detail.email}
-			avatarInitial={detail.name.charAt(0)}
+			avatarInitial={initials(detail.name)}
 			onDelete={isArchived ? undefined : () => setShowDeleteDialog(true)}
 			deleteLabel={t("common.archive")}
 			deleteIcon="archive"

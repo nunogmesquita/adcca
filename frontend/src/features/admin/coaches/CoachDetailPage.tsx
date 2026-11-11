@@ -41,6 +41,7 @@ import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrde
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n/t";
+import { initials } from "@/utils/initials";
 import { money } from "@/utils/money";
 import {
 	FUTSAL,
@@ -583,7 +584,7 @@ export function CoachDetailPage() {
 				<PhotoAvatar
 					photoUrl={coach.photoUrl}
 					photoDocumentId={coach.documents?.find((d) => d.docType === "PHOTO")?.id}
-					initial={coach.name.charAt(0)}
+					initial={initials(coach.name)}
 					name={coach.name}
 					entityType="COACH"
 					entityId={id as string}

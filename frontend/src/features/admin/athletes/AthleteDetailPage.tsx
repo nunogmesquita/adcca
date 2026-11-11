@@ -14,6 +14,7 @@ import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	Alert,
+	Avatar,
 	BackLink,
 	Button,
 	EditDialog,
@@ -38,6 +39,7 @@ import {
 	printExameMedico,
 } from "@/utils/fillExameMedico";
 import { downloadModelo2, printModelo2 } from "@/utils/fillModelo2";
+import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import {
@@ -482,13 +484,15 @@ export function AthleteDetailPage() {
 			onBack={() => navigate(`${panelBase}/atletas`)}
 			title={shortName(athlete.name)}
 			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
-			avatarInitial={athlete.name.charAt(0)}
+			avatarInitial={initials(athlete.name)}
 			avatarContent={
-				readOnly ? undefined : (
+				readOnly ? (
+					<Avatar initial={initials(athlete.name)} photoUrl={athlete.photoUrl} alt={athlete.name} />
+				) : (
 					<PhotoAvatar
 						photoUrl={athlete.photoUrl}
 						photoDocumentId={athlete.documents.find((d) => d.docType === "PHOTO")?.id}
-						initial={athlete.name.charAt(0)}
+						initial={initials(athlete.name)}
 						name={athlete.name}
 						entityType="ATHLETE"
 						entityId={athleteId}

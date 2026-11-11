@@ -196,11 +196,11 @@ describe("AthleteDetailPage", () => {
 		});
 	});
 
-	it("should show avatar with initial", async () => {
+	it("shows the two initials in the avatar", async () => {
 		render(<AthleteDetailPage />);
 
 		await waitFor(() => {
-			expect(screen.getAllByText("D").length).toBeGreaterThanOrEqual(1);
+			expect(screen.getAllByText("DM").length).toBeGreaterThanOrEqual(1);
 		});
 	});
 
