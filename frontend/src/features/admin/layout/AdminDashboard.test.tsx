@@ -58,6 +58,7 @@ beforeEach(() => {
 		badgeCount: 0,
 		duplicates: empty,
 		ccExpiry: empty,
+		teamCcExpiry: empty,
 		coachChildClaims: empty,
 		waitlist: empty,
 		cancelledToSettle: empty,

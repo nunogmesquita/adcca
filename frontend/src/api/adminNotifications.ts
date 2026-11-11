@@ -17,6 +17,15 @@ export interface CcExpiryNotification {
 	renewalRequestedAt: string | null;
 }
 
+/** A coach or staff member whose CC has expired or expires soon. */
+export interface TeamCcExpiryNotification {
+	coachId: string;
+	coachName: string;
+	kind: "COACH" | "STAFF";
+	ccValidity: string;
+	status: CcExpiryStatus;
+}
+
 /** emailSent is false when email is disabled in this environment (the request is still recorded). */
 export interface CcRenewalRequestResult {
 	requestedAt: string;
@@ -80,6 +89,7 @@ export interface AdminNotifications {
 	badgeCount: number;
 	duplicates: NotificationSection<DuplicateReview>;
 	ccExpiry: NotificationSection<CcExpiryNotification>;
+	teamCcExpiry: NotificationSection<TeamCcExpiryNotification>;
 	coachChildClaims: NotificationSection<CoachChildClaim>;
 	waitlist: NotificationSection<WaitlistNotification>;
 	cancelledToSettle: NotificationSection<CancelledToSettleNotification>;

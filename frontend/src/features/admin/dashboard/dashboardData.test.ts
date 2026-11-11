@@ -316,6 +316,7 @@ describe("attentionGroups with an older backend", () => {
 			badgeCount: 1,
 			duplicates: { total: 0, items: [] },
 			ccExpiry: { total: 0, items: [] },
+			teamCcExpiry: { total: 0, items: [] },
 		} as unknown as AdminNotifications;
 
 		// When / Then
