@@ -36,7 +36,7 @@ export function ConsentCheckbox({
 					aria-describedby={missing ? `${id}-error` : undefined}
 					className="checkbox-primary mt-0.5"
 				/>
-				<span className={`text-body-sm text-on-surface ${optional ? "" : REQUIRED_MARK}`}>
+				<span className={`text-body-sm text-prose text-on-surface ${optional ? "" : REQUIRED_MARK}`}>
 					{children}
 				</span>
 			</label>
