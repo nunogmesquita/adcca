@@ -46,6 +46,7 @@ function enrollment(
 	gender: string,
 	createdAt: string,
 	activities = 1,
+	status = "ACTIVE",
 ): EnrollmentSubmissionAdmin {
 	return {
 		id: `${athleteId}-${createdAt}`,
@@ -55,6 +56,7 @@ function enrollment(
 			enrollmentId: `${athleteId}-${i}`,
 			sport: "Futsal",
 			level: "Benjamins",
+			status,
 		})),
 	} as EnrollmentSubmissionAdmin;
 }
@@ -81,6 +83,23 @@ describe("seasonNumbers", () => {
 			boys: 1,
 			girls: 1,
 		});
+	});
+
+	it("counts only the activities athletes are enrolled in now", () => {
+		// Given: one athlete in two activities, one in one, and some that are cancelled or waiting
+		const enrollments = [
+			enrollment("ana", "F", "2026-10-20T10:00:00Z", 2),
+			enrollment("rui", "M", "2026-10-21T10:00:00Z"),
+			enrollment("rui", "M", "2026-10-21T11:00:00Z", 2, "CANCELLED"),
+			enrollment("rui", "M", "2026-10-21T12:00:00Z", 1, "WAITLISTED"),
+		];
+
+		// When
+		const numbers = seasonNumbers(enrollments, THURSDAY);
+
+		// Then
+		expect(numbers.enrollments).toBe(3);
+		expect(numbers.enrollmentsLast7Days).toBe(3);
 	});
 });
 
@@ -297,7 +316,7 @@ describe("enrollmentsBySport", () => {
 		const futsal = enrollment("a", "F", "2026-10-01T10:00:00", 2);
 		const chess = {
 			...enrollment("b", "M", "2026-10-01T10:00:00"),
-			selections: [{ enrollmentId: "x", sport: "Xadrez", level: "Todos" }],
+			selections: [{ enrollmentId: "x", sport: "Xadrez", level: "Todos", status: "ACTIVE" }],
 		};
 
 		// When / Then

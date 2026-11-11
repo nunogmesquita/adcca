@@ -204,6 +204,8 @@ data class EnrollmentSelectionAdmin(
     val enrollmentId: String,
     val sport: String,
     val level: String,
+    /** ACTIVE, WAITLISTED, CANCELLED or COMPLETED. */
+    val status: String,
 )
 
 // --- Admin Enrollment CRUD DTOs ---

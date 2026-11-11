@@ -38,7 +38,7 @@ beforeEach(() => {
 			id: "e1",
 			athlete: { id: "ana", gender: "F" },
 			createdAt: today.toISOString(),
-			selections: [{ enrollmentId: "s1", sport: "Futsal", level: "Benjamins" }],
+			selections: [{ enrollmentId: "s1", sport: "Futsal", level: "Benjamins", status: "ACTIVE" }],
 		},
 	]);
 	api.activities.mockResolvedValue([

@@ -8,6 +8,8 @@ export interface EnrollmentSelectionAdmin {
 	enrollmentId: string;
 	sport: string;
 	level: string;
+	/** ACTIVE, WAITLISTED, CANCELLED or COMPLETED. */
+	status: string;
 }
 
 export interface AthleteAdmin {
