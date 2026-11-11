@@ -235,7 +235,7 @@ class AdminEnrollmentServiceTest {
         val activity = createActivity(season)
         val earlier = EnrollmentSubmission(
             athlete = athlete, parent = athlete.parent, season = season, consentCancel = true, consentData = true,
-            consentImage = true, consentPhysical = true,
+            consentImage = true,
         ).apply { createdAt = Instant.now() }
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(earlier))
@@ -250,7 +250,6 @@ class AdminEnrollmentServiceTest {
 
         val saved = argumentCaptor<EnrollmentSubmission>()
         verify(enrollmentSubmissionRepository).save(saved.capture())
-        assertEquals(true, saved.firstValue.consentPhysical)
         assertEquals(true, saved.firstValue.consentImage)
     }
 

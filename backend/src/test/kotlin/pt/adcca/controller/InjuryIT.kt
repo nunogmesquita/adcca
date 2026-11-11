@@ -188,11 +188,6 @@ class InjuryIT : IntegrationTestBase() {
         start().andExpect { status { isForbidden() } }
     }
 
-    private fun withdrawConsent() = submissionRepository.findByAthleteId(ana.id!!).forEach {
-        it.consentPhysical = false
-        submissionRepository.saveAndFlush(it)
-    }
-
     private fun send(path: String, body: String): ResultActionsDsl = mvc.post(path) {
         with(coachJwt)
         contentType = MediaType.APPLICATION_JSON
@@ -358,41 +353,6 @@ class InjuryIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `without consent an injury is a date and a flag, with no stage to move`() {
-        withdrawConsent()
-        val id = idOf(start("""{"description":"Joelho","kind":"ENTORSE","notes":"Nota"}""").andExpect {
-            status { isCreated() }
-            jsonPath("$.description") { doesNotExist() }
-            jsonPath("$.kind") { doesNotExist() }
-            jsonPath("$.stage") { doesNotExist() }
-        })
-        val open = injuryRepository.findByAthleteIdAndEndedOnIsNull(ana.id!!).single()
-        assertEquals(null, open.description)
-        assertEquals(null, open.kind)
-        moveTo(id, 3).andExpect { status { isBadRequest() } }
-        assertTrue(blockedFromGames())
-        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/squad") { with(coachJwt) }.andExpect {
-            jsonPath("$[0].physicalConsent") { value(false) }
-            jsonPath("$[0].injury.stage") { doesNotExist() }
-            jsonPath("$[0].injury.description") { doesNotExist() }
-        }
-        end(id, """"kind":null""").andExpect { jsonPath("$.open") { value(false) } }
-    }
-
-    @Test
-    fun `losing consent keeps a concussion's gate, and a clearance can still be recorded`() {
-        val id = concussion()
-        withdrawConsent()
-        end(id, """"kind":null""").andExpect { status { isBadRequest() } }
-        mvc.get(url()) { with(coachJwt) }.andExpect {
-            jsonPath("$[0].kind") { doesNotExist() }
-            jsonPath("$[0].needsClearance") { value(true) }
-        }
-        clear(id).andExpect { jsonPath("$.needsClearance") { value(false) } }
-        end(id, """"kind":null""").andExpect { jsonPath("$.open") { value(false) } }
-    }
-
-    @Test
     fun `an open injury shows on the squad of every team the athlete plays in`() {
         start().andExpect { status { isCreated() } }
         mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/squad") { with(coachJwt) }.andExpect {
@@ -424,7 +384,7 @@ class InjuryIT : IntegrationTestBase() {
         val athlete = athleteRepository.save(
             Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
         )
-        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true, consentPhysical = true)
+        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true)
         submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
         submissionRepository.save(submission)
         return athlete

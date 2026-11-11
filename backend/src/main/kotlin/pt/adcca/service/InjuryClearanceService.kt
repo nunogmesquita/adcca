@@ -17,13 +17,11 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteInjuryRepository
 
 /**
- * Who cleared a player, and the file that proves it. A concussion owed a clearance can always get one,
- * even with consent withdrawn, or the player would stay stuck behind its gate.
+ * Who cleared a player, and the file that proves it.
  */
 @Service
 class InjuryClearanceService(
     private val injuryRepository: AthleteInjuryRepository,
-    private val consentService: PhysicalConsentService,
     private val documentService: DocumentService,
     private val mapper: InjuryResponseMapper,
 ) {
@@ -71,9 +69,6 @@ class InjuryClearanceService(
     private fun clearable(athleteId: UUID, injuryId: UUID): AthleteInjury {
         val injury = injuryRepository.findById(injuryId).filter { it.athleteId == athleteId }
             .orElseThrow { NotFoundException(Messages.INJURY_NOT_FOUND) }
-        if (!injury.needsClearance && !consentService.granted(athleteId)) {
-            throw BadRequestException(Messages.INJURY_NO_CONSENT)
-        }
         return injury
     }
 }

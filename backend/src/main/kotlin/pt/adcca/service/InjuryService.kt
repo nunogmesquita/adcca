@@ -22,9 +22,7 @@ import pt.adcca.repository.InjuryStageChangeRepository
 /**
  * An athlete's injuries. Until one ends the athlete is unavailable, and they come back along the
  * return-to-play stages: coaches move them, and only stage 7 lets them be called up. An injury follows
- * the athlete, whichever team they play in. Without the guardian's consent only the dates are kept
- * and shown: the athlete is unavailable, with no health detail.
- *
+ * the athlete, whichever team they play in. *
  * A concussion is the one hard gate: without a doctor's clearance nothing moves it past the contact
  * stages, ends it, deletes it or relabels it.
  */
@@ -32,7 +30,6 @@ import pt.adcca.repository.InjuryStageChangeRepository
 class InjuryService(
     private val injuryRepository: AthleteInjuryRepository,
     private val stageRepository: InjuryStageChangeRepository,
-    private val consentService: PhysicalConsentService,
     private val documentService: DocumentService,
     private val mapper: InjuryResponseMapper,
 ) {
@@ -90,7 +87,6 @@ class InjuryService(
     @Transactional
     fun moveStage(athleteId: UUID, injuryId: UUID, coachId: UUID, request: InjuryStageRequest): InjuryResponse {
         val injury = find(athleteId, injuryId)
-        requireConsent(athleteId)
         if (!injury.open) throw BadRequestException(Messages.INJURY_ENDED)
         val stage = request.stage?.takeIf { it in 0..RtpStages.MAX }
             ?: throw BadRequestException(Messages.INJURY_STAGE_INVALID)
@@ -106,7 +102,6 @@ class InjuryService(
     @Transactional
     fun addGateTest(athleteId: UUID, injuryId: UUID, coachId: UUID, request: InjuryGateRequest): InjuryResponse {
         val injury = find(athleteId, injuryId)
-        requireConsent(athleteId)
         val test = request.test ?: throw BadRequestException(Messages.INJURY_GATE_INVALID)
         val injuredSide = request.injuredSide?.takeIf { it.signum() >= 0 }
         val healthySide = request.healthySide?.takeIf { it.signum() >= 0 }
@@ -120,13 +115,11 @@ class InjuryService(
     private fun apply(injury: AthleteInjury, request: InjuryRequest, coachId: UUID): AthleteInjury {
         val ended = request.endedOn
         if (ended != null && ended.isBefore(injury.startedOn)) throw BadRequestException(Messages.INJURY_DATES)
-        val consented = consentService.granted(injury.athleteId)
-        val relabelled = consented && request.kind != InjuryKind.CONCUSSAO
+        val relabelled = request.kind != InjuryKind.CONCUSSAO
         if (ended != null || relabelled) requireClearance(injury)
         injury.endedOn = ended
         injury.updatedBy = coachId
-        // Without consent nothing changes but the dates: what is on file stays, unseen, and its gate holds.
-        if (consented) applyDetail(injury, request)
+        applyDetail(injury, request)
         return injury
     }
 
@@ -156,10 +149,6 @@ class InjuryService(
 
     private fun requireClearance(injury: AthleteInjury) {
         if (injury.needsClearance) throw BadRequestException(Messages.INJURY_NEEDS_CLEARANCE)
-    }
-
-    private fun requireConsent(athleteId: UUID) {
-        if (!consentService.granted(athleteId)) throw BadRequestException(Messages.INJURY_NO_CONSENT)
     }
 
     private fun find(athleteId: UUID, injuryId: UUID): AthleteInjury =

@@ -11,7 +11,6 @@ import pt.adcca.controller.dto.MaturityResponse
 import pt.adcca.controller.dto.MaturityStatus
 import pt.adcca.controller.dto.MeasurementPoint
 import pt.adcca.controller.dto.ParentHeightsRequest
-import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
@@ -29,23 +28,16 @@ class GrowthService(
     private val athleteRepository: AthleteRepository,
     private val measurementRepository: AthleteMeasurementRepository,
     private val parentHeightsRepository: AthleteParentHeightsRepository,
-    private val consentService: PhysicalConsentService,
     private val teamRepository: TeamRepository,
 ) {
 
     @Transactional(readOnly = true)
     fun growth(athleteId: UUID): GrowthResponse {
         val athlete = find(athleteId)
-        val parentConsent = consentService.parentHeightsGranted(athleteId)
-        if (!consentService.granted(athleteId)) {
-            return GrowthResponse(athleteId, false, parentConsent, emptyList(), emptyList(), null, null, null)
-        }
         val readings = measurementRepository.findByAthleteIdIn(listOf(athleteId)).sortedBy { it.measuredOn }
-        val parents = parentHeightsRepository.findByAthleteId(athleteId).takeIf { parentConsent }
+        val parents = parentHeightsRepository.findByAthleteId(athleteId)
         return GrowthResponse(
             athleteId = athleteId,
-            consent = true,
-            parentHeightsConsent = parentConsent,
             heights = points(readings, MeasurementKind.HEIGHT),
             weights = points(readings, MeasurementKind.WEIGHT),
             fatherHeight = parents?.fatherHeight,
@@ -54,13 +46,10 @@ class GrowthService(
         )
     }
 
-    /** The parents' heights are only kept with the guardian's own answer. */
+    /** The parents' heights of an athlete, used to estimate the final height. */
     @Transactional
     fun saveParentHeights(athleteId: UUID, coachId: UUID?, request: ParentHeightsRequest): GrowthResponse {
         find(athleteId)
-        if (!consentService.granted(athleteId) || !consentService.parentHeightsGranted(athleteId)) {
-            throw BadRequestException(Messages.PARENT_HEIGHTS_NO_CONSENT)
-        }
         val heights = parentHeightsRepository.findByAthleteId(athleteId) ?: AthleteParentHeights(athleteId)
         heights.fatherHeight = request.fatherHeight
         heights.motherHeight = request.motherHeight
@@ -69,17 +58,13 @@ class GrowthService(
         return growth(athleteId)
     }
 
-    /** For athletes with consent; the others are left out. */
     @Transactional(readOnly = true)
     fun maturity(athletes: List<Athlete>): Map<UUID, MaturityResponse> {
         val ids = athletes.map { it.id!! }
-        val consent = consentService.grantedFor(ids)
-        val parentConsent = consentService.parentHeightsGrantedFor(ids)
         val readings = measurementRepository.findByAthleteIdIn(ids).groupBy { it.athleteId }
         val parents = parentHeightsRepository.findByAthleteIdIn(ids).associateBy { it.athleteId }
-        return athletes.filter { consent[it.id] == true }.associate { athlete ->
-            val heights = parents[athlete.id].takeIf { parentConsent[athlete.id] == true }
-            athlete.id!! to estimate(athlete, readings[athlete.id].orEmpty(), heights)
+        return athletes.associate { athlete ->
+            athlete.id!! to estimate(athlete, readings[athlete.id].orEmpty(), parents[athlete.id])
         }
     }
 

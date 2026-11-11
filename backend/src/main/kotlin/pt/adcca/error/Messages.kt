@@ -486,17 +486,14 @@ object Messages {
     const val TEMPLATE_NAME_REQUIRED = "Indique o nome do modelo."
     const val TEMPLATE_ONLY_AUTHOR_DELETES = "Só quem criou o modelo o pode apagar."
 
-    // Physical monitoring declaration
-    const val PHYSICAL_CONSENT_REQUIRED = "Indique se o consentimento foi dado."
-    const val PHYSICAL_CONSENT_NO_ENROLLMENT = "O atleta ainda não tem inscrições."
+    // Consents
+    const val CONSENT_NO_ENROLLMENT = "O atleta ainda não tem inscrições."
 
     // Injuries
     const val EMD_INVALID = "Indique a validade do exame e se o atleta está apto."
     const val INJURY_NOT_FOUND = "Lesão não encontrada."
     const val INJURY_ALREADY_OPEN = "O atleta já tem uma lesão em aberto. Termine-a antes de registar outra."
     const val INJURY_DATES = "O fim da lesão não pode ser antes do início."
-    const val INJURY_NO_CONSENT =
-        "Sem autorização do encarregado de educação só se regista que o atleta está indisponível."
     const val INJURY_ENDED = "Esta lesão já terminou."
     const val INJURY_STAGE_INVALID = "Essa etapa não existe."
     const val INJURY_NEEDS_CLEARANCE =
@@ -508,13 +505,10 @@ object Messages {
     const val ATHLETE_HISTORY_FORBIDDEN = "Não tem acesso ao histórico deste atleta."
 
     // Assessments and metrics
-    const val PARENT_HEIGHTS_NO_CONSENT =
-        "As alturas dos pais só se registam com a autorização do encarregado de educação."
     const val ASSESSMENT_NOT_FOUND = "Avaliação não encontrada."
     const val ASSESSMENT_DATE_REQUIRED = "Indique a data da avaliação."
     const val ASSESSMENT_VALUE_INVALID = "Há um resultado inválido: indique o atleta, a prova e um valor."
     const val ASSESSMENT_NOT_IN_SQUAD = "Só se registam resultados de atletas do plantel."
-    const val ASSESSMENT_NO_CONSENT = "%s não tem autorização do encarregado de educação para o registo físico."
     const val ASSESSMENT_RETEST_INVALID = "Um reteste repete uma avaliação anterior da mesma equipa."
     const val ASSESSMENT_DUPLICATE = "Há resultados repetidos para o mesmo atleta e a mesma prova."
     const val ASSESSMENT_STALE =

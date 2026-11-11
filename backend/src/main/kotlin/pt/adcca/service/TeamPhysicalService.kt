@@ -14,7 +14,6 @@ import pt.adcca.repository.TeamRepository
 class TeamPhysicalService(
     private val teamRepository: TeamRepository,
     private val squadService: CoachSquadService,
-    private val consentService: PhysicalConsentService,
     private val injuryService: InjuryService,
     private val reportService: PhysicalReportService,
     private val growthService: GrowthService,
@@ -27,7 +26,6 @@ class TeamPhysicalService(
         CoachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL)
         val squad = squadService.activeSquad(team).sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
         val ids = squad.map { it.athlete.id!! }
-        val consent = consentService.grantedFor(ids)
         val injuries = injuryService.open(ids)
         val features = TeamFeatures.of(team)
         val showLoad = features.loadNumbers
@@ -38,20 +36,19 @@ class TeamPhysicalService(
         }
         return squad.map { member ->
             val id = member.athlete.id!!
-            val load = if (consent[id] == true && showLoad) reportService.report(id, HistoryScope.ALL).load else null
+            val load = if (showLoad) reportService.report(id, HistoryScope.ALL).load else null
             PhysicalAthleteResponse(
                 athleteId = id,
                 name = member.athlete.name,
                 jerseyNumber = member.jerseyNumber,
                 birthDate = member.athlete.birthDate,
-                consent = consent[id] == true,
                 injury = injuries[id]?.let {
                     OpenInjuryResponse(
                         it.id!!,
                         it.startedOn,
-                        it.description.takeIf { consent[id] == true },
-                        it.expectedReturn.takeIf { consent[id] == true },
-                        it.stage.takeIf { consent[id] == true },
+                        it.description,
+                        it.expectedReturn,
+                        it.stage,
                     )
                 },
                 weekLoad = load?.weekLoad,

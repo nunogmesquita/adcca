@@ -21,7 +21,6 @@ import pt.adcca.repository.TeamRepository
 /**
  * Two of a team's testing sessions side by side: each player against themselves, judged against the
  * test's noise, with where the result sits among the club's players of the same escalão and season.
- * Only athletes whose guardian still consents are read, the club's results included.
  */
 @Service
 class FitnessComparisonService(
@@ -30,7 +29,6 @@ class FitnessComparisonService(
     private val valueRepository: AssessmentValueRepository,
     private val metricRepository: MetricDefinitionRepository,
     private val athleteRepository: AthleteRepository,
-    private val consentService: PhysicalConsentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -40,8 +38,8 @@ class FitnessComparisonService(
         CoachTeamAccess.requireFeature(team, coachId, Feature.PHYSICAL)
         val from = find(teamId, fromId)
         val to = find(teamId, toId)
-        val before = consented(valueRepository.findByIdAssessmentId(fromId)).groupBy { it.id.metricId }
-        val after = consented(valueRepository.findByIdAssessmentId(toId)).groupBy { it.id.metricId }
+        val before = valueRepository.findByIdAssessmentId(fromId).groupBy { it.id.metricId }
+        val after = valueRepository.findByIdAssessmentId(toId).groupBy { it.id.metricId }
         val metricIds = before.keys + after.keys
         val metrics = metricRepository.findAllById(metricIds).sortedBy { it.name }
         val names = athleteRepository.findAllById(
@@ -98,9 +96,8 @@ class FitnessComparisonService(
     /** Each test's noise from the team's most recent retest of it. */
     private fun typicalErrors(teamId: UUID, metricIds: Set<UUID>): Map<UUID, Double> {
         val retests = assessmentRepository.findByTeamIdOrderByAssessedOnDesc(teamId).filter { it.retestOf != null }
-        val values = consented(
-            valueRepository.findByIdAssessmentIdIn(retests.flatMap { listOf(it.id!!, it.retestOf!!) }),
-        ).groupBy { it.id.assessmentId }
+        val values = valueRepository.findByIdAssessmentIdIn(retests.flatMap { listOf(it.id!!, it.retestOf!!) })
+            .groupBy { it.id.assessmentId }
         return metricIds.mapNotNull { metricId ->
             retests.firstNotNullOfOrNull { retest ->
                 val first = of(values[retest.retestOf], metricId)
@@ -121,13 +118,8 @@ class FitnessComparisonService(
         val teams = teamRepository.findBySeasonAndSportAndLevel(activity.season, activity.sport, activity.level)
         val sessions = assessmentRepository.findByTeamIdIn(teams.map { it.id!! })
             .filter { it.retestOf == null && (to.window == null || it.window == to.window) }
-        return consented(valueRepository.findByIdAssessmentIdIn(sessions.map { it.id!! }))
+        return valueRepository.findByIdAssessmentIdIn(sessions.map { it.id!! })
             .groupBy({ it.id.metricId }, { it.value.toDouble() })
-    }
-
-    private fun consented(values: List<AssessmentValue>): List<AssessmentValue> {
-        val consent = consentService.grantedFor(values.map { it.id.athleteId }.toSet())
-        return values.filter { consent[it.id.athleteId] == true }
     }
 
     private fun find(teamId: UUID, assessmentId: UUID): Assessment =

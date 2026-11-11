@@ -124,44 +124,6 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the physical monitoring declaration is stored, and optional like the image one`() {
-        fun enrol(email: String, physical: Boolean?): Boolean? {
-            val request = CreateEnrollmentRequest(
-                athlete = AthleteRequest(
-                    name = "Atleta $email",
-                    birthDate = LocalDate.of(2016, 5, 20),
-                    gender = "M",
-                    schoolYear = "ANO_5",
-                    isCaldinhasStudent = true,
-                ),
-                parent = ParentRequest(
-                    name = "Pai $email",
-                    email = email,
-                    phone = "913456789",
-                    relation = "PAI",
-                    whatsAppConsent = false,
-                ),
-                selections = listOf(ActivitySelectionRequest(sport = "Futsal", level = "PETIZES")),
-                isCoachChild = false,
-                consentCancel = true,
-                consentData = true,
-                consentPhysical = physical,
-            )
-            val id = mockMvc.post("/api/v1/enrollments") {
-                contentType = MediaType.APPLICATION_JSON
-                content = objectMapper.writeValueAsString(request)
-                header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
-            }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
-                .let { objectMapper.readTree(it).get("submissionId").asText() }
-            return submissionRepository.findById(java.util.UUID.fromString(id)).get().consentPhysical
-        }
-
-        assertEquals(true, enrol("fisico-sim@example.com", true))
-        assertEquals(false, enrol("fisico-nao@example.com", false))
-        assertEquals(null, enrol("fisico-nada@example.com", null))
-    }
-
-    @Test
     fun `Should return 400 when no selections provided`() {
         // Given
         val request = CreateEnrollmentRequest(

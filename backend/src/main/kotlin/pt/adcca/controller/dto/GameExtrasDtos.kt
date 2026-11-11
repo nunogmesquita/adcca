@@ -7,8 +7,7 @@ import pt.adcca.model.enums.HomeAway
 
 data class GameEffortDto(val athleteId: UUID? = null, val rpe: Int? = null, val minutes: Int? = null)
 
-/** The game's efforts, and the called-up players whose effort may not be recorded. */
-data class GameEffortsResponse(val efforts: List<GameEffortDto>, val withoutConsent: List<UUID>)
+data class GameEffortsResponse(val efforts: List<GameEffortDto>)
 
 data class SaveGameEffortRequest(val efforts: List<GameEffortDto>? = null)
 

@@ -69,7 +69,6 @@ class AssessmentIT : IntegrationTestBase() {
     private lateinit var foreign: Team
     private lateinit var ana: Athlete
     private lateinit var rui: Athlete
-    private lateinit var anaSubmission: EnrollmentSubmission
     private lateinit var cmj: UUID
     private lateinit var weight: UUID
 
@@ -89,8 +88,8 @@ class AssessmentIT : IntegrationTestBase() {
         seasonRepository.saveAndFlush(seasonRepository.findByName(SEASON).orElseGet { Season(name = SEASON) }.apply { isActive = true })
         val me = coachRepository.save(Coach(name = "Assess Me").apply { cognitoSub = "assess-sub" })
         val activity = activityRepository.save(activity("INICIADOS"))
-        ana = enrol("Ana", activity, consent = true)
-        rui = enrol("Rui", activity, consent = null)
+        ana = enrol("Ana", activity)
+        rui = enrol("Rui", activity)
         team = teamOf("Iniciados A", activity, me, ana, rui)
         foreign = teamOf("Juvenis", activityRepository.save(activity("JUVENIS")), coachRepository.save(Coach(name = "Other")))
         cmj = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "CMJ" }.id!!
@@ -153,10 +152,8 @@ class AssessmentIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `results are refused for an athlete without consent, outside the squad, repeated or malformed`() {
-        save("""{"assessedOn":"2026-10-10","values":${values(Triple(rui, cmj, "30"))}}""")
-            .andExpect { status { isBadRequest() } }
-        val outsider = enrol("Fora", activityRepository.save(activity("INFANTIS")), consent = true)
+    fun `results are refused outside the squad, repeated or malformed`() {
+        val outsider = enrol("Fora", activityRepository.save(activity("INFANTIS")))
         save("""{"assessedOn":"2026-10-10","values":${values(Triple(outsider, cmj, "30"))}}""")
             .andExpect { status { isBadRequest() } }
         save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"), Triple(ana, cmj, "31"))}}""")
@@ -174,14 +171,6 @@ class AssessmentIT : IntegrationTestBase() {
         mvc.get("${base(foreign)}/assessments") { with(coachJwt) }.andExpect { status { isForbidden() } }
         mvc.get("${base(foreign)}/assessments/$id") { with(coachJwt) }.andExpect { status { isForbidden() } }
         mvc.get("${base()}/assessments/${UUID.randomUUID()}") { with(coachJwt) }.andExpect { status { isNotFound() } }
-    }
-
-    @Test
-    fun `withdrawing consent hides the results already recorded`() {
-        val id = idOf(save("""{"assessedOn":"2026-10-10","values":${values(Triple(ana, cmj, "30"))}}"""))
-        anaSubmission.consentPhysical = false
-        submissionRepository.saveAndFlush(anaSubmission)
-        mvc.get("${base()}/assessments/$id") { with(coachJwt) }.andExpect { jsonPath("$.values.length()") { value(0) } }
     }
 
     @Test
@@ -237,15 +226,13 @@ class AssessmentIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the physical overview shows consent, open injuries and load flags per athlete`() {
+    fun `the physical overview shows open injuries and load flags per athlete`() {
         injuryRepository.saveAndFlush(AthleteInjury(athleteId = rui.id!!, startedOn = LocalDate.now(), description = "Joelho"))
         mvc.get("${base()}/physical") { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$[?(@.name=='Ana')].consent") { value(true) }
             jsonPath("$[?(@.name=='Ana')].weekLoad") { value(0) }
-            jsonPath("$[?(@.name=='Rui')].consent") { value(false) }
             jsonPath("$[?(@.name=='Rui')].injury.startedOn") { exists() }
-            jsonPath("$[?(@.name=='Rui')].injury.description") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
+            jsonPath("$[?(@.name=='Rui')].injury.description") { value(org.hamcrest.Matchers.contains("Joelho")) }
         }
         mvc.get("${base(foreign)}/physical") { with(coachJwt) }.andExpect { status { isForbidden() } }
     }
@@ -253,10 +240,9 @@ class AssessmentIT : IntegrationTestBase() {
     @Test
     fun `load numbers wait for U15`() {
         val infantis = activityRepository.save(activity("Infantis"))
-        val young = teamOf("Infantis", infantis, team.coaches.first(), enrol("Rita", infantis, consent = true))
+        val young = teamOf("Infantis", infantis, team.coaches.first(), enrol("Rita", infantis))
         mvc.get("${base(young)}/physical") { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$[0].consent") { value(true) }
             jsonPath("$[0].weekLoad") { value(org.hamcrest.Matchers.nullValue()) }
         }
     }
@@ -307,7 +293,7 @@ class AssessmentIT : IntegrationTestBase() {
     @Test
     fun `two sessions compare each player against the noise, and a retest tightens it`() {
         val activity = team.activity
-        val squad = listOf(ana) + listOf("Bia", "Caio", "Dani").map { enrol(it, activity, consent = true) }
+        val squad = listOf(ana) + listOf("Bia", "Caio", "Dani").map { enrol(it, activity) }
         squad.drop(1).forEach { team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, it.id!!), team, it)) }
         teamRepository.saveAndFlush(team)
         fun session(date: String, window: String, retestOf: String?, vararg results: String): String {
@@ -334,14 +320,9 @@ class AssessmentIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a comparison leaves out athletes without consent and is closed to other teams`() {
+    fun `a comparison is closed to other teams`() {
         val from = idOf(save("""{"assessedOn":"2026-09-01","values":${values(Triple(ana, cmj, "30"))}}"""))
         val to = idOf(save("""{"assessedOn":"2026-12-01","values":${values(Triple(ana, cmj, "31"))}}"""))
-        anaSubmission.consentPhysical = false
-        submissionRepository.saveAndFlush(anaSubmission)
-        mvc.get("${base()}/fitness/compare?from=$from&to=$to") { with(coachJwt) }.andExpect {
-            jsonPath("$.metrics.length()") { value(0) }
-        }
         mvc.get("${base(foreign)}/fitness/compare?from=$from&to=$to") { with(coachJwt) }
             .andExpect { status { is4xxClientError() } }
     }
@@ -355,11 +336,6 @@ class AssessmentIT : IntegrationTestBase() {
             content = """{"fatherHeight":$father,"motherHeight":$mother}"""
         }
 
-    private fun allowParentHeights() {
-        anaSubmission.consentParentHeights = true
-        submissionRepository.saveAndFlush(anaSubmission)
-    }
-
     @Test
     fun `a height keeps its decimal and the athlete shows it rounded`() {
         val height = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "ALTURA" }.id!!
@@ -372,14 +348,12 @@ class AssessmentIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `parents' heights need their own consent, and the %PAH appears once they are in`() {
+    fun `the %PAH appears once the parents' heights are in`() {
         val metrics = metricRepository.findAllByOrderByBuiltinDescNameAsc().associateBy { it.code }
         val rows = values(Triple(ana, metrics.getValue("ALTURA").id!!, "160"), Triple(ana, metrics.getValue("PESO").id!!, "50"))
         save("""{"assessedOn":"2026-09-01","values":$rows}""")
-        saveHeights(ana, "178", "164").andExpect { status { isBadRequest() } }
         growthOf(ana).andExpect { jsonPath("$.maturity.status") { value("NO_PARENT_HEIGHTS") } }
 
-        allowParentHeights()
         saveHeights(ana, "178", "164").andExpect { status { isOk() } }
         growthOf(ana).andExpect {
             jsonPath("$.fatherHeight") { value(178.0) }
@@ -388,25 +362,14 @@ class AssessmentIT : IntegrationTestBase() {
         }
         mvc.get("${base()}/physical") { with(coachJwt) }.andExpect {
             jsonPath("$[?(@.name == 'Ana')].maturity.status") { value("ESTIMATED") }
-            jsonPath("$[?(@.name == 'Rui')].maturity") { value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue())) }
         }
-    }
-
-    @Test
-    fun `without the physical consent growth is locked, whatever the other answer`() {
-        allowParentHeights()
-        growthOf(rui).andExpect {
-            jsonPath("$.consent") { value(false) }
-            jsonPath("$.heights.length()") { value(0) }
-        }
-        saveHeights(rui, "178", "164").andExpect { status { isBadRequest() } }
     }
 
     @Test
     fun `a team below U13 does not show the %PAH`() {
         val petizes = activityRepository.save(activity("PETIZES"))
         val coach = team.coaches.first()
-        val rita = enrol("Rita", petizes, consent = true)
+        val rita = enrol("Rita", petizes)
         val young = teamOf("Petizes", petizes, coach, rita)
         mvc.get("${base(young)}/physical") { with(coachJwt) }.andExpect {
             jsonPath("$[0].maturity") { value(org.hamcrest.Matchers.nullValue()) }
@@ -430,7 +393,7 @@ class AssessmentIT : IntegrationTestBase() {
         return teamRepository.saveAndFlush(newTeam)
     }
 
-    private fun enrol(name: String, activity: Activity, consent: Boolean?): Athlete {
+    private fun enrol(name: String, activity: Activity): Athlete {
         val parent = parentRepository.save(
             Parent(name = "$name Parent", email = "ass-${System.nanoTime()}@test.com", relation = ParentRelation.MAE, nif = "999999990", address = "Rua A"),
         )
@@ -443,11 +406,9 @@ class AssessmentIT : IntegrationTestBase() {
             season = SEASON,
             consentCancel = true,
             consentData = true,
-            consentPhysical = consent,
         )
         created.enrollments.add(Enrollment(submission = created, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
-        val saved = submissionRepository.save(created)
-        if (name == "Ana") anaSubmission = saved
+        submissionRepository.save(created)
         return athlete
     }
 

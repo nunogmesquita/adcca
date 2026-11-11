@@ -64,7 +64,6 @@ import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.service.EmdService
-import pt.adcca.service.PhysicalConsent
 import pt.adcca.service.cc.CcExpiryService
 
 /** The parent portal's read-only views of one family: the parent, the children, orders and camps. */
@@ -130,7 +129,6 @@ class ParentPortalService(
         val season = activeSeason()
         val submissions = submissionRepository.findByAthleteId(id)
         val latest = submissions.maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }
-        val physical = PhysicalConsent.granted(submissions)
         val emd = emdRepository.findByAthleteId(id)
         // A team may train on its own days; the activity's timetable then lists every team's slots.
         val memberships = teamAthleteRepository.findByIdAthleteId(id)
@@ -168,11 +166,9 @@ class ParentPortalService(
             emd = PortalEmd(emdService.statuses(listOf(id))[id] ?: EmdStatus.MISSING, emd?.expiresOn),
             consents = PortalConsents(
                 image = latest?.consentImage == true,
-                physical = physical,
-                physicalAt = latest?.consentPhysicalAt,
                 givenAt = latest?.createdAt,
             ),
-            measurements = if (physical) measurements(id) else null,
+            measurements = measurements(id),
             documents = documentRepository.findByEntityTypeAndEntityId(EntityType.ATHLETE, id)
                 .filter { it.status == DocumentStatus.ACTIVE && it.docType in PARENT_DOCUMENTS }
                 .map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt) },

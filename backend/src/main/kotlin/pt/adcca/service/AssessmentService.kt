@@ -26,9 +26,8 @@ import pt.adcca.repository.MetricDefinitionRepository
 import pt.adcca.repository.TeamRepository
 
 /**
- * A team's dated testing sessions. Results can only be recorded for squad athletes whose guardian has
- * declared consent, and are only shown for those who still have it. Weight and height results also
- * become measurements of the athlete.
+ * A team's dated testing sessions. Results can only be recorded for squad athletes. Weight and height
+ * results also become measurements of the athlete.
  */
 @Service
 class AssessmentService(
@@ -38,7 +37,6 @@ class AssessmentService(
     private val metricRepository: MetricDefinitionRepository,
     private val athleteRepository: AthleteRepository,
     private val squadService: CoachSquadService,
-    private val consentService: PhysicalConsentService,
     private val measurementService: AthleteMeasurementService,
 ) {
 
@@ -145,7 +143,7 @@ class AssessmentService(
 
     private fun validated(team: Team, values: List<AssessmentValueDto>): List<AssessmentValueDto> {
         requireWellFormed(values)
-        requireSquadWithConsent(team, values.map { it.athleteId!! }.toSet())
+        requireSquad(team, values.map { it.athleteId!! }.toSet())
         val known = metricRepository.findAllById(values.map { it.metricId!! }.toSet()).map { it.id }.toSet()
         if (!known.containsAll(values.map { it.metricId })) throw BadRequestException(Messages.ASSESSMENT_VALUE_INVALID)
         return values.map { it.copy(value = it.value!!.setScale(SCALE, RoundingMode.HALF_UP)) }
@@ -161,13 +159,9 @@ class AssessmentService(
     private fun malformed(value: AssessmentValueDto): Boolean =
         value.athleteId == null || value.metricId == null || (value.value?.signum() ?: -1) < 0
 
-    private fun requireSquadWithConsent(team: Team, athleteIds: Set<UUID>) {
+    private fun requireSquad(team: Team, athleteIds: Set<UUID>) {
         val squad = squadService.activeSquad(team).map { it.athlete.id!! }.toSet()
         if (!squad.containsAll(athleteIds)) throw BadRequestException(Messages.ASSESSMENT_NOT_IN_SQUAD)
-        val consent = consentService.grantedFor(athleteIds)
-        athleteRepository.findAllById(athleteIds).firstOrNull { consent[it.id] != true }?.let {
-            throw BadRequestException(Messages.ASSESSMENT_NO_CONSENT.format(it.name))
-        }
     }
 
     /** Weight and height results are also readings of the athlete, dated like the session. */
@@ -186,7 +180,6 @@ class AssessmentService(
 
     private fun toResponse(assessment: Assessment): AssessmentResponse {
         val values = valueRepository.findByIdAssessmentId(assessment.id!!)
-        val consent = consentService.grantedFor(values.map { it.id.athleteId }.toSet())
         return AssessmentResponse(
             id = assessment.id!!,
             assessedOn = assessment.assessedOn,
@@ -195,7 +188,7 @@ class AssessmentService(
             retestOf = assessment.retestOf,
             protocol = assessment.protocol?.toDto(),
             version = assessment.version,
-            values = values.filter { consent[it.id.athleteId] == true }
+            values = values
                 .map { AssessmentValueDto(it.id.athleteId, it.id.metricId, it.value) },
         )
     }

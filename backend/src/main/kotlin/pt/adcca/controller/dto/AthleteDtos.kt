@@ -60,10 +60,6 @@ data class AthleteDetailResponse(
     val enrollmentHistory: List<AthleteEnrollmentHistoryEntry>,
     val documents: List<AthleteDocumentResponse>,
     val photoUrl: String?,
-    /** Whether the guardian lets the club record physical tests and the training-load report. */
-    val physicalConsent: Boolean,
-    /** Whether the guardian lets the club record the parents' heights, for the %PAH. */
-    val parentHeightsConsent: Boolean,
     val createdAt: String,
     /** Set while the athlete is archived, with why. */
     val deletedAt: String? = null,
@@ -72,11 +68,6 @@ data class AthleteDetailResponse(
     val consentsGivenBy: String? = null,
     /** Set once the athlete was erased (terminal). */
     val anonymizedAt: String? = null,
-)
-
-data class SetPhysicalConsentRequest(
-    @field:NotNull(message = Messages.PHYSICAL_CONSENT_REQUIRED)
-    val granted: Boolean? = null,
 )
 
 data class AthleteSiblingResponse(

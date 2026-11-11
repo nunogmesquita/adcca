@@ -144,7 +144,7 @@ class AdminEnrollmentService(
         consentData = true,
         consentImage = latest?.consentImage,
         observations = request.observations?.trim()?.ifBlank { null },
-    ).also { PhysicalConsent.carry(latest, it) }
+    )
 
     @Transactional
     fun createAdminEnrollment(

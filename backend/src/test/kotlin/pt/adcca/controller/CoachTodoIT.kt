@@ -191,12 +191,7 @@ class CoachTodoIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a team is reminded to measure while someone consented has no recent height`() {
-        todos().andExpect { jsonPath("$[?(@.type=='GROWTH_DUE')]") { isEmpty() } }
-        submissionRepository.findByAthleteId(ana.id!!).forEach {
-            it.consentPhysical = true
-            submissionRepository.saveAndFlush(it)
-        }
+    fun `a team is reminded to measure while an athlete has no recent height`() {
         todos().andExpect {
             jsonPath("$[?(@.type=='GROWTH_DUE')].teamId") { value(team.id.toString()) }
             jsonPath("$[?(@.type=='GROWTH_DUE')].detail") { value("1") }

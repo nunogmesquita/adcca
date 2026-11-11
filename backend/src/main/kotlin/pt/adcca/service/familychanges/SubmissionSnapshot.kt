@@ -32,10 +32,6 @@ object SubmissionSnapshot {
             "cancel" to submission.consentCancel,
             "data" to submission.consentData,
             "image" to submission.consentImage,
-            "physical" to submission.consentPhysical,
-            "physicalWording" to submission.consentPhysicalWording,
-            "parentHeights" to submission.consentParentHeights,
-            "parentHeightsWording" to submission.consentParentHeightsWording,
         ),
         "observations" to submission.observations,
     )

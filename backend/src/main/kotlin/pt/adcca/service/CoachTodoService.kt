@@ -41,7 +41,6 @@ class CoachTodoService(
     private val injuryService: InjuryService,
     private val blockRepository: TrainingBlockRepository,
     private val teamSeasonRepository: TeamSeasonRepository,
-    private val consentService: PhysicalConsentService,
     private val measurementRepository: AthleteMeasurementRepository,
     private val effortRepository: GameEffortRepository,
     private val emdService: EmdService,
@@ -108,16 +107,16 @@ class CoachTodoService(
         return listOf(CoachTodoResponse(TodoType.PLAN_MISSING.name, team.id, team.name, date = today))
     }
 
-    /** Height and weight every three months: a nudge while anyone consented has no recent reading. */
+    /** Height and weight every three months: a nudge while an athlete has no recent reading. */
     private fun growthTodos(team: Team, now: Instant): List<CoachTodoResponse> {
         if (!TeamFeatures.of(team).growth) return emptyList()
         val squad = squadService.activeSquad(team).map { it.athlete.id!! }
-        val consented = consentService.grantedFor(squad).filterValues { it }.keys
+        val athletes = squad.toSet()
         val today = LocalDate.ofInstant(now, CalendarRules.LISBON)
-        val measured = measurementRepository.findByAthleteIdIn(consented)
+        val measured = measurementRepository.findByAthleteIdIn(athletes)
             .filter { it.kind == MeasurementKind.HEIGHT && it.measuredOn > today.minusDays(GROWTH_DAYS) }
             .map { it.athleteId }.toSet()
-        val due = consented - measured
+        val due = athletes - measured
         if (due.isEmpty()) return emptyList()
         return listOf(CoachTodoResponse(TodoType.GROWTH_DUE.name, team.id, team.name, detail = due.size.toString()))
     }

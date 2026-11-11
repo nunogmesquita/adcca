@@ -20,12 +20,9 @@ data class MaturityResponse(
 
 data class MeasurementPoint(val date: LocalDate, val value: BigDecimal)
 
-/** An athlete's growth; without the guardian's declaration it is locked and empty. */
+/** An athlete's growth. */
 data class GrowthResponse(
     val athleteId: UUID,
-    val consent: Boolean,
-    /** Whether the guardian lets the club record the parents' heights. */
-    val parentHeightsConsent: Boolean,
     val heights: List<MeasurementPoint>,
     val weights: List<MeasurementPoint>,
     val fatherHeight: BigDecimal?,

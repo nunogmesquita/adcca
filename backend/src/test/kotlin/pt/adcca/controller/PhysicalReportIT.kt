@@ -61,7 +61,7 @@ import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 
-/** An athlete's physical report: locked without consent, joined across teams, limited by who is looking. */
+/** An athlete's physical report: joined across teams, limited by who is looking. */
 class PhysicalReportIT : IntegrationTestBase() {
 
     @Autowired private lateinit var context: WebApplicationContext
@@ -128,11 +128,6 @@ class PhysicalReportIT : IntegrationTestBase() {
     private fun get(jwt: org.springframework.test.web.servlet.request.RequestPostProcessor): ResultActionsDsl =
         mvc.get("/api/v1/coach/athletes/${ana.id}/physical-report") { with(jwt) }
 
-    private fun consent(granted: Boolean) {
-        submission.consentPhysical = granted
-        submissionRepository.saveAndFlush(submission)
-    }
-
     private fun at(daysAgo: Long, team: Team, type: TeamEventType = TeamEventType.TRAINING): TeamEvent {
         val start = today.minusDays(daysAgo).atTime(18, 0).atZone(java.time.ZoneId.of("Europe/Lisbon")).toInstant()
         return eventRepository.saveAndFlush(TeamEvent(team.id!!, type, null, start, start.plus(90, ChronoUnit.MINUTES)))
@@ -154,20 +149,7 @@ class PhysicalReportIT : IntegrationTestBase() {
         )
 
     @Test
-    fun `without the guardian's declaration the report is locked and empty`() {
-        attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5)
-        consent(false)
-        get(currentCoachJwt).andExpect {
-            status { isOk() }
-            jsonPath("$.consent") { value(false) }
-            jsonPath("$.load") { doesNotExist() }
-            jsonPath("$.sessions.length()") { value(0) }
-        }
-    }
-
-    @Test
-    fun `with consent the load, its indicators and attendance are worked out`() {
-        consent(true)
+    fun `the load, its indicators and attendance are worked out`() {
         attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5, wellness = 3)
         attended(at(8, current), AttendanceStatus.LATE, rpe = 7)
         attended(at(15, current), AttendanceStatus.ABSENT)
@@ -177,7 +159,6 @@ class PhysicalReportIT : IntegrationTestBase() {
 
         get(currentCoachJwt).andExpect {
             status { isOk() }
-            jsonPath("$.consent") { value(true) }
             // 2 of 3 trainings attended.
             jsonPath("$.attendance.sessions") { value(3) }
             jsonPath("$.attendance.attended") { value(2) }
@@ -192,7 +173,6 @@ class PhysicalReportIT : IntegrationTestBase() {
 
     @Test
     fun `a game without minutes counts for nothing yet, and a guest session counts for load but not attendance`() {
-        consent(true)
         val game = at(1, current, TeamEventType.GAME)
         effortRepository.saveAndFlush(GameEffort(GameEffortId(game.id!!, ana.id!!), 8, null, null, Instant.now()))
         attended(at(2, current), AttendanceStatus.PRESENT, rpe = 4, guest = true)
@@ -206,7 +186,6 @@ class PhysicalReportIT : IntegrationTestBase() {
 
     @Test
     fun `test results are listed per metric, oldest first`() {
-        consent(true)
         val cmj = metricRepository.findAllByOrderByBuiltinDescNameAsc().first { it.code == "CMJ" }
         listOf(today.minusDays(30) to "28.50", today.minusDays(2) to "31.00").forEach { (date, value) ->
             val assessment = assessmentRepository.saveAndFlush(Assessment(current.id!!, date))
@@ -225,7 +204,6 @@ class PhysicalReportIT : IntegrationTestBase() {
 
     @Test
     fun `the coach of the current squad sees every season and the injuries`() {
-        consent(true)
         attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5)
         attended(at(400, past), AttendanceStatus.PRESENT, rpe = 6)
         injuryRepository.saveAndFlush(AthleteInjury(athleteId = ana.id!!, startedOn = today.minusDays(3), description = "Entorse"))
@@ -239,7 +217,6 @@ class PhysicalReportIT : IntegrationTestBase() {
 
     @Test
     fun `the coach of a past season sees only that season, and no injuries`() {
-        consent(true)
         attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5)
         attended(at(400, past), AttendanceStatus.PRESENT, rpe = 6)
         injuryRepository.saveAndFlush(AthleteInjury(athleteId = ana.id!!, startedOn = today.minusDays(3)))
@@ -254,7 +231,6 @@ class PhysicalReportIT : IntegrationTestBase() {
 
     @Test
     fun `an unrelated coach is refused and the admin reads everything`() {
-        consent(true)
         attended(at(1, current), AttendanceStatus.PRESENT, rpe = 5)
         get(strangerJwt).andExpect { status { isForbidden() } }
         get(adminJwt).andExpect {

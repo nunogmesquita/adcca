@@ -4,8 +4,6 @@ import jakarta.validation.Valid
 import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
-import org.springframework.security.core.annotation.AuthenticationPrincipal
-import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
@@ -29,7 +27,6 @@ import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
 import pt.adcca.controller.dto.InvoiceAdjustmentResult
 import pt.adcca.controller.dto.SetFeeOverrideRequest
-import pt.adcca.controller.dto.SetPhysicalConsentRequest
 import pt.adcca.controller.dto.SetJoinMonthPercentageRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
@@ -41,7 +38,6 @@ import pt.adcca.service.AthleteTeamService
 import pt.adcca.service.BulkDeleter
 import pt.adcca.service.CoachScopeService
 import pt.adcca.service.FeeCalculationService
-import pt.adcca.service.PhysicalConsentService
 import pt.adcca.service.SeasonService
 
 @Suppress("TooManyFunctions")
@@ -53,7 +49,6 @@ class AthleteController(
     private val feeCalculationService: FeeCalculationService,
     private val adminEnrollmentService: AdminEnrollmentService,
     private val seasonService: SeasonService,
-    private val physicalConsentService: PhysicalConsentService,
     private val athleteTeamService: AthleteTeamService,
     private val athleteLifecycleService: AthleteLifecycleService,
     private val bulkDeleter: BulkDeleter,
@@ -82,30 +77,6 @@ class AthleteController(
     @PreAuthorize("hasRole('ADMIN')")
     fun createAthlete(@Valid @RequestBody request: UpdateAthleteRequest): AthleteDetailResponse {
         return athleteService.createAthlete(request)
-    }
-
-    /** The admin records the declaration when a guardian gave it on paper or by email. */
-    @PutMapping("/athletes/{id}/physical-consent")
-    @PreAuthorize("hasRole('ADMIN')")
-    fun setPhysicalConsent(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable id: UUID,
-        @Valid @RequestBody request: SetPhysicalConsentRequest,
-    ): AthleteDetailResponse {
-        physicalConsentService.set(id, request.granted == true, jwt?.getClaimAsString("email") ?: "admin")
-        return athleteService.getAthleteById(id)
-    }
-
-    /** The same for the parents' heights, a separate answer. */
-    @PutMapping("/athletes/{id}/parent-heights-consent")
-    @PreAuthorize("hasRole('ADMIN')")
-    fun setParentHeightsConsent(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable id: UUID,
-        @Valid @RequestBody request: SetPhysicalConsentRequest,
-    ): AthleteDetailResponse {
-        physicalConsentService.setParentHeights(id, request.granted == true, jwt?.getClaimAsString("email") ?: "admin")
-        return athleteService.getAthleteById(id)
     }
 
     @GetMapping("/athletes/{id}")

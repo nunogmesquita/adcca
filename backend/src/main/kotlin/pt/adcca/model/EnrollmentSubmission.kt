@@ -8,7 +8,6 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
-import java.time.Instant
 
 @Entity
 @Table(name = "enrollment_submissions")
@@ -33,34 +32,6 @@ class EnrollmentSubmission(
 
     @Column(name = "consent_image")
     var consentImage: Boolean? = null,
-
-    /** Lets the club record the athlete's physical tests, training load and injuries. */
-    @Column(name = "consent_physical")
-    var consentPhysical: Boolean? = null,
-
-    @Column(name = "consent_physical_at")
-    var consentPhysicalAt: Instant? = null,
-
-    /** Who gave the answer: the guardian's form, or the admin who recorded it. */
-    @Column(name = "consent_physical_by")
-    var consentPhysicalBy: String? = null,
-
-    /** Which wording of the declaration they answered. */
-    @Column(name = "consent_physical_wording")
-    var consentPhysicalWording: String? = null,
-
-    /** Lets the club record the parents' heights, a separate answer because it is about the parents. */
-    @Column(name = "consent_parent_heights")
-    var consentParentHeights: Boolean? = null,
-
-    @Column(name = "consent_parent_heights_at")
-    var consentParentHeightsAt: Instant? = null,
-
-    @Column(name = "consent_parent_heights_by")
-    var consentParentHeightsBy: String? = null,
-
-    @Column(name = "consent_parent_heights_wording")
-    var consentParentHeightsWording: String? = null,
 
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,

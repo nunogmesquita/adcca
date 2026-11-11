@@ -193,8 +193,6 @@ class EnrollmentService(
             consentImage = request.consentImage,
             observations = withDiscountClaims(request),
         )
-        PhysicalConsent.record(submission, request.consentPhysical, PhysicalConsent.GUARDIAN_FORM)
-        PhysicalConsent.recordParentHeights(submission, request.consentParentHeights, PhysicalConsent.GUARDIAN_FORM)
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, request.selections))
         return submission
@@ -427,7 +425,6 @@ class EnrollmentService(
             consentData = latestSubmission?.consentData ?: true,
             consentImage = latestSubmission?.consentImage,
         )
-        PhysicalConsent.carry(latestSubmission, submission)
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, selections))
         return submission
