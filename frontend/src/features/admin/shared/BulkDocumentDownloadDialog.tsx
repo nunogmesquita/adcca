@@ -195,7 +195,7 @@ export function BulkDocumentDownloadDialog({
 			{downloading && (
 				<p className="mt-3 text-xs text-text-light">{t("admin.athletes.processing")}</p>
 			)}
-			{skippedMessage && <p className="mt-3 text-xs text-amber-600">{skippedMessage}</p>}
+			{skippedMessage && <p className="mt-3 text-xs text-status-warning-text">{skippedMessage}</p>}
 
 			<div className="mt-4 flex justify-end">
 				<Button variant="outline" onClick={onClose} disabled={downloading}>

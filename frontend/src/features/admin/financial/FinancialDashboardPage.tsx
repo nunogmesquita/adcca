@@ -266,7 +266,7 @@ function MetricCard({
 }: Readonly<{ label: string; value: string; accent?: "red" | "green" }>) {
 	const colors: Record<string, string> = {
 		red: "text-primary",
-		green: "text-green-600",
+		green: "text-status-success-text",
 	};
 	const accentColor = accent ? colors[accent] : "text-on-surface";
 

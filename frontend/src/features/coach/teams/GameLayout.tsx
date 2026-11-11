@@ -161,7 +161,7 @@ export function GameLayout() {
 				<div className="space-y-3 border-t border-border p-4">
 					<GameResultFields value={editing} onChange={setForm} sets={features.setScores} />
 					{problem === "sets" && (
-						<p className="text-xs text-red-500">{t("coach.games.setsProblem")}</p>
+						<p className="text-xs text-status-danger-text">{t("coach.games.setsProblem")}</p>
 					)}
 					{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
 					<Button

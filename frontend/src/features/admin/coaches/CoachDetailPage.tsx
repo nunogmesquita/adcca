@@ -544,7 +544,7 @@ export function CoachDetailPage() {
 									<button
 										type="button"
 										onClick={() => removeSport(s)}
-										className="ml-1 text-primary/60 hover:text-red-500 cursor-pointer"
+										className="ml-1 text-primary/60 hover:text-status-danger-text cursor-pointer"
 									>
 										×
 									</button>

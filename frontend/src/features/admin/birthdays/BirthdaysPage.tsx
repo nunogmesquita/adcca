@@ -69,7 +69,7 @@ function isBirthdayToday(birthDate: string): boolean {
 
 function typeBadgeClass(type: PersonType): string {
 	if (type === "T") return "bg-status-success-bg text-status-success-text";
-	return "bg-blue-100 text-blue-700";
+	return "bg-status-accent-bg text-status-accent-text";
 }
 
 export function BirthdaysPage() {
@@ -242,7 +242,7 @@ export function BirthdaysPage() {
 							<Link
 								key={e.id}
 								to={e.linkTo}
-								className="inline-flex items-center gap-1.5 rounded-full bg-amber-100 dark:bg-amber-900/30 px-3 py-1 text-sm font-medium text-amber-900 dark:text-amber-300 hover:bg-amber-200 dark:hover:bg-amber-800/30 transition"
+								className="inline-flex items-center gap-1.5 rounded-full bg-status-warning-bg px-3 py-1 text-sm font-medium text-status-warning-text hover:brightness-95 transition"
 							>
 								<span
 									className={`inline-flex h-4 w-4 items-center justify-center rounded text-[9px] font-bold leading-none ${typeBadgeClass(e.type)}`}
@@ -334,7 +334,7 @@ export function BirthdaysPage() {
 														/>
 													))
 												) : (
-													<span className="text-[9px] font-bold text-amber-600 dark:text-amber-400">
+													<span className="text-[9px] font-bold text-status-warning-text">
 														{birthdays.length}
 													</span>
 												)}
@@ -361,7 +361,7 @@ export function BirthdaysPage() {
 													to={e.linkTo}
 													className="flex items-center gap-3 rounded px-2 py-1.5 text-sm hover:bg-bg-light"
 												>
-													<span className="w-6 text-center font-semibold text-amber-700 dark:text-amber-400">
+													<span className="w-6 text-center font-semibold text-status-warning-text">
 														{day}
 													</span>
 													<span
@@ -417,7 +417,7 @@ export function BirthdaysPage() {
 										{list.map((e) => (
 											<li key={e.id} className="text-xs text-on-surface-variant">
 												<Link to={e.linkTo} className="flex items-center gap-2 hover:text-primary">
-													<span className="font-medium text-amber-700 dark:text-amber-400">
+													<span className="font-medium text-status-warning-text">
 														{e.birthDate.split("-")[2]}
 													</span>
 													<span
