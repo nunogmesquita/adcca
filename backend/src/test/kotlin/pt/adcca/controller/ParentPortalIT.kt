@@ -279,6 +279,27 @@ class ParentPortalIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the agenda leaves out an activity whose enrollment was cancelled, even with a team seat left`() {
+        val parent = parent()
+        val child = athlete(parent, "Saiu")
+        val activity = activity(listOf(ScheduleSlot(Weekday.TUESDAY, "18:30", "19:45")))
+        enroll(parent, child, activity, start = LocalDate.of(2026, 9, 1))
+        val team = teamRepository.saveAndFlush(Team(name = "Sub-11 A", activity = activity))
+        team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, child.id!!), team, child))
+        teamRepository.saveAndFlush(team)
+        val enrollment = enrollmentRepository.findByAthleteId(child.id!!).single()
+        enrollment.status = EnrollmentStatus.CANCELLED
+        enrollmentRepository.saveAndFlush(enrollment)
+
+        mockMvc.get("/api/v1/parent/calendar?from=2026-11-30&to=2026-12-06") {
+            header(HEADER, tokenService.issue(parent.email))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.entries.length()") { value(0) }
+        }
+    }
+
+    @Test
     fun `a child's monthly fee is what is billed, with an override, not the list price`() {
         val parent = parent()
         val child = athlete(parent, "Com Desconto")
