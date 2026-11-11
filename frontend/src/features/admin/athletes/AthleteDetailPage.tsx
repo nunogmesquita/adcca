@@ -6,8 +6,6 @@ import {
 	type AthleteTeamMembership,
 	fetchAthleteById,
 	fetchAthleteTeams,
-	setParentHeightsConsent,
-	setPhysicalConsent,
 	type UpdateAthleteRequest,
 	updateAthlete,
 } from "@/api/athletes";
@@ -30,6 +28,7 @@ import {
 } from "@/utils/fillExameMedico";
 import { downloadModelo2, printModelo2 } from "@/utils/fillModelo2";
 import { formatSchoolYear } from "@/utils/schoolYear";
+import { shortName } from "@/utils/shortName";
 import {
 	validationMessages as msg,
 	validateCc,
@@ -46,7 +45,6 @@ import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
 import { PdfPickerDialog } from "./components/PdfActions";
-import { PhysicalConsentSection } from "./components/PhysicalConsentSection";
 import { SiblingsSection } from "./components/SiblingsSection";
 import { TeamsSection } from "./components/TeamsSection";
 
@@ -482,7 +480,7 @@ export function AthleteDetailPage() {
 		<AdminDetailPage
 			backLabel={t("admin.athletes.backToList")}
 			onBack={() => navigate(`${panelBase}/atletas`)}
-			title={athlete.name}
+			title={shortName(athlete.name)}
 			subtitle={`${athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} · ${formatDate(athlete.birthDate)} · ${formatSchoolYear(athlete.schoolYear) || t("admin.athletes.noSchoolYear")}`}
 			avatarInitial={athlete.name.charAt(0)}
 			avatarContent={
@@ -575,19 +573,6 @@ export function AthleteDetailPage() {
 			{!readOnly && (
 				<DetailSection title={t("admin.athletes.sections.history")}>
 					<AthleteHistorySection athleteId={athleteId} refreshKey={athlete.deletedAt} />
-				</DetailSection>
-			)}
-
-			{!readOnly && (
-				<DetailSection title={t("admin.athletes.sections.physical")}>
-					<PhysicalConsentSection
-						granted={athlete.physicalConsent}
-						onChange={async (granted) => setAthlete(await setPhysicalConsent(athleteId, granted))}
-						parentHeightsGranted={athlete.parentHeightsConsent}
-						onParentHeightsChange={async (granted) =>
-							setAthlete(await setParentHeightsConsent(athleteId, granted))
-						}
-					/>
 				</DetailSection>
 			)}
 

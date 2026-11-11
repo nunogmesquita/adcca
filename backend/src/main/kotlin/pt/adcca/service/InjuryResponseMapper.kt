@@ -13,11 +13,10 @@ import pt.adcca.model.enums.InjurySeverity
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.InjuryStageChangeRepository
 
-/** What an injury shows: everything with the guardian's consent, only dates and the clearance owed without it. */
+/** What an injury shows, with its stage history. */
 @Component
 class InjuryResponseMapper(
     private val stageRepository: InjuryStageChangeRepository,
-    private val consentService: PhysicalConsentService,
     private val documentService: DocumentService,
     private val coachRepository: CoachRepository,
 ) {
@@ -26,19 +25,14 @@ class InjuryResponseMapper(
 
     /** All of one athlete's. */
     fun toResponses(injuries: List<AthleteInjury>): List<InjuryResponse> {
-        val consented = injuries.firstOrNull()?.let { consentService.granted(it.athleteId) } == true
         val ids = injuries.mapNotNull { it.id }
-        val changes = if (consented) {
-            stageRepository.findByInjuryIdInOrderByChangedOnAscCreatedAtAsc(ids).groupBy { it.injuryId }
-        } else {
-            emptyMap()
-        }
+        val changes = stageRepository.findByInjuryIdInOrderByChangedOnAscCreatedAtAsc(ids).groupBy { it.injuryId }
         val coaches = coachRepository.findAllById(changes.values.flatten().mapNotNull { it.changedBy }.toSet())
             .associate { it.id to it.name }
         return injuries.map { injury ->
             val history = changes[injury.id].orEmpty()
                 .map { InjuryStageChangeResponse(it.stage, it.changedOn, coaches[it.changedBy]) }
-            if (consented) detailed(injury, history) else datesOnly(injury)
+            detailed(injury, history)
         }
     }
 
@@ -75,33 +69,6 @@ class InjuryResponseMapper(
         },
         needsClearance = injury.needsClearance,
         history = history,
-    )
-
-    private fun datesOnly(injury: AthleteInjury) = InjuryResponse(
-        id = injury.id!!,
-        startedOn = injury.startedOn,
-        endedOn = injury.endedOn,
-        description = null,
-        expectedReturn = null,
-        notes = null,
-        open = injury.open,
-        daysLost = daysLost(injury),
-        severity = null,
-        bodyPart = null,
-        kind = null,
-        mechanism = null,
-        action = null,
-        occurredIn = null,
-        matchMinute = null,
-        diagnosedBy = null,
-        parentNotified = false,
-        stage = null,
-        modifications = emptyList(),
-        minuteCap = null,
-        gateTests = emptyList(),
-        clearance = null,
-        needsClearance = injury.needsClearance,
-        history = emptyList(),
     )
 
     private fun InjuryGateResult.toResponse() = InjuryGateResponse(

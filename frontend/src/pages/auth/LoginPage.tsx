@@ -83,7 +83,6 @@ export function LoginPage() {
 					</div>
 
 					<ChoiceCards
-						legend={t("auth.login.who")}
 						name="who"
 						className="mb-6"
 						value={who}

@@ -37,7 +37,7 @@
     <tbody>
     <tr th:each="item : ${items}">
         <td style="padding:4px 8px;" th:text="${item.description}">Futsal</td>
-        <td style="padding:4px 8px;text-align:right;" th:text="|${item.netAmount.toPlainString()} EUR|">30.00 EUR</td>
+        <td style="padding:4px 8px;text-align:right;white-space:nowrap;" th:text="|${item.netAmount.toPlainString()} EUR|">30.00 EUR</td>
     </tr>
     </tbody>
 </table>
@@ -60,7 +60,7 @@
         </tr>
         <tr>
             <td style="padding:6px 14px;color:#777;">Valor</td>
-            <td style="padding:6px 14px;font-weight:bold;" th:text="|${netAmount} EUR|">45.00 EUR</td>
+            <td style="padding:6px 14px;font-weight:bold;white-space:nowrap;" th:text="|${netAmount} EUR|">45.00 EUR</td>
         </tr>
         <tr th:if="${mbValidUntil != null}">
             <td style="padding:6px 14px;color:#777;">Válido até</td>

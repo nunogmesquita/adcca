@@ -87,9 +87,6 @@ export function AthleteDetailModal({
 				{athlete.injury?.description && (
 					<p className="text-sm text-text-light">{athlete.injury.description}</p>
 				)}
-				{!athlete.physicalConsent && (
-					<p className="text-xs text-text-light">{t("coach.clinicalStatus.noConsent")}</p>
-				)}
 				<Link
 					to={`/treinador/atletas/${athlete.athleteId}/fisico`}
 					className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"

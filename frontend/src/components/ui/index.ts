@@ -61,6 +61,7 @@ export type { TimelineItem } from "./Timeline";
 export { Timeline } from "./Timeline";
 export { TitleBanner } from "./TitleBanner";
 export { ToggleSwitch } from "./ToggleSwitch";
+export { Tooltip } from "./Tooltip";
 export type { TypeaheadItem } from "./Typeahead";
 export { Typeahead } from "./Typeahead";
 export { TypedConfirmDialog } from "./TypedConfirmDialog";

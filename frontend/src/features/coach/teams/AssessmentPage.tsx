@@ -103,8 +103,6 @@ export function AssessmentPage() {
 		return <p className="text-sm text-text-light">{t("coach.physical.assessment.loading")}</p>;
 	if (loadError) return <Alert>{loadError}</Alert>;
 
-	const eligible = athletes.filter((a) => a.consent);
-	const withoutConsent = athletes.length - eligible.length;
 	const shown = metrics.filter((m) => selected.includes(m.id));
 	const { values, invalid } = valuesFromGrid(
 		Object.fromEntries(
@@ -256,7 +254,7 @@ export function AssessmentPage() {
 			) : (
 				<>
 					<AssessmentGrid
-						athletes={eligible}
+						athletes={athletes}
 						metrics={shown}
 						grid={grid}
 						onChange={(key, text) => {
@@ -266,11 +264,6 @@ export function AssessmentPage() {
 					/>
 					<p className="text-xs text-text-light">{t("coach.physical.assessment.decimals")}</p>
 				</>
-			)}
-			{withoutConsent > 0 && (
-				<p className="text-xs text-text-light">
-					{t("coach.physical.assessment.withoutConsent", { count: String(withoutConsent) })}
-				</p>
 			)}
 
 			{!isNew && (

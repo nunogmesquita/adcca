@@ -33,8 +33,6 @@ export interface AttendanceRow {
 	rpe: number | null;
 	/** How long a late athlete trained; null is the whole session. */
 	minutes: number | null;
-	/** Whether effort and wellness may be recorded for this athlete. */
-	physicalConsent: boolean;
 	/** Effort x minutes. */
 	loadAu: number | null;
 	wellness: Wellness | null;

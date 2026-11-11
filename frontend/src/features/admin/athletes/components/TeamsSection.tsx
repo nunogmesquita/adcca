@@ -103,7 +103,7 @@ export function TeamsSection({
 												.filter((team) => team.level !== sel.level)
 												.map((team) => (
 													<option key={team.id} value={team.id}>
-														{team.name} — {team.level}
+														{team.name}
 													</option>
 												))}
 										</optgroup>

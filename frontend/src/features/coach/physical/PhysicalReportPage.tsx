@@ -72,43 +72,30 @@ export function PhysicalReportPage() {
 				title={report.name}
 				subtitle={t("coach.physical.report.title")}
 				actions={
-					report.consent && (
-						<Button variant="outline" onClick={() => window.print()}>
-							{t("coach.physical.report.print")}
-						</Button>
-					)
+					<Button variant="outline" onClick={() => window.print()}>
+						{t("coach.physical.report.print")}
+					</Button>
 				}
 			/>
 
-			{!report.consent && (
-				<Alert tone="warning">
-					<p>{t("coach.physical.report.locked")}</p>
-					<p className="mt-1 text-xs">{t("coach.physical.report.lockedHint")}</p>
-				</Alert>
-			)}
 			{report.allSeasons && <EmdPanel athleteId={id} canEdit={canEdit || base === "/admin"} />}
 
-			{report.consent && !report.allSeasons && (
+			{!report.allSeasons && (
 				<p className="text-sm text-text-light">{t("coach.physical.report.partial")}</p>
 			)}
 
-			{report.consent && (
-				<>
-					<ReportIndicators report={report} />
-					{report.sessions.length === 0 && (
-						<p className="text-sm text-text-light">{t("coach.physical.report.noSessions")}</p>
-					)}
-					<ReportCharts report={report} />
-					{report.allSeasons && <GrowthPanel athleteId={id} canEdit={canEdit} />}
-				</>
+			<ReportIndicators report={report} />
+			{report.sessions.length === 0 && (
+				<p className="text-sm text-text-light">{t("coach.physical.report.noSessions")}</p>
 			)}
+			<ReportCharts report={report} />
+			{report.allSeasons && <GrowthPanel athleteId={id} canEdit={canEdit} />}
 
 			{(report.allSeasons || injuries.length > 0) && (
 				<InjuryLog
 					injuries={injuries}
 					sports={report.sports ?? []}
 					canEdit={canEdit}
-					detailed={report.consent}
 					onStart={async (input) => {
 						await startInjury(id, input);
 						await load();
@@ -137,7 +124,7 @@ export function PhysicalReportPage() {
 				/>
 			)}
 
-			{report.consent && <PhysicalReportSheet report={report} issuedOn={todayIso()} />}
+			<PhysicalReportSheet report={report} issuedOn={todayIso()} />
 		</div>
 	);
 }

@@ -8,7 +8,6 @@ afterEach(cleanup);
 const report: PhysicalReport = {
 	athleteId: "a1",
 	name: "Ana Reis",
-	consent: true,
 	allSeasons: true,
 	attendance: { sessions: 12, attended: 9, percent: 75 },
 	load: {

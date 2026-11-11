@@ -8,8 +8,6 @@ vi.mock("@/api/coachPhysical", () => api);
 
 const growth: Growth = {
 	athleteId: "a1",
-	consent: true,
-	parentHeightsConsent: true,
 	heights: [{ date: "2026-09-01", value: 158.4 }],
 	weights: [{ date: "2026-09-01", value: 48.2 }],
 	fatherHeight: null,
@@ -41,12 +39,6 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("GrowthPanel", () => {
-	it("shows nothing without the guardian's declaration", async () => {
-		api.fetchGrowth.mockResolvedValue({ ...growth, consent: false, maturity: null });
-		const { container } = render(<GrowthPanel athleteId="a1" canEdit />);
-		await waitFor(() => expect(container).toBeEmptyDOMElement());
-	});
-
 	it("shows the estimate with its limits", async () => {
 		api.fetchGrowth.mockResolvedValue(estimated);
 		render(<GrowthPanel athleteId="a1" canEdit />);
@@ -85,12 +77,7 @@ describe("GrowthPanel", () => {
 		expect(api.saveParentHeights).not.toHaveBeenCalled();
 	});
 
-	it("offers no form to whoever only reads, or without the parents' consent", async () => {
-		api.fetchGrowth.mockResolvedValue({ ...growth, parentHeightsConsent: false });
-		render(<GrowthPanel athleteId="a1" canEdit />);
-		expect(await screen.findByText(/não autorizou o registo das alturas/)).toBeInTheDocument();
-		expect(screen.queryByLabelText("Altura do pai (cm)")).not.toBeInTheDocument();
-		cleanup();
+	it("offers no form to whoever only reads", async () => {
 		api.fetchGrowth.mockResolvedValue(growth);
 		render(<GrowthPanel athleteId="a1" canEdit={false} />);
 		await screen.findByText("Crescimento");

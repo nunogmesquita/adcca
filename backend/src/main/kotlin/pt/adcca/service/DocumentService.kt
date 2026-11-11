@@ -104,6 +104,12 @@ class DocumentService(
             .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
             .entityType
 
+    @Transactional(readOnly = true)
+    fun docTypeOf(documentId: UUID): DocumentType =
+        documentRepository.findById(documentId)
+            .orElseThrow { NotFoundException(Messages.DOCUMENT_NOT_FOUND) }
+            .docType
+
     /** The document, once it is known to be [docType] of this owner; anything else is not found. */
     @Transactional(readOnly = true)
     fun requireOwned(documentId: UUID, entityType: EntityType, entityId: UUID, docType: DocumentType): Document {

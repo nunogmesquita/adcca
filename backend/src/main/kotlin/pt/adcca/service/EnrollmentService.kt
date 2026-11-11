@@ -59,7 +59,6 @@ class EnrollmentService(
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val uploadGrantService: UploadGrantService,
     private val measurementService: AthleteMeasurementService,
-    private val coachChildClaimService: CoachChildClaimService,
 ) {
 
     /**
@@ -84,6 +83,12 @@ class EnrollmentService(
             whatsAppConsent = request.parent.whatsAppConsent,
         )
 
+        parentService.fillBlankAddress(
+            parent,
+            request.athlete.address,
+            request.athlete.zipCode,
+            request.athlete.city,
+        )
         val athlete = athleteRepository.save(AthleteFactory.create(request = request.athlete, parent = parent))
         measurementService.reconcile(athlete)
 
@@ -101,7 +106,6 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent)
-        if (request.isCoachChild) coachChildClaimService.record(parent)
 
         // Uploads after a sign-up may only target what it created: the new athlete. The parent's
         // own documents stay with admins and the gated renewal flow.
@@ -154,7 +158,6 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent)
-        if (request.isCoachChild) coachChildClaimService.record(parent)
 
         // Renewing an archived athlete brings them back (and their parent).
         athleteArchivingService.syncArchiveState(
@@ -176,7 +179,8 @@ class EnrollmentService(
 
     /**
      * Builds a parent-submitted enrollment. The form's sibling and coach-child claims are ignored for
-     * billing: they are only noted for admins. Sibling status is derived, never stored.
+     * billing: they are only noted for admins, who set the discount themselves. Sibling status is
+     * derived, never stored.
      */
     private fun buildSubmission(
         request: EnrollmentSubmissionFieldsRequest,
@@ -193,8 +197,6 @@ class EnrollmentService(
             consentImage = request.consentImage,
             observations = withDiscountClaims(request),
         )
-        PhysicalConsent.record(submission, request.consentPhysical, PhysicalConsent.GUARDIAN_FORM)
-        PhysicalConsent.recordParentHeights(submission, request.consentParentHeights, PhysicalConsent.GUARDIAN_FORM)
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, request.selections))
         return submission
@@ -427,7 +429,6 @@ class EnrollmentService(
             consentData = latestSubmission?.consentData ?: true,
             consentImage = latestSubmission?.consentImage,
         )
-        PhysicalConsent.carry(latestSubmission, submission)
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, selections))
         return submission

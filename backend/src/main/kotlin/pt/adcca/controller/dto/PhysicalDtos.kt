@@ -95,7 +95,6 @@ data class InjuryClearanceResponse(
     val fileUrl: String?,
 )
 
-/** Without consent only the dates, and whether a clearance is owed, leave the server. */
 data class InjuryResponse(
     val id: UUID,
     val startedOn: LocalDate,
@@ -162,11 +161,10 @@ data class MetricSeriesResponse(
     val points: List<MetricPointResponse>,
 )
 
-/** The physical report of one athlete; without the guardian's declaration it is locked and empty. */
+/** The physical report of one athlete. */
 data class PhysicalReportResponse(
     val athleteId: UUID,
     val name: String,
-    val consent: Boolean,
     /** Whether every season is shown, or only those of the coach's own teams. */
     val allSeasons: Boolean,
     val attendance: AttendanceStatsResponse?,
@@ -259,7 +257,6 @@ data class OpenInjuryResponse(
     val startedOn: LocalDate,
     val description: String?,
     val expectedReturn: LocalDate?,
-    /** Null without consent. */
     val stage: Int?,
 )
 
@@ -269,13 +266,11 @@ data class PhysicalAthleteResponse(
     val name: String,
     val jerseyNumber: Int?,
     val birthDate: LocalDate,
-    /** Whether the guardian lets the club record this athlete's physical data. */
-    val consent: Boolean,
     val injury: OpenInjuryResponse?,
-    /** Null without consent and below the age these numbers are shown. */
+    /** Null below the age these numbers are shown. */
     val weekLoad: Int?,
     val weekChangePercent: Int?,
-    /** Null without consent and for escalões that don't show it. */
+    /** Null for escalões that don't show it. */
     val maturity: MaturityResponse?,
 )
 

@@ -17,7 +17,6 @@ const athlete: SquadAthlete = {
 	height: 150,
 	weight: 42,
 	injury: null,
-	physicalConsent: true,
 	emd: "VALID",
 };
 
@@ -69,14 +68,5 @@ describe("AthleteDetailModal", () => {
 			"href",
 			"/treinador/atletas/a1/fisico",
 		);
-	});
-
-	it("without consent says only that the athlete is unavailable", () => {
-		show({
-			physicalConsent: false,
-			injury: { description: null, expectedReturn: null, stage: null },
-		});
-		expect(screen.getByText("Indisponível")).toBeInTheDocument();
-		expect(screen.getByText(/Sem autorização do encarregado/)).toBeInTheDocument();
 	});
 });

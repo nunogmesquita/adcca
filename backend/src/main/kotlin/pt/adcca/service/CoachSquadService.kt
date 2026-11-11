@@ -28,7 +28,6 @@ class CoachSquadService(
     private val enrollmentRepository: EnrollmentRepository,
     private val documentService: DocumentService,
     private val teamService: TeamService,
-    private val consentService: PhysicalConsentService,
     private val emdService: EmdService,
 ) {
 
@@ -42,13 +41,12 @@ class CoachSquadService(
         val ids = squad.map { it.athlete.id!! }
         val injuries = injuryService.open(ids)
         val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, ids)
-        val consent = consentService.grantedFor(ids)
         val emd = emdOf(team, ids)
 
         return squad
             .map { ta ->
                 val id = ta.athlete.id
-                ta.toSquadResponse(injuries[id], photoUrls[id], consent[id] == true, emd[id])
+                ta.toSquadResponse(injuries[id], photoUrls[id], emd[id])
             }
             .sortedWith(compareBy(nullsLast()) { it.jerseyNumber })
     }
@@ -117,7 +115,6 @@ class CoachSquadService(
     private fun TeamAthlete.toSquadResponse(
         injury: AthleteInjury?,
         photoUrl: String?,
-        consented: Boolean,
         emd: EmdStatus?,
     ) =
         SquadAthleteResponse(
@@ -132,12 +129,11 @@ class CoachSquadService(
             weight = athlete.weight,
             injury = injury?.let {
                 SquadInjuryResponse(
-                    description = it.description.takeIf { consented },
-                    expectedReturn = it.expectedReturn.takeIf { consented },
-                    stage = it.stage.takeIf { consented },
+                    description = it.description,
+                    expectedReturn = it.expectedReturn,
+                    stage = it.stage,
                 )
             },
-            physicalConsent = consented,
             emd = emd,
         )
 

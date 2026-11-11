@@ -21,7 +21,6 @@ const athlete: SquadAthlete = {
 	weight: null,
 	injury: null,
 	emd: null,
-	physicalConsent: true,
 };
 
 afterEach(() => {

@@ -17,12 +17,17 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 // --- Headline numbers ---
 
 export interface SeasonNumbers {
-	/** One per activity chosen, as the enrollments list counts them. */
+	/** Activities athletes are enrolled in now: one per active enrollment, cancelled ones left out. */
 	enrollments: number;
 	enrollmentsLast7Days: number;
 	athletes: number;
 	boys: number;
 	girls: number;
+}
+
+/** The enrollments of a submission that are active now. */
+function activeCount(e: EnrollmentSubmissionAdmin): number {
+	return e.selections.filter((s) => s.status === "ACTIVE").length;
 }
 
 /** Counts behind the dashboard's headline numbers, from the season's enrollments. */
@@ -35,8 +40,8 @@ export function seasonNumbers(
 	let total = 0;
 	let recent = 0;
 	for (const e of enrollments) {
-		total += e.selections.length;
-		if (new Date(e.createdAt).getTime() >= weekAgo) recent += e.selections.length;
+		total += activeCount(e);
+		if (new Date(e.createdAt).getTime() >= weekAgo) recent += activeCount(e);
 		athletes.set(e.athlete.id, e.athlete.gender);
 	}
 	const genders = [...athletes.values()];
@@ -97,7 +102,7 @@ function mondayOf(date: Date): Date {
 }
 
 /**
- * Running total of enrollments (one per activity chosen), week by week, from the week of the first
+ * Running total of active enrollments (one per activity), week by week, from the week of the first
  * enrollment to the week of [today]. Weeks without new enrollments repeat the total, so the line
  * shows a quiet spell as flat instead of skipping it.
  */
@@ -111,7 +116,7 @@ export function enrollmentTrend(
 	for (const e of enrollments) {
 		const created = new Date(e.createdAt);
 		const week = toIsoDate(mondayOf(created));
-		perWeek.set(week, (perWeek.get(week) ?? 0) + e.selections.length);
+		perWeek.set(week, (perWeek.get(week) ?? 0) + activeCount(e));
 		first = Math.min(first, mondayOf(created).getTime());
 	}
 	const points: TrendPoint[] = [];
@@ -209,7 +214,6 @@ export type AttentionKey =
 	| "waitlist"
 	| "cancelledToSettle"
 	| "duplicates"
-	| "coachChildClaims"
 	| "kitsAbovePrice"
 	| "unplaced";
 
@@ -258,7 +262,6 @@ export function attentionGroups(
 			duplicates: notifications.duplicates ?? empty,
 			ccExpiry: notifications.ccExpiry ?? empty,
 			teamCcExpiry: notifications.teamCcExpiry ?? empty,
-			coachChildClaims: notifications.coachChildClaims ?? empty,
 			waitlist: notifications.waitlist ?? empty,
 			cancelledToSettle: notifications.cancelledToSettle ?? empty,
 			kitsAbovePrice: notifications.kitsAbovePrice ?? empty,
@@ -321,16 +324,6 @@ export function attentionGroups(
 				inBell: true,
 			},
 			{
-				key: "coachChildClaims",
-				total: n.coachChildClaims.total,
-				items: n.coachChildClaims.items.map((i) => ({
-					id: i.id,
-					label: i.parentName,
-					to: `/admin/encarregados-educacao/${i.parentId}`,
-				})),
-				inBell: true,
-			},
-			{
 				key: "unplaced",
 				total: unplaced.total,
 				items: unplaced.items.map((i) => ({
@@ -355,13 +348,15 @@ export function attentionGroups(
 
 // --- By sport ---
 
-/** Enrollments (one per activity chosen) per sport, largest first. */
+/** Active enrollments (one per activity) per sport, largest first. */
 export function enrollmentsBySport(
 	enrollments: EnrollmentSubmissionAdmin[],
 ): { sport: string; count: number }[] {
 	const counts = new Map<string, number>();
 	for (const e of enrollments) {
-		for (const s of e.selections) counts.set(s.sport, (counts.get(s.sport) ?? 0) + 1);
+		for (const s of e.selections) {
+			if (s.status === "ACTIVE") counts.set(s.sport, (counts.get(s.sport) ?? 0) + 1);
+		}
 	}
 	return [...counts]
 		.map(([sport, count]) => ({ sport, count }))

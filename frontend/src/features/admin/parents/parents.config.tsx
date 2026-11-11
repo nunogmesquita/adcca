@@ -4,6 +4,7 @@ import { ArchivedBadge, Badge } from "@/components/ui";
 import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
+import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type ParentSortField =
@@ -75,7 +76,7 @@ export function renderParentCell(
 		case "name":
 			return (
 				<span className={`font-medium ${row.deletedAt ? "text-text-light" : "text-on-surface"}`}>
-					{row.name}
+					{shortName(row.name)}
 					{coachParentIds?.has(row.id) && (
 						<Badge variant="gray" className="ml-2">
 							{t("admin.coachFamily.coachTitle")}
@@ -97,7 +98,7 @@ export function renderParentCell(
 				<div className="flex flex-col min-w-0">
 					{row.athleteNames.map((name) => (
 						<span key={name} className="truncate">
-							{name}
+							{shortName(name)}
 						</span>
 					))}
 				</div>

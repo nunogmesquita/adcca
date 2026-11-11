@@ -21,7 +21,7 @@ const injury = {
 describe("InjuryDialog", () => {
 	it("registers a new injury without asking for an end date", async () => {
 		const onSave = vi.fn().mockResolvedValue(undefined);
-		render(<InjuryDialog injury={null} detailed onSave={onSave} onClose={vi.fn()} />);
+		render(<InjuryDialog injury={null} onSave={onSave} onClose={vi.fn()} />);
 		expect(screen.queryByLabelText("Fim")).not.toBeInTheDocument();
 		await userEvent.type(screen.getByLabelText("O que aconteceu"), "Joelho");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar lesão" }));
@@ -40,7 +40,7 @@ describe("InjuryDialog", () => {
 
 	it("edits an existing injury, keeping its dates", async () => {
 		const onSave = vi.fn().mockResolvedValue(undefined);
-		render(<InjuryDialog injury={injury} detailed onSave={onSave} onClose={vi.fn()} />);
+		render(<InjuryDialog injury={injury} onSave={onSave} onClose={vi.fn()} />);
 		expect(screen.getByLabelText("O que aconteceu")).toHaveValue("Entorse");
 		expect(screen.getByLabelText("Início")).toHaveValue("2026-10-10");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar lesão" }));
@@ -52,7 +52,7 @@ describe("InjuryDialog", () => {
 	});
 
 	it("will not save an injury that ends before it started", async () => {
-		render(<InjuryDialog injury={injury} detailed onSave={vi.fn()} onClose={vi.fn()} />);
+		render(<InjuryDialog injury={injury} onSave={vi.fn()} onClose={vi.fn()} />);
 		const ended = screen.getByLabelText("Fim");
 		await userEvent.type(ended, "2026-10-01");
 		expect(screen.getByRole("button", { name: "Guardar lesão" })).toBeDisabled();
@@ -60,14 +60,14 @@ describe("InjuryDialog", () => {
 
 	it("shows why it could not be saved", async () => {
 		const onSave = vi.fn().mockRejectedValue(new Error("O atleta já tem uma lesão em aberto."));
-		render(<InjuryDialog injury={null} detailed onSave={onSave} onClose={vi.fn()} />);
+		render(<InjuryDialog injury={null} onSave={onSave} onClose={vi.fn()} />);
 		await userEvent.click(screen.getByRole("button", { name: "Guardar lesão" }));
 		expect(await screen.findByText("O atleta já tem uma lesão em aberto.")).toBeInTheDocument();
 	});
 
 	it("records the structured detail, with the minute only for a game", async () => {
 		const onSave = vi.fn().mockResolvedValue(undefined);
-		render(<InjuryDialog injury={null} detailed onSave={onSave} onClose={vi.fn()} />);
+		render(<InjuryDialog injury={null} onSave={onSave} onClose={vi.fn()} />);
 		const [kind, part] = screen.getAllByRole("combobox");
 		await userEvent.selectOptions(kind as HTMLElement, "CONCUSSAO");
 		await userEvent.selectOptions(part as HTMLElement, "CABECA");
@@ -102,7 +102,6 @@ describe("InjuryDialog", () => {
 		render(
 			<InjuryDialog
 				injury={{ ...injury, kind: "CONCUSSAO", needsClearance: true }}
-				detailed
 				onSave={vi.fn()}
 				onClose={vi.fn()}
 			/>,
@@ -111,23 +110,8 @@ describe("InjuryDialog", () => {
 		expect(screen.getByText(/só muda de tipo depois da alta/)).toBeInTheDocument();
 	});
 
-	it("asks only for the dates without consent", () => {
-		render(<InjuryDialog injury={null} detailed={false} onSave={vi.fn()} onClose={vi.fn()} />);
-		expect(screen.queryByLabelText("O que aconteceu")).not.toBeInTheDocument();
-		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
-		expect(screen.getByLabelText("Início")).toBeInTheDocument();
-	});
-
 	it("offers a volleyball player volleyball's terms and no futsal ones", () => {
-		render(
-			<InjuryDialog
-				injury={null}
-				detailed
-				onSave={vi.fn()}
-				onClose={vi.fn()}
-				sports={["Voleibol"]}
-			/>,
-		);
+		render(<InjuryDialog injury={null} onSave={vi.fn()} onClose={vi.fn()} sports={["Voleibol"]} />);
 		expect(screen.getAllByText("Receção de salto de ataque").length).toBeGreaterThan(0);
 		expect(screen.queryByText("Mudança de direção")).toBeNull();
 		expect(screen.getByLabelText("Sem mergulhos")).toBeInTheDocument();

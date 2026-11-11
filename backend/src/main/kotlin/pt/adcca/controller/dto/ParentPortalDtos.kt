@@ -87,8 +87,7 @@ data class PortalAthleteResponse(
     val teams: List<PortalTeam>,
     val emd: PortalEmd,
     val consents: PortalConsents,
-    /** Present only while physical consent is given. */
-    val measurements: PortalMeasurements?,
+    val measurements: PortalMeasurements,
     val documents: List<PortalDocument>,
 )
 
@@ -117,8 +116,6 @@ data class PortalEmd(val status: EmdStatus, val expiresOn: LocalDate?)
 
 data class PortalConsents(
     val image: Boolean,
-    val physical: Boolean,
-    val physicalAt: Instant?,
     val givenAt: Instant?,
 )
 
@@ -346,7 +343,6 @@ data class PortalChange(
 
 data class PortalConsentUpdate(
     val image: Boolean? = null,
-    val physical: Boolean? = null,
 )
 
 data class PortalUploadRequest(

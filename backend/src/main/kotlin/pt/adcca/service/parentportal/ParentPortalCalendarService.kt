@@ -28,8 +28,9 @@ import pt.adcca.service.GameDetailsService
 import pt.adcca.service.SeasonHolidays
 
 /**
- * The family agenda: each child's trainings, games and meetings in the active season, minus
- * holidays and the days a team does not train.
+ * The family agenda: each child's trainings, games and meetings in the active season, for the
+ * activities they are enrolled in now (a cancelled enrollment shows nothing, even with a team seat
+ * left), minus holidays and the days a team does not train.
  *
  * A team whose coach planned its trainings shows those events. A team without planned trainings,
  * or an activity the child has no team in yet (Xadrez, for one), shows its weekly timetable
@@ -63,7 +64,9 @@ class ParentPortalCalendarService(
         children.forEach { child ->
             val enrollments = enrollmentRepository.findActiveByAthleteIdAndSeason(child.id!!, season)
                 .filter { it.status == EnrollmentStatus.ACTIVE }
+            // A seat in a team only counts while the child's enrollment in its activity is active.
             val teams = teamAthleteRepository.findByAthleteIdAndSeason(child.id!!, season).map { it.team }
+                .filter { team -> enrollments.any { it.activity.id == team.activity.id } }
             teams.forEach { team ->
                 val off = SeasonHolidays.of(season) +
                     blackoutRepository.findByTeamIdOrderByStartDate(team.id!!).map { it.toResponse() }

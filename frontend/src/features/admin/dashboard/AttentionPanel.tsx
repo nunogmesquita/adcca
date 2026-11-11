@@ -10,7 +10,6 @@ const ICONS: Record<AttentionKey, string> = {
 	waitlist: "hourglass_top",
 	cancelledToSettle: "receipt_long",
 	duplicates: "content_copy",
-	coachChildClaims: "family_restroom",
 	kitsAbovePrice: "checkroom",
 	unplaced: "group_add",
 };

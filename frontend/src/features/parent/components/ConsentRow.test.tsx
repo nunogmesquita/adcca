@@ -18,7 +18,6 @@ describe("ConsentRow", () => {
 				<ConsentRow
 					athleteId="a"
 					childName="Tomás"
-					kind="physical"
 					given
 					at="2026-09-12"
 					editable
@@ -31,7 +30,7 @@ describe("ConsentRow", () => {
 		fireEvent.click(screen.getAllByRole("button", { name: "Retirar" }).at(-1) as HTMLElement);
 
 		await waitFor(() => expect(onChanged).toHaveBeenCalled());
-		expect(updatePortalConsents).toHaveBeenCalledWith("a", { physical: false });
+		expect(updatePortalConsents).toHaveBeenCalledWith("a", { image: false });
 	});
 
 	it("offers no button for a child who left the club", () => {
@@ -40,7 +39,6 @@ describe("ConsentRow", () => {
 				<ConsentRow
 					athleteId="a"
 					childName="Tomás"
-					kind="image"
 					given={false}
 					at={null}
 					editable={false}

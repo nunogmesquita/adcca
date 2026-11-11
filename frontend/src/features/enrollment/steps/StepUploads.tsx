@@ -4,6 +4,7 @@ import type { DocumentSummary, EnrollmentOutcome } from "@/api/client";
 import {
 	confirmPublicUpload,
 	type DocumentType,
+	deletePublicDocument,
 	type EntityType,
 	grantedEntityIds,
 	requestPublicUploadUrl,
@@ -185,6 +186,21 @@ function PublicUploadSlot({
 		}
 	}
 
+	async function handleRemove() {
+		if (!documentId) return;
+		setState("uploading");
+		setError(null);
+		try {
+			await deletePublicDocument(documentId, uploadToken);
+			setDocumentId(null);
+			setFileName(null);
+			setState("idle");
+		} catch (err) {
+			setState("done");
+			setError(err instanceof Error ? err.message : t("enrollment.stepUploads.uploadError"));
+		}
+	}
+
 	if (state === "done") {
 		return (
 			<div className="border border-status-success-text/30 bg-status-success-bg px-4 py-3">
@@ -201,20 +217,30 @@ function PublicUploadSlot({
 							<p className="break-all text-xs text-text-muted">{fileName}</p>
 						</div>
 					</div>
-					<label className="shrink-0 cursor-pointer text-xs font-medium text-primary hover:underline">
-						<span>{t("common.replace")}</span>
-						<input
-							type="file"
-							accept="image/jpeg,image/png,application/pdf"
-							className="hidden"
-							onChange={(e) => {
-								const file = e.target.files?.[0];
-								if (file) handleFile(file);
-								e.target.value = "";
-							}}
-						/>
-					</label>
+					<div className="flex shrink-0 items-center gap-3">
+						<button
+							type="button"
+							className="cursor-pointer text-xs font-medium text-primary hover:underline"
+							onClick={handleRemove}
+						>
+							{t("common.remove")}
+						</button>
+						<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
+							<span>{t("common.replace")}</span>
+							<input
+								type="file"
+								accept="image/jpeg,image/png,application/pdf"
+								className="hidden"
+								onChange={(e) => {
+									const file = e.target.files?.[0];
+									if (file) handleFile(file);
+									e.target.value = "";
+								}}
+							/>
+						</label>
+					</div>
 				</div>
+				{error && <p className="mt-1 text-xs text-primary">{error}</p>}
 			</div>
 		);
 	}

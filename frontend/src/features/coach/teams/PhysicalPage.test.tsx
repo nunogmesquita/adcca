@@ -27,13 +27,12 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("PhysicalPage", () => {
-	it("shows the squad with who may be monitored and the testing sessions", async () => {
+	it("shows the squad with and the testing sessions", async () => {
 		api.fetchPhysicalOverview.mockResolvedValue([
 			{
 				athleteId: "a1",
 				name: "Ana Reis",
 				jerseyNumber: 7,
-				consent: true,
 				injury: null,
 				weekLoad: 1840,
 				weekChangePercent: 8,
@@ -42,7 +41,6 @@ describe("PhysicalPage", () => {
 				athleteId: "a2",
 				name: "Rui Faria",
 				jerseyNumber: 9,
-				consent: false,
 				injury: null,
 				weekLoad: null,
 				weekChangePercent: null,
@@ -54,7 +52,6 @@ describe("PhysicalPage", () => {
 		show();
 		expect(await screen.findByText("Ana Reis")).toBeInTheDocument();
 		expect(screen.getByText(/UA esta semana/)).toBeInTheDocument();
-		expect(screen.getByText("Sem autorização")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Ver relatório: Ana Reis" })).toHaveAttribute(
 			"href",
 			"/treinador/atletas/a1/fisico",

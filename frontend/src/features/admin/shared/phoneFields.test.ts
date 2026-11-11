@@ -41,7 +41,7 @@ describe("phone list fields", () => {
 		[
 			"financial entries",
 			buildEntriesConfig([]).columns,
-			["date", "category", "description", "amount"],
+			["date", "category", "status", "description", "amount"],
 		],
 		["financial categories", categoriesConfig.columns, ["name", "type"]],
 		["news", NEWS_COLUMNS, ["title", "publishedAt", "visible"]],

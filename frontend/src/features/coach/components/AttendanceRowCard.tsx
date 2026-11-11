@@ -69,13 +69,7 @@ export function AttendanceRowCard({
 						<span className="text-sm font-semibold text-on-surface">{row.name}</span>
 						{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
 						{row.trial && <Badge variant="navy">{t("coach.attendance.trial")}</Badge>}
-						{row.injured && !lean && (
-							<Badge variant="red">
-								{row.physicalConsent
-									? t("coach.attendance.injured")
-									: t("coach.clinicalStatus.unavailable")}
-							</Badge>
-						)}
+						{row.injured && !lean && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
 						{row.birthYear != null && row.guest && (
 							<span className="text-xs text-text-light">{row.birthYear}</span>
 						)}
@@ -112,10 +106,7 @@ export function AttendanceRowCard({
 				/>
 			</div>
 
-			{!lean && didTrain && !row.physicalConsent && !row.trial && (
-				<p className="mt-3 text-xs text-text-light">{t("coach.attendance.noConsent")}</p>
-			)}
-			{!lean && didTrain && row.physicalConsent && (
+			{!lean && didTrain && !row.trial && (
 				<div className="mt-3 space-y-3">
 					{row.status === "LATE" && (
 						<div className="max-w-40">

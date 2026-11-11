@@ -144,7 +144,7 @@ class AdminEnrollmentService(
         consentData = true,
         consentImage = latest?.consentImage,
         observations = request.observations?.trim()?.ifBlank { null },
-    ).also { PhysicalConsent.carry(latest, it) }
+    )
 
     @Transactional
     fun createAdminEnrollment(
@@ -484,6 +484,7 @@ class AdminEnrollmentService(
                     enrollmentId = enrollment.id.toString(),
                     sport = enrollment.activity.sport,
                     level = enrollment.activity.level,
+                    status = enrollment.status.name,
                 )
             },
             isCoachChild = coachChildRule.applies(submission.parent),

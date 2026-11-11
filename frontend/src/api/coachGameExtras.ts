@@ -40,7 +40,6 @@ const event = (teamId: string, eventId: string) => `${team(teamId)}/calendar/eve
 /** The game's efforts, and the called-up players whose effort may not be recorded. */
 export interface GameEfforts {
 	efforts: GameEffort[];
-	withoutConsent: string[];
 }
 
 export async function fetchEfforts(teamId: string, eventId: string): Promise<GameEfforts> {

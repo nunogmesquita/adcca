@@ -50,7 +50,6 @@ export function GrowthPanel({ athleteId, canEdit }: GrowthPanelProps) {
 	if (!growth) {
 		return <p className="text-sm text-text-light">{t("coach.physical.growth.loading")}</p>;
 	}
-	if (!growth.consent) return null;
 
 	const { maturity } = growth;
 	return (
@@ -92,12 +91,7 @@ export function GrowthPanel({ athleteId, canEdit }: GrowthPanelProps) {
 					fitValues
 				/>
 			</div>
-			{maturity && growth.parentHeightsConsent && canEdit && (
-				<ParentHeightsForm growth={growth} onSaved={setGrowth} />
-			)}
-			{maturity && !growth.parentHeightsConsent && (
-				<p className="text-sm text-text-light">{t("coach.physical.growth.parentsLocked")}</p>
-			)}
+			{maturity && canEdit && <ParentHeightsForm growth={growth} onSaved={setGrowth} />}
 		</section>
 	);
 }

@@ -9,7 +9,13 @@ import { PhysicalReportPage } from "./PhysicalReportPage";
 const api = vi.hoisted(() => ({
 	fetchPhysicalReport: vi.fn(),
 	fetchInjuries: vi.fn(),
-	fetchGrowth: vi.fn(async () => ({ consent: false })),
+	fetchGrowth: vi.fn(async () => ({
+		heights: [],
+		weights: [],
+		fatherHeight: null,
+		motherHeight: null,
+		maturity: null,
+	})),
 	fetchEmd: vi.fn(async () => ({ applies: false })),
 	moveInjuryStage: vi.fn(),
 	addGateTest: vi.fn(),
@@ -24,7 +30,6 @@ vi.mock("@/api/coachPhysical", () => api);
 const report = (over: Partial<PhysicalReport> = {}): PhysicalReport => ({
 	athleteId: "a1",
 	name: "Ana Reis",
-	consent: true,
 	allSeasons: true,
 	attendance: { sessions: 12, attended: 9, percent: 75 },
 	load: {
@@ -74,30 +79,6 @@ describe("PhysicalReportPage", () => {
 			"href",
 			"/treinador/atletas/a1",
 		);
-	});
-
-	it("is locked without the guardian's authorization, but still shows the injuries", async () => {
-		api.fetchPhysicalReport.mockResolvedValue(
-			report({ consent: false, attendance: null, load: null, sessions: [] }),
-		);
-		api.fetchInjuries.mockResolvedValue([
-			{
-				id: "i1",
-				startedOn: "2026-10-10",
-				endedOn: null,
-				description: "Entorse",
-				expectedReturn: null,
-				notes: null,
-				open: true,
-			},
-		]);
-		show();
-		expect(
-			await screen.findByText(/Sem autorização do encarregado de educação/),
-		).toBeInTheDocument();
-		expect(screen.queryByText("Presenças")).not.toBeInTheDocument();
-		expect(screen.queryByRole("button", { name: "Imprimir" })).not.toBeInTheDocument();
-		expect(screen.getByText("Entorse")).toBeInTheDocument();
 	});
 
 	it("says only some seasons are shown to a coach of a past season, without injuries", async () => {

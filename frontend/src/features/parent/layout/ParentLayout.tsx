@@ -4,6 +4,7 @@ import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
 import { Button } from "@/components/ui";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 import { ParentPortalProvider, useParentPortal } from "./ParentPortalContext";
 import { ParentSessionGuard } from "./ParentSessionGuard";
 
@@ -39,7 +40,6 @@ const NAV: PanelNavItem[] = [
 	agenda,
 	{ to: `${PARENT_BASE}/equipamentos`, label: t("parent.layout.equipment"), icon: "apparel" },
 	{ to: `${PARENT_BASE}/ferias-e-colonias`, label: t("parent.layout.camps"), icon: "beach_access" },
-	{ to: `${PARENT_BASE}/dados`, label: t("parent.layout.profile"), icon: "person" },
 ];
 
 /** The parent portal's frame: the admin panel's shell, a phone tab bar and the parent's session. */
@@ -71,7 +71,7 @@ function ParentShell() {
 		<PanelShell
 			orgName={t("admin.layout.orgName")}
 			roleLabel={t("parent.layout.roleLabel")}
-			userName={me.name}
+			userName={shortName(me.name)}
 			nav={NAV}
 			tabs={[home, children, payments, agenda]}
 			footerLinks={[{ to: `${PARENT_BASE}/dados`, label: t("parent.layout.profile") }]}

@@ -34,6 +34,8 @@ class EmailRenderer(
     fun render(template: String, variables: Map<String, Any?>): RenderedEmail? {
         val context = Context().apply {
             setVariables(variables)
+            // Greetings use only the first and last name; the club-facing parts keep the full one.
+            (variables["parentName"] as? String)?.let { setVariable("parentGreetingName", firstAndLastName(it)) }
             setVariable("assetBaseUrl", assetBaseUrl.trimEnd('/'))
             setVariable("assocAddress", association.address)
             setVariable("assocEmail", association.email)
@@ -52,6 +54,13 @@ class EmailRenderer(
 
     companion object {
         const val TEMPLATE_DIR = "email"
+
+        /** "Maria Ana Silva Santos" becomes "Maria Santos"; a single name is kept as it is. */
+        fun firstAndLastName(fullName: String): String {
+            val parts = fullName.trim().split(Regex("\\s+")).filter { it.isNotEmpty() }
+            return if (parts.size <= 2) parts.joinToString(" ") else "${parts.first()} ${parts.last()}"
+        }
+
         private val TITLE_REGEX = Regex("<title>(.*?)</title>", RegexOption.DOT_MATCHES_ALL)
     }
 }

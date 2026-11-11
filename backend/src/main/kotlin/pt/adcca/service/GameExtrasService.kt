@@ -40,29 +40,24 @@ class GameExtrasService(
     private val effortRepository: GameEffortRepository,
     private val mediaRepository: MediaLinkRepository,
     private val gameEventRepository: GameEventRepository,
-    private val consentService: PhysicalConsentService,
 ) {
 
     @Transactional(readOnly = true)
     fun efforts(teamId: UUID, eventId: UUID, coachId: UUID): GameEffortsResponse {
         accessibleTeam(teamId, coachId, Feature.GAMES)
         val event = gameOf(teamId, eventId)
-        val consent = consentService.grantedFor(calledUp(event))
         val efforts = effortRepository.findByIdEventId(event.id!!)
-            .filter { consent[it.id.athleteId] == true }
             .map { GameEffortDto(it.id.athleteId, it.rpe, it.minutes) }
-        return GameEffortsResponse(efforts, consent.filterValues { !it }.keys.toList())
+        return GameEffortsResponse(efforts)
     }
 
-    /** Replaces the game's efforts with those sent; only called-up players with consent, 0-10. */
+    /** Replaces the game's efforts with those sent; only called-up players, 0-10. */
     @Transactional
     fun saveEfforts(teamId: UUID, eventId: UUID, coachId: UUID, efforts: List<GameEffortDto>): GameEffortsResponse {
         accessibleTeam(teamId, coachId, Feature.GAMES)
         val event = gameOf(teamId, eventId)
         val called = calledUp(event)
-        val consent = consentService.grantedFor(called)
         val valid = efforts.map { validEffort(it, called) }.associateBy { it.athleteId }.values
-            .filter { consent[it.athleteId] == true }
         effortRepository.deleteByIdEventId(event.id!!)
         effortRepository.flush()
         effortRepository.saveAll(
@@ -76,7 +71,7 @@ class GameExtrasService(
                 )
             },
         )
-        return GameEffortsResponse(valid, consent.filterValues { !it }.keys.toList())
+        return GameEffortsResponse(valid.toList())
     }
 
     private fun calledUp(event: TeamEvent): Set<UUID> =

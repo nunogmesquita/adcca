@@ -20,9 +20,7 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
-import pt.adcca.service.AthleteEventService
 import pt.adcca.service.DocumentService
-import pt.adcca.service.PhysicalConsentService
 import pt.adcca.service.familychanges.FamilyChangeLogService
 
 /**
@@ -33,7 +31,6 @@ import pt.adcca.service.familychanges.FamilyChangeLogService
  */
 @Service
 class ParentPortalPaperworkService(
-    private val physicalConsentService: PhysicalConsentService,
     private val submissionRepository: EnrollmentSubmissionRepository,
     private val documentService: DocumentService,
     private val documentRepository: DocumentRepository,
@@ -44,16 +41,12 @@ class ParentPortalPaperworkService(
     @Transactional
     fun updateConsents(parent: Parent, athlete: Athlete, request: PortalConsentUpdate) {
         val latest = submissionRepository.findByAthleteId(athlete.id!!).maxByOrNull { it.createdAt!! }
-            ?: throw BadRequestException(Messages.PHYSICAL_CONSENT_NO_ENROLLMENT)
+            ?: throw BadRequestException(Messages.CONSENT_NO_ENROLLMENT)
         val changes = mutableListOf<FieldChange>()
         request.image?.takeIf { it != (latest.consentImage == true) }?.let { granted ->
             changes += FieldChange("consentImage", (!granted).toString(), granted.toString())
             latest.consentImage = granted
             submissionRepository.save(latest)
-        }
-        request.physical?.takeIf { it != (latest.consentPhysical == true) }?.let { granted ->
-            changes += FieldChange("consentPhysical", (!granted).toString(), granted.toString())
-            physicalConsentService.set(athlete.id!!, granted, AthleteEventService.parent(parent.email))
         }
         changeLog.record(parent.id!!, athlete.id, ParentChangeKind.CONSENT, ParentChangeActor.PARENT, changes)
     }

@@ -41,7 +41,6 @@ function createValues(overrides: Partial<SnapshotValues> = {}): SnapshotValues {
 		consentCancel: true,
 		consentData: true,
 		consentImage: false,
-		consentPhysical: false,
 		observations: "Test",
 		...overrides,
 	};

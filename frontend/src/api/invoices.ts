@@ -48,6 +48,12 @@ export interface InvoiceDetail extends InvoiceListItem {
 	payments: PaymentInstrument[];
 }
 
+/** Every invoice, for the financial records table. */
+export async function fetchInvoices(): Promise<InvoiceListItem[]> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices`);
+	return response.json();
+}
+
 export async function fetchInvoicesByParent(parentId: string): Promise<InvoiceListItem[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices?parentId=${parentId}`);
 	return response.json();

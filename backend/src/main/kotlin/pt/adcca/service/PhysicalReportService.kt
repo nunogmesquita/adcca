@@ -27,12 +27,11 @@ import pt.adcca.repository.TeamRepository
 /**
  * One athlete's physical report: attendance, training and game load with its indicators, the check-in
  * and test results, and injuries. It joins every team and season the athlete took part in, limited to
- * the seasons the viewer may see, and is locked until the guardian has declared consent.
+ * the seasons the viewer may see.
  */
 @Service
 class PhysicalReportService(
     private val athleteRepository: AthleteRepository,
-    private val consentService: PhysicalConsentService,
     private val attendanceRepository: SessionAttendanceRepository,
     private val effortRepository: GameEffortRepository,
     private val eventRepository: TeamEventRepository,
@@ -51,8 +50,6 @@ class PhysicalReportService(
     ): PhysicalReportResponse {
         val athlete = athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
-        if (!consentService.granted(athleteId)) return locked(athleteId, athlete.name, scope)
-
         val seasonOf = seasonsOfTeams(athleteId)
         val points = sessionPoints(athleteId, scope, seasonOf)
         val daily = PhysicalLoad.daily(points.mapNotNull { p -> p.load?.let { p.date to it } })
@@ -62,7 +59,6 @@ class PhysicalReportService(
         return PhysicalReportResponse(
             athleteId = athleteId,
             name = athlete.name,
-            consent = true,
             allSeasons = scope.allSeasons,
             attendance = attendance(athleteId, scope, seasonOf),
             load = LoadStatsResponse(
@@ -90,10 +86,6 @@ class PhysicalReportService(
         val latest = teamRepository.findAllById(seasonOf.keys).maxByOrNull { it.activity.season }
         return latest?.let { TeamFeatures.of(it).loadNumbers } ?: true
     }
-
-    private fun locked(athleteId: UUID, name: String, scope: HistoryScope) = PhysicalReportResponse(
-        athleteId, name, false, scope.allSeasons, null, null, emptyList(), emptyList(), emptyList(),
-    )
 
     /** The season of each team the athlete's sessions, games and tests belong to. */
     private fun seasonsOfTeams(athleteId: UUID): Map<UUID, String> {

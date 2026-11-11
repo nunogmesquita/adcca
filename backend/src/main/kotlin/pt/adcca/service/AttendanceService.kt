@@ -39,7 +39,6 @@ class AttendanceService(
     private val injuryService: InjuryService,
     private val enrollmentRepository: EnrollmentRepository,
     private val squadService: CoachSquadService,
-    private val consentService: PhysicalConsentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -62,11 +61,9 @@ class AttendanceService(
         val known = athleteRepository.findAllById(athleteIds).mapNotNull { it.id }.toSet()
         val wellnessOn = seasonRepository.findByTeamId(teamId)?.wellnessEnabled ?: false
 
-        val consent = consentService.grantedFor(athleteIds)
         val sessionMinutes = Duration.between(event.startsAt, event.endsAt).toMinutes().toInt()
         val entities = rows.map {
-            val consented = consent[it.athleteId] == true
-            toEntity(event.id!!, it, squadIds, known, wellnessOn, consented, sessionMinutes, coachId)
+            toEntity(event.id!!, it, squadIds, known, wellnessOn, sessionMinutes, coachId)
         }
         attendanceRepository.deleteByEventId(event.id!!)
         attendanceRepository.flush()
@@ -113,16 +110,15 @@ class AttendanceService(
         squadIds: Set<UUID>,
         known: Set<UUID>,
         wellnessOn: Boolean,
-        consented: Boolean,
         sessionMinutes: Int,
         coachId: UUID,
     ): SessionAttendance {
         val status = row.status ?: throw BadRequestException(Messages.ATTENDANCE_ROW_INVALID)
         val trial = row.trialName?.trim()?.ifEmpty { null }
         checkWho(row, trial, squadIds, known)
-        val rpe = if (status.trained && consented) row.rpe else null
+        val rpe = if (status.trained && trial == null) row.rpe else null
         if (rpe != null && rpe !in 0..AttendanceRules.MAX_RPE) throw BadRequestException(Messages.ATTENDANCE_RPE)
-        val wellness = if (wellnessOn && status.trained && consented) row.wellness else null
+        val wellness = if (wellnessOn && status.trained && trial == null) row.wellness else null
         validateWellness(wellness)
         val minutes = row.minutes.takeIf { status == AttendanceStatus.LATE }
         if (minutes != null && minutes !in 0..sessionMinutes) throw BadRequestException(Messages.ATTENDANCE_MINUTES)
@@ -165,18 +161,17 @@ class AttendanceService(
         val squad = squadService.activeSquad(team)
         val athleteIds = squad.map { it.athlete.id!! } + saved.filter { it.guest }.mapNotNull { it.athleteId }
         val injured = injuryService.outOfTraining(athleteIds)
-        val consent = consentService.grantedFor(athleteIds)
         val savedByAthlete = saved.filter { it.athleteId != null }.associateBy { it.athleteId!! }
         val guestAthletes = athleteRepository.findAllById(saved.filter { it.guest }.mapNotNull { it.athleteId })
             .associateBy { it.id!! }
 
         val squadRows = squad.sortedWith(compareBy(nullsLast()) { it.jerseyNumber }).map { member ->
             val entry = savedByAthlete[member.athlete.id]
-            row(member.athlete, member.jerseyNumber, entry, false, injured, consent[member.athlete.id] == true, minutes)
+            row(member.athlete, member.jerseyNumber, entry, false, injured, minutes)
         }
         val guestRows = saved.filter { it.guest }.mapNotNull { entry ->
             guestAthletes[entry.athleteId]?.let {
-                row(it, null, entry, true, injured, consent[it.id] == true, minutes)
+                row(it, null, entry, true, injured, minutes)
             }
         }
         val trialRows = saved.filter { it.athleteId == null }.map { entry ->
@@ -192,7 +187,6 @@ class AttendanceService(
                 minutes = null,
                 loadAu = null,
                 wellness = null,
-                physicalConsent = false,
             )
         }
         return AttendanceSheetResponse(
@@ -215,12 +209,11 @@ class AttendanceService(
         saved: SessionAttendance?,
         guest: Boolean,
         injured: Set<UUID>,
-        consented: Boolean,
         minutes: Int,
     ): AttendanceRowResponse {
         val isInjured = athlete.id in injured
-        val rpe = saved?.rpe.takeIf { consented }
-        val wellness = saved?.takeIf { consented && it.sleep != null }?.let {
+        val rpe = saved?.rpe
+        val wellness = saved?.takeIf { it.sleep != null }?.let {
             WellnessDto(
                 it.sleep,
                 it.fatigue,
@@ -243,7 +236,6 @@ class AttendanceService(
             minutes = saved?.minutes,
             loadAu = AttendanceRules.load(rpe, saved?.minutes ?: minutes),
             wellness = wellness,
-            physicalConsent = consented,
         )
     }
 

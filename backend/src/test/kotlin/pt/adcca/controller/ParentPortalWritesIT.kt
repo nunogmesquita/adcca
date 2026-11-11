@@ -269,18 +269,16 @@ class ParentPortalWritesIT : IntegrationTestBase() {
         mockMvc.put("/api/v1/parent/athletes/${child.id}/consents") {
             header(HEADER, token)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"physical":true,"image":true}"""
+            content = """{"image":true}"""
         }.andExpect { status { isNoContent() } }
         mockMvc.put("/api/v1/parent/athletes/${child.id}/consents") {
             header(HEADER, token)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"physical":false}"""
+            content = """{"image":false}"""
         }.andExpect { status { isNoContent() } }
 
         mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }.andExpect {
-            jsonPath("$.consents.physical") { value(false) }
-            jsonPath("$.consents.image") { value(true) }
-            jsonPath("$.measurements") { doesNotExist() }
+            jsonPath("$.consents.image") { value(false) }
         }
         val kinds = changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).map { it.kind.name }
         assertThat(kinds).containsExactly("CONSENT", "CONSENT")

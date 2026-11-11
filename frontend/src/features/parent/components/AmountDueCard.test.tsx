@@ -19,7 +19,7 @@ const invoice = (id: string, month: string, amount: number): PortalInvoiceSummar
 });
 
 describe("AmountDueCard", () => {
-	it("adds up the unpaid invoices and pays the oldest first", () => {
+	it("adds up the unpaid invoices and leads to the list, since each is paid on its own", () => {
 		render(
 			<MemoryRouter>
 				<AmountDueCard unpaid={[invoice("new", "2026-12", 30), invoice("old", "2026-11", 18.5)]} />
@@ -28,10 +28,11 @@ describe("AmountDueCard", () => {
 
 		expect(screen.getByText(/48,50/)).toBeInTheDocument();
 		expect(screen.getByText("2 faturas por pagar")).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "Pagar" })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: "Ver faturas por pagar" })).toHaveAttribute(
 			"href",
-			"/encarregado/pagamentos/old",
+			"/encarregado/pagamentos",
 		);
+		expect(screen.queryByRole("link", { name: "Pagar" })).not.toBeInTheDocument();
 	});
 
 	it("names the month and due date of a single invoice", () => {
@@ -42,6 +43,10 @@ describe("AmountDueCard", () => {
 		);
 
 		expect(screen.getByText("Nov 2026, pague até 08/11/2026")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Pagar" })).toHaveAttribute(
+			"href",
+			"/encarregado/pagamentos/one",
+		);
 	});
 
 	it("says so when nothing is due", () => {

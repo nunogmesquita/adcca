@@ -35,8 +35,6 @@ interface AthleteParentHeightsRepository : JpaRepository<AthleteParentHeights, U
     fun findByAthleteId(athleteId: UUID): AthleteParentHeights?
 
     fun findByAthleteIdIn(athleteIds: Collection<UUID>): List<AthleteParentHeights>
-
-    fun deleteByAthleteId(athleteId: UUID)
 }
 
 interface MetricDefinitionRepository : JpaRepository<MetricDefinition, UUID> {

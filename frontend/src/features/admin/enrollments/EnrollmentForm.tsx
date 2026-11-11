@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import {
 	deleteAdminEnrollment,
 	type EnrollmentSubmissionAdmin,
@@ -12,8 +12,10 @@ import { BackLink, Button } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { FormError } from "@/features/admin/shared/FormError";
 import { OriginalSubmissionView } from "@/features/parent/components/OriginalSubmissionView";
+import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/dateUtils";
+import { levelsOpenToAdmin } from "@/utils/activityEligibility";
+import { formatDate, parseLocalDate } from "@/utils/dateUtils";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import {
 	validationMessages as msg,
@@ -88,6 +90,23 @@ export function EnrollmentForm({
 	const [error, setError] = useState<string | null>(null);
 	const [sports, setSports] = useState<string[]>([]);
 	const [levelsBySport, setLevelsBySport] = useState<Record<string, string[]>>({});
+
+	const { activities } = useActivityGroups();
+	// Only the levels the athlete may join (eligible, or one up); a level already chosen stays.
+	const openLevelsBySport = useMemo(() => {
+		if (!birthDate) return levelsBySport;
+		const athlete = { birthYear: parseLocalDate(birthDate).getFullYear(), schoolYear };
+		const chosen = new Set(enrollment.selections.map((s) => `${s.sport}|${s.level}`));
+		return Object.fromEntries(
+			Object.entries(levelsBySport).map(([sport, levels]) => {
+				const open = new Set(levelsOpenToAdmin(activities, sport, athlete));
+				return [
+					sport,
+					levels.filter((level) => open.has(level) || chosen.has(`${sport}|${level}`)),
+				];
+			}),
+		);
+	}, [levelsBySport, activities, birthDate, schoolYear, enrollment.selections]);
 
 	useEffect(() => {
 		fetchSports()
@@ -369,7 +388,7 @@ export function EnrollmentForm({
 				<ActivitySelectionsField
 					selections={selections}
 					sports={sports}
-					levelsBySport={levelsBySport}
+					levelsBySport={openLevelsBySport}
 					editing={editing}
 					onAdd={addSelection}
 					onRemove={removeSelection}

@@ -38,14 +38,12 @@ export interface SquadAthlete {
 	photoUrl: string | null;
 	height: number | null;
 	weight: number | null;
-	/** The open injury, or null when available; without consent it says only that. */
+	/** The open injury, or null when available. */
 	injury: {
 		description: string | null;
 		expectedReturn: string | null;
 		stage: number | null;
 	} | null;
-	/** Without it only "unavailable" can be recorded, with no health detail. */
-	physicalConsent: boolean;
 	/** Null for sports without age rules. */
 	emd: EmdStatus | null;
 }

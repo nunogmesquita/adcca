@@ -16,7 +16,6 @@ interface InjuryLogProps {
 	/** Only the coaches of the athlete's current squad write; everyone else reads. */
 	readonly canEdit: boolean;
 	/** Without the guardian's consent an injury is only dates. */
-	readonly detailed: boolean;
 	readonly onStart: (input: InjuryInput) => Promise<void>;
 	readonly onUpdate: (id: string, input: InjuryInput) => Promise<void>;
 	readonly onDelete: (id: string) => Promise<void>;
@@ -36,7 +35,6 @@ const todayIso = () => new Date().toLocaleDateString("sv-SE");
 export function InjuryLog({
 	injuries,
 	canEdit,
-	detailed,
 	onStart,
 	onUpdate,
 	onDelete,
@@ -158,7 +156,6 @@ export function InjuryLog({
 			{dialog && (
 				<InjuryDialog
 					injury={dialog.injury}
-					detailed={detailed}
 					sports={sports}
 					onClose={() => setDialog(null)}
 					onSave={async (input) => {

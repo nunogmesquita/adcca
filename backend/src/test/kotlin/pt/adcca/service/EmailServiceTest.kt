@@ -160,6 +160,16 @@ class EmailServiceTest {
     // --- Invoice emails ---
 
     @Test
+    fun `greeting uses only the first and last name of the parent`() {
+        val sent = captureSent()
+        val parent = createParent("Maria Ana da Silva Santos")
+
+        createService().sendPaymentEmail(createInvoice(parent), parent, notice("https://pay.link/abc"))
+
+        assertTrue(sent.firstValue.html.contains("Olá <span>Maria Santos</span>"))
+    }
+
+    @Test
     fun `sendPaymentEmail renders invoice details, line items, credit and pay link`() {
         val sent = captureSent()
         val parent = createParent()

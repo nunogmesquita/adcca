@@ -45,7 +45,6 @@ export function GameEffortPage() {
 			key={efforts.efforts.length}
 			players={players.map((player) => ({ player, seconds: 0 }))}
 			efforts={efforts.efforts}
-			withoutConsent={efforts.withoutConsent}
 			typedMinutes={gameMinutes(event.startsAt, event.endsAt)}
 			onSave={async (next) => setEfforts(await saveEfforts(teamId, event.id, next))}
 		/>

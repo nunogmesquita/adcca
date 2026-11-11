@@ -52,8 +52,6 @@ describe("TeamsSection", () => {
 		const own = screen.getByRole("group", { name: "Escalão do atleta (Petizes)" });
 		expect(within(own).getByRole("option", { name: "Equipa A" })).toBeInTheDocument();
 		const others = screen.getByRole("group", { name: "Outros escalões (jogar acima)" });
-		expect(
-			within(others).getByRole("option", { name: "Equipa B — Traquinas" }),
-		).toBeInTheDocument();
+		expect(within(others).getByRole("option", { name: "Equipa B" })).toBeInTheDocument();
 	});
 });

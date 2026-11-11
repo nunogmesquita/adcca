@@ -21,13 +21,10 @@ data class SquadAthleteResponse(
     val weight: Int?,
     /** The open injury, or null when available. */
     val injury: SquadInjuryResponse?,
-    /** Without it only "unavailable" can be recorded, with no health detail. */
-    val physicalConsent: Boolean,
     /** Null for sports without age rules. */
     val emd: EmdStatus?,
 )
 
-/** Without consent an injury says only that the athlete is unavailable. */
 data class SquadInjuryResponse(
     val description: String?,
     val expectedReturn: LocalDate?,

@@ -48,9 +48,6 @@ class CoachSquadServiceTest {
     private lateinit var emdService: EmdService
 
     @Mock
-    private lateinit var consentService: PhysicalConsentService
-
-    @Mock
     private lateinit var documentService: DocumentService
 
     @Mock
@@ -79,7 +76,6 @@ class CoachSquadServiceTest {
         whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
         stubActiveEnrollments(team)
         whenever(injuryService.open(listOf(athleteId))).thenReturn(mapOf(athleteId to injury))
-        whenever(consentService.grantedFor(listOf(athleteId))).thenReturn(mapOf(athleteId to true))
         whenever(documentService.getPhotoUrls(EntityType.ATHLETE, listOf(athleteId)))
             .thenReturn(mapOf(athleteId to "https://s3.example.com/photo.jpg"))
 

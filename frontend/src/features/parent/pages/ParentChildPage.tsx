@@ -301,8 +301,8 @@ function PersonalSection({
 	const address = [child.address, [child.zipCode, child.city].filter(Boolean).join(" ")]
 		.filter(Boolean)
 		.join(", ");
-	const height = child.measurements?.height;
-	const weight = child.measurements?.weight;
+	const height = child.measurements.height;
+	const weight = child.measurements.weight;
 	return (
 		<DetailSection
 			title={t("parent.child.personal")}
@@ -429,18 +429,8 @@ function DocumentsSection({
 				<ConsentRow
 					athleteId={child.id}
 					childName={child.name}
-					kind="image"
 					given={child.consents.image}
 					at={child.consents.givenAt}
-					editable={child.enrollments.length > 0}
-					onChanged={onChanged}
-				/>
-				<ConsentRow
-					athleteId={child.id}
-					childName={child.name}
-					kind="physical"
-					given={child.consents.physical}
-					at={child.consents.physicalAt ?? child.consents.givenAt}
 					editable={child.enrollments.length > 0}
 					onChanged={onChanged}
 				/>

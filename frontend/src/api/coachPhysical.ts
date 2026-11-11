@@ -68,7 +68,6 @@ export interface GateTestResult {
 	symmetryPercent: number | null;
 }
 
-/** Without consent only the dates and whether a clearance is owed come through. */
 export interface Injury {
 	id: string;
 	startedOn: string;
@@ -245,19 +244,17 @@ export interface PhysicalAthlete {
 	name: string;
 	jerseyNumber: number | null;
 	birthDate: string;
-	consent: boolean;
 	injury: {
 		id: string;
 		startedOn: string;
 		description: string | null;
 		expectedReturn: string | null;
-		/** Null without consent. */
 		stage: number | null;
 	} | null;
-	/** Null without consent and below the age these numbers are shown. */
+	/** Null below the age these numbers are shown. */
 	weekLoad: number | null;
 	weekChangePercent: number | null;
-	/** Null without consent and for escalões that don't show it. */
+	/** Null for escalões that don't show it. */
 	maturity: Maturity | null;
 }
 
@@ -439,8 +436,6 @@ export interface MeasurementPoint {
 
 export interface Growth {
 	athleteId: string;
-	consent: boolean;
-	parentHeightsConsent: boolean;
 	heights: MeasurementPoint[];
 	weights: MeasurementPoint[];
 	fatherHeight: number | null;
@@ -493,8 +488,6 @@ export interface MetricSeries {
 export interface PhysicalReport {
 	athleteId: string;
 	name: string;
-	/** False while the guardian has not declared consent: the rest is then empty. */
-	consent: boolean;
 	allSeasons: boolean;
 	attendance: { sessions: number; attended: number; percent: number | null } | null;
 	load: {

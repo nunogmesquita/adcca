@@ -8,6 +8,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
@@ -174,6 +175,39 @@ class DocumentControllerTest {
 
         // Then
         assertEquals(expected, result)
+    }
+
+    @Test
+    fun `deletePublicDocument removes a document the grant covers`() {
+        whenever(documentService.entityTypeOf(docId)).thenReturn(EntityType.ATHLETE)
+        whenever(documentService.docTypeOf(docId)).thenReturn(DocumentType.PHOTO)
+        whenever(documentService.entityIdOf(docId)).thenReturn(athleteId)
+        whenever(uploadGrantService.entityIdsOrNull(GRANT)).thenReturn(setOf(athleteId))
+
+        controller.deletePublicDocument(GRANT, docId)
+
+        verify(documentService).deleteDocument(docId)
+    }
+
+    @Test
+    fun `deletePublicDocument refuses documents the grant does not cover`() {
+        whenever(documentService.entityTypeOf(docId)).thenReturn(EntityType.ATHLETE)
+        whenever(documentService.docTypeOf(docId)).thenReturn(DocumentType.PHOTO)
+        whenever(documentService.entityIdOf(docId)).thenReturn(athleteId)
+        whenever(uploadGrantService.entityIdsOrNull(GRANT)).thenReturn(setOf(UUID.randomUUID()))
+
+        assertThrows(ForbiddenException::class.java) { controller.deletePublicDocument(GRANT, docId) }
+        assertThrows(ForbiddenException::class.java) { controller.deletePublicDocument(null, docId) }
+        verify(documentService, never()).deleteDocument(docId)
+    }
+
+    @Test
+    fun `deletePublicDocument refuses document types the enrollment form does not collect`() {
+        whenever(documentService.entityTypeOf(docId)).thenReturn(EntityType.ATHLETE)
+        whenever(documentService.docTypeOf(docId)).thenReturn(DocumentType.CRIMINAL_RECORD)
+
+        assertThrows(ForbiddenException::class.java) { controller.deletePublicDocument(GRANT, docId) }
+        verify(documentService, never()).deleteDocument(docId)
     }
 
     @Test

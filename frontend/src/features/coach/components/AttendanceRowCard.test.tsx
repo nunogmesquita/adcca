@@ -20,7 +20,6 @@ const base: AttendanceRow = {
 	rpe: null,
 	loadAu: null,
 	wellness: null,
-	physicalConsent: true,
 };
 
 function show(
@@ -44,17 +43,6 @@ function show(
 }
 
 describe("AttendanceRowCard", () => {
-	it("asks for no effort or wellness without consent, and says why", () => {
-		show({ physicalConsent: false }, { wellnessEnabled: true });
-		expect(screen.queryByText("Como chegou")).toBeNull();
-		expect(screen.getByText(/Sem autorização do encarregado/)).toBeInTheDocument();
-	});
-
-	it("says nothing about consent for a trial child", () => {
-		show({ physicalConsent: false, trial: true, athleteId: null });
-		expect(screen.queryByText(/Sem autorização/)).toBeNull();
-	});
-
 	it("shows the shirt number, the name, and one choice per status", () => {
 		show();
 		expect(
@@ -136,11 +124,10 @@ describe("AttendanceRowCard", () => {
 		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ note: "x" }));
 	});
 
-	it("in a lean sheet shows no shirt, effort, consent note or injured choice, only who came", () => {
-		show({ physicalConsent: true, rpe: 6 }, { lean: true, wellnessEnabled: true });
+	it("in a lean sheet shows no shirt, effort or injured choice, only who came", () => {
+		show({ rpe: 6 }, { lean: true, wellnessEnabled: true });
 		expect(screen.queryByText("7")).toBeNull();
 		expect(screen.queryByText("Como chegou")).toBeNull();
-		expect(screen.queryByText(/Sem autorização/)).toBeNull();
 		expect(screen.queryByRole("radio", { name: "Lesionado" })).toBeNull();
 		for (const label of ["Presente", "Falta", "Falta justificada", "Atraso"]) {
 			expect(screen.getByRole("radio", { name: label })).toBeInTheDocument();

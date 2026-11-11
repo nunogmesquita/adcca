@@ -106,20 +106,6 @@ class GameExtrasIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a player without consent keeps no effort and is named in the response`() {
-        callUp(ana, rui)
-        submissionRepository.findByAthleteId(rui.id!!).forEach {
-            it.consentPhysical = false
-            submissionRepository.saveAndFlush(it)
-        }
-        putEffort("""{"efforts":[{"athleteId":"${ana.id}","rpe":7},{"athleteId":"${rui.id}","rpe":3}]}""").andExpect {
-            status { isOk() }
-            jsonPath("$.efforts.length()") { value(1) }
-            jsonPath("$.withoutConsent[0]") { value(rui.id.toString()) }
-        }
-    }
-
-    @Test
     fun `effort must be 0 to 10, from a called-up player, on a game`() {
         callUp(ana)
         putEffort("""{"efforts":[{"athleteId":"${ana.id}","rpe":11}]}""").andExpect { status { isBadRequest() } }
@@ -263,7 +249,7 @@ class GameExtrasIT : IntegrationTestBase() {
         val athlete = athleteRepository.save(
             Athlete(name = name, birthDate = LocalDate.of(2013, 3, 1), gender = Gender.M, parent = parent),
         )
-        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true, consentPhysical = true)
+        val submission = EnrollmentSubmission(athlete = athlete, parent = parent, season = SEASON, consentCancel = true, consentData = true)
         submission.enrollments.add(Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE))
         submissionRepository.save(submission)
         return athlete

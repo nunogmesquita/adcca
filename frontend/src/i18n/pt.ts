@@ -908,10 +908,6 @@ export const pt = {
 				"Tomei conhecimento e autorizo a ADCCA a utilizar os meus dados pessoais relativos à identificação, endereço e contactos para fins diretamente relacionados com a gestão da formação pela ADCCA, bem como a divulgação de ações de formação e/ou outros eventos relacionados com a sua atividade.",
 			consentImage:
 				"Autorizo a captação e divulgação de imagens do meu educando, para efeitos publicitários, no âmbito das atividades da ADCCA.",
-			consentPhysical:
-				"Autorizo o registo dos testes físicos, carga de treino e lesões do meu educando, visíveis apenas à direção e treinadores.",
-			consentParentHeights:
-				"Autorizo o registo da altura do pai e da mãe do meu educando, usada apenas para estimar a sua altura final e visível apenas à direção e treinadores.",
 			observations: "Observações",
 			observationsHint: "Algo que o clube deva saber, por exemplo alergias ou horários.",
 			submitBtn: "Submeter inscrição",
@@ -1236,12 +1232,6 @@ export const pt = {
 			sameIdLine: "Estes dois atletas partilham um número de identificação (CC ou NIF):",
 			empty: "Sem notificações pendentes.",
 			dismiss: "Dispensar (são atletas diferentes)",
-			coachChildTitle: "Pedidos de desconto filho de treinador",
-			coachChildLine:
-				"Diz que o filho é de um treinador, mas não corresponde a nenhum treinador ativo.",
-			coachChildApprove: "Aprovar desconto",
-			coachChildCoach: "Treinador/a (opcional): fica associado aos atletas deste encarregado.",
-			coachChildDismiss: "Recusar",
 		},
 		clubView: {
 			title: "Formação no clube",
@@ -1314,7 +1304,6 @@ export const pt = {
 				waitlist: "Em lista de espera",
 				cancelledToSettle: "Cancelamentos por acertar",
 				duplicates: "Possíveis atletas duplicados",
-				coachChildClaims: "Pedidos de filho de treinador",
 				kitsAbovePrice: "Kits mais caros do que as peças",
 				unplaced: "Atletas por distribuir pelas equipas",
 			},
@@ -1501,22 +1490,8 @@ export const pt = {
 				payments: "Pagamentos",
 				equipment: "Equipamentos",
 				citizenCard: "Cartão de Cidadão",
-				physical: "Monitorização física",
 			},
 			physicalReport: "Relatório físico",
-			physicalConsent: {
-				granted:
-					"O encarregado de educação autorizou o registo de testes físicos, carga de treino e lesões.",
-				notGranted:
-					"Sem autorização para o registo de testes físicos e carga de treino. O encarregado pode dá-la na inscrição; se a deu em papel ou por email, registe-a aqui.",
-				switchLabel: "Autorização para a monitorização física",
-				error: "Não foi possível guardar a autorização.",
-				parentHeightsGranted:
-					"O encarregado de educação autorizou o registo das alturas dos pais, usadas para estimar a altura final do atleta.",
-				parentHeightsNotGranted:
-					"Sem autorização para registar as alturas dos pais. Se a retirar, as alturas já guardadas são apagadas.",
-				parentHeightsSwitchLabel: "Autorização para as alturas dos pais",
-			},
 			form: {
 				title: "Novo atleta",
 				createBtn: "Criar atleta",
@@ -2817,6 +2792,10 @@ export const pt = {
 			// Entries management
 			entries: {
 				title: "Registos Financeiros",
+				status: "Estado",
+				manual: "Registo manual",
+				monthlyFee: "Mensalidade",
+				monthlyFeeOf: "Mensalidade {{month}} · {{parent}}",
 				create: "Novo registo",
 				edit: "Editar registo",
 				description: "Descrição",
@@ -3076,7 +3055,6 @@ export const pt = {
 			submitting: "A entrar...",
 			errorLogin: "Erro ao iniciar sessão",
 			idleLogout: "A sessão foi terminada por inatividade. Inicie sessão novamente.",
-			who: "Quem é?",
 			parentOption: "Encarregado de educação",
 			parentHint: "Enviamos um código para o seu email. Não precisa de palavra-passe.",
 			staffOption: "Equipa técnica ou direção",
@@ -3174,6 +3152,7 @@ export const pt = {
 			dueMany: "{{count}} faturas por pagar",
 			nothingDue: "Não tem nada por pagar.",
 			pay: "Pagar",
+			seeUnpaid: "Ver faturas por pagar",
 			seeInvoice: "Ver fatura",
 			todo: "A tratar",
 			next: "Próximos dias",
@@ -3245,7 +3224,6 @@ export const pt = {
 				MISSING: "Em falta",
 			},
 			imageConsent: "Uso de imagem",
-			physicalConsent: "Medições físicas",
 			consentGiven: "Dada a {{date}}",
 			consentGivenNoDate: "Dada",
 			consentNotGiven: "Não dada",
@@ -3417,8 +3395,6 @@ export const pt = {
 			withdrawTitle: "Retirar a autorização de {{what}}?",
 			giveTitle: "Autorizar {{what}}?",
 			imageText: "O clube pode usar fotografias e vídeos de {{name}} nas suas publicações.",
-			physicalText:
-				"O treinador pode registar a altura, o peso e testes físicos de {{name}}, que só o clube e a família veem.",
 			withdrawNote: "Pode voltar a autorizar quando quiser.",
 		},
 		docs: {
@@ -3805,6 +3781,7 @@ export const pt = {
 			errorUploadUrl: "Erro ao obter URL de upload",
 			errorUploadFile: "Erro ao enviar ficheiro",
 			errorConfirmUpload: "Erro ao confirmar upload",
+			errorDelete: "Erro ao remover documento",
 		},
 		photoAvatar: {
 			invalidType: "Use JPG ou PNG",
@@ -4155,8 +4132,6 @@ export const pt = {
 			available: "Disponível",
 			injured: "Lesionado",
 			unavailable: "Indisponível",
-			noConsent:
-				"Sem autorização do encarregado de educação, só fica registado que está indisponível.",
 			stage: "Etapa {{stage}}",
 		},
 		competition: {
@@ -4299,7 +4274,6 @@ export const pt = {
 			effort: "Esforço",
 			load: "Carga",
 			empty: "Ainda não há convocados. O esforço pede-se a quem foi convocado.",
-			noConsent: "Sem autorização",
 			save: "Guardar esforço",
 			saved: "Esforço guardado",
 			error: "Não foi possível guardar o esforço.",
@@ -4677,7 +4651,6 @@ export const pt = {
 			soreness: "Dores musculares",
 			wellnessHint: "1 = muito bem, 7 = muito mal",
 			minutesTrained: "Minutos treinados",
-			noConsent: "Sem autorização do encarregado de educação para registar o esforço.",
 			addGuest: "Adicionar convidado",
 			guestTitle: "Adicionar à presença",
 			guestTab: "Atleta do clube",
@@ -5522,9 +5495,6 @@ export const pt = {
 			errorLoad: "Não foi possível carregar a monitorização física.",
 			squad: {
 				title: "Plantel",
-				noConsent: "Sem autorização",
-				noConsentHint:
-					"O encarregado de educação ainda não autorizou o registo físico deste atleta. A direção pode registar a autorização na ficha do atleta.",
 				report: "Ver relatório",
 				stageSince: "Etapa {{stage}}, desde {{date}}",
 				unavailableSince: "Indisponível desde {{date}}",
@@ -5598,7 +5568,6 @@ export const pt = {
 					"Estimativa pelo método Khamis-Roche, criado com crianças norte-americanas, com uma margem de cerca de 5 cm. Serve para gerir a carga, não para selecionar jogadores.",
 				parents: "Alturas dos pais",
 				parentsHint: "Regista-se uma vez. Sem as duas, a estimativa não aparece.",
-				parentsLocked: "O encarregado de educação não autorizou o registo das alturas dos pais.",
 				father: "Altura do pai (cm)",
 				mother: "Altura da mãe (cm)",
 				save: "Guardar alturas",
@@ -5785,7 +5754,6 @@ export const pt = {
 				addMetric: "Nova prova",
 				athlete: "Atleta",
 				noMetrics: "Escolha as provas que vai registar.",
-				withoutConsent: "{{count}} atletas sem autorização não aparecem aqui.",
 				decimals: "Pode usar ponto ou vírgula nos decimais.",
 				invalid: "Há valores que não são números.",
 				save: "Guardar avaliação",
@@ -5812,10 +5780,6 @@ export const pt = {
 				back: "Voltar",
 				loading: "A carregar o relatório...",
 				errorLoad: "Não foi possível carregar o relatório.",
-				locked:
-					"Sem autorização do encarregado de educação, não se regista nem se mostra a informação física deste atleta.",
-				lockedHint:
-					"A autorização dá-se na inscrição. A direção pode registá-la na ficha do atleta.",
 				partial: "Vê apenas as épocas em que o atleta esteve nas suas equipas.",
 				print: "Imprimir",
 				attendance: "Presenças",

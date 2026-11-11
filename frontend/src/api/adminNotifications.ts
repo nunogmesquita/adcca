@@ -32,16 +32,6 @@ export interface CcRenewalRequestResult {
 	emailSent: boolean;
 }
 
-/** A parent who says their child is a coach's child, waiting for an admin to approve or dismiss. */
-export interface CoachChildClaim {
-	id: string;
-	parentId: string;
-	parentName: string;
-	parentEmail: string;
-	parentNif: string | null;
-	createdAt: string | null;
-}
-
 /** An athlete waiting for a place in an activity, with their place in the queue. */
 export interface WaitlistNotification {
 	enrollmentId: string;
@@ -90,7 +80,6 @@ export interface AdminNotifications {
 	duplicates: NotificationSection<DuplicateReview>;
 	ccExpiry: NotificationSection<CcExpiryNotification>;
 	teamCcExpiry: NotificationSection<TeamCcExpiryNotification>;
-	coachChildClaims: NotificationSection<CoachChildClaim>;
 	waitlist: NotificationSection<WaitlistNotification>;
 	cancelledToSettle: NotificationSection<CancelledToSettleNotification>;
 	/** Informative only: not counted in the badge. */
@@ -206,24 +195,6 @@ export async function settleCancelledEnrollment(
 export async function fetchAdminNotifications(): Promise<AdminNotifications> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/notifications`);
 	return response.json();
-}
-
-/**
- * Approving flags the parent, so the coach-child discount applies to future bills. Naming the coach
- * also links them to the parent's athletes.
- */
-export async function approveCoachChildClaim(id: string, coachId?: string): Promise<void> {
-	await authFetch(`${API_BASE_URL}/api/v1/admin/coach-child-claims/${id}/approve`, {
-		method: "POST",
-		headers: { "Content-Type": "application/json" },
-		body: JSON.stringify({ coachId }),
-	});
-}
-
-export async function dismissCoachChildClaim(id: string): Promise<void> {
-	await authFetch(`${API_BASE_URL}/api/v1/admin/coach-child-claims/${id}/dismiss`, {
-		method: "POST",
-	});
 }
 
 /** Emails the athlete's parent asking for a photo of the new CC. */

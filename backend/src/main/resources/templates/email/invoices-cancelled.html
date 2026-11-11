@@ -5,7 +5,7 @@
 </head>
 <body>
 <th:block th:fragment="content">
-    <h2>Olá <span th:text="${parentName}">Maria</span>,</h2>
+    <h2>Olá <span th:text="${parentGreetingName}">Maria</span>,</h2>
     <p>Informamos que as faturas dos meses seguintes foram anuladas e não deverão ser pagas:</p>
     <th:block th:replace="~{email/fragments :: list(${months})}"></th:block>
     <p th:if="${creditRestored != null}">O crédito que havia sido aplicado nestas faturas (<span th:text="${creditRestored}">5.00</span> EUR) foi reposto na sua conta.</p>

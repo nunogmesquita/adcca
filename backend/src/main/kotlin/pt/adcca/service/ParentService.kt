@@ -131,6 +131,19 @@ class ParentService(
         return parentRepository.save(existing)
     }
 
+    /**
+     * The sign-up form asks for one address, the household's. A parent that has none yet takes it,
+     * so it shows in their portal; an address already on file is never overwritten.
+     */
+    @Transactional
+    fun fillBlankAddress(parent: Parent, address: String?, postalCode: String?, city: String?) {
+        if (!parent.address.isNullOrBlank() || address.isNullOrBlank()) return
+        parent.address = address.trim()
+        parent.postalCode = postalCode?.trim()?.ifBlank { null }
+        parent.city = city?.trim()?.ifBlank { null }
+        parentRepository.save(parent)
+    }
+
     @Transactional(readOnly = true)
     fun searchParents(query: String, includeDeleted: Boolean = false): List<ParentSearchResponse> {
         if (query.isBlank() || query.length < 2) return emptyList()
