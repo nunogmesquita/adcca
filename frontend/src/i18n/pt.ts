@@ -3152,6 +3152,7 @@ export const pt = {
 			dueMany: "{{count}} faturas por pagar",
 			nothingDue: "Não tem nada por pagar.",
 			pay: "Pagar",
+			seeUnpaid: "Ver faturas por pagar",
 			seeInvoice: "Ver fatura",
 			todo: "A tratar",
 			next: "Próximos dias",

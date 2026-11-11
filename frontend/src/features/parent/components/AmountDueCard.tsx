@@ -7,7 +7,10 @@ import { t } from "@/i18n";
 import { formatDate } from "@/utils/schoolYear";
 import { invoicePath } from "../portalLinks";
 
-/** The family's unpaid total, with the way to pay the oldest invoice. */
+/**
+ * The family's unpaid total. A single invoice is paid from here; with several, each is paid on its
+ * own, so the button leads to the list instead of to one of them.
+ */
 export function AmountDueCard({ unpaid }: Readonly<{ unpaid: readonly PortalInvoiceSummary[] }>) {
 	const total = unpaid.reduce((sum, invoice) => sum + invoice.netAmount, 0);
 	const oldest = [...unpaid].sort((a, b) => a.referenceMonth.localeCompare(b.referenceMonth))[0];
@@ -37,12 +40,29 @@ export function AmountDueCard({ unpaid }: Readonly<{ unpaid: readonly PortalInvo
 									})}
 					</p>
 					<div className="mt-4 flex gap-2">
-						<Link to={invoicePath(oldest.id)} className={buttonClasses("primary", "md", "flex-1")}>
-							{t("parent.home.pay")}
-						</Link>
-						<Link to="/encarregado/pagamentos" className={buttonClasses("outline", "md", "flex-1")}>
-							{t("parent.home.seeInvoice")}
-						</Link>
+						{unpaid.length > 1 ? (
+							<Link
+								to="/encarregado/pagamentos"
+								className={buttonClasses("primary", "md", "flex-1")}
+							>
+								{t("parent.home.seeUnpaid")}
+							</Link>
+						) : (
+							<>
+								<Link
+									to={invoicePath(oldest.id)}
+									className={buttonClasses("primary", "md", "flex-1")}
+								>
+									{t("parent.home.pay")}
+								</Link>
+								<Link
+									to="/encarregado/pagamentos"
+									className={buttonClasses("outline", "md", "flex-1")}
+								>
+									{t("parent.home.seeInvoice")}
+								</Link>
+							</>
+						)}
 					</div>
 				</>
 			) : (
