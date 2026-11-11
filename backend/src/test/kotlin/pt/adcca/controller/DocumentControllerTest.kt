@@ -1,5 +1,6 @@
 package pt.adcca.controller
 
+import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
@@ -12,12 +13,16 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.verifyNoInteractions
 import org.mockito.kotlin.whenever
+import org.springframework.security.authentication.TestingAuthenticationToken
+import org.springframework.security.core.context.SecurityContextHolder
+import pt.adcca.controller.dto.ConfirmUploadRequest
 import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.RequestUploadUrlRequest
 import pt.adcca.controller.dto.UploadUrlResponse
 import pt.adcca.error.ForbiddenException
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
+import pt.adcca.service.CitizenCardValidityService
 import pt.adcca.service.DocumentService
 import pt.adcca.service.UploadGrantService
 
@@ -29,6 +34,9 @@ class DocumentControllerTest {
 
     @Mock
     private lateinit var uploadGrantService: UploadGrantService
+
+    @Mock
+    private lateinit var citizenCardValidityService: CitizenCardValidityService
 
     @InjectMocks
     private lateinit var controller: DocumentController
@@ -175,6 +183,31 @@ class DocumentControllerTest {
 
         // Then
         assertEquals(expected, result)
+    }
+
+    @Test
+    fun `an admin confirming a new citizen card passes its expiry date on`() {
+        val expiry = LocalDate.now().plusYears(5)
+        SecurityContextHolder.getContext().authentication = TestingAuthenticationToken("admin", "x", "ROLE_ADMIN")
+        try {
+            controller.confirmUpload(null, docId, ConfirmUploadRequest(ccValidity = expiry))
+        } finally {
+            SecurityContextHolder.clearContext()
+        }
+
+        verify(citizenCardValidityService).confirmUpload(docId, expiry)
+        verify(documentService, never()).confirmUpload(docId)
+    }
+
+    @Test
+    fun `a parent's confirm ignores any expiry date`() {
+        whenever(documentService.entityIdOf(docId)).thenReturn(athleteId)
+        whenever(uploadGrantService.entityIdsOrNull(GRANT)).thenReturn(setOf(athleteId))
+
+        controller.confirmUpload(GRANT, docId, ConfirmUploadRequest(ccValidity = LocalDate.now().plusYears(5)))
+
+        verify(documentService).confirmUpload(docId)
+        verifyNoInteractions(citizenCardValidityService)
     }
 
     @Test

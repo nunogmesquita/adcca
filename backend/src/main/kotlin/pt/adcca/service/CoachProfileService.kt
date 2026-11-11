@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.time.Instant
+import java.time.LocalDate
 import java.time.temporal.ChronoUnit
 import java.util.UUID
 import org.springframework.stereotype.Service
@@ -31,6 +32,7 @@ class CoachProfileService(
     private val sportRepository: SportRepository,
     private val teamRepository: TeamRepository,
     private val seasonRepository: SeasonRepository,
+    private val citizenCardValidityService: CitizenCardValidityService,
 ) {
 
     /** The first time a coach opens their profile after signing in counts as activating the account. */
@@ -90,12 +92,12 @@ class CoachProfileService(
             fileSize = request.fileSize,
         )
 
-    /** Only the coach's own documents can be confirmed here. */
-    fun confirmUpload(coachId: UUID, documentId: UUID): DocumentResponse {
+    /** Only the coach's own documents can be confirmed here; a new CC also sets its expiry date. */
+    fun confirmUpload(coachId: UUID, documentId: UUID, ccValidity: LocalDate? = null): DocumentResponse {
         if (documentService.entityIdOf(documentId) != coachId) {
             throw ForbiddenException(Messages.COACH_DOCUMENT_NOT_YOURS)
         }
-        return documentService.confirmUpload(documentId)
+        return citizenCardValidityService.confirmUpload(documentId, ccValidity)
     }
 
     private fun teamSports(coach: Coach): List<String> =

@@ -16,6 +16,7 @@ import org.mockito.Mock
 import org.mockito.Mockito
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -54,6 +55,9 @@ class CoachProfileServiceTest {
 
     @Mock
     private lateinit var seasonRepository: SeasonRepository
+
+    @Mock
+    private lateinit var citizenCardValidityService: CitizenCardValidityService
 
     @InjectMocks
     private lateinit var service: CoachProfileService
@@ -200,6 +204,17 @@ class CoachProfileServiceTest {
 
         assertThrows<ForbiddenException> { service.confirmUpload(id, docId) }
 
-        verify(documentService, never()).confirmUpload(any())
+        verify(citizenCardValidityService, never()).confirmUpload(any(), anyOrNull())
+    }
+
+    @Test
+    fun `a coach confirming their new card sends its expiry date on`() {
+        val docId = UUID.randomUUID()
+        val expiry = LocalDate.now().plusYears(5)
+        whenever(documentService.entityIdOf(docId)).thenReturn(id)
+
+        service.confirmUpload(id, docId, expiry)
+
+        verify(citizenCardValidityService).confirmUpload(docId, expiry)
     }
 }
