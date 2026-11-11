@@ -53,36 +53,38 @@ export function SeasonStatsView({
 
 			<section aria-label={t("coach.season.team")}>
 				<h3 className="mb-2 text-sm font-semibold text-on-surface">{t("coach.season.team")}</h3>
-				<table className="w-full overflow-hidden rounded-lg border border-border text-sm">
-					<thead className="bg-surface-container text-xs">
-						<tr>
-							<th
-								scope="col"
-								className="w-1/3 px-3 py-2 text-center font-semibold text-status-success-text"
-							>
-								{teamName}
-							</th>
-							<th scope="col" className="px-3 py-2" />
-							<th
-								scope="col"
-								className="w-1/3 px-3 py-2 text-center font-semibold text-status-danger-text"
-							>
-								{t("coach.season.opponents")}
-							</th>
-						</tr>
-					</thead>
-					<tbody className="divide-y divide-border">
-						{rows.map(([label, us, them]) => (
-							<tr key={label}>
-								<td className="px-3 py-2 text-center font-semibold tabular-nums">{us}</td>
-								<th scope="row" className="px-3 py-2 text-center font-normal text-text-light">
-									{label}
+				<div className="overflow-x-auto rounded-lg border border-border">
+					<table className="w-full text-sm">
+						<thead className="bg-surface-container text-xs">
+							<tr>
+								<th
+									scope="col"
+									className="w-1/3 px-3 py-2 text-center font-semibold text-status-success-text"
+								>
+									{teamName}
 								</th>
-								<td className="px-3 py-2 text-center font-semibold tabular-nums">{them}</td>
+								<th scope="col" className="px-3 py-2" />
+								<th
+									scope="col"
+									className="w-1/3 px-3 py-2 text-center font-semibold text-status-danger-text"
+								>
+									{t("coach.season.opponents")}
+								</th>
 							</tr>
-						))}
-					</tbody>
-				</table>
+						</thead>
+						<tbody className="divide-y divide-border">
+							{rows.map(([label, us, them]) => (
+								<tr key={label}>
+									<td className="px-3 py-2 text-center font-semibold tabular-nums">{us}</td>
+									<th scope="row" className="px-3 py-2 text-center font-normal text-text-light">
+										{label}
+									</th>
+									<td className="px-3 py-2 text-center font-semibold tabular-nums">{them}</td>
+								</tr>
+							))}
+						</tbody>
+					</table>
+				</div>
 			</section>
 
 			{players.length > 0 && (
