@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
@@ -86,5 +86,92 @@ describe("EquipmentOrderDetailPage delete", () => {
 
 		expect(await screen.findByText(/Já paga — cancele a encomenda/)).toBeInTheDocument();
 		expect(screen.queryByText("lista de encomendas")).toBeNull();
+	});
+});
+
+describe("EquipmentOrderDetailPage sections", () => {
+	const withItem = {
+		...order,
+		items: [{ itemId: "it-1", name: "Meias", size: null, quantity: 1, price: 5, kitGroup: null }],
+	};
+
+	it("edits the articles in a dialog, not inline", async () => {
+		// Given
+		const user = userEvent.setup();
+		api.fetchEquipmentOrderById.mockResolvedValue(withItem);
+		api.fetchEquipmentItems.mockResolvedValue([
+			{ id: "it-1", name: "Meias", price: 5, active: true, availableSizes: [] },
+		]);
+		api.updateEquipmentOrderItems.mockResolvedValue({ ...withItem, totalAmount: 10 });
+		show();
+
+		// When
+		await user.click(await screen.findByRole("button", { name: "Editar artigos" }));
+		const dialog = await screen.findByRole("dialog");
+		const qty = within(dialog).getByRole("spinbutton", { name: "Qtd" });
+		await user.clear(qty);
+		await user.type(qty, "2");
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		// Then
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(api.updateEquipmentOrderItems).toHaveBeenCalledWith("ord-1", {
+			kits: [],
+			items: [{ itemId: "it-1", quantity: 2, size: null }],
+		});
+	});
+
+	it("asks before discarding changed articles", async () => {
+		const user = userEvent.setup();
+		api.fetchEquipmentOrderById.mockResolvedValue(withItem);
+		show();
+		await user.click(await screen.findByRole("button", { name: "Editar artigos" }));
+		const dialog = await screen.findByRole("dialog");
+
+		await user.click(within(dialog).getByRole("button", { name: "Remover" }));
+		await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+		expect(await screen.findByText("Descartar alterações?")).toBeInTheDocument();
+	});
+
+	it("sets a custom amount in a dialog", async () => {
+		// Given
+		const user = userEvent.setup();
+		api.overrideEquipmentOrderAmount.mockResolvedValue({
+			...order,
+			overrideAmount: 15,
+			overrideReason: "Desconto",
+		});
+		show();
+
+		// When
+		await user.click(await screen.findByRole("button", { name: "Editar valor personalizado" }));
+		const dialog = await screen.findByRole("dialog");
+		await user.type(within(dialog).getByRole("spinbutton"), "15");
+		await user.type(within(dialog).getByRole("textbox"), "Desconto");
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		// Then
+		await waitFor(() =>
+			expect(api.overrideEquipmentOrderAmount).toHaveBeenCalledWith("ord-1", 15, "Desconto"),
+		);
+		expect(await screen.findByText(/Desconto/)).toBeInTheDocument();
+	});
+
+	it("removes the custom amount when the amount is cleared", async () => {
+		const user = userEvent.setup();
+		const overridden = { ...order, overrideAmount: 15, overrideReason: "Desconto" };
+		api.fetchEquipmentOrderById.mockResolvedValue(overridden);
+		api.overrideEquipmentOrderAmount.mockResolvedValue(order);
+		show();
+
+		await user.click(await screen.findByRole("button", { name: "Editar valor personalizado" }));
+		const dialog = await screen.findByRole("dialog");
+		await user.clear(within(dialog).getByRole("spinbutton"));
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		await waitFor(() =>
+			expect(api.overrideEquipmentOrderAmount).toHaveBeenCalledWith("ord-1", null, null),
+		);
 	});
 });
