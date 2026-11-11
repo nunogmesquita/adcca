@@ -1,6 +1,6 @@
 import type { EnrollmentSubmissionAdmin } from "@/api/enrollments";
 import { fetchAdminEnrollments } from "@/api/enrollments";
-import { Badge } from "@/components/ui";
+import { Badge, Tooltip } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatSchoolYear } from "@/utils/schoolYear";
@@ -235,12 +235,13 @@ export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: Enroll
 				// Inline, so on a phone card the date can follow the chips on the same line.
 				<span className="inline-flex flex-wrap gap-1 align-middle">
 					{e.selections.map((s) => (
-						<span key={s.enrollmentId} className="group relative cursor-default">
-							<Badge>{s.sport}</Badge>
-							<span className="pointer-events-none absolute bottom-full left-1/2 z-20 mb-1.5 -translate-x-1/2 whitespace-nowrap rounded bg-gray-800 px-2 py-1 text-xs font-normal text-white opacity-0 transition-opacity group-hover:opacity-100">
-								{s.sport} · {s.level}
-							</span>
-						</span>
+						<Tooltip
+							key={s.enrollmentId}
+							text={`${s.sport} · ${s.level}`}
+							className="max-w-full cursor-default"
+						>
+							<Badge className="max-w-full truncate align-bottom">{s.sport}</Badge>
+						</Tooltip>
 					))}
 				</span>
 			);
