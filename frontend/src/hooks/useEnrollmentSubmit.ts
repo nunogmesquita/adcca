@@ -61,6 +61,7 @@ export function useEnrollmentSubmit(
 		whatsappLinks: { sport: string; level: string; link: string }[],
 		uploadToken: string | null,
 		enrollments: EnrollmentOutcome[],
+		calendarLinks: { sport: string; level: string; link: string }[],
 	) => void,
 	options?: { athleteId?: string },
 ) {
@@ -126,6 +127,7 @@ export function useEnrollmentSubmit(
 				result.whatsappLinks ?? [],
 				result.uploadToken ?? null,
 				result.enrollments ?? [],
+				result.calendarLinks ?? [],
 			);
 		} catch (err) {
 			// The field errors are listed one by one, so the banner keeps to the general summary.

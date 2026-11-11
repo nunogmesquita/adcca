@@ -54,6 +54,7 @@ export function useEnrollmentFormState({
 		whatsappLinks: { sport: string; level: string; link: string }[];
 		uploadToken: string | null;
 		enrollments: EnrollmentOutcome[];
+		calendarLinks: { sport: string; level: string; link: string }[];
 	} | null>(null);
 
 	// The physical-data declaration is only asked of futsal and volleyball players; drop an answer
@@ -69,8 +70,15 @@ export function useEnrollmentFormState({
 	const isHoopiEligible = HOOPI_SCHOOL_KEYS.includes(schoolYear);
 
 	const { submitting, submitError, submitFieldErrors, handleSubmit } = useEnrollmentSubmit(
-		(athleteId, parentId, whatsappLinks, uploadToken, enrollments) => {
-			setSubmissionResult({ athleteId, parentId, whatsappLinks, uploadToken, enrollments });
+		(athleteId, parentId, whatsappLinks, uploadToken, enrollments, calendarLinks) => {
+			setSubmissionResult({
+				athleteId,
+				parentId,
+				whatsappLinks,
+				uploadToken,
+				enrollments,
+				calendarLinks,
+			});
 			onSubmitSuccess(athleteId, parentId);
 		},
 		{ athleteId: renewalAthleteId },

@@ -9,7 +9,12 @@ import {
 	requestPublicUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import { EnrollmentOutcomeList, EnrollmentSuccess, WhatsAppGroupLinks } from "@/components/form";
+import {
+	CalendarLinks,
+	EnrollmentOutcomeList,
+	EnrollmentSuccess,
+	WhatsAppGroupLinks,
+} from "@/components/form";
 import { t } from "@/i18n";
 
 const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
@@ -22,6 +27,7 @@ interface StepUploadsProps {
 	athleteName: string;
 	athleteGender: string;
 	whatsappLinks: { sport: string; level: string; link: string }[];
+	calendarLinks?: { sport: string; level: string; link: string }[];
 	enrollments?: EnrollmentOutcome[];
 	onConclude: () => void;
 	existingDocuments?: DocumentSummary[];
@@ -44,6 +50,7 @@ export function StepUploads({
 	athleteName,
 	athleteGender,
 	whatsappLinks,
+	calendarLinks = [],
 	enrollments = [],
 	onConclude,
 	existingDocuments = [],
@@ -94,6 +101,8 @@ export function StepUploads({
 			<EnrollmentOutcomeList outcomes={enrollments} />
 
 			<WhatsAppGroupLinks links={whatsappLinks} />
+
+			<CalendarLinks links={calendarLinks} />
 
 			<div className="border border-outline bg-surface p-6 space-y-4">
 				<h3 className="text-sm font-semibold text-on-surface">

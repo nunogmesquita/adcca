@@ -886,6 +886,10 @@ export const pt = {
 			whatsappDescription:
 				"Entre nos grupos de WhatsApp das modalidades em que inscreveu o seu educando para receber as informações importantes.",
 			whatsappJoinBtn: "Entrar no grupo",
+			calendarTitle: "Calendários Google",
+			calendarDescription:
+				"Adicione os calendários das modalidades em que inscreveu o seu educando para acompanhar horários e eventos.",
+			calendarJoinBtn: "Adicionar ao calendário",
 		},
 
 		stepSummary: {
