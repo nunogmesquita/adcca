@@ -169,7 +169,7 @@ describe("CalendarPage", () => {
 		);
 	});
 
-	it("asks the coach to confirm the training period, starting today once the season is under way", async () => {
+	it("generates the trainings from the period the activity sets, with no dates to fill in", async () => {
 		api.fetchSeasonSettings.mockResolvedValue(settings(false));
 		api.fetchCalendar.mockImplementation(() => Promise.resolve(calendar(false, [])));
 		api.saveSeasonSettings.mockResolvedValue(settings(true));
@@ -177,16 +177,12 @@ describe("CalendarPage", () => {
 		show([{ weekday: "TUESDAY", startTime: "18:00", endTime: "19:30" }]);
 
 		expect(await screen.findByText("Período de treinos")).toBeInTheDocument();
+		expect(screen.queryByLabelText(/treino/i)).not.toBeInTheDocument();
 		expect(api.generateTrainings).not.toHaveBeenCalled();
 		await userEvent.click(screen.getByRole("button", { name: "Gerar treinos" }));
 
-		await waitFor(() =>
-			expect(api.saveSeasonSettings).toHaveBeenCalledWith("t1", {
-				trainingStart: "2026-10-14",
-				trainingEnd: "2027-07-31",
-			}),
-		);
 		await waitFor(() => expect(api.generateTrainings).toHaveBeenCalledWith("t1"));
+		expect(api.saveSeasonSettings).not.toHaveBeenCalled();
 	});
 
 	it("explains that a team without a schedule can't have trainings generated", async () => {

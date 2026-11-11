@@ -30,7 +30,7 @@ import { CalendarSettings } from "../components/CalendarSettings";
 import { CalendarWeek } from "../components/CalendarWeek";
 import { EventDialog } from "../components/EventDialog";
 import { PeriodNoteField } from "../components/PeriodNoteField";
-import { TrainingPeriodForm } from "../components/TrainingPeriodForm";
+import { TrainingSetup } from "../components/TrainingSetup";
 import { WeekNoteField } from "../components/WeekNoteField";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
@@ -85,9 +85,7 @@ export function CalendarPage() {
 
 	const { settings, events, blackouts, notes } = calendar;
 
-	const generate = async (period?: { start: string; end: string }) => {
-		if (period)
-			await saveSeasonSettings(teamId, { trainingStart: period.start, trainingEnd: period.end });
+	const generate = async () => {
 		const created = await generateTrainings(teamId);
 		setNotice(
 			created > 0
@@ -105,16 +103,10 @@ export function CalendarPage() {
 				{schedule && schedule.length === 0 ? (
 					<Alert tone="warning">{t("coach.calendar.setupNoSchedule")}</Alert>
 				) : (
-					<TrainingPeriodForm
-						// A season set up after it started begins today; an earlier date back-fills it.
-						initialStart={
-							today > settings.defaultStart && today < settings.defaultEnd
-								? today
-								: settings.defaultStart
-						}
-						initialEnd={settings.defaultEnd}
-						submitLabel={t("coach.calendar.setupConfirm")}
-						onSubmit={generate}
+					<TrainingSetup
+						start={settings.trainingStart}
+						end={settings.trainingEnd}
+						onGenerate={generate}
 					/>
 				)}
 			</section>
@@ -260,13 +252,6 @@ export function CalendarPage() {
 			<CalendarSettings
 				settings={settings}
 				teamBlackouts={blackouts.filter((b) => b.teamId)}
-				onSavePeriod={async (period) => {
-					await saveSeasonSettings(teamId, {
-						trainingStart: period.start,
-						trainingEnd: period.end,
-					});
-					await reload();
-				}}
 				onGenerate={() => generate()}
 				onAddBlackout={async (blackout) => {
 					await addTeamBlackout(teamId, blackout);

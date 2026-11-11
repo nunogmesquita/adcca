@@ -6,13 +6,11 @@ import { Button } from "@/components/ui/Button";
 import { ToggleSwitch } from "@/components/ui/ToggleSwitch";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { TrainingPeriodForm } from "./TrainingPeriodForm";
 
 interface CalendarSettingsProps {
 	readonly settings: TeamSeasonSettings;
 	/** Only the days this team skips, not the club's holidays and breaks. */
 	readonly teamBlackouts: readonly Blackout[];
-	readonly onSavePeriod: (period: { start: string; end: string }) => Promise<void>;
 	/** Adds the trainings the schedule gives that are missing. */
 	readonly onGenerate: () => Promise<void>;
 	readonly onAddBlackout: (blackout: {
@@ -25,11 +23,10 @@ interface CalendarSettingsProps {
 	readonly onToggleWellness?: (enabled: boolean) => Promise<void>;
 }
 
-/** The training period, "generate the missing trainings", and the days this team doesn't train. */
+/** The training period (set by the activity, not the coach), "generate the missing trainings", and the days this team doesn't train. */
 export function CalendarSettings({
 	settings,
 	teamBlackouts,
-	onSavePeriod,
 	onGenerate,
 	onAddBlackout,
 	onRemoveBlackout,
@@ -81,12 +78,6 @@ export function CalendarSettings({
 				)}
 
 				<div className="space-y-3">
-					<TrainingPeriodForm
-						initialStart={settings.trainingStart}
-						initialEnd={settings.trainingEnd}
-						submitLabel={t("coach.calendar.savePeriod")}
-						onSubmit={onSavePeriod}
-					/>
 					<Button variant="outline" onClick={() => run(onGenerate)} disabled={busy}>
 						{t("coach.calendar.generateMissing")}
 					</Button>

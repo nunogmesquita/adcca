@@ -45,6 +45,17 @@ object CalendarRules {
     }
 
     /**
+     * A team's training period when the coach has not changed it: from the activity's start date (the
+     * first training is the first scheduled day from then) to 31 July, as for the season. An activity
+     * with no start date, or one that starts after the season ends, begins as the season does.
+     */
+    fun trainingPeriodOf(season: String, activityStart: LocalDate?): Pair<LocalDate, LocalDate> {
+        val (seasonStart, end) = defaultTrainingPeriod(season)
+        val start = activityStart?.takeIf { !it.isAfter(end) } ?: seasonStart
+        return start to end
+    }
+
+    /**
      * Every training the [schedule] gives between [from] and [to], skipping the days [isBlackout]
      * says nobody trains. Times are read in Lisbon time.
      */

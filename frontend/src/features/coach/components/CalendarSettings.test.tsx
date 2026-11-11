@@ -31,7 +31,6 @@ function show(
 	extra: { onToggleWellness?: () => Promise<void> } = {},
 ) {
 	const handlers = {
-		onSavePeriod: vi.fn().mockResolvedValue(undefined),
 		onGenerate: vi.fn().mockResolvedValue(undefined),
 		onAddBlackout: vi.fn().mockResolvedValue(undefined),
 		onRemoveBlackout: vi.fn().mockResolvedValue(undefined),
@@ -64,10 +63,10 @@ describe("CalendarSettings", () => {
 		expect(onGenerate).toHaveBeenCalled();
 	});
 
-	it("saves a changed training period", async () => {
-		const { onSavePeriod } = show();
-		await userEvent.click(screen.getByRole("button", { name: "Guardar período" }));
-		expect(onSavePeriod).toHaveBeenCalledWith({ start: "2026-09-14", end: "2027-06-30" });
+	it("has no dates for the coach to set; the period follows the activity", () => {
+		show();
+		expect(screen.queryByRole("button", { name: "Guardar período" })).toBeNull();
+		expect(screen.queryByLabelText(/Primeiro treino|Último treino/)).toBeNull();
 	});
 
 	it("lists the team's own days off and removes one", async () => {
