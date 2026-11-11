@@ -1683,7 +1683,6 @@ export const pt = {
 				birthDate: "Nascimento",
 				phone: "Contacto",
 				email: "Email",
-				functions: "Funções",
 				hasAccount: "Conta",
 			},
 			staged: {
