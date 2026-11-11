@@ -5,6 +5,7 @@ import {
 	hasFullCoachFeatures,
 	hasJerseyNumbers,
 	hasLicences,
+	isPhysio,
 	needsCriminalRecord,
 } from "./sportRules";
 
@@ -84,5 +85,14 @@ describe("needsCriminalRecord", () => {
 	it("is for a Gestor de Segurança whatever the sport", () => {
 		expect(needsCriminalRecord("COACH", ["Xadrez"], true)).toBe(true);
 		expect(needsCriminalRecord("STAFF", [], true)).toBe(true);
+	});
+});
+
+describe("isPhysio", () => {
+	it("is true for anyone holding the Fisioterapeuta role", () => {
+		expect(isPhysio([{ function: "DELEGADO" }, { function: "FISIOTERAPEUTA" }])).toBe(true);
+		expect(isPhysio([{ function: "DELEGADO" }])).toBe(false);
+		expect(isPhysio([])).toBe(false);
+		expect(isPhysio(undefined)).toBe(false);
 	});
 });

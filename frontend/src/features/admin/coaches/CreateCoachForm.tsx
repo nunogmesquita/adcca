@@ -25,8 +25,10 @@ import {
 import { t } from "@/i18n";
 import {
 	hasLicences,
+	isPhysio,
 	LICENCE_DOCUMENTS,
 	needsCriminalRecord,
+	PHYSIO_DOCUMENTS,
 	SECURITY_DOCUMENTS,
 } from "@/utils/sportRules";
 import {
@@ -88,6 +90,7 @@ export function CreateCoachForm({
 	const [created, setCreated] = useState<{ id: string; failed: string[] } | null>(null);
 	const licences = hasLicences(kind, selectedSports);
 	const criminalRecord = needsCriminalRecord(kind, selectedSports, securityManager);
+	const physio = kind === "STAFF" && isPhysio(staffRoles);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [allSports, setAllSports] = useState<string[]>([]);
@@ -170,8 +173,12 @@ export function CreateCoachForm({
 				uefaGrade: license.uefaGrade || undefined,
 				monthlyPayment: monthlyPayment ? Number(monthlyPayment) : null,
 			});
+			// A Cédula Profissional staged before the Fisioterapeuta role was dropped is not sent.
+			const toUpload = physio ? files : without(files, PHYSIO_DOCUMENTS);
 			const failed =
-				Object.keys(files).length > 0 ? await uploadStagedDocuments("COACH", coach.id, files) : [];
+				Object.keys(toUpload).length > 0
+					? await uploadStagedDocuments("COACH", coach.id, toUpload)
+					: [];
 			if (failed.length === 0) {
 				onCreated();
 			} else {
@@ -315,6 +322,7 @@ export function CreateCoachForm({
 						licences={licences}
 						criminalRecord={criminalRecord}
 						securityManager={securityManager}
+						physio={physio}
 					/>
 				</FormSection>
 

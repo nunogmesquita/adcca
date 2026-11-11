@@ -22,11 +22,21 @@ export function needsCriminalRecord(
 	return kind === "COACH" && (sports ?? []).some((s) => s === FUTSAL || s === VOLEIBOL);
 }
 
+/** Whether the person holds the Fisioterapeuta role, which asks for a Cédula Profissional. */
+export function isPhysio(roles: readonly { function: string }[] | null | undefined): boolean {
+	return (roles ?? []).some((r) => r.function === "FISIOTERAPEUTA");
+}
+
 /** The documents that only people with licences have; losing them deletes these. */
 export const LICENCE_DOCUMENTS: ReadonlySet<DocumentType> = new Set<DocumentType>([
 	"TPTD_CERTIFICATE",
 	"UEFA_LICENSE",
 	"LINK_DECLARATION",
+]);
+
+/** The document only a Fisioterapeuta has. */
+export const PHYSIO_DOCUMENTS: ReadonlySet<DocumentType> = new Set<DocumentType>([
+	"PHYSIO_LICENCE",
 ]);
 
 /** The documents only a Gestor de Segurança has; losing the role deletes these. */

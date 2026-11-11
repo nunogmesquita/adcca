@@ -1757,6 +1757,7 @@ export const pt = {
 				sbvDiploma: "Diploma SBV",
 				securityCourse: "Curso de Gestor de Segurança",
 				criminalRecord: "Registo Criminal",
+				physioLicence: "Cédula Profissional",
 				photo: "Fotografia",
 				equipment: "Equipamentos",
 				account: "Conta de acesso",

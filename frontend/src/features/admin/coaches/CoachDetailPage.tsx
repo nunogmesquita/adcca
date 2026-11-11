@@ -34,6 +34,7 @@ import { money } from "@/utils/money";
 import {
 	FUTSAL,
 	hasLicences,
+	isPhysio,
 	LICENCE_DOCUMENTS,
 	needsCriminalRecord,
 	SECURITY_DOCUMENTS,
@@ -677,6 +678,21 @@ export function CoachDetailPage() {
 							label={t("admin.coaches.sections.criminalRecord")}
 							currentDocument={
 								coach.documents?.find((d) => d.docType === "CRIMINAL_RECORD") as
+									| DocumentInfo
+									| undefined
+							}
+							onUploadComplete={() => refreshCoach()}
+							onDelete={() => refreshCoach()}
+						/>
+					)}
+					{coach.kind === "STAFF" && isPhysio(coach.staffRoles) && (
+						<DocumentUpload
+							entityType="COACH"
+							entityId={id as string}
+							docType="PHYSIO_LICENCE"
+							label={t("admin.coaches.sections.physioLicence")}
+							currentDocument={
+								coach.documents?.find((d) => d.docType === "PHYSIO_LICENCE") as
 									| DocumentInfo
 									| undefined
 							}
