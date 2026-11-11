@@ -2159,8 +2159,6 @@ export const pt = {
 			subtitle: "Gestão das notícias apresentadas na página inicial",
 			createLabel: "Criar notícia",
 			createTitle: "Criar notícia",
-			editTitle: "Editar notícia",
-			saveLabel: "Guardar alterações",
 			backToNews: "Voltar às notícias",
 			emptyState: "Nenhuma notícia registada.",
 			countLabel: "notícias",
@@ -2203,6 +2201,7 @@ export const pt = {
 				publishedAt: "Publicada em",
 				visibility: "Visibilidade",
 				externalLink: "Ligação externa",
+				noImage: "Sem imagem.",
 			},
 			config: {
 				colTitle: "Notícia",
