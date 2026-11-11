@@ -1,5 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import { MemoryRouter, Route, Routes } from "react-router";
+import { MemoryRouter, Outlet, Route, Routes, useOutletContext } from "react-router";
 import { afterEach, describe, expect, it } from "vitest";
 import { PanelBaseProvider } from "@/contexts/ReadOnlyContext";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
@@ -7,6 +7,16 @@ import { FeatureGate, TeamHomeRedirect } from "./TeamFeatureGate";
 import { featuresOfSport } from "./teamFeatures";
 
 afterEach(cleanup);
+
+/** Stands in for GameLayout: hands the game to its pages through the outlet context. */
+function GameShell() {
+	return <Outlet context={{ game: "e1" }} />;
+}
+
+function ContextReader() {
+	const { game } = useOutletContext<{ game: string }>();
+	return <p>Jogo {game}</p>;
+}
 
 function show(sport: string, path: string, features?: TeamContextValue["features"]) {
 	render(
@@ -26,10 +36,11 @@ function show(sport: string, path: string, features?: TeamContextValue["features
 							<Route element={<FeatureGate need={(f) => f.warmup} />}>
 								<Route path="aquecimento" element={<p>Aquecimento</p>} />
 							</Route>
-							<Route path="jogos/e1">
+							<Route path="jogos/e1" element={<GameShell />}>
 								<Route path="convocatoria" element={<p>Convocatória</p>} />
 								<Route element={<FeatureGate need={(f) => f.liveGame} inGame />}>
 									<Route path="ao-vivo" element={<p>Ao vivo</p>} />
+									<Route path="contexto" element={<ContextReader />} />
 								</Route>
 							</Route>
 						</Route>
@@ -90,5 +101,10 @@ describe("FeatureGate", () => {
 	it("opens the live page of a futsal game", () => {
 		show("Futsal", "/treinador/equipas/t1/jogos/e1/ao-vivo");
 		expect(screen.getByText("Ao vivo")).toBeInTheDocument();
+	});
+
+	it("keeps the game's outlet context for the page it opens", () => {
+		show("Futsal", "/treinador/equipas/t1/jogos/e1/contexto");
+		expect(screen.getByText("Jogo e1")).toBeInTheDocument();
 	});
 });
