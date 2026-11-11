@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UpdateAthleteRequest } from "@/api/athletes";
-import { AthleteForm } from "./AthleteForm";
+import { AthleteGuardianFields, AthletePersonalFields } from "./AthleteForm";
 
 afterEach(cleanup);
 
@@ -33,11 +33,30 @@ const form = {
 	},
 } as unknown as UpdateAthleteRequest;
 
+function Both({ hideIdentity = false }: Readonly<{ hideIdentity?: boolean }>) {
+	return (
+		<>
+			<AthletePersonalFields
+				form={form}
+				editing={false}
+				onChange={vi.fn()}
+				hideIdentity={hideIdentity}
+			/>
+			<AthleteGuardianFields
+				form={form}
+				editing={false}
+				onChange={vi.fn()}
+				hideIdentity={hideIdentity}
+			/>
+		</>
+	);
+}
+
 describe("AthleteForm", () => {
 	it("leaves out the athlete's and the guardian's NIF and CC for a coach", () => {
 		render(
 			<MemoryRouter>
-				<AthleteForm form={form} editing={false} onChange={vi.fn()} hideIdentity />
+				<Both hideIdentity />
 			</MemoryRouter>,
 		);
 		expect(screen.getByText("Rua das Flores 12")).toBeInTheDocument();
@@ -48,7 +67,7 @@ describe("AthleteForm", () => {
 	it("shows them to the admin", () => {
 		render(
 			<MemoryRouter>
-				<AthleteForm form={form} editing={false} onChange={vi.fn()} />
+				<Both />
 			</MemoryRouter>,
 		);
 		expect(screen.getAllByText("NIF").length).toBe(2);

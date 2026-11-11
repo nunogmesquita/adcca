@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AthleteDetailPage } from "./AthleteDetailPage";
@@ -212,56 +212,42 @@ describe("AthleteDetailPage", () => {
 		});
 	});
 
-	it("should enter edit mode and show save/cancel", async () => {
+	it("edits the personal data in its own dialog", async () => {
 		const user = userEvent.setup();
 		render(<AthleteDetailPage />);
 
-		await waitFor(() => {
-			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
-		});
+		await user.click(await screen.findByRole("button", { name: "Editar dados pessoais" }));
 
-		await user.click(screen.getByText("Editar"));
-
-		expect(screen.getAllByText("Guardar").length).toBeGreaterThanOrEqual(1);
-		expect(screen.getAllByText(/Cancelar edição/).length).toBeGreaterThanOrEqual(1);
+		const dialog = screen.getByRole("dialog", { name: "Editar dados pessoais" });
+		expect(within(dialog).getByRole("button", { name: "Guardar" })).toBeInTheDocument();
+		expect(within(dialog).getByRole("button", { name: "Cancelar" })).toBeInTheDocument();
 	});
 
-	it("should cancel edit mode", async () => {
+	it("closes the dialog at once when nothing changed", async () => {
 		const user = userEvent.setup();
 		render(<AthleteDetailPage />);
 
-		await waitFor(() => {
-			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
-		});
+		await user.click(await screen.findByRole("button", { name: "Editar dados pessoais" }));
+		await user.click(screen.getByRole("button", { name: "Cancelar" }));
 
-		await user.click(screen.getByText("Editar"));
-		await user.click(screen.getByText(/Cancelar edição/));
-
-		await waitFor(() => {
-			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
-		});
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
+		expect(mockUpdateAthlete).not.toHaveBeenCalled();
 	});
 
-	it("should call updateAthlete on save", async () => {
+	it("saves the guardian section through updateAthlete", async () => {
 		const user = userEvent.setup();
 		render(<AthleteDetailPage />);
 
-		await waitFor(() => {
-			expect(screen.getAllByText("Editar").length).toBeGreaterThanOrEqual(1);
-		});
-
-		await user.click(screen.getByText("Editar"));
-		await user.click(screen.getByText("Guardar"));
+		await user.click(await screen.findByRole("button", { name: "Editar encarregado de educação" }));
+		await user.click(screen.getByRole("button", { name: "Guardar" }));
 
 		await waitFor(() => {
 			expect(mockUpdateAthlete).toHaveBeenCalledWith(
 				"ath-1",
-				expect.objectContaining({
-					name: "Diogo Mendes",
-					gender: "M",
-				}),
+				expect.objectContaining({ name: "Diogo Mendes", gender: "M" }),
 			);
 		});
+		await waitFor(() => expect(screen.queryByRole("dialog")).not.toBeInTheDocument());
 	});
 
 	it("should navigate back when clicking back link", async () => {
