@@ -5012,6 +5012,7 @@ export const pt = {
 			},
 			dialog: {
 				title: "Adicionar documento",
+				editTitle: "Editar documento",
 				name: "Título",
 				category: "Categoria",
 				categoryPlaceholder: "Escolher categoria",
@@ -5020,14 +5021,19 @@ export const pt = {
 				url: "Ligação",
 				urlInvalid: "Indique um link https válido.",
 				file: "Ficheiro PDF",
+				fileReplace: "Substituir o ficheiro PDF (opcional)",
 				fileMissing: "Escolha o ficheiro PDF.",
 				fileNotPdf: "Use um ficheiro PDF.",
 				source: "Fonte",
 				save: "Adicionar",
+				saveEdit: "Guardar",
 				saving: "A guardar...",
 				cancel: "Cancelar",
-				errorSave: "Não foi possível adicionar o documento.",
+				errorSave: "Não foi possível guardar o documento.",
 				errorUpload: "Não foi possível carregar o ficheiro.",
+			},
+			edit: {
+				action: "Editar",
 			},
 			delete: {
 				action: "Apagar",

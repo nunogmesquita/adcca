@@ -21,13 +21,13 @@ import pt.adcca.repository.CoachResourceRepository
 
 /** Who is looking at Documentação; an admin may have no coach record. */
 data class CoachResourceViewer(val coachId: UUID?, val isAdmin: Boolean) {
-    fun canDelete(resource: CoachResource): Boolean =
-        isAdmin || (resource.authorId != null && resource.authorId == coachId)
+    /** Documentação is shared: any coach or admin may edit, replace or remove an entry. */
+    fun canManage(): Boolean = isAdmin || coachId != null
 }
 
 /**
- * Documentação: what the club's coaches share to prepare the season. Any coach adds a link or a PDF;
- * its author or an admin removes it.
+ * Documentação: what the club's coaches share to prepare the season. Any coach adds a link or a PDF,
+ * and any coach or admin edits, replaces or removes an entry.
  */
 @Service
 class CoachResourceService(
@@ -68,14 +68,54 @@ class CoachResourceService(
         return toResponse(resource, CoachResourceViewer(coachId, isAdmin = false), author, file)
     }
 
+    /**
+     * Edits an entry. A PDF keeps its file unless [CoachResourceRequest.documentId] names a new upload;
+     * the file it no longer uses is removed.
+     */
+    @Transactional
+    fun update(viewer: CoachResourceViewer, id: UUID, request: CoachResourceRequest): CoachResourceResponse {
+        val resource = findManageable(viewer, id)
+        val previousDocumentId = resource.documentId
+        val isFile = request.kind == CoachResourceKind.PDF
+        if (isFile) {
+            val replacement = request.documentId
+            if (replacement == null) {
+                if (previousDocumentId == null) throw BadRequestException(Messages.COACH_RESOURCE_FILE_INVALID)
+            } else if (replacement != previousDocumentId) {
+                val uploader = viewer.coachId ?: throw ForbiddenException(Messages.COACH_RESOURCE_NO_COACH)
+                resource.documentId = fileOf(uploader, request)
+            }
+            resource.url = null
+        } else {
+            resource.url = HttpsLinks.required(request.url)
+            resource.documentId = null
+        }
+        resource.title = request.title.trim()
+        resource.category = request.category
+        resource.kind = request.kind
+        resource.source = request.source?.trim()?.ifBlank { null }
+        resourceRepository.saveAndFlush(resource)
+        if (previousDocumentId != null && previousDocumentId != resource.documentId) {
+            documentService.deleteDocument(previousDocumentId)
+        }
+        val author = resource.authorId?.let { coachRepository.findById(it).map { c -> c.name }.orElse(null) }
+        val file = resource.documentId?.let { documentService.getDownloadUrls(listOf(it))[it] }
+        return toResponse(resource, viewer, author, file)
+    }
+
     @Transactional
     fun delete(viewer: CoachResourceViewer, id: UUID) {
-        val resource = resourceRepository.findById(id)
-            .orElseThrow { NotFoundException(Messages.COACH_RESOURCE_NOT_FOUND) }
-        if (!viewer.canDelete(resource)) throw ForbiddenException(Messages.COACH_RESOURCE_ONLY_AUTHOR_DELETES)
+        val resource = findManageable(viewer, id)
         resourceRepository.delete(resource)
         resourceRepository.flush()
         resource.documentId?.let(documentService::deleteDocument)
+    }
+
+    private fun findManageable(viewer: CoachResourceViewer, id: UUID): CoachResource {
+        val resource = resourceRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.COACH_RESOURCE_NOT_FOUND) }
+        if (!viewer.canManage()) throw ForbiddenException(Messages.COACH_RESOURCE_NO_COACH)
+        return resource
     }
 
     fun requestUpload(coachId: UUID, request: RequestCoachResourceUploadRequest): UploadUrlResponse =
@@ -118,7 +158,7 @@ class CoachResourceService(
         source = resource.source,
         url = resource.url ?: fileUrl,
         authorName = authorName,
-        canDelete = viewer.canDelete(resource),
+        canManage = viewer.canManage(),
         createdAt = resource.createdAt!!,
     )
 }

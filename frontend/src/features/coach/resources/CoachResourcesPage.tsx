@@ -6,6 +6,7 @@ import {
 	fetchResources,
 	RESOURCE_CATEGORIES,
 	type ResourceInput,
+	updateResource,
 } from "@/api/coachResources";
 import { Field } from "@/components/form/Field";
 import {
@@ -38,6 +39,7 @@ export function CoachResourcesPage() {
 	const [query, setQuery] = useState("");
 	const [category, setCategory] = useState<CategoryFilter>("ALL");
 	const [adding, setAdding] = useState(false);
+	const [editing, setEditing] = useState<CoachResource | null>(null);
 	const [removing, setRemoving] = useState<CoachResource | null>(null);
 	const [deleting, setDeleting] = useState(false);
 
@@ -68,6 +70,13 @@ export function CoachResourcesPage() {
 	const add = async (input: ResourceInput, file: File | null) => {
 		await createResource(input, file);
 		setAdding(false);
+		await load();
+	};
+
+	const edit = async (input: ResourceInput, file: File | null) => {
+		if (!editing) return;
+		await updateResource(editing.id, input, file);
+		setEditing(null);
 		await load();
 	};
 
@@ -121,13 +130,21 @@ export function CoachResourcesPage() {
 				<Panel key={group.category} title={t(`coach.resources.category.${group.category}`)}>
 					<ul className="divide-y divide-border">
 						{group.items.map((resource) => (
-							<ResourceRow key={resource.id} resource={resource} onDelete={setRemoving} />
+							<ResourceRow
+								key={resource.id}
+								resource={resource}
+								onEdit={setEditing}
+								onDelete={setRemoving}
+							/>
 						))}
 					</ul>
 				</Panel>
 			))}
 
 			{adding && <ResourceDialog onClose={() => setAdding(false)} onSave={add} />}
+			{editing && (
+				<ResourceDialog resource={editing} onClose={() => setEditing(null)} onSave={edit} />
+			)}
 			<ConfirmDialog
 				open={removing !== null}
 				title={t("coach.resources.delete.title")}

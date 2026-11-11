@@ -1,6 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { CoachResource } from "@/api/coachResources";
 import { ResourceDialog } from "./ResourceDialog";
 
 afterEach(cleanup);
@@ -85,6 +86,71 @@ describe("ResourceDialog", () => {
 		Object.defineProperty(big, "size", { value: 26 * 1024 * 1024 });
 		fireEvent.change(input, { target: { files: [big] } });
 		expect(screen.getByText("Ficheiro excede 25 MB.")).toBeInTheDocument();
+	});
+
+	describe("editing", () => {
+		const base: CoachResource = {
+			id: "r1",
+			title: "Manual GR",
+			category: "GOALKEEPER",
+			kind: "LINK",
+			source: "FIFA",
+			url: "https://fifa.example/gr",
+			authorName: "Rui",
+			canManage: true,
+			createdAt: "2026-10-31T10:00:00Z",
+		};
+		const edit = (resource: CoachResource, onSave = vi.fn().mockResolvedValue(undefined)) => {
+			render(<ResourceDialog resource={resource} onClose={vi.fn()} onSave={onSave} />);
+			return onSave;
+		};
+		const save = () => userEvent.click(screen.getByRole("button", { name: "Guardar" }));
+
+		it("starts from what the entry has and saves the change", async () => {
+			const onSave = edit(base);
+			expect(screen.getByRole("textbox", { name: /Título/ })).toHaveValue("Manual GR");
+			expect(screen.getByRole("textbox", { name: /Ligação/ })).toHaveValue(
+				"https://fifa.example/gr",
+			);
+			await userEvent.clear(screen.getByRole("textbox", { name: /Título/ }));
+			await userEvent.type(screen.getByRole("textbox", { name: /Título/ }), "Manual GR 2");
+			await save();
+			expect(onSave).toHaveBeenCalledWith(
+				{
+					title: "Manual GR 2",
+					category: "GOALKEEPER",
+					kind: "LINK",
+					source: "FIFA",
+					url: "https://fifa.example/gr",
+				},
+				null,
+			);
+		});
+
+		it("keeps a PDF's file unless another is picked", async () => {
+			const onSave = edit({ ...base, kind: "PDF", url: "https://signed.example/x" });
+			await save();
+			expect(onSave).toHaveBeenCalledWith(
+				expect.objectContaining({ kind: "PDF", url: null }),
+				null,
+			);
+		});
+
+		it("replaces a PDF's file", async () => {
+			const onSave = edit({ ...base, kind: "PDF", url: "https://signed.example/x" });
+			const pdf = new File(["x"], "novo.pdf", { type: "application/pdf" });
+			await userEvent.upload(screen.getByLabelText("Substituir o ficheiro PDF (opcional)"), pdf);
+			await save();
+			expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ kind: "PDF" }), pdf);
+		});
+
+		it("needs a file when a link becomes a PDF", async () => {
+			const onSave = edit(base);
+			await userEvent.click(screen.getByRole("radio", { name: "PDF" }));
+			await save();
+			expect(screen.getByText("Escolha o ficheiro PDF.")).toBeInTheDocument();
+			expect(onSave).not.toHaveBeenCalled();
+		});
 	});
 
 	it("shows why saving failed and lets the coach try again", async () => {

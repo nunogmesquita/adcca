@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
+import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.ResponseStatus
@@ -24,7 +25,7 @@ import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachResourceService
 import pt.adcca.service.CoachResourceViewer
 
-/** Documentação, the manuals, studies and videos shared by every coach. */
+/** Documentação, the manuals, studies and videos shared and maintained by every coach. */
 @RestController
 @RequestMapping("/api/v1/coach/resources")
 @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
@@ -50,6 +51,13 @@ class CoachResourceController(
         @AuthenticationPrincipal jwt: Jwt?,
         @Valid @RequestBody request: CoachResourceRequest,
     ): CoachResourceResponse = service.create(me(jwt), request)
+
+    @PutMapping("/{id}")
+    fun update(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: CoachResourceRequest,
+    ): CoachResourceResponse = service.update(viewer(jwt), id, request)
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -3,6 +3,8 @@ package pt.adcca.controller
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.mockito.kotlin.doNothing
@@ -18,6 +20,7 @@ import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
+import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
 import org.springframework.web.context.WebApplicationContext
@@ -112,7 +115,7 @@ class CoachResourceIT : IntegrationTestBase() {
             status { isCreated() }
             jsonPath("$.title") { value("Saídas de pressão") }
             jsonPath("$.authorName") { value("Marta Lopes") }
-            jsonPath("$.canDelete") { value(true) }
+            jsonPath("$.canManage") { value(true) }
         }
 
         mvc.get("/api/v1/coach/resources") { with(coachJwt) }.andExpect {
@@ -161,14 +164,87 @@ class CoachResourceIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `what another coach added can be read but not removed`() {
+    fun `any coach can remove what another coach added`() {
         val id = theirs().id
         mvc.get("/api/v1/coach/resources") { with(coachJwt) }.andExpect {
             jsonPath("$[0].authorName") { value("Rui Silva") }
-            jsonPath("$[0].canDelete") { value(false) }
+            jsonPath("$[0].canManage") { value(true) }
         }
-        mvc.delete("/api/v1/coach/resources/$id") { with(coachJwt) }.andExpect { status { isForbidden() } }
-        assertEquals(1, resourceRepository.count())
+        mvc.delete("/api/v1/coach/resources/$id") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        assertEquals(0, resourceRepository.count())
+    }
+
+    private fun update(id: Any?, body: String): ResultActionsDsl =
+        mvc.put("/api/v1/coach/resources/$id") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }
+
+    @Test
+    fun `any coach edits what another coach added and the author stays`() {
+        val id = theirs().id
+        update(id, link).andExpect {
+            status { isOk() }
+            jsonPath("$.title") { value("Manual") }
+            jsonPath("$.category") { value("GOALKEEPER") }
+            jsonPath("$.authorName") { value("Rui Silva") }
+        }
+        assertEquals("https://fifa.example/gr.pdf", resourceRepository.findById(id!!).get().url)
+    }
+
+    @Test
+    fun `an edited link must still be https`() {
+        val id = theirs().id
+        update(id, link.replace("https", "http")).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `editing a PDF without a new file keeps its file`() {
+        val document = pdf(me.id!!)
+        val id = createdId(pdfBody(document.id))
+        update(id, pdfBody(null).replace("Protocolo", "Protocolo 2")).andExpect {
+            status { isOk() }
+            jsonPath("$.title") { value("Protocolo 2") }
+        }
+        assertEquals(document.id, resourceRepository.findById(UUID.fromString(id)).get().documentId)
+        assertTrue(documentRepository.existsById(document.id!!))
+    }
+
+    @Test
+    fun `replacing the PDF removes the old file`() {
+        val old = pdf(me.id!!)
+        val id = createdId(pdfBody(old.id))
+        val replacement = pdf(me.id!!)
+        doNothing().whenever(storageService).deleteObject(old.s3Key)
+
+        update(id, pdfBody(replacement.id)).andExpect { status { isOk() } }
+
+        assertEquals(replacement.id, resourceRepository.findById(UUID.fromString(id)).get().documentId)
+        assertFalse(documentRepository.existsById(old.id!!))
+    }
+
+    @Test
+    fun `turning a PDF into a link removes its file`() {
+        val old = pdf(me.id!!)
+        val id = createdId(pdfBody(old.id))
+        doNothing().whenever(storageService).deleteObject(old.s3Key)
+
+        update(id, link).andExpect { status { isOk() } }
+
+        assertFalse(documentRepository.existsById(old.id!!))
+        assertNull(resourceRepository.findById(UUID.fromString(id)).get().documentId)
+    }
+
+    @Test
+    fun `a PDF entry needs a file`() {
+        val id = theirs().id
+        update(id, pdfBody(null)).andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `editing something that is gone is not found`() {
+        update(UUID.randomUUID(), link).andExpect { status { isNotFound() } }
     }
 
     @Test
@@ -182,7 +258,7 @@ class CoachResourceIT : IntegrationTestBase() {
     fun `an admin removes anything`() {
         val id = theirs().id
         mvc.get("/api/v1/coach/resources") { with(adminJwt) }.andExpect {
-            jsonPath("$[0].canDelete") { value(true) }
+            jsonPath("$[0].canManage") { value(true) }
         }
         mvc.delete("/api/v1/coach/resources/$id") { with(adminJwt) }.andExpect { status { isNoContent() } }
         assertEquals(0, resourceRepository.count())

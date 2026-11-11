@@ -10,7 +10,7 @@ const resource = (over: Partial<CoachResource>): CoachResource => ({
 	source: null,
 	url: "https://a.pt",
 	authorName: null,
-	canDelete: false,
+	canManage: false,
 	createdAt: "2026-10-31T10:00:00Z",
 	...over,
 });

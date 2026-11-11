@@ -1,5 +1,6 @@
 import { type FormEvent, useState } from "react";
 import {
+	type CoachResource,
 	RESOURCE_CATEGORIES,
 	RESOURCE_KINDS,
 	type ResourceCategory,
@@ -16,19 +17,27 @@ import { sharedPdfProblem } from "@/utils/documentFile";
 const isHttps = (url: string) => /^https:\/\/\S+$/i.test(url.trim());
 
 interface ResourceDialogProps {
+	/** The entry being edited; without it the dialog adds a new one. */
+	readonly resource?: CoachResource;
 	readonly onClose: () => void;
 	/** Rejects with what went wrong, which stays on screen. */
 	readonly onSave: (input: ResourceInput, file: File | null) => Promise<void>;
 }
 
-/** Adds a link, a video link or a PDF to Documentação. */
-export function ResourceDialog({ onClose, onSave }: ResourceDialogProps) {
-	const [title, setTitle] = useState("");
-	const [category, setCategory] = useState<ResourceCategory | "">("");
-	const [kind, setKind] = useState<ResourceKind>("LINK");
-	const [url, setUrl] = useState("");
+/**
+ * Adds a link, a video link or a PDF to Documentação, or edits one. When editing a PDF the file it
+ * has is kept unless another is picked.
+ */
+export function ResourceDialog({ resource, onClose, onSave }: ResourceDialogProps) {
+	const editing = resource !== undefined;
+	const hasFile = resource?.kind === "PDF";
+	const [title, setTitle] = useState(resource?.title ?? "");
+	const [category, setCategory] = useState<ResourceCategory | "">(resource?.category ?? "");
+	const [kind, setKind] = useState<ResourceKind>(resource?.kind ?? "LINK");
+	// A PDF's url is a signed link that expires, so it is not something to edit.
+	const [url, setUrl] = useState(hasFile ? "" : (resource?.url ?? ""));
 	const [file, setFile] = useState<File>();
-	const [source, setSource] = useState("");
+	const [source, setSource] = useState(resource?.source ?? "");
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
@@ -37,7 +46,8 @@ export function ResourceDialog({ onClose, onSave }: ResourceDialogProps) {
 	const submit = async (event: FormEvent) => {
 		event.preventDefault();
 		if (!category) return;
-		if (isFile && !file) return setError(t("coach.resources.dialog.fileMissing"));
+		if (isFile && !file && !(hasFile && editing))
+			return setError(t("coach.resources.dialog.fileMissing"));
 		if (!isFile && !isHttps(url)) return setError(t("coach.resources.dialog.urlInvalid"));
 		setError(null);
 		setSaving(true);
@@ -59,7 +69,11 @@ export function ResourceDialog({ onClose, onSave }: ResourceDialogProps) {
 	};
 
 	return (
-		<Dialog open onClose={onClose} title={t("coach.resources.dialog.title")}>
+		<Dialog
+			open
+			onClose={onClose}
+			title={t(editing ? "coach.resources.dialog.editTitle" : "coach.resources.dialog.title")}
+		>
 			<form onSubmit={submit} className="space-y-4">
 				{error && <Alert>{error}</Alert>}
 				<Field
@@ -93,7 +107,11 @@ export function ResourceDialog({ onClose, onSave }: ResourceDialogProps) {
 				/>
 				{isFile ? (
 					<StagedFileField
-						label={t("coach.resources.dialog.file")}
+						label={t(
+							hasFile && editing
+								? "coach.resources.dialog.fileReplace"
+								: "coach.resources.dialog.file",
+						)}
 						file={file}
 						disabled={saving}
 						accept=".pdf,application/pdf"
@@ -123,7 +141,7 @@ export function ResourceDialog({ onClose, onSave }: ResourceDialogProps) {
 						{t("coach.resources.dialog.cancel")}
 					</Button>
 					<Button type="submit" loading={saving} loadingText={t("coach.resources.dialog.saving")}>
-						{t("coach.resources.dialog.save")}
+						{t(editing ? "coach.resources.dialog.saveEdit" : "coach.resources.dialog.save")}
 					</Button>
 				</DialogFooter>
 			</form>
