@@ -88,7 +88,7 @@ describe("TeamDetailLayout", () => {
 			features: featuresOfSport("Voleibol"),
 		});
 		show();
-		for (const tab of ["Plano", "Jogos", "Estatísticas", "Físico", "Plantel"]) {
+		for (const tab of ["Planos", "Jogos", "Estatísticas", "Físico", "Plantel"]) {
 			expect(await screen.findByRole("link", { name: tab })).toBeInTheDocument();
 		}
 		expect(screen.queryByRole("link", { name: "Aquecimento" })).toBeNull();
@@ -127,7 +127,7 @@ describe("TeamDetailLayout", () => {
 		expect(screen.getByText("Conteúdo do plantel")).toBeInTheDocument();
 	});
 
-	it("gives a team of a simple sport only the calendar and the roster", async () => {
+	it("gives a team of a simple sport only the plans and the roster", async () => {
 		api.fetchTeamById.mockResolvedValue({ ...team, sport: "Xadrez", level: "Sub-10" });
 		show();
 		expect(await screen.findByRole("heading", { name: "Iniciados A" })).toBeInTheDocument();
@@ -136,7 +136,7 @@ describe("TeamDetailLayout", () => {
 			within(tabs)
 				.getAllByRole("link")
 				.map((l) => l.textContent),
-		).toEqual(["Calendário", "Plantel"]);
+		).toEqual(["Planos", "Plantel"]);
 	});
 
 	it("scrolls the open section's tab into view, for a phone where most tabs sit off to the right", async () => {

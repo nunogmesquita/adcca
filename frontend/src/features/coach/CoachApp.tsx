@@ -22,7 +22,6 @@ import { ReferencialPage } from "@/features/coach/referencial/ReferencialPage";
 import { CoachResourcesPage } from "@/features/coach/resources/CoachResourcesPage";
 import { AssessmentPage } from "@/features/coach/teams/AssessmentPage";
 import { AttendancePage } from "@/features/coach/teams/AttendancePage";
-import { CalendarPage } from "@/features/coach/teams/CalendarPage";
 import { ExerciseLibraryPage } from "@/features/coach/teams/ExerciseLibraryPage";
 import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
 import { GameCallUpPage } from "@/features/coach/teams/GameCallUpPage";
@@ -35,11 +34,9 @@ import { GameWarmupPage } from "@/features/coach/teams/GameWarmupPage";
 import { LiveGamePage } from "@/features/coach/teams/LiveGamePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PhysicalPage } from "@/features/coach/teams/PhysicalPage";
-import { PlanLayout } from "@/features/coach/teams/PlanLayout";
-import { PlanMonthPage } from "@/features/coach/teams/PlanMonthPage";
-import { PlanSeasonPage } from "@/features/coach/teams/PlanSeasonPage";
+import { PlansIndex, PlansLayout } from "@/features/coach/teams/PlansLayout";
 import { PlantelPage } from "@/features/coach/teams/PlantelPage";
-import { PlanWeekPage } from "@/features/coach/teams/PlanWeekPage";
+import { MacrocicloPage, MesocicloPage, MicrocicloPage } from "@/features/coach/teams/PlanViews";
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
@@ -68,17 +65,19 @@ export function CoachApp() {
 					<Route path="equipas" element={<MinhasEquipasPage />} />
 					<Route path="equipas/:teamId" element={<TeamDetailLayout />}>
 						<Route index element={<TeamHomeRedirect />} />
-						<Route path="calendario" element={<CalendarPage />} />
+						<Route path="planos" element={<PlansLayout />}>
+							<Route index element={<PlansIndex />} />
+							<Route path="macrociclo" element={<MacrocicloPage />} />
+							<Route path="mesociclo" element={<MesocicloPage />} />
+							<Route path="microciclo" element={<MicrocicloPage />} />
+						</Route>
+						{/* The calendar and the plan were two tabs; their old addresses open Planos. */}
+						<Route path="calendario" element={<Navigate to="../planos" replace />} />
+						<Route path="plano" element={<Navigate to="../planos" replace />} />
 						<Route path="presencas/:eventId" element={<AttendancePage />} />
 						<Route path="plantel" element={<PlantelPage />} />
-						{/* The rest depends on the team's features; a team without one lands on its calendar. */}
+						{/* The rest depends on the team's features; a team without one lands on its plans. */}
 						<Route element={<FeatureGate need={(f) => f.full} />}>
-							<Route path="plano" element={<PlanLayout />}>
-								<Route index element={<Navigate to="epoca" replace />} />
-								<Route path="epoca" element={<PlanSeasonPage />} />
-								<Route path="mes" element={<PlanMonthPage />} />
-								<Route path="semana" element={<PlanWeekPage />} />
-							</Route>
 							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
 							<Route path="equipa-tecnica" element={<StaffPage />} />
 							<Route path="funcoes" element={<FunctionsPage />} />

@@ -1,4 +1,3 @@
-import { useOutletContext } from "react-router";
 import { saveGameLogistics } from "@/api/coachPlan";
 import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
@@ -6,9 +5,10 @@ import { t } from "@/i18n";
 import { addMonths, lisbonParts, monthKey, monthStart } from "../calendar/calendarDates";
 import { MonthGrid } from "../components/MonthGrid";
 import { NextGamePanel } from "../components/NextGamePanel";
+import { PeriodEvents } from "../components/PeriodEvents";
 import { PlanBand } from "../components/PlanBand";
 import { blockOn } from "../plan/seasonPlan";
-import type { PlanOutlet } from "./PlanLayout";
+import { usePlanOutlet } from "./PlansLayout";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
@@ -17,7 +17,7 @@ const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: 
 export function PlanMonthPage() {
 	const { teamId, teamName, tactics } = useTeamContext();
 	const features = useTeamFeatures();
-	const { plan, calendar, today, focus, setFocus, reload } = useOutletContext<PlanOutlet>();
+	const { plan, calendar, today, focus, setFocus, reload, editEvent } = usePlanOutlet();
 	const readOnly = useReadOnly();
 	const month = monthKey(focus);
 	const first = monthStart(month);
@@ -96,6 +96,12 @@ export function PlanMonthPage() {
 					)}
 				</aside>
 			</div>
+			<PeriodEvents
+				title={t("coach.plans.monthEvents")}
+				events={calendar.events.filter((e) => monthKey(lisbonParts(e.startsAt).date) === month)}
+				blackouts={calendar.blackouts}
+				onSelectEvent={editEvent}
+			/>
 		</div>
 	);
 }

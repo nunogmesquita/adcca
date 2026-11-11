@@ -5,7 +5,7 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** Where a team opens: attendance sits on the calendar, which is all a simple sport has to start from. */
 export function TeamHomeRedirect() {
-	return <Navigate to={useTeamFeatures().full ? "plantel" : "calendario"} replace />;
+	return <Navigate to={useTeamFeatures().full ? "plantel" : "planos"} replace />;
 }
 
 /**
@@ -25,5 +25,5 @@ export function FeatureGate({
 	if (need(features)) return <Outlet context={context} />;
 	// The gate has no path of its own, so a relative link lands beside it, under the game.
 	if (inGame) return <Navigate to="convocatoria" replace />;
-	return <Navigate to={`${base}/equipas/${teamId}/calendario`} replace />;
+	return <Navigate to={`${base}/equipas/${teamId}/planos`} replace />;
 }

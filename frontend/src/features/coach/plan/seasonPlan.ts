@@ -46,7 +46,7 @@ export function mainKind(events: readonly TeamEvent[]): TeamEventType | null {
 export function eventHref(teamId: string, event: TeamEvent): string {
 	const team = `/treinador/equipas/${teamId}`;
 	if (event.type === "TRAINING") return `${team}/treinos/${event.id}`;
-	return event.type === "GAME" ? `${team}/jogos/${event.id}` : `${team}/calendario`;
+	return event.type === "GAME" ? `${team}/jogos/${event.id}` : `${team}/planos/microciclo`;
 }
 
 /** Weeks count from the one the season starts in. */

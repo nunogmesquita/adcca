@@ -94,7 +94,7 @@ describe("A4 sheets", () => {
 		const sheet = testSheet();
 		seasonSheet(sheet, { ...common, months: ["2026-11"], plan, events, blackouts: [] });
 		expect(sheet.written).toEqual(
-			expect.arrayContaining(["Plano anual", "Novembro", "Contenção", "Subir de nível"]),
+			expect.arrayContaining(["Macrociclo", "Novembro", "Contenção", "Subir de nível"]),
 		);
 		expect(sheet.written).toContain("ADCCA, Iniciados A, época 2026/2027");
 	});

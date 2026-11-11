@@ -12,10 +12,9 @@ import { liveStore } from "../live/liveQueue";
 import { type TeamContextValue, TeamProvider } from "./TeamContext";
 import { featuresOfSport } from "./teamFeatures";
 
-/** Each tab shows when the team has what it needs; every team has the calendar and the roster. */
+/** Each tab shows when the team has what it needs; every team has its plans and the roster. */
 type TabKey =
-	| "calendar"
-	| "plan"
+	| "plans"
 	| "games"
 	| "stats"
 	| "plantel"
@@ -26,8 +25,7 @@ type TabKey =
 	| "playbook";
 
 const TABS: { path: string; key: TabKey; shows: (features: TeamFeatures) => boolean }[] = [
-	{ path: "calendario", key: "calendar", shows: () => true },
-	{ path: "plano", key: "plan", shows: (f) => f.planning !== "NONE" },
+	{ path: "planos", key: "plans", shows: () => true },
 	{ path: "jogos", key: "games", shows: (f) => f.games },
 	{ path: "estatisticas", key: "stats", shows: (f) => f.games },
 	{ path: "plantel", key: "plantel", shows: () => true },
