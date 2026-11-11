@@ -22,9 +22,6 @@ export function PrincipleMatrix({ title, principles, fundamentos }: PrincipleMat
 							{principles.map((principle) => (
 								<th key={principle.code} scope="col" className="w-20 px-1 py-2 font-medium">
 									{principle.name}
-									<span className="mt-0.5 block font-normal">
-										{t(`coach.nivel.${principle.nivel}`)}
-									</span>
 								</th>
 							))}
 						</tr>
