@@ -1852,7 +1852,7 @@ export const pt = {
 				createBtn: "Criar treinador",
 				sportsLabel: "Modalidades",
 				errorCreate: "Erro ao criar treinador",
-				sectionPersonal: "Dados Pessoais",
+				sectionPersonal: "Dados pessoais",
 				labelName: "Nome",
 				labelFullName: "Nome completo",
 				labelKind: "Tipo",
@@ -1988,7 +1988,7 @@ export const pt = {
 				createBtn: "Criar",
 			},
 			form: {
-				sectionPersonal: "Dados Pessoais",
+				sectionPersonal: "Dados pessoais",
 				backCancel: "Cancelar edição",
 				backToList: "Voltar à lista",
 				titleEdit: "Editar encarregado de educação",

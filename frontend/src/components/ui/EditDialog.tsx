@@ -19,8 +19,8 @@ interface EditDialogProps {
 	 */
 	onSave: () => Promise<boolean>;
 	onClose: () => void;
-	/** Why the last save failed, shown above the buttons. */
-	error?: string | null;
+	/** Why the last save failed, shown above the buttons (text, or a list of problems). */
+	error?: ReactNode;
 	saveLabel?: string;
 	maxWidth?: string;
 	children: ReactNode;
