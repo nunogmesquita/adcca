@@ -15,7 +15,7 @@ const content = {
 	location: "Pavilhão",
 };
 
-const conquistas = { text: "3 títulos", to: "/modalidades/conquistas#futsal" };
+const conquistas = { text: "3 títulos", to: "/modalidades/palmares#futsal" };
 
 function renderCard(image?: string, summary?: typeof conquistas) {
 	return render(
@@ -42,20 +42,20 @@ describe("ModalidadeCard", () => {
 		);
 	});
 
-	it("leads a sport with results to the Conquistas page instead of listing them", () => {
+	it("leads a sport with results to the Palmarés page instead of listing them", () => {
 		renderCard(undefined, conquistas);
 
 		expect(screen.getByText("3 títulos")).toBeInTheDocument();
-		expect(screen.getByRole("link", { name: "Ver conquistas" })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: "Ver palmarés" })).toHaveAttribute(
 			"href",
-			"/modalidades/conquistas#futsal",
+			"/modalidades/palmares#futsal",
 		);
 	});
 
 	it("has no results line for a sport with none", () => {
 		renderCard();
 
-		expect(screen.queryByRole("link", { name: "Ver conquistas" })).toBeNull();
+		expect(screen.queryByRole("link", { name: "Ver palmarés" })).toBeNull();
 	});
 
 	it("shows the sport's icon instead of a photo when there is none", () => {

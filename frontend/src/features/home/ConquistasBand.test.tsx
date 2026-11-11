@@ -8,7 +8,7 @@ afterEach(() => {
 });
 
 describe("ConquistasBand", () => {
-	it("shows the titles and leads to the Conquistas page with one link", () => {
+	it("shows the titles and leads to the Palmarés page with one link", () => {
 		render(
 			<MemoryRouter>
 				<ConquistasBand />
@@ -18,9 +18,9 @@ describe("ConquistasBand", () => {
 		const banners = screen.getByRole("list", { name: "Títulos da ADCCA" });
 		expect(within(banners).getAllByRole("listitem")).toHaveLength(3);
 		expect(within(banners).queryByRole("link")).toBeNull();
-		expect(screen.getByRole("link", { name: "Ver conquistas" })).toHaveAttribute(
+		expect(screen.getByRole("link", { name: "Ver palmarés" })).toHaveAttribute(
 			"href",
-			"/modalidades/conquistas",
+			"/modalidades/palmares",
 		);
 	});
 });

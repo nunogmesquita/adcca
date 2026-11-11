@@ -1,6 +1,9 @@
 import type { ModalidadeKey } from "@/features/modalidades/modalidades";
 
-export const CONQUISTAS_PATH = "/modalidades/conquistas";
+export const CONQUISTAS_PATH = "/modalidades/palmares";
+
+/** The page's former address, kept as a redirect for links already out there. */
+export const LEGACY_CONQUISTAS_PATH = "/modalidades/conquistas";
 
 export type ConquistaSport = Extract<ModalidadeKey, "futsal" | "volleyball" | "chess">;
 
@@ -13,6 +16,11 @@ interface ConquistaBase {
 	readonly sport: ConquistaSport;
 	/** Full name, as read in a list: "Campeão Distrital de Júniores". */
 	readonly name: string;
+	/** Team photos; the first is the thumbnail on the row. */
+	readonly gallery?: readonly ConquistaPhoto[];
+	/** Full names of the players, shown when the row is opened. */
+	readonly squad?: readonly string[];
+	readonly staff?: readonly string[];
 }
 
 export interface ConquistaTitle extends ConquistaBase {
@@ -21,13 +29,6 @@ export interface ConquistaTitle extends ConquistaBase {
 	/** Banner line: "Campeão distrital". */
 	readonly honour: string;
 	readonly ageGroup: string;
-	/** Set only when the title has its own page, i.e. a photo or the names of who won it. */
-	readonly slug?: string;
-	readonly summary?: string;
-	readonly image?: ConquistaPhoto;
-	readonly gallery?: readonly ConquistaPhoto[];
-	readonly squad?: readonly string[];
-	readonly staff?: readonly string[];
 }
 
 export interface ConquistaResult extends ConquistaBase {
@@ -38,7 +39,7 @@ export interface ConquistaResult extends ConquistaBase {
 
 export type Conquista = ConquistaTitle | ConquistaResult;
 
-/** The club's results. Only tier "title" earns a banner. */
+/** The club's results. Only tier "title" earns a banner on the home page. */
 export const CONQUISTAS: readonly Conquista[] = [
 	{
 		sport: "futsal",
@@ -121,21 +122,4 @@ export function firstSeason(list: readonly Conquista[] = CONQUISTAS): string | u
 		.flatMap((c) => c.season ?? [])
 		.sort()
 		.at(0);
-}
-
-export function findTitle(
-	slug: string | undefined,
-	list: readonly Conquista[] = CONQUISTAS,
-): ConquistaTitle | undefined {
-	return slug ? titlesOf(list).find((title) => title.slug === slug) : undefined;
-}
-
-/** The titles with their own page either side of this one: previous is older, next is newer. */
-export function neighbouringTitles(
-	title: ConquistaTitle,
-	list: readonly Conquista[] = CONQUISTAS,
-): { readonly previous?: ConquistaTitle; readonly next?: ConquistaTitle } {
-	const withPage = titlesOf(list).filter((t) => t.slug);
-	const index = withPage.findIndex((t) => t.slug === title.slug);
-	return { previous: withPage[index + 1], next: withPage[index - 1] };
 }

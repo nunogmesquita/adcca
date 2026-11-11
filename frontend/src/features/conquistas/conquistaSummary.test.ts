@@ -22,7 +22,7 @@ describe("conquistaSummary", () => {
 	it("counts a sport's titles and links to its section", () => {
 		expect(conquistaSummary("futsal", LIST)).toEqual({
 			text: "2 títulos",
-			to: "/modalidades/conquistas#futsal",
+			to: "/modalidades/palmares#futsal",
 		});
 	});
 

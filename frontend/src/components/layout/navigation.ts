@@ -27,7 +27,7 @@ export function mainNavigation(season: string): readonly NavEntry[] {
 			label: t("navigation.modalidades"),
 			items: [
 				{ to: "/modalidades", label: t("navigation.allSports"), end: true },
-				{ to: "/modalidades/conquistas", label: t("navigation.conquistas") },
+				{ to: "/modalidades/palmares", label: t("navigation.conquistas") },
 			],
 		},
 		{
