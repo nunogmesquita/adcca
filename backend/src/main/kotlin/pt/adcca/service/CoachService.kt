@@ -44,10 +44,12 @@ class CoachService(
         val ids = coaches.map { it.id!! }
         val roles = staffRoleService.rolesOf(ids)
         val documentTypes = documentService.getDocumentTypes(EntityType.COACH, ids)
+        val photoUrls = documentService.getPhotoUrls(EntityType.COACH, ids)
         return coaches.map {
             it.toBaseResponse().copy(
                 staffRoles = roles[it.id].orEmpty(),
                 documentTypes = documentTypes[it.id].orEmpty(),
+                photoUrl = photoUrls[it.id],
             )
         }
     }

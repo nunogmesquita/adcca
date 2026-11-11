@@ -78,6 +78,7 @@ class AthleteService(
         val enrollmentsByAthlete = enrollmentRepository.findByAthleteIdIn(allAthletes.map { it.id!! })
             .groupBy { it.athlete.id!! }
         val ccStatuses = ccExpiryService.findExpiring().associate { it.athlete.id!! to it.status.name }
+        val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, allAthletes.map { it.id!! })
 
         return allAthletes.map { athlete ->
             val athleteId = athlete.id!!
@@ -118,6 +119,7 @@ class AthleteService(
                 status = deriveStatus(athlete, allEnrollments),
                 deletedAt = athlete.deletedAt?.toString(),
                 ccStatus = ccStatuses[athleteId],
+                photoUrl = photoUrls[athleteId],
             )
         }
     }

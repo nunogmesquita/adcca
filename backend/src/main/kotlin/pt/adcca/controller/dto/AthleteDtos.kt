@@ -32,6 +32,8 @@ data class AthleteListResponse(
     val deletedAt: String? = null,
     /** EXPIRED or EXPIRING when the athlete is in the CC-expiry alert, else null. */
     val ccStatus: String? = null,
+    /** Signed link to the athlete's photo, for the photo view of the list. */
+    val photoUrl: String? = null,
 )
 
 // --- Athlete Detail Response (full info + parent + enrollment history) ---
