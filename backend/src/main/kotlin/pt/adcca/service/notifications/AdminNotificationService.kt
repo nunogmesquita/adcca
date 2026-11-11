@@ -28,7 +28,6 @@ import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.CancelledEnrollmentSettlementService
-import pt.adcca.service.CoachChildClaimService
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.identity.DuplicateReviewService
 
@@ -40,7 +39,6 @@ import pt.adcca.service.identity.DuplicateReviewService
 class AdminNotificationService(
     private val duplicateReviewService: DuplicateReviewService,
     private val ccExpiryService: CcExpiryService,
-    private val coachChildClaimService: CoachChildClaimService,
     private val seasonRepository: SeasonRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val settlementService: CancelledEnrollmentSettlementService,
@@ -56,8 +54,6 @@ class AdminNotificationService(
         // Strong-ID matches first, then newest first (listPending's order) within each tier.
         val duplicates = duplicateReviewService.listPending()
             .sortedBy { if (it.matchType == DuplicateMatchType.CONFIDENT.name) 0 else 1 }
-
-        val coachChildClaims = coachChildClaimService.listPending()
 
         val ccExpiry = ccExpiryService.findExpiring()
         // A CC the parent was asked for recently is waiting on them, not on the admin.
@@ -75,7 +71,7 @@ class AdminNotificationService(
         val unplaced = unplacedItems()
 
         return AdminNotificationsResponse(
-            badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + coachChildClaims.size + waitlist.size +
+            badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + waitlist.size +
                 cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size + emailChangeRequests.size,
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),
@@ -85,7 +81,6 @@ class AdminNotificationService(
             emailChangeRequests = NotificationSection(emailChangeRequests.size, emailChangeRequests),
             waitlist = NotificationSection(total = waitlist.size, items = waitlist.take(MAX_WAITLIST_ITEMS)),
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
-            coachChildClaims = NotificationSection(total = coachChildClaims.size, items = coachChildClaims),
             teamCcExpiry = NotificationSection(
                 total = teamCcExpiry.size,
                 items = teamCcExpiry.map {

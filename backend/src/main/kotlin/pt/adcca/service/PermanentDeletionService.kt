@@ -252,7 +252,6 @@ class PermanentDeletionService(
             "ferias_desportivas_enrollments",
             "colonias_enrollments",
             "equipment_orders",
-            "coach_child_claim",
         )
 
         private val HEALTH_TABLES = listOf(

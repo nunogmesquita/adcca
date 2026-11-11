@@ -9,7 +9,6 @@ data class AdminNotificationsResponse(
     val duplicates: NotificationSection<DuplicateReviewResponse>,
     val ccExpiry: NotificationSection<CcExpiryNotification>,
     val teamCcExpiry: NotificationSection<TeamCcExpiryNotification>,
-    val coachChildClaims: NotificationSection<CoachChildClaimResponse>,
     val waitlist: NotificationSection<WaitlistNotification>,
     val cancelledToSettle: NotificationSection<CancelledToSettleNotification>,
     val parentArchived: NotificationSection<ParentArchivedNotification>,
@@ -61,16 +60,6 @@ data class WaitlistNotification(
     val activity: String,
     /** 1-based place in the activity's queue (oldest request first). */
     val position: Int,
-)
-
-/** A parent who says their child is a coach's child, waiting for an admin to approve or dismiss. */
-data class CoachChildClaimResponse(
-    val id: String,
-    val parentId: String,
-    val parentName: String,
-    val parentEmail: String,
-    val parentNif: String?,
-    val createdAt: String?,
 )
 
 /** An athlete whose CC has expired (EXPIRED) or expires soon (EXPIRING). */

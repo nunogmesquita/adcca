@@ -96,9 +96,6 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var duplicateCheck: pt.adcca.service.identity.DuplicateCheck
 
-    @Mock
-    private lateinit var coachChildClaimService: CoachChildClaimService
-
     @BeforeEach
     fun defaultStatusResolution() {
         // By default an enrollment fits (ACTIVE). Capacity-specific tests override this.
@@ -336,31 +333,9 @@ class EnrollmentServiceTest {
         enrollmentService.createEnrollment(createValidRequest().copy(hasSibling = true, isCoachChild = true), VERIFIED_EMAIL)
 
         assertEquals(false, parent.coachChildDiscount)
-        // The declarations are kept for an admin to verify, and queued for review.
+        // The declarations are kept for an admin to verify.
         assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_SIBLING_DISCOUNT))
         assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_COACH_CHILD_DISCOUNT))
-        verify(coachChildClaimService).record(parent)
-    }
-
-    @Test
-    fun `a public enrollment without a coach-child claim queues nothing`() {
-        mockActiveSeason()
-        mockParent()
-        mockNoSiblings()
-        mockActivityLookup()
-        whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
-            (it.arguments[0] as Athlete).also { a -> a.id = UUID.randomUUID() }
-        }
-        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
-            (it.arguments[0] as EnrollmentSubmission).also { s ->
-                s.id = UUID.randomUUID()
-                s.enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
-            }
-        }
-
-        enrollmentService.createEnrollment(createValidRequest().copy(isCoachChild = false), VERIFIED_EMAIL)
-
-        verify(coachChildClaimService, never()).record(any())
     }
 
     @Test

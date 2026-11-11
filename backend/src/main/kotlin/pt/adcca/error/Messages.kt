@@ -395,7 +395,6 @@ object Messages {
     const val MERGE_KEEP_NOT_OF_PAIR = "O atleta a manter tem de ser um dos dois do par"
     const val MERGE_SAME_ACTIVITY = "Os dois atletas estão inscritos em %s; cancele uma das inscrições primeiro"
     const val DUPLICATE_REVIEW_NOT_FOUND = "Revisão de duplicado não encontrada: %s"
-    const val COACH_CHILD_CLAIM_NOT_FOUND = "Pedido de desconto filho de treinador não encontrado: %s"
 
     // Discount declarations recorded on parent-submitted enrollments for admin review
     const val CLAIMED_SIBLING_DISCOUNT =

@@ -50,8 +50,3 @@ data class LinkCoachChildRequest(
     /** Also sets the coach-child discount on the athlete's guardian. */
     val applyDiscount: Boolean = false,
 )
-
-data class ApproveCoachChildClaimRequest(
-    /** The coach to link to the parent's athletes, if the admin knows who it is. */
-    val coachId: UUID? = null,
-)
