@@ -4,6 +4,7 @@ import { Badge, Tooltip } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatSchoolYear } from "@/utils/schoolYear";
+import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type EnrollmentSortField =
@@ -149,7 +150,7 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 			case "isCaldinhasStudent":
 				return e.athlete.isCaldinhasStudent ? "1" : "0";
 			case "parentName":
-				return e.parentName;
+				return shortName(e.parentName);
 			case "parentEmail":
 				return e.parentEmail;
 			case "selections":
@@ -185,7 +186,7 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 export function renderEnrollmentCell(e: EnrollmentSubmissionAdmin, field: EnrollmentSortField) {
 	switch (field) {
 		case "athleteName":
-			return <span className="font-medium text-on-surface">{e.athlete.name}</span>;
+			return <span className="font-medium text-on-surface">{shortName(e.athlete.name)}</span>;
 		case "birthDate":
 			return <span className="text-text-light">{formatDate(e.athlete.birthDate)}</span>;
 		case "gender":
