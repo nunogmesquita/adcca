@@ -12,7 +12,7 @@ export interface ChoiceCardOption<T extends string> {
 
 interface ChoiceCardsProps<T extends string> {
 	/** Question the cards answer. */
-	readonly legend: string;
+	readonly legend?: string;
 	/** Radio group name, unique on the page. */
 	readonly name: string;
 	readonly options: readonly ChoiceCardOption<T>[];

@@ -3076,7 +3076,6 @@ export const pt = {
 			submitting: "A entrar...",
 			errorLogin: "Erro ao iniciar sessão",
 			idleLogout: "A sessão foi terminada por inatividade. Inicie sessão novamente.",
-			who: "Quem é?",
 			parentOption: "Encarregado de educação",
 			parentHint: "Enviamos um código para o seu email. Não precisa de palavra-passe.",
 			staffOption: "Equipa técnica ou direção",
