@@ -8,6 +8,7 @@ data class AdminNotificationsResponse(
     val badgeCount: Int,
     val duplicates: NotificationSection<DuplicateReviewResponse>,
     val ccExpiry: NotificationSection<CcExpiryNotification>,
+    val teamCcExpiry: NotificationSection<TeamCcExpiryNotification>,
     val coachChildClaims: NotificationSection<CoachChildClaimResponse>,
     val waitlist: NotificationSection<WaitlistNotification>,
     val cancelledToSettle: NotificationSection<CancelledToSettleNotification>,
@@ -80,6 +81,15 @@ data class CcExpiryNotification(
     val status: String,
     /** When the parent was last asked for a new CC, or null. */
     val renewalRequestedAt: String?,
+)
+
+/** A coach or staff member whose CC has expired (EXPIRED) or expires soon (EXPIRING). */
+data class TeamCcExpiryNotification(
+    val coachId: String,
+    val coachName: String,
+    val kind: String,
+    val ccValidity: String,
+    val status: String,
 )
 
 /** Result of asking a parent for a new CC. [emailSent] is false when email is disabled. */
