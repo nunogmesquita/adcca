@@ -1,8 +1,9 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { MemoryRouter } from "react-router";
+import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteEntry, fetchCategories, fetchEntries, generateRecurring } from "@/api/financial";
+import { fetchInvoices } from "@/api/invoices";
 import { FinancialEntriesPage } from "./FinancialEntriesPage";
 
 vi.mock("@/api/financial", () => ({
@@ -14,6 +15,9 @@ vi.mock("@/api/financial", () => ({
 	generateRecurring: vi.fn(),
 }));
 
+vi.mock("@/api/invoices", () => ({ fetchInvoices: vi.fn() }));
+
+const mockFetchInvoices = fetchInvoices as ReturnType<typeof vi.fn>;
 const mockFetchCategories = fetchCategories as ReturnType<typeof vi.fn>;
 const mockFetchEntries = fetchEntries as ReturnType<typeof vi.fn>;
 const mockGenerateRecurring = generateRecurring as ReturnType<typeof vi.fn>;
@@ -69,7 +73,10 @@ const mockEntries = [
 function renderPage() {
 	return render(
 		<MemoryRouter>
-			<FinancialEntriesPage />
+			<Routes>
+				<Route path="/" element={<FinancialEntriesPage />} />
+				<Route path="/admin/encarregados-educacao/:id" element={<p>Ficha do encarregado</p>} />
+			</Routes>
 		</MemoryRouter>,
 	);
 }
@@ -83,6 +90,58 @@ describe("FinancialEntriesPage", () => {
 	beforeEach(() => {
 		mockFetchCategories.mockResolvedValue(mockCategories);
 		mockFetchEntries.mockResolvedValue(mockEntries);
+		mockFetchInvoices.mockResolvedValue([]);
+	});
+
+	function invoice(id: string, status: string) {
+		return {
+			id,
+			parentId: "p1",
+			parentName: "Maria Silva",
+			parentEmail: "maria@test.com",
+			referenceMonth: "2026-11",
+			grossAmount: 45,
+			creditApplied: 0,
+			netAmount: 42.5,
+			status,
+			payLinkUrl: null,
+			dueDate: "2026-11-19",
+			paymentNoteNumber: null,
+			sentAt: "2026-11-10T09:00:00Z",
+			paidAt: null,
+			createdAt: "2026-11-10T08:00:00Z",
+			attachmentCount: 0,
+		};
+	}
+
+	it("lists the monthly fees sent to parents beside the manual entries, with their status", async () => {
+		mockFetchInvoices.mockResolvedValue([
+			invoice("i1", "PAID"),
+			invoice("i2", "SENT"),
+			invoice("i3", "DRAFT"),
+			invoice("i4", "CANCELLED"),
+		]);
+		renderPage();
+
+		await waitFor(() => {
+			expect(screen.getAllByText("Mensalidade Nov 2026 · Maria Silva")).toHaveLength(2);
+		});
+		expect(screen.getByText("Aluguer pavilhão janeiro")).toBeInTheDocument();
+		const [paid, sent] = screen
+			.getAllByText("Mensalidade Nov 2026 · Maria Silva")
+			.map((cell) => cell.closest("tr") as HTMLElement);
+		expect(within(paid).getByText("Pago")).toBeInTheDocument();
+		expect(within(sent).getByText("Enviado")).toBeInTheDocument();
+	});
+
+	it("opens the guardian's page from a monthly fee instead of an edit dialog", async () => {
+		mockFetchInvoices.mockResolvedValue([invoice("i1", "PAID")]);
+		const user = userEvent.setup();
+		renderPage();
+
+		await user.click(await screen.findByText("Mensalidade Nov 2026 · Maria Silva"));
+
+		expect(await screen.findByText("Ficha do encarregado")).toBeInTheDocument();
 	});
 
 	it("should render entries after loading", async () => {

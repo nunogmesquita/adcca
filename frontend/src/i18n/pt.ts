@@ -2792,6 +2792,10 @@ export const pt = {
 			// Entries management
 			entries: {
 				title: "Registos Financeiros",
+				status: "Estado",
+				manual: "Registo manual",
+				monthlyFee: "Mensalidade",
+				monthlyFeeOf: "Mensalidade {{month}} · {{parent}}",
 				create: "Novo registo",
 				edit: "Editar registo",
 				description: "Descrição",

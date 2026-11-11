@@ -1,9 +1,9 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router";
 import {
 	createEntry,
 	deleteEntry,
 	type FinancialCategory,
-	type FinancialEntry,
 	fetchCategories,
 	generateRecurring,
 	updateEntry,
@@ -18,7 +18,13 @@ import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
 import { EntryFormDialog } from "./EntryFormDialog";
-import { buildEntriesConfig, type EntrySortField, renderEntryCell } from "./entries.config";
+import {
+	buildEntriesConfig,
+	type EntrySortField,
+	INVOICE_ROW_PREFIX,
+	type RegistryRow,
+	renderEntryCell,
+} from "./entries.config";
 
 export function FinancialEntriesPage() {
 	const [categories, setCategories] = useState<FinancialCategory[]>([]);
@@ -33,10 +39,11 @@ export function FinancialEntriesPage() {
 
 	const config = useMemo(() => buildEntriesConfig(categories), [categories]);
 
-	const list = useAdminList<FinancialEntry, EntrySortField>(config);
+	const list = useAdminList<RegistryRow, EntrySortField>(config);
+	const navigate = useNavigate();
 
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
-	const [editingEntry, setEditingEntry] = useState<FinancialEntry | null>(null);
+	const [editingEntry, setEditingEntry] = useState<RegistryRow | null>(null);
 
 	const bulk = useBulkDelete({
 		remove: deleteEntry,
@@ -174,13 +181,20 @@ export function FinancialEntriesPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(e) => setEditingEntry(e)}
+					onRowClick={(e) =>
+						e.invoice
+							? navigate(`/admin/encarregados-educacao/${e.invoice.parentId}`)
+							: setEditingEntry(e)
+					}
 					exportTitle={t("admin.financial.entries.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
 					entityLabel={t("common.entityRecords")}
 					totalCount={list.items.length}
-					onBulkDelete={bulk.onBulkDelete}
+					onBulkDelete={(ids) =>
+						// Monthly fees are not deleted here, only the manual entries.
+						bulk.onBulkDelete(new Set([...ids].filter((id) => !id.startsWith(INVOICE_ROW_PREFIX))))
+					}
 				/>
 				{bulk.resultDialog}
 			</>

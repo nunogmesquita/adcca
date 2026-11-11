@@ -1,20 +1,69 @@
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { fetchEntries } from "@/api/financial";
+import { fetchInvoices, type InvoiceListItem } from "@/api/invoices";
+import {
+	formatReferenceMonth,
+	InvoiceStatusBadge,
+} from "@/features/admin/shared/InvoiceStatusBadge";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { formatDate } from "@/utils/schoolYear";
 
-export type EntrySortField = "date" | "category" | "description" | "amount";
+export type EntrySortField = "date" | "category" | "status" | "description" | "amount";
+
+/** A manual entry, or a monthly fee shown beside them: read-only, with its status. */
+export type RegistryRow = FinancialEntry & {
+	invoice?: { id: string; parentId: string; status: string };
+};
+
+/** What was issued to parents: drafts, cancelled and suspended invoices stay out. */
+const SHOWN_INVOICE_STATUSES = new Set(["SENT", "PAID", "OVERDUE"]);
+
+export const INVOICE_ROW_PREFIX = "invoice:";
+
+/** A monthly fee as a revenue row, dated by the day it was sent. */
+export function invoiceToRow(invoice: InvoiceListItem): RegistryRow {
+	const sent = invoice.sentAt ?? invoice.createdAt;
+	return {
+		id: `${INVOICE_ROW_PREFIX}${invoice.id}`,
+		categoryId: "",
+		categoryName: t("admin.financial.entries.monthlyFee"),
+		categoryType: "REVENUE",
+		description: t("admin.financial.entries.monthlyFeeOf", {
+			month: formatReferenceMonth(invoice.referenceMonth),
+			parent: invoice.parentName,
+		}),
+		amount: invoice.netAmount,
+		date: sent ? sent.slice(0, 10) : `${invoice.referenceMonth}-01`,
+		isRecurring: false,
+		recurrenceEnd: null,
+		parentEntryId: null,
+		coachId: null,
+		createdAt: invoice.createdAt,
+		attachmentCount: invoice.attachmentCount,
+		invoice: { id: invoice.id, parentId: invoice.parentId, status: invoice.status },
+	};
+}
+
+/** Manual entries and the monthly fees issued to parents, in one list. */
+export async function fetchRegistryRows(): Promise<RegistryRow[]> {
+	const [entries, invoices] = await Promise.all([fetchEntries(), fetchInvoices()]);
+	return [
+		...entries,
+		...invoices.filter((i) => SHOWN_INVOICE_STATUSES.has(i.status)).map(invoiceToRow),
+	];
+}
 
 export function buildEntriesConfig(
 	categories: FinancialCategory[],
-): AdminListConfig<FinancialEntry, EntrySortField> {
+): AdminListConfig<RegistryRow, EntrySortField> {
 	return {
-		fetchFn: () => fetchEntries(),
+		fetchFn: () => fetchRegistryRows(),
 		columns: [
 			{ key: "date", card: "meta", label: t("admin.financial.entries.date"), toggleable: false },
 			{ key: "category", card: "subtitle", label: t("admin.financial.entries.category") },
+			{ key: "status", card: "meta", label: t("admin.financial.entries.status") },
 			{ key: "description", card: "title", label: t("admin.financial.entries.description") },
 			{ key: "amount", card: "amount", label: t("admin.financial.entries.amount") },
 		],
@@ -38,6 +87,17 @@ export function buildEntriesConfig(
 				options: categories.map((c) => ({ value: c.id, label: c.name })),
 			},
 			{
+				key: "status",
+				label: t("admin.financial.entries.status"),
+				placeholder: t("common.all"),
+				options: [
+					{ value: "SENT", label: t("admin.parents.invoices.statusSent") },
+					{ value: "PAID", label: t("admin.parents.invoices.statusPaid") },
+					{ value: "OVERDUE", label: t("admin.parents.invoices.statusOverdue") },
+					{ value: "MANUAL", label: t("admin.financial.entries.manual") },
+				],
+			},
+			{
 				key: "invoice",
 				label: t("components.attachments.filter"),
 				placeholder: t("common.all"),
@@ -51,6 +111,7 @@ export function buildEntriesConfig(
 		matchesFilter: (e, key, value) => {
 			if (key === "type") return e.categoryType === value;
 			if (key === "category") return e.categoryId === value;
+			if (key === "status") return value === "MANUAL" ? !e.invoice : e.invoice?.status === value;
 			if (key === "invoice")
 				return value === "with" ? e.attachmentCount > 0 : e.attachmentCount === 0;
 			return true;
@@ -61,6 +122,8 @@ export function buildEntriesConfig(
 					return e.date;
 				case "category":
 					return e.categoryName;
+				case "status":
+					return e.invoice?.status ?? "";
 				case "description":
 					return e.description;
 				case "amount":
@@ -70,13 +133,27 @@ export function buildEntriesConfig(
 		exportMapper: (e) => ({
 			date: formatDate(e.date),
 			category: e.categoryName,
+			status: e.invoice ? statusLabel(e.invoice.status) : "",
 			description: e.description,
 			amount: money(e.amount),
 		}),
 	};
 }
 
-export function renderEntryCell(e: FinancialEntry, field: EntrySortField) {
+function statusLabel(status: string): string {
+	switch (status) {
+		case "SENT":
+			return t("admin.parents.invoices.statusSent");
+		case "PAID":
+			return t("admin.parents.invoices.statusPaid");
+		case "OVERDUE":
+			return t("admin.parents.invoices.statusOverdue");
+		default:
+			return status;
+	}
+}
+
+export function renderEntryCell(e: RegistryRow, field: EntrySortField) {
 	switch (field) {
 		case "date":
 			return (
@@ -98,6 +175,12 @@ export function renderEntryCell(e: FinancialEntry, field: EntrySortField) {
 				<span className="rounded bg-status-danger-bg px-2 py-0.5 text-xs font-medium text-status-danger-text">
 					{e.categoryName}
 				</span>
+			);
+		case "status":
+			return e.invoice ? (
+				<InvoiceStatusBadge status={e.invoice.status} />
+			) : (
+				<span className="text-text-light">—</span>
 			);
 		case "description":
 			return (
