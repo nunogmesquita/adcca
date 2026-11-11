@@ -247,6 +247,7 @@ internal fun Coach.toResponse(
                     DocumentType.LINK_DECLARATION.name -> AthleteService.LINK_DECLARATION_DOCUMENT_TYPE
                     DocumentType.SBV_DIPLOMA.name -> AthleteService.SBV_DIPLOMA_DOCUMENT_TYPE
                     DocumentType.SECURITY_COURSE.name -> AthleteService.SECURITY_COURSE_DOCUMENT_TYPE
+                    DocumentType.PHYSIO_LICENCE.name -> AthleteService.PHYSIO_LICENCE_DOCUMENT_TYPE
                     else -> doc.docType
                 },
                 fileName = doc.fileName,

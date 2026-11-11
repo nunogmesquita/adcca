@@ -23,7 +23,7 @@ data class RequestUploadUrlRequest(
     // Every DocumentType; the public endpoint narrows this further.
     @field:Pattern(
         regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD|LINK_DECLARATION|" +
-            "SBV_DIPLOMA|SECURITY_COURSE|" +
+            "SBV_DIPLOMA|SECURITY_COURSE|PHYSIO_LICENCE|" +
             "NEWS_IMAGE|EQUIPMENT_IMAGE|EXERCISE_DIAGRAM|COACH_RESOURCE)$",
         message = Messages.DOCUMENT_TYPE_INVALID,
     )
