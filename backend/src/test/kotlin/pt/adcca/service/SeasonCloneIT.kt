@@ -39,6 +39,7 @@ class SeasonCloneIT : IntegrationTestBase() {
                 price = BigDecimal("27.00"),
                 location = "Pavilhão",
                 whatsappGroupLink = "https://chat.whatsapp.com/xyz",
+                googleCalendarLink = "https://calendar.google.com/xyz",
                 maxAthletes = 10,
                 waitlistEnabled = true,
                 kit = kitGroupRepository.save(EquipmentKitGroup("Clone kit $suffix", BigDecimal("30.00"))),
@@ -56,6 +57,7 @@ class SeasonCloneIT : IntegrationTestBase() {
 
         val copied = activityRepository.findBySeasonAndSportAndLevel(newSeasonName, "Futsal", "Petizes$suffix").first()
         assertEquals("https://chat.whatsapp.com/xyz", copied.whatsappGroupLink)
+        assertEquals("https://calendar.google.com/xyz", copied.googleCalendarLink)
         assertEquals(10, copied.maxAthletes)
         assertTrue(copied.waitlistEnabled)
         assertEquals("Clone kit $suffix", copied.kit?.name)

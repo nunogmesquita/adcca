@@ -53,7 +53,7 @@ class SeasonService(
 
             activitiesToCopy.forEach { source ->
                 // startDate is intentionally reset (new season starts later); everything else,
-                // including WhatsApp/capacity config, carries over to match createActivity.
+                // including WhatsApp/calendar/capacity config, carries over to match createActivity.
                 val copied = activityRepository.save(
                     Activity(
                         sport = source.sport,
@@ -72,6 +72,7 @@ class SeasonService(
                         insuranceFee = source.insuranceFee,
                         annualEnrollmentFee = source.annualEnrollmentFee,
                         whatsappGroupLink = source.whatsappGroupLink,
+                        googleCalendarLink = source.googleCalendarLink,
                         maxAthletes = source.maxAthletes,
                         waitlistEnabled = source.waitlistEnabled,
                     ),

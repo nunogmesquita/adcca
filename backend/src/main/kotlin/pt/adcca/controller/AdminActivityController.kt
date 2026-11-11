@@ -112,6 +112,7 @@ class AdminActivityController(
             annualEnrollmentFee = request.annualEnrollmentFee,
             extras = pt.adcca.service.ActivityExtras(
                 whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
+                googleCalendarLink = request.googleCalendarLink?.trim()?.ifBlank { null },
                 maxAthletes = request.maxAthletes,
                 waitlistEnabled = request.waitlistEnabled,
                 kitName = request.kitName,
@@ -148,6 +149,7 @@ class AdminActivityController(
             annualEnrollmentFee = request.annualEnrollmentFee,
             extras = pt.adcca.service.ActivityExtras(
                 whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null },
+                googleCalendarLink = request.googleCalendarLink?.trim()?.ifBlank { null },
                 maxAthletes = request.maxAthletes,
                 waitlistEnabled = request.waitlistEnabled,
                 kitName = request.kitName,

@@ -124,6 +124,7 @@ class SeasonServiceTest {
             price = BigDecimal("27.00"),
             location = "Pavilhão",
             whatsappGroupLink = "https://chat.whatsapp.com/abc",
+            googleCalendarLink = "https://calendar.google.com/abc",
             maxAthletes = 12,
             waitlistEnabled = true,
         )
@@ -150,6 +151,7 @@ class SeasonServiceTest {
         val saved = org.mockito.kotlin.argumentCaptor<Activity>()
         verify(activityRepository).save(saved.capture())
         assertEquals("https://chat.whatsapp.com/abc", saved.firstValue.whatsappGroupLink)
+        assertEquals("https://calendar.google.com/abc", saved.firstValue.googleCalendarLink)
         assertEquals(12, saved.firstValue.maxAthletes)
         assertTrue(saved.firstValue.waitlistEnabled)
         verify(teamService).getOrCreateDefaultTeam(copiedId)

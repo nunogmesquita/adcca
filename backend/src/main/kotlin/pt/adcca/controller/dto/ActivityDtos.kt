@@ -61,6 +61,9 @@ data class CreateActivityRequest(
     @field:Size(max = 500)
     val whatsappGroupLink: String? = null,
 
+    @field:Size(max = 500)
+    val googleCalendarLink: String? = null,
+
     @field:Positive(message = Messages.ACTIVITY_MAX_ATHLETES_POSITIVE)
     val maxAthletes: Int? = null,
 
@@ -104,6 +107,9 @@ data class UpdateActivityRequest(
 
     @field:Size(max = 500)
     val whatsappGroupLink: String? = null,
+
+    @field:Size(max = 500)
+    val googleCalendarLink: String? = null,
 
     @field:Positive(message = Messages.ACTIVITY_MAX_ATHLETES_POSITIVE)
     val maxAthletes: Int? = null,
@@ -367,6 +373,7 @@ data class ActivityResponse(
     val insuranceFee: Double?,
     val annualEnrollmentFee: Double?,
     val whatsappGroupLink: String? = null,
+    val googleCalendarLink: String? = null,
     val enrolledAthleteCount: Int = 0,
     val suspendedAthleteCount: Int = 0,
     val maxAthletes: Int? = null,
@@ -410,6 +417,7 @@ fun Activity.toAdminResponse(
     insuranceFee = insuranceFee?.toDouble(),
     annualEnrollmentFee = annualEnrollmentFee?.toDouble(),
     whatsappGroupLink = whatsappGroupLink,
+    googleCalendarLink = googleCalendarLink,
     enrolledAthleteCount = enrolledAthleteCount,
     suspendedAthleteCount = suspendedAthleteCount,
     maxAthletes = maxAthletes,
