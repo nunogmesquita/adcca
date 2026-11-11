@@ -95,6 +95,16 @@ class AdminActivityControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should reject an activity with no schedule`() {
+        mockMvc.post("/api/v1/admin/activities") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"season":"2026/2027","sport":"Futsal","level":"IT Sem Horario","price":27,
+                "location":"Pavilhao","program":"Regular","waitlistEnabled":false,"birthYears":[2017],"schoolYears":[],
+                "schedule":[]}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `Should reject a schedule time that is not HH mm`() {
         mockMvc.post("/api/v1/admin/activities") {
             contentType = MediaType.APPLICATION_JSON

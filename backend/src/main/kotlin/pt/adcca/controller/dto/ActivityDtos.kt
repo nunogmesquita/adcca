@@ -27,7 +27,7 @@ data class CreateActivityRequest(
     @field:NotBlank(message = Messages.LEVEL_REQUIRED)
     val level: String,
 
-    @field:NotNull(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
+    @field:NotEmpty(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
     var schedule: List<@Valid ScheduleSlotRequest>,
 
     val coachId: String? = null,
@@ -71,7 +71,7 @@ data class UpdateActivityRequest(
     @field:NotBlank(message = Messages.LEVEL_REQUIRED)
     val level: String,
 
-    @field:NotNull(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
+    @field:NotEmpty(message = Messages.ACTIVITY_SCHEDULE_REQUIRED)
     var schedule: List<@Valid ScheduleSlotRequest>,
 
     val coachId: String? = null,
