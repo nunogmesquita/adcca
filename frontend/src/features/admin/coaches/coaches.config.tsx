@@ -14,15 +14,28 @@ import {
 	coachAccountStatusLabel,
 } from "./components/CoachAccountStatusBadge";
 
-export type CoachSortField = "name" | "birthDate" | "phone" | "email" | "sports" | "hasAccount";
+export type CoachSortField =
+	| "name"
+	| "birthDate"
+	| "phone"
+	| "email"
+	| "sports"
+	| "functions"
+	| "hasAccount";
 
 export const COACHES_COLUMNS: AdminListConfig<Coach, CoachSortField>["columns"] = [
 	{ key: "name", label: t("admin.coaches.columns.name"), toggleable: false },
 	{ key: "sports", card: "subtitle", label: t("admin.coaches.columns.sports") },
-	{ key: "birthDate", priority: "low", label: t("admin.coaches.columns.birthDate") },
+	{ key: "functions", card: "badge", label: t("admin.coaches.columns.functions") },
+	{
+		key: "birthDate",
+		priority: "low",
+		card: "hidden",
+		label: t("admin.coaches.columns.birthDate"),
+	},
 	{ key: "phone", card: "hidden", label: t("admin.coaches.columns.phone") },
-	{ key: "email", priority: "low", label: t("admin.coaches.columns.email") },
-	{ key: "hasAccount", card: "badge", label: t("admin.coaches.columns.hasAccount") },
+	{ key: "email", priority: "low", card: "hidden", label: t("admin.coaches.columns.email") },
+	{ key: "hasAccount", card: "hidden", label: t("admin.coaches.columns.hasAccount") },
 ];
 
 const yesNo = (value: boolean) => (value ? t("common.yes") : t("common.no"));
@@ -59,6 +72,12 @@ const EXTRA_EXPORT_COLUMNS = [
 	{ key: "uefaGrade", label: t("coach.license.uefaGrade") },
 	...EXPORTED_DOCUMENTS.map(({ docType, label }) => ({ key: docType, label: label() })),
 ];
+
+/** What the person does: their functions on this season's teams, else a staff person's roles. */
+const functionsOf = (c: Coach) => {
+	const team = c.teamFunctions ?? [];
+	return (team.length > 0 ? team : (c.staffRoles ?? [])).map(staffFunctionLabel);
+};
 
 export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	fetchFn: () => fetchCoaches(),
@@ -101,6 +120,8 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 				return c.email ?? "";
 			case "sports":
 				return (c.sports ?? []).join(", ");
+			case "functions":
+				return functionsOf(c).join(", ");
 			case "hasAccount":
 				return String(
 					["NO_ACCOUNT", "INVITED", "PROFILE_PENDING", "ACTIVE", "INACTIVE"].indexOf(
@@ -112,6 +133,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 	exportMapper: (c) => ({
 		name: c.name,
 		sports: (c.sports ?? []).join(", "),
+		functions: functionsOf(c).join(", "),
 		birthDate: formatDate(c.birthDate),
 		phone: c.phone ?? "",
 		email: c.email ?? "",
@@ -171,6 +193,14 @@ export function renderCoachCell(c: Coach, field: CoachSortField) {
 			) : (
 				<span className="text-text-light">—</span>
 			);
+		case "functions": {
+			const functions = functionsOf(c);
+			return functions.length > 0 ? (
+				<span className="text-text-light">{functions.join(", ")}</span>
+			) : (
+				<span className="text-text-light">—</span>
+			);
+		}
 		case "hasAccount":
 			return c.kind === "STAFF" ? (
 				<span className="text-xs text-text-light">{t("admin.coaches.account.staff")}</span>

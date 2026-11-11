@@ -39,6 +39,8 @@ export interface Coach {
 	iban: string | null;
 	/** The roles of a STAFF person; empty for a COACH. */
 	staffRoles: StaffFunctionEntry[];
+	/** On the list only: what they do on the teams of the active season. */
+	teamFunctions?: StaffFunctionEntry[];
 	address: string | null;
 	postalCode: string | null;
 	city: string | null;
