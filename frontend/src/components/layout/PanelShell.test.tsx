@@ -110,6 +110,17 @@ describe("PanelShell", () => {
 		);
 	});
 
+	it("ends the tab bar with a button that opens the full menu", () => {
+		shell({ tabs: [nav[0]], moreTab: { label: "Mais" } });
+
+		const tabs = screen.getByRole("navigation", { name: "Secções principais" });
+		fireEvent.click(within(tabs).getByRole("button", { name: "Mais" }));
+
+		expect(
+			within(screen.getByRole("dialog")).getByRole("link", { name: "Atividades" }),
+		).toBeInTheDocument();
+	});
+
 	it("has no bottom tab bar unless tabs are given", () => {
 		shell();
 

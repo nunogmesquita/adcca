@@ -1265,6 +1265,7 @@ export const pt = {
 			orgName: "Associação Desportiva do Colégio das Caldinhas",
 			roleLabel: "Admin",
 			dashboard: "Dashboard",
+			moreTab: "Mais",
 			athletes: "Atletas",
 			parents: "EE",
 			equipment: "Equipamentos",
