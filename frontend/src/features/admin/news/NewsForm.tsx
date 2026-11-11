@@ -10,30 +10,26 @@ import {
 	uploadNewsImage,
 } from "@/api/news";
 import { DateInput } from "@/components/form/DateInput";
-import { Button } from "@/components/ui";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { NewsImagePicker } from "./NewsImagePicker";
 
 interface NewsFormProps {
-	article?: NewsArticle;
 	onSaved: (article: NewsArticle) => void;
 	onCancel: () => void;
 }
 
-export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>) {
-	const editing = article !== undefined;
-	const [title, setTitle] = useState(article?.title ?? "");
-	const [summary, setSummary] = useState(article?.summary ?? "");
-	const [body, setBody] = useState(article?.body ?? "");
-	const [publishedAt, setPublishedAt] = useState(article?.publishedAt ?? todayIso());
-	const [externalLink, setExternalLink] = useState(article?.externalLink ?? "");
-	const [visible, setVisible] = useState(article?.visible ?? true);
-	const [imageDocumentId, setImageDocumentId] = useState<string | null>(
-		article?.imageDocumentId ?? null,
-	);
-	const [imageUrl, setImageUrl] = useState(article?.imageUrl ?? null);
+/** Creates a news article; an existing one is edited section by section on its detail page. */
+export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
+	const [title, setTitle] = useState("");
+	const [summary, setSummary] = useState("");
+	const [body, setBody] = useState("");
+	const [publishedAt, setPublishedAt] = useState(todayIso());
+	const [externalLink, setExternalLink] = useState("");
+	const [visible, setVisible] = useState(true);
+	const [imageUrl, setImageUrl] = useState<string | null>(null);
 	const [selectedImage, setSelectedImage] = useState<File | null>(null);
 	const [previewObjectUrl, setPreviewObjectUrl] = useState<string | null>(null);
 	const [draftArticle, setDraftArticle] = useState<NewsArticle | null>(null);
@@ -65,7 +61,7 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 		setError(null);
 
 		try {
-			let targetArticle = article ?? draftArticle;
+			let targetArticle = draftArticle;
 			if (!targetArticle) {
 				if (!selectedImage) {
 					onSaved(await createNewsArticle(buildRequest(null)));
@@ -75,7 +71,7 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 				setDraftArticle(targetArticle);
 			}
 
-			let nextImageDocumentId = imageDocumentId;
+			let nextImageDocumentId: string | null = null;
 			if (selectedImage) {
 				if (uploadedImageDocumentId) {
 					nextImageDocumentId = uploadedImageDocumentId;
@@ -106,12 +102,9 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 		setUploadedImageDocumentId(null);
 	}
 
-	function handleImageChange(event: React.ChangeEvent<HTMLInputElement>) {
-		const [file] = event.target.files ?? [];
-		if (!file) return;
+	function handleImageChange(file: File) {
 		discardUploadedCandidate();
 		setSelectedImage(file);
-		setImageDocumentId(null);
 		const objectUrl = URL.createObjectURL(file);
 		setPreviewObjectUrl(objectUrl);
 		setImageUrl(objectUrl);
@@ -120,7 +113,6 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 	function removeImage() {
 		discardUploadedCandidate();
 		setSelectedImage(null);
-		setImageDocumentId(null);
 		setPreviewObjectUrl(null);
 		setImageUrl(null);
 	}
@@ -135,11 +127,11 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 
 	return (
 		<AdminEntityForm
-			title={t(editing ? "admin.news.editTitle" : "admin.news.createTitle")}
+			title={t("admin.news.createTitle")}
 			backLabel={t("admin.news.backToNews")}
 			onBack={handleCancel}
 			onSubmit={handleSubmit}
-			submitLabel={t(editing ? "admin.news.saveLabel" : "admin.news.createLabel")}
+			submitLabel={t("admin.news.createLabel")}
 			loading={loading}
 			error={error}
 		>
@@ -210,37 +202,12 @@ export function NewsForm({ article, onSaved, onCancel }: Readonly<NewsFormProps>
 				<h2 className="mb-4 text-base font-semibold text-on-surface">
 					{t("admin.news.form.image")}
 				</h2>
-				{imageUrl && (
-					<div className="mb-4 max-w-md">
-						<img
-							src={imageUrl}
-							alt={t("admin.news.form.imagePreview")}
-							className="max-h-56 w-full rounded-lg object-cover"
-						/>
-					</div>
-				)}
-				<div className="flex flex-wrap items-center gap-3">
-					<label className="cursor-pointer border border-outline bg-surface px-3 py-2 text-xs font-semibold uppercase tracking-widest text-on-surface hover:bg-surface-dim">
-						{selectedImage ? t("common.replace") : t("admin.news.form.selectImage")}
-						<input
-							type="file"
-							accept="image/jpeg,image/png,image/webp"
-							onChange={handleImageChange}
-							className="sr-only"
-						/>
-					</label>
-					{imageUrl && (
-						<Button type="button" variant="outline" size="sm" onClick={removeImage}>
-							{t("admin.news.form.removeImage")}
-						</Button>
-					)}
-					{selectedImage && (
-						<span className="min-w-0 max-w-full break-all text-sm text-text-light">
-							{selectedImage.name}
-						</span>
-					)}
-				</div>
-				<p className="mt-2 text-xs text-text-light">{t("admin.news.form.imageHint")}</p>
+				<NewsImagePicker
+					imageUrl={imageUrl}
+					selectedFile={selectedImage}
+					onSelect={handleImageChange}
+					onRemove={removeImage}
+				/>
 			</section>
 
 			<label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-on-surface">

@@ -1,15 +1,18 @@
-import { useCallback, useState } from "react";
 import {
 	cancelColoniasEnrollment,
 	deleteColoniasEnrollment,
 	fetchColoniasEnrollment,
+	type UpdateColoniasEnrollmentRequest,
 	updateColoniasEnrollment,
 } from "@/api/adminColonias";
 import type { ColoniasEnrollmentResponse } from "@/api/colonias";
-import { DateInput } from "@/components/form/DateInput";
+import { Field } from "@/components/form";
+import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
-import { DetailSection } from "@/components/ui/DetailSection";
-import { EnrollmentDetailShell } from "@/features/admin/shared/EnrollmentDetailShell";
+import {
+	EnrollmentDetailShell,
+	type EnrollmentSectionProps,
+} from "@/features/admin/shared/EnrollmentDetailShell";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -18,6 +21,13 @@ import { yesterdayIso } from "@/utils/validation";
 
 const config = {
 	fetchFn: fetchColoniasEnrollment,
+	updateFn: updateColoniasEnrollment,
+	toRequest: (e: ColoniasEnrollmentResponse): UpdateColoniasEnrollmentRequest => ({
+		childName: e.childName,
+		childBirthDate: e.childBirthDate,
+		schoolYear: e.schoolYear ?? undefined,
+		observations: e.observations ?? undefined,
+	}),
 	cancelFn: cancelColoniasEnrollment,
 	deleteFn: deleteColoniasEnrollment,
 	backPath: "/admin/colonias",
@@ -30,107 +40,31 @@ const config = {
 	deleteDialogMessage: t("admin.colonias.enrollmentDetail.deleteDialogMessage"),
 	deleteDialogConfirm: t("admin.colonias.enrollmentDetail.deleteDialogConfirm"),
 	notFoundMessage: t("admin.colonias.enrollmentDetail.notFoundMessage"),
+	observationsTitle: t("admin.colonias.detail.sectionObservations"),
 };
 
+type SectionProps = EnrollmentSectionProps<
+	ColoniasEnrollmentResponse,
+	UpdateColoniasEnrollmentRequest
+>;
+
 export function ColoniasEnrollmentDetailPage() {
-	const [editChildName, setEditChildName] = useState("");
-	const [editChildBirthDate, setEditChildBirthDate] = useState("");
-	const [editSchoolYear, setEditSchoolYear] = useState("");
-
-	const onPopulateForm = useCallback((e: ColoniasEnrollmentResponse) => {
-		setEditChildName(e.childName);
-		setEditChildBirthDate(e.childBirthDate);
-		setEditSchoolYear(e.schoolYear ?? "");
-	}, []);
-
-	const onSave = useCallback(
-		async (id: string) => {
-			return updateColoniasEnrollment(id, {
-				childName: editChildName,
-				childBirthDate: editChildBirthDate,
-				schoolYear: editSchoolYear || undefined,
-			});
-		},
-		[editChildName, editChildBirthDate, editSchoolYear],
-	);
-
 	return (
-		<EnrollmentDetailShell<ColoniasEnrollmentResponse>
-			config={config}
-			onPopulateForm={onPopulateForm}
-			onSave={onSave}
-		>
-			{({ enrollment, editing, editObservations, setEditObservations }) => (
+		<EnrollmentDetailShell config={config}>
+			{(section) => (
 				<>
-					{/* Child section */}
-					<DetailSection title={t("admin.colonias.detail.sectionChild")}>
-						{editing ? (
-							<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-								<div>
-									<label htmlFor="editChildName" className="text-xs text-text-light">
-										{t("admin.colonias.detail.labelName")}
-									</label>
-									<input
-										id="editChildName"
-										type="text"
-										value={editChildName}
-										onChange={(e) => setEditChildName(e.target.value)}
-										className="form-input mt-1 w-full"
-									/>
-								</div>
-								<div>
-									<label htmlFor="editChildBirthDate" className="text-xs text-text-light">
-										{t("admin.colonias.detail.labelBirthDate")}
-									</label>
-									<DateInput
-										id="editChildBirthDate"
-										value={editChildBirthDate}
-										max={yesterdayIso()}
-										onChange={(e) => setEditChildBirthDate(e.target.value)}
-										className="form-input mt-1 w-full"
-									/>
-								</div>
-								<div>
-									<label htmlFor="editSchoolYear" className="text-xs text-text-light">
-										{t("admin.colonias.detail.labelSchoolYear")}
-									</label>
-									<input
-										id="editSchoolYear"
-										type="text"
-										value={editSchoolYear}
-										onChange={(e) => setEditSchoolYear(e.target.value)}
-										className="form-input mt-1 w-full"
-									/>
-								</div>
-							</div>
-						) : (
-							<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
-								<DetailField
-									label={t("admin.colonias.detail.labelName")}
-									value={enrollment.childName}
-								/>
-								<DetailField
-									label={t("admin.colonias.detail.labelBirthDate")}
-									value={formatDate(enrollment.childBirthDate)}
-								/>
-								<DetailField
-									label={t("admin.colonias.detail.labelSchoolYear")}
-									value={formatSchoolYear(enrollment.schoolYear) || "—"}
-								/>
-							</div>
-						)}
-					</DetailSection>
+					<ChildSection {...section} />
 
 					{/* Parent section */}
 					<DetailSection title={t("admin.colonias.detail.sectionParent")}>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 							<DetailField
 								label={t("admin.colonias.detail.labelName")}
-								value={enrollment.parentName}
+								value={section.enrollment.parentName}
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelEmail")}
-								value={enrollment.parentEmail}
+								value={section.enrollment.parentEmail}
 							/>
 						</div>
 					</DetailSection>
@@ -140,39 +74,100 @@ export function ColoniasEnrollmentDetailPage() {
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 							<DetailField
 								label={t("admin.colonias.detail.labelEdition")}
-								value={enrollment.editionName}
+								value={section.enrollment.editionName}
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelAmount")}
-								value={money(enrollment.amount)}
+								value={money(section.enrollment.amount)}
 							/>
 							<DetailField
 								label={t("admin.colonias.detail.labelBillingMonth")}
-								value={enrollment.billingMonth ? formatMonth(enrollment.billingMonth) : "—"}
+								value={
+									section.enrollment.billingMonth
+										? formatMonth(section.enrollment.billingMonth)
+										: "—"
+								}
 							/>
 						</div>
 					</DetailSection>
-
-					{/* Observations */}
-					{editing && (
-						<DetailSection title={t("admin.colonias.detail.sectionObservations")}>
-							<textarea
-								value={editObservations}
-								onChange={(e) => setEditObservations(e.target.value)}
-								className="form-input w-full"
-								rows={3}
-							/>
-						</DetailSection>
-					)}
-					{!editing && enrollment.observations && (
-						<DetailSection title={t("admin.colonias.detail.sectionObservations")}>
-							<p className="text-sm text-on-surface whitespace-pre-wrap">
-								{enrollment.observations}
-							</p>
-						</DetailSection>
-					)}
 				</>
 			)}
 		</EnrollmentDetailShell>
+	);
+}
+
+/** The child's name, birth date and school year, edited in a dialog. */
+function ChildSection({
+	enrollment,
+	saveSection,
+	sectionError,
+	clearSectionError,
+}: Readonly<SectionProps>) {
+	const child = useSectionEdit({
+		childName: enrollment.childName,
+		childBirthDate: enrollment.childBirthDate,
+		schoolYear: enrollment.schoolYear ?? "",
+	});
+	const sectionTitle = t("admin.colonias.detail.sectionChild");
+
+	return (
+		<>
+			<DetailSection title={sectionTitle} onEdit={child.open}>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+					<DetailField label={t("admin.colonias.detail.labelName")} value={enrollment.childName} />
+					<DetailField
+						label={t("admin.colonias.detail.labelBirthDate")}
+						value={formatDate(enrollment.childBirthDate)}
+					/>
+					<DetailField
+						label={t("admin.colonias.detail.labelSchoolYear")}
+						value={formatSchoolYear(enrollment.schoolYear) || "—"}
+					/>
+				</div>
+			</DetailSection>
+			<EditDialog
+				open={child.isOpen}
+				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
+				dirty={child.dirty}
+				error={sectionError}
+				onSave={() =>
+					child.draft
+						? saveSection({ ...child.draft, schoolYear: child.draft.schoolYear || undefined })
+						: Promise.resolve(false)
+				}
+				onClose={() => {
+					child.close();
+					clearSectionError();
+				}}
+			>
+				{child.draft && (
+					<div className="grid grid-cols-1 gap-4">
+						<Field
+							label={t("admin.colonias.detail.labelName")}
+							value={child.draft.childName}
+							onChange={(childName) => child.draft && child.setDraft({ ...child.draft, childName })}
+							required
+						/>
+						<Field
+							label={t("admin.colonias.detail.labelBirthDate")}
+							type="date"
+							value={child.draft.childBirthDate}
+							max={yesterdayIso()}
+							onChange={(childBirthDate) =>
+								child.draft && child.setDraft({ ...child.draft, childBirthDate })
+							}
+							required
+						/>
+						<Field
+							label={t("admin.colonias.detail.labelSchoolYear")}
+							value={child.draft.schoolYear}
+							onChange={(schoolYear) =>
+								child.draft && child.setDraft({ ...child.draft, schoolYear })
+							}
+						/>
+					</div>
+				)}
+			</EditDialog>
+		</>
 	);
 }

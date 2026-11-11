@@ -1,6 +1,15 @@
-import { type ReactNode, useCallback, useEffect, useState } from "react";
+import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useParams } from "react-router";
-import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
+import { TextAreaField } from "@/components/form";
+import {
+	Button,
+	ConfirmDialog,
+	DetailSection,
+	EditDialog,
+	EmptyState,
+	LoadingState,
+	useSectionEdit,
+} from "@/components/ui";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { AdminDetailPage } from "./AdminDetailPage";
@@ -14,11 +23,19 @@ interface BaseEnrollment {
 	observations?: string | null;
 }
 
+interface BaseUpdateRequest {
+	observations?: string;
+}
+
 // --- Config for the shell ---
 
-interface EnrollmentDetailShellConfig<T extends BaseEnrollment> {
+interface EnrollmentDetailShellConfig<T extends BaseEnrollment, R extends BaseUpdateRequest> {
 	/** Fetch the enrollment by id */
 	fetchFn: (id: string) => Promise<T>;
+	/** Save the enrollment; the request always carries every editable field. */
+	updateFn: (id: string, request: R) => Promise<T>;
+	/** The update request that keeps the enrollment as it is; a section overrides its own fields. */
+	toRequest: (enrollment: T) => R;
 	/** Cancel the enrollment (set status to CANCELLED) */
 	cancelFn: (id: string) => Promise<T>;
 	/** Delete the enrollment permanently */
@@ -39,87 +56,63 @@ interface EnrollmentDetailShellConfig<T extends BaseEnrollment> {
 	deleteDialogConfirm: string;
 	/** Not found error message */
 	notFoundMessage: string;
+	/** Title of the observations section */
+	observationsTitle: string;
 }
 
-interface EnrollmentDetailShellProps<T extends BaseEnrollment> {
-	config: EnrollmentDetailShellConfig<T>;
-	/** Render the detail sections. Receives the enrollment data and editing state. */
-	children: (props: {
-		enrollment: T;
-		editing: boolean;
-		editObservations: string;
-		setEditObservations: (v: string) => void;
-	}) => ReactNode;
-	/** Called when entering edit mode — populate your custom form fields */
-	onPopulateForm: (enrollment: T) => void;
-	/** Called when saving — should return the updated enrollment or throw */
-	onSave: (id: string) => Promise<T>;
+/** What a page's sections get to edit the enrollment, one section at a time. */
+export interface EnrollmentSectionProps<T, R> {
+	enrollment: T;
+	/** Saves the section's fields over the rest of the enrollment; resolves true when it worked. */
+	saveSection: (changes: Partial<R>) => Promise<boolean>;
+	/** Why the last save failed, for the open EditDialog. */
+	sectionError: string | null;
+	clearSectionError: () => void;
 }
 
-export function EnrollmentDetailShell<T extends BaseEnrollment>({
+interface EnrollmentDetailShellProps<T extends BaseEnrollment, R extends BaseUpdateRequest> {
+	config: EnrollmentDetailShellConfig<T, R>;
+	/** Renders the page's own sections; the shell adds the observations section after them. */
+	children: (props: EnrollmentSectionProps<T, R>) => ReactNode;
+}
+
+export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUpdateRequest>({
 	config,
 	children,
-	onPopulateForm,
-	onSave,
-}: Readonly<EnrollmentDetailShellProps<T>>) {
+}: Readonly<EnrollmentDetailShellProps<T, R>>) {
 	const { id } = useParams<{ id: string }>();
 	const navigate = useNavigate();
 	const [enrollment, setEnrollment] = useState<T | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [editing, setEditing] = useState(false);
-	const [saving, setSaving] = useState(false);
+	const [sectionError, setSectionError] = useState<string | null>(null);
 	const [showCancel, setShowCancel] = useState(false);
 	const [showDelete, setShowDelete] = useState(false);
-	const [editObservations, setEditObservations] = useState("");
-
-	const populateForm = useCallback(
-		(e: T) => {
-			setEditObservations(e.observations ?? "");
-			onPopulateForm(e);
-		},
-		[onPopulateForm],
-	);
+	const observations = useSectionEdit(enrollment?.observations ?? "");
 
 	useEffect(() => {
 		if (!id) return;
 		setLoading(true);
 		config
 			.fetchFn(id)
-			.then((data) => {
-				setEnrollment(data);
-				populateForm(data);
-			})
+			.then(setEnrollment)
 			.catch((err) => setError(err.message))
 			.finally(() => setLoading(false));
-	}, [id, config, populateForm]);
+	}, [id, config]);
 
-	function handleEdit() {
-		if (enrollment) populateForm(enrollment);
-		setEditing(true);
-	}
-
-	function handleCancelEdit() {
-		setEditing(false);
-		if (enrollment) populateForm(enrollment);
-	}
-
-	async function handleSave() {
-		if (!id) return;
-		setSaving(true);
-		setError(null);
+	async function saveSection(changes: Partial<R>): Promise<boolean> {
+		if (!id || !enrollment) return false;
+		setSectionError(null);
 		try {
-			const updated = await onSave(id);
-			setEnrollment(updated);
-			setEditing(false);
+			setEnrollment(await config.updateFn(id, { ...config.toRequest(enrollment), ...changes }));
+			return true;
 		} catch (err) {
-			setError(
+			setSectionError(
 				err instanceof Error
 					? err.message
 					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
-		} finally {
-			setSaving(false);
+			return false;
 		}
 	}
 
@@ -177,12 +170,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 				onBack={() => navigate(config.backPath)}
 				title={enrollment.childName}
 				subtitle={`${enrollment.editionName} · ${statusLabel("camp", enrollment.status)}`}
-				editing={editing}
-				onEdit={handleEdit}
-				onCancelEdit={handleCancelEdit}
-				onSave={handleSave}
 				onDelete={() => setShowDelete(true)}
-				saving={saving}
 				menuActions={
 					canCancel
 						? [
@@ -197,7 +185,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 						: []
 				}
 				extraActions={
-					canCancel && !editing ? (
+					canCancel ? (
 						<Button variant="danger" size="sm" onClick={() => setShowCancel(true)}>
 							{config.cancelButtonLabel}
 						</Button>
@@ -205,8 +193,42 @@ export function EnrollmentDetailShell<T extends BaseEnrollment>({
 				}
 				error={error}
 			>
-				{children({ enrollment, editing, editObservations, setEditObservations })}
+				{children({
+					enrollment,
+					saveSection,
+					sectionError,
+					clearSectionError: () => setSectionError(null),
+				})}
+
+				<DetailSection title={config.observationsTitle} onEdit={observations.open}>
+					{enrollment.observations ? (
+						<p className="text-sm text-on-surface whitespace-pre-wrap">{enrollment.observations}</p>
+					) : (
+						<EmptyState variant="section" message={t("common.noObservations")} />
+					)}
+				</DetailSection>
 			</AdminDetailPage>
+
+			<EditDialog
+				open={observations.isOpen}
+				title={t("common.editSection", { section: config.observationsTitle.toLowerCase() })}
+				dirty={observations.dirty}
+				error={sectionError}
+				onSave={() => saveSection({ observations: observations.draft ?? "" } as Partial<R>)}
+				onClose={() => {
+					observations.close();
+					setSectionError(null);
+				}}
+			>
+				{observations.draft !== null && (
+					<TextAreaField
+						label={config.observationsTitle}
+						value={observations.draft}
+						onChange={observations.setDraft}
+						rows={4}
+					/>
+				)}
+			</EditDialog>
 
 			{showCancel && (
 				<ConfirmDialog

@@ -1,7 +1,8 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ActivityDetailPage } from "./ActivityDetailPage";
 
 const api = vi.hoisted(() => ({
@@ -94,23 +95,107 @@ describe("ActivityDetailPage", () => {
 	});
 
 	async function startEditing(user: ReturnType<typeof userEvent.setup>) {
-		renderPage();
+		const view = renderPage();
 		await screen.findByText("Futsal — Petizes");
-		await user.click(screen.getByRole("button", { name: "Editar" }));
+		await user.click(screen.getByRole("button", { name: "Editar informações da atividade" }));
+		return { ...view, dialog: await screen.findByRole("dialog") };
 	}
+
+	it("edits the activity in a dialog and confirms with the toast", async () => {
+		// Given
+		const user = userEvent.setup();
+		api.updateActivity.mockResolvedValue({ ...futureActivity, level: "Infantis" });
+		const { dialog } = await startEditing(user);
+
+		// When
+		const level = within(dialog).getByDisplayValue("Petizes");
+		await user.clear(level);
+		await user.type(level, "Infantis");
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		// Then
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(api.updateActivity.mock.calls[0]?.[1].level).toBe("Infantis");
+		expect(screen.getByText("Futsal — Infantis")).toBeInTheDocument();
+	});
+
+	it("asks before discarding changes", async () => {
+		// Given
+		const user = userEvent.setup();
+		const { dialog } = await startEditing(user);
+		await user.type(within(dialog).getByDisplayValue("Petizes"), "s");
+
+		// When
+		await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+		// Then
+		expect(await screen.findByText("Descartar alterações?")).toBeInTheDocument();
+		expect(api.updateActivity).not.toHaveBeenCalled();
+	});
+
+	it("closes at once when nothing changed", async () => {
+		const user = userEvent.setup();
+		const { dialog } = await startEditing(user);
+
+		await user.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+		expect(screen.queryByText("Descartar alterações?")).toBeNull();
+	});
 
 	it("asks before saving overlapping slots and saves on confirm", async () => {
 		const user = userEvent.setup();
 		api.updateActivity.mockResolvedValue(futureActivity);
-		await startEditing(user);
-		await user.click(await screen.findByRole("button", { name: "+ Adicionar" }));
+		const { dialog } = await startEditing(user);
+		await user.click(within(dialog).getByRole("button", { name: "+ Adicionar" }));
 
-		await user.click(screen.getByRole("button", { name: "Guardar" }));
-		expect(api.updateActivity).not.toHaveBeenCalled();
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
 		await user.click(await screen.findByRole("button", { name: "Guardar mesmo assim" }));
 
 		await waitFor(() => expect(api.updateActivity).toHaveBeenCalledTimes(1));
 		expect(api.updateActivity.mock.calls[0]?.[1].schedule).toHaveLength(2);
+	});
+
+	it("keeps the dialog open when the overlap question is declined", async () => {
+		const user = userEvent.setup();
+		const { dialog } = await startEditing(user);
+		await user.click(within(dialog).getByRole("button", { name: "+ Adicionar" }));
+
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+		const question = await screen.findByRole("button", { name: "Guardar mesmo assim" });
+		await user.click(
+			within(question.closest('[role="dialog"]') as HTMLElement).getByRole("button", {
+				name: "Cancelar",
+			}),
+		);
+
+		expect(api.updateActivity).not.toHaveBeenCalled();
+		expect(within(dialog).getByRole("button", { name: "Guardar" })).toBeInTheDocument();
+	});
+
+	it("shows the save error inside the dialog", async () => {
+		const user = userEvent.setup();
+		api.updateActivity.mockRejectedValue(new Error("Falha ao guardar"));
+		const { dialog } = await startEditing(user);
+
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		expect(await within(dialog).findByText("Falha ao guardar")).toBeInTheDocument();
+	});
+
+	it("hides the edit button in the read-only coach panel", async () => {
+		render(
+			<ReadOnlyProvider readOnly>
+				<MemoryRouter initialEntries={["/admin/atividades/act-2027"]}>
+					<Routes>
+						<Route path="/admin/atividades/:id" element={<ActivityDetailPage />} />
+					</Routes>
+				</MemoryRouter>
+			</ReadOnlyProvider>,
+		);
+		await screen.findByText("Futsal — Petizes");
+
+		expect(screen.queryByRole("button", { name: /^Editar/ })).toBeNull();
 	});
 
 	it("opens the create form prefilled with everything but the schedule", async () => {
@@ -127,17 +212,15 @@ describe("ActivityDetailPage", () => {
 
 	it("blocks a slot without times", async () => {
 		const user = userEvent.setup();
-		const { container } = renderPage();
-		await screen.findByText("Futsal — Petizes");
-		await user.click(screen.getByRole("button", { name: "Editar" }));
-		const start = container.querySelectorAll<HTMLInputElement>(
+		const { dialog } = await startEditing(user);
+		const start = dialog.querySelectorAll<HTMLInputElement>(
 			'input[type="time"]',
 		)[0] as HTMLInputElement;
 		await user.clear(start);
 
-		await user.click(screen.getByRole("button", { name: "Guardar" }));
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
 
-		expect(await screen.findByText(/Preencha as horas/)).toBeInTheDocument();
+		expect(await within(dialog).findByText(/Preencha as horas/)).toBeInTheDocument();
 		expect(api.updateActivity).not.toHaveBeenCalled();
 	});
 

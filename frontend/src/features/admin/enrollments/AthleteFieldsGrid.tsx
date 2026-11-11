@@ -24,6 +24,8 @@ interface AthleteFieldsGridProps {
 	weight: string;
 	isCaldinhasStudent: boolean;
 	editing?: boolean;
+	/** Two columns at most, for the narrower edit dialog. */
+	inDialog?: boolean;
 	onAthleteName: (v: string) => void;
 	onBirthDate: (v: string) => void;
 	onGender: (v: string) => void;
@@ -54,6 +56,7 @@ export function AthleteFieldsGrid({
 	weight,
 	isCaldinhasStudent,
 	editing,
+	inDialog = false,
 	onAthleteName,
 	onBirthDate,
 	onGender,
@@ -69,7 +72,7 @@ export function AthleteFieldsGrid({
 	onIsCaldinhasStudent,
 }: Readonly<AthleteFieldsGridProps>) {
 	return (
-		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+		<div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${inDialog ? "" : "lg:grid-cols-3"}`}>
 			<Field
 				label={t("admin.shared.fieldLabels.name")}
 				value={athleteName}

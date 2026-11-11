@@ -1,5 +1,4 @@
-import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import {
 	deleteAdminEnrollment,
 	type EnrollmentSubmissionAdmin,
@@ -7,10 +6,10 @@ import {
 	fetchSports,
 	updateAdminEnrollment,
 } from "@/api/admin.ts";
-import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
-import { BackLink, Button } from "@/components/ui";
+import { CheckboxField, Field, SelectField } from "@/components/form";
+import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
-import { FormError } from "@/features/admin/shared/FormError";
+import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { OriginalSubmissionView } from "@/features/parent/components/OriginalSubmissionView";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
@@ -25,88 +24,102 @@ import {
 } from "@/utils/validation";
 import { ActivitySelectionsField } from "./ActivitySelectionsField";
 import { AthleteFieldsGrid } from "./AthleteFieldsGrid";
-import { buildEnrollmentRequest } from "./buildEnrollmentRequest";
+import { buildEnrollmentRequest, type EnrollmentFormFields } from "./buildEnrollmentRequest";
 import { EnrollmentDeleteDialog } from "./EnrollmentDeleteDialog";
-import { type SelectionEntry, useSelections } from "./useSelections";
+import type { SelectionEntry } from "./useSelections";
 
 interface EnrollmentFormProps {
 	season: string;
 	enrollment: EnrollmentSubmissionAdmin;
-	onSave: () => void;
-	onCancel: () => void;
+	/** Back to the list, after going back or deleting; the list reloads to show any edits. */
+	onClose: () => void;
 }
 
-export function EnrollmentForm({
-	season,
-	enrollment,
-	onSave,
-	onCancel,
-}: Readonly<EnrollmentFormProps>) {
-	const [editing, setEditing] = useState(false);
-	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
+/** The saved enrolment as form fields. Selection ids are stable so an unchanged draft is not dirty. */
+function toFields(e: EnrollmentSubmissionAdmin): EnrollmentFormFields {
+	return {
+		athleteName: e.athlete.name,
+		birthDate: e.athlete.birthDate,
+		gender: e.athlete.gender,
+		schoolYear: e.athlete.schoolYear ?? "",
+		athleteNif: e.athlete.nif ?? "",
+		athleteCc: e.athlete.cc ?? "",
+		address: e.athlete.address ?? "",
+		zipCode: e.athlete.zipCode ?? "",
+		city: e.athlete.city ?? "",
+		athletePhone: e.athlete.phone ?? "",
+		height: e.athlete.height?.toString() ?? "",
+		weight: e.athlete.weight?.toString() ?? "",
+		isCaldinhasStudent: e.athlete.isCaldinhasStudent ?? false,
+		parentName: e.parentName,
+		parentEmail: e.parentEmail,
+		parentPhone: e.parentPhone ?? "",
+		parentNif: e.parentNif ?? "",
+		parentCc: e.parentCc ?? "",
+		parentCcValidity: e.parentCcValidity ?? "",
+		relation: e.parentRelation,
+		whatsAppConsent: e.whatsAppConsent,
+		selections: e.selections.map((s, i) => ({ id: `saved-${i}`, sport: s.sport, level: s.level })),
+		isCoachChild: e.isCoachChild,
+		observations: e.observations ?? "",
+	};
+}
 
-	// Athlete fields
-	const [athleteName, setAthleteName] = useState(enrollment.athlete.name);
-	const [birthDate, setBirthDate] = useState(enrollment.athlete.birthDate);
-	const [gender, setGender] = useState(enrollment.athlete.gender);
-	const [schoolYear, setSchoolYear] = useState(enrollment.athlete.schoolYear ?? "");
-	const [athleteNif, setAthleteNif] = useState(enrollment.athlete.nif ?? "");
-	const [athleteCc, setAthleteCc] = useState(enrollment.athlete.cc ?? "");
-	const [address, setAddress] = useState(enrollment.athlete.address ?? "");
-	const [zipCode, setZipCode] = useState(enrollment.athlete.zipCode ?? "");
-	const [city, setCity] = useState(enrollment.athlete.city ?? "");
-	const [athletePhone, setAthletePhone] = useState(enrollment.athlete.phone ?? "");
-	const [height, setHeight] = useState(enrollment.athlete.height?.toString() ?? "");
-	const [weight, setWeight] = useState(enrollment.athlete.weight?.toString() ?? "");
-	const [isCaldinhasStudent, setIsCaldinhasStudent] = useState(
-		enrollment.athlete.isCaldinhasStudent ?? false,
+/** A required field left empty, or a filled one in the wrong format. */
+function hasErrors(f: EnrollmentFormFields): boolean {
+	const required = [f.athleteName, f.birthDate, f.gender, f.parentName, f.parentEmail, f.relation];
+	const formats: [string, (v: string) => boolean][] = [
+		[f.athletePhone, validatePhone],
+		[f.athleteNif, validateNif],
+		[f.athleteCc, validateCc],
+		[f.parentPhone, validatePhone],
+		[f.parentNif, validateNif],
+		[f.parentCc, validateCc],
+	];
+	return (
+		required.some((v) => !v.trim()) ||
+		formats.some(([v, valid]) => v && !valid(v)) ||
+		f.selections.some((s) => !s.sport || !s.level)
 	);
+}
 
-	// Parent fields
-	const [parentName, setParentName] = useState(enrollment.parentName);
-	const [parentEmail, setParentEmail] = useState(enrollment.parentEmail);
-	const [parentPhone, setParentPhone] = useState(enrollment.parentPhone ?? "");
-	const [parentNif, setParentNif] = useState(enrollment.parentNif ?? "");
-	const [parentCc, setParentCc] = useState(enrollment.parentCc ?? "");
-	const [parentCcValidity, setParentCcValidity] = useState(enrollment.parentCcValidity ?? "");
-	const [relation, setRelation] = useState(enrollment.parentRelation);
-	const [whatsAppConsent, setWhatsAppConsent] = useState(enrollment.whatsAppConsent);
-
-	// Selections
-	const { selections, setSelections, addSelection, removeSelection, updateSelection } =
-		useSelections(
-			enrollment.selections.map((s) => ({
-				id: crypto.randomUUID(),
-				sport: s.sport,
-				level: s.level,
-			})),
-		);
-
-	// Submission flags
-	const [isCoachChild, setIsCoachChild] = useState(enrollment.isCoachChild);
-	const [observations, setObservations] = useState(enrollment.observations ?? "");
-
-	const [loading, setLoading] = useState(false);
+/**
+ * An activity enrolment, one section at a time: each section's Editar opens its fields in an
+ * EditDialog, and every save sends the whole enrolment with that section changed.
+ */
+export function EnrollmentForm({ season, enrollment, onClose }: Readonly<EnrollmentFormProps>) {
+	const [current, setCurrent] = useState(enrollment);
+	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [editError, setEditError] = useState<string | null>(null);
 	const [sports, setSports] = useState<string[]>([]);
 	const [levelsBySport, setLevelsBySport] = useState<Record<string, string[]>>({});
 
-	const { activities } = useActivityGroups();
+	const fields = useMemo(() => toFields(current), [current]);
+	const athlete = useSectionEdit(fields);
+	const parent = useSectionEdit(fields);
+	const activities = useSectionEdit(fields);
+	const extra = useSectionEdit(fields);
+
+	const { activities: activityGroups } = useActivityGroups();
 	// Only the levels the athlete may join (eligible, or one up); a level already chosen stays.
 	const openLevelsBySport = useMemo(() => {
-		if (!birthDate) return levelsBySport;
-		const athlete = { birthYear: parseLocalDate(birthDate).getFullYear(), schoolYear };
-		const chosen = new Set(enrollment.selections.map((s) => `${s.sport}|${s.level}`));
+		if (!current.athlete.birthDate) return levelsBySport;
+		const who = {
+			birthYear: parseLocalDate(current.athlete.birthDate).getFullYear(),
+			schoolYear: current.athlete.schoolYear ?? "",
+		};
+		const chosen = new Set(current.selections.map((s) => `${s.sport}|${s.level}`));
 		return Object.fromEntries(
 			Object.entries(levelsBySport).map(([sport, levels]) => {
-				const open = new Set(levelsOpenToAdmin(activities, sport, athlete));
+				const open = new Set(levelsOpenToAdmin(activityGroups, sport, who));
 				return [
 					sport,
 					levels.filter((level) => open.has(level) || chosen.has(`${sport}|${level}`)),
 				];
 			}),
 		);
-	}, [levelsBySport, activities, birthDate, schoolYear, enrollment.selections]);
+	}, [levelsBySport, activityGroups, current]);
 
 	useEffect(() => {
 		fetchSports()
@@ -114,29 +127,23 @@ export function EnrollmentForm({
 			.catch(() => {});
 	}, []);
 
-	// Pre-load levels for sports already present in the enrollment
-	useEffect(() => {
-		const uniqueSports = [...new Set(enrollment.selections.map((s) => s.sport))];
-		for (const sport of uniqueSports) {
-			fetchLevelsBySport(sport)
-				.then((levels) => setLevelsBySport((prev) => ({ ...prev, [sport]: levels })))
-				.catch(() => {});
-		}
-	}, [enrollment.selections]);
-
-	function handleSelectionUpdate(index: number, field: keyof SelectionEntry, value: string) {
-		updateSelection(index, field, value);
-		if (field === "sport" && value && !levelsBySport[value]) {
-			fetchLevelsBySport(value)
-				.then((levels) => setLevelsBySport((prev) => ({ ...prev, [value]: levels })))
-				.catch(() => {});
-		}
+	function loadLevels(sport: string) {
+		if (!sport || levelsBySport[sport]) return;
+		fetchLevelsBySport(sport)
+			.then((levels) => setLevelsBySport((prev) => ({ ...prev, [sport]: levels })))
+			.catch(() => {});
 	}
+
+	// Pre-load levels for sports already present in the enrollment
+	// biome-ignore lint/correctness/useExhaustiveDependencies: load once per saved selection list
+	useEffect(() => {
+		for (const sport of new Set(current.selections.map((s) => s.sport))) loadLevels(sport);
+	}, [current.selections]);
 
 	async function handleDelete() {
 		try {
-			await deleteAdminEnrollment(enrollment.id);
-			onSave();
+			await deleteAdminEnrollment(current.id);
+			onClose();
 		} catch (err) {
 			setError(
 				err instanceof Error
@@ -147,293 +154,306 @@ export function EnrollmentForm({
 		}
 	}
 
-	function resetFields() {
-		setAthleteName(enrollment.athlete.name);
-		setBirthDate(enrollment.athlete.birthDate);
-		setGender(enrollment.athlete.gender);
-		setSchoolYear(enrollment.athlete.schoolYear ?? "");
-		setAthleteNif(enrollment.athlete.nif ?? "");
-		setAthleteCc(enrollment.athlete.cc ?? "");
-		setAddress(enrollment.athlete.address ?? "");
-		setZipCode(enrollment.athlete.zipCode ?? "");
-		setCity(enrollment.athlete.city ?? "");
-		setAthletePhone(enrollment.athlete.phone ?? "");
-		setHeight(enrollment.athlete.height?.toString() ?? "");
-		setWeight(enrollment.athlete.weight?.toString() ?? "");
-		setIsCaldinhasStudent(enrollment.athlete.isCaldinhasStudent ?? false);
-		setParentName(enrollment.parentName);
-		setParentEmail(enrollment.parentEmail);
-		setParentPhone(enrollment.parentPhone ?? "");
-		setParentNif(enrollment.parentNif ?? "");
-		setParentCc(enrollment.parentCc ?? "");
-		setParentCcValidity(enrollment.parentCcValidity ?? "");
-		setRelation(enrollment.parentRelation);
-		setWhatsAppConsent(enrollment.whatsAppConsent);
-		setIsCoachChild(enrollment.isCoachChild);
-		setObservations(enrollment.observations ?? "");
-		setSelections(
-			enrollment.selections.map((s) => ({
-				id: crypto.randomUUID(),
-				sport: s.sport,
-				level: s.level,
-			})),
-		);
-	}
-
-	function handleCancelEdit() {
-		resetFields();
-		setEditing(false);
-		setError(null);
-	}
-
-	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
-		e.preventDefault();
-		setLoading(true);
-		setError(null);
-
-		const request = buildEnrollmentRequest({
-			athleteName,
-			birthDate,
-			gender,
-			schoolYear,
-			athleteNif,
-			athleteCc,
-			address,
-			zipCode,
-			city,
-			athletePhone,
-			height,
-			weight,
-			isCaldinhasStudent,
-			parentName,
-			parentEmail,
-			parentPhone,
-			parentNif,
-			parentCc,
-			parentCcValidity,
-			relation,
-			whatsAppConsent,
-			selections,
-			isCoachChild,
-			observations,
-		});
-
+	/** Saves one section's draft; the dialog closes when this resolves true. */
+	async function saveDraft(draft: EnrollmentFormFields | null): Promise<boolean> {
+		if (!draft) return false;
+		if (hasErrors(draft)) {
+			setEditError(msg.formHasErrors);
+			return false;
+		}
+		setEditError(null);
 		try {
-			await updateAdminEnrollment(enrollment.id, request);
-			onSave();
+			setCurrent(await updateAdminEnrollment(current.id, buildEnrollmentRequest(draft)));
+			return true;
 		} catch (err) {
-			setError(
+			setEditError(
 				err instanceof Error
 					? err.message
 					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
-		} finally {
-			setLoading(false);
+			return false;
 		}
 	}
 
+	/** The props every section's EditDialog shares. */
+	function dialogProps(
+		section: ReturnType<typeof useSectionEdit<EnrollmentFormFields>>,
+		title: string,
+	) {
+		return {
+			open: section.isOpen,
+			title: t("common.editSection", { section: title.toLowerCase() }),
+			dirty: section.dirty,
+			error: editError,
+			maxWidth: "max-w-2xl",
+			onSave: () => saveDraft(section.draft),
+			onClose: () => {
+				section.close();
+				setEditError(null);
+			},
+		};
+	}
+
+	const athleteTitle = t("admin.enrollments.form.sectionAthlete");
+	const parentTitle = t("admin.enrollments.form.sectionParent");
+	const activitiesTitle = t("admin.enrollments.form.sectionActivities");
+	const extraTitle = t("admin.enrollments.form.sectionExtra");
+
 	return (
-		<div className="max-w-4xl">
-			{/* Back + Actions */}
-			<div className="flex items-center justify-between mb-6">
-				{editing ? (
-					<BackLink onClick={handleCancelEdit}>{t("common.cancelEdit")}</BackLink>
-				) : (
-					<BackLink onClick={onCancel}>{t("admin.enrollments.backToEnrollments")}</BackLink>
-				)}
-				{!editing ? (
-					<div className="flex gap-2">
-						<Button onClick={() => setEditing(true)}>{t("common.edit")}</Button>
-						<Button variant="danger" onClick={() => setShowDeleteDialog(true)}>
-							{t("common.delete")}
-						</Button>
-					</div>
-				) : (
-					<Button
-						type="submit"
-						form="enrollment-form"
-						loading={loading}
-						loadingText={t("common.saving")}
-					>
-						{t("common.save")}
-					</Button>
-				)}
-			</div>
+		<AdminDetailPage
+			backLabel={t("admin.enrollments.backToEnrollments")}
+			onBack={onClose}
+			title={current.athlete.name}
+			subtitle={[
+				current.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F"),
+				formatDate(current.athlete.birthDate),
+				formatSchoolYear(current.athlete.schoolYear) || t("admin.enrollments.noSchoolYear"),
+			].join(" · ")}
+			onDelete={() => setShowDeleteDialog(true)}
+			error={error}
+		>
+			<p className="-mt-4 mb-6 text-xs text-text-light">
+				{t("admin.enrollments.enrolledAt", { date: formatDate(current.createdAt), season })}
+			</p>
 
-			{/* Header */}
-			<div className="mb-8">
-				<h1 className="font-display text-3xl font-extrabold uppercase leading-none tracking-wide break-words text-on-surface sm:text-4xl">
-					{enrollment.athlete.name}
-				</h1>
-				<p className="text-sm text-text-light mt-1">
-					{enrollment.athlete.gender === "M" ? t("data.genders.M") : t("data.genders.F")} ·{" "}
-					{formatDate(enrollment.athlete.birthDate)} ·{" "}
-					{formatSchoolYear(enrollment.athlete.schoolYear) || t("admin.enrollments.noSchoolYear")}
-				</p>
-				<p className="text-xs text-text-light mt-1">
-					{t("admin.enrollments.enrolledAt", {
-						date: formatDate(enrollment.createdAt),
-						season,
-					})}
-				</p>
-			</div>
+			<DetailSection title={athleteTitle} onEdit={athlete.open}>
+				<AthleteFields fields={fields} />
+			</DetailSection>
 
-			<FormError message={error} />
+			<DetailSection title={parentTitle} onEdit={parent.open}>
+				<ParentFields fields={fields} />
+			</DetailSection>
 
-			<form id="enrollment-form" onSubmit={handleSubmit} className="space-y-8">
-				{/* Athlete section */}
-				<FormSection title={t("admin.enrollments.form.sectionAthlete")}>
-					<AthleteFieldsGrid
-						athleteName={athleteName}
-						birthDate={birthDate}
-						gender={gender}
-						schoolYear={schoolYear}
-						athletePhone={athletePhone}
-						athleteNif={athleteNif}
-						athleteCc={athleteCc}
-						address={address}
-						zipCode={zipCode}
-						city={city}
-						height={height}
-						weight={weight}
-						isCaldinhasStudent={isCaldinhasStudent}
-						editing={editing}
-						onAthleteName={setAthleteName}
-						onBirthDate={setBirthDate}
-						onGender={setGender}
-						onSchoolYear={setSchoolYear}
-						onAthletePhone={setAthletePhone}
-						onAthleteNif={setAthleteNif}
-						onAthleteCc={setAthleteCc}
-						onAddress={setAddress}
-						onZipCode={setZipCode}
-						onCity={setCity}
-						onHeight={setHeight}
-						onWeight={setWeight}
-						onIsCaldinhasStudent={setIsCaldinhasStudent}
+			<DetailSection title={activitiesTitle} onEdit={activities.open}>
+				<div className="flex flex-wrap gap-2">
+					{fields.selections.map((selection) => (
+						<span
+							key={selection.id}
+							className="rounded bg-primary/10 px-2 py-1 text-sm font-medium text-primary"
+						>
+							{selection.sport} — {selection.level}
+						</span>
+					))}
+				</div>
+			</DetailSection>
+
+			<DetailSection title={extraTitle} onEdit={extra.open}>
+				<ExtraFields fields={fields} />
+			</DetailSection>
+
+			{current.original && (
+				<DetailSection title={t("admin.enrollments.form.sectionOriginal")}>
+					<p className="mb-3 text-xs text-text-light">
+						{t("admin.enrollments.form.originalIntro", {
+							date: formatDate(current.original.takenAt ?? current.createdAt),
+						})}
+					</p>
+					<OriginalSubmissionView original={current.original} />
+				</DetailSection>
+			)}
+
+			<EditDialog {...dialogProps(athlete, athleteTitle)}>
+				{athlete.draft && <AthleteFields fields={athlete.draft} onChange={athlete.setDraft} />}
+			</EditDialog>
+			<EditDialog {...dialogProps(parent, parentTitle)}>
+				{parent.draft && <ParentFields fields={parent.draft} onChange={parent.setDraft} />}
+			</EditDialog>
+			<EditDialog {...dialogProps(activities, activitiesTitle)}>
+				{activities.draft && (
+					<SelectionsEditor
+						fields={activities.draft}
+						onChange={activities.setDraft}
+						sports={sports}
+						levelsBySport={openLevelsBySport}
+						onSportChosen={loadLevels}
 					/>
-				</FormSection>
-
-				{/* Parent section */}
-				<FormSection title={t("admin.enrollments.form.sectionParent")}>
-					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						<Field
-							label={t("admin.shared.fieldLabels.name")}
-							value={parentName}
-							editing={editing}
-							onChange={setParentName}
-							required
-						/>
-						<Field
-							label={t("admin.shared.fieldLabels.email")}
-							value={parentEmail}
-							type="email"
-							editing={editing}
-							onChange={setParentEmail}
-							required
-						/>
-						<Field
-							label={t("admin.shared.fieldLabels.phone")}
-							value={parentPhone}
-							editing={editing}
-							onChange={setParentPhone}
-							maxLength={9}
-							digitsOnly
-							validate={validatePhone}
-							errorMessage={msg.invalidPhone}
-						/>
-						<SelectField
-							label={t("admin.shared.fieldLabels.relationAlt")}
-							value={relation}
-							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
-							editing={editing}
-							onChange={setRelation}
-							required
-						/>
-						<Field
-							label={t("admin.shared.fieldLabels.nif")}
-							value={parentNif}
-							editing={editing}
-							onChange={setParentNif}
-							maxLength={9}
-							digitsOnly
-							validate={validateNif}
-							errorMessage={msg.invalidNif}
-						/>
-						<Field
-							label={t("admin.shared.fieldLabels.cc")}
-							value={parentCc}
-							editing={editing}
-							onChange={setParentCc}
-							maxLength={13}
-							validate={validateCc}
-							errorMessage={msg.invalidCc}
-						/>
-						<Field
-							label={t("admin.shared.fieldLabels.ccValidity")}
-							value={parentCcValidity}
-							editing={editing}
-							onChange={setParentCcValidity}
-							type="date"
-						/>
-						<CheckboxField
-							label={t("admin.shared.fieldLabels.whatsAppConsent")}
-							checked={whatsAppConsent}
-							editing={editing}
-							onChange={setWhatsAppConsent}
-						/>
-					</div>
-				</FormSection>
-
-				<ActivitySelectionsField
-					selections={selections}
-					sports={sports}
-					levelsBySport={openLevelsBySport}
-					editing={editing}
-					onAdd={addSelection}
-					onRemove={removeSelection}
-					onUpdate={handleSelectionUpdate}
-				/>
-
-				{/* Flags */}
-				<FormSection title={t("admin.enrollments.form.sectionExtra")}>
-					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						<CheckboxField
-							label={t("admin.enrollments.form.isCoachChild")}
-							checked={isCoachChild}
-							editing={editing}
-							onChange={setIsCoachChild}
-						/>
-					</div>
-					{editing && (
-						<div className="mt-4">
-							<Field
-								label={t("common.observations")}
-								value={observations}
-								onChange={setObservations}
-							/>
-						</div>
-					)}
-				</FormSection>
-				{!editing && enrollment.original && (
-					<FormSection title={t("admin.enrollments.form.sectionOriginal")}>
-						<p className="mb-3 text-xs text-text-light">
-							{t("admin.enrollments.form.originalIntro", {
-								date: formatDate(enrollment.original.takenAt ?? enrollment.createdAt),
-							})}
-						</p>
-						<OriginalSubmissionView original={enrollment.original} />
-					</FormSection>
 				)}
-			</form>
+			</EditDialog>
+			<EditDialog {...dialogProps(extra, extraTitle)}>
+				{extra.draft && <ExtraFields fields={extra.draft} onChange={extra.setDraft} />}
+			</EditDialog>
 
 			{showDeleteDialog && (
 				<EnrollmentDeleteDialog
-					enrollment={enrollment}
+					enrollment={current}
 					onConfirm={handleDelete}
 					onCancel={() => setShowDeleteDialog(false)}
 				/>
 			)}
+		</AdminDetailPage>
+	);
+}
+
+interface SectionFieldsProps {
+	fields: EnrollmentFormFields;
+	/** Edits the fields; read-only when absent. */
+	onChange?: (fields: EnrollmentFormFields) => void;
+}
+
+function AthleteFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
+	const set = (patch: Partial<EnrollmentFormFields>) => onChange?.({ ...f, ...patch });
+	return (
+		<AthleteFieldsGrid
+			athleteName={f.athleteName}
+			birthDate={f.birthDate}
+			gender={f.gender}
+			schoolYear={f.schoolYear}
+			athletePhone={f.athletePhone}
+			athleteNif={f.athleteNif}
+			athleteCc={f.athleteCc}
+			address={f.address}
+			zipCode={f.zipCode}
+			city={f.city}
+			height={f.height}
+			weight={f.weight}
+			isCaldinhasStudent={f.isCaldinhasStudent}
+			editing={onChange !== undefined}
+			inDialog={onChange !== undefined}
+			onAthleteName={(athleteName) => set({ athleteName })}
+			onBirthDate={(birthDate) => set({ birthDate })}
+			onGender={(gender) => set({ gender })}
+			onSchoolYear={(schoolYear) => set({ schoolYear })}
+			onAthletePhone={(athletePhone) => set({ athletePhone })}
+			onAthleteNif={(athleteNif) => set({ athleteNif })}
+			onAthleteCc={(athleteCc) => set({ athleteCc })}
+			onAddress={(address) => set({ address })}
+			onZipCode={(zipCode) => set({ zipCode })}
+			onCity={(city) => set({ city })}
+			onHeight={(height) => set({ height })}
+			onWeight={(weight) => set({ weight })}
+			onIsCaldinhasStudent={(isCaldinhasStudent) => set({ isCaldinhasStudent })}
+		/>
+	);
+}
+
+function ParentFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
+	const editing = onChange !== undefined;
+	const set = (patch: Partial<EnrollmentFormFields>) => onChange?.({ ...f, ...patch });
+	return (
+		<div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${editing ? "" : "lg:grid-cols-3"}`}>
+			<Field
+				label={t("admin.shared.fieldLabels.name")}
+				value={f.parentName}
+				editing={editing}
+				onChange={(parentName) => set({ parentName })}
+				required
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.email")}
+				value={f.parentEmail}
+				type="email"
+				editing={editing}
+				onChange={(parentEmail) => set({ parentEmail })}
+				required
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.phone")}
+				value={f.parentPhone}
+				editing={editing}
+				onChange={(parentPhone) => set({ parentPhone })}
+				maxLength={9}
+				digitsOnly
+				validate={validatePhone}
+				errorMessage={msg.invalidPhone}
+			/>
+			<SelectField
+				label={t("admin.shared.fieldLabels.relationAlt")}
+				value={f.relation}
+				options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
+				editing={editing}
+				onChange={(relation) => set({ relation })}
+				required
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.nif")}
+				value={f.parentNif}
+				editing={editing}
+				onChange={(parentNif) => set({ parentNif })}
+				maxLength={9}
+				digitsOnly
+				validate={validateNif}
+				errorMessage={msg.invalidNif}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.cc")}
+				value={f.parentCc}
+				editing={editing}
+				onChange={(parentCc) => set({ parentCc })}
+				maxLength={13}
+				validate={validateCc}
+				errorMessage={msg.invalidCc}
+			/>
+			<Field
+				label={t("admin.shared.fieldLabels.ccValidity")}
+				value={f.parentCcValidity}
+				editing={editing}
+				onChange={(parentCcValidity) => set({ parentCcValidity })}
+				type="date"
+			/>
+			<CheckboxField
+				label={t("admin.shared.fieldLabels.whatsAppConsent")}
+				checked={f.whatsAppConsent}
+				editing={editing}
+				onChange={(whatsAppConsent) => set({ whatsAppConsent })}
+			/>
 		</div>
+	);
+}
+
+function ExtraFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
+	const editing = onChange !== undefined;
+	const set = (patch: Partial<EnrollmentFormFields>) => onChange?.({ ...f, ...patch });
+	return (
+		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+			<CheckboxField
+				label={t("admin.enrollments.form.isCoachChild")}
+				checked={f.isCoachChild}
+				editing={editing}
+				onChange={(isCoachChild) => set({ isCoachChild })}
+			/>
+			<Field
+				label={t("common.observations")}
+				value={editing ? f.observations : f.observations || "—"}
+				editing={editing}
+				onChange={(observations) => set({ observations })}
+			/>
+		</div>
+	);
+}
+
+function SelectionsEditor({
+	fields: f,
+	onChange,
+	sports,
+	levelsBySport,
+	onSportChosen,
+}: Readonly<{
+	fields: EnrollmentFormFields;
+	onChange: (fields: EnrollmentFormFields) => void;
+	sports: string[];
+	levelsBySport: Record<string, string[]>;
+	onSportChosen: (sport: string) => void;
+}>) {
+	// The field fires two updates in a row (sport, then the cleared level): build on the latest.
+	const latest = useRef(f.selections);
+	latest.current = f.selections;
+	const setSelections = (selections: SelectionEntry[]) => {
+		latest.current = selections;
+		onChange({ ...f, selections });
+	};
+	return (
+		<ActivitySelectionsField
+			selections={f.selections}
+			sports={sports}
+			levelsBySport={levelsBySport}
+			onAdd={() =>
+				setSelections([...latest.current, { id: crypto.randomUUID(), sport: "", level: "" }])
+			}
+			onRemove={(index) => setSelections(latest.current.filter((_, i) => i !== index))}
+			onUpdate={(index, field, value) => {
+				if (field === "sport") onSportChosen(value);
+				setSelections(latest.current.map((s, i) => (i === index ? { ...s, [field]: value } : s)));
+			}}
+		/>
 	);
 }

@@ -87,11 +87,7 @@ export function EnrollmentsPage() {
 			<EnrollmentForm
 				season={list.selectedSeason}
 				enrollment={editingEnrollment}
-				onSave={handleFormDone}
-				onCancel={() => {
-					setEditingEnrollment(null);
-					navigate("/admin/inscricoes");
-				}}
+				onClose={handleFormDone}
 			/>
 		);
 	}

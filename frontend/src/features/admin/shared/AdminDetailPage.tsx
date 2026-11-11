@@ -11,20 +11,15 @@ interface AdminDetailPageProps {
 	subtitle?: string;
 	avatarInitial?: string;
 	avatarContent?: ReactNode;
-	editing?: boolean;
-	onEdit?: () => void;
-	onCancelEdit?: () => void;
-	onSave?: () => void;
 	onDelete?: () => void;
 	/** Label of the [onDelete] button; "Eliminar" by default, "Arquivar" for records that archive. */
 	deleteLabel?: string;
 	/** Menu icon for [onDelete]; "archive" for records that archive. */
 	deleteIcon?: string;
-	saving?: boolean;
 	extraActions?: ReactNode;
 	/**
 	 * The same extra actions as menu items. Below laptop width they and delete fold into one
-	 * "more" button next to Edit, so the actions never crowd the title.
+	 * "more" button, so the actions never crowd the title.
 	 */
 	menuActions?: MenuAction[];
 	error?: string | null;
@@ -32,8 +27,8 @@ interface AdminDetailPageProps {
 }
 
 /**
- * Shared layout wrapper for all admin detail pages.
- * Provides consistent back link, action buttons, avatar header, and error display.
+ * Shared layout wrapper for all admin detail pages: back link, record actions (delete and the
+ * like), avatar header and error. Records are edited per section, by DetailSection and EditDialog.
  */
 export function AdminDetailPage({
 	backLabel,
@@ -42,14 +37,9 @@ export function AdminDetailPage({
 	subtitle,
 	avatarInitial,
 	avatarContent,
-	editing = false,
-	onEdit,
-	onCancelEdit,
-	onSave,
 	onDelete,
 	deleteLabel = t("common.delete"),
 	deleteIcon = "delete",
-	saving = false,
 	extraActions,
 	menuActions,
 	error,
@@ -77,33 +67,16 @@ export function AdminDetailPage({
 		<div className="max-w-4xl">
 			{/* Back + Actions */}
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-2">
-				{!editing ? (
-					<BackLink onClick={onBack}>{backLabel}</BackLink>
-				) : (
-					<BackLink onClick={onCancelEdit}>{t("common.cancelEdit")}</BackLink>
+				<BackLink onClick={onBack}>{backLabel}</BackLink>
+				{!readOnly && folded && foldedActions.length > 0 && (
+					<ActionMenu label={t("table.moreActions")} actions={foldedActions} />
 				)}
-				{!readOnly && !editing && folded && (
-					<div className="flex gap-2">
-						{onEdit && <Button onClick={onEdit}>{t("common.edit")}</Button>}
-						<ActionMenu label={t("table.moreActions")} actions={foldedActions} />
-					</div>
-				)}
-				{!readOnly && !editing && !folded && (
+				{!readOnly && !folded && (
 					<div className="flex flex-wrap gap-2">
 						{extraActions}
-						{onEdit && <Button onClick={onEdit}>{t("common.edit")}</Button>}
 						{onDelete && (
 							<Button variant="danger" onClick={onDelete}>
 								{deleteLabel}
-							</Button>
-						)}
-					</div>
-				)}
-				{!readOnly && editing && (
-					<div className="flex gap-2">
-						{onSave && (
-							<Button onClick={onSave} loading={saving} loadingText={t("common.saving")}>
-								{t("common.save")}
 							</Button>
 						)}
 					</div>

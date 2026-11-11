@@ -17,7 +17,6 @@ function renderPage(readOnly: boolean) {
 				backLabel="Back"
 				onBack={vi.fn()}
 				title="Athlete"
-				onEdit={vi.fn()}
 				onDelete={vi.fn()}
 				extraActions={<button type="button">Extra</button>}
 			>
@@ -28,10 +27,10 @@ function renderPage(readOnly: boolean) {
 }
 
 describe("AdminDetailPage", () => {
-	it("offers edit, delete and extra actions to admins", () => {
+	it("offers delete and extra actions to admins, and no page-wide edit", () => {
 		renderPage(false);
 
-		expect(screen.getByText(t("common.edit"))).toBeTruthy();
+		expect(screen.queryByText(t("common.edit"))).toBeNull();
 		expect(screen.getByText(t("common.delete"))).toBeTruthy();
 		expect(screen.getByText("Extra")).toBeTruthy();
 	});
@@ -39,13 +38,12 @@ describe("AdminDetailPage", () => {
 	it("hides every action in the read-only coach panel", () => {
 		renderPage(true);
 
-		expect(screen.queryByText(t("common.edit"))).toBeNull();
 		expect(screen.queryByText(t("common.delete"))).toBeNull();
 		expect(screen.queryByText("Extra")).toBeNull();
 		expect(screen.getByText("body")).toBeTruthy();
 	});
 
-	it("folds extra actions and delete into a menu next to edit below laptop width", async () => {
+	it("folds extra actions and delete into one menu below laptop width", async () => {
 		// Given
 		vi.stubGlobal("matchMedia", (query: string) => ({
 			matches: query === "(max-width: 1023px)",
@@ -59,7 +57,6 @@ describe("AdminDetailPage", () => {
 				backLabel="Back"
 				onBack={vi.fn()}
 				title="Atividade"
-				onEdit={vi.fn()}
 				onDelete={vi.fn()}
 				extraActions={<button type="button">Duplicar</button>}
 				menuActions={[{ key: "dup", label: "Duplicar", onSelect: onDuplicate }]}
@@ -68,7 +65,6 @@ describe("AdminDetailPage", () => {
 			</AdminDetailPage>,
 		);
 		expect(screen.queryByRole("button", { name: "Duplicar" })).toBeNull();
-		expect(screen.getByRole("button", { name: t("common.edit") })).toBeInTheDocument();
 
 		// When
 		await user.click(screen.getByRole("button", { name: t("table.moreActions") }));

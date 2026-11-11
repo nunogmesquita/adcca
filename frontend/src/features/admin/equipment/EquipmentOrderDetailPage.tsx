@@ -15,8 +15,18 @@ import {
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
 import { apiErrorMessage } from "@/api/http";
-import { Alert, BackLink, Button, ConfirmDialog, LoadingState } from "@/components/ui";
-import { DetailSection } from "@/components/ui/DetailSection";
+import { Field } from "@/components/form";
+import {
+	Alert,
+	BackLink,
+	Button,
+	ConfirmDialog,
+	DetailSection,
+	EditDialog,
+	EmptyState,
+	LoadingState,
+	useSectionEdit,
+} from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -206,15 +216,8 @@ export function EquipmentOrderDetailPage() {
 				</dl>
 			</DetailSection>
 
-			{/* Items table */}
-			<DetailSection title={t("admin.equipment.sectionItems")} count={order.items.length}>
-				<EditableItemsSection order={order} onUpdate={setOrder} />
-			</DetailSection>
-
-			{/* Override section */}
-			<DetailSection title={t("admin.equipment.sectionOverride")}>
-				<OverrideSection order={order} onUpdate={setOrder} />
-			</DetailSection>
+			<ItemsSection order={order} onUpdate={setOrder} />
+			<OverrideSection order={order} onUpdate={setOrder} />
 		</AdminDetailPage>
 	);
 }
@@ -287,91 +290,102 @@ function kitLinesOf(order: EquipmentOrderResponse, kits: KitGroupResponse[]): Ki
 	});
 }
 
-function EditableItemsSection({
+interface ItemsDraft {
+	kits: KitLine[];
+	items: OrderItemDto[];
+}
+
+/** The order's articles; Editar loads the catalogue and opens the kits and articles in a dialog. */
+function ItemsSection({
 	order,
 	onUpdate,
 }: Readonly<{
 	order: EquipmentOrderResponse;
 	onUpdate: (o: EquipmentOrderResponse) => void;
 }>) {
-	const [editing, setEditing] = useState(false);
-	const [editKits, setEditKits] = useState<KitLine[]>([]);
-	const [editItems, setEditItems] = useState<OrderItemDto[]>([]);
+	const [draft, setDraft] = useState<ItemsDraft | null>(null);
+	// The draft as it was when the dialog opened, to tell whether closing loses changes.
+	const [openedKey, setOpenedKey] = useState<string | null>(null);
 	const [catalog, setCatalog] = useState<EquipmentItem[]>([]);
 	const [kitGroups, setKitGroups] = useState<KitGroupResponse[]>([]);
-	const [loadingCatalog, setLoadingCatalog] = useState(false);
-	const [saving, setSaving] = useState(false);
 	const [addItemId, setAddItemId] = useState("");
+	const [error, setError] = useState<string | null>(null);
 
 	// The order's lines of a kit belong to the kit; the rest were bought on their own.
 	const orderKitNames = new Set(order.kits.map((k) => k.group));
 	const isKitLine = (i: { kitGroup: string | null }) =>
 		!!i.kitGroup && orderKitNames.has(i.kitGroup);
 
-	function startEdit() {
-		setEditItems(
-			order.items
+	async function openEdit() {
+		let items = catalog;
+		let kits = kitGroups;
+		if (catalog.length === 0) {
+			try {
+				[items, kits] = await Promise.all([fetchEquipmentItems(), fetchKitGroups()]);
+			} catch {
+				items = [];
+				kits = [];
+			}
+			setCatalog(items);
+			setKitGroups(kits);
+		}
+		const opened: ItemsDraft = {
+			kits: kitLinesOf(order, kits),
+			items: order.items
 				.filter((i) => !isKitLine(i))
 				.map((i) => ({ itemId: i.itemId, quantity: i.quantity, size: i.size })),
-		);
-		setEditing(true);
-		if (catalog.length === 0) {
-			setLoadingCatalog(true);
-			Promise.all([fetchEquipmentItems(), fetchKitGroups()])
-				.then(([items, kits]) => {
-					setCatalog(items);
-					setKitGroups(kits);
-					setEditKits(kitLinesOf(order, kits));
-				})
-				.finally(() => setLoadingCatalog(false));
-		}
+		};
+		setDraft(opened);
+		setOpenedKey(JSON.stringify(opened));
+		setAddItemId("");
+		setError(null);
+	}
+
+	function closeEdit() {
+		setDraft(null);
+		setOpenedKey(null);
+		setError(null);
 	}
 
 	function getCatalogItem(itemId: string): EquipmentItem | undefined {
 		return catalog.find((c) => c.id === itemId);
 	}
 
-	function handleSizeChange(itemId: string, size: string) {
-		setEditItems((prev) =>
-			prev.map((i) => (i.itemId === itemId ? { ...i, size: size || null } : i)),
-		);
-	}
-
-	function handleQtyChange(itemId: string, qty: number) {
-		setEditItems((prev) => prev.map((i) => (i.itemId === itemId ? { ...i, quantity: qty } : i)));
-	}
-
-	function handleRemoveItem(itemId: string) {
-		setEditItems((prev) => prev.filter((i) => i.itemId !== itemId));
+	function updateItems(update: (items: OrderItemDto[]) => OrderItemDto[]) {
+		setDraft((prev) => (prev ? { ...prev, items: update(prev.items) } : prev));
 	}
 
 	function handleAddItem() {
-		if (!addItemId) return;
-		const catalogItem = getCatalogItem(addItemId);
-		if (!catalogItem) return;
-		// Don't add duplicates
-		if (editItems.some((i) => i.itemId === addItemId)) return;
-		setEditItems((prev) => [...prev, { itemId: addItemId, quantity: 1, size: null }]);
+		if (!addItemId || !getCatalogItem(addItemId)) return;
+		updateItems((items) =>
+			items.some((i) => i.itemId === addItemId)
+				? items
+				: [...items, { itemId: addItemId, quantity: 1, size: null }],
+		);
 		setAddItemId("");
 	}
 
+	const editItems = draft?.items ?? [];
+	const editKits = draft?.kits ?? [];
 	const filteredItems = editItems.filter((i) => i.quantity > 0);
 	const canSave =
 		(filteredItems.length > 0 || orderedKitLines(editKits).length > 0) &&
 		kitSizesComplete(editKits, kitGroups, catalog);
 
-	async function handleSave() {
-		if (!canSave) return;
-		setSaving(true);
+	async function handleSave(): Promise<boolean> {
+		if (!canSave) return false;
+		setError(null);
 		try {
-			const updated = await updateEquipmentOrderItems(order.id, {
-				kits: toKitDtos(editKits),
-				items: filteredItems,
-			});
-			onUpdate(updated);
-			setEditing(false);
-		} finally {
-			setSaving(false);
+			onUpdate(
+				await updateEquipmentOrderItems(order.id, {
+					kits: toKitDtos(editKits),
+					items: filteredItems,
+				}),
+			);
+			return true;
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("common.requestError"));
+			return false;
 		}
 	}
 
@@ -380,17 +394,15 @@ function EditableItemsSection({
 		(c) => c.active && !editItems.some((ei) => ei.itemId === c.id),
 	);
 
-	if (editing) {
-		return (
-			<div className="space-y-3">
-				{!loadingCatalog && kitGroups.length > 0 && (
-					<KitLinesEditor
-						kits={kitGroups}
-						catalog={catalog}
-						lines={editKits}
-						onChange={setEditKits}
-					/>
-				)}
+	// Group items by kit/extra
+	// Each kit is charged at its price; the other articles are priced on their own.
+	const kitItems = order.items.filter(isKitLine);
+	const extraItems = order.items.filter((i) => !isKitLine(i));
+	const sectionTitle = t("admin.equipment.sectionItems");
+
+	return (
+		<>
+			<DetailSection title={sectionTitle} count={order.items.length} onEdit={openEdit}>
 				<div className="overflow-x-auto">
 					<table className="w-full text-sm">
 						<thead>
@@ -398,188 +410,197 @@ function EditableItemsSection({
 								<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
 								<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
 								<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
-								<th className="pb-2 text-right" />
+								<th className="pb-2 text-right">{t("admin.equipment.colPrice")}</th>
 							</tr>
 						</thead>
 						<tbody>
-							{editItems.map((item) => {
-								const original = order.items.find((i) => i.itemId === item.itemId);
-								const catalogItem = getCatalogItem(item.itemId);
-								const sizes = catalogItem?.availableSizes ?? [];
-								const itemName = original?.name ?? catalogItem?.name ?? item.itemId;
-
+							{order.kits.map((kit) => {
+								const groupItems = kitItems.filter((i) => i.kitGroup === kit.group);
 								return (
-									<tr key={item.itemId} className="border-b border-border/50">
-										<td className="py-2 pr-4 font-medium">{itemName}</td>
-										<td className="py-2 pr-4">
-											{sizes.length > 0 ? (
-												<select
-													value={item.size ?? ""}
-													onChange={(e) => handleSizeChange(item.itemId, e.target.value)}
-													className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
-												>
-													<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
-													{sizes.map((s) => (
-														<option key={s} value={s}>
-															{s}
-														</option>
-													))}
-												</select>
-											) : (
-												<span className="text-xs text-text-light">—</span>
-											)}
-										</td>
-										<td className="py-2 pr-4 text-center">
-											<input
-												type="number"
-												min={0}
-												max={99}
-												step={1}
-												value={item.quantity}
-												onChange={(e) =>
-													handleQtyChange(item.itemId, toQuantity(e.target.value, 99))
-												}
-												className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
-											/>
-										</td>
-										<td className="py-2 text-right">
-											<Button
-												size="sm"
-												variant="ghost"
-												onClick={() => handleRemoveItem(item.itemId)}
-												className="text-text-light hover:text-status-danger-text"
+									<Fragment key={kit.group}>
+										<tr>
+											<td
+												colSpan={3}
+												className="pt-3 pb-1 text-xs font-semibold text-primary uppercase"
 											>
-												{t("common.remove")}
-											</Button>
-										</td>
-									</tr>
+												{t("admin.equipment.kitPrefix", { name: kit.group })}
+												{kit.quantity > 1 && ` × ${kit.quantity}`}
+											</td>
+											<td className="pt-3 pb-1 text-right text-xs font-semibold whitespace-nowrap">
+												{money(kit.price * kit.quantity)}
+											</td>
+										</tr>
+										{groupItems.map((item) => (
+											<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
+												<td className="py-2 pr-4 pl-3 font-medium">{item.name}</td>
+												<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
+												<td className="py-2 pr-4 text-center">{item.quantity}</td>
+												<td className="py-2 text-right">—</td>
+											</tr>
+										))}
+									</Fragment>
 								);
 							})}
+							{extraItems.length > 0 && order.kits.length > 0 && (
+								<tr>
+									<td
+										colSpan={4}
+										className="pt-3 pb-1 text-xs font-semibold text-text-muted uppercase"
+									>
+										{t("admin.equipment.extrasLabel")}
+									</td>
+								</tr>
+							)}
+							{extraItems.map((item) => (
+								<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
+									<td className="py-2 pr-4 font-medium">{item.name}</td>
+									<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
+									<td className="py-2 pr-4 text-center">{item.quantity}</td>
+									<td className="py-2 text-right">{money(item.price * item.quantity)}</td>
+								</tr>
+							))}
 						</tbody>
+						<tfoot>
+							<tr>
+								<td colSpan={3} className="pt-3 font-semibold">
+									{t("common.total")}
+								</td>
+								<td className="pt-3 text-right font-semibold">{money(order.totalAmount)}</td>
+							</tr>
+						</tfoot>
 					</table>
 				</div>
+			</DetailSection>
 
-				{/* Add item / kit */}
-				{!loadingCatalog && catalog.length > 0 && (
-					<div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
-						{availableItems.length > 0 && (
-							<>
-								<select
-									value={addItemId}
-									onChange={(e) => setAddItemId(e.target.value)}
-									className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
-								>
-									<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
-									{availableItems.map((item) => (
-										<option key={item.id} value={item.id}>
-											{item.name} ({money(item.price)})
-										</option>
-									))}
-								</select>
-								<Button size="sm" variant="outline" onClick={handleAddItem} disabled={!addItemId}>
-									{t("common.add")}
-								</Button>
-							</>
-						)}
-					</div>
-				)}
+			<EditDialog
+				open={draft !== null}
+				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
+				dirty={draft !== null && JSON.stringify(draft) !== openedKey}
+				error={error}
+				saveDisabled={!canSave}
+				maxWidth="max-w-2xl"
+				onSave={handleSave}
+				onClose={closeEdit}
+			>
+				<div className="space-y-3">
+					{kitGroups.length > 0 && (
+						<KitLinesEditor
+							kits={kitGroups}
+							catalog={catalog}
+							lines={editKits}
+							onChange={(kits) => setDraft((prev) => (prev ? { ...prev, kits } : prev))}
+						/>
+					)}
+					<div className="overflow-x-auto">
+						<table className="w-full text-sm">
+							<thead>
+								<tr className="border-b border-border text-start text-xs text-text-light uppercase">
+									<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
+									<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
+									<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
+									<th className="pb-2 text-right" />
+								</tr>
+							</thead>
+							<tbody>
+								{editItems.map((item) => {
+									const original = order.items.find((i) => i.itemId === item.itemId);
+									const catalogItem = getCatalogItem(item.itemId);
+									const sizes = catalogItem?.availableSizes ?? [];
+									const itemName = original?.name ?? catalogItem?.name ?? item.itemId;
 
-				<div className="flex justify-end gap-2">
-					<Button variant="outline" size="sm" onClick={() => setEditing(false)} disabled={saving}>
-						{t("common.cancel")}
-					</Button>
-					<Button size="sm" onClick={handleSave} disabled={saving || !canSave}>
-						{saving ? t("common.saving") : t("common.save")}
-					</Button>
-				</div>
-			</div>
-		);
-	}
-
-	// Group items by kit/extra
-	// Each kit is charged at its price; the other articles are priced on their own.
-	const kitItems = order.items.filter(isKitLine);
-	const extraItems = order.items.filter((i) => !isKitLine(i));
-	const displayKits = order.kits;
-
-	return (
-		<div className="space-y-3">
-			<div className="overflow-x-auto">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-b border-border text-start text-xs text-text-light uppercase">
-							<th className="pb-2 pr-4">{t("admin.equipment.colItem")}</th>
-							<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
-							<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
-							<th className="pb-2 text-right">{t("admin.equipment.colPrice")}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{displayKits.map((kit) => {
-							const groupItems = kitItems.filter((i) => i.kitGroup === kit.group);
-							return (
-								<Fragment key={kit.group}>
-									<tr>
-										<td
-											colSpan={3}
-											className="pt-3 pb-1 text-xs font-semibold text-primary uppercase"
-										>
-											{t("admin.equipment.kitPrefix", { name: kit.group })}
-											{kit.quantity > 1 && ` × ${kit.quantity}`}
-										</td>
-										<td className="pt-3 pb-1 text-right text-xs font-semibold whitespace-nowrap">
-											{money(kit.price * kit.quantity)}
-										</td>
-									</tr>
-									{groupItems.map((item) => (
-										<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
-											<td className="py-2 pr-4 pl-3 font-medium">{item.name}</td>
-											<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
-											<td className="py-2 pr-4 text-center">{item.quantity}</td>
-											<td className="py-2 text-right">—</td>
+									return (
+										<tr key={item.itemId} className="border-b border-border/50">
+											<td className="py-2 pr-4 font-medium">{itemName}</td>
+											<td className="py-2 pr-4">
+												{sizes.length > 0 ? (
+													<select
+														value={item.size ?? ""}
+														onChange={(e) =>
+															updateItems((items) =>
+																items.map((i) =>
+																	i.itemId === item.itemId
+																		? { ...i, size: e.target.value || null }
+																		: i,
+																),
+															)
+														}
+														aria-label={t("admin.equipment.colSize")}
+														className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
+													>
+														<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
+														{sizes.map((s) => (
+															<option key={s} value={s}>
+																{s}
+															</option>
+														))}
+													</select>
+												) : (
+													<span className="text-xs text-text-light">—</span>
+												)}
+											</td>
+											<td className="py-2 pr-4 text-center">
+												<input
+													type="number"
+													min={0}
+													max={99}
+													step={1}
+													value={item.quantity}
+													onChange={(e) => {
+														const quantity = toQuantity(e.target.value, 99);
+														updateItems((items) =>
+															items.map((i) => (i.itemId === item.itemId ? { ...i, quantity } : i)),
+														);
+													}}
+													aria-label={t("admin.equipment.colQty")}
+													className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
+												/>
+											</td>
+											<td className="py-2 text-right">
+												<Button
+													size="sm"
+													variant="ghost"
+													onClick={() =>
+														updateItems((items) => items.filter((i) => i.itemId !== item.itemId))
+													}
+													className="text-text-light hover:text-status-danger-text"
+												>
+													{t("common.remove")}
+												</Button>
+											</td>
 										</tr>
-									))}
-								</Fragment>
-							);
-						})}
-						{extraItems.length > 0 && displayKits.length > 0 && (
-							<tr>
-								<td
-									colSpan={4}
-									className="pt-3 pb-1 text-xs font-semibold text-text-muted uppercase"
-								>
-									{t("admin.equipment.extrasLabel")}
-								</td>
-							</tr>
-						)}
-						{extraItems.map((item) => (
-							<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
-								<td className="py-2 pr-4 font-medium">{item.name}</td>
-								<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
-								<td className="py-2 pr-4 text-center">{item.quantity}</td>
-								<td className="py-2 text-right">{money(item.price * item.quantity)}</td>
-							</tr>
-						))}
-					</tbody>
-					<tfoot>
-						<tr>
-							<td colSpan={3} className="pt-3 font-semibold">
-								{t("common.total")}
-							</td>
-							<td className="pt-3 text-right font-semibold">{money(order.totalAmount)}</td>
-						</tr>
-					</tfoot>
-				</table>
-			</div>
-			<div className="flex justify-end">
-				<Button variant="outline" size="sm" onClick={startEdit}>
-					{t("common.edit")}
-				</Button>
-			</div>
-		</div>
+									);
+								})}
+							</tbody>
+						</table>
+					</div>
+
+					{availableItems.length > 0 && (
+						<div className="flex flex-wrap items-center gap-2 border-t border-border pt-3">
+							<select
+								value={addItemId}
+								onChange={(e) => setAddItemId(e.target.value)}
+								aria-label={t("admin.equipment.addItemPlaceholder")}
+								className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
+							>
+								<option value="">{t("admin.equipment.addItemPlaceholder")}</option>
+								{availableItems.map((item) => (
+									<option key={item.id} value={item.id}>
+										{item.name} ({money(item.price)})
+									</option>
+								))}
+							</select>
+							<Button size="sm" variant="outline" onClick={handleAddItem} disabled={!addItemId}>
+								{t("common.add")}
+							</Button>
+						</div>
+					)}
+				</div>
+			</EditDialog>
+		</>
 	);
 }
 
+/** The amount that replaces the computed total, edited in a dialog; an empty amount removes it. */
 function OverrideSection({
 	order,
 	onUpdate,
@@ -587,108 +608,95 @@ function OverrideSection({
 	order: EquipmentOrderResponse;
 	onUpdate: (o: EquipmentOrderResponse) => void;
 }>) {
-	const [amount, setAmount] = useState(
-		order.overrideAmount != null ? String(order.overrideAmount) : "",
-	);
-	const [reason, setReason] = useState(order.overrideReason ?? "");
-	const [saving, setSaving] = useState(false);
+	const override = useSectionEdit({
+		amount: order.overrideAmount != null ? String(order.overrideAmount) : "",
+		reason: order.overrideReason ?? "",
+	});
+	const [error, setError] = useState<string | null>(null);
+	const sectionTitle = t("admin.equipment.sectionOverride");
 
-	const hasOverride = order.overrideAmount != null;
-	const isDirty =
-		amount !== (order.overrideAmount != null ? String(order.overrideAmount) : "") ||
-		reason !== (order.overrideReason ?? "");
-
-	async function handleSave() {
-		setSaving(true);
+	async function handleSave(): Promise<boolean> {
+		if (!override.draft) return false;
+		setError(null);
+		const amount = override.draft.amount.trim();
 		try {
-			const numAmount = amount.trim() ? Number(amount) : null;
-			const updated = await overrideEquipmentOrderAmount(
-				order.id,
-				numAmount,
-				reason.trim() || null,
+			onUpdate(
+				await overrideEquipmentOrderAmount(
+					order.id,
+					amount ? Number(amount) : null,
+					amount ? override.draft.reason.trim() || null : null,
+				),
 			);
-			onUpdate(updated);
-		} finally {
-			setSaving(false);
-		}
-	}
-
-	async function handleRemove() {
-		setSaving(true);
-		try {
-			const updated = await overrideEquipmentOrderAmount(order.id, null, null);
-			onUpdate(updated);
-			setAmount("");
-			setReason("");
-		} finally {
-			setSaving(false);
+			return true;
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("common.requestError"));
+			return false;
 		}
 	}
 
 	return (
-		<div className="space-y-3">
-			{hasOverride && (
-				<div className="rounded-lg border border-status-warning-text/20 bg-status-warning-bg p-3 text-sm">
-					<p className="font-medium text-status-warning-text">
-						{t("admin.equipment.overrideActive", {
-							amount: money(order.overrideAmount as number),
-						})}
-					</p>
-					{order.overrideReason && (
-						<p className="mt-1 text-status-warning-text">
-							{t("admin.equipment.overrideReasonLabel")}: {order.overrideReason}
+		<>
+			<DetailSection title={sectionTitle} onEdit={override.open}>
+				{order.overrideAmount != null ? (
+					<div className="rounded-lg border border-status-warning-text/20 bg-status-warning-bg p-3 text-sm">
+						<p className="font-medium text-status-warning-text">
+							{t("admin.equipment.overrideActive", { amount: money(order.overrideAmount) })}
 						</p>
-					)}
-					{order.overrideAmount !== order.totalAmount && (
-						<p className="mt-1 text-xs text-status-warning-text">
-							{t("admin.equipment.overrideOriginal", {
-								amount: money(order.totalAmount),
-							})}
-						</p>
-					)}
-				</div>
-			)}
-			{/* On a phone the fields stack, so the reason has room and the buttons stay inside the card. */}
-			<div className="flex flex-wrap items-end gap-3">
-				<div className="space-y-1">
-					<label htmlFor="override-amount" className="text-xs font-medium text-text-muted">
-						{t("admin.equipment.overrideAmountLabel")}
-					</label>
-					<input
-						id="override-amount"
-						type="number"
-						step="0.01"
-						min="0"
-						value={amount}
-						onChange={(e) => setAmount(e.target.value)}
-						placeholder="0.00"
-						className="w-32 rounded border border-border bg-surface px-3 py-1.5 text-sm"
-					/>
-				</div>
-				<div className="min-w-48 flex-1 basis-48 space-y-1">
-					<label htmlFor="override-reason" className="text-xs font-medium text-text-muted">
-						{t("admin.equipment.overrideReasonInput")}
-					</label>
-					<input
-						id="override-reason"
-						type="text"
-						value={reason}
-						onChange={(e) => setReason(e.target.value)}
-						placeholder={t("admin.equipment.overrideReasonPlaceholder")}
-						className="w-full rounded border border-border bg-surface px-3 py-1.5 text-sm"
-					/>
-				</div>
-				<div className="flex items-center gap-2">
-					<Button size="sm" onClick={handleSave} disabled={!isDirty || saving}>
-						{saving ? t("common.saving") : t("common.save")}
-					</Button>
-					{hasOverride && (
-						<Button size="sm" variant="ghost" onClick={handleRemove} disabled={saving}>
-							{t("common.remove")}
-						</Button>
-					)}
-				</div>
-			</div>
-		</div>
+						{order.overrideReason && (
+							<p className="mt-1 text-status-warning-text">
+								{t("admin.equipment.overrideReasonLabel")}: {order.overrideReason}
+							</p>
+						)}
+						{order.overrideAmount !== order.totalAmount && (
+							<p className="mt-1 text-xs text-status-warning-text">
+								{t("admin.equipment.overrideOriginal", { amount: money(order.totalAmount) })}
+							</p>
+						)}
+					</div>
+				) : (
+					<EmptyState variant="section" message={t("admin.equipment.noOverride")} />
+				)}
+			</DetailSection>
+			<EditDialog
+				open={override.isOpen}
+				title={t("common.editSection", { section: sectionTitle.toLowerCase() })}
+				dirty={override.dirty}
+				error={error}
+				onSave={handleSave}
+				onClose={() => {
+					override.close();
+					setError(null);
+				}}
+			>
+				{override.draft && (
+					<div className="grid grid-cols-1 gap-4">
+						<div>
+							<Field
+								label={t("admin.equipment.overrideAmountLabel")}
+								type="number"
+								step="0.01"
+								min="0"
+								placeholder="0.00"
+								value={override.draft.amount}
+								onChange={(amount) =>
+									override.draft && override.setDraft({ ...override.draft, amount })
+								}
+							/>
+							<p className="mt-1 text-xs text-text-light">
+								{t("admin.equipment.overrideClearHint")}
+							</p>
+						</div>
+						<Field
+							label={t("admin.equipment.overrideReasonInput")}
+							value={override.draft.reason}
+							placeholder={t("admin.equipment.overrideReasonPlaceholder")}
+							onChange={(reason) =>
+								override.draft && override.setDraft({ ...override.draft, reason })
+							}
+						/>
+					</div>
+				)}
+			</EditDialog>
+		</>
 	);
 }
