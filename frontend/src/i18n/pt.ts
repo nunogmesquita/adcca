@@ -260,7 +260,7 @@ export const pt = {
 			SUSPENDED: "Suspensa",
 		},
 		equipmentOrder: {
-			PENDING: "Recebida",
+			PENDING: "Registada",
 			AWAITING: "À espera do fornecedor",
 			COMPLETED: "Concluída",
 			CANCELLED: "Cancelada",
