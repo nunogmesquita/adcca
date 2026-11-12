@@ -1,8 +1,21 @@
 import Link from "@tiptap/extension-link";
+import TextAlign from "@tiptap/extension-text-align";
 import { EditorContent, useEditor } from "@tiptap/react";
 import StarterKit from "@tiptap/starter-kit";
 import { useCallback, useEffect, useRef } from "react";
-import { FaBold, FaItalic, FaLink, FaListOl, FaListUl, FaUnlink } from "react-icons/fa";
+import {
+	FaAlignCenter,
+	FaAlignJustify,
+	FaAlignLeft,
+	FaAlignRight,
+	FaBold,
+	FaItalic,
+	FaLink,
+	FaListOl,
+	FaListUl,
+	FaUnderline,
+	FaUnlink,
+} from "react-icons/fa";
 import { t } from "@/i18n";
 
 interface RichTextEditorProps {
@@ -19,7 +32,10 @@ export function RichTextEditor({ value, onChange, placeholder }: Readonly<RichTe
 		extensions: [
 			StarterKit.configure({
 				heading: { levels: [2, 3] },
+				// Link is configured below with safe attributes; StarterKit's own copy would clash.
+				link: false,
 			}),
+			TextAlign.configure({ types: ["heading", "paragraph"] }),
 			Link.configure({
 				openOnClick: false,
 				HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
@@ -54,7 +70,7 @@ export function RichTextEditor({ value, onChange, placeholder }: Readonly<RichTe
 	const setLink = useCallback(() => {
 		if (!editor) return;
 		const previousUrl = editor.getAttributes("link").href ?? "";
-		const url = window.prompt(t("admin.news.form.linkPrompt"), previousUrl);
+		const url = window.prompt(t("common.editor.linkPrompt"), previousUrl);
 		if (url === null) return;
 		if (url === "") {
 			editor.chain().focus().extendMarkRange("link").unsetLink().run();
@@ -73,6 +89,13 @@ export function RichTextEditor({ value, onChange, placeholder }: Readonly<RichTe
 	);
 }
 
+const ALIGNMENTS = [
+	{ value: "left", title: "common.editor.alignLeft", Icon: FaAlignLeft },
+	{ value: "center", title: "common.editor.alignCenter", Icon: FaAlignCenter },
+	{ value: "right", title: "common.editor.alignRight", Icon: FaAlignRight },
+	{ value: "justify", title: "common.editor.alignJustify", Icon: FaAlignJustify },
+] as const;
+
 interface ToolbarProps {
 	editor: ReturnType<typeof useEditor> & {};
 	onSetLink: () => void;
@@ -83,12 +106,12 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 		<div
 			className="flex flex-wrap items-center gap-0.5 border-b border-outline bg-surface-dim px-2 py-1.5"
 			role="toolbar"
-			aria-label={t("admin.news.form.formattingToolbar")}
+			aria-label={t("common.editor.formattingToolbar")}
 		>
 			<ToolbarButton
 				active={editor.isActive("bold")}
 				onClick={() => editor.chain().focus().toggleBold().run()}
-				title={t("admin.news.form.bold")}
+				title={t("common.editor.bold")}
 			>
 				<FaBold className="h-3.5 w-3.5" />
 			</ToolbarButton>
@@ -96,9 +119,17 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 			<ToolbarButton
 				active={editor.isActive("italic")}
 				onClick={() => editor.chain().focus().toggleItalic().run()}
-				title={t("admin.news.form.italic")}
+				title={t("common.editor.italic")}
 			>
 				<FaItalic className="h-3.5 w-3.5" />
+			</ToolbarButton>
+
+			<ToolbarButton
+				active={editor.isActive("underline")}
+				onClick={() => editor.chain().focus().toggleUnderline().run()}
+				title={t("common.editor.underline")}
+			>
+				<FaUnderline className="h-3.5 w-3.5" />
 			</ToolbarButton>
 
 			<ToolbarDivider />
@@ -106,7 +137,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 			<ToolbarButton
 				active={editor.isActive("heading", { level: 2 })}
 				onClick={() => editor.chain().focus().toggleHeading({ level: 2 }).run()}
-				title={t("admin.news.form.heading2")}
+				title={t("common.editor.heading2")}
 			>
 				<span className="text-xs font-bold">H2</span>
 			</ToolbarButton>
@@ -114,17 +145,30 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 			<ToolbarButton
 				active={editor.isActive("heading", { level: 3 })}
 				onClick={() => editor.chain().focus().toggleHeading({ level: 3 }).run()}
-				title={t("admin.news.form.heading3")}
+				title={t("common.editor.heading3")}
 			>
 				<span className="text-xs font-bold">H3</span>
 			</ToolbarButton>
 
 			<ToolbarDivider />
 
+			{ALIGNMENTS.map(({ value, title, Icon }) => (
+				<ToolbarButton
+					key={value}
+					active={editor.isActive({ textAlign: value })}
+					onClick={() => editor.chain().focus().setTextAlign(value).run()}
+					title={t(title)}
+				>
+					<Icon className="h-3.5 w-3.5" />
+				</ToolbarButton>
+			))}
+
+			<ToolbarDivider />
+
 			<ToolbarButton
 				active={editor.isActive("bulletList")}
 				onClick={() => editor.chain().focus().toggleBulletList().run()}
-				title={t("admin.news.form.bulletList")}
+				title={t("common.editor.bulletList")}
 			>
 				<FaListUl className="h-3.5 w-3.5" />
 			</ToolbarButton>
@@ -132,7 +176,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 			<ToolbarButton
 				active={editor.isActive("orderedList")}
 				onClick={() => editor.chain().focus().toggleOrderedList().run()}
-				title={t("admin.news.form.orderedList")}
+				title={t("common.editor.orderedList")}
 			>
 				<FaListOl className="h-3.5 w-3.5" />
 			</ToolbarButton>
@@ -142,7 +186,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 			<ToolbarButton
 				active={editor.isActive("link")}
 				onClick={onSetLink}
-				title={t("admin.news.form.link")}
+				title={t("common.editor.link")}
 			>
 				<FaLink className="h-3.5 w-3.5" />
 			</ToolbarButton>
@@ -151,7 +195,7 @@ function Toolbar({ editor, onSetLink }: Readonly<ToolbarProps>) {
 				<ToolbarButton
 					active={false}
 					onClick={() => editor.chain().focus().unsetLink().run()}
-					title={t("admin.news.form.unlink")}
+					title={t("common.editor.unlink")}
 				>
 					<FaUnlink className="h-3.5 w-3.5" />
 				</ToolbarButton>

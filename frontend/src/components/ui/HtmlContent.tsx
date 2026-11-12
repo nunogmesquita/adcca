@@ -1,5 +1,16 @@
 import DOMPurify from "dompurify";
 
+const TEXT_ALIGNS = new Set(["left", "center", "right", "justify"]);
+
+/** The editor writes alignment as an inline style; every other style property is dropped. */
+function keepOnlyTextAlign(fragment: DocumentFragment) {
+	for (const el of fragment.querySelectorAll<HTMLElement>("[style]")) {
+		const align = el.style.textAlign;
+		el.removeAttribute("style");
+		if (TEXT_ALIGNS.has(align)) el.style.textAlign = align;
+	}
+}
+
 interface HtmlContentProps {
 	html: string;
 	className?: string;
@@ -29,8 +40,9 @@ export function HtmlContent({ html, className = "" }: Readonly<HtmlContentProps>
 			"blockquote",
 			"hr",
 		],
-		ALLOWED_ATTR: ["href", "target", "rel"],
+		ALLOWED_ATTR: ["href", "target", "rel", "style"],
 	});
+	keepOnlyTextAlign(fragment);
 	// A link that opens a new tab must not hand that tab a handle on this page (reverse tabnabbing).
 	for (const link of fragment.querySelectorAll("a[target]")) {
 		link.setAttribute("rel", "noopener noreferrer");
