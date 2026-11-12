@@ -71,6 +71,25 @@ class ParentPortalPaperworkService(
         )
     }
 
+    /** Takes away a photo or Cartão de Cidadão the parent handed in; the card's expiry date stays. */
+    @Transactional
+    fun removeDocument(parent: Parent, athlete: Athlete, documentId: UUID) {
+        val document = documentRepository.findById(documentId).orElse(null)
+            ?.takeIf {
+                it.entityType == EntityType.ATHLETE && it.entityId == athlete.id &&
+                    it.status == DocumentStatus.ACTIVE && it.docType in PARENT_DOCUMENTS
+            }
+            ?: throw NotFoundException(Messages.DOCUMENT_NOT_FOUND)
+        documentService.deleteDocument(documentId)
+        changeLog.record(
+            parent.id!!,
+            athlete.id,
+            ParentChangeKind.DOCUMENT,
+            ParentChangeActor.PARENT,
+            listOf(FieldChange("document", document.docType.name, null)),
+        )
+    }
+
     /** Marks the uploaded file as the child's; a new card also sets its expiry date. */
     @Transactional
     fun confirmUpload(parent: Parent, athlete: Athlete, documentId: UUID, ccValidity: java.time.LocalDate?) {
@@ -91,5 +110,9 @@ class ParentPortalPaperworkService(
             athleteRepository.save(athlete)
         }
         changeLog.record(parent.id!!, athlete.id, ParentChangeKind.DOCUMENT, ParentChangeActor.PARENT, changes)
+    }
+
+    private companion object {
+        val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
     }
 }

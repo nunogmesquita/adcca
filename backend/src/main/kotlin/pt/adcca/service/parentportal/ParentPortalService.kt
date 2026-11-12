@@ -184,7 +184,10 @@ class ParentPortalService(
             measurements = measurements(id),
             documents = documentRepository.findByEntityTypeAndEntityId(EntityType.ATHLETE, id)
                 .filter { it.status == DocumentStatus.ACTIVE && it.docType in PARENT_DOCUMENTS }
-                .map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt) },
+                .let { docs ->
+                    val urls = documentService.getDownloadUrls(docs.map { it.id!! })
+                    docs.map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt, urls[it.id]) }
+                },
         )
     }
 

@@ -7,6 +7,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import pt.adcca.IntegrationTestBase
@@ -245,6 +246,39 @@ class ParentPortalIT : IntegrationTestBase() {
         } finally {
             documentRepository.delete(photo)
         }
+    }
+
+    @Test
+    fun `a parent sees the photo handed in, and another family cannot remove it`() {
+        val parent = parent()
+        val child = athlete(parent, "Tomás")
+        enroll(parent, child, activity())
+        val photo = documentRepository.save(
+            pt.adcca.model.Document(
+                entityType = pt.adcca.model.enums.EntityType.ATHLETE,
+                entityId = child.id!!,
+                docType = pt.adcca.model.enums.DocumentType.PHOTO,
+                fileName = "tomas.jpg",
+                contentType = "image/jpeg",
+                s3Key = "documents/ATHLETE/${child.id}/PHOTO/tomas.jpg",
+                status = pt.adcca.model.enums.DocumentStatus.ACTIVE,
+            ),
+        )
+        val token = tokenService.issue(parent.email)
+
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }.andExpect {
+            jsonPath("$.documents[0].docType") { value("PHOTO") }
+            jsonPath("$.documents[0].downloadUrl") { value(org.hamcrest.Matchers.containsString("PHOTO/tomas.jpg")) }
+        }
+
+        val other = parent()
+        mockMvc.delete("/api/v1/parent/athletes/${child.id}/documents/${photo.id}") {
+            header(HEADER, tokenService.issue(other.email))
+        }.andExpect { status { isNotFound() } }
+        // Still there: another family's attempt changed nothing.
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }
+            .andExpect { jsonPath("$.documents.length()") { value(1) } }
+        documentRepository.delete(photo)
     }
 
     @Test

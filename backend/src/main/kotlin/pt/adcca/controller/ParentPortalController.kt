@@ -9,6 +9,7 @@ import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -225,6 +226,17 @@ class ParentPortalController(
     ) {
         val parent = auth.parent(token)
         paperworkService.confirmUpload(parent, activeChild(parent, id), documentId, request.ccValidity)
+    }
+
+    @DeleteMapping("/athletes/{id}/documents/{documentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun removeDocument(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @PathVariable id: UUID,
+        @PathVariable documentId: UUID,
+    ) {
+        val parent = auth.parent(token)
+        paperworkService.removeDocument(parent, activeChild(parent, id), documentId)
     }
 
     @GetMapping("/submissions/{id}/original")

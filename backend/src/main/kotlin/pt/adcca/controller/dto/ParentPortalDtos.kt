@@ -126,7 +126,13 @@ data class PortalMeasurements(val height: PortalMeasurement?, val weight: Portal
 
 data class PortalMeasurement(val value: BigDecimal, val measuredOn: LocalDate)
 
-data class PortalDocument(val id: UUID, val docType: String, val uploadedAt: Instant?)
+/** [downloadUrl] is a short-lived link to the file, so the parent can see what was handed in. */
+data class PortalDocument(
+    val id: UUID,
+    val docType: String,
+    val uploadedAt: Instant?,
+    val downloadUrl: String? = null,
+)
 
 data class PortalAttendanceResponse(
     val months: List<PortalAttendanceMonth>,
