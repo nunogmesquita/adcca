@@ -3154,7 +3154,7 @@ export const pt = {
 	parent: {
 		layout: {
 			roleLabel: "Portal do EE",
-			children: "Filhos",
+			children: "Atletas",
 			payments: "Pagamentos",
 			agenda: "Agenda",
 			equipment: "Equipamentos",
@@ -3167,12 +3167,12 @@ export const pt = {
 			seasonLabel: "Época {{season}}",
 			noSeason: "O clube ainda não abriu a época.",
 			archivedNotice:
-				"Os seus filhos já não têm atividades no clube. Pode consultar o histórico e renovar a inscrição quando quiser.",
+				"Os seus atletas já não têm atividades no clube. Pode consultar o histórico e renovar a inscrição quando quiser.",
 		},
 		home: {
 			title: "Início",
 			renewalTitle: "Inscrições para {{season}} abertas",
-			renewalText: "Estes filhos ainda não têm inscrição na nova época.",
+			renewalText: "Estes atletas ainda não têm inscrição na nova época.",
 			renew: "Renovar",
 			due: "Por pagar",
 			dueOne: "{{month}}, pague até {{date}}",
@@ -3186,7 +3186,7 @@ export const pt = {
 			next: "Próximos dias",
 			nextEmpty: "Sem treinos nem jogos nos próximos 7 dias.",
 			seeAgenda: "Agenda",
-			children: "Os seus filhos",
+			children: "Os seus atletas",
 		},
 		alerts: {
 			CC_EXPIRING: "O Cartão de Cidadão de {{name}} expira a {{date}}",
@@ -3198,15 +3198,15 @@ export const pt = {
 			emdHint: "Entregue o exame médico ao treinador.",
 		},
 		children: {
-			title: "Filhos",
-			empty: "Ainda não tem filhos inscritos.",
+			title: "Atletas",
+			empty: "Ainda não tem atletas inscritos.",
 			age: "{{age}} anos",
 			noActivity: "Sem inscrição nesta época",
 			waitlisted: "{{name}} (lista de espera)",
 			archived: "Saiu do clube",
 		},
 		child: {
-			back: "Os seus filhos",
+			back: "Os seus atletas",
 			bornOn: "Nasceu a {{date}}",
 			activities: "Atividades em {{season}}",
 			activitiesEmpty: "Sem inscrição em {{season}}.",
@@ -3298,7 +3298,7 @@ export const pt = {
 		agenda: {
 			title: "Agenda",
 			allChildren: "Todos",
-			filter: "Filho",
+			filter: "Atleta",
 			previousWeek: "Semana anterior",
 			nextWeek: "Semana seguinte",
 			week: "{{from}} a {{to}}",
@@ -3357,7 +3357,7 @@ export const pt = {
 			birthDateHint:
 				"Se a nova data não couber no escalão da atividade, a secretaria entra em contacto.",
 			archivedContactsOnly:
-				"Enquanto não tiver filhos inscritos, só pode alterar os seus contactos.",
+				"Enquanto não tiver atletas inscritos, só pode alterar os seus contactos.",
 		},
 		email: {
 			requestChange: "Pedir alteração do email",
@@ -3427,7 +3427,7 @@ export const pt = {
 			link: "Ver a inscrição original de {{date}}",
 			title: "Inscrição original de {{date}}",
 			intro: "É o que enviou nesse dia. As alterações feitas depois não mudam este registo.",
-			child: "Dados do filho",
+			child: "Dados do atleta",
 			parent: "Dados do encarregado de educação",
 			activities: "Atividades",
 			consents: "Autorizações",

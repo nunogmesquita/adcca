@@ -59,8 +59,8 @@ object Messages {
     const val PARENT_PORTAL_NO_PAYMENT_NOTE = "Esta fatura não tem nota de pagamento"
     const val PARENT_PORTAL_STALE = "Os dados foram alterados entretanto. Recarregue a página e volte a guardar."
     const val PARENT_PORTAL_ARCHIVED_CONTACTS_ONLY =
-        "Enquanto não tiver filhos inscritos, só pode alterar os seus contactos."
-    const val PARENT_PORTAL_CHILD_LOCKED = "Os dados deste filho só podem ser alterados depois de renovar a inscrição."
+        "Enquanto não tiver atletas inscritos, só pode alterar os seus contactos."
+    const val PARENT_PORTAL_CHILD_LOCKED = "Os dados deste atleta só podem ser alterados depois de renovar a inscrição."
     const val PARENT_PORTAL_EMAIL_SAME = "Este já é o seu email de acesso."
     const val PARENT_PORTAL_EMAIL_REQUEST_PENDING = "Já tem um pedido de alteração de email à espera da secretaria."
     const val PARENT_CHANGE_NOT_FOUND = "Alteração não encontrada"
