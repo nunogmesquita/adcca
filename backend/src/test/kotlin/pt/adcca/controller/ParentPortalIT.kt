@@ -59,6 +59,7 @@ class ParentPortalIT : IntegrationTestBase() {
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
+    @Autowired private lateinit var documentRepository: pt.adcca.repository.DocumentRepository
 
     private val season = "2026/2027"
 
@@ -191,6 +192,43 @@ class ParentPortalIT : IntegrationTestBase() {
             jsonPath("$.entries[0].title") { value("Treino Futsal Sub-11") }
             jsonPath("$.entries[0].athletes[0].name") { value("Tomás") }
             jsonPath("$.blackouts[0].startDate") { value("2026-12-01") }
+        }
+    }
+
+    @Test
+    fun `the agenda carries each child's photo, and none for a child without one`() {
+        val parent = parent()
+        val withPhoto = athlete(parent, "Tomás")
+        val without = athlete(parent, "Rita")
+        val activity = activity(listOf(ScheduleSlot(Weekday.THURSDAY, "18:30", "19:45")))
+        enroll(parent, withPhoto, activity, start = LocalDate.of(2026, 9, 1))
+        enroll(parent, without, activity, start = LocalDate.of(2026, 9, 1))
+        val photo = documentRepository.save(
+            pt.adcca.model.Document(
+                entityType = pt.adcca.model.enums.EntityType.ATHLETE,
+                entityId = withPhoto.id!!,
+                docType = pt.adcca.model.enums.DocumentType.PHOTO,
+                fileName = "tomas.jpg",
+                contentType = "image/jpeg",
+                s3Key = "documents/ATHLETE/${withPhoto.id}/PHOTO/tomas.jpg",
+                status = pt.adcca.model.enums.DocumentStatus.ACTIVE,
+            ),
+        )
+
+        try {
+            mockMvc.get("/api/v1/parent/calendar?from=2026-11-30&to=2026-12-06") {
+                header(HEADER, tokenService.issue(parent.email))
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.entries[0].athletes[?(@.name == 'Tomás')].photoUrl") {
+                    value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("PHOTO/tomas.jpg")))
+                }
+                jsonPath("$.entries[0].athletes[?(@.name == 'Rita')].photoUrl") {
+                    value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
+                }
+            }
+        } finally {
+            documentRepository.delete(photo)
         }
     }
 

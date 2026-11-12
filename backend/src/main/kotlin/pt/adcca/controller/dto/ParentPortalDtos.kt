@@ -226,7 +226,7 @@ data class PortalCalendarEntry(
     val game: PortalGame?,
 )
 
-data class PortalCalendarAthlete(val id: UUID, val name: String)
+data class PortalCalendarAthlete(val id: UUID, val name: String, val photoUrl: String? = null)
 
 data class PortalGame(val opponent: String, val homeAway: HomeAway, val venue: String?)
 
