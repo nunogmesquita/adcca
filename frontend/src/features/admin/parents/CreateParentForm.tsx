@@ -6,7 +6,7 @@ import {
 	type ParentDetail,
 	updateParent,
 } from "@/api/admin.ts";
-import { CheckboxField, Field, FormSection, SelectField, StagedFileField } from "@/components/form";
+import { CheckboxField, Field, FileField, FormSection, SelectField } from "@/components/form";
 import { Alert } from "@/components/ui";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -176,7 +176,8 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 					</div>
 					{!isEdit && (
 						<div className="mt-4">
-							<StagedFileField
+							<FileField
+								kind="document"
 								label={t("admin.shared.stagedCc.parent")}
 								file={ccFile}
 								disabled={createdWithoutCc !== null}

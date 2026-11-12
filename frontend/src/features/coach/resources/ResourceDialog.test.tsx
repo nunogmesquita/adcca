@@ -80,7 +80,7 @@ describe("ResourceDialog", () => {
 		fireEvent.change(input, {
 			target: { files: [new File(["x"], "a.png", { type: "image/png" })] },
 		});
-		expect(screen.getByText("Use um ficheiro PDF.")).toBeInTheDocument();
+		expect(screen.getByText("Tipo de ficheiro não suportado. Use PDF.")).toBeInTheDocument();
 
 		const big = new File(["x"], "b.pdf", { type: "application/pdf" });
 		Object.defineProperty(big, "size", { value: 26 * 1024 * 1024 });

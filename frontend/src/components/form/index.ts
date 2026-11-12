@@ -42,7 +42,6 @@ export type { ReviewRow, ReviewSection } from "./ReviewPanel";
 export { ReviewPanel } from "./ReviewPanel";
 export { SelectField } from "./SelectField";
 export { SportChips } from "./SportChips";
-export { StagedFileField } from "./StagedFileField";
 export type { StepperStep } from "./Stepper";
 export { Stepper } from "./Stepper";
 export { TextAreaField } from "./TextAreaField";

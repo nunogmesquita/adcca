@@ -8,11 +8,10 @@ import {
 	type ResourceKind,
 } from "@/api/coachResources";
 import { Field } from "@/components/form/Field";
+import { FileField } from "@/components/form/FileField";
 import { SelectField } from "@/components/form/SelectField";
-import { StagedFileField } from "@/components/form/StagedFileField";
 import { Alert, Button, ChipGroup, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
-import { sharedPdfProblem } from "@/utils/documentFile";
 
 const isHttps = (url: string) => /^https:\/\/\S+$/i.test(url.trim());
 
@@ -106,7 +105,8 @@ export function ResourceDialog({ resource, onClose, onSave }: ResourceDialogProp
 					onChange={setKind}
 				/>
 				{isFile ? (
-					<StagedFileField
+					<FileField
+						kind="pdf"
 						label={t(
 							hasFile && editing
 								? "coach.resources.dialog.fileReplace"
@@ -114,8 +114,6 @@ export function ResourceDialog({ resource, onClose, onSave }: ResourceDialogProp
 						)}
 						file={file}
 						disabled={saving}
-						accept=".pdf,application/pdf"
-						problemOf={sharedPdfProblem}
 						onPick={setFile}
 						onRemove={() => setFile(undefined)}
 					/>

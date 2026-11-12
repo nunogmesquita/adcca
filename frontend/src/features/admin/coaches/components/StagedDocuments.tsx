@@ -1,5 +1,5 @@
 import type { DocumentType } from "@/api/documents";
-import { StagedFileField } from "@/components/form";
+import { FileField } from "@/components/form";
 import type { StagedFiles } from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
 import { LICENCE_DOCUMENTS, SECURITY_DOCUMENTS } from "@/utils/sportRules";
@@ -55,8 +55,9 @@ export function StagedDocuments({
 						(securityManager || !SECURITY_DOCUMENTS.has(docType)),
 				).map(({ docType, label }) => (
 					<li key={docType}>
-						<StagedFileField
+						<FileField
 							label={label()}
+							kind={docType === "PHOTO" ? "photo" : "document"}
 							file={files[docType]}
 							disabled={disabled}
 							onPick={(file) => onChange({ ...files, [docType]: file })}

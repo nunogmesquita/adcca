@@ -5003,7 +5003,6 @@ export const pt = {
 				file: "Ficheiro PDF",
 				fileReplace: "Substituir o ficheiro PDF (opcional)",
 				fileMissing: "Escolha o ficheiro PDF.",
-				fileNotPdf: "Use um ficheiro PDF.",
 				source: "Fonte",
 				save: "Adicionar",
 				saveEdit: "Guardar",
