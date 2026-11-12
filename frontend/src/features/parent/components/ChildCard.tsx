@@ -21,7 +21,7 @@ export function ChildCard({ child }: Readonly<{ child: PortalChildSummary }>) {
 			to={childPath(child.id)}
 			className="flex items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3.5 transition hover:border-primary/50"
 		>
-			<Avatar initial={initials(child.name)} alt="" size="sm" />
+			<Avatar initial={initials(child.name)} photoUrl={child.photoUrl} alt="" size="sm" />
 			<span className="min-w-0 flex-1">
 				<span className="block font-semibold text-on-surface">{child.name}</span>
 				<span className="block truncate text-sm text-text-light">

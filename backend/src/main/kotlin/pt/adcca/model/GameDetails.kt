@@ -45,16 +45,7 @@ class GameDetails(
     @Column(length = 160)
     var venue: String? = null,
 
-    @Column(length = 160)
-    var travel: String? = null,
-
-    /** Null until the coach has said. */
-    @Column(name = "trains_on_day")
-    var trainsOnDay: Boolean? = null,
-
-    @Column(length = 160)
-    var meal: String? = null,
-
+    /** The tactic the game starts with; null falls back to the team's first. */
     @Column(name = "planned_tactic", length = 20)
     var plannedTactic: String? = null,
 

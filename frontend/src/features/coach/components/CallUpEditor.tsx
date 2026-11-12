@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { positionLabel } from "@/utils/playerPosition";
+import { shortName } from "@/utils/shortName";
 import {
 	addGuest,
 	type CallUpDraft,
@@ -212,7 +213,7 @@ function PlayerList({
 							</span>
 							<span className="min-w-0 flex-1">
 								<span className="block truncate text-sm font-medium text-on-surface">
-									{player.name}
+									{shortName(player.name)}
 								</span>
 								{showPositions && player.position && (
 									<span className="block text-[11px] text-text-light">

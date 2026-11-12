@@ -12,6 +12,7 @@ import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 import { withEffort, withMinutes, withStatus } from "../attendance/attendanceSheet";
 
 const EFFORT = Array.from({ length: 11 }, (_, i) => i);
@@ -67,7 +68,7 @@ export function AttendanceRowCard({
 				)}
 				<div className="min-w-0 flex-1">
 					<p className="flex flex-wrap items-center gap-x-2 gap-y-1">
-						<span className="text-sm font-semibold text-on-surface">{row.name}</span>
+						<span className="text-sm font-semibold text-on-surface">{shortName(row.name)}</span>
 						{row.guest && <Badge variant="blue">{t("coach.attendance.guest")}</Badge>}
 						{row.trial && <Badge variant="navy">{t("coach.attendance.trial")}</Badge>}
 						{row.injured && !lean && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}

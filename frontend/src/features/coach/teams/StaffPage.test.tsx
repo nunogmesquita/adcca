@@ -84,15 +84,15 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("StaffPage", () => {
-	it("offers the level only to teams whose escalão has one", async () => {
-		show({ nivel: "INTERMEDIARIO", features: { ...featuresOfSport("Futsal"), tagging: true } });
-		expect(await screen.findByRole("combobox", { name: /Nível de desempenho/ })).toHaveValue(
-			"INTERMEDIARIO",
-		);
-		cleanup();
-		show({ nivel: null, features: featuresOfSport("Futsal") });
+	it("holds only the people, with no level or tactics to set", async () => {
+		show({
+			nivel: "INTERMEDIARIO",
+			tactics: ["GR+3x1"],
+			features: { ...featuresOfSport("Futsal"), tagging: true, tactics: true },
+		});
 		expect(await screen.findByRole("heading", { name: "Equipa técnica" })).toBeInTheDocument();
 		expect(screen.queryByText(/Nível de desempenho/)).toBeNull();
+		expect(screen.queryByText(/Táticas da equipa/)).toBeNull();
 	});
 
 	it("lists the staff, marks the signed-in coach and tells the header who is on the team", async () => {

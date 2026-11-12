@@ -4,6 +4,7 @@ import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
+import { shortName } from "@/utils/shortName";
 import { maturityLabel } from "../physical/fitness";
 import { formatChange, formatLoad } from "../physical/physical";
 
@@ -39,7 +40,7 @@ export function PhysicalSquadList({
 						{athlete.jerseyNumber ?? ""}
 					</span>
 					<div className="min-w-0 flex-1">
-						<p className="truncate font-medium text-on-surface">{athlete.name}</p>
+						<p className="truncate font-medium text-on-surface">{shortName(athlete.name)}</p>
 						<div className="mt-1 flex flex-wrap items-center gap-2 text-xs text-text-light">
 							{showBirthQuarter && <span>{birthQuarterLabel(athlete.birthDate)}</span>}
 							{athlete.maturity && <span>{maturityLabel(athlete.maturity)}</span>}

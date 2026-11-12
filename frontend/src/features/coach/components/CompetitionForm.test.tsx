@@ -14,6 +14,7 @@ const existing: TeamCompetition = {
 	season: "2026/2027",
 	competitionName: "Liga",
 	serie: 2,
+	resultsUrl: "https://resultados.fpf.pt/liga",
 	position: 3,
 	points: 9,
 	gamesPlayed: 5,
@@ -32,7 +33,7 @@ function show(props: Partial<React.ComponentProps<typeof CompetitionForm>> = {})
 	const onCancel = vi.fn();
 	render(
 		<CompetitionForm
-			initial={null}
+			initial={existing}
 			saving={false}
 			onSave={onSave}
 			onCancel={onCancel}
@@ -43,13 +44,15 @@ function show(props: Partial<React.ComponentProps<typeof CompetitionForm>> = {})
 }
 
 describe("CompetitionForm", () => {
-	it("starts a new competition with zeros and no série or position", () => {
+	it("types the standings of the competition, with no name or série to set here", () => {
 		show();
 
-		expect(screen.getByText("Nova competição")).toBeInTheDocument();
-		expect(screen.getByLabelText("Pontos")).toHaveValue(0);
-		expect(screen.getByLabelText("Série")).toHaveValue(null);
-		expect(screen.getByLabelText("Posição")).toHaveValue(null);
+		expect(screen.getByText("Editar competição")).toBeInTheDocument();
+		expect(screen.queryByLabelText(/Nome da competição/)).toBeNull();
+		expect(screen.queryByLabelText("Série")).toBeNull();
+		expect(screen.getByLabelText("Pontos")).toHaveValue(9);
+		expect(screen.getByLabelText("Posição")).toHaveValue(3);
+		expect(screen.getByLabelText(/Próximos adversários/)).toHaveValue("Aves, Lousada");
 	});
 
 	it("only allows non-negative whole numbers in the counts", () => {
@@ -60,37 +63,28 @@ describe("CompetitionForm", () => {
 		expect(points).toHaveAttribute("step", "1");
 	});
 
-	it("does not save without a name", async () => {
+	it("saves the typed standings and keeps the competition's own name, série and link", async () => {
 		const { onSave } = show();
 
-		expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
-		await userEvent.type(screen.getByLabelText(/Nome da competição/), "  ");
-		expect(screen.getByRole("button", { name: "Guardar" })).toBeDisabled();
-		expect(onSave).not.toHaveBeenCalled();
-	});
-
-	it("saves the typed values, with opponents split on commas", async () => {
-		const { onSave } = show();
-
-		await userEvent.type(screen.getByLabelText(/Nome da competição/), "Taça");
 		await userEvent.clear(screen.getByLabelText("Pontos"));
-		await userEvent.type(screen.getByLabelText("Pontos"), "6");
+		await userEvent.type(screen.getByLabelText("Pontos"), "12");
+		await userEvent.clear(screen.getByLabelText(/Próximos adversários/));
 		await userEvent.type(screen.getByLabelText(/Próximos adversários/), "Aves,  Lousada , ");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar" }));
 
 		expect(onSave).toHaveBeenCalledWith(
 			expect.objectContaining({
-				competitionName: "Taça",
-				serie: null,
-				position: null,
-				points: 6,
+				competitionName: "Liga",
+				serie: 2,
+				resultsUrl: "https://resultados.fpf.pt/liga",
+				points: 12,
 				nextOpponents: ["Aves", "Lousada"],
 			}),
 		);
 	});
 
 	it("does not submit a negative count: the browser's own check stops it", async () => {
-		const { onSave } = show({ initial: existing });
+		const { onSave } = show();
 
 		await userEvent.clear(screen.getByLabelText("Vitórias"));
 		await userEvent.type(screen.getByLabelText("Vitórias"), "-4");
@@ -98,14 +92,6 @@ describe("CompetitionForm", () => {
 
 		expect(screen.getByLabelText("Vitórias")).toBeInvalid();
 		expect(onSave).not.toHaveBeenCalled();
-	});
-
-	it("edits an existing competition", () => {
-		show({ initial: existing });
-
-		expect(screen.getByText("Editar competição")).toBeInTheDocument();
-		expect(screen.getByLabelText(/Nome da competição/)).toHaveValue("Liga");
-		expect(screen.getByLabelText(/Próximos adversários/)).toHaveValue("Aves, Lousada");
 	});
 
 	it("shows why a save failed and keeps the form open", () => {

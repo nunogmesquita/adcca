@@ -22,6 +22,7 @@ import pt.adcca.controller.dto.CoachTeamResponse
 import pt.adcca.controller.dto.CreateCoachRequest
 import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
+import pt.adcca.controller.dto.CompetitionDetailsRequest
 import pt.adcca.controller.dto.TeamCompetitionResponse
 import pt.adcca.controller.dto.TeamNivelResponse
 import pt.adcca.controller.dto.TeamTacticsResponse
@@ -137,6 +138,17 @@ class CoachController(
     ): TeamCompetitionResponse {
         val coach = coachAuthService.resolveCoach(jwt)
         return coachCompetitionService.upsertCompetition(teamId, coach.id!!, request)
+    }
+
+    @PutMapping("/my-teams/{teamId}/competition/details")
+    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
+    fun saveCompetitionDetails(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @Valid @RequestBody request: CompetitionDetailsRequest,
+    ): TeamCompetitionResponse {
+        val coach = coachAuthService.resolveCoach(jwt)
+        return coachCompetitionService.saveDetails(teamId, coach.id!!, request)
     }
 
     @DeleteMapping("/my-teams/{teamId}/competition")

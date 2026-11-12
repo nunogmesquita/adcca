@@ -15,6 +15,27 @@ interface UseStepHistoryOptions<S extends string> {
 	exitSteps?: S[];
 }
 
+/** How long after a step change the page is checked again; the keyboard of a phone takes this long to go. */
+const SETTLE_CHECKS_MS = [120, 400];
+
+/**
+ * Takes the visitor to the top of a new step. A phone can ignore the first scroll: a field of the
+ * step just left (the code of the email check, say) may still hold the keyboard, which pans the
+ * page and puts it back once it closes. So the field lets go first, and the page is looked at again
+ * after a moment and taken up if it was left behind.
+ */
+function scrollToTop() {
+	if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
+	window.scrollTo(0, 0);
+	for (const delay of SETTLE_CHECKS_MS) {
+		setTimeout(() => {
+			if (window.scrollY !== 0 || (window.visualViewport?.offsetTop ?? 0) !== 0) {
+				window.scrollTo(0, 0);
+			}
+		}, delay);
+	}
+}
+
 /**
  * Syncs multi-step form navigation with the browser history stack.
  *
@@ -85,7 +106,7 @@ export function useStepHistory<S extends string>({
 
 		// A new step starts at the top: otherwise a shorter step inherits the old scroll position and
 		// the browser clamps it, leaving the visitor looking at the navigation buttons.
-		window.scrollTo(0, 0);
+		scrollToTop();
 
 		// If this change was triggered by popstate, don't push again
 		if (isPopstateRef.current) {

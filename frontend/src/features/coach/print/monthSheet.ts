@@ -8,7 +8,6 @@ import { blockOn, eventsByDay, isPause, weekNumber } from "../plan/seasonPlan";
 import {
 	type A4Sheet,
 	DARK_RED,
-	INK,
 	LINE,
 	lineHeight,
 	NAVY,
@@ -48,7 +47,7 @@ export interface MonthSheetData {
 	readonly note?: string | null;
 }
 
-/** A month on a landscape sheet: the weeks, then when we play and the logistics. */
+/** A month on a landscape sheet: the weeks, then when we play. */
 export function monthSheet(sheet: A4Sheet, data: MonthSheetData, options: SheetOptions) {
 	const { team, season, month, seasonStart, events, blackouts, blocks, game } = data;
 	const left = sheet.margin;
@@ -214,23 +213,6 @@ function aside(
 				});
 			});
 			y += height + 0.5;
-		}
-		y += 2;
-		sheet.text(t("coach.yearPlan.logistics"), x, y, { font: "bold", size: 10, color: INK });
-		y += 5;
-		const logistics = [
-			[t("coach.yearPlan.travel"), game.game.travel],
-			[
-				t("coach.yearPlan.trainsOnDay"),
-				game.game.trainsOnDay == null
-					? null
-					: t(game.game.trainsOnDay ? "common.yes" : "common.no"),
-			],
-			[t("coach.yearPlan.meal"), game.game.meal],
-		];
-		for (const [label, value] of logistics) {
-			const text = label?.endsWith("?") ? `${label} ${value}` : `${label}: ${value}`;
-			if (value) y = paragraph(sheet, text, x, y, ASIDE, { size: 9.5 }, 2) + 0.6;
 		}
 	} else {
 		sheet.text(t("coach.yearPlan.noGame"), x, y + 2, { size: 9.5, color: SOFT });

@@ -8,7 +8,10 @@ import { featuresOfSport } from "./teamFeatures";
 
 const api = vi.hoisted(() => ({ fetchTeamById: vi.fn() }));
 vi.mock("@/api/teams", () => api);
-const staffApi = vi.hoisted(() => ({ fetchStaff: vi.fn() }));
+const staffApi = vi.hoisted(() => ({
+	fetchStaff: vi.fn(),
+	fetchCompetition: vi.fn().mockResolvedValue(null),
+}));
 vi.mock("@/api/coachTeams", () => staffApi);
 
 const team = {
@@ -38,6 +41,8 @@ function show(path = "/treinador/equipas/t1/plantel") {
 beforeEach(() => {
 	api.fetchTeamById.mockReset();
 	staffApi.fetchStaff.mockReset();
+	staffApi.fetchCompetition.mockReset();
+	staffApi.fetchCompetition.mockResolvedValue(null);
 	staffApi.fetchStaff.mockResolvedValue([]);
 });
 afterEach(cleanup);

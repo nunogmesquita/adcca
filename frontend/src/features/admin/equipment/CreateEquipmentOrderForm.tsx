@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import { searchAthletesAdmin } from "@/api/athletes";
-import { fetchCoaches } from "@/api/coaches";
+import { useEffect, useState } from "react";
+import type { AthleteSearchResult } from "@/api/client";
+import type { Coach } from "@/api/coaches";
 import {
 	type EquipmentItem,
 	fetchEquipmentItems,
@@ -9,10 +9,10 @@ import {
 	type OrderItemDto,
 	submitEquipmentOrder,
 } from "@/api/equipment";
+import { AthleteTypeahead, CoachTypeahead } from "@/components/form";
 import { BackLink, Button, LoadingState, PageHeader } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
-import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -39,9 +39,8 @@ export function CreateEquipmentOrderForm({
 	onCancel,
 }: Readonly<CreateEquipmentOrderFormProps>) {
 	const [recipientType, setRecipientType] = useState<RecipientType>("athlete");
-	const [athleteId, setAthleteId] = useState<string | null>(null);
-	const [athleteName, setAthleteName] = useState("");
-	const [coachId, setCoachId] = useState<string | null>(null);
+	const [athlete, setAthlete] = useState<AthleteSearchResult | null>(null);
+	const [coach, setCoach] = useState<Coach | null>(null);
 	const [recipientName, setRecipientName] = useState("");
 
 	const [items, setItems] = useState<EquipmentItem[]>([]);
@@ -49,7 +48,6 @@ export function CreateEquipmentOrderForm({
 	const [kitLines, setKitLines] = useState<KitLine[]>([]);
 	const [selections, setSelections] = useState<OrderItemDto[]>([]);
 	const [loadingItems, setLoadingItems] = useState(true);
-	const [coaches, setCoaches] = useState<{ id: string; name: string }[]>([]);
 
 	const [submitting, setSubmitting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -69,23 +67,6 @@ export function CreateEquipmentOrderForm({
 			.finally(() => setLoadingItems(false));
 	}, []);
 
-	// Load coaches
-	useEffect(() => {
-		fetchCoaches()
-			.then((data) => setCoaches(data.map((c) => ({ id: c.id, name: c.name }))))
-			.catch(() => {});
-	}, []);
-
-	const handleAthleteSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
-		const results = await searchAthletesAdmin(query);
-		return results.map((a) => ({ id: a.id, label: a.name, sublabel: a.birthDate }));
-	}, []);
-
-	function handleAthleteSelect(item: TypeaheadItem) {
-		setAthleteId(item.id);
-		setAthleteName(item.label);
-	}
-
 	function handleQuantityChange(itemId: string, quantity: number) {
 		setSelections((prev) => prev.map((s) => (s.itemId === itemId ? { ...s, quantity } : s)));
 	}
@@ -99,8 +80,8 @@ export function CreateEquipmentOrderForm({
 	const selectedItems = selections.filter((s) => s.quantity > 0);
 
 	const hasRecipient =
-		(recipientType === "athlete" && !!athleteId) ||
-		(recipientType === "coach" && !!coachId) ||
+		(recipientType === "athlete" && !!athlete) ||
+		(recipientType === "coach" && !!coach) ||
 		(recipientType === "other" && recipientName.trim().length > 0);
 
 	const hasLines = selectedItems.length > 0 || orderedKitLines(kitLines).length > 0;
@@ -108,8 +89,8 @@ export function CreateEquipmentOrderForm({
 		hasRecipient && hasLines && kitSizesComplete(kitLines, kitGroups, items) && !submitting;
 
 	function getRecipientDisplay(): string {
-		if (recipientType === "athlete") return athleteName;
-		if (recipientType === "coach") return coaches.find((c) => c.id === coachId)?.name ?? "";
+		if (recipientType === "athlete") return athlete?.name ?? "";
+		if (recipientType === "coach") return coach?.name ?? "";
 		return recipientName.trim();
 	}
 
@@ -119,8 +100,8 @@ export function CreateEquipmentOrderForm({
 		setError(null);
 		try {
 			const result = await submitEquipmentOrder({
-				athleteId: recipientType === "athlete" ? (athleteId ?? undefined) : undefined,
-				coachId: recipientType === "coach" ? (coachId ?? undefined) : undefined,
+				athleteId: recipientType === "athlete" ? athlete?.id : undefined,
+				coachId: recipientType === "coach" ? coach?.id : undefined,
 				recipientName: recipientType === "other" ? recipientName.trim() : undefined,
 				kits: toKitDtos(kitLines),
 				items: selectedItems,
@@ -166,9 +147,8 @@ export function CreateEquipmentOrderForm({
 								size="sm"
 								onClick={() => {
 									setRecipientType(type);
-									setAthleteId(null);
-									setAthleteName("");
-									setCoachId(null);
+									setAthlete(null);
+									setCoach(null);
 									setRecipientName("");
 								}}
 							>
@@ -179,50 +159,15 @@ export function CreateEquipmentOrderForm({
 
 					{/* Recipient input */}
 					{recipientType === "athlete" && (
-						<div className="space-y-2">
-							{athleteName ? (
-								<div className="flex items-center gap-2">
-									<span className="text-sm font-medium">{athleteName}</span>
-									<Button
-										variant="ghost"
-										size="sm"
-										onClick={() => {
-											setAthleteId(null);
-											setAthleteName("");
-										}}
-										className="text-text-light hover:text-status-danger-text"
-									>
-										{t("common.remove")}
-									</Button>
-								</div>
-							) : (
-								<Typeahead
-									placeholder={t("athleteSearch.placeholder")}
-									onSearch={handleAthleteSearch}
-									onSelect={handleAthleteSelect}
-									noResultsText={t("athleteSearch.noResults")}
-									loadingText={t("athleteSearch.loading")}
-									minChars={3}
-								/>
-							)}
-						</div>
+						<AthleteTypeahead
+							value={athlete}
+							onSelect={setAthlete}
+							onClear={() => setAthlete(null)}
+						/>
 					)}
 
 					{recipientType === "coach" && (
-						<select
-							value={coachId ?? ""}
-							onChange={(e) => {
-								setCoachId(e.target.value || null);
-							}}
-							className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
-						>
-							<option value="">{t("common.select")}</option>
-							{coaches.map((c) => (
-								<option key={c.id} value={c.id}>
-									{c.name}
-								</option>
-							))}
-						</select>
+						<CoachTypeahead value={coach} onSelect={setCoach} onClear={() => setCoach(null)} />
 					)}
 
 					{recipientType === "other" && (

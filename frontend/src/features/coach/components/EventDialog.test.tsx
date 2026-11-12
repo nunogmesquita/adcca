@@ -178,6 +178,29 @@ describe("EventDialog", () => {
 		);
 	});
 
+	it("makes an official game the team's competition, and a friendly none", async () => {
+		const competition = { competitionName: "Campeonato Distrital", serie: 2 };
+		const { onSave } = show({ competition });
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(onSave.mock.calls[0]?.[0].game).toMatchObject({
+			official: true,
+			competition: "Campeonato Distrital",
+			serie: "2",
+		});
+
+		onSave.mockClear();
+		await userEvent.selectOptions(screen.getByLabelText(/Tipo de jogo/), "friendly");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(onSave.mock.calls[0]?.[0].game).toMatchObject({
+			official: false,
+			competition: null,
+			serie: null,
+			round: null,
+		});
+	});
+
 	it("does not send game details for other kinds of event", async () => {
 		const { onSave } = show();
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
@@ -212,6 +235,6 @@ describe("EventDialog", () => {
 		});
 		show({ event });
 		expect(screen.getByDisplayValue("Académico")).toBeInTheDocument();
-		expect(screen.getByLabelText(/Jogo oficial/)).not.toBeChecked();
+		expect(screen.getByLabelText(/Tipo de jogo/)).toHaveValue("friendly");
 	});
 });

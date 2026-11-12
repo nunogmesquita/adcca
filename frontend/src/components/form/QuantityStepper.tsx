@@ -7,6 +7,8 @@ interface QuantityStepperProps {
 	onChange: (value: number) => void;
 	min?: number;
 	max?: number;
+	/** Extra classes for the stepper, e.g. `w-full` to stretch it across its row. */
+	className?: string;
 }
 
 const BUTTON =
@@ -19,9 +21,10 @@ export function QuantityStepper({
 	onChange,
 	min = 0,
 	max = 10,
+	className = "",
 }: Readonly<QuantityStepperProps>) {
 	return (
-		<fieldset className="flex items-center gap-1" aria-label={label}>
+		<fieldset className={`flex items-center gap-1 ${className}`.trim()} aria-label={label}>
 			<button
 				type="button"
 				className={BUTTON}
@@ -31,7 +34,10 @@ export function QuantityStepper({
 			>
 				−
 			</button>
-			<output className="w-8 text-center text-sm font-medium tabular-nums" aria-live="polite">
+			<output
+				className="min-w-8 flex-1 text-center text-sm font-medium tabular-nums"
+				aria-live="polite"
+			>
 				{value}
 			</output>
 			<button

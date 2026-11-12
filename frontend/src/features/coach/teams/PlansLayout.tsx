@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Navigate, NavLink, Outlet, useOutletContext } from "react-router";
+import { Navigate, NavLink, Outlet, useLocation, useOutletContext } from "react-router";
 import {
 	addTeamBlackout,
 	createEvent,
@@ -12,14 +12,17 @@ import {
 	type TeamEventInput,
 	updateEvent,
 } from "@/api/coachCalendar";
-import type { SeasonPlan } from "@/api/coachPlan";
+import { type SeasonPlan, saveSeasonPlan } from "@/api/coachPlan";
+import { saveCompetitionDetails } from "@/api/coachTeams";
 import { Alert, Button, CreateButton, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { CalendarSettings } from "../components/CalendarSettings";
 import { EventDialog } from "../components/EventDialog";
+import { SeasonPlanDialog } from "../components/SeasonPlanDialog";
 import { TrainingSetup } from "../components/TrainingSetup";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { seasonLabel } from "../plan/seasonPlan";
@@ -75,7 +78,7 @@ export function usePlanOutlet(): PlanOutlet {
  * view; the others see the calendar alone.
  */
 export function PlansLayout() {
-	const { teamId, teamName, sport, schedule } = useTeamContext();
+	const { teamId, teamName, sport, schedule, competition, onCompetitionChange } = useTeamContext();
 	const features = useTeamFeatures();
 	const lean = !features.full;
 	const plans = features.planning !== "NONE";
@@ -91,6 +94,9 @@ export function PlansLayout() {
 	const [editing, setEditing] = useState<{ event: TeamEvent | null; date: string } | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [exporting, setExporting] = useState(false);
+	const [seasonOpen, setSeasonOpen] = useState(false);
+	const readOnly = useReadOnly();
+	const onMacro = useLocation().pathname.endsWith("/macrociclo");
 
 	const error = planError ?? calendarError;
 	if (loading) return <LoadingState />;
@@ -173,6 +179,11 @@ export function PlansLayout() {
 					))}
 				</nav>
 				<div className="flex flex-wrap items-center gap-2">
+					{plans && onMacro && !readOnly && (
+						<Button variant="outline" onClick={() => setSeasonOpen(true)}>
+							{t("coach.yearPlan.seasonButton")}
+						</Button>
+					)}
 					{plans && (
 						<Button variant="outline" onClick={() => setExporting(true)}>
 							{t("coach.print.open")}
@@ -218,6 +229,7 @@ export function PlansLayout() {
 					liveGame={features.liveGame}
 					setScores={features.setScores}
 					teamName={teamName}
+					competition={competition}
 					onSave={save}
 					onDelete={
 						editing.event
@@ -233,6 +245,20 @@ export function PlansLayout() {
 					eventTypes={lean ? LEAN_EVENT_TYPES : undefined}
 				/>
 			)}
+			{seasonOpen && plan && (
+				<SeasonPlanDialog
+					plan={plan}
+					competition={competition}
+					onSaveCompetition={async (details) => {
+						onCompetitionChange?.(await saveCompetitionDetails(teamId, details));
+					}}
+					onClose={() => setSeasonOpen(false)}
+					onSave={async (input) => {
+						await saveSeasonPlan(teamId, input);
+						await reload();
+					}}
+				/>
+			)}
 			{exporting && plan && (
 				<A4ExportDialog
 					onClose={() => setExporting(false)}
@@ -240,7 +266,9 @@ export function PlansLayout() {
 						teamId,
 						team: teamName,
 						sport,
-						season: seasonLabel(settings),
+						season: [seasonLabel(settings), competition?.competitionName]
+							.filter(Boolean)
+							.join(" · "),
 						plan,
 						calendar,
 						focus,

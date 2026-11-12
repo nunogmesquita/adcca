@@ -156,13 +156,17 @@ data class AthleteKitResponse(
     val name: String,
     val price: BigDecimal,
     val items: List<EquipmentItemResponse>,
+    /** How many of an item one kit holds, by item id; an item not listed counts once. */
+    val itemQuantities: Map<String, Int> = emptyMap(),
 )
 
 data class KitGroupResponse(
     val name: String,
     val price: BigDecimal,
     val itemIds: List<String>,
-    /** The sum of the active items' prices: what buying them one by one would cost. */
+    /** How many of an item one kit holds, by item id; an item not listed counts once. */
+    val itemQuantities: Map<String, Int>,
+    /** The sum of the active items' prices, each times its count: what buying them one by one would cost. */
     val itemsTotal: BigDecimal,
     /** The active season's activities that sell this kit. */
     val activities: List<KitActivityRef>,
@@ -215,6 +219,9 @@ data class CreateKitGroupRequest(
 
     @field:NotEmpty(message = Messages.EQUIPMENT_ITEMS_REQUIRED)
     val itemIds: List<String>,
+
+    /** How many of an item the kit holds, by item id; an item not listed counts once. */
+    val itemQuantities: Map<String, Int>? = null,
 )
 
 data class UpdateKitGroupRequest(
@@ -223,6 +230,8 @@ data class UpdateKitGroupRequest(
     val name: String? = null,
     val price: BigDecimal? = null,
     val itemIds: List<String>? = null,
+    /** Replaces the counts when given; omitted keeps them for the items that stay. */
+    val itemQuantities: Map<String, Int>? = null,
 )
 
 fun OrderItemDto.toRequest() = OrderItemRequest(itemId = itemId, quantity = quantity, size = size)
@@ -234,6 +243,7 @@ fun EquipmentKitGroup.toResponse(activities: List<Activity>) = KitGroupResponse(
     name = name,
     price = price,
     itemIds = items.map { it.id.toString() },
-    itemsTotal = items.filter { it.active }.fold(BigDecimal.ZERO) { sum, item -> sum + item.price },
+    itemQuantities = itemQuantities.mapKeys { it.key.toString() },
+    itemsTotal = activeItemsTotal(),
     activities = activities.map { KitActivityRef(it.id.toString(), "${it.sport} ${it.level}") },
 )

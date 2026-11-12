@@ -214,6 +214,18 @@ describe("AdminCoaches", () => {
 		);
 	});
 
+	it("remembers the photo view for the next visit", async () => {
+		const user = userEvent.setup();
+		await renderAndWait();
+		await user.click(screen.getByRole("radio", { name: "Vista em fotos" }));
+		cleanup();
+
+		await renderAndWait();
+
+		expect(screen.getByRole("radio", { name: "Vista em fotos" })).toBeChecked();
+		expect(screen.queryByRole("table")).not.toBeInTheDocument();
+	});
+
 	it("should navigate to coach detail on row click", async () => {
 		const user = userEvent.setup();
 		await renderAndWait();

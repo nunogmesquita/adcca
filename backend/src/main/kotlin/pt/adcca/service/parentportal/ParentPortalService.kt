@@ -64,6 +64,8 @@ import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.service.EmdService
+import pt.adcca.service.DocumentService
+import pt.adcca.service.SportRules
 import pt.adcca.service.cc.CcExpiryService
 
 /** The parent portal's read-only views of one family: the parent, the children, orders and camps. */
@@ -88,6 +90,7 @@ class ParentPortalService(
     private val changeLogRepository: ParentChangeLogRepository,
     private val teamRepository: pt.adcca.repository.TeamRepository,
     private val feeCalculationService: pt.adcca.service.FeeCalculationService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -95,6 +98,7 @@ class ParentPortalService(
         val season = activeSeason()
         val children = children(parent)
         val enrollments = enrollmentRepository.findByAthleteIdIn(children.map { it.id!! }).groupBy { it.athlete.id }
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, children.mapNotNull { it.id })
         val summaries = children.map { child ->
             val current = enrollments[child.id].orEmpty()
                 .filter { it.activity.season == season && it.status in LIVE }
@@ -105,6 +109,7 @@ class ParentPortalService(
                 archived = child.deletedAt != null,
                 activities = current.map { PortalActivityLabel(it.label(), it.status == EnrollmentStatus.WAITLISTED) },
                 renewable = season != null && current.isEmpty(),
+                photoUrl = photos[child.id],
             )
         }
         return PortalMeResponse(
@@ -147,6 +152,7 @@ class ParentPortalService(
             .map { it.activity.id }.toSet()
         return PortalAthleteResponse(
             id = id, version = athlete.version, name = athlete.name, birthDate = athlete.birthDate,
+            photoUrl = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(id))[id],
             gender = athlete.gender.name,
             schoolYear = athlete.schoolYear, nif = athlete.nif, cc = athlete.cc, ccValidity = athlete.ccValidity,
             address = athlete.address, zipCode = athlete.zipCode, city = athlete.city, phone = athlete.phone,
@@ -163,7 +169,14 @@ class ParentPortalService(
                     PortalTeam(it.team.name, "${it.team.activity.sport} ${it.team.activity.level}", it.jerseyNumber)
                 }
             }.orEmpty(),
-            emd = PortalEmd(emdService.statuses(listOf(id))[id] ?: EmdStatus.MISSING, emd?.expiresOn),
+            emd = PortalEmd(
+                emdService.statuses(listOf(id))[id] ?: EmdStatus.MISSING,
+                emd?.expiresOn,
+                applies = enrollments.any {
+                    it.status == EnrollmentStatus.ACTIVE && it.activity.season == season &&
+                        SportRules.needsEmd(it.activity.sport)
+                },
+            ),
             consents = PortalConsents(
                 image = latest?.consentImage == true,
                 givenAt = latest?.createdAt,
@@ -171,7 +184,10 @@ class ParentPortalService(
             measurements = measurements(id),
             documents = documentRepository.findByEntityTypeAndEntityId(EntityType.ATHLETE, id)
                 .filter { it.status == DocumentStatus.ACTIVE && it.docType in PARENT_DOCUMENTS }
-                .map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt) },
+                .let { docs ->
+                    val urls = documentService.getDownloadUrls(docs.map { it.id!! })
+                    docs.map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt, urls[it.id]) }
+                },
         )
     }
 
@@ -305,9 +321,10 @@ class ParentPortalService(
         val ids = children.mapNotNull { it.id }
         val emds = emdRepository.findByAthleteIdIn(ids).associateBy { it.athleteId }
         val statuses = emdService.statuses(ids)
-        val enrolled = enrollmentRepository.findByAthleteIdIn(ids)
+        val current = enrollmentRepository.findByAthleteIdIn(ids)
             .filter { it.status == EnrollmentStatus.ACTIVE && it.activity.season == activeSeason() }
-            .map { it.athlete.id }.toSet()
+        val enrolled = current.map { it.athlete.id }.toSet()
+        val needsEmd = current.filter { SportRules.needsEmd(it.activity.sport) }.map { it.athlete.id }.toSet()
         return children.filter { it.id in enrolled }.flatMap { child ->
             val cc = child.ccValidity?.let { validity ->
                 when {
@@ -320,7 +337,7 @@ class ParentPortalService(
                 }
             }
             val emdDate = emds[child.id]?.expiresOn
-            val emd = when (statuses[child.id]) {
+            val emd = when (statuses[child.id].takeIf { child.id in needsEmd }) {
                 EmdStatus.EXPIRING -> PortalAlert(PortalAlertKind.EMD_EXPIRING, child.id!!, child.name, emdDate)
                 EmdStatus.EXPIRED -> PortalAlert(PortalAlertKind.EMD_EXPIRED, child.id!!, child.name, emdDate)
                 EmdStatus.MISSING -> PortalAlert(PortalAlertKind.EMD_MISSING, child.id!!, child.name, null)

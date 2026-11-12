@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { AthleteKit, EquipmentItem, OrderItemDto } from "@/api/equipment";
-import { FormStep, NavButtons, QuantityStepper, useFormStep } from "@/components/form";
+import { FormStep, NavButtons, QuantityStepper } from "@/components/form";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -21,22 +21,6 @@ interface StepItemSelectProps {
 	setSelection: (v: OrderSelection) => void;
 	onBack: () => void;
 	onNext: () => void;
-}
-
-/** Says that the order needs at least one kit or item, once "Continuar" was pressed without one. */
-function NothingChosenNotice({ selection }: Readonly<{ selection: OrderSelection }>) {
-	const step = useFormStep();
-	if (!step?.showErrors || hasSelection(selection)) return null;
-	return (
-		<p
-			role="alert"
-			tabIndex={-1}
-			data-required-missing="true"
-			className="text-body-sm text-status-danger-text"
-		>
-			{t("equipment.stepItems.nothingChosen")}
-		</p>
-	);
 }
 
 export function StepItemSelect({
@@ -104,6 +88,7 @@ export function StepItemSelect({
 										kitName={kit.name}
 										items={kit.items}
 										sizes={selection.kits[kit.name] ?? {}}
+										quantities={kit.itemQuantities ?? {}}
 										onSizeChange={(itemId, size) =>
 											setSelection(setKitSize(kit.name, itemId, size, selection))
 										}
@@ -138,9 +123,14 @@ export function StepItemSelect({
 				</div>
 			)}
 
-			<NothingChosenNotice selection={selection} />
-
-			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
+			<NavButtons
+				onBack={onBack}
+				onNext={onNext}
+				canProceed={canProceed}
+				incompleteMessage={
+					hasSelection(selection) ? undefined : t("equipment.stepItems.nothingChosen")
+				}
+			/>
 
 			{lightboxImage && (
 				<ImageLightbox
@@ -159,12 +149,15 @@ function KitItemGrid({
 	kitName,
 	items,
 	sizes,
+	quantities,
 	onSizeChange,
 	onImageClick,
 }: Readonly<{
 	kitName: string;
 	items: EquipmentItem[];
 	sizes: Record<string, string>;
+	/** How many of an item one kit holds, by item id; an item not listed counts once. */
+	quantities: Record<string, number>;
 	onSizeChange: (itemId: string, size: string) => void;
 	onImageClick: (src: string, alt: string) => void;
 }>) {
@@ -194,13 +187,16 @@ function KitItemGrid({
 							</button>
 						)}
 						<div className="flex min-w-0 flex-1 flex-col justify-between">
-							<span className="text-sm font-medium text-on-surface">{item.name}</span>
-							<div className="mt-1 flex flex-wrap items-center gap-2">
+							<span className="text-sm font-medium text-on-surface">
+								{(quantities[item.id] ?? 1) > 1 && `${quantities[item.id]}× `}
+								{item.name}
+							</span>
+							<div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
 								{hasSizes && (
 									<select
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`border bg-surface px-2 py-1 text-xs ${
+										className={`w-full border bg-surface px-2 py-1 text-xs sm:w-auto ${
 											needsSize
 												? "border-status-warning-text bg-status-warning-bg"
 												: "border-outline"
@@ -275,12 +271,12 @@ function ExtraItemGrid({
 								<span className="text-sm font-medium text-on-surface">{item.name}</span>
 								<div className="text-xs font-medium text-secondary-ink">{money(item.price)}</div>
 							</div>
-							<div className="mt-1 flex flex-wrap items-center gap-2">
+							<div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
 								{hasSizes && (
 									<select
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`border bg-surface px-2 py-1 text-xs ${
+										className={`w-full border bg-surface px-2 py-1 text-xs sm:w-auto ${
 											needsSize
 												? "border-status-warning-text bg-status-warning-bg"
 												: "border-outline"
@@ -296,6 +292,7 @@ function ExtraItemGrid({
 									</select>
 								)}
 								<QuantityStepper
+									className="w-full sm:w-auto"
 									label={item.name}
 									value={qty}
 									onChange={(quantity) => onQuantityChange(item.id, quantity)}

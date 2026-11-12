@@ -1,0 +1,24 @@
+package pt.adcca.service.parentportal
+
+import java.time.LocalDate
+import java.time.Period
+import pt.adcca.model.Athlete
+
+/**
+ * Who a holiday camp is for, as the club advertises it: the Férias Desportivas take children from 6
+ * to 13 years old, the Colónias are for the 3.º and 4.º ano.
+ */
+object CampEligibility {
+
+    const val FERIAS_MIN_AGE = 6
+    const val FERIAS_MAX_AGE = 13
+
+    private val COLONIAS_SCHOOL_YEARS = setOf("ANO_3", "ANO_4")
+
+    /** Whether the child is of age for a Férias Desportivas edition starting on [editionStart]. */
+    fun feriasAge(child: Athlete, editionStart: LocalDate): Boolean =
+        Period.between(child.birthDate, editionStart).years in FERIAS_MIN_AGE..FERIAS_MAX_AGE
+
+    /** Whether the child is in a school year the Colónias take; a child with no year on record is not. */
+    fun coloniasYear(child: Athlete): Boolean = child.schoolYear in COLONIAS_SCHOOL_YEARS
+}

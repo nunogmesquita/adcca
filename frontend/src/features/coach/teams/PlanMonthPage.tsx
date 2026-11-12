@@ -1,4 +1,4 @@
-import { saveGameLogistics } from "@/api/coachPlan";
+import { saveGameTactic } from "@/api/coachPlan";
 import { Icon } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
@@ -73,8 +73,8 @@ export function PlanMonthPage() {
 						game={game}
 						readOnly={readOnly}
 						tactics={features.tactics ? tactics : undefined}
-						onSave={async (logistics) => {
-							await saveGameLogistics(teamId, game?.id as string, logistics);
+						onSaveTactic={async (plannedTactic) => {
+							await saveGameTactic(teamId, game?.id as string, plannedTactic);
 							await reload();
 						}}
 					/>

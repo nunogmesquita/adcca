@@ -7,6 +7,7 @@ import { birthQuarter, birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
 import { positionLabel } from "@/utils/playerPosition";
+import { shortName } from "@/utils/shortName";
 import { AvailabilityBadge } from "./AvailabilityBadge";
 import { EmdBadge } from "./EmdBadge";
 
@@ -89,7 +90,9 @@ function SquadRow({
 				className="h-9 w-9 shrink-0 text-xs"
 			/>
 			<span className="min-w-0 flex-1">
-				<span className="block truncate text-sm font-medium text-on-surface">{athlete.name}</span>
+				<span className="block truncate text-sm font-medium text-on-surface">
+					{shortName(athlete.name)}
+				</span>
 				{showPositions && athlete.position && (
 					<span className="block text-[11px] text-text-light">
 						{positionLabel(athlete.position)}

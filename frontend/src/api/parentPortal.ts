@@ -20,6 +20,7 @@ export interface PortalActivityLabel {
 export interface PortalChildSummary {
 	id: string;
 	name: string;
+	photoUrl: string | null;
 	birthDate: string;
 	archived: boolean;
 	activities: PortalActivityLabel[];
@@ -98,6 +99,7 @@ export interface PortalAthlete {
 	version: number;
 	name: string;
 	birthDate: string;
+	photoUrl: string | null;
 	gender: string;
 	schoolYear: string | null;
 	nif: string | null;
@@ -112,13 +114,20 @@ export interface PortalAthlete {
 	monthlyTotal?: number | null;
 	enrollments: PortalEnrollment[];
 	teams: { name: string; activity: string; jerseyNumber: number | null }[];
-	emd: { status: EmdStatus; expiresOn: string | null };
+	/** [applies] is false for a child in no sport that asks for the exam. */
+	emd: { status: EmdStatus; expiresOn: string | null; applies: boolean };
 	consents: {
 		image: boolean;
 		givenAt: string | null;
 	};
 	measurements: { height: PortalMeasurement | null; weight: PortalMeasurement | null };
-	documents: { id: string; docType: string; uploadedAt: string | null }[];
+	documents: {
+		id: string;
+		docType: string;
+		uploadedAt: string | null;
+		/** A short-lived link to the file. */
+		downloadUrl: string | null;
+	}[];
 }
 
 export type PortalAttendanceStatus = "PRESENT" | "LATE" | "EXCUSED" | "ABSENT";
@@ -198,8 +207,16 @@ export interface PortalCalendarEntry {
 	startsAt: string;
 	endsAt: string;
 	location: string | null;
-	athletes: { id: string; name: string }[];
-	game: { opponent: string; homeAway: "HOME" | "AWAY"; venue: string | null } | null;
+	athletes: { id: string; name: string; photoUrl: string | null }[];
+	game: {
+		opponent: string;
+		homeAway: "HOME" | "AWAY";
+		venue: string | null;
+		/** The competition of an official game; left out of a friendly. */
+		competition?: string | null;
+		/** The federation page that publishes the competition's results. */
+		resultsUrl?: string | null;
+	} | null;
 }
 
 export interface PortalCalendar {
@@ -272,6 +289,18 @@ export const fetchPortalInvoice = (id: string) => get<PortalInvoiceDetail>(`/inv
 export const fetchPortalCredits = () => get<PortalCredits>("/credits");
 export const fetchPortalEquipmentOrders = () => get<PortalEquipmentOrder[]>("/equipment-orders");
 export const fetchPortalCamps = () => get<PortalCamp[]>("/camps");
+
+/** What the family can do about the holiday camps now. */
+export interface PortalCampOptions {
+	/** An open Férias Desportivas edition that one of the children is of age for. */
+	feriasDesportivas: boolean;
+	/** An open Colónias edition and a child in a school year it takes. */
+	colonias: boolean;
+	/** The family has booked a camp before. */
+	hasBookings: boolean;
+}
+
+export const fetchPortalCampOptions = () => get<PortalCampOptions>("/camps/options");
 export const fetchPortalSeasons = () => get<PortalSeasons>("/seasons");
 export const fetchPortalCalendar = (from: string, to: string) =>
 	get<PortalCalendar>(`/calendar?from=${from}&to=${to}`);
@@ -380,6 +409,11 @@ export async function replacePortalDocument(
 		method: "POST",
 		...json({ ccValidity: ccValidity ?? null }),
 	});
+}
+
+/** Takes away a photo or Cartão de Cidadão the parent handed in. */
+export async function deletePortalDocument(athleteId: string, documentId: string): Promise<void> {
+	await portalFetch(`/athletes/${athleteId}/documents/${documentId}`, { method: "DELETE" });
 }
 
 /** The frozen copy of what was sent with a submission. */

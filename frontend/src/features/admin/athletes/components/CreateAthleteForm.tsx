@@ -1,10 +1,10 @@
 import type React from "react";
-import { useCallback, useState } from "react";
+import { useState } from "react";
 import { createAthlete } from "@/api/admin.ts";
-import { searchAthletesAdmin } from "@/api/athletes";
 import type { AthleteSearchResult } from "@/api/client";
 import type { ParentSearchResult } from "@/api/parents";
 import {
+	AthleteTypeahead,
 	CheckboxField,
 	Field,
 	FormSection,
@@ -13,7 +13,6 @@ import {
 	StagedFileField,
 } from "@/components/form";
 import { Alert, ICONS, Icon } from "@/components/ui";
-import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
@@ -239,23 +238,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		setSelectedSiblings((prev) => prev.filter((s) => s.id !== id));
 	}
 
-	const handleSiblingSearch = useCallback(
-		async (query: string): Promise<TypeaheadItem[]> => {
-			const results = await searchAthletesAdmin(query);
-			return results
-				.filter((a) => !selectedSiblings.some((s) => s.id === a.id))
-				.map((a) => ({
-					id: a.id,
-					label: a.name,
-					sublabel: formatDate(a.birthDate),
-					data: a,
-				}));
-		},
-		[selectedSiblings],
-	);
-
-	function handleSiblingSelect(item: TypeaheadItem) {
-		const athlete = item.data as AthleteSearchResult;
+	function handleSiblingSelect(athlete: AthleteSearchResult) {
 		addSibling({ id: athlete.id, name: athlete.name, birthDate: athlete.birthDate });
 	}
 
@@ -574,13 +557,11 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							<p className="mb-2 text-xs text-text-light">
 								{t("admin.athletes.form.siblingsHint")}
 							</p>
-							<Typeahead
+							<AthleteTypeahead
 								placeholder={t("admin.athletes.siblings.searchPlaceholder")}
-								onSearch={handleSiblingSearch}
-								onSelect={handleSiblingSelect}
 								noResultsText={t("admin.athletes.siblings.noResults")}
-								loadingText={t("athleteSearch.loading")}
-								minChars={3}
+								excludeIds={selectedSiblings.map((s) => s.id)}
+								onSelect={handleSiblingSelect}
 							/>
 						</div>
 					</div>

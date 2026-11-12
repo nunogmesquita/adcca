@@ -11,6 +11,7 @@ import { Alert, Badge, ChipGroup, EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { formatDate } from "@/utils/dateUtils";
+import { shortName } from "@/utils/shortName";
 import { comparableSessions, maturityLabel, verdictLabel, windowLabel } from "../physical/fitness";
 import { formatNumber } from "../physical/physical";
 
@@ -180,7 +181,7 @@ export function FitnessComparisonPanel({
 														scope="row"
 														className="sticky left-0 z-10 whitespace-nowrap bg-surface px-3 py-2 text-left font-medium text-on-surface"
 													>
-														{player.name}
+														{shortName(player.name)}
 													</th>
 													{showGrowth && (
 														<>

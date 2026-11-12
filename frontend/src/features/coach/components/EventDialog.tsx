@@ -52,6 +52,8 @@ interface EventDialogProps {
 	readonly setScores?: boolean;
 	/** Our team, shown with the opponent when the event is a game. */
 	readonly teamName?: string;
+	/** The team's competition, which an official game belongs to; set in the macrociclo. */
+	readonly competition?: { competitionName: string; serie: number | null } | null;
 }
 
 /** Creates or edits one calendar event; times are entered in Lisbon time. */
@@ -67,6 +69,7 @@ export function EventDialog({
 	liveGame = true,
 	setScores = false,
 	teamName,
+	competition = null,
 }: EventDialogProps) {
 	const initial = event
 		? { start: lisbonParts(event.startsAt), end: lisbonParts(event.endsAt) }
@@ -113,6 +116,18 @@ export function EventDialog({
 		}
 	};
 
+	/** An official game is the team's competition and a friendly belongs to none. */
+	const gameToSave = (): GameForm => {
+		const form = { ...game, venue: location };
+		if (!form.official) return { ...form, competition: "", serie: "", round: "" };
+		if (!competition) return form;
+		return {
+			...form,
+			competition: competition.competitionName,
+			serie: competition.serie == null ? "" : String(competition.serie),
+		};
+	};
+
 	const submit = (e: React.SyntheticEvent) => {
 		e.preventDefault();
 		if (incomplete || endsBeforeStart) return;
@@ -127,7 +142,7 @@ export function EventDialog({
 				location: location.trim() || null,
 				notes: notes.trim() || null,
 				version: event?.version,
-				...(isGame ? { game: toGameDetails({ ...game, venue: location }, setScores) } : {}),
+				...(isGame ? { game: toGameDetails(gameToSave(), setScores) } : {}),
 			}),
 		);
 	};
@@ -194,7 +209,13 @@ export function EventDialog({
 					)}
 				/>
 				{isGame ? (
-					<GameFields value={game} onChange={setGame} live={liveGame} teamName={teamName}>
+					<GameFields
+						value={game}
+						onChange={setGame}
+						live={liveGame}
+						teamName={teamName}
+						competition={competition}
+					>
 						{whenAndWhere}
 					</GameFields>
 				) : (

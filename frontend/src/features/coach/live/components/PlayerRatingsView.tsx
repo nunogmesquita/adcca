@@ -13,6 +13,7 @@ import { ChipGroup } from "@/components/ui/ChipGroup";
 import { RatingChoice } from "@/components/ui/RatingChoice";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 import { useReferencial } from "../../referencial/useReferencial";
 
 const ROUNDS = ["1", "2", "3"] as const;
@@ -98,7 +99,7 @@ export function PlayerRatingsView({ teamId, squad, nivel }: PlayerRatingsViewPro
 									scope="row"
 									className="sticky left-0 bg-surface p-2 text-left font-medium text-on-surface"
 								>
-									{athlete.name}
+									{shortName(athlete.name)}
 								</th>
 								{principles.map((principle) => (
 									<td key={principle.code} className="p-1.5 text-center">

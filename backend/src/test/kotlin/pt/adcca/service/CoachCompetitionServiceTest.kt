@@ -13,6 +13,7 @@ import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.controller.dto.CompetitionDetailsRequest
 import pt.adcca.controller.dto.UpdateCompetitionRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ForbiddenException
@@ -20,8 +21,13 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
 import pt.adcca.model.Team
+import pt.adcca.model.GameDetails
 import pt.adcca.model.TeamCompetition
+import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.TeamEventType
+import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.TeamCompetitionRepository
+import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 
 @ExtendWith(MockitoExtension::class)
@@ -35,6 +41,12 @@ class CoachCompetitionServiceTest {
 
     @Mock
     private lateinit var teamCompetitionRepository: TeamCompetitionRepository
+
+    @Mock
+    private lateinit var eventRepository: TeamEventRepository
+
+    @Mock
+    private lateinit var gameRepository: GameDetailsRepository
 
     // --- getCompetition ---
 
@@ -233,6 +245,77 @@ class CoachCompetitionServiceTest {
     }
 
     // --- Helpers ---
+
+    // --- saveDetails ---
+
+    @Test
+    fun `saveDetails creates the competition with its results link when the team has none`() {
+        val coachId = UUID.randomUUID()
+        val teamId = UUID.randomUUID()
+        val team = createTeam(teamId, coachId)
+        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        whenever(teamCompetitionRepository.findByTeamIdAndSeason(teamId, "2025/2026")).thenReturn(null)
+        whenever(teamCompetitionRepository.save(any<TeamCompetition>())).thenAnswer {
+            (it.arguments[0] as TeamCompetition).apply { id = UUID.randomUUID() }
+        }
+
+        val result = service.saveDetails(
+            teamId,
+            coachId,
+            CompetitionDetailsRequest("  Distrital  ", 2, "https://resultados.fpf.pt/distrital"),
+        )
+
+        assertEquals("Distrital", result.competitionName)
+        assertEquals(2, result.serie)
+        assertEquals("https://resultados.fpf.pt/distrital", result.resultsUrl)
+    }
+
+    @Test
+    fun `saveDetails keeps the standings and carries a new name to the team's official games`() {
+        val coachId = UUID.randomUUID()
+        val teamId = UUID.randomUUID()
+        val team = createTeam(teamId, coachId)
+        val competition = createCompetition(team, "2025/2026")
+        val eventId = UUID.randomUUID()
+        val official = GameDetails(eventId, pt.adcca.model.enums.HomeAway.HOME, "Vilar").apply {
+            this.competition = "Liga"
+            this.serie = "1"
+        }
+        val friendly = GameDetails(UUID.randomUUID(), pt.adcca.model.enums.HomeAway.HOME, "Braga").apply {
+            this.official = false
+            this.competition = "Liga"
+        }
+        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(team)
+        whenever(teamCompetitionRepository.findByTeamIdAndSeason(teamId, "2025/2026")).thenReturn(competition)
+        whenever(teamCompetitionRepository.save(any<TeamCompetition>())).thenAnswer { it.arguments[0] }
+        val event = TeamEvent(
+            teamId = team.id!!,
+            type = TeamEventType.GAME,
+            startsAt = java.time.Instant.now(),
+            endsAt = java.time.Instant.now(),
+        ).apply { id = eventId }
+        whenever(eventRepository.findByTeamIdAndTypeOrderByStartsAt(teamId, TeamEventType.GAME)).thenReturn(listOf(event))
+        whenever(gameRepository.findByEventIdIn(listOf(eventId))).thenReturn(listOf(official, friendly))
+
+        val result = service.saveDetails(teamId, coachId, CompetitionDetailsRequest("Taça", 3, null))
+
+        assertEquals("Taça", result.competitionName)
+        assertEquals(3, result.points) // the standings are untouched
+        assertEquals("Taça", official.competition)
+        assertEquals("3", official.serie)
+        assertEquals("Liga", friendly.competition) // a friendly is not part of a competition
+    }
+
+    @Test
+    fun `saveDetails refuses a results link that is not https`() {
+        val coachId = UUID.randomUUID()
+        val teamId = UUID.randomUUID()
+        whenever(teamRepository.findByIdWithDetails(teamId)).thenReturn(createTeam(teamId, coachId))
+
+        assertThrows(BadRequestException::class.java) {
+            service.saveDetails(teamId, coachId, CompetitionDetailsRequest("Liga", 1, "http://fpf.pt/x"))
+        }
+    }
 
     private fun createTeam(teamId: UUID, coachId: UUID, season: String = "2025/2026"): Team {
         val coach = Coach(name = "Test Coach").apply { id = coachId }

@@ -128,6 +128,14 @@ class CoachResourceIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `documentation that fits no other category goes under Outros`() {
+        create(link.replace("GOALKEEPER", "OTHER")).andExpect {
+            status { isCreated() }
+            jsonPath("$.category") { value("OTHER") }
+        }
+    }
+
+    @Test
     fun `a link must be https`() {
         create(link.replace("https://fifa.example/gr.pdf", "javascript:alert(1)"))
             .andExpect { status { isBadRequest() } }

@@ -30,6 +30,10 @@ class TeamCompetition(
     @Column
     var serie: Int? = null,
 
+    /** The page of the official federation site (FPF) that publishes the results. */
+    @Column(name = "results_url", length = 500)
+    var resultsUrl: String? = null,
+
     @Column
     var position: Int? = null,
 

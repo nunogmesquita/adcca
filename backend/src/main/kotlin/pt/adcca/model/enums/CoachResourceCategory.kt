@@ -6,4 +6,5 @@ enum class CoachResourceCategory {
     PHYSICAL,
     HEALTH,
     REGULATIONS,
+    OTHER,
 }

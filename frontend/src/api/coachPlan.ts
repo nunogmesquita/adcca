@@ -82,13 +82,6 @@ export interface WeekPlan {
 
 export type WeekPlanInput = Omit<WeekPlan, "weekStart" | "sessions">;
 
-export interface GameLogistics {
-	travel: string | null;
-	trainsOnDay: boolean | null;
-	meal: string | null;
-	plannedTactic?: string | null;
-}
-
 /** The week containing [day]. */
 export async function fetchWeekPlan(teamId: string, day: string): Promise<WeekPlan> {
 	const response = await authFetch(`${base(teamId)}/weeks/${day}`);
@@ -104,10 +97,11 @@ export async function saveWeekPlan(
 	return response.json();
 }
 
-export async function saveGameLogistics(
+/** The tactic a game starts with; null falls back to the team's first. */
+export async function saveGameTactic(
 	teamId: string,
 	eventId: string,
-	logistics: GameLogistics,
+	plannedTactic: string | null,
 ): Promise<void> {
-	await authFetch(`${base(teamId)}/games/${eventId}/logistics`, json("PUT", logistics));
+	await authFetch(`${base(teamId)}/games/${eventId}/tactic`, json("PUT", { plannedTactic }));
 }

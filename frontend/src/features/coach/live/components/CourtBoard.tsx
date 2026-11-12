@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 import { formatClock } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
 
@@ -76,7 +77,7 @@ export function CourtBoard({
 		>
 			<b className="text-xl font-extrabold leading-none tabular-nums">{p.jerseyNumber ?? ""}</b>
 			<span className="max-w-full truncate text-sm font-semibold">
-				{p.name}
+				{shortName(p.name)}
 				{p.id === goalkeeperId ? `, ${t("coach.live.gk")}` : ""}
 			</span>
 			<small className="text-xs tabular-nums text-text-light">

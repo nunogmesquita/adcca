@@ -7,12 +7,19 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.test.web.servlet.MockMvc
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
+import pt.adcca.model.FeriasDesportivasType
+import pt.adcca.model.FeriasDesportivasEdition
+import pt.adcca.model.ColoniasEdition
 import pt.adcca.model.Enrollment
+import pt.adcca.model.enums.HomeAway
+import pt.adcca.model.TeamCompetition
+import pt.adcca.model.GameDetails
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Invoice
@@ -58,7 +65,12 @@ class ParentPortalIT : IntegrationTestBase() {
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
+    @Autowired private lateinit var competitionRepository: pt.adcca.repository.TeamCompetitionRepository
+    @Autowired private lateinit var gameRepository: pt.adcca.repository.GameDetailsRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
+    @Autowired private lateinit var documentRepository: pt.adcca.repository.DocumentRepository
+    @Autowired private lateinit var feriasEditionRepository: pt.adcca.repository.FeriasDesportivasEditionRepository
+    @Autowired private lateinit var coloniasEditionRepository: pt.adcca.repository.ColoniasEditionRepository
 
     private val season = "2026/2027"
 
@@ -191,6 +203,220 @@ class ParentPortalIT : IntegrationTestBase() {
             jsonPath("$.entries[0].title") { value("Treino Futsal Sub-11") }
             jsonPath("$.entries[0].athletes[0].name") { value("Tomás") }
             jsonPath("$.blackouts[0].startDate") { value("2026-12-01") }
+        }
+    }
+
+    @Test
+    fun `the agenda carries each child's photo, and none for a child without one`() {
+        val parent = parent()
+        val withPhoto = athlete(parent, "Tomás")
+        val without = athlete(parent, "Rita")
+        val activity = activity(listOf(ScheduleSlot(Weekday.THURSDAY, "18:30", "19:45")))
+        enroll(parent, withPhoto, activity, start = LocalDate.of(2026, 9, 1))
+        enroll(parent, without, activity, start = LocalDate.of(2026, 9, 1))
+        val photo = documentRepository.save(
+            pt.adcca.model.Document(
+                entityType = pt.adcca.model.enums.EntityType.ATHLETE,
+                entityId = withPhoto.id!!,
+                docType = pt.adcca.model.enums.DocumentType.PHOTO,
+                fileName = "tomas.jpg",
+                contentType = "image/jpeg",
+                s3Key = "documents/ATHLETE/${withPhoto.id}/PHOTO/tomas.jpg",
+                status = pt.adcca.model.enums.DocumentStatus.ACTIVE,
+            ),
+        )
+
+        try {
+            mockMvc.get("/api/v1/parent/calendar?from=2026-11-30&to=2026-12-06") {
+                header(HEADER, tokenService.issue(parent.email))
+            }.andExpect {
+                status { isOk() }
+                jsonPath("$.entries[0].athletes[?(@.name == 'Tomás')].photoUrl") {
+                    value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("PHOTO/tomas.jpg")))
+                }
+                jsonPath("$.entries[0].athletes[?(@.name == 'Rita')].photoUrl") {
+                    value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
+                }
+            }
+            mockMvc.get("/api/v1/parent/me") { header(HEADER, tokenService.issue(parent.email)) }.andExpect {
+                jsonPath("$.children[?(@.name == 'Tomás')].photoUrl") {
+                    value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("PHOTO/tomas.jpg")))
+                }
+                jsonPath("$.children[?(@.name == 'Rita')].photoUrl") {
+                    value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
+                }
+            }
+            mockMvc.get("/api/v1/parent/athletes/${withPhoto.id}") { header(HEADER, tokenService.issue(parent.email)) }
+                .andExpect { jsonPath("$.photoUrl") { value(org.hamcrest.Matchers.containsString("PHOTO/tomas.jpg")) } }
+        } finally {
+            documentRepository.delete(photo)
+        }
+    }
+
+    @Test
+    fun `a parent sees the photo handed in, and another family cannot remove it`() {
+        val parent = parent()
+        val child = athlete(parent, "Tomás")
+        enroll(parent, child, activity())
+        val photo = documentRepository.save(
+            pt.adcca.model.Document(
+                entityType = pt.adcca.model.enums.EntityType.ATHLETE,
+                entityId = child.id!!,
+                docType = pt.adcca.model.enums.DocumentType.PHOTO,
+                fileName = "tomas.jpg",
+                contentType = "image/jpeg",
+                s3Key = "documents/ATHLETE/${child.id}/PHOTO/tomas.jpg",
+                status = pt.adcca.model.enums.DocumentStatus.ACTIVE,
+            ),
+        )
+        val token = tokenService.issue(parent.email)
+
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }.andExpect {
+            jsonPath("$.documents[0].docType") { value("PHOTO") }
+            jsonPath("$.documents[0].downloadUrl") { value(org.hamcrest.Matchers.containsString("PHOTO/tomas.jpg")) }
+        }
+
+        val other = parent()
+        mockMvc.delete("/api/v1/parent/athletes/${child.id}/documents/${photo.id}") {
+            header(HEADER, tokenService.issue(other.email))
+        }.andExpect { status { isNotFound() } }
+        // Still there: another family's attempt changed nothing.
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }
+            .andExpect { jsonPath("$.documents.length()") { value(1) } }
+        documentRepository.delete(photo)
+    }
+
+    @Test
+    fun `the camps are offered only for an open edition the children are of age for`() {
+        val parent = parent()
+        val child = athlete(parent, "Tomás") // born 2016-03-03: 10 in December 2026
+        val ferias = feriasEditionRepository.saveAndFlush(
+            FeriasDesportivasEdition(
+                name = "Férias Natal IT",
+                type = FeriasDesportivasType.CHRISTMAS,
+                startDate = LocalDate.of(2026, 12, 21),
+                endDate = LocalDate.of(2026, 12, 31),
+                season = season,
+                isOpen = true,
+            ),
+        )
+        val colonias = coloniasEditionRepository.saveAndFlush(
+            ColoniasEdition(
+                name = "Colónias IT",
+                startDate = LocalDate.of(2027, 7, 5),
+                endDate = LocalDate.of(2027, 7, 9),
+                season = season,
+                price = BigDecimal("130.00"),
+                isOpen = true,
+            ),
+        )
+        try {
+            // Of age for the Férias; no school year on record, so not for the Colónias.
+            campOptions(parent).andExpect {
+                jsonPath("$.feriasDesportivas") { value(true) }
+                jsonPath("$.colonias") { value(false) }
+                jsonPath("$.hasBookings") { value(false) }
+            }
+
+            athleteRepository.saveAndFlush(child.also { it.schoolYear = "ANO_3" })
+            campOptions(parent).andExpect { jsonPath("$.colonias") { value(true) } }
+
+            // Too old for the Férias.
+            val teenager = parent()
+            athleteRepository.saveAndFlush(
+                Athlete(name = "Rui", birthDate = LocalDate.of(2006, 5, 5), gender = Gender.M, parent = teenager),
+            )
+            campOptions(teenager).andExpect {
+                jsonPath("$.feriasDesportivas") { value(false) }
+                jsonPath("$.colonias") { value(false) }
+            }
+        } finally {
+            feriasEditionRepository.delete(ferias)
+            coloniasEditionRepository.delete(colonias)
+        }
+    }
+
+    private fun campOptions(parent: Parent) =
+        mockMvc.get("/api/v1/parent/camps/options") { header(HEADER, tokenService.issue(parent.email)) }
+            .andExpect { status { isOk() } }
+
+    @Test
+    fun `the exame medico is asked only for a child in futsal or voleibol`() {
+        val parent = parent()
+        val futsal = athlete(parent, "Tomás")
+        val chess = athlete(parent, "Inês")
+        enroll(parent, futsal, activity())
+        enroll(
+            parent,
+            chess,
+            activityRepository.saveAndFlush(
+                Activity(sport = "Xadrez", level = "Iniciação", season = season, price = BigDecimal("20.00"), location = "Sala"),
+            ),
+        )
+
+        mockMvc.get("/api/v1/parent/me") { header(HEADER, tokenService.issue(parent.email)) }.andExpect {
+            status { isOk() }
+            jsonPath("$.alerts[?(@.athleteName == 'Tomás' && @.kind == 'EMD_MISSING')].kind") { isNotEmpty() }
+            jsonPath("$.alerts[?(@.athleteName == 'Inês' && @.kind == 'EMD_MISSING')]") { isEmpty() }
+        }
+        mockMvc.get("/api/v1/parent/athletes/${futsal.id}") { header(HEADER, tokenService.issue(parent.email)) }
+            .andExpect { jsonPath("$.emd.applies") { value(true) } }
+        mockMvc.get("/api/v1/parent/athletes/${chess.id}") { header(HEADER, tokenService.issue(parent.email)) }
+            .andExpect { jsonPath("$.emd.applies") { value(false) } }
+    }
+
+    @Test
+    fun `the agenda gives an official game its competition and results link, and a friendly neither`() {
+        val parent = parent()
+        val child = athlete(parent, "Tomás")
+        val activity = activity()
+        enroll(parent, child, activity)
+        val team = teamRepository.saveAndFlush(Team(name = "Sub-11 A", activity = activity))
+        team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, child.id!!), team, child))
+        teamRepository.saveAndFlush(team)
+        competitionRepository.saveAndFlush(
+            TeamCompetition(
+                team = team,
+                season = season,
+                competitionName = "Campeonato Distrital",
+                resultsUrl = "https://resultados.fpf.pt/distrital",
+            ),
+        )
+        fun game(startsAt: String, opponent: String, official: Boolean) {
+            val event = eventRepository.saveAndFlush(
+                TeamEvent(
+                    teamId = team.id!!,
+                    type = TeamEventType.GAME,
+                    startsAt = Instant.parse(startsAt),
+                    endsAt = Instant.parse(startsAt).plusSeconds(5400),
+                ),
+            )
+            gameRepository.saveAndFlush(
+                GameDetails(event.id!!, HomeAway.HOME, opponent).apply {
+                    this.official = official
+                    this.competition = if (official) "Campeonato Distrital" else null
+                },
+            )
+        }
+        game("2026-12-02T10:00:00Z", "GD Vilar", official = true)
+        game("2026-12-03T10:00:00Z", "Braga", official = false)
+
+        mockMvc.get("/api/v1/parent/calendar?from=2026-11-30&to=2026-12-06") {
+            header(HEADER, tokenService.issue(parent.email))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.entries[?(@.game.opponent == 'GD Vilar')].game.competition") {
+                value(org.hamcrest.Matchers.hasItem("Campeonato Distrital"))
+            }
+            jsonPath("$.entries[?(@.game.opponent == 'GD Vilar')].game.resultsUrl") {
+                value(org.hamcrest.Matchers.hasItem("https://resultados.fpf.pt/distrital"))
+            }
+            jsonPath("$.entries[?(@.game.opponent == 'Braga')].game.competition") {
+                value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
+            }
+            jsonPath("$.entries[?(@.game.opponent == 'Braga')].game.resultsUrl") {
+                value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
+            }
         }
     }
 

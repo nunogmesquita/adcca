@@ -16,6 +16,7 @@ data class TeamCompetitionResponse(
     val season: String,
     val competitionName: String,
     val serie: Int?,
+    val resultsUrl: String?,
     val position: Int?,
     val points: Int,
     val gamesPlayed: Int,
@@ -37,6 +38,9 @@ data class UpdateCompetitionRequest(
     val competitionName: String,
     @field:Min(0, message = Messages.NON_NEGATIVE)
     val serie: Int? = null,
+    /** An https link to the federation's results page; left out when there is none. */
+    @field:Size(max = 500)
+    val resultsUrl: String? = null,
     @field:Min(0, message = Messages.NON_NEGATIVE)
     val position: Int? = null,
     @field:Min(0, message = Messages.NON_NEGATIVE)
@@ -62,6 +66,17 @@ data class UpdateCompetitionRequest(
     }
 }
 
+/** Who the team plays against and where the results are published; the standings are left as they are. */
+data class CompetitionDetailsRequest(
+    @field:NotBlank
+    @field:Size(max = 255)
+    val competitionName: String,
+    @field:Min(0, message = Messages.NON_NEGATIVE)
+    val serie: Int? = null,
+    @field:Size(max = 500)
+    val resultsUrl: String? = null,
+)
+
 // --- Mapping extensions ---
 
 fun TeamCompetition.toResponse(): TeamCompetitionResponse {
@@ -71,6 +86,7 @@ fun TeamCompetition.toResponse(): TeamCompetitionResponse {
         season = this.season,
         competitionName = this.competitionName,
         serie = this.serie,
+        resultsUrl = this.resultsUrl,
         position = this.position,
         points = this.points,
         gamesPlayed = this.gamesPlayed,

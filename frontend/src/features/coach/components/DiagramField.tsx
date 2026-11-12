@@ -67,7 +67,9 @@ export function DiagramField({
 	}, [disabled]);
 
 	return (
-		<div className="space-y-2 sm:col-span-2">
+		// Positioned, so the hidden file input stays with the field: out in the dialog it sat
+		// below the form and gave the dialog a long blank stretch to scroll through.
+		<div className="relative space-y-2 sm:col-span-2">
 			<span className="text-label block text-on-surface-variant">
 				{t("coach.library.diagram.label")}
 			</span>

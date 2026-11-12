@@ -9,6 +9,7 @@ import org.springframework.http.ContentDisposition
 import org.springframework.http.HttpHeaders
 import org.springframework.http.MediaType
 import org.springframework.http.ResponseEntity
+import org.springframework.web.bind.annotation.DeleteMapping
 import org.springframework.web.bind.annotation.GetMapping
 import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
@@ -25,6 +26,7 @@ import pt.adcca.controller.dto.PortalAttendanceResponse
 import pt.adcca.controller.dto.PortalCalendarResponse
 import pt.adcca.controller.dto.PortalAthleteUpdate
 import pt.adcca.controller.dto.PortalCamp
+import pt.adcca.controller.dto.PortalCampOptions
 import pt.adcca.controller.dto.PortalChange
 import pt.adcca.controller.dto.PortalConsentUpdate
 import pt.adcca.controller.dto.PortalEmailChangeRequest
@@ -45,6 +47,7 @@ import pt.adcca.error.Messages
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.parentportal.ParentPortalAuth
 import pt.adcca.service.parentportal.ParentPortalCalendarService
+import pt.adcca.service.parentportal.ParentPortalCampOptionsService
 import pt.adcca.service.parentportal.ParentPortalInvoiceService
 import pt.adcca.service.parentportal.ParentPortalPaperworkService
 import pt.adcca.service.familychanges.EmailChangeService
@@ -66,6 +69,7 @@ class ParentPortalController(
     private val portalService: ParentPortalService,
     private val invoiceService: ParentPortalInvoiceService,
     private val calendarService: ParentPortalCalendarService,
+    private val campOptionsService: ParentPortalCampOptionsService,
     private val selfEditService: ParentSelfEditService,
     private val emailChangeService: EmailChangeService,
     private val paperworkService: ParentPortalPaperworkService,
@@ -149,6 +153,10 @@ class ParentPortalController(
     fun camps(@RequestHeader(HEADER, required = false) token: String?): List<PortalCamp> =
         portalService.camps(auth.parent(token))
 
+    @GetMapping("/camps/options")
+    fun campOptions(@RequestHeader(HEADER, required = false) token: String?): PortalCampOptions =
+        campOptionsService.options(auth.parent(token))
+
     @GetMapping("/calendar")
     fun calendar(
         @RequestHeader(HEADER, required = false) token: String?,
@@ -218,6 +226,17 @@ class ParentPortalController(
     ) {
         val parent = auth.parent(token)
         paperworkService.confirmUpload(parent, activeChild(parent, id), documentId, request.ccValidity)
+    }
+
+    @DeleteMapping("/athletes/{id}/documents/{documentId}")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun removeDocument(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @PathVariable id: UUID,
+        @PathVariable documentId: UUID,
+    ) {
+        val parent = auth.parent(token)
+        paperworkService.removeDocument(parent, activeChild(parent, id), documentId)
     }
 
     @GetMapping("/submissions/{id}/original")

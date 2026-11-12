@@ -18,10 +18,19 @@ interface GameFieldsProps {
 	readonly teamName?: string;
 	/** Shown between the teams and the rest: where the game's day, time and place go. */
 	readonly children?: ReactNode;
+	/** The team's competition (set in the macrociclo): an official game belongs to it. */
+	readonly competition?: { competitionName: string; serie: number | null } | null;
 }
 
 /** What makes a calendar event a game: the opponent, the competition, the half length and whether players are recorded. */
-export function GameFields({ value, onChange, live = true, teamName, children }: GameFieldsProps) {
+export function GameFields({
+	value,
+	onChange,
+	live = true,
+	teamName,
+	children,
+	competition = null,
+}: GameFieldsProps) {
 	const set = <K extends keyof GameForm>(key: K, next: GameForm[K]) =>
 		onChange({ ...value, [key]: next });
 
@@ -54,6 +63,15 @@ export function GameFields({ value, onChange, live = true, teamName, children }:
 			</legend>
 			<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 				<SelectField
+					label={t("coach.games.kind")}
+					value={value.official ? "official" : "friendly"}
+					onChange={(v) => set("official", v === "official")}
+					options={[
+						{ value: "official", label: t("coach.games.kindOfficial") },
+						{ value: "friendly", label: t("coach.games.kindFriendly") },
+					]}
+				/>
+				<SelectField
 					label={t("coach.games.homeAway")}
 					value={value.homeAway}
 					onChange={(v) => set("homeAway", v as HomeAway)}
@@ -76,32 +94,46 @@ export function GameFields({ value, onChange, live = true, teamName, children }:
 			</div>
 			{teams}
 			{children}
-			<Field
-				label={t("coach.games.competition")}
-				value={value.competition}
-				onChange={(v) => set("competition", v)}
-				maxLength={NAME_MAX}
-			/>
-			<div className="grid grid-cols-2 gap-3">
-				<Field
-					label={t("coach.games.serie")}
-					value={value.serie}
-					onChange={(v) => set("serie", v)}
-					maxLength={SHORT_MAX}
-				/>
-				<Field
-					label={t("coach.games.round")}
-					value={value.round}
-					onChange={(v) => set("round", v)}
-					maxLength={SHORT_MAX}
-				/>
-			</div>
+			{value.official && (
+				<>
+					{competition ? (
+						<Field
+							label={t("coach.games.competition")}
+							value={
+								competition.serie == null
+									? competition.competitionName
+									: `${competition.competitionName} · ${t("coach.games.serie")} ${competition.serie}`
+							}
+							hint={t("coach.games.competitionFromTeam")}
+							editing={false}
+							onChange={() => undefined}
+						/>
+					) : (
+						<>
+							<p className="text-xs text-text-light">{t("coach.games.competitionMissing")}</p>
+							<Field
+								label={t("coach.games.competition")}
+								value={value.competition}
+								onChange={(v) => set("competition", v)}
+								maxLength={NAME_MAX}
+							/>
+							<Field
+								label={t("coach.games.serie")}
+								value={value.serie}
+								onChange={(v) => set("serie", v)}
+								maxLength={SHORT_MAX}
+							/>
+						</>
+					)}
+					<Field
+						label={t("coach.games.round")}
+						value={value.round}
+						onChange={(v) => set("round", v)}
+						maxLength={SHORT_MAX}
+					/>
+				</>
+			)}
 			<div className="flex flex-wrap gap-x-6">
-				<CheckboxField
-					label={t("coach.games.official")}
-					checked={value.official}
-					onChange={(v) => set("official", v)}
-				/>
 				{live && (
 					<CheckboxField
 						label={t("coach.games.recordPlayers")}

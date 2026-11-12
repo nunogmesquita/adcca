@@ -40,6 +40,7 @@ export function EquipmentKitsTab() {
 				name: data.name,
 				price: data.price,
 				itemIds: data.itemIds,
+				itemQuantities: data.itemQuantities,
 			});
 			setKits((prev) => [...prev, newKit]);
 			setShowForm(false);
@@ -59,6 +60,7 @@ export function EquipmentKitsTab() {
 				name: data.name,
 				price: data.price,
 				itemIds: data.itemIds,
+				itemQuantities: data.itemQuantities,
 			});
 			setKits((prev) => prev.map((k) => (k.name === editingKit.name ? updated : k)));
 			setEditingKit(null);
@@ -164,7 +166,7 @@ function KitRow({
 				<p className="text-xs text-text-light">
 					{money(kit.price)}
 					<span className="ml-2">
-						• {t("admin.equipment.itemsCount", { count: String(kit.itemIds.length) })}
+						• {t("admin.equipment.itemsCount", { count: String(kitUnits(kit)) })}
 					</span>
 				</p>
 				<p className="text-xs text-text-light">
@@ -185,4 +187,9 @@ function KitRow({
 			</div>
 		</div>
 	);
+}
+
+/** How many pieces one kit holds: its items, each counted as many times as the kit holds it. */
+function kitUnits(kit: KitGroupResponse): number {
+	return kit.itemIds.reduce((sum, id) => sum + (kit.itemQuantities[id] ?? 1), 0);
 }

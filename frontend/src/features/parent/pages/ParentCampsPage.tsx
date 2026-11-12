@@ -1,5 +1,5 @@
 import { Link } from "react-router";
-import { fetchPortalCamps } from "@/api/parentPortal";
+import { fetchPortalCampOptions, fetchPortalCamps } from "@/api/parentPortal";
 import { Badge, buttonClasses, EmptyState, PageHeader, Panel } from "@/components/ui";
 import { EnrollmentStatusBadge } from "@/features/admin/shared/EnrollmentStatusBadge";
 import { t } from "@/i18n";
@@ -10,6 +10,8 @@ import { usePortalData } from "../hooks/usePortalData";
 /** Férias e Colónias: every holiday-camp booking of the family, including children not in the club. */
 export function ParentCampsPage() {
 	const camps = usePortalData(fetchPortalCamps, []);
+	const options = usePortalData(fetchPortalCampOptions, []);
+	const signUp = options.status === "ready" ? options.data : null;
 	return (
 		<div className="max-w-2xl space-y-4">
 			<PageHeader title={t("parent.camps.title")} />
@@ -45,14 +47,20 @@ export function ParentCampsPage() {
 					))}
 				</ul>
 			)}
-			<div className="flex flex-wrap gap-2">
-				<Link to="/inscricoes/ferias-desportivas" className={buttonClasses("outline", "md")}>
-					{t("parent.camps.signUpFerias")}
-				</Link>
-				<Link to="/inscricoes/colonias" className={buttonClasses("outline", "md")}>
-					{t("parent.camps.signUpColonias")}
-				</Link>
-			</div>
+			{(signUp?.feriasDesportivas || signUp?.colonias) && (
+				<div className="flex flex-wrap gap-2">
+					{signUp.feriasDesportivas && (
+						<Link to="/inscricoes/ferias-desportivas" className={buttonClasses("outline", "md")}>
+							{t("parent.camps.signUpFerias")}
+						</Link>
+					)}
+					{signUp.colonias && (
+						<Link to="/inscricoes/colonias" className={buttonClasses("outline", "md")}>
+							{t("parent.camps.signUpColonias")}
+						</Link>
+					)}
+				</div>
+			)}
 		</div>
 	);
 }

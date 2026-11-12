@@ -96,7 +96,7 @@ export function GameFunctionsPage() {
 			</Alert>
 			{error && <Alert>{error}</Alert>}
 			<FunctionsEditor doc={draft} onChange={setDraft} />
-			<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-end gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
+			<div className="flex flex-wrap items-center justify-end gap-3">
 				<Button
 					onClick={save}
 					loading={busy}

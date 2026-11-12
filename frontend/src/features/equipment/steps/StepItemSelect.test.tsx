@@ -28,7 +28,7 @@ const shirt = item("shirt", "Camisola", 25, ["8", "10"]);
 const socks = item("socks", "Meias", 8, null);
 const bag = item("bag", "Mochila", 20, null);
 const kits: AthleteKit[] = [
-	{ name: "Futsal", price: 30, items: [shirt] },
+	{ name: "Futsal", price: 30, items: [shirt], itemQuantities: { shirt: 2 } },
 	{ name: "Voleibol", price: 28, items: [shirt, socks] },
 ];
 
@@ -83,12 +83,25 @@ describe("StepItemSelect", () => {
 		expect(screen.getByText("Total: 58,00 €")).toBeInTheDocument();
 	});
 
+	it("says how many of an item the kit holds, only when it is more than one", async () => {
+		render(<Harness />);
+
+		await userEvent.click(screen.getByRole("button", { name: /Selecionar kit Futsal/ }));
+		await userEvent.click(screen.getByRole("button", { name: /Selecionar kit Voleibol/ }));
+
+		expect(screen.getAllByText(/2× Camisola/)).toHaveLength(1);
+		expect(screen.getAllByText(/Camisola/)).toHaveLength(2);
+	});
+
 	it("says a kit or item is needed when continuing with nothing chosen", async () => {
 		render(<Harness />);
 
 		expect(screen.queryByText(/Escolha pelo menos um kit ou um artigo/)).toBeNull();
 		await userEvent.click(screen.getByRole("button", { name: /Continuar/ }));
 		expect(screen.getByText(/Escolha pelo menos um kit ou um artigo/)).toBeInTheDocument();
+		// One message for the visitor, not that one and the generic "falta preencher".
+		expect(screen.getAllByRole("alert")).toHaveLength(1);
+		expect(screen.queryByText(/Falta preencher/)).toBeNull();
 
 		await userEvent.click(screen.getByRole("button", { name: /Selecionar kit Futsal/ }));
 		expect(screen.queryByText(/Escolha pelo menos um kit ou um artigo/)).toBeNull();

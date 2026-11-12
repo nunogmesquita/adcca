@@ -1,11 +1,6 @@
-import { useCallback, useEffect, useState } from "react";
-import {
-	type CompetitionUpdate,
-	deleteCompetition,
-	fetchCompetition,
-	type TeamCompetition,
-	updateCompetition,
-} from "@/api/coachTeams";
+import { useCallback, useState } from "react";
+import { Link } from "react-router";
+import { type CompetitionUpdate, deleteCompetition, updateCompetition } from "@/api/coachTeams";
 import { Alert, Button, ConfirmDialog, Icon, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { CompetitionForm } from "../components/CompetitionForm";
@@ -15,48 +10,26 @@ function messageOf(err: unknown, fallback: string): string {
 	return err instanceof Error && err.message ? err.message : fallback;
 }
 
-/** The team's league standings: shown at a glance, edited by hand. */
+/**
+ * The team's competition and its standings. The competition itself (name, série, the federation's
+ * results link) is set in the macrociclo and read from the team; the standings are typed by hand here.
+ */
 export function CompetitionCard() {
-	const { teamId } = useTeamContext();
+	const { teamId, competition, onCompetitionChange } = useTeamContext();
 	const { setScores } = useTeamFeatures();
-	const [competition, setCompetition] = useState<TeamCompetition | null>(null);
-	const [loading, setLoading] = useState(true);
-	const [loadError, setLoadError] = useState<string | null>(null);
 	const [editing, setEditing] = useState(false);
 	const [saving, setSaving] = useState(false);
 	const [saveError, setSaveError] = useState<string | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
 	const [deleting, setDeleting] = useState(false);
 	const [deleteError, setDeleteError] = useState<string | null>(null);
-	const [reloads, setReloads] = useState(0);
-
-	useEffect(() => {
-		let cancelled = false;
-		// Re-run on retry; `reloads` only exists to trigger this effect.
-		void reloads;
-		setLoading(true);
-		setLoadError(null);
-		fetchCompetition(teamId)
-			.then((data) => {
-				if (!cancelled) setCompetition(data);
-			})
-			.catch((err) => {
-				if (!cancelled) setLoadError(messageOf(err, t("coach.competition.errorLoad")));
-			})
-			.finally(() => {
-				if (!cancelled) setLoading(false);
-			});
-		return () => {
-			cancelled = true;
-		};
-	}, [teamId, reloads]);
 
 	const handleSave = useCallback(
 		async (data: CompetitionUpdate) => {
 			setSaving(true);
 			setSaveError(null);
 			try {
-				setCompetition(await updateCompetition(teamId, data));
+				onCompetitionChange?.(await updateCompetition(teamId, data));
 				setEditing(false);
 			} catch (err) {
 				setSaveError(messageOf(err, t("coach.competition.errorSave")));
@@ -64,7 +37,7 @@ export function CompetitionCard() {
 				setSaving(false);
 			}
 		},
-		[teamId],
+		[teamId, onCompetitionChange],
 	);
 
 	async function handleDelete() {
@@ -72,7 +45,7 @@ export function CompetitionCard() {
 		setDeleteError(null);
 		try {
 			await deleteCompetition(teamId);
-			setCompetition(null);
+			onCompetitionChange?.(null);
 			setConfirmingDelete(false);
 		} catch (err) {
 			setDeleteError(messageOf(err, t("coach.competition.errorDelete")));
@@ -82,25 +55,11 @@ export function CompetitionCard() {
 		}
 	}
 
-	if (loading) {
+	if (competition === undefined) {
 		return <LoadingState />;
 	}
 
-	if (loadError) {
-		return (
-			<Alert
-				action={
-					<Button size="sm" variant="outline" onClick={() => setReloads((n) => n + 1)}>
-						{t("common.retry")}
-					</Button>
-				}
-			>
-				{loadError}
-			</Alert>
-		);
-	}
-
-	if (editing) {
+	if (editing && competition) {
 		return (
 			<div className="rounded-xl border border-border bg-surface p-5">
 				<CompetitionForm
@@ -120,14 +79,15 @@ export function CompetitionCard() {
 
 	if (!competition) {
 		return (
-			<button
-				type="button"
-				onClick={() => setEditing(true)}
-				className="flex w-full cursor-pointer items-center justify-center gap-2 rounded-xl border border-dashed border-border bg-surface px-4 py-4 text-sm font-medium text-text-light transition hover:border-primary hover:text-primary"
-			>
-				<Icon name="add" size={18} />
-				{t("coach.competition.add")}
-			</button>
+			<div className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-dashed border-border bg-surface px-4 py-4 text-sm text-text-light">
+				<span>{t("coach.competition.setInMacrociclo")}</span>
+				<Link
+					to={`/treinador/equipas/${teamId}/planos/macrociclo`}
+					className="font-medium text-primary hover:underline"
+				>
+					{t("coach.competition.macrociclo")}
+				</Link>
+			</div>
 		);
 	}
 
@@ -163,6 +123,18 @@ export function CompetitionCard() {
 									})}
 						</span>
 					</p>
+					{competition.resultsUrl && (
+						<p className="mt-1 text-xs">
+							<a
+								href={competition.resultsUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="font-medium text-primary hover:underline"
+							>
+								{t("coach.competition.officialResults")}
+							</a>
+						</p>
+					)}
 					{competition.nextOpponents.length > 0 && (
 						<p className="mt-1 text-xs text-text-light">
 							{t("coach.competition.nextPrefix")} {competition.nextOpponents.join(" · ")}

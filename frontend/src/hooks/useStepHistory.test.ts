@@ -234,6 +234,39 @@ describe("useStepHistory", () => {
 		expect(scrollTo).toHaveBeenCalledWith(0, 0);
 	});
 
+	it("lets go of a focused field and takes the page up again if the phone left it behind", () => {
+		// Given
+		vi.useFakeTimers();
+		const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+		const field = document.createElement("input");
+		document.body.append(field);
+		field.focus();
+		const { rerender } = renderHook(
+			({ step }) => useStepHistory({ step, setStep: vi.fn(), initialStep: "summary" }),
+			{ initialProps: { step: "summary" } },
+		);
+
+		// When the step changes while the page is still scrolled down
+		Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+		rerender({ step: "uploads" });
+
+		// Then
+		expect(document.activeElement).not.toBe(field);
+		expect(scrollTo).toHaveBeenCalledTimes(1);
+		vi.advanceTimersByTime(500);
+		expect(scrollTo).toHaveBeenCalledTimes(3);
+
+		// And a page that did reach the top is left alone
+		Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+		rerender({ step: "done" });
+		expect(scrollTo).toHaveBeenCalledTimes(4);
+		vi.advanceTimersByTime(500);
+		expect(scrollTo).toHaveBeenCalledTimes(4);
+
+		field.remove();
+		vi.useRealTimers();
+	});
+
 	describe("goBack", () => {
 		function setup() {
 			const setStep = vi.fn();

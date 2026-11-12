@@ -59,8 +59,8 @@ object Messages {
     const val PARENT_PORTAL_NO_PAYMENT_NOTE = "Esta fatura não tem nota de pagamento"
     const val PARENT_PORTAL_STALE = "Os dados foram alterados entretanto. Recarregue a página e volte a guardar."
     const val PARENT_PORTAL_ARCHIVED_CONTACTS_ONLY =
-        "Enquanto não tiver filhos inscritos, só pode alterar os seus contactos."
-    const val PARENT_PORTAL_CHILD_LOCKED = "Os dados deste filho só podem ser alterados depois de renovar a inscrição."
+        "Enquanto não tiver atletas inscritos, só pode alterar os seus contactos."
+    const val PARENT_PORTAL_CHILD_LOCKED = "Os dados deste atleta só podem ser alterados depois de renovar a inscrição."
     const val PARENT_PORTAL_EMAIL_SAME = "Este já é o seu email de acesso."
     const val PARENT_PORTAL_EMAIL_REQUEST_PENDING = "Já tem um pedido de alteração de email à espera da secretaria."
     const val PARENT_CHANGE_NOT_FOUND = "Alteração não encontrada"
@@ -366,6 +366,7 @@ object Messages {
     const val EQUIPMENT_ITEM_ID_REQUIRED = "ID do artigo é obrigatório"
     const val EQUIPMENT_QUANTITY_MIN = "Quantidade mínima é 1"
     const val EQUIPMENT_QUANTITY_MAX = "Quantidade máxima é 50"
+    const val EQUIPMENT_KIT_ITEM_QUANTITY = "Cada artigo do kit leva entre 1 e 10 unidades"
     const val EQUIPMENT_ITEMS_REQUIRED = "Deve selecionar pelo menos um artigo"
     const val EQUIPMENT_STATUS_REQUIRED = "Estado é obrigatório"
     const val EQUIPMENT_ORDERS_REQUIRED = "Deve selecionar pelo menos uma encomenda"

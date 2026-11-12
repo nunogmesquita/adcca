@@ -153,7 +153,7 @@ class EquipmentServiceTest {
     }
 
     @Test
-    fun `findItemsForAthlete returns the kits of the athlete's activities plus the items outside any kit`() {
+    fun `findItemsForAthlete returns the kits of the athlete's activities plus every item to buy on its own`() {
         val parent = createParent()
         val athlete = createAthlete(parent)
         val kitItem = createItem("Camisola Futsal", BigDecimal("25.00"))
@@ -166,14 +166,16 @@ class EquipmentServiceTest {
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment, noKit))
         whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(kit))
         val extraItem = createItem("Mochila", BigDecimal("18.00"), null)
-        whenever(equipmentItemRepository.findActiveOutsideKits()).thenReturn(listOf(extraItem))
+        // The shirt of another sport's kit is on offer too: any athlete can buy any item.
+        whenever(equipmentItemRepository.findByActiveTrueOrderBySortOrderAsc())
+            .thenReturn(listOf(kitItem, extraItem))
 
         val result = service.findItemsForAthlete(athlete.id!!)
 
         assertEquals(listOf("Futsal"), result.kits.map { it.name })
         assertEquals(BigDecimal("40.00"), result.kits.single().price)
         assertEquals(listOf("Camisola Futsal"), result.kits.single().items.map { it.name })
-        assertEquals(listOf("Mochila"), result.extras.map { it.name })
+        assertEquals(listOf("Camisola Futsal", "Mochila"), result.extras.map { it.name })
     }
 
     @Test
@@ -187,7 +189,7 @@ class EquipmentServiceTest {
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(first, second))
         whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(kit))
-        whenever(equipmentItemRepository.findActiveOutsideKits()).thenReturn(emptyList())
+        whenever(equipmentItemRepository.findByActiveTrueOrderBySortOrderAsc()).thenReturn(emptyList())
 
         assertEquals(1, service.findItemsForAthlete(athlete.id!!).kits.size)
     }
@@ -364,24 +366,26 @@ class EquipmentServiceTest {
     }
 
     @Test
-    fun `deactivateItem sets active to false`() {
-        val item = createItem("Item", BigDecimal("10.00"))
-        assertEquals(true, item.active)
+    fun `deleteItem deletes the item and takes it out of its kits`() {
+        val item = createItem("T-shirt", BigDecimal("25.00"))
+        val other = createItem("Shorts", BigDecimal("15.00"))
+        val group = EquipmentKitGroup("Futsal", BigDecimal("35.00"), mutableSetOf(item, other))
         whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
-        whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
+        whenever(kitGroupRepository.findAllWithItems()).thenReturn(listOf(group))
 
-        val result = service.deactivateItem(item.id!!)
+        service.deleteItem(item.id!!)
 
-        assertEquals(false, result.active)
+        verify(equipmentItemRepository).delete(item)
+        assertEquals(listOf(other), group.items.toList())
     }
 
     @Test
-    fun `deactivateItem throws when item not found`() {
+    fun `deleteItem throws when item not found`() {
         val id = UUID.randomUUID()
         whenever(equipmentItemRepository.findById(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
-            service.deactivateItem(id)
+            service.deleteItem(id)
         }
     }
 
@@ -402,6 +406,72 @@ class EquipmentServiceTest {
         assertEquals("Futsal", result.name)
         assertEquals(BigDecimal("45.00"), result.price)
         assertEquals(setOf(item1, item2), result.items)
+    }
+
+    @Test
+    fun `createKitGroup keeps the counts above one for the items in the kit`() {
+        val shirt = createItem("T-shirt", BigDecimal("25.00"), null)
+        val sweat = createItem("Sweat", BigDecimal("30.00"), null)
+        val outside = UUID.randomUUID()
+        whenever(kitGroupRepository.existsById("Futsal")).thenReturn(false)
+        whenever(kitGroupRepository.save(any<EquipmentKitGroup>())).thenAnswer { it.arguments[0] }
+        whenever(equipmentItemRepository.findAllById(listOf(shirt.id!!, sweat.id!!)))
+            .thenReturn(listOf(shirt, sweat))
+
+        val result = service.createKitGroup(
+            "Futsal",
+            BigDecimal("60.00"),
+            listOf(shirt.id!!, sweat.id!!),
+            mapOf(shirt.id!! to 2, sweat.id!! to 1, outside to 3),
+        )
+
+        assertEquals(mapOf(shirt.id!! to 2), result.itemQuantities)
+        assertEquals(2, result.quantityOf(shirt))
+        assertEquals(1, result.quantityOf(sweat))
+    }
+
+    @Test
+    fun `createKitGroup refuses a count outside 1 to 10`() {
+        val shirt = createItem("T-shirt", BigDecimal("25.00"), null)
+        whenever(kitGroupRepository.existsById("Futsal")).thenReturn(false)
+        whenever(equipmentItemRepository.findAllById(listOf(shirt.id!!))).thenReturn(listOf(shirt))
+
+        listOf(0, 11).forEach { count ->
+            assertThrows(BadRequestException::class.java) {
+                service.createKitGroup("Futsal", BigDecimal("45.00"), listOf(shirt.id!!), mapOf(shirt.id!! to count))
+            }
+        }
+    }
+
+    @Test
+    fun `updateKitGroup keeps the counts of the items that stay when only the items change`() {
+        val shirt = createItem("T-shirt", BigDecimal("25.00"), null)
+        val sweat = createItem("Sweat", BigDecimal("30.00"), null)
+        val group = EquipmentKitGroup(
+            "Futsal",
+            BigDecimal("60.00"),
+            mutableSetOf(shirt, sweat),
+            mutableMapOf(shirt.id!! to 2, sweat.id!! to 3),
+        )
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(group))
+        whenever(kitGroupRepository.save(any<EquipmentKitGroup>())).thenAnswer { it.arguments[0] }
+        whenever(equipmentItemRepository.findAllById(listOf(shirt.id!!))).thenReturn(listOf(shirt))
+
+        val result = service.updateKitGroup("Futsal", null, listOf(shirt.id!!))
+
+        assertEquals(mapOf(shirt.id!! to 2), result.itemQuantities)
+    }
+
+    @Test
+    fun `updateKitGroup replaces the counts when they are given`() {
+        val shirt = createItem("T-shirt", BigDecimal("25.00"), null)
+        val group = EquipmentKitGroup("Futsal", BigDecimal("60.00"), mutableSetOf(shirt), mutableMapOf(shirt.id!! to 2))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(group))
+        whenever(kitGroupRepository.save(any<EquipmentKitGroup>())).thenAnswer { it.arguments[0] }
+
+        val result = service.updateKitGroup("Futsal", null, null, itemQuantities = mapOf(shirt.id!! to 1))
+
+        assertEquals(emptyMap<UUID, Int>(), result.itemQuantities)
     }
 
     @Test

@@ -2,7 +2,6 @@ import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
 import type { EmdStatus } from "./coachPhysical";
 import { API_BASE_URL } from "./http";
-import type { Nivel } from "./teams";
 
 // --- Types ---
 
@@ -54,6 +53,8 @@ export interface TeamCompetition {
 	season: string;
 	competitionName: string;
 	serie: number | null;
+	/** The page of the official federation site (FPF) that publishes the results. */
+	resultsUrl: string | null;
 	position: number | null;
 	points: number;
 	gamesPlayed: number;
@@ -70,6 +71,7 @@ export interface TeamCompetition {
 export interface CompetitionUpdate {
 	competitionName: string;
 	serie?: number | null;
+	resultsUrl?: string | null;
 	position?: number | null;
 	points?: number;
 	gamesPlayed?: number;
@@ -95,32 +97,6 @@ export async function fetchMyTeams(season?: string): Promise<MyTeam[]> {
 
 export async function fetchSquad(teamId: string): Promise<SquadAthlete[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/squad`);
-	return response.json();
-}
-
-export async function updateTeamTactics(
-	teamId: string,
-	tactics: string[],
-): Promise<{ tactics: string[] }> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/tactics`,
-		{ method: "PUT", body: JSON.stringify({ tactics }) },
-	);
-	return response.json();
-}
-
-export async function updateTeamNivel(
-	teamId: string,
-	nivel: Nivel,
-): Promise<{ nivel: Nivel | null }> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/nivel`,
-		{
-			method: "PUT",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ nivel }),
-		},
-	);
 	return response.json();
 }
 
@@ -154,6 +130,24 @@ export async function updateCompetition(
 			method: "PUT",
 			body: JSON.stringify(data),
 		},
+	);
+	return response.json();
+}
+
+/** Who the team plays in and where the results are published; the standings stay as they are. */
+export interface CompetitionDetails {
+	competitionName: string;
+	serie: number | null;
+	resultsUrl: string | null;
+}
+
+export async function saveCompetitionDetails(
+	teamId: string,
+	details: CompetitionDetails,
+): Promise<TeamCompetition> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition/details`,
+		{ method: "PUT", body: JSON.stringify(details) },
 	);
 	return response.json();
 }

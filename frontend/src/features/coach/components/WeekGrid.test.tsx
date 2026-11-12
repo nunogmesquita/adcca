@@ -28,13 +28,13 @@ const events = [
 	} as TeamEvent,
 ];
 
-function show(suggest = true) {
+function show(suggest = true, shown: readonly TeamEvent[] = events) {
 	render(
 		<MemoryRouter>
 			<WeekGrid
 				teamId="t"
 				monday="2026-11-02"
-				events={events}
+				events={shown}
 				suggest={suggest}
 				sessions={[
 					{
@@ -73,5 +73,28 @@ describe("WeekGrid", () => {
 	it("gives the game day its own block", () => {
 		show();
 		expect(screen.getByRole("link", { name: /GD Vilar x ADCCA/ })).toBeTruthy();
+	});
+
+	it("shows every event of a day, not just the main one", () => {
+		const analysis = {
+			id: "a1",
+			type: "GAME_ANALYSIS",
+			title: "Análise do jogo",
+			startsAt: "2026-11-05T17:00:00Z",
+			endsAt: "2026-11-05T18:00:00Z",
+		} as TeamEvent;
+		const second = training("t3", "2026-11-05", 16);
+		show(true, [...events, analysis, second]);
+
+		expect(screen.getByText("Outros eventos")).toBeTruthy();
+		// the day's training stays the main block; the analysis and the second training sit below it
+		expect(screen.getByRole("link", { name: /Análise do jogo/ })).toBeTruthy();
+		expect(screen.getByRole("link", { name: /UT 16/ })).toBeTruthy();
+		expect(screen.getByRole("link", { name: /UT 15/ })).toBeTruthy();
+	});
+
+	it("adds no extra row when each day has one event", () => {
+		show();
+		expect(screen.queryByText("Outros eventos")).toBeNull();
 	});
 });

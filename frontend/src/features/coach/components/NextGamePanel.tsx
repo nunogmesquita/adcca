@@ -1,7 +1,5 @@
 import { type FormEvent, useEffect, useState } from "react";
 import type { TeamEvent } from "@/api/coachCalendar";
-import type { GameLogistics } from "@/api/coachPlan";
-import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
 import { EmptyState } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
@@ -16,24 +14,18 @@ interface NextGamePanelProps {
 	readonly readOnly?: boolean;
 	/** The tactics the team plays; left out below the age that uses them. */
 	readonly tactics?: readonly string[];
-	readonly onSave: (logistics: GameLogistics) => Promise<void>;
+	readonly onSaveTactic: (plannedTactic: string | null) => Promise<void>;
 }
 
-/** "Quando jogamos": day, time and place of the next game, and what it asks of the day around it. */
-export function NextGamePanel({ game, readOnly, tactics = [], onSave }: NextGamePanelProps) {
+/** "Quando jogamos": day, time and place of the next game, and the tactic it starts with. */
+export function NextGamePanel({ game, readOnly, tactics = [], onSaveTactic }: NextGamePanelProps) {
 	const details = game?.game;
-	const [travel, setTravel] = useState("");
-	const [trains, setTrains] = useState("");
-	const [meal, setMeal] = useState("");
 	const [tactic, setTactic] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		setTravel(details?.travel ?? "");
-		setMeal(details?.meal ?? "");
 		setTactic(details?.plannedTactic ?? "");
-		setTrains(details?.trainsOnDay == null ? "" : String(details.trainsOnDay));
 	}, [details]);
 
 	if (!game || !details) {
@@ -50,12 +42,7 @@ export function NextGamePanel({ game, readOnly, tactics = [], onSave }: NextGame
 		setBusy(true);
 		setError(null);
 		try {
-			await onSave({
-				travel: travel || null,
-				trainsOnDay: trains === "" ? null : trains === "true",
-				meal: meal || null,
-				plannedTactic: tactic || null,
-			});
+			await onSaveTactic(tactic || null);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.yearPlan.errorSave"));
 		} finally {
@@ -83,29 +70,9 @@ export function NextGamePanel({ game, readOnly, tactics = [], onSave }: NextGame
 					</p>
 				))}
 			</section>
-			<form onSubmit={submit} className="space-y-3 border border-border bg-surface p-3.5">
-				<h3 className="text-base font-semibold text-on-surface">{t("coach.yearPlan.logistics")}</h3>
-				{error && <Alert>{error}</Alert>}
-				<Field
-					label={t("coach.yearPlan.travel")}
-					value={travel}
-					onChange={setTravel}
-					maxLength={160}
-				/>
-				<SelectField
-					label={t("coach.yearPlan.trainsOnDay")}
-					value={trains}
-					nullable
-					nullLabel="—"
-					disabled={readOnly}
-					options={[
-						{ value: "true", label: t("common.yes") },
-						{ value: "false", label: t("common.no") },
-					]}
-					onChange={setTrains}
-				/>
-				<Field label={t("coach.yearPlan.meal")} value={meal} onChange={setMeal} maxLength={160} />
-				{tactics.length > 0 && (
+			{tactics.length > 0 && (
+				<form onSubmit={submit} className="space-y-3 border border-border bg-surface p-3.5">
+					{error && <Alert>{error}</Alert>}
 					<SelectField
 						label={t("coach.yearPlan.plannedTactic")}
 						value={tactic}
@@ -115,13 +82,13 @@ export function NextGamePanel({ game, readOnly, tactics = [], onSave }: NextGame
 						options={tactics.map((value) => ({ value, label: value }))}
 						onChange={setTactic}
 					/>
-				)}
-				{!readOnly && (
-					<Button type="submit" variant="outline" size="sm" disabled={busy}>
-						{t("coach.yearPlan.saveLogistics")}
-					</Button>
-				)}
-			</form>
+					{!readOnly && (
+						<Button type="submit" variant="outline" size="sm" disabled={busy}>
+							{t("coach.yearPlan.saveTactic")}
+						</Button>
+					)}
+				</form>
+			)}
 		</div>
 	);
 }

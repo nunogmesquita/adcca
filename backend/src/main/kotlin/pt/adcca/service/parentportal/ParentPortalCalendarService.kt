@@ -2,6 +2,7 @@ package pt.adcca.service.parentportal
 
 import java.time.LocalDate
 import java.time.temporal.ChronoUnit
+import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.BlackoutResponse
@@ -18,12 +19,15 @@ import pt.adcca.model.Athlete
 import pt.adcca.model.Parent
 import pt.adcca.model.Team
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonBlackoutRepository
 import pt.adcca.repository.TeamAthleteRepository
+import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.service.CalendarRules
+import pt.adcca.service.DocumentService
 import pt.adcca.service.GameDetailsService
 import pt.adcca.service.SeasonHolidays
 
@@ -48,6 +52,8 @@ class ParentPortalCalendarService(
     private val blackoutRepository: SeasonBlackoutRepository,
     private val gameDetailsService: GameDetailsService,
     private val teamRepository: pt.adcca.repository.TeamRepository,
+    private val documentService: DocumentService,
+    private val competitionRepository: TeamCompetitionRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -88,7 +94,7 @@ class ParentPortalCalendarService(
         return PortalCalendarResponse(
             from = from,
             to = to,
-            entries = merge(entries),
+            entries = merge(entries, documentService.getPhotoUrls(EntityType.ATHLETE, children.mapNotNull { it.id })),
             blackouts = blackouts
                 .filter { (b, _) -> !b.startDate.isAfter(to) && !b.endDate.isBefore(from) }
                 .groupBy { (b, _) -> Triple(b.name, b.startDate, b.endDate) }
@@ -119,6 +125,7 @@ class ParentPortalCalendarService(
             to.plusDays(1).atStartOfDay(CalendarRules.LISBON).toInstant(),
         ).filter { it.type !in COACH_ONLY && (planned || it.type != TeamEventType.TRAINING) }
         val games = gameDetailsService.responses(events.mapNotNull { it.id })
+        val resultsUrl = competitionRepository.findByTeamIdAndSeason(team.id!!, team.activity.season)?.resultsUrl
         val fromEvents = events.map { event ->
             val game = games[event.id]
             Draft(
@@ -128,7 +135,15 @@ class ParentPortalCalendarService(
                 endsAt = event.endsAt,
                 location = game?.venue ?: event.location ?: team.activity.location,
                 child = child,
-                game = game?.let { PortalGame(it.opponent, it.homeAway, it.venue) },
+                game = game?.let {
+                    PortalGame(
+                        it.opponent,
+                        it.homeAway,
+                        it.venue,
+                        it.competition,
+                        resultsUrl.takeIf { _ -> it.official },
+                    )
+                },
             )
         }
         val fromTimetable = if (planned) {
@@ -164,7 +179,7 @@ class ParentPortalCalendarService(
     }
 
     /** Siblings in the same session share one entry. */
-    private fun merge(drafts: List<Draft>): List<PortalCalendarEntry> =
+    private fun merge(drafts: List<Draft>, photos: Map<UUID, String>): List<PortalCalendarEntry> =
         drafts.groupBy { Triple(it.title, it.startsAt, it.location) }
             .map { (_, same) ->
                 val first = same.first()
@@ -174,7 +189,9 @@ class ParentPortalCalendarService(
                     startsAt = first.startsAt,
                     endsAt = first.endsAt,
                     location = first.location,
-                    athletes = same.map { PortalCalendarAthlete(it.child.id!!, it.child.name) }.distinctBy { it.id },
+                    athletes = same
+                        .map { PortalCalendarAthlete(it.child.id!!, it.child.name, photos[it.child.id]) }
+                        .distinctBy { it.id },
                     game = first.game,
                 )
             }

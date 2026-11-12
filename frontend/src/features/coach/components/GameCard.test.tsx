@@ -73,7 +73,7 @@ describe("GameCard", () => {
 		expect(screen.getByText("Académico vs Iniciados A")).toBeInTheDocument();
 		expect(screen.getByText("2 – 4")).toBeInTheDocument();
 		expect(screen.getByText("Fora")).toBeInTheDocument();
-		expect(screen.getByText("Particular")).toBeInTheDocument();
+		expect(screen.getByText("Amigável")).toBeInTheDocument();
 	});
 
 	it("renders nothing for an event that is not a game", () => {

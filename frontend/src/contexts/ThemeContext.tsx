@@ -1,5 +1,12 @@
 import type { ReactNode } from "react";
-import { createContext, useCallback, useContext, useEffect, useState } from "react";
+import {
+	createContext,
+	useCallback,
+	useContext,
+	useEffect,
+	useLayoutEffect,
+	useState,
+} from "react";
 
 type ThemePreference = "light" | "dark" | "system";
 type ResolvedTheme = "light" | "dark";
@@ -79,15 +86,13 @@ export function ThemeProvider({ children }: Readonly<{ children: ReactNode }>) {
 		return () => mql.removeEventListener("change", handler);
 	}, []);
 
-	// Apply/remove .dark class on the root <html> element so it also covers
-	// portaled content (e.g. Radix dialogs mounted at the end of <body>).
-	useEffect(() => {
+	// Apply the .dark class on the root <html> element so it also covers portaled content (e.g. Radix
+	// dialogs mounted at the end of <body>). The theme belongs to the protected pages that mount this
+	// provider: leaving them takes the class off again, so the public site is never dark.
+	useLayoutEffect(() => {
 		const el = document.documentElement;
-		if (resolvedTheme === "dark") {
-			el.classList.add("dark");
-		} else {
-			el.classList.remove("dark");
-		}
+		el.classList.toggle("dark", resolvedTheme === "dark");
+		return () => el.classList.remove("dark");
 	}, [resolvedTheme]);
 
 	return (

@@ -5,6 +5,7 @@ import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type EquipmentOrderSortField =
@@ -132,9 +133,11 @@ export function renderEquipmentOrderCell(
 ) {
 	switch (field) {
 		case "athleteName":
-			return <span className="font-medium text-on-surface">{getRecipientName(order)}</span>;
+			return (
+				<span className="font-medium text-on-surface">{shortName(getRecipientName(order))}</span>
+			);
 		case "parentName":
-			return order.parentName ?? "—";
+			return order.parentName ? shortName(order.parentName) : "—";
 		case "totalAmount":
 			return <span className="font-medium">{money(order.totalAmount)}</span>;
 		case "status":

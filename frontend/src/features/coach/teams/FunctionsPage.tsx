@@ -133,7 +133,7 @@ export function FunctionsPage() {
 						}}
 					/>
 
-					<div className="sticky bottom-16 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 border-t border-border bg-surface/95 px-4 py-3 backdrop-blur md:bottom-0">
+					<div className="flex flex-wrap items-center justify-between gap-3">
 						<p className="text-sm text-text-light" role="status">
 							{(() => {
 								if (dirty) return t("coach.functions.unsaved");

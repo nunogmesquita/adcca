@@ -56,11 +56,16 @@ vi.mock("@/api/seasons", () => ({
 // ─── Fixtures ────────────────────────────────────────────────────────────────
 
 // year 2015 → eligible (≤ 2020)
-const ATHLETE_A = makeListItem({ id: "a1", name: "Atleta A" });
+const ATHLETE_A = makeListItem({ id: "a1", name: "Atleta A", activeSports: ["Futsal"] });
 // year 2015 → eligible
-const ATHLETE_B = makeListItem({ id: "a2", name: "Atleta B" });
+const ATHLETE_B = makeListItem({ id: "a2", name: "Atleta B", activeSports: ["Voleibol"] });
 // year 2022 → NOT eligible (> 2020)
-const TOO_YOUNG = makeListItem({ id: "a3", name: "Atleta Novo", birthDate: "2022-01-01" });
+const TOO_YOUNG = makeListItem({
+	id: "a3",
+	name: "Atleta Novo",
+	birthDate: "2022-01-01",
+	activeSports: ["Futsal"],
+});
 
 // ─── Helpers ─────────────────────────────────────────────────────────────────
 
@@ -119,6 +124,14 @@ describe("BulkExameMedicoDialog", () => {
 
 	it("only counts eligible athletes (≥6) in menu item label", async () => {
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, TOO_YOUNG]);
+		render(<AthletesPage />);
+		await screen.findByText("Documentos");
+		expect(await exameMedicoMenuCount()).toBe("(1)");
+	});
+
+	it("leaves out an athlete who plays neither futsal nor voleibol", async () => {
+		const chess = makeListItem({ id: "a4", name: "Atleta Xadrez", activeSports: ["Xadrez"] });
+		mockFetchAthletes.mockResolvedValue([ATHLETE_A, chess]);
 		render(<AthletesPage />);
 		await screen.findByText("Documentos");
 		expect(await exameMedicoMenuCount()).toBe("(1)");

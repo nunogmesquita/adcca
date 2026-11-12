@@ -1,4 +1,5 @@
 import type { CallUpPlayer } from "@/api/coachGames";
+import { shortName } from "@/utils/shortName";
 
 /** A player as the live screens show them. */
 export interface LivePlayer {
@@ -17,7 +18,7 @@ export const toLivePlayers = (called: readonly CallUpPlayer[]): LivePlayer[] =>
 		);
 
 export const playerLabel = (p: LivePlayer) =>
-	p.jerseyNumber == null ? p.name : `${p.jerseyNumber} · ${p.name}`;
+	p.jerseyNumber == null ? shortName(p.name) : `${p.jerseyNumber} · ${shortName(p.name)}`;
 
 /** Looks players up by id, in the order of [ids]. */
 export function playersById(all: readonly LivePlayer[], ids: readonly string[]): LivePlayer[] {

@@ -26,7 +26,7 @@ const game = {
 	type: "GAME",
 	startsAt: "2026-11-07T11:00:00Z",
 	endsAt: "2026-11-07T12:00:00Z",
-	game: { homeAway: "AWAY", opponent: "GD Vilar", travel: "Carrinhas", trainsOnDay: false },
+	game: { homeAway: "AWAY", opponent: "GD Vilar" },
 } as TeamEvent;
 const events = [training, game];
 
@@ -112,8 +112,7 @@ describe("A4 sheets", () => {
 		const asked = testSheet(true);
 		monthSheet(asked, data, everything);
 		expect(asked.written).toContain("GD Vilar x ADCCA");
-		expect(asked.written).toContain("Viagem: Carrinhas");
-		expect(asked.written).toContain("Treinamos no dia? Não");
+		expect(asked.written.some((line) => /Viagem|Logística/.test(line))).toBe(false);
 		expect(asked.written).toContain("Notas à mão");
 		const plain = testSheet(true);
 		monthSheet(plain, data, nothing);

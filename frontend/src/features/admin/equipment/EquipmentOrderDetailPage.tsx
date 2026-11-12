@@ -34,6 +34,7 @@ import { t } from "@/i18n";
 import { formatDateTime, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { toQuantity } from "@/utils/quantity";
+import { shortName } from "@/utils/shortName";
 import { KitLinesEditor } from "./KitLinesEditor";
 import { type KitLine, kitSizesComplete, orderedKitLines, toKitDtos } from "./kitLines";
 
@@ -108,7 +109,9 @@ export function EquipmentOrderDetailPage() {
 		);
 	}
 
-	const recipientName = order.athleteName ?? order.coachName ?? order.recipientName ?? "—";
+	const recipientName = shortName(
+		order.athleteName ?? order.coachName ?? order.recipientName ?? "—",
+	);
 
 	return (
 		<AdminDetailPage
@@ -168,7 +171,7 @@ export function EquipmentOrderDetailPage() {
 									to={`/admin/atletas/${order.athleteId}`}
 									className="text-primary hover:underline"
 								>
-									{order.athleteName ?? "—"}
+									{order.athleteName ? shortName(order.athleteName) : "—"}
 								</Link>
 							</dd>
 						</div>
@@ -181,7 +184,7 @@ export function EquipmentOrderDetailPage() {
 									to={`/admin/equipa-tecnica/${order.coachId}`}
 									className="text-primary hover:underline"
 								>
-									{order.coachName ?? "—"}
+									{order.coachName ? shortName(order.coachName) : "—"}
 								</Link>
 							</dd>
 						</div>
@@ -200,7 +203,7 @@ export function EquipmentOrderDetailPage() {
 									to={`/admin/encarregados-educacao/${order.parentId}`}
 									className="text-primary hover:underline"
 								>
-									{order.parentName ?? "—"}
+									{order.parentName ? shortName(order.parentName) : "—"}
 								</Link>
 							</dd>
 						</div>

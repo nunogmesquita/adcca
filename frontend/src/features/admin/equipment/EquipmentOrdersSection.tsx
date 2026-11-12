@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { shortName } from "@/utils/shortName";
 
 interface EquipmentOrdersSectionProps {
 	athleteId?: string;
@@ -60,7 +61,7 @@ export function EquipmentOrdersSection({
 						<div className="space-y-1">
 							<div className="flex items-center gap-2">
 								<span className="text-sm font-medium text-on-surface">
-									{order.athleteName ?? order.coachName ?? order.recipientName ?? "—"}
+									{shortName(order.athleteName ?? order.coachName ?? order.recipientName ?? "—")}
 								</span>
 								<span className="text-xs text-text-light">{formatDate(order.createdAt, "—")}</span>
 							</div>

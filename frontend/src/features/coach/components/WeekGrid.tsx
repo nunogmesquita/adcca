@@ -14,6 +14,7 @@ const COLUMN_OFFSET = 2;
 const FIRST_ROW = 2;
 const SESSION_ROWS = 4;
 const LOAD_ROW = FIRST_ROW + SESSION_ROWS;
+const MORE_ROW = LOAD_ROW + 1;
 
 interface WeekGridProps {
 	readonly teamId: string;
@@ -34,6 +35,19 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 	);
 	const trainings = days.flatMap((d) => byDay.get(d) ?? []).filter((e) => e.type === "TRAINING");
 	const sessionOf = (eventId: string) => sessions.find((s) => s.eventId === eventId);
+
+	/** The event a day's main block shows: the day's first training, or else its main kind. */
+	const mainEventOf = (day: string): TeamEvent | undefined => {
+		const list = byDay.get(day) ?? [];
+		const kind = mainKind(list);
+		return kind ? list.find((e) => e.type === kind) : undefined;
+	};
+	/** The rest of a day's events, which the main block leaves out. */
+	const moreOn = (day: string) => {
+		const main = mainEventOf(day);
+		return (byDay.get(day) ?? []).filter((e) => e !== main);
+	};
+	const hasMore = days.some((day) => moreOn(day).length > 0);
 
 	const session = (day: string, event: TeamEvent, column: number) => {
 		const plan = sessionOf(event.id);
@@ -131,6 +145,28 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 		</span>
 	);
 
+	const more = (day: string, column: number) => (
+		<ul
+			key={`${day}-more`}
+			style={{ gridColumn: column, gridRow: MORE_ROW }}
+			className="flex flex-col gap-0.5 bg-surface-dim p-0.5"
+		>
+			{moreOn(day).map((event) => (
+				<li key={event.id}>
+					<Link
+						to={eventHref(teamId, event)}
+						className={`block p-2 text-center text-[13px] leading-tight ${EVENT_CLASSES[event.type]}`}
+					>
+						<b className="block font-semibold">
+							{event.type === "GAME" && event.game ? gameTitle(event.game) : eventLabel(event)}
+						</b>
+						{lisbonParts(event.startsAt).time.replace(":", "h")}
+					</Link>
+				</li>
+			))}
+		</ul>
+	);
+
 	return (
 		<div className="overflow-x-auto">
 			<div className="grid min-w-[980px] grid-cols-[128px_repeat(7,minmax(0,1fr))] gap-0.5">
@@ -157,12 +193,12 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 					rowLabel(t(`coach.library.part.${part}`), FIRST_ROW + 1 + index),
 				)}
 				{rowLabel(t("coach.yearPlan.plannedLoad"), LOAD_ROW)}
+				{hasMore && rowLabel(t("coach.yearPlan.moreEvents"), MORE_ROW)}
 				{days.flatMap((day, index) => {
-					const training = byDay.get(day)?.find((e) => e.type === "TRAINING");
-					const kind = mainKind(byDay.get(day) ?? []);
-					return training && kind === "TRAINING"
-						? session(day, training, index + COLUMN_OFFSET)
-						: other(day, index + COLUMN_OFFSET);
+					const column = index + COLUMN_OFFSET;
+					const main = mainEventOf(day);
+					const block = main?.type === "TRAINING" ? session(day, main, column) : other(day, column);
+					return hasMore ? [...block, more(day, column)] : block;
 				})}
 			</div>
 		</div>

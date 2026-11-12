@@ -665,7 +665,6 @@ export const pt = {
 			toggle: "Ver plantel e fotografias",
 			empty: "Fotografias e plantel por acrescentar.",
 			back: "Modalidades",
-			bannersLabel: "Títulos da ADCCA",
 			titles: "Títulos",
 			finals: "Finais",
 			participations: "Presenças",
@@ -963,7 +962,7 @@ export const pt = {
 			successTitle: "Inscrição submetida com sucesso!",
 			successSubtitle:
 				"A sua inscrição foi recebida. Vai receber um email de confirmação em breve.",
-			uploadNote: "Pode enviar os documentos agora ou mais tarde. O envio é opcional.",
+			uploadNote: "Pode enviar os documentos agora ou mais tarde.",
 			uploadSelect: "Selecionar",
 			uploadUseJpgPngPdf: "Use JPG, PNG ou PDF",
 			uploadMaxSize: "Máx. 10 MB",
@@ -2651,7 +2650,7 @@ export const pt = {
 				inactiveItems: "{{count}} artigo(s) inativo(s)",
 				deleteItemTitle: "Remover artigo",
 				deleteItemMessage:
-					'Tem a certeza que pretende remover "{{name}}"? O artigo ficará inativo mas encomendas existentes não serão afetadas.',
+					'Tem a certeza que pretende remover "{{name}}"? O artigo será eliminado e retirado dos kits, mas as encomendas existentes não serão afetadas.',
 				imageLabel: "Imagem",
 				saveError: "Erro ao guardar o artigo.",
 				nameLabel: "Nome",
@@ -3154,8 +3153,8 @@ export const pt = {
 
 	parent: {
 		layout: {
-			roleLabel: "Portal do encarregado de educação",
-			children: "Filhos",
+			roleLabel: "Portal do EE",
+			children: "Atletas",
 			payments: "Pagamentos",
 			agenda: "Agenda",
 			equipment: "Equipamentos",
@@ -3168,12 +3167,12 @@ export const pt = {
 			seasonLabel: "Época {{season}}",
 			noSeason: "O clube ainda não abriu a época.",
 			archivedNotice:
-				"Os seus filhos já não têm atividades no clube. Pode consultar o histórico e renovar a inscrição quando quiser.",
+				"Os seus atletas já não têm atividades no clube. Pode consultar o histórico e renovar a inscrição quando quiser.",
 		},
 		home: {
 			title: "Início",
 			renewalTitle: "Inscrições para {{season}} abertas",
-			renewalText: "Estes filhos ainda não têm inscrição na nova época.",
+			renewalText: "Estes atletas ainda não têm inscrição na nova época.",
 			renew: "Renovar",
 			due: "Por pagar",
 			dueOne: "{{month}}, pague até {{date}}",
@@ -3187,7 +3186,7 @@ export const pt = {
 			next: "Próximos dias",
 			nextEmpty: "Sem treinos nem jogos nos próximos 7 dias.",
 			seeAgenda: "Agenda",
-			children: "Os seus filhos",
+			children: "Os seus atletas",
 		},
 		alerts: {
 			CC_EXPIRING: "O Cartão de Cidadão de {{name}} expira a {{date}}",
@@ -3199,15 +3198,15 @@ export const pt = {
 			emdHint: "Entregue o exame médico ao treinador.",
 		},
 		children: {
-			title: "Filhos",
-			empty: "Ainda não tem filhos inscritos.",
+			title: "Atletas",
+			empty: "Ainda não tem atletas inscritos.",
 			age: "{{age}} anos",
 			noActivity: "Sem inscrição nesta época",
 			waitlisted: "{{name}} (lista de espera)",
 			archived: "Saiu do clube",
 		},
 		child: {
-			back: "Os seus filhos",
+			back: "Os seus atletas",
 			bornOn: "Nasceu a {{date}}",
 			activities: "Atividades em {{season}}",
 			activitiesEmpty: "Sem inscrição em {{season}}.",
@@ -3242,6 +3241,9 @@ export const pt = {
 			ccDocument: "Cartão de Cidadão",
 			ccExpires: "Expira a {{date}}",
 			submitted: "Entregue",
+			removeDocumentTitle: "Eliminar documento",
+			removeDocumentMessage:
+				"Eliminar {{document}} de {{name}}? O clube deixa de ter este ficheiro. Pode enviar outro quando quiser.",
 			missing: "Em falta",
 			emd: "Exame médico",
 			emdBy: "Entregue ao treinador, que o regista aqui",
@@ -3299,7 +3301,7 @@ export const pt = {
 		agenda: {
 			title: "Agenda",
 			allChildren: "Todos",
-			filter: "Filho",
+			filter: "Atleta",
 			previousWeek: "Semana anterior",
 			nextWeek: "Semana seguinte",
 			week: "{{from}} a {{to}}",
@@ -3309,6 +3311,7 @@ export const pt = {
 			away: "Fora",
 			until: "Até {{time}}",
 			gameAgainst: "Jogo contra {{opponent}}",
+			results: "Resultados",
 		},
 		equipment: {
 			title: "Equipamentos",
@@ -3358,7 +3361,7 @@ export const pt = {
 			birthDateHint:
 				"Se a nova data não couber no escalão da atividade, a secretaria entra em contacto.",
 			archivedContactsOnly:
-				"Enquanto não tiver filhos inscritos, só pode alterar os seus contactos.",
+				"Enquanto não tiver atletas inscritos, só pode alterar os seus contactos.",
 		},
 		email: {
 			requestChange: "Pedir alteração do email",
@@ -3382,6 +3385,7 @@ export const pt = {
 			fieldChange: "{{field}} de {{from}} para {{to}}",
 			fieldSet: "{{field}}: {{to}}",
 			fieldCleared: "{{field}} apagado",
+			documentRemoved: "Documento eliminado: {{document}}",
 			emailRequest: "Pedido de mudança de email para {{email}}",
 			statusPending: "à espera da secretaria",
 			statusApplied: "aplicado",
@@ -3428,7 +3432,7 @@ export const pt = {
 			link: "Ver a inscrição original de {{date}}",
 			title: "Inscrição original de {{date}}",
 			intro: "É o que enviou nesse dia. As alterações feitas depois não mudam este registo.",
-			child: "Dados do filho",
+			child: "Dados do atleta",
 			parent: "Dados do encarregado de educação",
 			activities: "Atividades",
 			consents: "Autorizações",
@@ -3537,6 +3541,7 @@ export const pt = {
 		placeholder: "Nome do atleta...",
 		noResults: "Nenhum atleta encontrado",
 		loading: "A procurar...",
+		clear: "Alterar",
 	},
 
 	coachSearch: {
@@ -3839,9 +3844,6 @@ export const pt = {
 			points: "pts",
 		},
 		nivel: {
-			label: "Nível de desempenho",
-			hint: "Começa no nível habitual do escalão. Decide que princípios são sugeridos à equipa.",
-			saveError: "Não foi possível guardar o nível.",
 			BASICO: "Básico",
 			ELEMENTAR: "Elementar",
 			INTERMEDIARIO: "Intermediário",
@@ -4008,15 +4010,17 @@ export const pt = {
 			needTime: "Indique o apito e o tempo no vídeo.",
 			gameClock: "Minuto do jogo: {{time}}",
 		},
-		tactics: {
-			label: "Táticas da equipa",
-			add: "Adicionar tática",
-			save: "Guardar táticas",
-			saveError: "Não foi possível guardar as táticas.",
-		},
 		yearPlan: {
 			yearTitle: "Macrociclo",
-			seasonTitle: "Objetivos e perguntas",
+			seasonTitle: "Competição, objetivos e perguntas",
+			seasonButton: "Objetivos da época",
+			competition: "Competição",
+			competitionName: "Nome da competição",
+			competitionNameRequired: "Indique o nome da competição.",
+			resultsUrl: "Resultados no site oficial (FPF)",
+			resultsUrlHint:
+				"A ligação à página onde a FPF publica os resultados e a classificação. Aparece nos jogos e no macrociclo.",
+			resultsUrlInvalid: "Indique um link https válido.",
 			competitiveStart: "Início do período competitivo",
 			competitiveEnd: "Fim do período competitivo",
 			objectives: "Objetivos da época",
@@ -4034,6 +4038,7 @@ export const pt = {
 			weekTitle: "Microciclo {{number}}",
 			session: "Sessão",
 			plannedLoad: "Carga planeada",
+			moreEvents: "Outros eventos",
 			load: "{{load}} UA",
 			weekLoad: "Carga planeada da semana:",
 			suggested: "Ênfase sugerida: {{emphasis}}",
@@ -4062,12 +4067,6 @@ export const pt = {
 			place: "Local",
 			HOME: "em casa",
 			AWAY: "fora",
-			logistics: "Logística",
-			travel: "Viagem",
-			trainsOnDay: "Treinamos no dia?",
-			meal: "Refeição",
-			plannedTactic: "Tática prevista",
-			saveLogistics: "Guardar logística",
 			currentBlock: "Bloco atual",
 			previousMonth: "Mês anterior",
 			nextMonth: "Mês seguinte",
@@ -4080,6 +4079,8 @@ export const pt = {
 			opponent: "Adversário",
 			opponentNotes: "O que preparar",
 			saveWeek: "Guardar semana",
+			plannedTactic: "Tática prevista",
+			saveTactic: "Guardar tática",
 			newBlock: "Novo bloco",
 			editBlock: "Editar bloco",
 			saveBlock: "Guardar bloco",
@@ -4127,6 +4128,9 @@ export const pt = {
 		},
 		competition: {
 			positionPlace: "{{position}}º lugar",
+			officialResults: "Resultados no site da FPF",
+			setInMacrociclo: "Defina a competição da equipa no Macrociclo, em Objetivos da época.",
+			macrociclo: "Ir para o Macrociclo",
 			statsLine:
 				"{{gamesPlayed}}J {{wins}}V {{draws}}E {{losses}}D · GM {{goalsFor}} GS {{goalsAgainst}}",
 			statsLineSets: "{{gamesPlayed}}J {{wins}}V {{losses}}D · Sets {{setsWon}}-{{setsLost}}",
@@ -4173,7 +4177,12 @@ export const pt = {
 			vs: "vs {{opponent}}",
 			matchup: "{{home}} vs {{away}}",
 			ourTeam: "A nossa equipa",
-			friendly: "Particular",
+			friendly: "Amigável",
+			kind: "Tipo de jogo",
+			kindOfficial: "Oficial",
+			kindFriendly: "Amigável",
+			competitionFromTeam: "Definida no Macrociclo",
+			competitionMissing: "A equipa ainda não tem competição. Defina-a no Macrociclo.",
 			noResult: "Sem resultado",
 			back: "Voltar aos jogos",
 			details: "Dados do jogo",
@@ -4952,6 +4961,7 @@ export const pt = {
 				PHYSICAL: "Físico",
 				HEALTH: "Saúde",
 				REGULATIONS: "Regulamentos",
+				OTHER: "Outros",
 			},
 			kind: {
 				LINK: "Ligação",

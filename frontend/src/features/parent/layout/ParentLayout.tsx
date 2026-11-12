@@ -1,10 +1,12 @@
 import { Navigate, Outlet, useNavigate } from "react-router";
+import { fetchPortalCampOptions } from "@/api/parentPortal";
 import { clearParentVerificationToken, getParentVerificationToken } from "@/api/parentVerification";
 import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
 import { Button, ICONS, LoadingState } from "@/components/ui";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
+import { usePortalData } from "../hooks/usePortalData";
 import { ParentPortalProvider, useParentPortal } from "./ParentPortalContext";
 import { ParentSessionGuard } from "./ParentSessionGuard";
 
@@ -33,14 +35,16 @@ const agenda: PanelNavItem = {
 	icon: ICONS.calendar,
 };
 
-const NAV: PanelNavItem[] = [
-	home,
-	children,
-	payments,
-	agenda,
-	{ to: `${PARENT_BASE}/equipamentos`, label: t("parent.layout.equipment"), icon: "apparel" },
-	{ to: `${PARENT_BASE}/ferias-e-colonias`, label: t("parent.layout.camps"), icon: "beach_access" },
-];
+const equipment: PanelNavItem = {
+	to: `${PARENT_BASE}/equipamentos`,
+	label: t("parent.layout.equipment"),
+	icon: "apparel",
+};
+const camps: PanelNavItem = {
+	to: `${PARENT_BASE}/ferias-e-colonias`,
+	label: t("parent.layout.camps"),
+	icon: "beach_access",
+};
 
 /** The parent portal's frame: the admin panel's shell, a phone tab bar and the parent's session. */
 export function ParentLayout() {
@@ -67,12 +71,23 @@ export function ParentLayout() {
 function ParentShell() {
 	const { me } = useParentPortal();
 	const navigate = useNavigate();
+	// Férias e Colónias is there while the family can sign up for an edition or has bookings to see.
+	const campOptions = usePortalData(fetchPortalCampOptions, []);
+	const showCamps =
+		campOptions.status === "ready" &&
+		(campOptions.data.feriasDesportivas ||
+			campOptions.data.colonias ||
+			campOptions.data.hasBookings);
 	return (
 		<PanelShell
 			orgName={t("common.panel.orgName")}
 			roleLabel={t("parent.layout.roleLabel")}
 			userName={shortName(me.name)}
-			nav={NAV}
+			nav={
+				showCamps
+					? [home, children, payments, agenda, equipment, camps]
+					: [home, children, payments, agenda, equipment]
+			}
 			tabs={[home, children, payments, agenda]}
 			footerLinks={[{ to: `${PARENT_BASE}/dados`, label: t("common.panel.profile") }]}
 			onLogout={() => {

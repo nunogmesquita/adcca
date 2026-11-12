@@ -53,6 +53,7 @@ data class PortalChildSummary(
     val activities: List<PortalActivityLabel>,
     /** True when the child has nothing in the active season, so the portal offers renewal. */
     val renewable: Boolean,
+    val photoUrl: String? = null,
 )
 
 data class PortalActivityLabel(val name: String, val waitlisted: Boolean)
@@ -71,6 +72,7 @@ data class PortalAthleteResponse(
     val version: Long,
     val name: String,
     val birthDate: LocalDate,
+    val photoUrl: String? = null,
     val gender: String,
     val schoolYear: String?,
     val nif: String?,
@@ -112,7 +114,8 @@ data class PortalEnrollment(
 
 data class PortalTeam(val name: String, val activity: String, val jerseyNumber: Int?)
 
-data class PortalEmd(val status: EmdStatus, val expiresOn: LocalDate?)
+/** [applies] is false for a child in no sport that asks for the exam; the portal then leaves it out. */
+data class PortalEmd(val status: EmdStatus, val expiresOn: LocalDate?, val applies: Boolean = true)
 
 data class PortalConsents(
     val image: Boolean,
@@ -123,7 +126,13 @@ data class PortalMeasurements(val height: PortalMeasurement?, val weight: Portal
 
 data class PortalMeasurement(val value: BigDecimal, val measuredOn: LocalDate)
 
-data class PortalDocument(val id: UUID, val docType: String, val uploadedAt: Instant?)
+/** [downloadUrl] is a short-lived link to the file, so the parent can see what was handed in. */
+data class PortalDocument(
+    val id: UUID,
+    val docType: String,
+    val uploadedAt: Instant?,
+    val downloadUrl: String? = null,
+)
 
 data class PortalAttendanceResponse(
     val months: List<PortalAttendanceMonth>,
@@ -209,6 +218,16 @@ data class PortalCamp(
     val amount: BigDecimal,
 )
 
+/** What the family can do about the holiday camps now; the portal shows the section only if any. */
+data class PortalCampOptions(
+    /** An open Férias Desportivas edition that one of the children is of age for. */
+    val feriasDesportivas: Boolean,
+    /** An open Colónias edition and a child in a school year it takes. */
+    val colonias: Boolean,
+    /** The family has booked a camp before, so the section has something to show. */
+    val hasBookings: Boolean,
+)
+
 data class PortalCalendarResponse(
     val from: LocalDate,
     val to: LocalDate,
@@ -226,9 +245,16 @@ data class PortalCalendarEntry(
     val game: PortalGame?,
 )
 
-data class PortalCalendarAthlete(val id: UUID, val name: String)
+data class PortalCalendarAthlete(val id: UUID, val name: String, val photoUrl: String? = null)
 
-data class PortalGame(val opponent: String, val homeAway: HomeAway, val venue: String?)
+/** [competition] and [resultsUrl] are left out of a friendly. */
+data class PortalGame(
+    val opponent: String,
+    val homeAway: HomeAway,
+    val venue: String?,
+    val competition: String? = null,
+    val resultsUrl: String? = null,
+)
 
 data class PortalBlackout(
     val name: String,

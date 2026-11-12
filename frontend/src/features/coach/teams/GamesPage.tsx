@@ -11,7 +11,7 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** The team's games, next ones first and played ones below, newest first. */
 export function GamesPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, competition: teamCompetition } = useTeamContext();
 	const features = useTeamFeatures();
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const [adding, setAdding] = useState(false);
@@ -37,6 +37,26 @@ export function GamesPage() {
 				<h2 className="text-lg font-semibold text-on-surface">{t("coach.games.title")}</h2>
 				<CreateButton label={t("coach.games.add")} onClick={() => setAdding(true)} />
 			</div>
+
+			{teamCompetition && (
+				<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface">
+					<span className="font-semibold">
+						{teamCompetition.competitionName}
+						{teamCompetition.serie != null &&
+							` · ${t("coach.competition.serie")} ${teamCompetition.serie}`}
+					</span>
+					{teamCompetition.resultsUrl && (
+						<a
+							href={teamCompetition.resultsUrl}
+							target="_blank"
+							rel="noopener noreferrer"
+							className="font-medium text-primary hover:underline"
+						>
+							{t("coach.competition.officialResults")}
+						</a>
+					)}
+				</p>
+			)}
 
 			{games.length === 0 && <EmptyState variant="card" message={t("coach.games.empty")} />}
 
@@ -67,6 +87,7 @@ export function GamesPage() {
 					liveGame={features.liveGame}
 					setScores={features.setScores}
 					teamName={teamName}
+					competition={teamCompetition}
 				/>
 			)}
 		</div>
