@@ -42,6 +42,10 @@ export const STATUS_TONES = {
 		CANCELLED: "neutral",
 		COMPLETED: "neutral",
 	},
+	letter: {
+		DRAFT: "warning",
+		ISSUED: "success",
+	},
 	invoice: {
 		PAID: "success",
 		SENT: "warning",
