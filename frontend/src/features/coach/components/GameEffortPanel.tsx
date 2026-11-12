@@ -3,6 +3,7 @@ import type { GameEffort } from "@/api/coachGameExtras";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 import type { LivePlayer } from "../live/livePlayers";
 
 const SCALE = Array.from({ length: 11 }, (_, i) => i);
@@ -93,7 +94,7 @@ export function GameEffortPanel({ players, efforts, onSave, typedMinutes }: Game
 								<tr key={player.id}>
 									<th scope="row" className="px-3 py-2 font-medium text-on-surface">
 										{player.jerseyNumber != null ? `${player.jerseyNumber} ` : ""}
-										{player.name}
+										{shortName(player.name)}
 									</th>
 									<td className="px-2 py-2 text-center tabular-nums">
 										{typedMode ? (

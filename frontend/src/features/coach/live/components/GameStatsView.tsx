@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 import { GOAL_TYPES, type LiveEvent, type Team, TRANSITIONS } from "../liveGame";
 import type { LivePlayer } from "../livePlayers";
 import { INTERVAL_EVENTS, intervalCounts, type PlayerLine, statsOf } from "../liveStats";
@@ -174,7 +175,7 @@ export function GameStatsView({
 												<tr key={line.athleteId}>
 													<th scope="row" className="px-3 py-2 font-medium text-on-surface">
 														{player
-															? `${player.jerseyNumber ?? ""} ${player.name}`.trim()
+															? `${player.jerseyNumber ?? ""} ${shortName(player.name)}`.trim()
 															: line.athleteId}
 													</th>
 													<td className="px-2 py-2 text-center tabular-nums">

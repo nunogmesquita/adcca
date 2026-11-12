@@ -1,4 +1,5 @@
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 import type { ResultsPlayer, ResultsTotals } from "../live/resultsSeason";
 import { Tile } from "./SeasonStatsView";
 
@@ -55,7 +56,7 @@ export function ResultsSeasonView({
 										<tr key={p.athleteId}>
 											<th scope="row" className="px-3 py-2 font-medium text-on-surface">
 												{known
-													? `${known.jerseyNumber ?? ""} ${known.name}`.trim()
+													? `${known.jerseyNumber ?? ""} ${shortName(known.name)}`.trim()
 													: t("coach.season.formerPlayer")}
 											</th>
 											<td className="px-2 py-2 text-center tabular-nums">{p.calledUp}</td>

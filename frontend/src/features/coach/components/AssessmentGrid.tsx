@@ -1,5 +1,6 @@
 import type { Metric } from "@/api/coachPhysical";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 import { cellKey, parseResult, type ResultGrid } from "../physical/physical";
 
 interface AssessmentGridProps {
@@ -42,7 +43,7 @@ export function AssessmentGrid({ athletes, metrics, grid, onChange }: Assessment
 								{athlete.jerseyNumber != null && (
 									<span className="mr-2 font-display text-text-light">{athlete.jerseyNumber}</span>
 								)}
-								{athlete.name}
+								{shortName(athlete.name)}
 							</th>
 							{metrics.map((m) => {
 								const key = cellKey(athlete.athleteId, m.id);

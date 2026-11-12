@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { fetchPhysicalOverview, type PhysicalAthlete } from "@/api/coachPhysical";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameResultLine, gameTitle } from "../calendar/eventStyle";
 import { AvailabilityBadge } from "./AvailabilityBadge";
@@ -65,7 +66,7 @@ export function UtContextPanel({ teamId, day, events }: UtContextPanelProps) {
 				<ul className="space-y-1 text-sm">
 					{out.map((athlete) => (
 						<li key={athlete.athleteId} className="flex items-center justify-between gap-2">
-							<span className="min-w-0 truncate text-on-surface">{athlete.name}</span>
+							<span className="min-w-0 truncate text-on-surface">{shortName(athlete.name)}</span>
 							<AvailabilityBadge injury={athlete.injury} />
 						</li>
 					))}

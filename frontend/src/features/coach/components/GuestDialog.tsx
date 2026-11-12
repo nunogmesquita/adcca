@@ -5,6 +5,7 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 
 const SEARCH_DELAY_MS = 250;
 const NAME_MAX = 100;
@@ -123,7 +124,7 @@ export function GuestDialog({
 													: "text-on-surface"
 											}`}
 										>
-											<span className="truncate">{candidate.name}</span>
+											<span className="truncate">{shortName(candidate.name)}</span>
 											<span className="shrink-0 text-xs text-text-light">
 												{candidate.birthYear}
 											</span>

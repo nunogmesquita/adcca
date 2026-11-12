@@ -7,6 +7,7 @@ import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { initials } from "@/utils/initials";
 import { positionLabel } from "@/utils/playerPosition";
+import { shortName } from "@/utils/shortName";
 import { AvailabilityBadge } from "../components/AvailabilityBadge";
 import { EmdBadge } from "../components/EmdBadge";
 import { RosterEntryForm } from "../components/RosterEntryForm";
@@ -34,7 +35,7 @@ export function AthleteDetailModal({
 	onRosterEntrySaved,
 }: Readonly<AthleteDetailModalProps>) {
 	return (
-		<Dialog open={true} onClose={onClose} title={athlete.name} maxWidth="max-w-lg">
+		<Dialog open={true} onClose={onClose} title={shortName(athlete.name)} maxWidth="max-w-lg">
 			{/* Header */}
 			<div className="flex items-center gap-4">
 				<Avatar
