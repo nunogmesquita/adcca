@@ -1,5 +1,4 @@
-import type React from "react";
-import { useRef, useState } from "react";
+import { useState } from "react";
 import {
 	confirmUpload,
 	type DocumentInfo,
@@ -10,15 +9,11 @@ import {
 	requestUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
-import { CcValidityWarning, Field } from "@/components/form";
 import { Button, ConfirmDialog, Dialog, DialogFooter, DocumentRow } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatDate, todayIso } from "@/utils/dateUtils";
-import { documentFileProblem, MAX_DOCUMENT_MB } from "@/utils/documentFile";
-
-const MAX_SIZE_MB = MAX_DOCUMENT_MB;
-
-type UploadState = "idle" | "uploading" | "success" | "error";
+import { formatDate } from "@/utils/dateUtils";
+import { fileHint } from "@/utils/documentFile";
+import { FileUploadDialog } from "./FileUploadDialog";
 
 /** The admin routes, which work for any entity. */
 const ADMIN_SOURCE: DocumentSource = { requestUploadUrl, confirmUpload, deleteDocument };
@@ -36,6 +31,10 @@ interface DocumentUploadProps {
 	source?: DocumentSource;
 }
 
+/**
+ * One document of a record: the row with Descarregar · Enviar/Substituir · Eliminar, and the
+ * shared upload dialog behind Enviar (with the expiry date for a Cartão de Cidadão).
+ */
 export function DocumentUpload({
 	entityType,
 	entityId,
@@ -47,61 +46,26 @@ export function DocumentUpload({
 	disabled = false,
 	source = ADMIN_SOURCE,
 }: Readonly<DocumentUploadProps>) {
-	const [state, setState] = useState<UploadState>("idle");
 	const [error, setError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 	const [showImagePreview, setShowImagePreview] = useState(false);
-	/** A new Cartão de Cidadão waits here until its expiry date is given. */
-	const [pendingCard, setPendingCard] = useState<File | null>(null);
-	const [ccValidity, setCcValidity] = useState("");
-	const inputRef = useRef<HTMLInputElement>(null);
-	const isCard = docType === "CITIZEN_CARD";
+	const [showUpload, setShowUpload] = useState(false);
+	const kind = docType === "PHOTO" ? "photo" : "document";
 
-	function handleFile(file: File) {
-		const problem = documentFileProblem(file);
-		if (problem) {
-			setError(problem);
-			return;
-		}
-		if (isCard) {
-			setError(null);
-			setCcValidity("");
-			setPendingCard(file);
-			return;
-		}
-		upload(file);
-	}
-
-	async function upload(file: File, cardValidity?: string) {
-		setState("uploading");
+	async function send(file: File, cardValidity?: string) {
+		const { documentId, uploadUrl } = await source.requestUploadUrl({
+			entityType,
+			entityId,
+			docType,
+			fileName: file.name,
+			contentType: file.type,
+			fileSize: file.size,
+		});
+		await uploadFileToS3(uploadUrl, file);
+		const confirmed = await source.confirmUpload(documentId, cardValidity);
 		setError(null);
-
-		try {
-			const { documentId, uploadUrl } = await source.requestUploadUrl({
-				entityType,
-				entityId,
-				docType,
-				fileName: file.name,
-				contentType: file.type,
-				fileSize: file.size,
-			});
-
-			await uploadFileToS3(uploadUrl, file);
-			const confirmed = await source.confirmUpload(documentId, cardValidity);
-
-			setState("success");
-			onUploadComplete?.(confirmed);
-		} catch (err) {
-			setState("error");
-			setError(err instanceof Error ? err.message : t("components.documentUpload.uploadError"));
-		}
-	}
-
-	function handleInputChange(e: React.ChangeEvent<HTMLInputElement>) {
-		const file = e.target.files?.[0];
-		if (file) handleFile(file);
-		if (inputRef.current) inputRef.current.value = "";
+		onUploadComplete?.(confirmed);
 	}
 
 	async function handleDelete() {
@@ -120,8 +84,6 @@ export function DocumentUpload({
 	}
 
 	const canDelete = source.deleteDocument !== undefined;
-	const cardReady = ccValidity !== "" && ccValidity >= todayIso();
-	const accept = ".jpg,.jpeg,.png,.pdf";
 	const isImage = currentDocument?.contentType?.startsWith("image/");
 
 	return (
@@ -136,7 +98,7 @@ export function DocumentUpload({
 							]
 								.filter(Boolean)
 								.join(" · ")
-						: t("components.documentUpload.allowedFormats", { maxSize: MAX_SIZE_MB })
+						: fileHint(kind)
 				}
 				hasFile={Boolean(currentDocument)}
 				downloadHref={isImage ? undefined : (currentDocument?.downloadUrl ?? undefined)}
@@ -157,8 +119,7 @@ export function DocumentUpload({
 						</button>
 					) : undefined
 				}
-				busy={state === "uploading"}
-				onUpload={disabled ? undefined : () => inputRef.current?.click()}
+				onUpload={disabled ? undefined : () => setShowUpload(true)}
 				onDelete={canDelete && !disabled ? () => setShowDeleteDialog(true) : undefined}
 				as="div"
 			/>
@@ -169,14 +130,19 @@ export function DocumentUpload({
 				</p>
 			)}
 
-			<input
-				ref={inputRef}
-				type="file"
-				accept={accept}
-				onChange={handleInputChange}
-				className="hidden"
-				aria-label={t("components.documentUpload.chooseFile", { label })}
-			/>
+			{showUpload && (
+				<FileUploadDialog
+					title={label}
+					description={
+						docType === "CITIZEN_CARD" ? t("components.documentUpload.ccValidityHint") : undefined
+					}
+					kind={kind}
+					askCardValidity={docType === "CITIZEN_CARD"}
+					onSend={send}
+					onSent={() => setShowUpload(false)}
+					onClose={() => setShowUpload(false)}
+				/>
+			)}
 
 			{/* Image preview dialog */}
 			{showImagePreview && currentDocument?.downloadUrl && (
@@ -203,17 +169,19 @@ export function DocumentUpload({
 						>
 							{t("common.download")}
 						</Button>
-						<Button
-							variant="outline"
-							size="sm"
-							onClick={() => {
-								setShowImagePreview(false);
-								inputRef.current?.click();
-							}}
-						>
-							{t("common.replace")}
-						</Button>
-						{canDelete && (
+						{!disabled && (
+							<Button
+								variant="outline"
+								size="sm"
+								onClick={() => {
+									setShowImagePreview(false);
+									setShowUpload(true);
+								}}
+							>
+								{t("common.replace")}
+							</Button>
+						)}
+						{canDelete && !disabled && (
 							<Button
 								variant="danger"
 								size="sm"
@@ -226,45 +194,6 @@ export function DocumentUpload({
 							</Button>
 						)}
 					</DialogFooter>
-				</Dialog>
-			)}
-
-			{/* A new citizen card needs its expiry date before it is sent */}
-			{pendingCard && (
-				<Dialog
-					open
-					onClose={() => setPendingCard(null)}
-					title={t("components.documentUpload.ccValidityTitle")}
-					description={t("components.documentUpload.ccValidityHint")}
-				>
-					<form
-						onSubmit={(e) => {
-							e.preventDefault();
-							if (!cardReady) return;
-							const file = pendingCard;
-							setPendingCard(null);
-							upload(file, ccValidity);
-						}}
-					>
-						<p className="mb-3 truncate text-sm text-on-surface-variant">{pendingCard.name}</p>
-						<Field
-							label={t("components.documentUpload.ccValidityLabel")}
-							type="date"
-							value={ccValidity}
-							onChange={setCcValidity}
-							min={todayIso()}
-							required
-						/>
-						<CcValidityWarning ccValidity={ccValidity} />
-						<DialogFooter>
-							<Button variant="outline" type="button" onClick={() => setPendingCard(null)}>
-								{t("common.cancel")}
-							</Button>
-							<Button type="submit" disabled={!cardReady}>
-								{t("components.documentUpload.send")}
-							</Button>
-						</DialogFooter>
-					</form>
 				</Dialog>
 			)}
 

@@ -55,7 +55,6 @@ export type { PanelStatus } from "./Panel";
 export { Panel } from "./Panel";
 export type { PersonGridItem } from "./PersonGrid";
 export { PersonGrid } from "./PersonGrid";
-export { PhotoAvatar } from "./PhotoAvatar";
 export { PhotoGallery } from "./PhotoGallery";
 export { PhotoGrid } from "./PhotoGrid";
 export { PrintSheet } from "./PrintSheet";

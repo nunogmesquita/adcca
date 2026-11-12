@@ -20,6 +20,7 @@ import {
 	Field,
 } from "@/components/form";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
+import { PhotoAvatar } from "@/components/PhotoAvatar";
 import {
 	Alert,
 	BackLink,
@@ -29,7 +30,6 @@ import {
 	ICONS,
 	Icon,
 	LoadingState,
-	PhotoAvatar,
 	showSuccess,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
