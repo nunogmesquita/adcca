@@ -83,6 +83,20 @@ class LetterControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `reads a draft made from a template, with the template's name`() {
+        val id = createLetter(createTemplate())
+
+        mockMvc.get("/api/v1/admin/letters/$id").andExpect {
+            status { isOk() }
+            jsonPath("$.templateName") { value("Pedido de instalações") }
+        }
+        mockMvc.post("/api/v1/admin/letters/$id/duplicate").andExpect {
+            status { isCreated() }
+            jsonPath("$.templateName") { value("Pedido de instalações") }
+        }
+    }
+
+    @Test
     fun `saves a draft, keeping only values of known blanks, and lists it filled in`() {
         val id = createLetter()
 
