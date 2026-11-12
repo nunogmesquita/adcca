@@ -11,6 +11,7 @@ import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.Mock
+import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
@@ -600,5 +601,64 @@ class EquipmentOrderServiceTest {
         assertThrows(NotFoundException::class.java) {
             service.sendPickupEmails(listOf(UUID.randomUUID()))
         }
+    }
+
+    private fun orderWith(vararg lines: OrderItem): EquipmentOrder {
+        val order = EquipmentOrder(items = lines.toList(), totalAmount = BigDecimal.ZERO, billingMonth = "2026-11")
+        order.id = UUID.randomUUID()
+        whenever(equipmentOrderRepository.findById(order.id!!)).thenReturn(Optional.of(order))
+        lenient().`when`(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+        return order
+    }
+
+    @Test
+    fun `updateItems keeps a loose line whose item was deleted as it was bought`() {
+        val goneId = UUID.randomUUID()
+        val bag = createItem("Mochila", BigDecimal("20.00"))
+        val order = orderWith(OrderItem(goneId.toString(), "Boné", 1, BigDecimal("10.00")))
+        whenever(equipmentItemRepository.existsById(goneId)).thenReturn(false)
+        whenever(equipmentItemRepository.findById(bag.id!!)).thenReturn(Optional.of(bag))
+
+        val result = service.updateItems(
+            order.id!!,
+            kits = emptyList(),
+            items = listOf(OrderItemRequest(goneId.toString(), 2), OrderItemRequest(bag.id.toString(), 1)),
+        )
+
+        assertEquals(listOf("Boné", "Mochila"), result.items.map { it.name })
+        assertEquals(2, result.items[0].quantity)
+        // 10*2 + 20
+        assertEquals(0, BigDecimal("40.00").compareTo(result.totalAmount))
+    }
+
+    @Test
+    fun `updateItems still rejects an unknown item that is not on the order`() {
+        val order = orderWith()
+        val unknown = UUID.randomUUID()
+        whenever(equipmentItemRepository.findById(unknown)).thenReturn(Optional.empty())
+
+        assertThrows(NotFoundException::class.java) {
+            service.updateItems(order.id!!, emptyList(), listOf(OrderItemRequest(unknown.toString(), 1)))
+        }
+    }
+
+    @Test
+    fun `updateItems keeps a deleted kit item on the order's kit lines`() {
+        val goneId = UUID.randomUUID()
+        val shorts = createItem("Calções", BigDecimal("15.00"))
+        val order = orderWith(
+            OrderItem(goneId.toString(), "Camisola", 1, BigDecimal("25.00"), isKitItem = true, kitGroup = "Futsal"),
+            OrderItem(shorts.id.toString(), "Calções", 1, BigDecimal("15.00"), isKitItem = true, kitGroup = "Futsal"),
+        )
+        whenever(equipmentItemRepository.existsById(goneId)).thenReturn(false)
+        whenever(equipmentItemRepository.existsById(shorts.id!!)).thenReturn(true)
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal")))
+            .thenReturn(listOf(kitOf("Futsal", "30.00", shorts)))
+
+        val result = service.updateItems(order.id!!, listOf(OrderKitRequest("Futsal", 2, emptyMap())), emptyList())
+
+        assertEquals(setOf("Camisola", "Calções"), result.items.map { it.name }.toSet())
+        assertEquals(listOf(2, 2), result.items.map { it.quantity })
+        assertEquals(0, BigDecimal("60.00").compareTo(result.totalAmount))
     }
 }

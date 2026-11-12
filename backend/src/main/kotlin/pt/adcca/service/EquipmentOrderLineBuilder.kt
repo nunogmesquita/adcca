@@ -25,8 +25,15 @@ class EquipmentOrderLineBuilder(
     /**
      * The order's lines: each chosen kit contributes every active item it holds (sized as chosen,
      * `kitGroup` set to the kit), and the other items are bought on their own.
+     *
+     * When an order is being edited, [existing] are its current lines: one whose item has since been
+     * deleted stays on the order as it was bought (with the quantity and size now asked for).
      */
-    fun build(kits: List<OrderKitRequest>, items: List<OrderItemRequest>): BuiltLines {
+    fun build(
+        kits: List<OrderKitRequest>,
+        items: List<OrderItemRequest>,
+        existing: List<OrderItem> = emptyList(),
+    ): BuiltLines {
         if (kits.isEmpty() && items.isEmpty()) {
             throw BadRequestException(Messages.EQUIPMENT_SELECT_MINIMUM_QUANTITY)
         }
@@ -44,10 +51,22 @@ class EquipmentOrderLineBuilder(
                 ?: throw NotFoundException(Messages.EQUIPMENT_KIT_NOT_FOUND.format(req.kitName))
             OrderKit(group.name, req.quantity, group.price)
         }
-        val kitLines = kits.flatMap { buildKitLines(it, groups.getValue(it.kitName)) }
-        val extraLines = items.map { buildOrderItem(it) }
+        val deleted = existing.filter { !itemExists(it.itemId) }
+        val kitLines = kits.flatMap { req ->
+            buildKitLines(req, groups.getValue(req.kitName)) +
+                deleted.filter { it.isKitItem && it.kitGroup == req.kitName }.map { it.copy(quantity = req.quantity) }
+        }
+        val extraLines = items.map { req ->
+            deleted.firstOrNull { !it.isKitItem && it.itemId == req.itemId }
+                ?.also { requireQuantityInRange(req.quantity) }
+                ?.copy(quantity = req.quantity, size = req.size)
+                ?: buildOrderItem(req)
+        }
         return BuiltLines(kitLines + extraLines, orderKits, KitPricing.total(orderKits, extraLines))
     }
+
+    private fun itemExists(itemId: String): Boolean =
+        runCatching { UUID.fromString(itemId) }.getOrNull()?.let(equipmentItemRepository::existsById) ?: false
 
     private fun buildKitLines(req: OrderKitRequest, group: EquipmentKitGroup): List<OrderItem> {
         requireQuantityInRange(req.quantity)
