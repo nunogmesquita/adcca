@@ -195,12 +195,12 @@ function KitItemGrid({
 						)}
 						<div className="flex min-w-0 flex-1 flex-col justify-between">
 							<span className="text-sm font-medium text-on-surface">{item.name}</span>
-							<div className="mt-1 flex flex-wrap items-center gap-2">
+							<div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
 								{hasSizes && (
 									<select
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`border bg-surface px-2 py-1 text-xs ${
+										className={`w-full border bg-surface px-2 py-1 text-xs sm:w-auto ${
 											needsSize
 												? "border-status-warning-text bg-status-warning-bg"
 												: "border-outline"
@@ -275,12 +275,12 @@ function ExtraItemGrid({
 								<span className="text-sm font-medium text-on-surface">{item.name}</span>
 								<div className="text-xs font-medium text-secondary-ink">{money(item.price)}</div>
 							</div>
-							<div className="mt-1 flex flex-wrap items-center gap-2">
+							<div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
 								{hasSizes && (
 									<select
 										value={size}
 										onChange={(e) => onSizeChange(item.id, e.target.value)}
-										className={`border bg-surface px-2 py-1 text-xs ${
+										className={`w-full border bg-surface px-2 py-1 text-xs sm:w-auto ${
 											needsSize
 												? "border-status-warning-text bg-status-warning-bg"
 												: "border-outline"
@@ -296,6 +296,7 @@ function ExtraItemGrid({
 									</select>
 								)}
 								<QuantityStepper
+									className="w-full sm:w-auto"
 									label={item.name}
 									value={qty}
 									onChange={(quantity) => onQuantityChange(item.id, quantity)}
