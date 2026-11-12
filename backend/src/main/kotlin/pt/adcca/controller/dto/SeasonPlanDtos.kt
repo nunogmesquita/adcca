@@ -68,12 +68,7 @@ data class SaveWeekPlanRequest(
     val opponentNotes: String? = null,
 )
 
-data class GameLogisticsRequest(
-    @field:Size(max = 160)
-    val travel: String? = null,
-    val trainsOnDay: Boolean? = null,
-    @field:Size(max = 160)
-    val meal: String? = null,
+data class GameTacticRequest(
     @field:Size(max = 20)
     val plannedTactic: String? = null,
 )

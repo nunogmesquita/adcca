@@ -6,7 +6,7 @@ import java.time.temporal.TemporalAdjusters
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.controller.dto.GameLogisticsRequest
+import pt.adcca.controller.dto.GameTacticRequest
 import pt.adcca.controller.dto.SaveWeekPlanRequest
 import pt.adcca.controller.dto.WeekPlanResponse
 import pt.adcca.controller.dto.WeekSessionResponse
@@ -57,15 +57,12 @@ class WeekPlanService(
     }
 
     @Transactional
-    fun saveLogistics(teamId: UUID, coachId: UUID, eventId: UUID, request: GameLogisticsRequest) {
+    fun saveTactic(teamId: UUID, coachId: UUID, eventId: UUID, request: GameTacticRequest) {
         requireAccess(teamId, coachId)
         val event = eventRepository.findById(eventId).filter { it.teamId == teamId }
             .orElseThrow { NotFoundException(Messages.EVENT_NOT_FOUND) }
         val game = gameRepository.findByEventId(event.id!!)
             ?: throw NotFoundException(Messages.EVENT_NOT_FOUND)
-        game.travel = request.travel?.trim()?.ifEmpty { null }
-        game.trainsOnDay = request.trainsOnDay
-        game.meal = request.meal?.trim()?.ifEmpty { null }
         game.plannedTactic = request.plannedTactic?.trim()?.ifEmpty { null }
     }
 
