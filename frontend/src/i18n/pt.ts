@@ -665,7 +665,6 @@ export const pt = {
 			toggle: "Ver plantel e fotografias",
 			empty: "Fotografias e plantel por acrescentar.",
 			back: "Modalidades",
-			bannersLabel: "Títulos da ADCCA",
 			titles: "Títulos",
 			finals: "Finais",
 			participations: "Presenças",
