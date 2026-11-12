@@ -4017,6 +4017,7 @@ export const pt = {
 		yearPlan: {
 			yearTitle: "Macrociclo",
 			seasonTitle: "Objetivos e perguntas",
+			seasonButton: "Objetivos da época",
 			competitiveStart: "Início do período competitivo",
 			competitiveEnd: "Fim do período competitivo",
 			objectives: "Objetivos da época",

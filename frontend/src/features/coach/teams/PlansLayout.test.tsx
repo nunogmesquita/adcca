@@ -247,6 +247,19 @@ describe("PlansLayout", () => {
 			);
 		});
 
+		it("puts the season's objectives beside the other buttons on the macrociclo, with no new-block button", async () => {
+			show({ planning: true, path: "/planos/macrociclo" });
+			await userEvent.click(await screen.findByRole("button", { name: "Objetivos da época" }));
+			expect(screen.getByRole("dialog")).toBeInTheDocument();
+			expect(screen.queryByRole("button", { name: "Novo bloco" })).toBeNull();
+		});
+
+		it("keeps the season's objectives off the other cycles", async () => {
+			show({ planning: true, path: "/planos/microciclo" });
+			await screen.findByRole("button", { name: /Exportar|Imprimir/ });
+			expect(screen.queryByRole("button", { name: "Objetivos da época" })).toBeNull();
+		});
+
 		it("offers an export of the plan sheets", async () => {
 			show({ planning: true, path: "/planos/macrociclo" });
 			expect(await screen.findByRole("button", { name: /Exportar|Imprimir/ })).toBeInTheDocument();

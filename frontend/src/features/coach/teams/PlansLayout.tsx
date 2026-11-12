@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Navigate, NavLink, Outlet, useOutletContext } from "react-router";
+import { Navigate, NavLink, Outlet, useLocation, useOutletContext } from "react-router";
 import {
 	addTeamBlackout,
 	createEvent,
@@ -12,14 +12,16 @@ import {
 	type TeamEventInput,
 	updateEvent,
 } from "@/api/coachCalendar";
-import type { SeasonPlan } from "@/api/coachPlan";
+import { type SeasonPlan, saveSeasonPlan } from "@/api/coachPlan";
 import { Alert, Button, CreateButton, LoadingState } from "@/components/ui";
+import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
 import { A4ExportDialog } from "../components/A4ExportDialog";
 import { CalendarSettings } from "../components/CalendarSettings";
 import { EventDialog } from "../components/EventDialog";
+import { SeasonPlanDialog } from "../components/SeasonPlanDialog";
 import { TrainingSetup } from "../components/TrainingSetup";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
 import { seasonLabel } from "../plan/seasonPlan";
@@ -91,6 +93,9 @@ export function PlansLayout() {
 	const [editing, setEditing] = useState<{ event: TeamEvent | null; date: string } | null>(null);
 	const [notice, setNotice] = useState<string | null>(null);
 	const [exporting, setExporting] = useState(false);
+	const [seasonOpen, setSeasonOpen] = useState(false);
+	const readOnly = useReadOnly();
+	const onMacro = useLocation().pathname.endsWith("/macrociclo");
 
 	const error = planError ?? calendarError;
 	if (loading) return <LoadingState />;
@@ -173,6 +178,11 @@ export function PlansLayout() {
 					))}
 				</nav>
 				<div className="flex flex-wrap items-center gap-2">
+					{plans && onMacro && !readOnly && (
+						<Button variant="outline" onClick={() => setSeasonOpen(true)}>
+							{t("coach.yearPlan.seasonButton")}
+						</Button>
+					)}
 					{plans && (
 						<Button variant="outline" onClick={() => setExporting(true)}>
 							{t("coach.print.open")}
@@ -231,6 +241,16 @@ export function PlansLayout() {
 					attendanceHref={editing.event ? `../presencas/${editing.event.id}` : undefined}
 					planHref={editing.event && !lean ? `../treinos/${editing.event.id}` : undefined}
 					eventTypes={lean ? LEAN_EVENT_TYPES : undefined}
+				/>
+			)}
+			{seasonOpen && plan && (
+				<SeasonPlanDialog
+					plan={plan}
+					onClose={() => setSeasonOpen(false)}
+					onSave={async (input) => {
+						await saveSeasonPlan(teamId, input);
+						await reload();
+					}}
 				/>
 			)}
 			{exporting && plan && (
