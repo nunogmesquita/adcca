@@ -117,8 +117,6 @@ export function TeamDetailLayout() {
 			value={{
 				...teamContext,
 				onStaffChange: setStaff,
-				onTacticsChange: (tactics) => setTeamContext((team) => team && { ...team, tactics }),
-				onNivelChange: (nivel) => setTeamContext((team) => team && { ...team, nivel }),
 			}}
 		>
 			<div>

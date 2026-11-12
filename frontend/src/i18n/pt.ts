@@ -3839,9 +3839,6 @@ export const pt = {
 			points: "pts",
 		},
 		nivel: {
-			label: "Nível de desempenho",
-			hint: "Começa no nível habitual do escalão. Decide que princípios são sugeridos à equipa.",
-			saveError: "Não foi possível guardar o nível.",
 			BASICO: "Básico",
 			ELEMENTAR: "Elementar",
 			INTERMEDIARIO: "Intermediário",
@@ -4007,12 +4004,6 @@ export const pt = {
 			time: "Tempo no vídeo",
 			needTime: "Indique o apito e o tempo no vídeo.",
 			gameClock: "Minuto do jogo: {{time}}",
-		},
-		tactics: {
-			label: "Táticas da equipa",
-			add: "Adicionar tática",
-			save: "Guardar táticas",
-			saveError: "Não foi possível guardar as táticas.",
 		},
 		yearPlan: {
 			yearTitle: "Macrociclo",

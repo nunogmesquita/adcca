@@ -2,7 +2,6 @@ import type { PlayerPosition } from "@/utils/playerPosition";
 import { authFetch } from "./authFetch";
 import type { EmdStatus } from "./coachPhysical";
 import { API_BASE_URL } from "./http";
-import type { Nivel } from "./teams";
 
 // --- Types ---
 
@@ -95,32 +94,6 @@ export async function fetchMyTeams(season?: string): Promise<MyTeam[]> {
 
 export async function fetchSquad(teamId: string): Promise<SquadAthlete[]> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/squad`);
-	return response.json();
-}
-
-export async function updateTeamTactics(
-	teamId: string,
-	tactics: string[],
-): Promise<{ tactics: string[] }> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/tactics`,
-		{ method: "PUT", body: JSON.stringify({ tactics }) },
-	);
-	return response.json();
-}
-
-export async function updateTeamNivel(
-	teamId: string,
-	nivel: Nivel,
-): Promise<{ nivel: Nivel | null }> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/nivel`,
-		{
-			method: "PUT",
-			headers: { "Content-Type": "application/json" },
-			body: JSON.stringify({ nivel }),
-		},
-	);
 	return response.json();
 }
 

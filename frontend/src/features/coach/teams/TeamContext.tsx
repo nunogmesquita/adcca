@@ -20,10 +20,6 @@ export interface TeamContextValue {
 	schedule?: { weekday: string; startTime: string; endTime: string }[];
 	/** The staff changed on the staff page; the header above the tabs shows the new people. */
 	onStaffChange?: (staff: HeaderPerson[]) => void;
-	/** The tactics changed. */
-	onTacticsChange?: (tactics: string[]) => void;
-	/** The level changed; the header above the tabs shows it. */
-	onNivelChange?: (nivel: Nivel | null) => void;
 }
 
 const TeamContext = createContext<TeamContextValue | null>(null);
