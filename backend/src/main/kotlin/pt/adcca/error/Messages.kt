@@ -519,4 +519,11 @@ object Messages {
     const val METRIC_NAME_REQUIRED = "Indique o nome da prova e se um valor mais alto é melhor."
     const val METRIC_BUILTIN = "As provas do clube não se alteram."
     const val METRIC_ONLY_AUTHOR_EDITS = "Só quem criou esta prova a pode alterar."
+
+    // Ofícios
+    const val LETTER_TEMPLATE_NOT_FOUND = "Modelo de ofício não encontrado: %s"
+    const val LETTER_TEMPLATE_NAME_REQUIRED = "Indique o nome do modelo."
+    const val LETTER_NOT_FOUND = "Ofício não encontrado: %s"
+    const val LETTER_ISSUED_LOCKED = "Este ofício já foi emitido e não se altera. Duplique-o para fazer outro."
+    const val LETTER_ALREADY_ISSUED = "Este ofício já foi emitido."
 }
