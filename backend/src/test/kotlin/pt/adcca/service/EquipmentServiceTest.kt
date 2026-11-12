@@ -364,24 +364,26 @@ class EquipmentServiceTest {
     }
 
     @Test
-    fun `deactivateItem sets active to false`() {
-        val item = createItem("Item", BigDecimal("10.00"))
-        assertEquals(true, item.active)
+    fun `deleteItem deletes the item and takes it out of its kits`() {
+        val item = createItem("T-shirt", BigDecimal("25.00"))
+        val other = createItem("Shorts", BigDecimal("15.00"))
+        val group = EquipmentKitGroup("Futsal", BigDecimal("35.00"), mutableSetOf(item, other))
         whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
-        whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
+        whenever(kitGroupRepository.findAllWithItems()).thenReturn(listOf(group))
 
-        val result = service.deactivateItem(item.id!!)
+        service.deleteItem(item.id!!)
 
-        assertEquals(false, result.active)
+        verify(equipmentItemRepository).delete(item)
+        assertEquals(listOf(other), group.items.toList())
     }
 
     @Test
-    fun `deactivateItem throws when item not found`() {
+    fun `deleteItem throws when item not found`() {
         val id = UUID.randomUUID()
         whenever(equipmentItemRepository.findById(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
-            service.deactivateItem(id)
+            service.deleteItem(id)
         }
     }
 

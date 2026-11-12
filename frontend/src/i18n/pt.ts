@@ -2650,7 +2650,7 @@ export const pt = {
 				inactiveItems: "{{count}} artigo(s) inativo(s)",
 				deleteItemTitle: "Remover artigo",
 				deleteItemMessage:
-					'Tem a certeza que pretende remover "{{name}}"? O artigo ficará inativo mas encomendas existentes não serão afetadas.',
+					'Tem a certeza que pretende remover "{{name}}"? O artigo será eliminado e retirado dos kits, mas as encomendas existentes não serão afetadas.',
 				imageLabel: "Imagem",
 				saveError: "Erro ao guardar o artigo.",
 				nameLabel: "Nome",

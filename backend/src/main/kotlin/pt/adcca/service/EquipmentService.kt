@@ -204,12 +204,17 @@ class EquipmentService(
         )
     }
 
+    /**
+     * Deletes the item for good. Stored orders keep their own copy of its name and price, so they are
+     * unaffected; the kits that held it lose it, and its image goes with it.
+     */
     @Transactional
-    fun deactivateItem(itemId: UUID): EquipmentItem {
+    fun deleteItem(itemId: UUID) {
         val item = equipmentItemRepository.findById(itemId)
             .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(itemId)) }
-        item.active = false
-        return equipmentItemRepository.save(item)
+        kitGroupRepository.findAllWithItems().forEach { group -> group.items.removeIf { it.id == itemId } }
+        item.imageDocumentId?.let(::deleteDocumentAfterCommit)
+        equipmentItemRepository.delete(item)
     }
 
     // --- Kit Group CRUD ---

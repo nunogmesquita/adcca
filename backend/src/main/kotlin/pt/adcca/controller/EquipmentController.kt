@@ -146,7 +146,7 @@ class EquipmentController(
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
     fun deleteItem(@PathVariable id: UUID) {
-        equipmentService.deactivateItem(id)
+        equipmentService.deleteItem(id)
     }
 
     // --- Kit Groups ---
