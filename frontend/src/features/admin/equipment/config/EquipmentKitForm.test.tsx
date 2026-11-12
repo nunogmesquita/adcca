@@ -74,7 +74,12 @@ describe("EquipmentKitForm", () => {
 		expect(screen.getByRole("alert")).toHaveTextContent("superior à soma dos artigos");
 
 		await userEvent.click(screen.getByText("Guardar"));
-		expect(onSave).toHaveBeenCalledWith({ name: "Futsal", price: 30, itemIds: ["shirt"] });
+		expect(onSave).toHaveBeenCalledWith({
+			name: "Futsal",
+			price: 30,
+			itemIds: ["shirt"],
+			itemQuantities: {},
+		});
 	});
 
 	it("needs a price to save", async () => {
@@ -92,10 +97,46 @@ describe("EquipmentKitForm", () => {
 			name: "Futsal",
 			price: 33,
 			itemIds: ["shirt", "shorts"],
+			itemQuantities: {},
 			itemsTotal: 40,
 			activities: [],
 		});
 
 		expect(price().value).toBe("33");
+	});
+
+	it("holds one of an item until the admin raises it, and saves the counts above one", async () => {
+		const { onSave } = show();
+		await userEvent.type(screen.getByLabelText("Nome do kit"), "Futsal");
+		await userEvent.click(screen.getByText("Camisola"));
+		await userEvent.click(screen.getByText("Calções"));
+		expect(screen.getByText("Soma dos artigos: 40,00 €")).toBeInTheDocument();
+
+		await userEvent.click(screen.getByRole("button", { name: "Aumentar Camisola" }));
+
+		// two shirts and the shorts
+		expect(screen.getByText("Soma dos artigos: 65,00 €")).toBeInTheDocument();
+		await userEvent.clear(price());
+		await userEvent.type(price(), "60");
+		await userEvent.click(screen.getByText("Guardar"));
+		expect(onSave).toHaveBeenCalledWith({
+			name: "Futsal",
+			price: 60,
+			itemIds: ["shirt", "shorts"],
+			itemQuantities: { shirt: 2 },
+		});
+	});
+
+	it("shows the counts of an existing kit", () => {
+		show({
+			name: "Futsal",
+			price: 33,
+			itemIds: ["shirt", "shorts"],
+			itemQuantities: { shirt: 2 },
+			itemsTotal: 65,
+			activities: [],
+		});
+
+		expect(screen.getByText("Soma dos artigos: 65,00 €")).toBeInTheDocument();
 	});
 });

@@ -104,6 +104,7 @@ export function StepItemSelect({
 										kitName={kit.name}
 										items={kit.items}
 										sizes={selection.kits[kit.name] ?? {}}
+										quantities={kit.itemQuantities ?? {}}
 										onSizeChange={(itemId, size) =>
 											setSelection(setKitSize(kit.name, itemId, size, selection))
 										}
@@ -159,12 +160,15 @@ function KitItemGrid({
 	kitName,
 	items,
 	sizes,
+	quantities,
 	onSizeChange,
 	onImageClick,
 }: Readonly<{
 	kitName: string;
 	items: EquipmentItem[];
 	sizes: Record<string, string>;
+	/** How many of an item one kit holds, by item id; an item not listed counts once. */
+	quantities: Record<string, number>;
 	onSizeChange: (itemId: string, size: string) => void;
 	onImageClick: (src: string, alt: string) => void;
 }>) {
@@ -194,7 +198,10 @@ function KitItemGrid({
 							</button>
 						)}
 						<div className="flex min-w-0 flex-1 flex-col justify-between">
-							<span className="text-sm font-medium text-on-surface">{item.name}</span>
+							<span className="text-sm font-medium text-on-surface">
+								{(quantities[item.id] ?? 1) > 1 && `${quantities[item.id]}× `}
+								{item.name}
+							</span>
 							<div className="mt-1 flex flex-col gap-2 sm:flex-row sm:flex-wrap sm:items-center">
 								{hasSizes && (
 									<select

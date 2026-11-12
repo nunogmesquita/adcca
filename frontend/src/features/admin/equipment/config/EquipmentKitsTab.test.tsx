@@ -34,13 +34,21 @@ const mockKits = [
 		name: "Futsal",
 		price: 45.0,
 		itemIds: ["item-1", "item-2"],
+		itemQuantities: {},
 		itemsTotal: 40,
 		activities: [
 			{ id: "a1", label: "Futsal Benjamins" },
 			{ id: "a2", label: "Futsal Infantis" },
 		],
 	},
-	{ name: "Voleibol", price: 40.0, itemIds: ["item-3"], itemsTotal: 25, activities: [] },
+	{
+		name: "Voleibol",
+		price: 40.0,
+		itemIds: ["item-3"],
+		itemQuantities: {},
+		itemsTotal: 25,
+		activities: [],
+	},
 ];
 
 function item(id: string, name: string, price: number) {
@@ -210,6 +218,7 @@ describe("EquipmentKitsTab", () => {
 			name: "Dança",
 			price: 30.0,
 			itemIds: ["item-4"],
+			itemQuantities: {},
 			itemsTotal: 25,
 			activities: [],
 		});
@@ -229,6 +238,7 @@ describe("EquipmentKitsTab", () => {
 				name: "Dança",
 				price: 30,
 				itemIds: ["item-4"],
+				itemQuantities: {},
 			});
 		});
 	});

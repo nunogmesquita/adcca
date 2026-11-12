@@ -92,6 +92,8 @@ export interface AthleteKit {
 	name: string;
 	price: number;
 	items: EquipmentItem[];
+	/** How many of an item one kit holds, by item id; an item not listed counts once. */
+	itemQuantities?: Record<string, number>;
 }
 
 /** What an athlete can order: the kits of their activities, and the items sold on their own. */
@@ -248,6 +250,8 @@ export interface KitGroupResponse {
 	name: string;
 	price: number;
 	itemIds: string[];
+	/** How many of an item one kit holds, by item id; an item not listed counts once. */
+	itemQuantities: Record<string, number>;
 	/** What the kit's active items cost bought one by one. */
 	itemsTotal: number;
 	/** The active season's activities that sell this kit. */
@@ -353,6 +357,8 @@ export interface CreateKitGroupRequest {
 	name: string;
 	price: number;
 	itemIds: string[];
+	/** How many of an item the kit holds, by item id; an item not listed counts once. */
+	itemQuantities?: Record<string, number>;
 }
 
 export interface UpdateKitGroupRequest {
@@ -360,6 +366,7 @@ export interface UpdateKitGroupRequest {
 	name?: string;
 	price?: number;
 	itemIds?: string[];
+	itemQuantities?: Record<string, number>;
 }
 
 /** Create a new kit group (admin) */

@@ -16,7 +16,7 @@ function coach(id: string, name: string, overrides: Partial<Coach> = {}): Coach 
 }
 
 function kit(name: string): KitGroupResponse {
-	return { name, price: 30, itemIds: [], itemsTotal: 40, activities: [] };
+	return { name, price: 30, itemIds: [], itemQuantities: {}, itemsTotal: 40, activities: [] };
 }
 
 function show(sport: string, coaches: Coach[], kits: KitGroupResponse[] = []) {

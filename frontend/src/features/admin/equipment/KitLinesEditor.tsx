@@ -46,7 +46,10 @@ export function KitLinesEditor({ kits, catalog, lines, onChange }: Readonly<KitL
 										key={item.id}
 										className="grid grid-cols-[1fr_7rem] items-center gap-2 text-xs text-text-light"
 									>
-										{item.name}
+										<span>
+											{(kit.itemQuantities[item.id] ?? 1) > 1 && `${kit.itemQuantities[item.id]}× `}
+											{item.name}
+										</span>
 										<select
 											value={line.sizes[item.id] ?? ""}
 											onChange={(e) => {

@@ -34,8 +34,22 @@ const shirt = item("shirt", "Camisola", 25, ["8", "10"]);
 const bag = item("bag", "Mochila", 20, null);
 const catalog = [shirt, bag];
 const kits: KitGroupResponse[] = [
-	{ name: "Futsal", price: 30, itemIds: ["shirt"], itemsTotal: 25, activities: [] },
-	{ name: "Voleibol", price: 28, itemIds: ["shirt", "bag"], itemsTotal: 45, activities: [] },
+	{
+		name: "Futsal",
+		price: 30,
+		itemIds: ["shirt"],
+		itemQuantities: {},
+		itemsTotal: 25,
+		activities: [],
+	},
+	{
+		name: "Voleibol",
+		price: 28,
+		itemIds: ["shirt", "bag"],
+		itemQuantities: {},
+		itemsTotal: 45,
+		activities: [],
+	},
 ];
 
 let lines: KitLine[] = [];
