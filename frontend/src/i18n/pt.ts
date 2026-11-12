@@ -3154,7 +3154,7 @@ export const pt = {
 
 	parent: {
 		layout: {
-			roleLabel: "Portal do encarregado de educação",
+			roleLabel: "Portal do EE",
 			children: "Filhos",
 			payments: "Pagamentos",
 			agenda: "Agenda",
