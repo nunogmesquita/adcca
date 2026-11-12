@@ -3,7 +3,7 @@ import { CourtLines, Icon, ResponsiveImage, Section } from "@/components/ui";
 import { MODALIDADES } from "@/features/modalidades/modalidades";
 import { pt, t } from "@/i18n";
 
-/** The club's sports as photo tiles, each leading to its schedules. */
+/** The club's sports as photo tiles, each leading to its own place on the modalidades page. */
 export function SportsShowcase() {
 	return (
 		<Section title={t("pages.modalidades.heroTitle")} tone="dim" spacing="md">
@@ -13,7 +13,7 @@ export function SportsShowcase() {
 					return (
 						<li key={key}>
 							<Link
-								to="/modalidades"
+								to={`/modalidades#${key}`}
 								className="group relative block aspect-[4/3] overflow-hidden bg-navy focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 							>
 								{image ? (

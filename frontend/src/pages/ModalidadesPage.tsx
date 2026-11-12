@@ -28,7 +28,11 @@ export function ModalidadesPage() {
 					{MODALIDADES.map(({ key, image, icon }) => {
 						const content = pt.pages.modalidades[key];
 						return (
-							<li key={key} className="md:row-span-6 md:mb-6 md:grid md:grid-rows-subgrid">
+							<li
+								key={key}
+								id={key}
+								className="scroll-mt-28 md:row-span-6 md:mb-6 md:grid md:grid-rows-subgrid"
+							>
 								<ModalidadeCard
 									content={content}
 									image={image}
