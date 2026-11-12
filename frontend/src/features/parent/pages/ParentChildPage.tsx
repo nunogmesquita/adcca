@@ -145,15 +145,11 @@ function ActivitiesSection({
 								<div className="mt-3 flex gap-2">
 									<Link
 										to={addActivityPath(child.id)}
-										className={buttonClasses("outline", "md", "flex-1")}
+										className={buttonClasses("primary", "md", "flex-1")}
 									>
 										{t("parent.cancel.change")}
 									</Link>
-									<Button
-										variant="outline"
-										className="flex-1 text-status-danger-text"
-										onClick={() => setCancelling(e)}
-									>
+									<Button variant="destructive" className="flex-1" onClick={() => setCancelling(e)}>
 										{t("parent.cancel.cancel")}
 									</Button>
 								</div>

@@ -10,7 +10,7 @@ export type ButtonVariant =
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const BASE =
-	"inline-flex items-center justify-center gap-2 font-body font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
+	"inline-flex items-center justify-center gap-2 text-center font-body font-semibold transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary";
 
 const VARIANTS: Record<ButtonVariant, string> = {
 	primary: "bg-primary text-white hover:bg-primary-dark",
