@@ -272,6 +272,18 @@ export const fetchPortalInvoice = (id: string) => get<PortalInvoiceDetail>(`/inv
 export const fetchPortalCredits = () => get<PortalCredits>("/credits");
 export const fetchPortalEquipmentOrders = () => get<PortalEquipmentOrder[]>("/equipment-orders");
 export const fetchPortalCamps = () => get<PortalCamp[]>("/camps");
+
+/** What the family can do about the holiday camps now. */
+export interface PortalCampOptions {
+	/** An open Férias Desportivas edition that one of the children is of age for. */
+	feriasDesportivas: boolean;
+	/** An open Colónias edition and a child in a school year it takes. */
+	colonias: boolean;
+	/** The family has booked a camp before. */
+	hasBookings: boolean;
+}
+
+export const fetchPortalCampOptions = () => get<PortalCampOptions>("/camps/options");
 export const fetchPortalSeasons = () => get<PortalSeasons>("/seasons");
 export const fetchPortalCalendar = (from: string, to: string) =>
 	get<PortalCalendar>(`/calendar?from=${from}&to=${to}`);
