@@ -37,6 +37,12 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
         details.official = request.official ?: details.official
         details.serie = request.serie.clean()
         details.round = request.round.clean()
+        if (!details.official) {
+            // A friendly belongs to no competition.
+            details.competition = null
+            details.serie = null
+            details.round = null
+        }
         details.venue = request.venue.clean()
         details.halfMinutes = half
         details.recordPlayers = request.recordPlayers ?: details.recordPlayers

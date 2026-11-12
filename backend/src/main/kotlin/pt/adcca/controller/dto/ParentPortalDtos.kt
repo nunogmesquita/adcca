@@ -247,7 +247,14 @@ data class PortalCalendarEntry(
 
 data class PortalCalendarAthlete(val id: UUID, val name: String, val photoUrl: String? = null)
 
-data class PortalGame(val opponent: String, val homeAway: HomeAway, val venue: String?)
+/** [competition] and [resultsUrl] are left out of a friendly. */
+data class PortalGame(
+    val opponent: String,
+    val homeAway: HomeAway,
+    val venue: String?,
+    val competition: String? = null,
+    val resultsUrl: String? = null,
+)
 
 data class PortalBlackout(
     val name: String,

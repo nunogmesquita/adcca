@@ -63,6 +63,20 @@ class GameIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a friendly belongs to no competition`() {
+        post(
+            base(team),
+            gameBody("Académico", """"competition":"Distrital","serie":"2","round":"3","official":false"""),
+        ).andExpect {
+            status { isCreated() }
+            jsonPath("$.game.official") { value(false) }
+            jsonPath("$.game.competition") { doesNotExist() }
+            jsonPath("$.game.serie") { doesNotExist() }
+            jsonPath("$.game.round") { doesNotExist() }
+        }
+    }
+
+    @Test
     fun `a game needs an opponent and a half of 20, 25 or 30 minutes`() {
         post(base(team), """{"type":"GAME","startsAt":"2026-10-17T09:00:00Z","endsAt":"2026-10-17T10:30:00Z"}""")
             .andExpect { status { isBadRequest() } }

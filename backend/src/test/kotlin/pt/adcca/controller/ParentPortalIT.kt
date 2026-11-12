@@ -17,6 +17,9 @@ import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.ColoniasEdition
 import pt.adcca.model.Enrollment
+import pt.adcca.model.enums.HomeAway
+import pt.adcca.model.TeamCompetition
+import pt.adcca.model.GameDetails
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Invoice
@@ -62,6 +65,8 @@ class ParentPortalIT : IntegrationTestBase() {
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
+    @Autowired private lateinit var competitionRepository: pt.adcca.repository.TeamCompetitionRepository
+    @Autowired private lateinit var gameRepository: pt.adcca.repository.GameDetailsRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
     @Autowired private lateinit var documentRepository: pt.adcca.repository.DocumentRepository
     @Autowired private lateinit var feriasEditionRepository: pt.adcca.repository.FeriasDesportivasEditionRepository
@@ -358,6 +363,61 @@ class ParentPortalIT : IntegrationTestBase() {
             .andExpect { jsonPath("$.emd.applies") { value(true) } }
         mockMvc.get("/api/v1/parent/athletes/${chess.id}") { header(HEADER, tokenService.issue(parent.email)) }
             .andExpect { jsonPath("$.emd.applies") { value(false) } }
+    }
+
+    @Test
+    fun `the agenda gives an official game its competition and results link, and a friendly neither`() {
+        val parent = parent()
+        val child = athlete(parent, "Tomás")
+        val activity = activity()
+        enroll(parent, child, activity)
+        val team = teamRepository.saveAndFlush(Team(name = "Sub-11 A", activity = activity))
+        team.teamAthletes.add(TeamAthlete(TeamAthleteId(team.id!!, child.id!!), team, child))
+        teamRepository.saveAndFlush(team)
+        competitionRepository.saveAndFlush(
+            TeamCompetition(
+                team = team,
+                season = season,
+                competitionName = "Campeonato Distrital",
+                resultsUrl = "https://resultados.fpf.pt/distrital",
+            ),
+        )
+        fun game(startsAt: String, opponent: String, official: Boolean) {
+            val event = eventRepository.saveAndFlush(
+                TeamEvent(
+                    teamId = team.id!!,
+                    type = TeamEventType.GAME,
+                    startsAt = Instant.parse(startsAt),
+                    endsAt = Instant.parse(startsAt).plusSeconds(5400),
+                ),
+            )
+            gameRepository.saveAndFlush(
+                GameDetails(event.id!!, HomeAway.HOME, opponent).apply {
+                    this.official = official
+                    this.competition = if (official) "Campeonato Distrital" else null
+                },
+            )
+        }
+        game("2026-12-02T10:00:00Z", "GD Vilar", official = true)
+        game("2026-12-03T10:00:00Z", "Braga", official = false)
+
+        mockMvc.get("/api/v1/parent/calendar?from=2026-11-30&to=2026-12-06") {
+            header(HEADER, tokenService.issue(parent.email))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.entries[?(@.game.opponent == 'GD Vilar')].game.competition") {
+                value(org.hamcrest.Matchers.hasItem("Campeonato Distrital"))
+            }
+            jsonPath("$.entries[?(@.game.opponent == 'GD Vilar')].game.resultsUrl") {
+                value(org.hamcrest.Matchers.hasItem("https://resultados.fpf.pt/distrital"))
+            }
+            jsonPath("$.entries[?(@.game.opponent == 'Braga')].game.competition") {
+                value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
+            }
+            jsonPath("$.entries[?(@.game.opponent == 'Braga')].game.resultsUrl") {
+                value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
+            }
+        }
     }
 
     @Test

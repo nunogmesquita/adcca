@@ -170,6 +170,34 @@ class CoachMyTeamsIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the competition details are set apart from the standings, with the federation link`() {
+        val base = "/api/v1/admin/coaches/my-teams/${team.id}/competition"
+        mvc.put(base) {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"competitionName":"Liga","serie":1,"position":1,"points":6,"gamesPlayed":3,"wins":2,"draws":0,"losses":1,"goalsFor":8,"goalsAgainst":5,"nextOpponents":[]}"""
+        }.andExpect { status { isOk() } }
+
+        mvc.put("$base/details") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"competitionName":"Campeonato Distrital","serie":2,"resultsUrl":"https://resultados.fpf.pt/x"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.competitionName") { value("Campeonato Distrital") }
+            jsonPath("$.serie") { value(2) }
+            jsonPath("$.resultsUrl") { value("https://resultados.fpf.pt/x") }
+            jsonPath("$.points") { value(6) }
+        }
+
+        mvc.put("$base/details") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"competitionName":"Liga","resultsUrl":"javascript:alert(1)"}"""
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `competition rejects negative numbers`() {
         mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/competition") {
             with(coachJwt)

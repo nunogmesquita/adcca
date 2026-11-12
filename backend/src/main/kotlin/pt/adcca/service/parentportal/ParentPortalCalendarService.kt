@@ -24,6 +24,7 @@ import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonBlackoutRepository
 import pt.adcca.repository.TeamAthleteRepository
+import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.service.CalendarRules
 import pt.adcca.service.DocumentService
@@ -52,6 +53,7 @@ class ParentPortalCalendarService(
     private val gameDetailsService: GameDetailsService,
     private val teamRepository: pt.adcca.repository.TeamRepository,
     private val documentService: DocumentService,
+    private val competitionRepository: TeamCompetitionRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -123,6 +125,7 @@ class ParentPortalCalendarService(
             to.plusDays(1).atStartOfDay(CalendarRules.LISBON).toInstant(),
         ).filter { it.type !in COACH_ONLY && (planned || it.type != TeamEventType.TRAINING) }
         val games = gameDetailsService.responses(events.mapNotNull { it.id })
+        val resultsUrl = competitionRepository.findByTeamIdAndSeason(team.id!!, team.activity.season)?.resultsUrl
         val fromEvents = events.map { event ->
             val game = games[event.id]
             Draft(
@@ -132,7 +135,15 @@ class ParentPortalCalendarService(
                 endsAt = event.endsAt,
                 location = game?.venue ?: event.location ?: team.activity.location,
                 child = child,
-                game = game?.let { PortalGame(it.opponent, it.homeAway, it.venue) },
+                game = game?.let {
+                    PortalGame(
+                        it.opponent,
+                        it.homeAway,
+                        it.venue,
+                        it.competition,
+                        resultsUrl.takeIf { _ -> it.official },
+                    )
+                },
             )
         }
         val fromTimetable = if (planned) {
