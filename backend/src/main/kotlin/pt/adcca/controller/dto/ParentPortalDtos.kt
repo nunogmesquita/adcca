@@ -209,6 +209,16 @@ data class PortalCamp(
     val amount: BigDecimal,
 )
 
+/** What the family can do about the holiday camps now; the portal shows the section only if any. */
+data class PortalCampOptions(
+    /** An open Férias Desportivas edition that one of the children is of age for. */
+    val feriasDesportivas: Boolean,
+    /** An open Colónias edition and a child in a school year it takes. */
+    val colonias: Boolean,
+    /** The family has booked a camp before, so the section has something to show. */
+    val hasBookings: Boolean,
+)
+
 data class PortalCalendarResponse(
     val from: LocalDate,
     val to: LocalDate,

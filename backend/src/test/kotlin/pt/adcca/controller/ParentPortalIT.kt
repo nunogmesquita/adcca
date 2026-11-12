@@ -12,6 +12,9 @@ import org.springframework.test.web.servlet.post
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
+import pt.adcca.model.FeriasDesportivasType
+import pt.adcca.model.FeriasDesportivasEdition
+import pt.adcca.model.ColoniasEdition
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
@@ -60,6 +63,8 @@ class ParentPortalIT : IntegrationTestBase() {
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var attendanceRepository: SessionAttendanceRepository
     @Autowired private lateinit var documentRepository: pt.adcca.repository.DocumentRepository
+    @Autowired private lateinit var feriasEditionRepository: pt.adcca.repository.FeriasDesportivasEditionRepository
+    @Autowired private lateinit var coloniasEditionRepository: pt.adcca.repository.ColoniasEditionRepository
 
     private val season = "2026/2027"
 
@@ -231,6 +236,60 @@ class ParentPortalIT : IntegrationTestBase() {
             documentRepository.delete(photo)
         }
     }
+
+    @Test
+    fun `the camps are offered only for an open edition the children are of age for`() {
+        val parent = parent()
+        val child = athlete(parent, "Tomás") // born 2016-03-03: 10 in December 2026
+        val ferias = feriasEditionRepository.saveAndFlush(
+            FeriasDesportivasEdition(
+                name = "Férias Natal IT",
+                type = FeriasDesportivasType.CHRISTMAS,
+                startDate = LocalDate.of(2026, 12, 21),
+                endDate = LocalDate.of(2026, 12, 31),
+                season = season,
+                isOpen = true,
+            ),
+        )
+        val colonias = coloniasEditionRepository.saveAndFlush(
+            ColoniasEdition(
+                name = "Colónias IT",
+                startDate = LocalDate.of(2027, 7, 5),
+                endDate = LocalDate.of(2027, 7, 9),
+                season = season,
+                price = BigDecimal("130.00"),
+                isOpen = true,
+            ),
+        )
+        try {
+            // Of age for the Férias; no school year on record, so not for the Colónias.
+            campOptions(parent).andExpect {
+                jsonPath("$.feriasDesportivas") { value(true) }
+                jsonPath("$.colonias") { value(false) }
+                jsonPath("$.hasBookings") { value(false) }
+            }
+
+            athleteRepository.saveAndFlush(child.also { it.schoolYear = "ANO_3" })
+            campOptions(parent).andExpect { jsonPath("$.colonias") { value(true) } }
+
+            // Too old for the Férias.
+            val teenager = parent()
+            athleteRepository.saveAndFlush(
+                Athlete(name = "Rui", birthDate = LocalDate.of(2006, 5, 5), gender = Gender.M, parent = teenager),
+            )
+            campOptions(teenager).andExpect {
+                jsonPath("$.feriasDesportivas") { value(false) }
+                jsonPath("$.colonias") { value(false) }
+            }
+        } finally {
+            feriasEditionRepository.delete(ferias)
+            coloniasEditionRepository.delete(colonias)
+        }
+    }
+
+    private fun campOptions(parent: Parent) =
+        mockMvc.get("/api/v1/parent/camps/options") { header(HEADER, tokenService.issue(parent.email)) }
+            .andExpect { status { isOk() } }
 
     @Test
     fun `attendance reports an injured session as excused and keeps notes out`() {
