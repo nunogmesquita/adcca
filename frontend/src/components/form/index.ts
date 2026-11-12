@@ -1,3 +1,4 @@
+export { AthleteTypeahead } from "./AthleteTypeahead";
 export type { CalendarLink } from "./CalendarLinks";
 export { CalendarLinks } from "./CalendarLinks";
 export { CcValidityWarning } from "./CcValidityWarning";

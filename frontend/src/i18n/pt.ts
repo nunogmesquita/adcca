@@ -3536,6 +3536,7 @@ export const pt = {
 		placeholder: "Nome do atleta...",
 		noResults: "Nenhum atleta encontrado",
 		loading: "A procurar...",
+		clear: "Alterar",
 	},
 
 	coachSearch: {
