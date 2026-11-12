@@ -198,7 +198,7 @@ export interface PortalCalendarEntry {
 	startsAt: string;
 	endsAt: string;
 	location: string | null;
-	athletes: { id: string; name: string }[];
+	athletes: { id: string; name: string; photoUrl: string | null }[];
 	game: { opponent: string; homeAway: "HOME" | "AWAY"; venue: string | null } | null;
 }
 

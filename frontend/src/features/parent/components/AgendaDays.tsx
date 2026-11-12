@@ -1,7 +1,8 @@
 import type { PortalCalendar, PortalCalendarEntry } from "@/api/parentPortal";
-import { Badge, Icon } from "@/components/ui";
+import { Avatar, Badge, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
+import { initials } from "@/utils/initials";
 
 interface AgendaDaysProps {
 	calendar: PortalCalendar;
@@ -108,7 +109,7 @@ function AgendaEntry({ entry }: Readonly<{ entry: PortalCalendarEntry }>) {
 		.filter(Boolean)
 		.join(", ");
 	return (
-		<li className="grid grid-cols-[3.5rem_1fr] gap-3 px-4 py-3">
+		<li className="grid grid-cols-[3.5rem_1fr_auto] items-center gap-3 px-4 py-3">
 			<span className="text-sm font-semibold tabular-nums text-on-surface">
 				{timeOf(entry.startsAt)}
 			</span>
@@ -123,10 +124,20 @@ function AgendaEntry({ entry }: Readonly<{ entry: PortalCalendarEntry }>) {
 				</p>
 				{/* A game has only a start time, so only its place is listed. */}
 				{timing && <p className="text-xs text-text-light">{timing}</p>}
-				<p className="mt-0.5 text-xs text-on-surface-variant">
-					{entry.athletes.map((a) => a.name.split(" ")[0]).join(", ")}
-				</p>
 			</div>
+			<ul className="flex -space-x-2">
+				{entry.athletes.map((athlete) => (
+					<li
+						key={athlete.id}
+						role="img"
+						aria-label={athlete.name}
+						title={athlete.name}
+						className="rounded-full ring-2 ring-surface"
+					>
+						<Avatar initial={initials(athlete.name)} photoUrl={athlete.photoUrl} alt="" size="sm" />
+					</li>
+				))}
+			</ul>
 		</li>
 	);
 }
