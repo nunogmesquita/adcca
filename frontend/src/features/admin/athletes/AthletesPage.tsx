@@ -43,6 +43,7 @@ import {
 } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2";
+import { shortName } from "@/utils/shortName";
 import { groupAthletesBySport } from "./athleteGrouping";
 import {
 	type AthleteSortField,
@@ -147,7 +148,7 @@ export function AthletesPage() {
 				.sort((a, b) => a.name.localeCompare(b.name, "pt"))
 				.map((a) => ({
 					id: a.id,
-					name: a.name,
+					name: shortName(a.name),
 					photoUrl: a.photoUrl,
 					subtitle: athletePhotoSubtitle(a),
 					dimmed: a.deletedAt != null,
