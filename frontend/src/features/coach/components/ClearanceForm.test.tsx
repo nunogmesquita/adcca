@@ -38,4 +38,12 @@ describe("ClearanceForm", () => {
 		fireEvent.click(screen.getByRole("button", { name: "Guardar alta" }));
 		expect(await screen.findByText("Ficheiro demasiado grande")).toBeInTheDocument();
 	});
+
+	it("refuses a file that is not a document, saying why", () => {
+		render(<ClearanceForm onSave={vi.fn()} />);
+		fireEvent.change(screen.getByLabelText("Ficheiro da alta"), {
+			target: { files: [new File(["x"], "a.zip", { type: "application/zip" })] },
+		});
+		expect(screen.getByRole("alert")).toHaveTextContent("Use JPG, PNG ou PDF.");
+	});
 });
