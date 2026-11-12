@@ -53,6 +53,7 @@ data class PortalChildSummary(
     val activities: List<PortalActivityLabel>,
     /** True when the child has nothing in the active season, so the portal offers renewal. */
     val renewable: Boolean,
+    val photoUrl: String? = null,
 )
 
 data class PortalActivityLabel(val name: String, val waitlisted: Boolean)
@@ -71,6 +72,7 @@ data class PortalAthleteResponse(
     val version: Long,
     val name: String,
     val birthDate: LocalDate,
+    val photoUrl: String? = null,
     val gender: String,
     val schoolYear: String?,
     val nif: String?,

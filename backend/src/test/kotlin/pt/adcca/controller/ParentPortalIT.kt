@@ -232,6 +232,16 @@ class ParentPortalIT : IntegrationTestBase() {
                     value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
                 }
             }
+            mockMvc.get("/api/v1/parent/me") { header(HEADER, tokenService.issue(parent.email)) }.andExpect {
+                jsonPath("$.children[?(@.name == 'Tomás')].photoUrl") {
+                    value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.containsString("PHOTO/tomas.jpg")))
+                }
+                jsonPath("$.children[?(@.name == 'Rita')].photoUrl") {
+                    value(org.hamcrest.Matchers.hasItem(org.hamcrest.Matchers.nullValue()))
+                }
+            }
+            mockMvc.get("/api/v1/parent/athletes/${withPhoto.id}") { header(HEADER, tokenService.issue(parent.email)) }
+                .andExpect { jsonPath("$.photoUrl") { value(org.hamcrest.Matchers.containsString("PHOTO/tomas.jpg")) } }
         } finally {
             documentRepository.delete(photo)
         }

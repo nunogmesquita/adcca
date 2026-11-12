@@ -64,6 +64,7 @@ import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.service.EmdService
+import pt.adcca.service.DocumentService
 import pt.adcca.service.SportRules
 import pt.adcca.service.cc.CcExpiryService
 
@@ -89,6 +90,7 @@ class ParentPortalService(
     private val changeLogRepository: ParentChangeLogRepository,
     private val teamRepository: pt.adcca.repository.TeamRepository,
     private val feeCalculationService: pt.adcca.service.FeeCalculationService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -96,6 +98,7 @@ class ParentPortalService(
         val season = activeSeason()
         val children = children(parent)
         val enrollments = enrollmentRepository.findByAthleteIdIn(children.map { it.id!! }).groupBy { it.athlete.id }
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, children.mapNotNull { it.id })
         val summaries = children.map { child ->
             val current = enrollments[child.id].orEmpty()
                 .filter { it.activity.season == season && it.status in LIVE }
@@ -106,6 +109,7 @@ class ParentPortalService(
                 archived = child.deletedAt != null,
                 activities = current.map { PortalActivityLabel(it.label(), it.status == EnrollmentStatus.WAITLISTED) },
                 renewable = season != null && current.isEmpty(),
+                photoUrl = photos[child.id],
             )
         }
         return PortalMeResponse(
@@ -148,6 +152,7 @@ class ParentPortalService(
             .map { it.activity.id }.toSet()
         return PortalAthleteResponse(
             id = id, version = athlete.version, name = athlete.name, birthDate = athlete.birthDate,
+            photoUrl = documentService.getPhotoUrls(EntityType.ATHLETE, listOf(id))[id],
             gender = athlete.gender.name,
             schoolYear = athlete.schoolYear, nif = athlete.nif, cc = athlete.cc, ccValidity = athlete.ccValidity,
             address = athlete.address, zipCode = athlete.zipCode, city = athlete.city, phone = athlete.phone,
