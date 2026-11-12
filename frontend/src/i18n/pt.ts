@@ -4034,6 +4034,7 @@ export const pt = {
 			weekTitle: "Microciclo {{number}}",
 			session: "Sessão",
 			plannedLoad: "Carga planeada",
+			moreEvents: "Outros eventos",
 			load: "{{load}} UA",
 			weekLoad: "Carga planeada da semana:",
 			suggested: "Ênfase sugerida: {{emphasis}}",
