@@ -124,6 +124,24 @@ function AgendaEntry({ entry }: Readonly<{ entry: PortalCalendarEntry }>) {
 				</p>
 				{/* A game has only a start time, so only its place is listed. */}
 				{timing && <p className="text-xs text-text-light">{timing}</p>}
+				{entry.game?.competition && (
+					<p className="text-xs text-text-light">
+						{entry.game.competition}
+						{entry.game.resultsUrl && (
+							<>
+								{" · "}
+								<a
+									href={entry.game.resultsUrl}
+									target="_blank"
+									rel="noopener noreferrer"
+									className="font-medium text-primary hover:underline"
+								>
+									{t("parent.agenda.results")}
+								</a>
+							</>
+						)}
+					</p>
+				)}
 			</div>
 			<ul className="flex -space-x-2">
 				{entry.athletes.map((athlete) => (

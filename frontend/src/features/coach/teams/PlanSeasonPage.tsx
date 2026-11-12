@@ -13,7 +13,7 @@ import { useTeamContext } from "./TeamContext";
 
 /** The season on one sheet, with the blocks that divide it; a block opens to change or remove it. */
 export function PlanSeasonPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId, teamName, competition } = useTeamContext();
 	const { plan, calendar, today, reload, setFocus } = usePlanOutlet();
 	const readOnly = useReadOnly();
 	const navigate = useNavigate();
@@ -28,6 +28,25 @@ export function PlanSeasonPage() {
 				aria-label={t("coach.yearPlan.yearTitle")}
 			>
 				<PlanBand team={teamName} title={t("coach.yearPlan.yearTitle")} detail={season} />
+				{competition && (
+					<p className="flex flex-wrap items-center gap-x-3 gap-y-1 border-b border-border px-3 py-2 text-sm text-on-surface">
+						<span className="font-semibold">
+							{competition.competitionName}
+							{competition.serie != null &&
+								` · ${t("coach.competition.serie")} ${competition.serie}`}
+						</span>
+						{competition.resultsUrl && (
+							<a
+								href={competition.resultsUrl}
+								target="_blank"
+								rel="noopener noreferrer"
+								className="font-medium text-primary hover:underline"
+							>
+								{t("coach.competition.officialResults")}
+							</a>
+						)}
+					</p>
+				)}
 				<div className="p-3">
 					<YearGrid
 						months={monthsBetween(settings.trainingStart, settings.trainingEnd)}

@@ -6,7 +6,6 @@ import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 
 const COUNTS = [
-	{ key: "serie", label: "coach.competition.serie" },
 	{ key: "position", label: "coach.competition.position" },
 	{ key: "points", label: "coach.competition.points" },
 	{ key: "gamesPlayed", label: "coach.competition.gamesPlayed" },
@@ -27,11 +26,12 @@ const SET_LABELS: Partial<Record<CountKey, CountLabel>> = {
 	goalsFor: "coach.competition.setsWon",
 	goalsAgainst: "coach.competition.setsLost",
 };
-/** Série and position are optional; everything else starts at 0. */
-const OPTIONAL: ReadonlySet<CountKey> = new Set(["serie", "position"]);
+/** The position is optional; everything else starts at 0. */
+const OPTIONAL: ReadonlySet<CountKey> = new Set(["position"]);
 
 interface CompetitionFormProps {
-	initial: TeamCompetition | null;
+	/** The competition whose standings are being typed; its name, série and link are set in the macrociclo. */
+	initial: TeamCompetition;
 	saving: boolean;
 	/** Why the last save failed, shown above the buttons. */
 	error?: string | null;
@@ -57,22 +57,21 @@ export function CompetitionForm({
 		...c,
 		label: (sets ? (SET_LABELS[c.key] ?? c.label) : c.label) as CountLabel,
 	}));
-	const [name, setName] = useState(initial?.competitionName ?? "");
 	const [counts, setCounts] = useState<Record<CountKey, string>>(() => {
 		const start = {} as Record<CountKey, string>;
 		for (const { key } of COUNTS) {
-			start[key] = initial?.[key]?.toString() ?? (OPTIONAL.has(key) ? "" : "0");
+			start[key] = initial[key]?.toString() ?? (OPTIONAL.has(key) ? "" : "0");
 		}
 		return start;
 	});
-	const [opponents, setOpponents] = useState(initial?.nextOpponents.join(", ") ?? "");
+	const [opponents, setOpponents] = useState(initial.nextOpponents.join(", "));
 
 	function handleSubmit(e: React.SyntheticEvent) {
 		e.preventDefault();
-		if (!name.trim()) return;
 		onSave({
-			competitionName: name.trim(),
-			serie: optionalCount(counts.serie),
+			competitionName: initial.competitionName,
+			serie: initial.serie,
+			resultsUrl: initial.resultsUrl,
 			position: optionalCount(counts.position),
 			points: count(counts.points),
 			gamesPlayed: count(counts.gamesPlayed),
@@ -91,20 +90,10 @@ export function CompetitionForm({
 	return (
 		<form onSubmit={handleSubmit}>
 			<h3 className="mb-4 text-sm font-semibold text-on-surface">
-				{initial ? t("coach.competition.editTitle") : t("coach.competition.createTitle")}
+				{t("coach.competition.editTitle")}
 			</h3>
 
 			<div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-				<div className="col-span-2 sm:col-span-3">
-					<Field
-						label={t("coach.competition.name")}
-						value={name}
-						onChange={setName}
-						required
-						maxLength={255}
-						placeholder={t("coach.competition.namePlaceholder")}
-					/>
-				</div>
 				{fields.map(({ key, label }) => (
 					<Field
 						key={key}
@@ -134,7 +123,7 @@ export function CompetitionForm({
 					size="sm"
 					loading={saving}
 					loadingText={t("coach.competition.saving")}
-					disabled={saving || !name.trim()}
+					disabled={saving}
 				>
 					{t("coach.competition.save")}
 				</Button>

@@ -33,7 +33,7 @@ describe("GameFields", () => {
 	it("starts with the team's competition and the usual choices", () => {
 		render(<Harness onChange={vi.fn()} />);
 		expect(screen.getByDisplayValue("Distrital")).toBeInTheDocument();
-		expect(screen.getByLabelText(/Jogo oficial/)).toBeChecked();
+		expect(screen.getByLabelText(/Tipo de jogo/)).toHaveValue("official");
 		expect(screen.getByLabelText(/Registar os jogadores/)).toBeChecked();
 	});
 
@@ -42,7 +42,7 @@ describe("GameFields", () => {
 		render(<Harness onChange={onChange} />);
 		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
 		expect(last(onChange).opponent).toBe("Académico");
-		await userEvent.click(screen.getByLabelText(/Jogo oficial/));
+		await userEvent.selectOptions(screen.getByLabelText(/Tipo de jogo/), "friendly");
 		expect(last(onChange).official).toBe(false);
 		await userEvent.selectOptions(screen.getByLabelText(/Duração de cada parte/), "30");
 		expect(last(onChange).halfMinutes).toBe("30");
@@ -84,6 +84,39 @@ describe("GameFields for a team that does not record games live", () => {
 		expect(screen.queryByRole("radio", { name: "Banco" })).toBeNull();
 		expect(screen.queryByRole("radio", { name: "Observador" })).toBeNull();
 		expect(screen.queryByLabelText(/Registar os jogadores/)).toBeNull();
-		expect(screen.getByLabelText(/Jogo oficial/)).toBeInTheDocument();
+		expect(screen.getByLabelText(/Tipo de jogo/)).toBeInTheDocument();
+	});
+});
+
+describe("GameFields and the team's competition", () => {
+	const competition = { competitionName: "Campeonato Distrital", serie: 2 };
+
+	it("shows an official game's competition from the team, not as text to type", () => {
+		render(<GameFields value={emptyGameForm()} onChange={vi.fn()} competition={competition} />);
+
+		expect(screen.getByText("Campeonato Distrital · Série 2")).toBeInTheDocument();
+		expect(screen.queryByRole("textbox", { name: /Competição/ })).toBeNull();
+		expect(screen.getByRole("textbox", { name: /Jornada/ })).toBeInTheDocument();
+	});
+
+	it("asks for the competition by hand only while the team has none", () => {
+		render(<GameFields value={emptyGameForm()} onChange={vi.fn()} />);
+
+		expect(screen.getByText(/A equipa ainda não tem competição/)).toBeInTheDocument();
+		expect(screen.getByRole("textbox", { name: /Competição/ })).toBeInTheDocument();
+	});
+
+	it("leaves a friendly with no competition, série or jornada", () => {
+		render(
+			<GameFields
+				value={{ ...emptyGameForm(), official: false }}
+				onChange={vi.fn()}
+				competition={competition}
+			/>,
+		);
+
+		expect(screen.queryByText("Campeonato Distrital · Série 2")).toBeNull();
+		expect(screen.queryByRole("textbox", { name: /Jornada/ })).toBeNull();
+		expect(screen.queryByRole("textbox", { name: /Série/ })).toBeNull();
 	});
 });

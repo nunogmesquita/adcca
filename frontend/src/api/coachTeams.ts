@@ -53,6 +53,8 @@ export interface TeamCompetition {
 	season: string;
 	competitionName: string;
 	serie: number | null;
+	/** The page of the official federation site (FPF) that publishes the results. */
+	resultsUrl: string | null;
 	position: number | null;
 	points: number;
 	gamesPlayed: number;
@@ -69,6 +71,7 @@ export interface TeamCompetition {
 export interface CompetitionUpdate {
 	competitionName: string;
 	serie?: number | null;
+	resultsUrl?: string | null;
 	position?: number | null;
 	points?: number;
 	gamesPlayed?: number;
@@ -127,6 +130,24 @@ export async function updateCompetition(
 			method: "PUT",
 			body: JSON.stringify(data),
 		},
+	);
+	return response.json();
+}
+
+/** Who the team plays in and where the results are published; the standings stay as they are. */
+export interface CompetitionDetails {
+	competitionName: string;
+	serie: number | null;
+	resultsUrl: string | null;
+}
+
+export async function saveCompetitionDetails(
+	teamId: string,
+	details: CompetitionDetails,
+): Promise<TeamCompetition> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/coaches/my-teams/${teamId}/competition/details`,
+		{ method: "PUT", body: JSON.stringify(details) },
 	);
 	return response.json();
 }

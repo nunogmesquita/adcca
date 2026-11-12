@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { NavLink, Outlet, useLocation, useParams } from "react-router";
-import { fetchStaff } from "@/api/coachTeams";
+import { fetchCompetition, fetchStaff, type TeamCompetition } from "@/api/coachTeams";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import type { TeamFeatures } from "@/api/teams";
 import { fetchTeamById } from "@/api/teams";
@@ -40,12 +40,15 @@ export function TeamDetailLayout() {
 	const { teamId } = useParams<{ teamId: string }>();
 	const [teamContext, setTeamContext] = useState<TeamContextValue | null>(null);
 	const [staff, setStaff] = useState<HeaderPerson[]>([]);
+	// Undefined while it loads; null when the team has none or it could not be fetched.
+	const [competition, setCompetition] = useState<TeamCompetition | null | undefined>(undefined);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
 		let cancelled = false;
 		setTeamContext(null);
+		setCompetition(undefined);
 		if (!teamId) {
 			setError(t("coach.team.notFound"));
 			setLoading(false);
@@ -68,6 +71,9 @@ export function TeamDetailLayout() {
 					tactics: team.tactics,
 					schedule: team.schedule,
 				});
+				fetchCompetition(team.id)
+					.then((loaded) => !cancelled && setCompetition(loaded))
+					.catch(() => !cancelled && setCompetition(null));
 				// The photos come with the staff list; the initials show until it arrives or if it fails.
 				fetchStaff(team.id)
 					.then((members) => {
@@ -116,6 +122,8 @@ export function TeamDetailLayout() {
 		<TeamProvider
 			value={{
 				...teamContext,
+				competition,
+				onCompetitionChange: setCompetition,
 				onStaffChange: setStaff,
 			}}
 		>

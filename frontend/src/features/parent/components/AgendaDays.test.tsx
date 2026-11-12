@@ -16,7 +16,13 @@ const calendar: PortalCalendar = {
 			endsAt: "2026-12-02T11:00:00Z",
 			location: "Pavilhão Caldinhas",
 			athletes: [{ id: "t", name: "Tomás Ferreira", photoUrl: "https://files.test/tomas.jpg" }],
-			game: { opponent: "GD Riopele", homeAway: "HOME", venue: null },
+			game: {
+				opponent: "GD Riopele",
+				homeAway: "HOME",
+				venue: null,
+				competition: "Campeonato Distrital",
+				resultsUrl: "https://resultados.fpf.pt/distrital",
+			},
 		},
 		{
 			type: "TRAINING",
@@ -65,5 +71,15 @@ describe("AgendaDays", () => {
 		).toHaveAttribute("src", "https://files.test/tomas.jpg");
 		expect(screen.getByRole("img", { name: "Inês Ferreira" })).toHaveTextContent("IF");
 		expect(screen.queryByText("Tomás")).not.toBeInTheDocument();
+	});
+
+	it("shows a game's competition with a link to its results", () => {
+		render(<AgendaDays calendar={calendar} />);
+
+		expect(screen.getByText(/Campeonato Distrital/)).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Resultados" })).toHaveAttribute(
+			"href",
+			"https://resultados.fpf.pt/distrital",
+		);
 	});
 });

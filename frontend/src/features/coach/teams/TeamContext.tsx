@@ -1,4 +1,5 @@
 import { createContext, useContext } from "react";
+import type { TeamCompetition } from "@/api/coachTeams";
 import type { AgeRules, Nivel, TeamFeatures } from "@/api/teams";
 import type { HeaderPerson } from "../components/TeamHubHeader";
 import { featuresOfSport } from "./teamFeatures";
@@ -18,6 +19,13 @@ export interface TeamContextValue {
 	tactics?: string[];
 	/** When the team usually trains, shown when its calendar is first set up. */
 	schedule?: { weekday: string; startTime: string; endTime: string }[];
+	/**
+	 * The team's competition this season, the one place it is set (in the macrociclo) and the one
+	 * every page reads. Null when the team has none; unknown (left out) while it loads.
+	 */
+	competition?: TeamCompetition | null;
+	/** The competition was saved or removed. */
+	onCompetitionChange?: (competition: TeamCompetition | null) => void;
 	/** The staff changed on the staff page; the header above the tabs shows the new people. */
 	onStaffChange?: (staff: HeaderPerson[]) => void;
 }

@@ -3311,6 +3311,7 @@ export const pt = {
 			away: "Fora",
 			until: "Até {{time}}",
 			gameAgainst: "Jogo contra {{opponent}}",
+			results: "Resultados",
 		},
 		equipment: {
 			title: "Equipamentos",
@@ -4011,8 +4012,15 @@ export const pt = {
 		},
 		yearPlan: {
 			yearTitle: "Macrociclo",
-			seasonTitle: "Objetivos e perguntas",
+			seasonTitle: "Competição, objetivos e perguntas",
 			seasonButton: "Objetivos da época",
+			competition: "Competição",
+			competitionName: "Nome da competição",
+			competitionNameRequired: "Indique o nome da competição.",
+			resultsUrl: "Resultados no site oficial (FPF)",
+			resultsUrlHint:
+				"A ligação à página onde a FPF publica os resultados e a classificação. Aparece nos jogos e no macrociclo.",
+			resultsUrlInvalid: "Indique um link https válido.",
 			competitiveStart: "Início do período competitivo",
 			competitiveEnd: "Fim do período competitivo",
 			objectives: "Objetivos da época",
@@ -4120,6 +4128,9 @@ export const pt = {
 		},
 		competition: {
 			positionPlace: "{{position}}º lugar",
+			officialResults: "Resultados no site da FPF",
+			setInMacrociclo: "Defina a competição da equipa no Macrociclo, em Objetivos da época.",
+			macrociclo: "Ir para o Macrociclo",
 			statsLine:
 				"{{gamesPlayed}}J {{wins}}V {{draws}}E {{losses}}D · GM {{goalsFor}} GS {{goalsAgainst}}",
 			statsLineSets: "{{gamesPlayed}}J {{wins}}V {{losses}}D · Sets {{setsWon}}-{{setsLost}}",
@@ -4166,7 +4177,12 @@ export const pt = {
 			vs: "vs {{opponent}}",
 			matchup: "{{home}} vs {{away}}",
 			ourTeam: "A nossa equipa",
-			friendly: "Particular",
+			friendly: "Amigável",
+			kind: "Tipo de jogo",
+			kindOfficial: "Oficial",
+			kindFriendly: "Amigável",
+			competitionFromTeam: "Definida no Macrociclo",
+			competitionMissing: "A equipa ainda não tem competição. Defina-a no Macrociclo.",
 			noResult: "Sem resultado",
 			back: "Voltar aos jogos",
 			details: "Dados do jogo",

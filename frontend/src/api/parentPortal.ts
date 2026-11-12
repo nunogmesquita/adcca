@@ -208,7 +208,15 @@ export interface PortalCalendarEntry {
 	endsAt: string;
 	location: string | null;
 	athletes: { id: string; name: string; photoUrl: string | null }[];
-	game: { opponent: string; homeAway: "HOME" | "AWAY"; venue: string | null } | null;
+	game: {
+		opponent: string;
+		homeAway: "HOME" | "AWAY";
+		venue: string | null;
+		/** The competition of an official game; left out of a friendly. */
+		competition?: string | null;
+		/** The federation page that publishes the competition's results. */
+		resultsUrl?: string | null;
+	} | null;
 }
 
 export interface PortalCalendar {

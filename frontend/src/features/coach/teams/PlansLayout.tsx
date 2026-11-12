@@ -13,6 +13,7 @@ import {
 	updateEvent,
 } from "@/api/coachCalendar";
 import { type SeasonPlan, saveSeasonPlan } from "@/api/coachPlan";
+import { saveCompetitionDetails } from "@/api/coachTeams";
 import { Alert, Button, CreateButton, LoadingState } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -77,7 +78,7 @@ export function usePlanOutlet(): PlanOutlet {
  * view; the others see the calendar alone.
  */
 export function PlansLayout() {
-	const { teamId, teamName, sport, schedule } = useTeamContext();
+	const { teamId, teamName, sport, schedule, competition, onCompetitionChange } = useTeamContext();
 	const features = useTeamFeatures();
 	const lean = !features.full;
 	const plans = features.planning !== "NONE";
@@ -228,6 +229,7 @@ export function PlansLayout() {
 					liveGame={features.liveGame}
 					setScores={features.setScores}
 					teamName={teamName}
+					competition={competition}
 					onSave={save}
 					onDelete={
 						editing.event
@@ -246,6 +248,10 @@ export function PlansLayout() {
 			{seasonOpen && plan && (
 				<SeasonPlanDialog
 					plan={plan}
+					competition={competition}
+					onSaveCompetition={async (details) => {
+						onCompetitionChange?.(await saveCompetitionDetails(teamId, details));
+					}}
 					onClose={() => setSeasonOpen(false)}
 					onSave={async (input) => {
 						await saveSeasonPlan(teamId, input);
@@ -260,7 +266,9 @@ export function PlansLayout() {
 						teamId,
 						team: teamName,
 						sport,
-						season: seasonLabel(settings),
+						season: [seasonLabel(settings), competition?.competitionName]
+							.filter(Boolean)
+							.join(" · "),
 						plan,
 						calendar,
 						focus,
