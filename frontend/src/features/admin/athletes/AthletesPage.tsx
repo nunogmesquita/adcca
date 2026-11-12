@@ -44,6 +44,7 @@ import {
 import type { Modelo2Data } from "@/utils/fillModelo2";
 import { downloadModelo2Zip, printModelo2Bulk } from "@/utils/fillModelo2";
 import { shortName } from "@/utils/shortName";
+import { needsEmd } from "@/utils/sportRules";
 import { groupAthletesBySport } from "./athleteGrouping";
 import {
 	type AthleteSortField,
@@ -137,7 +138,10 @@ export function AthletesPage() {
 	);
 
 	const athletesForExameMedico = useMemo(
-		() => list.filtered.filter((a) => isEligibleForExameMedico(a.birthDate)),
+		() =>
+			list.filtered.filter(
+				(a) => isEligibleForExameMedico(a.birthDate) && a.activeSports.some(needsEmd),
+			),
 		[list.filtered],
 	);
 

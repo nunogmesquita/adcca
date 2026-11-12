@@ -379,18 +379,20 @@ function DocumentsSection({
 						onUpload={child.archived ? undefined : () => setReplacing(row.docType)}
 					/>
 				))}
-				<DocumentRow
-					icon={ICONS.medicalExam}
-					title={t("parent.child.emd")}
-					detail={t("parent.child.emdBy")}
-					badge={
-						<StatusBadge
-							kind="emd"
-							status={child.emd.status}
-							label={emdStatusLabel(child.emd.status, child.emd.expiresOn ? emdDate : null)}
-						/>
-					}
-				/>
+				{child.emd.applies && (
+					<DocumentRow
+						icon={ICONS.medicalExam}
+						title={t("parent.child.emd")}
+						detail={t("parent.child.emdBy")}
+						badge={
+							<StatusBadge
+								kind="emd"
+								status={child.emd.status}
+								label={emdStatusLabel(child.emd.status, child.emd.expiresOn ? emdDate : null)}
+							/>
+						}
+					/>
+				)}
 				<ConsentRow
 					athleteId={child.id}
 					childName={child.name}

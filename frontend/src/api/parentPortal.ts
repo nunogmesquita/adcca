@@ -112,7 +112,8 @@ export interface PortalAthlete {
 	monthlyTotal?: number | null;
 	enrollments: PortalEnrollment[];
 	teams: { name: string; activity: string; jerseyNumber: number | null }[];
-	emd: { status: EmdStatus; expiresOn: string | null };
+	/** [applies] is false for a child in no sport that asks for the exam. */
+	emd: { status: EmdStatus; expiresOn: string | null; applies: boolean };
 	consents: {
 		image: boolean;
 		givenAt: string | null;

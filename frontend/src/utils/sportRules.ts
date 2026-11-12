@@ -12,6 +12,11 @@ export function hasLicences(
 	return kind === "COACH" && (sports ?? []).includes(FUTSAL);
 }
 
+/** The exame médico-desportivo is asked of futsal and volleyball players only. */
+export function needsEmd(sport: string): boolean {
+	return sport === FUTSAL || sport === VOLEIBOL;
+}
+
 /** The sports whose coaches must hand in a criminal record (Registo Criminal). */
 export function needsCriminalRecord(
 	kind: CoachKind,
