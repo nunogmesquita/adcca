@@ -87,7 +87,7 @@ class PublicEquipmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should return the kit of the athlete's activity and the items outside any kit`() {
+    fun `Should return the kit of the athlete's activity and every item to buy on its own`() {
         val parent = parentRepository.save(
             Parent(
                 name = "Equip Parent 2",
@@ -117,8 +117,8 @@ class PublicEquipmentControllerIT : IntegrationTestBase() {
             jsonPath("$.kits[0].name") { value(kit.name) }
             jsonPath("$.kits[0].price") { value(20.0) }
             jsonPath("$.kits[0].items[0].id") { value(shirt.id.toString()) }
-            // The shirt belongs to a kit, so it is not also offered on its own.
-            jsonPath("$.extras[?(@.id == '${shirt.id}')]") { isEmpty() }
+            // The shirt belongs to a kit, and is still offered on its own.
+            jsonPath("$.extras[?(@.id == '${shirt.id}')]") { isNotEmpty() }
         }
     }
 

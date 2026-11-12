@@ -153,7 +153,7 @@ class EquipmentServiceTest {
     }
 
     @Test
-    fun `findItemsForAthlete returns the kits of the athlete's activities plus the items outside any kit`() {
+    fun `findItemsForAthlete returns the kits of the athlete's activities plus every item to buy on its own`() {
         val parent = createParent()
         val athlete = createAthlete(parent)
         val kitItem = createItem("Camisola Futsal", BigDecimal("25.00"))
@@ -166,14 +166,16 @@ class EquipmentServiceTest {
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment, noKit))
         whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(kit))
         val extraItem = createItem("Mochila", BigDecimal("18.00"), null)
-        whenever(equipmentItemRepository.findActiveOutsideKits()).thenReturn(listOf(extraItem))
+        // The shirt of another sport's kit is on offer too: any athlete can buy any item.
+        whenever(equipmentItemRepository.findByActiveTrueOrderBySortOrderAsc())
+            .thenReturn(listOf(kitItem, extraItem))
 
         val result = service.findItemsForAthlete(athlete.id!!)
 
         assertEquals(listOf("Futsal"), result.kits.map { it.name })
         assertEquals(BigDecimal("40.00"), result.kits.single().price)
         assertEquals(listOf("Camisola Futsal"), result.kits.single().items.map { it.name })
-        assertEquals(listOf("Mochila"), result.extras.map { it.name })
+        assertEquals(listOf("Camisola Futsal", "Mochila"), result.extras.map { it.name })
     }
 
     @Test
@@ -187,7 +189,7 @@ class EquipmentServiceTest {
         whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
         whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(first, second))
         whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(kit))
-        whenever(equipmentItemRepository.findActiveOutsideKits()).thenReturn(emptyList())
+        whenever(equipmentItemRepository.findByActiveTrueOrderBySortOrderAsc()).thenReturn(emptyList())
 
         assertEquals(1, service.findItemsForAthlete(athlete.id!!).kits.size)
     }

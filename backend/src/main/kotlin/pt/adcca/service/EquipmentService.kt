@@ -77,7 +77,7 @@ class EquipmentService(
             }
             .filter { it.items.isNotEmpty() }
 
-        return ItemsForAthlete(kits = kits, extras = equipmentItemRepository.findActiveOutsideKits())
+        return ItemsForAthlete(kits = kits, extras = equipmentItemRepository.findByActiveTrueOrderBySortOrderAsc())
     }
 
     @Transactional
