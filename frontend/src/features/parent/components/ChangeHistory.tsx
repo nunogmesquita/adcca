@@ -28,8 +28,13 @@ function describe(change: PortalChange): string[] {
 	}
 	return change.changes.map((c) => {
 		const field = fieldName(c.field);
-		if (c.field === "document")
-			return `${field}: ${c.to === "PHOTO" ? t("parent.child.photo") : t("parent.child.ccDocument")}`;
+		if (c.field === "document") {
+			const document =
+				(c.to ?? c.from) === "PHOTO" ? t("parent.child.photo") : t("parent.child.ccDocument");
+			return c.to === null
+				? t("parent.changes.documentRemoved", { document })
+				: `${field}: ${document}`;
+		}
 		if (c.to === null) return t("parent.changes.fieldCleared", { field });
 		if (c.from === null) return t("parent.changes.fieldSet", { field, to: value(c.field, c.to) });
 		return t("parent.changes.fieldChange", {

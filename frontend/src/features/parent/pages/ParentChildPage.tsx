@@ -1,6 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { Link, useParams } from "react-router";
 import {
+	deletePortalDocument,
 	fetchPortalAthlete,
 	fetchPortalAttendance,
 	fetchPortalEquipmentOrders,
@@ -14,6 +15,7 @@ import {
 	BackButton,
 	Button,
 	buttonClasses,
+	ConfirmDialog,
 	DocumentList,
 	DocumentRow,
 	EmptyState,
@@ -342,7 +344,11 @@ function DocumentsSection({
 	onChanged,
 }: Readonly<{ child: PortalAthlete; onChanged: () => void }>) {
 	const [replacing, setReplacing] = useState<"PHOTO" | "CITIZEN_CARD" | null>(null);
-	const has = (type: string) => child.documents.some((d) => d.docType === type);
+	const [removing, setRemoving] = useState<PortalAthlete["documents"][number] | null>(null);
+	const [removeBusy, setRemoveBusy] = useState(false);
+	const [removeError, setRemoveError] = useState<string | null>(null);
+	const documentOf = (type: string) => child.documents.find((d) => d.docType === type);
+	const has = (type: string) => documentOf(type) !== undefined;
 	const emdDate = formatDate(child.emd.expiresOn);
 	const rows = [
 		{
@@ -372,7 +378,16 @@ function DocumentsSection({
 						title={row.label}
 						detail={row.detail}
 						hasFile={has(row.docType)}
+						downloadHref={documentOf(row.docType)?.downloadUrl ?? undefined}
 						onUpload={child.archived ? undefined : () => setReplacing(row.docType)}
+						onDelete={
+							child.archived
+								? undefined
+								: () => {
+										setRemoveError(null);
+										setRemoving(documentOf(row.docType) ?? null);
+									}
+						}
 					/>
 				))}
 				{child.emd.applies && (
@@ -398,6 +413,38 @@ function DocumentsSection({
 					onChanged={onChanged}
 				/>
 			</DocumentList>
+			{removing && (
+				<ConfirmDialog
+					open
+					title={t("parent.child.removeDocumentTitle")}
+					message={t("parent.child.removeDocumentMessage", {
+						document:
+							removing.docType === "PHOTO" ? t("parent.child.photo") : t("parent.child.ccDocument"),
+						name: child.name,
+					})}
+					confirmLabel={t("common.delete")}
+					loading={removeBusy}
+					onCancel={() => setRemoving(null)}
+					onConfirm={async () => {
+						setRemoveBusy(true);
+						try {
+							await deletePortalDocument(child.id, removing.id);
+							setRemoving(null);
+							onChanged();
+						} catch (err) {
+							setRemoveError(err instanceof Error ? err.message : t("parent.common.loadError"));
+						} finally {
+							setRemoveBusy(false);
+						}
+					}}
+				>
+					{removeError && (
+						<p role="alert" className="mt-2 text-sm text-status-danger-text">
+							{removeError}
+						</p>
+					)}
+				</ConfirmDialog>
+			)}
 			{replacing && (
 				<DocumentReplaceDialog
 					athleteId={child.id}

@@ -3241,6 +3241,9 @@ export const pt = {
 			ccDocument: "Cartão de Cidadão",
 			ccExpires: "Expira a {{date}}",
 			submitted: "Entregue",
+			removeDocumentTitle: "Eliminar documento",
+			removeDocumentMessage:
+				"Eliminar {{document}} de {{name}}? O clube deixa de ter este ficheiro. Pode enviar outro quando quiser.",
 			missing: "Em falta",
 			emd: "Exame médico",
 			emdBy: "Entregue ao treinador, que o regista aqui",
@@ -3381,6 +3384,7 @@ export const pt = {
 			fieldChange: "{{field}} de {{from}} para {{to}}",
 			fieldSet: "{{field}}: {{to}}",
 			fieldCleared: "{{field}} apagado",
+			documentRemoved: "Documento eliminado: {{document}}",
 			emailRequest: "Pedido de mudança de email para {{email}}",
 			statusPending: "à espera da secretaria",
 			statusApplied: "aplicado",

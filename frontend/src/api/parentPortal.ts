@@ -121,7 +121,13 @@ export interface PortalAthlete {
 		givenAt: string | null;
 	};
 	measurements: { height: PortalMeasurement | null; weight: PortalMeasurement | null };
-	documents: { id: string; docType: string; uploadedAt: string | null }[];
+	documents: {
+		id: string;
+		docType: string;
+		uploadedAt: string | null;
+		/** A short-lived link to the file. */
+		downloadUrl: string | null;
+	}[];
 }
 
 export type PortalAttendanceStatus = "PRESENT" | "LATE" | "EXCUSED" | "ABSENT";
@@ -395,6 +401,11 @@ export async function replacePortalDocument(
 		method: "POST",
 		...json({ ccValidity: ccValidity ?? null }),
 	});
+}
+
+/** Takes away a photo or Cartão de Cidadão the parent handed in. */
+export async function deletePortalDocument(athleteId: string, documentId: string): Promise<void> {
+	await portalFetch(`/athletes/${athleteId}/documents/${documentId}`, { method: "DELETE" });
 }
 
 /** The frozen copy of what was sent with a submission. */
