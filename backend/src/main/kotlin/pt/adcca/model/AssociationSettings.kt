@@ -63,4 +63,11 @@ class AssociationSettings(
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(name = "schedules_info_items", columnDefinition = "jsonb", nullable = false)
     var schedulesInfoItems: List<String> = emptyList(),
+
+    /** Who signs a new ofício unless its template or the document names someone else. */
+    @Column(name = "letter_signer_name", nullable = false, length = 200)
+    var letterSignerName: String = "",
+
+    @Column(name = "letter_signer_role", nullable = false, length = 200)
+    var letterSignerRole: String = "Presidente da Direção",
 )

@@ -11,6 +11,7 @@ private const val MAX_PAYMENT_DAY = 28L
 private const val MAX_PAYMENT_DAYS = 90L
 const val MAX_SCHEDULES_INFO_ITEMS = 20
 const val MAX_SCHEDULES_INFO_ITEM_LENGTH = 300
+const val MAX_SIGNER_LENGTH = 200
 
 data class SettingsResponse(
     val siblingDiscount: BigDecimal,
@@ -25,6 +26,8 @@ data class SettingsResponse(
     val paymentReminderIntervalDays: Int,
     val birthdayEmailEnabled: Boolean,
     val schedulesInfoItems: List<String>,
+    val letterSignerName: String,
+    val letterSignerRole: String,
 )
 
 data class UpdateSettingsRequest(
@@ -79,4 +82,10 @@ data class UpdateSettingsRequest(
     @field:Size(max = MAX_SCHEDULES_INFO_ITEMS)
     var schedulesInfoItems: List<String>,
 
+    /** Optional so older clients that do not know about ofícios keep working. */
+    @field:Size(max = MAX_SIGNER_LENGTH)
+    var letterSignerName: String? = null,
+
+    @field:Size(max = MAX_SIGNER_LENGTH)
+    var letterSignerRole: String? = null,
 )

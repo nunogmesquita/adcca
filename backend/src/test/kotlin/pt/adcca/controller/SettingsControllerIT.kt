@@ -138,4 +138,30 @@ class SettingsControllerIT : IntegrationTestBase() {
         contentType = MediaType.APPLICATION_JSON
         content = body
     }
+
+    @Test
+    fun `Should save the default letter signer and keep it when a client omits it`() {
+        val base = """
+            "siblingDiscount": 10.00, "multiActivityDiscount": 10.00, "coachChildDiscount": 10.00,
+            "siblingMultiActivityCumulative": false, "siblingCoachChildCumulative": false,
+            "multiActivityCoachChildCumulative": false, "paymentDayOfMonth": 8, "paymentDueDays": 8,
+            "paymentGraceDays": 30, "paymentReminderIntervalDays": 15, "birthdayEmailEnabled": false,
+            "schedulesInfoItems": []
+        """.trimIndent()
+        mockMvc.put("/api/v1/admin/settings") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{ $base, "letterSignerName": "  Ana Silva ", "letterSignerRole": "Presidente" }"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.letterSignerName") { value("Ana Silva") }
+        }
+        mockMvc.put("/api/v1/admin/settings") {
+            contentType = MediaType.APPLICATION_JSON
+            content = "{ $base }"
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.letterSignerName") { value("Ana Silva") }
+            jsonPath("$.letterSignerRole") { value("Presidente") }
+        }
+    }
 }

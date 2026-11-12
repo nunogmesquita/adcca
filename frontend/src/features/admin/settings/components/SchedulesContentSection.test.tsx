@@ -18,6 +18,8 @@ function baseForm(overrides: Partial<AssociationSettings> = {}): AssociationSett
 		paymentGraceDays: 30,
 		paymentReminderIntervalDays: 15,
 		birthdayEmailEnabled: false,
+		letterSignerName: "",
+		letterSignerRole: "Presidente da Direção",
 		schedulesInfoItems: [],
 		...overrides,
 	};

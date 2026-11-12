@@ -2916,6 +2916,13 @@ export const pt = {
 				reminderIntervalHint:
 					"Um lembrete segue no dia em que a fatura fica em atraso e depois a cada estes dias.",
 			},
+			letterSigner: {
+				title: "Assinatura dos ofícios",
+				description:
+					"Quem assina um ofício novo. Cada modelo ou documento pode indicar outra pessoa.",
+				name: "Nome",
+				role: "Cargo",
+			},
 			birthdayEmail: {
 				title: "Email de aniversário",
 				toggle: "Enviar email de felicitações de aniversário",
