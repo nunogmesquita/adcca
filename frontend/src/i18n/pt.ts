@@ -963,9 +963,6 @@ export const pt = {
 			successSubtitle:
 				"A sua inscrição foi recebida. Vai receber um email de confirmação em breve.",
 			uploadNote: "Pode enviar os documentos agora ou mais tarde.",
-			uploadSelect: "Selecionar",
-			uploadUseJpgPngPdf: "Use JPG, PNG ou PDF",
-			uploadMaxSize: "Máx. 10 MB",
 			uploadError: "Erro ao enviar",
 			equipmentCta: "Pretende encomendar equipamentos para este atleta?",
 			equipmentBtn: "Encomendar equipamento",

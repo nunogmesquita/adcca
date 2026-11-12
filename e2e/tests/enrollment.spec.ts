@@ -45,7 +45,12 @@ test("a new athlete can be enrolled after email verification and upload a docume
 
 	await routeS3ToLocalhost(page);
 	// The row label shortens the athlete to first and last name.
-	const photoRow = page.getByText(/^Fotografia do /).locator("..");
-	await photoRow.locator("input[type=file]").setInputFiles("fixtures/files/sample.pdf");
-	await expect(page.getByText("sample.pdf")).toBeVisible();
+	const cardRow = page
+		.getByRole("listitem")
+		.filter({ has: page.getByText(/^Cartão de Cidadão do /) });
+	await cardRow.getByRole("button", { name: "Enviar" }).click();
+	const dialog = page.getByRole("dialog");
+	await dialog.locator("input[type=file]").setInputFiles("fixtures/files/sample.pdf");
+	await dialog.getByRole("button", { name: "Enviar" }).click();
+	await expect(cardRow.getByText("sample.pdf")).toBeVisible();
 });
