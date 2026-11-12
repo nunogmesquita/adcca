@@ -4941,6 +4941,7 @@ export const pt = {
 				PHYSICAL: "Físico",
 				HEALTH: "Saúde",
 				REGULATIONS: "Regulamentos",
+				OTHER: "Outros",
 			},
 			kind: {
 				LINK: "Ligação",

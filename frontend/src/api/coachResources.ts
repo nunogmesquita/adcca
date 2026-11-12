@@ -3,7 +3,13 @@ import { authFetch } from "./authFetch";
 import { API_BASE_URL } from "./http";
 import { uploadThroughPresignedUrl } from "./presignedUpload";
 
-export type ResourceCategory = "TRAINING" | "GOALKEEPER" | "PHYSICAL" | "HEALTH" | "REGULATIONS";
+export type ResourceCategory =
+	| "TRAINING"
+	| "GOALKEEPER"
+	| "PHYSICAL"
+	| "HEALTH"
+	| "REGULATIONS"
+	| "OTHER";
 
 export type ResourceKind = "LINK" | "VIDEO" | "PDF";
 
@@ -13,6 +19,7 @@ export const RESOURCE_CATEGORIES: readonly ResourceCategory[] = [
 	"PHYSICAL",
 	"HEALTH",
 	"REGULATIONS",
+	"OTHER",
 ];
 
 export const RESOURCE_KINDS: readonly ResourceKind[] = ["LINK", "VIDEO", "PDF"];
