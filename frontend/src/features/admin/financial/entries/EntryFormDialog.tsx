@@ -1,8 +1,9 @@
 import { type SubmitEvent, useCallback, useEffect, useMemo, useState } from "react";
 import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { MAX_ATTACHMENTS } from "@/api/paymentAttachments";
+import { AttachmentList } from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
-import { Alert, AttachmentList, Button, ConfirmDialog } from "@/components/ui";
+import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { Dialog } from "@/components/ui/Dialog";
 import { useAttachments } from "@/features/admin/shared/useAttachments";
 import { t } from "@/i18n";

@@ -1,5 +1,5 @@
 import { MAX_ATTACHMENTS } from "@/api/paymentAttachments";
-import { AttachmentList } from "@/components/ui";
+import { AttachmentList } from "@/components/form";
 import { useAttachments } from "@/features/admin/shared/useAttachments";
 
 interface InvoiceAttachmentsProps {

@@ -1,4 +1,6 @@
 export { AthleteTypeahead } from "./AthleteTypeahead";
+export type { AttachmentItem } from "./AttachmentList";
+export { AttachmentList } from "./AttachmentList";
 export type { CalendarLink } from "./CalendarLinks";
 export { CalendarLinks } from "./CalendarLinks";
 export { CcValidityWarning } from "./CcValidityWarning";

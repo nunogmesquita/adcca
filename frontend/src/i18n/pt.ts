@@ -3776,7 +3776,7 @@ export const pt = {
 		},
 		attachments: {
 			title: "Fatura",
-			hint: "Opcional. PDF, JPG ou PNG, até {{max}} ficheiros.",
+			hint: "Opcional, até {{max}} ficheiros.",
 			add: "Anexar fatura",
 			none: "Sem fatura anexada.",
 			limit: "Limite de {{max}} ficheiros atingido.",
