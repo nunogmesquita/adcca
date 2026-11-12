@@ -4082,6 +4082,7 @@ export const pt = {
 			staff: "Equipa técnica",
 			functions: "Funções",
 			plans: "Planos",
+			units: "UT",
 			warmup: "Aquecimento",
 			playbook: "Caderno",
 			games: "Jogos",
@@ -4149,6 +4150,14 @@ export const pt = {
 			namePlaceholder: "Campeonato Distrital Infantis",
 			opponentPlaceholder: "Desportivo de Aves, AD Lousada",
 			nextPrefix: "Próx:",
+		},
+		units: {
+			title: "Unidades de Treino",
+			empty: "Ainda não há treinos. Crie-os em Planos.",
+			upcoming: "Próximas",
+			done: "Realizadas",
+			training: "Treino",
+			today: "Hoje",
 		},
 		games: {
 			tab: "Jogos",

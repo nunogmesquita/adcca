@@ -42,6 +42,7 @@ import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
 import { FeatureGate, TeamHomeRedirect } from "@/features/coach/teams/TeamFeatureGate";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
+import { TrainingUnitsPage } from "@/features/coach/teams/TrainingUnitsPage";
 import { VideoCodingPage } from "@/features/coach/teams/VideoCodingPage";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
 
@@ -78,6 +79,7 @@ export function CoachApp() {
 						<Route path="plantel" element={<PlantelPage />} />
 						{/* The rest depends on the team's features; a team without one lands on its plans. */}
 						<Route element={<FeatureGate need={(f) => f.full} />}>
+							<Route path="ut" element={<TrainingUnitsPage />} />
 							<Route path="treinos/:eventId" element={<TrainingPlanPage />} />
 							<Route path="equipa-tecnica" element={<StaffPage />} />
 							<Route path="funcoes" element={<FunctionsPage />} />

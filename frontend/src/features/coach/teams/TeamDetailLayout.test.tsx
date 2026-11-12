@@ -129,6 +129,10 @@ describe("TeamDetailLayout", () => {
 		expect(tabs).toHaveTextContent("Plantel");
 		expect(tabs).toHaveTextContent("Equipa técnica");
 		expect(tabs).not.toHaveTextContent("Macrociclo");
+		const names = within(tabs)
+			.getAllByRole("link")
+			.map((l) => l.textContent);
+		expect(names.indexOf("UT")).toBe(names.indexOf("Planos") + 1);
 		expect(screen.getByText("Conteúdo do plantel")).toBeInTheDocument();
 	});
 
