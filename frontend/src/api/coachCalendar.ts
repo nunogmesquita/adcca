@@ -51,9 +51,6 @@ export interface GameDetails {
 	result: GameResult;
 	externalSource: string | null;
 	externalId: string | null;
-	travel?: string | null;
-	trainsOnDay?: boolean | null;
-	meal?: string | null;
 	plannedTactic?: string | null;
 }
 
