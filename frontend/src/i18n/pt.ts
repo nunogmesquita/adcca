@@ -962,7 +962,7 @@ export const pt = {
 			successTitle: "Inscrição submetida com sucesso!",
 			successSubtitle:
 				"A sua inscrição foi recebida. Vai receber um email de confirmação em breve.",
-			uploadNote: "Pode enviar os documentos agora ou mais tarde. O envio é opcional.",
+			uploadNote: "Pode enviar os documentos agora ou mais tarde.",
 			uploadSelect: "Selecionar",
 			uploadUseJpgPngPdf: "Use JPG, PNG ou PDF",
 			uploadMaxSize: "Máx. 10 MB",
