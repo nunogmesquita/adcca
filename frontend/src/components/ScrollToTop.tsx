@@ -11,6 +11,7 @@ const MAX_FRAMES = 30;
 export function ScrollToTop() {
 	const { pathname, hash } = useLocation();
 
+	// biome-ignore lint/correctness/useExhaustiveDependencies: pathname is a trigger: each page starts over
 	useEffect(() => {
 		const id = decodeURIComponent(hash.slice(1));
 		if (!id) {
