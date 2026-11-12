@@ -21,6 +21,9 @@ import pt.adcca.repository.EquipmentItemRepository
 import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.EquipmentOrderRepository
 
+/** Most units of one item a single kit can hold. */
+const val MAX_KIT_ITEM_QUANTITY = 10
+
 @Service
 class EquipmentService(
     private val equipmentItemRepository: EquipmentItemRepository,
@@ -69,6 +72,7 @@ class EquipmentService(
                     group.name,
                     group.price,
                     group.items.filter { it.active }.sortedBy { it.sortOrder },
+                    group.itemQuantities.toMap(),
                 )
             }
             .filter { it.items.isNotEmpty() }
@@ -212,7 +216,10 @@ class EquipmentService(
     fun deleteItem(itemId: UUID) {
         val item = equipmentItemRepository.findById(itemId)
             .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(itemId)) }
-        kitGroupRepository.findAllWithItems().forEach { group -> group.items.removeIf { it.id == itemId } }
+        kitGroupRepository.findAllWithItems().forEach { group ->
+            group.items.removeIf { it.id == itemId }
+            group.itemQuantities.remove(itemId)
+        }
         item.imageDocumentId?.let(::deleteDocumentAfterCommit)
         equipmentItemRepository.delete(item)
     }
@@ -220,15 +227,22 @@ class EquipmentService(
     // --- Kit Group CRUD ---
 
     @Transactional
-    fun createKitGroup(name: String, price: BigDecimal, itemIds: List<UUID>): EquipmentKitGroup {
+    fun createKitGroup(
+        name: String,
+        price: BigDecimal,
+        itemIds: List<UUID>,
+        itemQuantities: Map<UUID, Int> = emptyMap(),
+    ): EquipmentKitGroup {
         if (kitGroupRepository.existsById(name)) {
             throw ConflictException(Messages.EQUIPMENT_KIT_EXISTS.format(name))
         }
+        val items = equipmentItemRepository.findAllById(itemIds).toMutableSet()
         return kitGroupRepository.save(
             EquipmentKitGroup(
                 name = name,
                 price = price,
-                items = equipmentItemRepository.findAllById(itemIds).toMutableSet(),
+                items = items,
+                itemQuantities = keptQuantities(items, itemQuantities),
             ),
         )
     }
@@ -243,6 +257,7 @@ class EquipmentService(
         price: BigDecimal?,
         itemIds: List<UUID>?,
         newName: String? = null,
+        itemQuantities: Map<UUID, Int>? = null,
     ): EquipmentKitGroup {
         val current = newName?.trim()?.takeIf { it != name }?.let { renameKitGroup(name, it) } ?: name
         val group = findKitGroup(current)
@@ -250,6 +265,11 @@ class EquipmentService(
         if (itemIds != null) {
             group.items.clear()
             group.items.addAll(equipmentItemRepository.findAllById(itemIds))
+        }
+        if (itemIds != null || itemQuantities != null) {
+            val counts = keptQuantities(group.items, itemQuantities ?: group.itemQuantities)
+            group.itemQuantities.clear()
+            group.itemQuantities.putAll(counts)
         }
         return kitGroupRepository.save(group)
     }
@@ -272,8 +292,22 @@ class EquipmentService(
     }
 }
 
-/** A kit on offer to an athlete, with the active items it holds. */
-data class AthleteKit(val name: String, val price: BigDecimal, val items: List<EquipmentItem>)
+/** The counts above one for the items in the kit; a count outside 1..[MAX_KIT_ITEM_QUANTITY] is refused. */
+private fun keptQuantities(items: Collection<EquipmentItem>, quantities: Map<UUID, Int>): MutableMap<UUID, Int> {
+    if (quantities.values.any { it !in 1..MAX_KIT_ITEM_QUANTITY }) {
+        throw BadRequestException(Messages.EQUIPMENT_KIT_ITEM_QUANTITY)
+    }
+    val ids = items.mapNotNull { it.id }.toSet()
+    return quantities.filter { (id, quantity) -> id in ids && quantity > 1 }.toMutableMap()
+}
+
+/** A kit on offer to an athlete, with the active items it holds and how many of each. */
+data class AthleteKit(
+    val name: String,
+    val price: BigDecimal,
+    val items: List<EquipmentItem>,
+    val itemQuantities: Map<UUID, Int> = emptyMap(),
+)
 
 data class ItemsForAthlete(
     val kits: List<AthleteKit>,

@@ -173,6 +173,7 @@ class EquipmentController(
             name = request.name,
             price = request.price,
             itemIds = request.itemIds.map { UUID.fromString(it) },
+            itemQuantities = request.itemQuantities.orEmpty().mapKeys { UUID.fromString(it.key) },
         ).toResponseWithActivities()
 
     @PutMapping("/kit-groups/{name}")
@@ -185,6 +186,7 @@ class EquipmentController(
         price = request.price,
         itemIds = request.itemIds?.map { UUID.fromString(it) },
         newName = request.name,
+        itemQuantities = request.itemQuantities?.mapKeys { UUID.fromString(it.key) },
     ).toResponseWithActivities()
 
     @DeleteMapping("/kit-groups/{name}")

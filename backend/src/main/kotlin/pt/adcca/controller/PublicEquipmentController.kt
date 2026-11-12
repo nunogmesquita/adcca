@@ -43,7 +43,12 @@ class PublicEquipmentController(
         val result = equipmentService.findItemsForAthlete(athleteId)
         return AthleteEquipmentResponse(
             kits = result.kits.map { kit ->
-                AthleteKitResponse(kit.name, kit.price, kit.items.map { it.toResponse() })
+                AthleteKitResponse(
+                    kit.name,
+                    kit.price,
+                    kit.items.map { it.toResponse() },
+                    kit.itemQuantities.mapKeys { it.key.toString() },
+                )
             },
             extras = result.extras.map { it.toResponse() },
         )

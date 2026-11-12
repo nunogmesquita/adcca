@@ -392,6 +392,54 @@ class EquipmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `A kit can hold several of an item, which an order multiplies and a rename and an item delete keep in step`() {
+        val shirt = newItemId()
+        val sweat = newItemId()
+        val name = "IT Kit ${System.nanoTime()}"
+
+        mockMvc.post("/api/v1/admin/equipment/kit-groups") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf("name" to name, "price" to 30.0, "itemIds" to listOf(shirt, sweat), "itemQuantities" to mapOf(shirt to 2)),
+            )
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.itemQuantities.$shirt") { value(2) }
+            // two shirts and a sweat, 12 each
+            jsonPath("$.itemsTotal") { value(36.0) }
+        }
+
+        val renamed = "$name renamed"
+        mockMvc.put("/api/v1/admin/equipment/kit-groups/$name") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("name" to renamed))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.itemQuantities.$shirt") { value(2) }
+        }
+
+        mockMvc.post("/api/v1/admin/equipment/orders") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf("athleteId" to testAthleteId, "kits" to listOf(mapOf("kitName" to renamed, "quantity" to 2))),
+            )
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.totalAmount") { value(60.0) }
+            jsonPath("$.items[?(@.itemId == '$shirt')].quantity") { value(4) }
+            jsonPath("$.items[?(@.itemId == '$sweat')].quantity") { value(2) }
+        }
+
+        mockMvc.delete("/api/v1/admin/equipment/items/$shirt").andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/admin/equipment/kit-groups").andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.name == '$renamed')].itemIds.length()") { value(1) }
+            jsonPath("$[?(@.name == '$renamed')].itemQuantities") { value(emptyMap<String, Int>()) }
+        }
+    }
+
+    @Test
     fun `Deleting a kit leaves the activities that sold it without one`() {
         val name = "IT Kit ${System.nanoTime()}"
         mockMvc.post("/api/v1/admin/equipment/kit-groups") {

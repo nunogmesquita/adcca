@@ -24,6 +24,7 @@ import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
 import pt.adcca.model.OrderItem
+import pt.adcca.model.OrderKit
 import pt.adcca.model.Parent
 import pt.adcca.model.PaymentStatus
 import pt.adcca.model.enums.Gender
@@ -660,5 +661,50 @@ class EquipmentOrderServiceTest {
         assertEquals(setOf("Camisola", "Calções"), result.items.map { it.name }.toSet())
         assertEquals(listOf(2, 2), result.items.map { it.quantity })
         assertEquals(0, BigDecimal("60.00").compareTo(result.totalAmount))
+    }
+
+    @Test
+    fun `createOrder multiplies each kit item by how many of it the kit holds`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val shirt = createItem("Camisola", BigDecimal("25.00"))
+        val sweat = createItem("Sweat", BigDecimal("30.00"))
+        val group = EquipmentKitGroup("Futsal", BigDecimal("70.00"), mutableSetOf(shirt, sweat), mutableMapOf(shirt.id!! to 2))
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal"))).thenReturn(listOf(group))
+        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+
+        val result = service.createOrder(
+            athleteId = athlete.id!!,
+            coachId = null,
+            recipientName = null,
+            kits = listOf(OrderKitRequest("Futsal", 3, emptyMap())),
+            items = emptyList(),
+        )
+
+        assertEquals(mapOf("Camisola" to 6, "Sweat" to 3), result.items.associate { it.name to it.quantity })
+        // three kits at the kit price, whatever the items inside
+        assertEquals(0, BigDecimal("210.00").compareTo(result.totalAmount))
+    }
+
+    @Test
+    fun `updateItems keeps a deleted kit item at its count per kit`() {
+        val goneId = UUID.randomUUID()
+        val shorts = createItem("Calções", BigDecimal("15.00"))
+        val order = orderWith(
+            OrderItem(goneId.toString(), "Camisola", 4, BigDecimal("25.00"), isKitItem = true, kitGroup = "Futsal"),
+            OrderItem(shorts.id.toString(), "Calções", 2, BigDecimal("15.00"), isKitItem = true, kitGroup = "Futsal"),
+        )
+        order.kits = listOf(OrderKit("Futsal", 2, BigDecimal("30.00")))
+        whenever(equipmentItemRepository.existsById(goneId)).thenReturn(false)
+        whenever(equipmentItemRepository.existsById(shorts.id!!)).thenReturn(true)
+        whenever(kitGroupRepository.findAllWithItemsByName(listOf("Futsal")))
+            .thenReturn(listOf(kitOf("Futsal", "30.00", shorts)))
+
+        val result = service.updateItems(order.id!!, listOf(OrderKitRequest("Futsal", 3, emptyMap())), emptyList())
+
+        // two shirts per kit (4 over 2 kits), now three kits
+        assertEquals(6, result.items.first { it.name == "Camisola" }.quantity)
+        assertEquals(3, result.items.first { it.name == "Calções" }.quantity)
     }
 }

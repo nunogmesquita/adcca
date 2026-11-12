@@ -167,7 +167,7 @@ class EquipmentOrderService(
     @Transactional
     fun updateItems(orderId: UUID, kits: List<OrderKitRequest>, items: List<OrderItemRequest>): EquipmentOrder {
         val order = findById(orderId)
-        val built = orderLineBuilder.build(kits, items, order.items)
+        val built = orderLineBuilder.build(kits, items, order.items, order.kits)
         order.items = built.items
         order.kits = built.kits
         order.totalAmount = built.total

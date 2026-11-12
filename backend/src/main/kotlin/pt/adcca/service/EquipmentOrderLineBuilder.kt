@@ -23,16 +23,19 @@ class EquipmentOrderLineBuilder(
     class BuiltLines(val items: List<OrderItem>, val kits: List<OrderKit>, val total: BigDecimal)
 
     /**
-     * The order's lines: each chosen kit contributes every active item it holds (sized as chosen,
-     * `kitGroup` set to the kit), and the other items are bought on their own.
+     * The order's lines: each chosen kit contributes every active item it holds, as many times as the
+     * kit holds it (sized as chosen, `kitGroup` set to the kit), and the other items are bought on
+     * their own.
      *
-     * When an order is being edited, [existing] are its current lines: one whose item has since been
-     * deleted stays on the order as it was bought (with the quantity and size now asked for).
+     * When an order is being edited, [existing] and [existingKits] are its current lines and kits: a line
+     * whose item has since been deleted stays on the order as it was bought (with the quantity and size
+     * now asked for).
      */
     fun build(
         kits: List<OrderKitRequest>,
         items: List<OrderItemRequest>,
         existing: List<OrderItem> = emptyList(),
+        existingKits: List<OrderKit> = emptyList(),
     ): BuiltLines {
         if (kits.isEmpty() && items.isEmpty()) {
             throw BadRequestException(Messages.EQUIPMENT_SELECT_MINIMUM_QUANTITY)
@@ -54,7 +57,8 @@ class EquipmentOrderLineBuilder(
         val deleted = existing.filter { !itemExists(it.itemId) }
         val kitLines = kits.flatMap { req ->
             buildKitLines(req, groups.getValue(req.kitName)) +
-                deleted.filter { it.isKitItem && it.kitGroup == req.kitName }.map { it.copy(quantity = req.quantity) }
+                deleted.filter { it.isKitItem && it.kitGroup == req.kitName }
+                    .map { it.copy(quantity = req.quantity * unitsPerKit(it, existingKits)) }
         }
         val extraLines = items.map { req ->
             deleted.firstOrNull { !it.isKitItem && it.itemId == req.itemId }
@@ -63,6 +67,12 @@ class EquipmentOrderLineBuilder(
                 ?: buildOrderItem(req)
         }
         return BuiltLines(kitLines + extraLines, orderKits, KitPricing.total(orderKits, extraLines))
+    }
+
+    /** How many of a stored kit line one kit holds: the line's quantity over the kits bought. */
+    private fun unitsPerKit(line: OrderItem, kits: List<OrderKit>): Int {
+        val bought = kits.firstOrNull { it.group == line.kitGroup }?.quantity ?: return 1
+        return if (bought > 0) maxOf(1, line.quantity / bought) else 1
     }
 
     private fun itemExists(itemId: String): Boolean =
@@ -78,7 +88,7 @@ class EquipmentOrderLineBuilder(
             OrderItem(
                 itemId = item.id.toString(),
                 name = item.name,
-                quantity = req.quantity,
+                quantity = req.quantity * group.quantityOf(item),
                 price = item.price,
                 size = size,
                 isKitItem = true,
