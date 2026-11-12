@@ -1,0 +1,80 @@
+import { Button, ICONS, Icon } from "@/components/ui";
+import { t } from "@/i18n";
+import { type FileKind, fileHint, takesImages } from "@/utils/documentFile";
+import { useFileDrop } from "./useFileDrop";
+
+interface FileDropProps {
+	/** Names the file input for screen readers, e.g. "Cartão de Cidadão". */
+	readonly label: string;
+	readonly kind: FileKind;
+	/** Receives a file that passed the kind's checks. */
+	readonly onFile: (file: File) => void;
+	readonly disabled?: boolean;
+	/** While the file is being sent: the button says so and waits. */
+	readonly busy?: boolean;
+	/** The button's words; "Escolher ficheiro" by default. */
+	readonly buttonLabel?: string;
+	/** Replaces the formats-and-limit line under the button. */
+	readonly hint?: string;
+	/** What went wrong outside the picker, e.g. the upload failed. */
+	readonly error?: string | null;
+	/** Takes a pasted image; on by default for kinds that take images. */
+	readonly paste?: boolean;
+}
+
+/**
+ * The one place to give a file, the same on every page: a dashed area with a button to choose,
+ * that also takes a dropped file and, for images, a pasted one. The formats and size limit are
+ * written under the button, and a refused file says why.
+ */
+export function FileDrop({
+	label,
+	kind,
+	onFile,
+	disabled = false,
+	busy = false,
+	buttonLabel,
+	hint,
+	error = null,
+	paste = takesImages(kind),
+}: FileDropProps) {
+	const drop = useFileDrop({ kind, onFile, disabled: disabled || busy, paste });
+	const message = drop.problem ?? error;
+	const ways = paste
+		? `${t("components.files.dragHint")} ${t("components.files.pasteHint")}`
+		: t("components.files.dragHint");
+
+	return (
+		<div>
+			<div
+				{...drop.rootProps}
+				className={`relative flex flex-col items-center gap-1.5 rounded-lg border-2 border-dashed px-4 py-5 text-center transition ${
+					drop.dragging ? "border-primary bg-primary/5" : "border-border bg-bg-light"
+				}`}
+			>
+				<Icon name={ICONS.upload} className="text-on-surface-variant" />
+				<Button
+					type="button"
+					size="sm"
+					variant="outline"
+					disabled={disabled}
+					loading={busy}
+					loadingText={t("components.files.uploading")}
+					onClick={drop.open}
+				>
+					{buttonLabel ?? t("components.files.choose")}
+				</Button>
+				<p className="text-xs text-text-light">
+					{drop.dragging ? t("components.files.dropHere") : ways}
+				</p>
+				<p className="text-xs text-text-light">{hint ?? fileHint(kind)}</p>
+				<input {...drop.inputProps} aria-label={label} />
+			</div>
+			{message && (
+				<p role="alert" className="mt-1.5 text-xs text-status-danger-text">
+					{message}
+				</p>
+			)}
+		</div>
+	);
+}
