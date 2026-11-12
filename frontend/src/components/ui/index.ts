@@ -40,7 +40,6 @@ export { HtmlContent } from "./HtmlContent";
 export type { IconConcept } from "./Icon";
 export { ICONS, Icon } from "./Icon";
 export { ImageLightbox } from "./ImageLightbox";
-export { ImagePickerField } from "./ImagePickerField";
 export { InfoTip } from "./InfoTip";
 export { LinkCard } from "./LinkCard";
 export { LoadError } from "./LoadError";

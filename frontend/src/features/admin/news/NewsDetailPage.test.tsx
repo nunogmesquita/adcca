@@ -128,7 +128,7 @@ describe("NewsDetailPage", () => {
 		await renderPage();
 		const dialog = await openSection(user, "Editar imagem");
 
-		await user.click(within(dialog).getByRole("button", { name: /remover imagem/i }));
+		await user.click(within(dialog).getByRole("button", { name: "Remover" }));
 		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
 
 		await waitFor(() =>
@@ -153,7 +153,7 @@ describe("NewsDetailPage", () => {
 
 		// When
 		await user.upload(
-			within(dialog).getByLabelText(/selecionar imagem/i),
+			within(dialog).getByLabelText("Imagem", { selector: "input" }),
 			new File(["replacement"], "replacement.webp", { type: "image/webp" }),
 		);
 		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
@@ -179,7 +179,7 @@ describe("NewsDetailPage", () => {
 		await renderPage();
 		const dialog = await openSection(user, "Editar imagem");
 		await user.upload(
-			within(dialog).getByLabelText(/selecionar imagem/i),
+			within(dialog).getByLabelText("Imagem", { selector: "input" }),
 			new File(["replacement"], "replacement.webp", { type: "image/webp" }),
 		);
 		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));

@@ -87,7 +87,7 @@ export function FileField({
 				<div>
 					<div
 						{...drop.rootProps}
-						className={`flex flex-col gap-2 rounded-lg border p-3 transition ${
+						className={`relative flex flex-col gap-2 rounded-lg border p-3 transition ${
 							drop.dragging ? "border-primary bg-primary/5" : "border-border"
 						}`}
 					>

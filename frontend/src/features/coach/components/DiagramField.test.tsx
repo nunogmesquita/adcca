@@ -19,7 +19,7 @@ function show(value: { documentId: string; url: string | null } | null = null) {
 describe("DiagramField", () => {
 	it("uploads a picked image and reports the new diagram", async () => {
 		const { onUpload, onChange } = show();
-		await userEvent.upload(screen.getByLabelText("Carregar imagem", { selector: "input" }), png);
+		await userEvent.upload(screen.getByLabelText("Esquema", { selector: "input" }), png);
 		await waitFor(() =>
 			expect(onChange).toHaveBeenCalledWith({ documentId: "d2", url: "https://s3/d2" }),
 		);
@@ -45,15 +45,17 @@ describe("DiagramField", () => {
 
 	it("refuses other file types and big images, saying why", () => {
 		const { onUpload } = show();
-		const input = screen.getByLabelText("Carregar imagem", { selector: "input" });
+		const input = screen.getByLabelText("Esquema", { selector: "input" });
 		fireEvent.change(input, {
 			target: { files: [new File(["x"], "a.pdf", { type: "application/pdf" })] },
 		});
-		expect(screen.getByText("Use uma imagem JPEG, PNG ou WebP.")).toBeInTheDocument();
+		expect(
+			screen.getByText("Tipo de ficheiro não suportado. Use JPG, PNG ou WebP."),
+		).toBeInTheDocument();
 		const big = new File(["x"], "b.png", { type: "image/png" });
 		Object.defineProperty(big, "size", { value: 11 * 1024 * 1024 });
 		fireEvent.change(input, { target: { files: [big] } });
-		expect(screen.getByText("A imagem pode ter até 10 MB.")).toBeInTheDocument();
+		expect(screen.getByText("Ficheiro excede 10 MB.")).toBeInTheDocument();
 		expect(onUpload).not.toHaveBeenCalled();
 	});
 
@@ -79,7 +81,7 @@ describe("DiagramField", () => {
 	it("shows the upload error and keeps going", async () => {
 		const onUpload = vi.fn().mockRejectedValue(new Error("Sem ligação"));
 		render(<DiagramField value={null} exerciseName="x" onUpload={onUpload} onChange={vi.fn()} />);
-		await userEvent.upload(screen.getByLabelText("Carregar imagem", { selector: "input" }), png);
+		await userEvent.upload(screen.getByLabelText("Esquema", { selector: "input" }), png);
 		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
 	});
 });
