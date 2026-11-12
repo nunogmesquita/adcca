@@ -9,6 +9,8 @@ interface NavButtonsProps {
 	onNext: () => void;
 	/** Whether the step is complete. "Continuar" stays clickable either way. */
 	canProceed: boolean;
+	/** What to say above the button when "Continuar" is pressed on an incomplete step; the default says fields are missing. */
+	incompleteMessage?: string;
 	backLabel?: string;
 	nextLabel?: string;
 	hideNext?: boolean;
@@ -29,6 +31,7 @@ export function NavButtons({
 	onBack,
 	onNext,
 	canProceed,
+	incompleteMessage = t("components.formField.stepIncomplete"),
 	backLabel = t("common.back"),
 	nextLabel = t("common.continue"),
 	hideNext = false,
@@ -65,7 +68,7 @@ export function NavButtons({
 		>
 			{tried && !canProceed && (
 				<p role="alert" className="text-body-sm text-status-danger-text">
-					{t("components.formField.stepIncomplete")}
+					{incompleteMessage}
 				</p>
 			)}
 			<div className="flex items-center justify-between gap-4">

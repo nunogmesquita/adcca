@@ -99,6 +99,9 @@ describe("StepItemSelect", () => {
 		expect(screen.queryByText(/Escolha pelo menos um kit ou um artigo/)).toBeNull();
 		await userEvent.click(screen.getByRole("button", { name: /Continuar/ }));
 		expect(screen.getByText(/Escolha pelo menos um kit ou um artigo/)).toBeInTheDocument();
+		// One message for the visitor, not that one and the generic "falta preencher".
+		expect(screen.getAllByRole("alert")).toHaveLength(1);
+		expect(screen.queryByText(/Falta preencher/)).toBeNull();
 
 		await userEvent.click(screen.getByRole("button", { name: /Selecionar kit Futsal/ }));
 		expect(screen.queryByText(/Escolha pelo menos um kit ou um artigo/)).toBeNull();
