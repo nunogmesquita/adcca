@@ -45,7 +45,7 @@ describe("PdfPreview", () => {
 		);
 		expect(screen.getByTitle("Pré-visualização do ofício em PDF")).toHaveAttribute(
 			"src",
-			"blob:preview",
+			"blob:preview#navpanes=0&view=FitH",
 		);
 	});
 

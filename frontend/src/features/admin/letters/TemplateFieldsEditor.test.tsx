@@ -18,7 +18,9 @@ describe("TemplateFieldsEditor", () => {
 		const onChange = vi.fn();
 		render(<TemplateFieldsEditor fields={fields} onChange={onChange} />);
 
-		fireEvent.change(screen.getByRole("combobox", { name: /^Tipo/ }), { target: { value: "DATE" } });
+		fireEvent.change(screen.getByRole("combobox", { name: /^Tipo/ }), {
+			target: { value: "DATE" },
+		});
 
 		expect(onChange).toHaveBeenCalledWith([
 			{ key: "data_evento", label: "Data do evento", type: "DATE" },

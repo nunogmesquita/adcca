@@ -112,7 +112,8 @@ export function PdfPreview({ draft }: Readonly<PdfPreviewProps>) {
 				{url && (
 					<iframe
 						title={t("admin.letters.preview.frameTitle")}
-						src={url}
+						// Page fitted to the width, without the viewer's thumbnail panel.
+						src={`${url}#navpanes=0&view=FitH`}
 						className="h-full w-full"
 					/>
 				)}
