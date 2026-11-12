@@ -112,7 +112,8 @@ data class PortalEnrollment(
 
 data class PortalTeam(val name: String, val activity: String, val jerseyNumber: Int?)
 
-data class PortalEmd(val status: EmdStatus, val expiresOn: LocalDate?)
+/** [applies] is false for a child in no sport that asks for the exam; the portal then leaves it out. */
+data class PortalEmd(val status: EmdStatus, val expiresOn: LocalDate?, val applies: Boolean = true)
 
 data class PortalConsents(
     val image: Boolean,

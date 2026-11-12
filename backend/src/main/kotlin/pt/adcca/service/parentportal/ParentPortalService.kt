@@ -64,6 +64,7 @@ import pt.adcca.repository.SessionAttendanceRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.service.EmdService
+import pt.adcca.service.SportRules
 import pt.adcca.service.cc.CcExpiryService
 
 /** The parent portal's read-only views of one family: the parent, the children, orders and camps. */
@@ -163,7 +164,14 @@ class ParentPortalService(
                     PortalTeam(it.team.name, "${it.team.activity.sport} ${it.team.activity.level}", it.jerseyNumber)
                 }
             }.orEmpty(),
-            emd = PortalEmd(emdService.statuses(listOf(id))[id] ?: EmdStatus.MISSING, emd?.expiresOn),
+            emd = PortalEmd(
+                emdService.statuses(listOf(id))[id] ?: EmdStatus.MISSING,
+                emd?.expiresOn,
+                applies = enrollments.any {
+                    it.status == EnrollmentStatus.ACTIVE && it.activity.season == season &&
+                        SportRules.needsEmd(it.activity.sport)
+                },
+            ),
             consents = PortalConsents(
                 image = latest?.consentImage == true,
                 givenAt = latest?.createdAt,
@@ -305,9 +313,10 @@ class ParentPortalService(
         val ids = children.mapNotNull { it.id }
         val emds = emdRepository.findByAthleteIdIn(ids).associateBy { it.athleteId }
         val statuses = emdService.statuses(ids)
-        val enrolled = enrollmentRepository.findByAthleteIdIn(ids)
+        val current = enrollmentRepository.findByAthleteIdIn(ids)
             .filter { it.status == EnrollmentStatus.ACTIVE && it.activity.season == activeSeason() }
-            .map { it.athlete.id }.toSet()
+        val enrolled = current.map { it.athlete.id }.toSet()
+        val needsEmd = current.filter { SportRules.needsEmd(it.activity.sport) }.map { it.athlete.id }.toSet()
         return children.filter { it.id in enrolled }.flatMap { child ->
             val cc = child.ccValidity?.let { validity ->
                 when {
@@ -320,7 +329,7 @@ class ParentPortalService(
                 }
             }
             val emdDate = emds[child.id]?.expiresOn
-            val emd = when (statuses[child.id]) {
+            val emd = when (statuses[child.id].takeIf { child.id in needsEmd }) {
                 EmdStatus.EXPIRING -> PortalAlert(PortalAlertKind.EMD_EXPIRING, child.id!!, child.name, emdDate)
                 EmdStatus.EXPIRED -> PortalAlert(PortalAlertKind.EMD_EXPIRED, child.id!!, child.name, emdDate)
                 EmdStatus.MISSING -> PortalAlert(PortalAlertKind.EMD_MISSING, child.id!!, child.name, null)

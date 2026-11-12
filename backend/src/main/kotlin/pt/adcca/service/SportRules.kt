@@ -14,6 +14,9 @@ object SportRules {
     /** Only futsal and volleyball players wear numbered shirts. */
     fun hasJerseyNumbers(sport: String): Boolean = sport == FUTSAL || sport == VOLEIBOL
 
+    /** The exame médico-desportivo is asked of futsal and volleyball players only. */
+    fun needsEmd(sport: String): Boolean = sport == FUTSAL || sport == VOLEIBOL
+
     /** Volleyball's youngest, the Minis (A and B), play two to four a side without fixed positions. */
     fun isMinis(level: String): Boolean = level.trim().startsWith("Minis", ignoreCase = true)
 

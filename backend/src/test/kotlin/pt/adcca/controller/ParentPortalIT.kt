@@ -292,6 +292,31 @@ class ParentPortalIT : IntegrationTestBase() {
             .andExpect { status { isOk() } }
 
     @Test
+    fun `the exame medico is asked only for a child in futsal or voleibol`() {
+        val parent = parent()
+        val futsal = athlete(parent, "Tomás")
+        val chess = athlete(parent, "Inês")
+        enroll(parent, futsal, activity())
+        enroll(
+            parent,
+            chess,
+            activityRepository.saveAndFlush(
+                Activity(sport = "Xadrez", level = "Iniciação", season = season, price = BigDecimal("20.00"), location = "Sala"),
+            ),
+        )
+
+        mockMvc.get("/api/v1/parent/me") { header(HEADER, tokenService.issue(parent.email)) }.andExpect {
+            status { isOk() }
+            jsonPath("$.alerts[?(@.athleteName == 'Tomás' && @.kind == 'EMD_MISSING')].kind") { isNotEmpty() }
+            jsonPath("$.alerts[?(@.athleteName == 'Inês' && @.kind == 'EMD_MISSING')]") { isEmpty() }
+        }
+        mockMvc.get("/api/v1/parent/athletes/${futsal.id}") { header(HEADER, tokenService.issue(parent.email)) }
+            .andExpect { jsonPath("$.emd.applies") { value(true) } }
+        mockMvc.get("/api/v1/parent/athletes/${chess.id}") { header(HEADER, tokenService.issue(parent.email)) }
+            .andExpect { jsonPath("$.emd.applies") { value(false) } }
+    }
+
+    @Test
     fun `attendance reports an injured session as excused and keeps notes out`() {
         val parent = parent()
         val child = athlete(parent, "Tomás")
