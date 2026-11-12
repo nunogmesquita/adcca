@@ -71,15 +71,3 @@ export function fileProblem(file: File, kind: FileKind): string | null {
 	}
 	return null;
 }
-
-export const MAX_DOCUMENT_MB = FILE_RULES.document.maxMb;
-
-/** Why a file cannot be uploaded as a document, in words for the user; null when it can. */
-export function documentFileProblem(file: File): string | null {
-	return fileProblem(file, "document");
-}
-
-/** Why a file cannot be shared as a PDF, in words for the user; null when it can. */
-export function sharedPdfProblem(file: File): string | null {
-	return fileProblem(file, "pdf");
-}
