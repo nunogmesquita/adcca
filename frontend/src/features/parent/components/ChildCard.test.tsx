@@ -47,4 +47,29 @@ describe("ChildCard", () => {
 
 		expect(screen.getByText(/Saiu do clube/)).toBeInTheDocument();
 	});
+
+	it("shows the athlete's photo, or the initials without one", () => {
+		const base = {
+			id: "c3",
+			name: "Inês Ferreira",
+			birthDate: "2013-05-01",
+			archived: false,
+			renewable: false,
+			activities: [],
+		};
+		const { container, rerender } = render(
+			<MemoryRouter>
+				<ChildCard child={{ ...base, photoUrl: "https://files.test/ines.jpg" }} />
+			</MemoryRouter>,
+		);
+		expect(container.querySelector("img")).toHaveAttribute("src", "https://files.test/ines.jpg");
+
+		rerender(
+			<MemoryRouter>
+				<ChildCard child={{ ...base, photoUrl: null }} />
+			</MemoryRouter>,
+		);
+		expect(container.querySelector("img")).toBeNull();
+		expect(screen.getByText("IF")).toBeInTheDocument();
+	});
 });

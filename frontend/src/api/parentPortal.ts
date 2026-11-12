@@ -20,6 +20,7 @@ export interface PortalActivityLabel {
 export interface PortalChildSummary {
 	id: string;
 	name: string;
+	photoUrl: string | null;
 	birthDate: string;
 	archived: boolean;
 	activities: PortalActivityLabel[];
@@ -98,6 +99,7 @@ export interface PortalAthlete {
 	version: number;
 	name: string;
 	birthDate: string;
+	photoUrl: string | null;
 	gender: string;
 	schoolYear: string | null;
 	nif: string | null;

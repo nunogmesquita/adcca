@@ -65,7 +65,7 @@ export function ParentChildPage() {
 		<div className="max-w-3xl space-y-4">
 			<BackButton to="/encarregado/filhos" label={t("parent.child.back")} />
 			<div className="flex items-center gap-4">
-				<Avatar initial={initials(child.name)} alt="" size="md" />
+				<Avatar initial={initials(child.name)} photoUrl={child.photoUrl} alt="" size="md" />
 				<PageHeader
 					compact
 					className="min-w-0 flex-1"
