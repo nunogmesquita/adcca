@@ -46,4 +46,10 @@ class EquipmentKitGroup(
 ) {
     /** How many of [item] one kit holds. */
     fun quantityOf(item: EquipmentItem): Int = itemQuantities[item.id] ?: 1
+
+    /** What the active items cost bought one by one, each as many times as the kit holds it. */
+    fun activeItemsTotal(): BigDecimal =
+        items.filter { it.active }.fold(BigDecimal.ZERO) { sum, item ->
+            sum + item.price.multiply(BigDecimal(quantityOf(item)))
+        }
 }

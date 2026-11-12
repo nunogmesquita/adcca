@@ -244,7 +244,6 @@ fun EquipmentKitGroup.toResponse(activities: List<Activity>) = KitGroupResponse(
     price = price,
     itemIds = items.map { it.id.toString() },
     itemQuantities = itemQuantities.mapKeys { it.key.toString() },
-    itemsTotal = items.filter { it.active }
-        .fold(BigDecimal.ZERO) { sum, item -> sum + item.price.multiply(BigDecimal(quantityOf(item))) },
+    itemsTotal = activeItemsTotal(),
     activities = activities.map { KitActivityRef(it.id.toString(), "${it.sport} ${it.level}") },
 )

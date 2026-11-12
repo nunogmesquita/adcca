@@ -7,7 +7,6 @@ import pt.adcca.repository.ParentRepository
 import pt.adcca.service.familychanges.EmailChangeService
 import pt.adcca.service.familychanges.FamilyChangeLogService
 
-import java.math.BigDecimal
 import java.time.Duration
 import java.time.Instant
 import org.springframework.stereotype.Service
@@ -201,9 +200,8 @@ class AdminNotificationService(
     /** Kits priced above the sum of their active items: buying the kit would cost more. */
     private fun kitsAbovePriceItems(): List<KitAbovePriceNotification> =
         kitGroupRepository.findAllWithItems().mapNotNull { kit ->
-            val active = kit.items.filter { it.active }
-            val total = active.fold(BigDecimal.ZERO) { sum, item -> sum + item.price }
-            val above = active.isNotEmpty() && kit.price > total
+            val total = kit.activeItemsTotal()
+            val above = kit.items.any { it.active } && kit.price > total
             if (above) {
                 KitAbovePriceNotification(kit.name, kit.price, total)
             } else {
