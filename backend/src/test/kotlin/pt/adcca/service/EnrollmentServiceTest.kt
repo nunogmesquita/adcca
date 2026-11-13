@@ -96,6 +96,9 @@ class EnrollmentServiceTest {
     @Mock
     private lateinit var duplicateCheck: pt.adcca.service.identity.DuplicateCheck
 
+    @Mock
+    private lateinit var discountClaimService: pt.adcca.service.discounts.DiscountClaimService
+
     @BeforeEach
     fun defaultStatusResolution() {
         // By default an enrollment fits (ACTIVE). Capacity-specific tests override this.
