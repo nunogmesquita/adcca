@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { TeamEvent } from "@/api/coachCalendar";
 import { Badge } from "@/components/ui/Badge";
+import { ClubCrest } from "@/features/games/components/ClubCrest";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
@@ -33,10 +34,15 @@ export function GameCard({ event, to, teamName }: GameCardProps) {
 		>
 			<div className="min-w-0 flex-1">
 				<p className="text-xs text-text-light first-letter:uppercase">
-					{dayTitle(when.date)} · {when.time}
+					{dayTitle(when.date)} · {event.timeTbd ? t("games.timeTbdShort") : when.time}
 				</p>
-				<p className="mt-0.5 truncate text-base font-semibold text-on-surface">
-					{gameMatchup(teamName, game)}
+				<p className="mt-0.5 flex items-center gap-2 text-base font-semibold text-on-surface">
+					<ClubCrest
+						name={game.opponent}
+						initials={game.opponentInitials}
+						crestUrl={game.opponentCrestUrl}
+					/>
+					<span className="truncate">{gameMatchup(teamName, game)}</span>
 				</p>
 				<p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-text-light">
 					<Badge variant="gray">
@@ -45,6 +51,9 @@ export function GameCard({ event, to, teamName }: GameCardProps) {
 					{game.competition && <span>{game.competition}</span>}
 					{game.round && <span>J{game.round}</span>}
 					{!game.official && <Badge variant="navy">{t("coach.games.friendly")}</Badge>}
+					{game.status !== "SCHEDULED" && (
+						<Badge variant="amber">{t(`games.status.${game.status}`)}</Badge>
+					)}
 				</p>
 			</div>
 			<div className="shrink-0 text-right">

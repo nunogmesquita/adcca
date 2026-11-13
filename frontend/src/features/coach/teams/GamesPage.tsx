@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { Link } from "react-router";
 import { createEvent, type TeamEventInput } from "@/api/coachCalendar";
 import { Alert, CreateButton, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
@@ -35,7 +36,12 @@ export function GamesPage() {
 		<div className="space-y-6">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<h2 className="text-lg font-semibold text-on-surface">{t("coach.games.title")}</h2>
-				<CreateButton label={t("coach.games.add")} onClick={() => setAdding(true)} />
+				<div className="flex flex-wrap items-center gap-3">
+					<Link to="/treinador/clubes" className="text-sm font-medium text-primary hover:underline">
+						{t("games.clubs.title")}
+					</Link>
+					<CreateButton label={t("coach.games.add")} onClick={() => setAdding(true)} />
+				</div>
 			</div>
 
 			{teamCompetition && (

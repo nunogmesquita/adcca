@@ -45,6 +45,7 @@ import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
 import { TrainingUnitsPage } from "@/features/coach/teams/TrainingUnitsPage";
 import { VideoCodingPage } from "@/features/coach/teams/VideoCodingPage";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
+import { ClubsManager } from "@/features/games/components/ClubsManager";
 
 /** The coach panel under /treinador, loaded on demand (see App). */
 export function CoachApp() {
@@ -120,6 +121,7 @@ export function CoachApp() {
 							<Route path="caderno" element={<PlaybookPage />} />
 						</Route>
 					</Route>
+					<Route path="clubes" element={<ClubsManager />} />
 					<Route path="biblioteca" element={<ExerciseLibraryPage />} />
 					<Route path="biblioteca/referencial" element={<ReferencialPage />} />
 					<Route path="biblioteca/jogadas" element={<MovesLibraryPage />} />
