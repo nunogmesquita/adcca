@@ -1,5 +1,6 @@
 import { useDroppable } from "@dnd-kit/core";
 import { Fragment, useState } from "react";
+import { Link } from "react-router";
 import type { RosterEntryUpdate, Team, TeamAthlete } from "@/api/teams.ts";
 import { EntityLink, ICONS, Icon } from "@/components/ui";
 import { pt, t } from "@/i18n";
@@ -65,6 +66,16 @@ export function TeamCard({
 					</p>
 				</div>
 				<div className="flex shrink-0 items-center gap-1">
+					{(team.sport === "Futsal" || team.sport === "Voleibol") && (
+						<Link
+							to={`/admin/jogos?vista=epoca&team=${team.id}`}
+							className="rounded-md p-1.5 text-text-light hover:bg-bg-light hover:text-primary"
+							aria-label={t("games.admin.teamLink", { team: team.name })}
+							title={t("games.admin.nav")}
+						>
+							<Icon name="sports_soccer" size={18} />
+						</Link>
+					)}
 					<button
 						type="button"
 						onClick={() => onEditTeam(team)}

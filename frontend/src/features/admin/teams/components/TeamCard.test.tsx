@@ -52,10 +52,23 @@ describe("TeamCard", () => {
 		);
 	});
 
-	it("shows no links for a team without coaches", () => {
+	it("shows no coach links for a team without coaches", () => {
 		show({ ...team, coaches: [] });
 
-		expect(screen.queryByRole("link")).not.toBeInTheDocument();
+		expect(screen.getAllByRole("link").map((l) => l.getAttribute("aria-label"))).toEqual([
+			`Jogos de ${team.name}`,
+		]);
+	});
+
+	it("links a futsal or volleyball team to its games, and no other sport", () => {
+		show(team);
+		expect(screen.getByRole("link", { name: `Jogos de ${team.name}` })).toHaveAttribute(
+			"href",
+			`/admin/jogos?vista=epoca&team=${team.id}`,
+		);
+		cleanup();
+		show({ ...team, sport: "Xadrez" });
+		expect(screen.queryByRole("link", { name: /^Jogos de/ })).not.toBeInTheDocument();
 	});
 
 	it("keeps the edit and delete buttons in a non-wrapping header", () => {
