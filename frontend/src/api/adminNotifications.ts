@@ -89,6 +89,20 @@ export interface AdminNotifications {
 	emailChangeRequests: NotificationSection<EmailChangeRequestNotification>;
 	/** Dashboard only: not counted in the badge. */
 	unplaced?: NotificationSection<UnplacedAthleteNotification>;
+	/** "Tem irmãos" declared on the enrolment form with no sibling found. */
+	siblingClaims?: NotificationSection<DiscountClaimNotification>;
+	/** "Filho(a) de treinador" declared on the enrolment form and not confirmed. */
+	coachChildClaims?: NotificationSection<DiscountClaimNotification>;
+}
+
+export type DiscountClaimKind = "SIBLING" | "COACH_CHILD";
+
+/** A discount a parent declared on the enrolment form that an admin has to confirm or reject. */
+export interface DiscountClaimNotification {
+	athleteId: string;
+	athleteName: string;
+	parentId: string;
+	parentName: string;
 }
 
 /** A parent's own change to the family's data, waiting for an admin to mark it seen. */
@@ -204,4 +218,17 @@ export async function requestCcRenewal(athleteId: string): Promise<CcRenewalRequ
 		{ method: "POST" },
 	);
 	return response.json();
+}
+
+/** The declared sibling or coach parent does not exist: no discount, and the bell item goes. */
+export async function rejectDiscountClaim(
+	athleteId: string,
+	kind: DiscountClaimKind,
+): Promise<void> {
+	await authFetch(
+		`${API_BASE_URL}/api/v1/admin/notifications/discount-claims/${athleteId}/${kind}/reject`,
+		{
+			method: "POST",
+		},
+	);
 }

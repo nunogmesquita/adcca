@@ -1249,6 +1249,19 @@ export const pt = {
 		},
 		notifications: {
 			title: "Notificações",
+			siblingClaimsTitle: "Declarou irmãos sem irmão encontrado",
+			siblingClaimLine:
+				"{{parent}} indicou que tem irmãos inscritos. Ligue o irmão para aplicar o desconto.",
+			linkSibling: "Ligar irmão",
+			noSibling: "Não tem irmãos",
+			coachChildClaimsTitle: "Declarou ser filho(a) de treinador",
+			coachChildClaimLine:
+				"{{parent}} indicou ser filho(a) de treinador. Ligue ao treinador para aplicar o desconto.",
+			linkCoach: "Ligar treinador",
+			notCoachChild: "Não é filho(a) de treinador",
+			pickCoachTitle: "Ligar a um treinador",
+			pickCoachMessage: "Escolha o treinador de quem {{athlete}} é filho(a).",
+			claimError: "Não foi possível atualizar o pedido.",
 			duplicatesTitle: "Possíveis atletas duplicados",
 			duplicateLine: "Estes dois atletas podem ser a mesma pessoa:",
 			waitlistTitle: "{{count}} inscrições em lista de espera",

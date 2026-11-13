@@ -17,6 +17,7 @@ import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { DiscountClaimItem } from "./DiscountClaimItem";
 import { EmailChangeRequestItem } from "./EmailChangeRequestItem";
 import { MergeAthletesDialog } from "./MergeAthletesDialog";
 import { ParentChangeItem } from "./ParentChangeItem";
@@ -46,6 +47,8 @@ export function NotificationBell() {
 		kitsAbovePrice,
 		parentChanges = NO_ITEMS,
 		emailChangeRequests = NO_ITEMS,
+		siblingClaims = NO_ITEMS,
+		coachChildClaims = NO_ITEMS,
 	} = notifications;
 	const isEmpty =
 		duplicates.total === 0 &&
@@ -56,7 +59,9 @@ export function NotificationBell() {
 		parentArchived.total === 0 &&
 		kitsAbovePrice.total === 0 &&
 		parentChanges.total === 0 &&
-		emailChangeRequests.total === 0;
+		emailChangeRequests.total === 0 &&
+		siblingClaims.total === 0 &&
+		coachChildClaims.total === 0;
 	const close = () => setOpen(false);
 
 	async function handleDismiss(id: string) {
@@ -253,6 +258,34 @@ export function NotificationBell() {
 											))}
 										</ul>
 									</section>
+								)}
+								{(
+									[
+										["SIBLING", siblingClaims, t("admin.notifications.siblingClaimsTitle")],
+										[
+											"COACH_CHILD",
+											coachChildClaims,
+											t("admin.notifications.coachChildClaimsTitle"),
+										],
+									] as const
+								).map(
+									([kind, section, title]) =>
+										section.total > 0 && (
+											<section key={kind}>
+												<SectionHeader title={title} total={section.total} />
+												<ul className="divide-y divide-border">
+													{section.items.map((claim) => (
+														<DiscountClaimItem
+															key={claim.athleteId}
+															kind={kind}
+															claim={claim}
+															onNavigate={close}
+															onSettled={refresh}
+														/>
+													))}
+												</ul>
+											</section>
+										),
 								)}
 								{parentArchived.total > 0 && (
 									<section>

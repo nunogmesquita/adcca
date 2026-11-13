@@ -11,20 +11,24 @@ interface LinkCoachChildDialogProps {
 	athlete: { id: string; name: string };
 	onLinked: () => void;
 	onCancel: () => void;
+	/** Starts with the discount ticked, e.g. when the parent declared it on the enrolment form. */
+	discountChecked?: boolean;
 }
 
 /**
  * Confirms that an athlete is a coach's child. The link is only a reference; the discount is a
- * separate choice, offered when it could apply and off unless the admin ticks it.
+ * separate choice, offered when it could apply and off unless the admin ticks it (or the caller
+ * starts it ticked).
  */
 export function LinkCoachChildDialog({
 	coach,
 	athlete,
 	onLinked,
 	onCancel,
+	discountChecked = false,
 }: Readonly<LinkCoachChildDialogProps>) {
 	const family = useAsync(() => fetchAthleteCoachFamily(athlete.id), [athlete.id]);
-	const [applyDiscount, setApplyDiscount] = useState(false);
+	const [applyDiscount, setApplyDiscount] = useState(discountChecked);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const offerDiscount = coach.kind === "COACH" && family.data?.discountApplies === false;
