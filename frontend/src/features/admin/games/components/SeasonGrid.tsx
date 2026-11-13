@@ -93,7 +93,14 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 				))}
 			</datalist>
 			<div className="overflow-x-auto rounded-lg border border-border">
-				<table className="w-full min-w-[44rem] border-collapse bg-surface text-sm">
+				<table className="w-full min-w-[46rem] table-fixed border-collapse bg-surface text-sm">
+					<colgroup>
+						<col className="w-44" />
+						<col className="w-32" />
+						<col className="w-32" />
+						<col />
+						<col className="w-16" />
+					</colgroup>
 					<thead className="bg-surface-dim text-left text-xs font-bold text-text-light">
 						<tr>
 							<th className="px-3 py-2">{t("games.admin.season.date")}</th>
@@ -194,9 +201,11 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 					disabled={filled.length === 0}
 					onClick={() => void save()}
 				>
-					{filled.length === 1
-						? t("games.admin.season.saveOne")
-						: t("games.admin.season.save", { count: filled.length })}
+					{filled.length === 0
+						? t("common.save")
+						: filled.length === 1
+							? t("games.admin.season.saveOne")
+							: t("games.admin.season.save", { count: filled.length })}
 				</Button>
 			</div>
 		</section>

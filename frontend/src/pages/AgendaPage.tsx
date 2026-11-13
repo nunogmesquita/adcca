@@ -45,7 +45,7 @@ export function AgendaPage() {
 			<PageHero title={t("agenda.title")} subtitle={t("agenda.intro")} height="short" />
 			<div className="bg-surface-dim pb-20">
 				<div className="container max-w-4xl space-y-6">
-					<div className="sticky top-0 z-10 -mx-4 flex flex-wrap items-center justify-between gap-3 bg-surface-dim px-4 py-3">
+					<div className="flex flex-wrap items-center justify-between gap-3 pt-6">
 						<div className="flex items-center gap-2">
 							<button
 								type="button"

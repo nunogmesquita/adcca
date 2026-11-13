@@ -74,20 +74,16 @@ export function FeaturedGame({ game }: { readonly game: AgendaGame }) {
 						: `${dayHeading(when.date)}${game.timeTbd ? `, ${t("games.timeTbdShort").toLowerCase()}` : ""}`}
 				</span>
 				{meta && <span className="text-white/75">{meta}</span>}
-				{game.venue && (
-					<span className="text-white/75">
-						{game.venue}
-						{game.mapsLink && (
-							<a
-								href={game.mapsLink}
-								target="_blank"
-								rel="noopener noreferrer"
-								className="ml-2 inline-block py-1 font-semibold text-secondary hover:underline"
-							>
-								{t("games.mapsLink")}
-							</a>
-						)}
-					</span>
+				{game.venue && <span className="text-white/75">{game.venue}</span>}
+				{game.mapsLink && (
+					<a
+						href={game.mapsLink}
+						target="_blank"
+						rel="noopener noreferrer"
+						className="self-start py-1 font-semibold text-secondary hover:underline"
+					>
+						{t("games.mapsLink")}
+					</a>
 				)}
 			</div>
 		</article>

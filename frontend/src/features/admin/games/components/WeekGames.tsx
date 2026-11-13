@@ -209,11 +209,18 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 						{scoreInput(homeName, homeGoals, setHomeGoals)}
 						<span aria-hidden="true">–</span>
 						{scoreInput(awayName, awayGoals, setAwayGoals)}
-						{dirty && (
-							<Button size="sm" loading={saving} onClick={() => void saveScore()}>
-								{t("games.admin.week.saveScore")}
-							</Button>
-						)}
+						{/* Always laid out, so the row does not jump when a score is typed. */}
+						<Button
+							size="sm"
+							loading={saving}
+							disabled={!dirty}
+							aria-hidden={!dirty}
+							tabIndex={dirty ? undefined : -1}
+							className={dirty ? "" : "invisible"}
+							onClick={() => void saveScore()}
+						>
+							{t("games.admin.week.saveScore")}
+						</Button>
 					</>
 				)}
 			</span>
