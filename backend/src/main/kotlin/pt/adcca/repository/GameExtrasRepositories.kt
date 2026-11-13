@@ -11,8 +11,10 @@ interface GameEffortRepository : JpaRepository<GameEffort, GameEffortId> {
     fun findByIdEventIdIn(eventIds: Collection<UUID>): List<GameEffort>
     fun findByIdAthleteId(athleteId: UUID): List<GameEffort>
     fun deleteByIdEventId(eventId: UUID)
+    fun countByIdEventId(eventId: UUID): Long
 }
 
 interface MediaLinkRepository : JpaRepository<MediaLink, UUID> {
     fun findByEventIdOrderByCreatedAt(eventId: UUID): List<MediaLink>
+    fun countByEventId(eventId: UUID): Long
 }

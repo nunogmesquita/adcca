@@ -150,6 +150,13 @@ class TeamCalendarService(
         eventRepository.delete(ownEvent(teamId, eventId))
     }
 
+    /** Refuses unless the coach may open the team and the event is the team's. */
+    @Transactional(readOnly = true)
+    fun requireEvent(teamId: UUID, eventId: UUID, coachId: UUID) {
+        accessibleTeam(teamId, coachId)
+        ownEvent(teamId, eventId)
+    }
+
     /** An admin, who coaches no team, adds a game to any team. */
     @Transactional
     fun createAsAdmin(teamId: UUID, request: TeamEventRequest): TeamEventResponse =
