@@ -1,0 +1,57 @@
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { confirmUpload, requestUploadUrl, uploadFileToS3 } from "@/api/documents";
+import { PhotoAvatar } from "./PhotoAvatar";
+
+vi.mock("@/api/documents", () => ({
+	requestUploadUrl: vi.fn(),
+	uploadFileToS3: vi.fn(),
+	confirmUpload: vi.fn(),
+	deleteDocument: vi.fn(),
+}));
+
+afterEach(() => {
+	cleanup();
+	vi.clearAllMocks();
+});
+
+describe("PhotoAvatar", () => {
+	it("sends a first photo through the shared upload dialog", async () => {
+		vi.mocked(requestUploadUrl).mockResolvedValue({
+			documentId: "p1",
+			uploadUrl: "https://s3/put",
+			expiresInSeconds: 900,
+		});
+		vi.mocked(uploadFileToS3).mockResolvedValue(undefined);
+		vi.mocked(confirmUpload).mockResolvedValue({ id: "p1" } as never);
+		const onPhotoChange = vi.fn();
+		render(
+			<PhotoAvatar initial="T" entityType="ATHLETE" entityId="a1" onPhotoChange={onPhotoChange} />,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Adicionar fotografia" }));
+		const dialog = screen.getByRole("dialog");
+		const input = within(dialog).getByLabelText("Ficheiro");
+		expect(input).toHaveAttribute("accept", "image/jpeg,image/png");
+		await userEvent.upload(input, new File(["x"], "t.png", { type: "image/png" }));
+		await userEvent.click(within(dialog).getByRole("button", { name: "Enviar" }));
+
+		await waitFor(() => expect(onPhotoChange).toHaveBeenCalledWith({ id: "p1" }));
+		expect(requestUploadUrl).toHaveBeenCalledWith(
+			expect.objectContaining({ entityType: "ATHLETE", entityId: "a1", docType: "PHOTO" }),
+		);
+		expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+	});
+
+	it("shows a saved photo larger before offering to replace it", async () => {
+		render(
+			<PhotoAvatar initial="T" photoUrl="https://s3/t.jpg" entityType="ATHLETE" entityId="a1" />,
+		);
+
+		await userEvent.click(screen.getByRole("button", { name: "Ver fotografia" }));
+		await userEvent.click(screen.getByRole("button", { name: "Substituir" }));
+
+		expect(within(screen.getByRole("dialog")).getByLabelText("Ficheiro")).toBeInTheDocument();
+	});
+});

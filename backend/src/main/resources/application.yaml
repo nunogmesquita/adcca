@@ -52,3 +52,11 @@ app:
     email: info@adcca.pt
     phone: "915 448 873"
     website: www.adcca.pt
+  letterhead:
+    # Printed on ofícios, copied from the association's Word letterhead (Papel Timbrado).
+    name: "ASSOCIAÇÃO DESPORTIVA COLÉGIO DAS CALDINHAS"
+    motto: "Mais, Mais Mais!"
+    place: "Vila Nova de Famalicão"
+    footer-lines:
+      - "Rua Adriano Pinto Basto Nº161, 2ºTrás Apartado 213"
+      - "4760-901 Vila Nova de Famalicão | www.adcca.pt | info@adcca.pt"

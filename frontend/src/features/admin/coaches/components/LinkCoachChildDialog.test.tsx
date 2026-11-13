@@ -53,6 +53,15 @@ describe("LinkCoachChildDialog", () => {
 		expect(api.linkCoachChild).toHaveBeenCalledWith("c1", "a1", true);
 	});
 
+	it("starts with the discount ticked when asked to", async () => {
+		show({ discountChecked: true });
+
+		expect(await screen.findByLabelText(TICK)).toBeChecked();
+		await userEvent.click(screen.getByRole("button", { name: "Associar" }));
+
+		expect(api.linkCoachChild).toHaveBeenCalledWith("c1", "a1", true);
+	});
+
 	it("does not offer the discount to a guardian who already has it", async () => {
 		api.fetchAthleteCoachFamily.mockResolvedValue({ coaches: [], discountApplies: true });
 		show();

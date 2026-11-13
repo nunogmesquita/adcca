@@ -66,7 +66,7 @@ async function renderAndSubmitWithImage(
 	render(<NewsForm onSaved={onSaved} onCancel={vi.fn()} />);
 	await fillRequiredFields(user);
 	await user.upload(
-		screen.getByLabelText(/selecionar imagem/i),
+		screen.getByLabelText("Imagem", { selector: "input" }),
 		new File(["image"], "news.png", { type: "image/png" }),
 	);
 	await user.click(screen.getByRole("button", { name: /criar notícia/i }));

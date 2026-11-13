@@ -10,17 +10,16 @@ import {
 	requestPublicUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
+import { FileUploadDialog } from "@/components/FileUploadDialog";
 import {
 	CalendarLinks,
 	EnrollmentOutcomeList,
 	EnrollmentSuccess,
 	WhatsAppGroupLinks,
 } from "@/components/form";
-import { Icon } from "@/components/ui";
+import { DocumentRow, ICONS } from "@/components/ui";
 import { t } from "@/i18n";
-
-const ALLOWED_TYPES = new Set(["image/jpeg", "image/png", "application/pdf"]);
-const MAX_SIZE_BYTES = 10 * 1024 * 1024;
+import { fileHint } from "@/utils/documentFile";
 
 interface StepUploadsProps {
 	athleteId: string;
@@ -142,125 +141,75 @@ function PublicUploadSlot({
 	existingFileName,
 	existingDocumentId,
 }: Readonly<UploadSlot>) {
-	const [state, setState] = useState<"idle" | "uploading" | "done" | "error">(
-		existingFileName ? "done" : "idle",
-	);
+	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	const [showUpload, setShowUpload] = useState(false);
 	const [fileName, setFileName] = useState<string | null>(existingFileName ?? null);
 	// Id of the document currently occupying this slot, so a replace can authorize deleting it.
 	const [documentId, setDocumentId] = useState<string | null>(existingDocumentId ?? null);
+	const kind = docType === "PHOTO" ? "photo" : "document";
 
-	async function handleFile(file: File) {
-		if (!ALLOWED_TYPES.has(file.type)) {
-			setError(t("enrollment.stepUploads.uploadUseJpgPngPdf"));
-			return;
-		}
-		if (file.size > MAX_SIZE_BYTES) {
-			setError(t("enrollment.stepUploads.uploadMaxSize"));
-			return;
-		}
-
-		setState("uploading");
+	async function send(file: File) {
+		const { documentId: newDocumentId, uploadUrl } = await requestPublicUploadUrl(
+			{
+				entityType,
+				entityId,
+				docType,
+				fileName: file.name,
+				contentType: file.type,
+				fileSize: file.size,
+				replaceDocumentId: documentId ?? undefined,
+			},
+			uploadToken,
+		);
+		await uploadFileToS3(uploadUrl, file);
+		await confirmPublicUpload(newDocumentId, uploadToken);
+		setDocumentId(newDocumentId);
+		setFileName(file.name);
 		setError(null);
-
-		try {
-			const { documentId: newDocumentId, uploadUrl } = await requestPublicUploadUrl(
-				{
-					entityType,
-					entityId,
-					docType,
-					fileName: file.name,
-					contentType: file.type,
-					fileSize: file.size,
-					replaceDocumentId: documentId ?? undefined,
-				},
-				uploadToken,
-			);
-			await uploadFileToS3(uploadUrl, file);
-			await confirmPublicUpload(newDocumentId, uploadToken);
-			setDocumentId(newDocumentId);
-			setState("done");
-			setFileName(file.name);
-		} catch (err) {
-			setState("error");
-			setError(err instanceof Error ? err.message : t("enrollment.stepUploads.uploadError"));
-		}
 	}
 
 	async function handleRemove() {
 		if (!documentId) return;
-		setState("uploading");
+		setBusy(true);
 		setError(null);
 		try {
 			await deletePublicDocument(documentId, uploadToken);
 			setDocumentId(null);
 			setFileName(null);
-			setState("idle");
 		} catch (err) {
-			setState("done");
 			setError(err instanceof Error ? err.message : t("enrollment.stepUploads.uploadError"));
+		} finally {
+			setBusy(false);
 		}
 	}
 
-	if (state === "done") {
-		return (
-			<div className="border border-status-success-text/30 bg-status-success-bg px-4 py-3">
-				<div className="flex items-center justify-between gap-3">
-					<div className="flex min-w-0 items-center gap-3">
-						<Icon name="check_circle" size={18} className="text-status-success-text" />
-						<div className="min-w-0">
-							<p className="text-sm font-medium text-on-surface">{label}</p>
-							<p className="break-all text-xs text-text-muted">{fileName}</p>
-						</div>
-					</div>
-					<div className="flex shrink-0 items-center gap-3">
-						<button
-							type="button"
-							className="cursor-pointer text-xs font-medium text-primary hover:underline"
-							onClick={handleRemove}
-						>
-							{t("common.remove")}
-						</button>
-						<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
-							<span>{t("common.replace")}</span>
-							<input
-								type="file"
-								accept="image/jpeg,image/png,application/pdf"
-								className="hidden"
-								onChange={(e) => {
-									const file = e.target.files?.[0];
-									if (file) handleFile(file);
-									e.target.value = "";
-								}}
-							/>
-						</label>
-					</div>
-				</div>
-				{error && <p className="mt-1 text-xs text-primary">{error}</p>}
-			</div>
-		);
-	}
-
 	return (
-		<div className="border border-outline bg-surface px-4 py-3">
-			<div className="flex items-center justify-between">
-				<p className="text-sm font-medium text-on-surface">{label}</p>
-				<label className="cursor-pointer text-xs font-medium text-primary hover:underline">
-					{state === "uploading" ? t("common.uploading") : t("enrollment.stepUploads.uploadSelect")}
-					<input
-						type="file"
-						accept="image/jpeg,image/png,application/pdf"
-						className="hidden"
-						disabled={state === "uploading"}
-						onChange={(e) => {
-							const file = e.target.files?.[0];
-							if (file) handleFile(file);
-							e.target.value = "";
-						}}
-					/>
-				</label>
-			</div>
-			{error && <p className="mt-1 text-xs text-primary">{error}</p>}
-		</div>
+		<li className="py-2.5">
+			<DocumentRow
+				icon={docType === "PHOTO" ? ICONS.photo : ICONS.idCard}
+				title={label}
+				detail={fileName ?? fileHint(kind)}
+				hasFile={fileName !== null}
+				busy={busy}
+				onUpload={() => setShowUpload(true)}
+				onDelete={handleRemove}
+				as="div"
+			/>
+			{error && (
+				<p role="alert" className="mt-1 text-xs text-status-danger-text">
+					{error}
+				</p>
+			)}
+			{showUpload && (
+				<FileUploadDialog
+					title={label}
+					kind={kind}
+					onSend={send}
+					onSent={() => setShowUpload(false)}
+					onClose={() => setShowUpload(false)}
+				/>
+			)}
+		</li>
 	);
 }

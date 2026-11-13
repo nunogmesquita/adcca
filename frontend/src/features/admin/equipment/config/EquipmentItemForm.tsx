@@ -1,7 +1,8 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import type { EquipmentItem } from "@/api/equipment";
-import { Button, ImagePickerField, MultiSelectChips } from "@/components/ui";
+import { FileField } from "@/components/form";
+import { Button, MultiSelectChips } from "@/components/ui";
 import { t } from "@/i18n";
 
 export interface ItemFormData {
@@ -88,12 +89,13 @@ export function EquipmentItemForm({
 			</h3>
 
 			{/* Image upload */}
-			<ImagePickerField
-				imageUrl={imageUrl}
-				onFileSelect={handleFileSelect}
+			<FileField
+				label={t("admin.equipment.config.imageLabel")}
+				kind="image"
+				current={imageUrl ? { url: imageUrl } : null}
+				onPick={handleFileSelect}
 				onRemove={handleRemoveImage}
 				disabled={saving}
-				label={t("admin.equipment.config.imageLabel")}
 			/>
 
 			{/* Name */}

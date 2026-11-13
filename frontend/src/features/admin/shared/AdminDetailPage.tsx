@@ -23,6 +23,8 @@ interface AdminDetailPageProps {
 	 */
 	menuActions?: MenuAction[];
 	error?: string | null;
+	/** Lets the page use the full width, e.g. a form beside a preview. */
+	wide?: boolean;
 	children: ReactNode;
 }
 
@@ -43,6 +45,7 @@ export function AdminDetailPage({
 	extraActions,
 	menuActions,
 	error,
+	wide = false,
 	children,
 }: Readonly<AdminDetailPageProps>) {
 	// In the coach panel these pages are read-only: never offer actions the API would refuse.
@@ -64,7 +67,7 @@ export function AdminDetailPage({
 			: []),
 	];
 	return (
-		<div className="max-w-4xl">
+		<div className={wide ? "" : "max-w-4xl"}>
 			{/* Back + Actions */}
 			<div className="mb-6 flex flex-wrap items-center justify-between gap-2">
 				<BackLink onClick={onBack}>{backLabel}</BackLink>

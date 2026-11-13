@@ -25,6 +25,8 @@ const settings: AssociationSettings = {
 	paymentGraceDays: 30,
 	paymentReminderIntervalDays: 15,
 	birthdayEmailEnabled: false,
+	letterSignerName: "",
+	letterSignerRole: "Presidente da Direção",
 	schedulesInfoItems: [],
 };
 

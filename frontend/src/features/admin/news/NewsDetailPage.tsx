@@ -9,7 +9,7 @@ import {
 	updateNewsArticle,
 	uploadNewsImage,
 } from "@/api/news";
-import { CheckboxField, Field, TextAreaField } from "@/components/form";
+import { CheckboxField, Field, FileField, TextAreaField } from "@/components/form";
 import {
 	Alert,
 	BackLink,
@@ -25,7 +25,7 @@ import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
 import { validationMessages as msg } from "@/utils/validation";
-import { NewsImagePicker } from "./NewsImagePicker";
+
 import { formatNewsDate, VisibilityBadge } from "./news.config";
 
 /** The update request that keeps [article] as it is; a section overrides its own fields. */
@@ -414,11 +414,13 @@ function ImageSection({
 				onSave={save}
 				onClose={close}
 			>
-				<NewsImagePicker
-					imageUrl={shownUrl}
-					selectedFile={file}
-					onSelect={choose}
+				<FileField
+					label={t("admin.news.form.image")}
+					kind="image"
+					current={shownUrl ? { url: shownUrl, name: file?.name } : null}
+					onPick={choose}
 					onRemove={remove}
+					previewAlt={t("admin.news.form.imagePreview")}
 				/>
 			</EditDialog>
 		</>

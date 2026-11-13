@@ -82,4 +82,20 @@ describe("HtmlContent", () => {
 
 		expect(container.querySelector("a")?.getAttribute("href")).toBeNull();
 	});
+
+	it("keeps text alignment from the editor", () => {
+		const { container } = render(<HtmlContent html='<p style="text-align: center">Centred</p>' />);
+
+		expect(container.querySelector("p")?.style.textAlign).toBe("center");
+	});
+
+	it("drops every other inline style", () => {
+		const html =
+			'<p style="color: red; text-align: justify; background: url(x)">Text</p><p style="color: blue">Plain</p>';
+		const { container } = render(<HtmlContent html={html} />);
+
+		const [first, second] = container.querySelectorAll("p");
+		expect(first.getAttribute("style")).toBe("text-align: justify;");
+		expect(second.hasAttribute("style")).toBe(false);
+	});
 });

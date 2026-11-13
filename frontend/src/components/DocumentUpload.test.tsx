@@ -26,6 +26,20 @@ afterEach(() => {
 	vi.clearAllMocks();
 });
 
+/** Opens the upload dialog from the row and picks the file in it. */
+async function pick(file: File) {
+	await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+	const dialog = screen.getByRole("dialog");
+	await userEvent.upload(within(dialog).getByLabelText("Ficheiro"), file);
+	return dialog;
+}
+
+/** Picks a file and sends it. */
+async function sendFile(file: File) {
+	const dialog = await pick(file);
+	await userEvent.click(within(dialog).getByRole("button", { name: "Enviar" }));
+}
+
 describe("DocumentUpload", () => {
 	const defaultProps = {
 		entityType: "ATHLETE" as const,
@@ -85,7 +99,6 @@ describe("DocumentUpload", () => {
 	});
 
 	it("should upload file successfully", async () => {
-		const user = userEvent.setup();
 		const onUploadComplete = vi.fn();
 		const confirmedDoc = { id: "new-doc", docType: "CITIZEN_CARD", fileName: "cc.pdf" };
 
@@ -105,9 +118,7 @@ describe("DocumentUpload", () => {
 			/>,
 		);
 
-		const file = new File(["content"], "cc.pdf", { type: "application/pdf" });
-		const input = screen.getByLabelText("Escolher ficheiro para Cartão de Cidadão");
-		await user.upload(input, file);
+		await sendFile(new File(["content"], "cc.pdf", { type: "application/pdf" }));
 
 		await waitFor(() => {
 			expect(mockRequestUploadUrl).toHaveBeenCalledWith({
@@ -137,11 +148,7 @@ describe("DocumentUpload", () => {
 			});
 			mockUploadFileToS3.mockResolvedValue(undefined);
 			mockConfirmUpload.mockResolvedValue({ id: "card" });
-			await userEvent.upload(
-				screen.getByLabelText("Escolher ficheiro para Cartão de Cidadão"),
-				new File(["content"], "cc.pdf", { type: "application/pdf" }),
-			);
-			return screen.getByRole("dialog");
+			return pick(new File(["content"], "cc.pdf", { type: "application/pdf" }));
 		}
 
 		it("asks for the expiry date and sends it with the file", async () => {
@@ -192,11 +199,27 @@ describe("DocumentUpload", () => {
 		});
 	});
 
+	it("keeps a failed upload's reason in the dialog", async () => {
+		mockRequestUploadUrl.mockRejectedValue(new Error("Sem ligação"));
+		render(<DocumentUpload {...defaultProps} docType="TPTD_CERTIFICATE" />);
+
+		await sendFile(new File(["x"], "c.pdf", { type: "application/pdf" }));
+
+		expect(await within(screen.getByRole("dialog")).findByText("Sem ligação")).toBeInTheDocument();
+	});
+
+	it("takes only JPG or PNG for a photo", async () => {
+		render(<DocumentUpload {...defaultProps} docType="PHOTO" />);
+
+		expect(screen.getByText("JPG ou PNG, até 10 MB.")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+		expect(screen.getByLabelText("Ficheiro")).toHaveAttribute("accept", "image/jpeg,image/png");
+	});
+
 	it("should display accepted file types info", () => {
 		render(<DocumentUpload {...defaultProps} />);
 
-		expect(screen.getByText(/JPG, PNG ou PDF/)).toBeInTheDocument();
-		expect(screen.getByText(/máx. 10 MB/)).toBeInTheDocument();
+		expect(screen.getByText("JPG, PNG ou PDF, até 10 MB.")).toBeInTheDocument();
 	});
 
 	it("should delete document", async () => {
@@ -271,11 +294,7 @@ describe("DocumentUpload", () => {
 				/>,
 			);
 
-			const file = new File(["x"], "foto.png", { type: "image/png" });
-			await userEvent.upload(
-				screen.getByLabelText("Escolher ficheiro para Cartão de Cidadão"),
-				file,
-			);
+			await sendFile(new File(["x"], "foto.png", { type: "image/png" }));
 
 			await waitFor(() => expect(onUploadComplete).toHaveBeenCalledWith({ ...doc, id: "d9" }));
 			expect(source.requestUploadUrl).toHaveBeenCalledWith(

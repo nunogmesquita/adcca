@@ -1,0 +1,165 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE html>
+<html xmlns="http://www.w3.org/1999/xhtml" lang="pt">
+<head>
+    <meta charset="UTF-8"/>
+    <title>{{title}}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 4.4cm 2.2cm 2.6cm 2.2cm;
+            @top-center { content: element(letterhead); }
+            @bottom-center { content: element(letterfoot); }
+        }
+
+        body {
+            font-family: Helvetica, sans-serif;
+            font-size: 11pt;
+            line-height: 1.45;
+            color: #1a1a1a;
+        }
+
+        /* Header and footer repeat on every page, like the Word letterhead. */
+        .letterhead {
+            position: running(letterhead);
+            padding-top: 1.1cm;
+        }
+
+        .letterfoot {
+            position: running(letterfoot);
+        }
+
+        .band-thick {
+            height: 3pt;
+            background-color: #5a0d0d;
+            border-bottom: 1.2pt solid #c41212;
+        }
+
+        .band-thin {
+            height: 0;
+            border-top: 1pt solid #8b0000;
+        }
+
+        .head-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 4pt 0 3pt 0;
+        }
+
+        .head-table td {
+            vertical-align: middle;
+            padding: 0;
+        }
+
+        .crest-cell {
+            width: 2.6cm;
+        }
+
+        .crest {
+            height: 2.3cm;
+            width: auto;
+        }
+
+        .name {
+            text-align: center;
+            font-weight: bold;
+            font-size: 11.5pt;
+            letter-spacing: 0.2pt;
+            padding-bottom: 5pt;
+        }
+
+        .name-rule {
+            border-top: 1.6pt solid #111111;
+        }
+
+        .motto {
+            text-align: center;
+            font-size: 10.5pt;
+            padding-top: 6pt;
+        }
+
+        .foot-lines {
+            text-align: center;
+            font-size: 7pt;
+            line-height: 1.5;
+            text-transform: uppercase;
+            letter-spacing: 0.3pt;
+            padding-top: 3pt;
+        }
+
+        .recipient {
+            margin: 0.3cm 0 0.9cm 8.6cm;
+        }
+
+        .date {
+            text-align: right;
+            margin-bottom: 0.6cm;
+        }
+
+        .subject {
+            margin-bottom: 0.6cm;
+        }
+
+        .body p {
+            margin: 0 0 8pt 0;
+        }
+
+        .body h2 {
+            font-size: 13pt;
+            margin: 10pt 0 6pt 0;
+        }
+
+        .body h3 {
+            font-size: 11.5pt;
+            margin: 8pt 0 4pt 0;
+        }
+
+        .body ul, .body ol {
+            margin: 0 0 8pt 0;
+            padding-left: 18pt;
+        }
+
+        .body a {
+            color: #1a1a1a;
+        }
+
+        .closing {
+            margin-top: 0.6cm;
+            page-break-inside: avoid;
+        }
+
+        .signature {
+            margin-top: 2cm;
+            width: 7cm;
+            border-top: 0.6pt solid #555555;
+            padding-top: 3pt;
+            page-break-inside: avoid;
+        }
+
+        .signer-role {
+            color: #444444;
+        }
+    </style>
+</head>
+<body>
+<div class="letterhead">
+    <div class="band-thick"></div>
+    <table class="head-table">
+        <tr>
+            <td class="crest-cell"><img class="crest" src="{{logo_src}}" alt=""/></td>
+            <td>
+                <div class="name">{{name}}</div>
+                <div class="name-rule"></div>
+                <div class="motto">{{motto}}</div>
+            </td>
+        </tr>
+    </table>
+    <div class="band-thin"></div>
+</div>
+<div class="letterfoot">
+    <div class="band-thick"></div>
+    <div class="foot-lines">{{footer}}</div>
+</div>
+{{content}}
+</body>
+</html>

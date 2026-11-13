@@ -25,6 +25,9 @@ import { FinancialEntriesPage } from "@/features/admin/financial/entries/Financi
 import { FinancialDashboardPage } from "@/features/admin/financial/FinancialDashboardPage";
 import { AdminDashboard } from "@/features/admin/layout/AdminDashboard";
 import { AdminLayout } from "@/features/admin/layout/AdminLayout";
+import { LetterEditorPage } from "@/features/admin/letters/LetterEditorPage";
+import { LettersPage } from "@/features/admin/letters/LettersPage";
+import { TemplateEditorPage } from "@/features/admin/letters/TemplateEditorPage";
 import { NewsDetailPage } from "@/features/admin/news/NewsDetailPage";
 import { NewsPage } from "@/features/admin/news/NewsPage";
 import { ParentDetailPage } from "@/features/admin/parents/ParentDetailPage";
@@ -55,6 +58,9 @@ export function AdminApp() {
 				<Route path="atividades/:id" element={<ActivityDetailPage />} />
 				<Route path="noticias" element={<NewsPage />} />
 				<Route path="noticias/:id" element={<NewsDetailPage />} />
+				<Route path="oficios" element={<LettersPage />} />
+				<Route path="oficios/modelos/:id" element={<TemplateEditorPage />} />
+				<Route path="oficios/:id" element={<LetterEditorPage />} />
 				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="equipas" element={<TeamsPage />} />
 				<Route path="formacao" element={<ClubViewPage />} />

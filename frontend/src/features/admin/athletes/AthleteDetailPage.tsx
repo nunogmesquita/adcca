@@ -12,6 +12,7 @@ import {
 import type { DocumentInfo } from "@/api/documents";
 import { fetchTeams, type Team } from "@/api/teams";
 import { DocumentUpload } from "@/components/DocumentUpload";
+import { PhotoAvatar } from "@/components/PhotoAvatar";
 import {
 	Alert,
 	Avatar,
@@ -21,7 +22,6 @@ import {
 	EntityLink,
 	LoadingState,
 	type MenuAction,
-	PhotoAvatar,
 	TypedConfirmDialog,
 	useSectionEdit,
 } from "@/components/ui";

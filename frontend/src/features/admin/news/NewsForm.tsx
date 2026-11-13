@@ -9,12 +9,12 @@ import {
 	updateNewsArticle,
 	uploadNewsImage,
 } from "@/api/news";
+import { FileField } from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
-import { NewsImagePicker } from "./NewsImagePicker";
 
 interface NewsFormProps {
 	onSaved: (article: NewsArticle) => void;
@@ -202,11 +202,13 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 				<h2 className="mb-4 text-base font-semibold text-on-surface">
 					{t("admin.news.form.image")}
 				</h2>
-				<NewsImagePicker
-					imageUrl={imageUrl}
-					selectedFile={selectedImage}
-					onSelect={handleImageChange}
+				<FileField
+					label={t("admin.news.form.image")}
+					kind="image"
+					current={imageUrl ? { url: imageUrl, name: selectedImage?.name } : null}
+					onPick={handleImageChange}
 					onRemove={removeImage}
+					previewAlt={t("admin.news.form.imagePreview")}
 				/>
 			</section>
 

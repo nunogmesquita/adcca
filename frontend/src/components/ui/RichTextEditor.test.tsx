@@ -36,4 +36,26 @@ describe("RichTextEditor", () => {
 		const boldButton = screen.getByTitle("Negrito");
 		expect(boldButton).toHaveAttribute("aria-pressed");
 	});
+
+	it("offers underline and the four alignments", () => {
+		render(<RichTextEditor value="" onChange={vi.fn()} />);
+
+		for (const title of [
+			"Sublinhado",
+			"Alinhar à esquerda",
+			"Centrar",
+			"Alinhar à direita",
+			"Justificar",
+		]) {
+			expect(screen.getByTitle(title)).toBeInTheDocument();
+		}
+	});
+
+	it("keeps alignment from existing content", () => {
+		const { container } = render(
+			<RichTextEditor value='<p style="text-align: center">Centred</p>' onChange={vi.fn()} />,
+		);
+
+		expect(container.querySelector(".ProseMirror p")?.getAttribute("style")).toContain("center");
+	});
 });

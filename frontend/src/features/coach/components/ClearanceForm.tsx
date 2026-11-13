@@ -1,6 +1,7 @@
 import { type FormEvent, useState } from "react";
 import type { ClearanceRole } from "@/api/coachPhysical";
 import { Field } from "@/components/form/Field";
+import { FileField } from "@/components/form/FileField";
 import { SelectField } from "@/components/form/SelectField";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
@@ -16,8 +17,6 @@ interface ClearanceFormProps {
 		file: File;
 	}) => Promise<void>;
 }
-
-const FILE_TYPES = "application/pdf,image/jpeg,image/png,image/webp";
 
 /** Who cleared the player, with the document that proves it. */
 export function ClearanceForm({ onSave }: ClearanceFormProps) {
@@ -66,18 +65,16 @@ export function ClearanceForm({ onSave }: ClearanceFormProps) {
 					value={date}
 					onChange={setDate}
 				/>
-				<label className="block">
-					<span className="text-label mb-1 block text-on-surface-variant">
-						{t("coach.physical.rtp.clearanceFile")}
-					</span>
-					<input
-						type="file"
-						accept={FILE_TYPES}
-						onChange={(e) => setFile(e.target.files?.[0] ?? null)}
-						className="min-h-11 w-full text-sm text-on-surface"
-					/>
-				</label>
 			</div>
+			<FileField
+				label={t("coach.physical.rtp.clearanceFile")}
+				kind="document"
+				file={file}
+				onPick={setFile}
+				onRemove={() => setFile(null)}
+				disabled={busy}
+				required
+			/>
 			<Button type="submit" loading={busy} loadingText={t("common.saving")}>
 				{t("coach.physical.rtp.clearanceSave")}
 			</Button>

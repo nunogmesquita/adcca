@@ -59,6 +59,7 @@ class EnrollmentService(
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val uploadGrantService: UploadGrantService,
     private val measurementService: AthleteMeasurementService,
+    private val discountClaimService: pt.adcca.service.discounts.DiscountClaimService,
 ) {
 
     /**
@@ -106,6 +107,7 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent)
+        discountClaimService.record(athlete, request.hasSibling == true, request.isCoachChild)
 
         // Uploads after a sign-up may only target what it created: the new athlete. The parent's
         // own documents stay with admins and the gated renewal flow.
@@ -158,6 +160,7 @@ class EnrollmentService(
         // Side effects
         applyEnrollmentSideEffects(savedSubmission, athlete, activeSeason, parent)
         autoLinkSiblings(athlete, parent)
+        discountClaimService.record(athlete, request.hasSibling == true, request.isCoachChild)
 
         // Renewing an archived athlete brings them back (and their parent).
         athleteArchivingService.syncArchiveState(
@@ -179,8 +182,8 @@ class EnrollmentService(
 
     /**
      * Builds a parent-submitted enrollment. The form's sibling and coach-child claims are ignored for
-     * billing: they are only noted for admins, who set the discount themselves. Sibling status is
-     * derived, never stored.
+     * billing: they are noted for admins, and an unconfirmed one waits in the admin bell
+     * (DiscountClaimService). Sibling status is derived, never stored.
      */
     private fun buildSubmission(
         request: EnrollmentSubmissionFieldsRequest,

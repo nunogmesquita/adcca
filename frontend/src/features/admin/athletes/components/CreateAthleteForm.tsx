@@ -7,10 +7,10 @@ import {
 	AthleteTypeahead,
 	CheckboxField,
 	Field,
+	FileField,
 	FormSection,
 	ParentTypeahead,
 	SelectField,
-	StagedFileField,
 } from "@/components/form";
 import { Alert, ICONS, Icon } from "@/components/ui";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
@@ -360,7 +360,8 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							checked={isCaldinhasStudent ?? false}
 							onChange={setIsCaldinhasStudent}
 						/>
-						<StagedFileField
+						<FileField
+							kind="document"
 							label={t("admin.shared.stagedCc.athlete")}
 							file={athleteCcFile}
 							disabled={created !== null}
@@ -456,7 +457,8 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 								checked={whatsAppConsent}
 								onChange={setWhatsAppConsent}
 							/>
-							<StagedFileField
+							<FileField
+								kind="document"
 								label={t("admin.shared.stagedCc.parent")}
 								file={parentCcFile}
 								disabled={created !== null}

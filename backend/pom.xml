@@ -26,6 +26,7 @@
         <org.owasp.dependency-check-maven.version>12.2.2</org.owasp.dependency-check-maven.version>
         <logstash-logback-encoder.version>9.0</logstash-logback-encoder.version>
         <flying-saucer.version>10.5.0</flying-saucer.version>
+        <jsoup.version>1.22.2</jsoup.version>
         <pdfbox.version>3.0.8</pdfbox.version>
         <zxing.version>3.5.3</zxing.version>
         <springdoc.version>3.1.1</springdoc.version>
@@ -115,6 +116,13 @@
         <dependency>
             <groupId>software.amazon.awssdk</groupId>
             <artifactId>s3</artifactId>
+        </dependency>
+
+        <!-- Cleans editor HTML and turns it into the XHTML Flying Saucer needs (ofícios) -->
+        <dependency>
+            <groupId>org.jsoup</groupId>
+            <artifactId>jsoup</artifactId>
+            <version>${jsoup.version}</version>
         </dependency>
 
         <!-- PDF generation (HTML/CSS -> PDF via Flying Saucer + PDFBOX) -->
