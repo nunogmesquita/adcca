@@ -187,6 +187,11 @@ class DocumentService(
         }
     }
 
+    /** A crest must be a confirmed upload for that club. */
+    @Transactional(readOnly = true)
+    fun isClubCrest(documentId: UUID, clubId: UUID): Boolean =
+        isActiveDocument(documentId, EntityType.OPPONENT_CLUB, clubId, DocumentType.CLUB_CREST)
+
     /** A diagram must be a confirmed upload of the right kind. */
     @Transactional(readOnly = true)
     fun validateExerciseDiagram(documentId: UUID) {
@@ -336,7 +341,7 @@ class DocumentService(
         val normalized = contentType.lowercase().substringBefore(';').trim()
         val allowed = when (docType) {
             DocumentType.NEWS_IMAGE -> ALLOWED_NEWS_IMAGE_CONTENT_TYPES
-            DocumentType.EXERCISE_DIAGRAM -> ALLOWED_DIAGRAM_CONTENT_TYPES
+            DocumentType.EXERCISE_DIAGRAM, DocumentType.CLUB_CREST -> ALLOWED_DIAGRAM_CONTENT_TYPES
             DocumentType.COACH_RESOURCE -> ALLOWED_COACH_RESOURCE_CONTENT_TYPES
             else -> ALLOWED_DOCUMENT_CONTENT_TYPES
         }

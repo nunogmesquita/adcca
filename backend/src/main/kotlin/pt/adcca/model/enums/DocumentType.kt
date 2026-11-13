@@ -16,4 +16,5 @@ enum class DocumentType {
     COACH_RESOURCE,
     MEDICAL_CLEARANCE,
     INVOICE_DOCUMENT,
+    CLUB_CREST,
 }

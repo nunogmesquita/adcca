@@ -21,4 +21,7 @@ enum class EntityType {
 
     /** The invoice files attached to a parent invoice, such as the certified fatura. */
     INVOICE,
+
+    /** The crest of an opponent club; the entity id is the club. */
+    OPPONENT_CLUB,
 }
