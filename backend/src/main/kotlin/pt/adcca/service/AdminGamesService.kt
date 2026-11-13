@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Duration
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -7,6 +8,7 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AdminGameResponse
 import pt.adcca.controller.dto.GameAtStakeResponse
+import pt.adcca.controller.dto.GameResultMissingNotification
 import pt.adcca.controller.dto.GameTeamResponse
 import pt.adcca.controller.dto.TeamEventRequest
 import pt.adcca.controller.dto.TeamEventResponse
@@ -15,11 +17,14 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Team
 import pt.adcca.model.TeamEvent
+import pt.adcca.model.enums.GameStatus
 import pt.adcca.model.enums.TeamEventType
 import pt.adcca.repository.CallUpRepository
+import pt.adcca.repository.GameDetailsRepository
 import pt.adcca.repository.GameEffortRepository
 import pt.adcca.repository.GameEventRepository
 import pt.adcca.repository.MediaLinkRepository
+import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.service.TeamCalendarService.Companion.toResponse
@@ -38,6 +43,8 @@ class AdminGamesService(
     private val gameEventRepository: GameEventRepository,
     private val effortRepository: GameEffortRepository,
     private val mediaRepository: MediaLinkRepository,
+    private val seasonRepository: SeasonRepository,
+    private val detailsRepository: GameDetailsRepository,
 ) {
 
     /** The teams of a season that play games: Futsal and Voleibol. */
@@ -90,6 +97,44 @@ class AdminGamesService(
     @Transactional
     fun delete(teamId: UUID, eventId: UUID) = calendarService.deleteAsAdmin(teamId, eventId)
 
+    /**
+     * Games of the active season that ended over [RESULT_GRACE] ago, still on, with no score. A game
+     * whose time was never known counts from the end of its day.
+     */
+    @Transactional(readOnly = true)
+    fun missingResults(now: Instant = Instant.now()): List<GameResultMissingNotification> {
+        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
+        val teams = teamsOf(season.name).associateBy { it.id!! }
+        if (teams.isEmpty()) return emptyList()
+        val events = eventRepository.findByTypeAndTeamIdInAndStartsAtGreaterThanEqualAndStartsAtLessThanOrderByStartsAt(
+            TeamEventType.GAME,
+            teams.keys,
+            now.minus(LOOK_BACK),
+            now,
+        )
+        val details = detailsRepository.findByEventIdIn(events.mapNotNull { it.id }).associateBy { it.eventId }
+        return events.mapNotNull { event ->
+            val d = details[event.id] ?: return@mapNotNull null
+            val end = if (event.timeTbd) {
+                event.startsAt.atZone(CalendarRules.LISBON).toLocalDate().plusDays(1)
+                    .atStartOfDay(CalendarRules.LISBON).toInstant()
+            } else {
+                event.endsAt
+            }
+            val missing = d.status == GameStatus.SCHEDULED && d.goalsFor == null && end.plus(RESULT_GRACE) <= now
+            if (!missing) return@mapNotNull null
+            val team = teams.getValue(event.teamId)
+            GameResultMissingNotification(
+                eventId = event.id.toString(),
+                teamId = team.id.toString(),
+                teamName = team.name,
+                sport = team.activity.sport,
+                opponent = d.opponent,
+                startsAt = event.startsAt.toString(),
+            )
+        }
+    }
+
     /** What deleting this game of [teamId] would also delete. */
     @Transactional(readOnly = true)
     fun atStake(teamId: UUID, eventId: UUID): GameAtStakeResponse {
@@ -140,5 +185,7 @@ class AdminGamesService(
         /** The sports whose games the agenda shows. */
         val GAME_SPORTS = listOf(SportRules.FUTSAL, SportRules.VOLEIBOL)
         private const val MAX_DAYS = 400L
+        private val RESULT_GRACE: Duration = Duration.ofHours(3)
+        private val LOOK_BACK: Duration = Duration.ofDays(120)
     }
 }

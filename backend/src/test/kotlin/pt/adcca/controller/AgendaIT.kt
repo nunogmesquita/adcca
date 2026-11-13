@@ -41,6 +41,7 @@ import pt.adcca.repository.OpponentClubRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.service.AdminGamesService
 import pt.adcca.service.AgendaService
 
 /**
@@ -51,6 +52,7 @@ class AgendaIT : IntegrationTestBase() {
 
     @Autowired private lateinit var context: WebApplicationContext
     @Autowired private lateinit var agenda: AgendaService
+    @Autowired private lateinit var adminGames: AdminGamesService
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
@@ -182,6 +184,18 @@ class AgendaIT : IntegrationTestBase() {
             jsonPath("$.games[0].opponent.initials") { value("GF") }
             jsonPath("$.games[0].notes") { doesNotExist() }
         }
+    }
+
+    @Test
+    fun `the admin bell lists played games without a score, three hours after they end`() {
+        game(futsal, "2026-11-08T10:00:00Z")
+        game(futsal, "2026-11-07T10:00:00Z", score = 2 to 0)
+        game(volleyball, "2026-11-13T06:00:00Z")
+        game(volleyball, "2026-11-12T10:00:00Z", status = GameStatus.CANCELLED)
+
+        val missing = adminGames.missingResults(friday)
+
+        assertEquals(listOf("Infantis A"), missing.map { it.teamName })
     }
 
     private fun game(

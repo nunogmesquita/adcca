@@ -27,6 +27,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.service.AdminGamesService
 import pt.adcca.service.CancelledEnrollmentSettlementService
 import pt.adcca.service.cc.CcExpiryService
 import pt.adcca.service.discounts.DiscountClaimKind
@@ -50,6 +51,7 @@ class AdminNotificationService(
     private val emailChangeService: EmailChangeService,
     private val parentRepository: ParentRepository,
     private val discountClaimService: DiscountClaimService,
+    private val adminGamesService: AdminGamesService,
 ) {
 
     @Transactional(readOnly = true)
@@ -74,13 +76,15 @@ class AdminNotificationService(
         val unplaced = unplacedItems()
         val siblingClaims = claimItems(DiscountClaimKind.SIBLING)
         val coachChildClaims = claimItems(DiscountClaimKind.COACH_CHILD)
+        val gamesMissingResult = adminGamesService.missingResults()
 
         return AdminNotificationsResponse(
             badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + waitlist.size +
                 cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size + emailChangeRequests.size +
-                siblingClaims.size + coachChildClaims.size,
+                siblingClaims.size + coachChildClaims.size + gamesMissingResult.size,
             siblingClaims = NotificationSection(siblingClaims.size, siblingClaims),
             coachChildClaims = NotificationSection(coachChildClaims.size, coachChildClaims),
+            gamesMissingResult = NotificationSection(gamesMissingResult.size, gamesMissingResult.take(MAX_MISSING)),
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),
             kitsAbovePrice = NotificationSection(kitsAbovePrice.size, kitsAbovePrice),
@@ -236,6 +240,8 @@ class AdminNotificationService(
         const val MAX_UNPLACED_ITEMS = 20
 
         const val MAX_PARENT_CHANGES = 20
+
+        const val MAX_MISSING = 20
 
         /** The rest are reachable through the athletes list's CC filter. */
         const val MAX_CC_ITEMS = 10
