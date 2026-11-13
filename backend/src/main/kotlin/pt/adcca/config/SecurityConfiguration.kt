@@ -90,6 +90,7 @@ class SecurityConfiguration(
             .requestMatchers(HttpMethod.GET, "/api/v1/news").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/news/**").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/seasons/active").permitAll()
+            .requestMatchers(HttpMethod.GET, "/api/v1/agenda").permitAll()
             .requestMatchers(HttpMethod.GET, "/api/v1/schedules-content").permitAll()
             .requestMatchers(HttpMethod.POST, "/api/v1/enrollments").permitAll()
             // Parent self-service gated by email-OTP verification token at the controller
