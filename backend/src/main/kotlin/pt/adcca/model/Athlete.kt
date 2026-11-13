@@ -99,6 +99,14 @@ class Athlete(
     @Column(name = "cc_renewal_requested_at")
     var ccRenewalRequestedAt: java.time.Instant? = null,
 
+    /** The parent said on the form the athlete has a sibling here, and no sibling was found yet. */
+    @Column(name = "sibling_claim_pending", nullable = false)
+    var siblingClaimPending: Boolean = false,
+
+    /** The parent said on the form the athlete is a coach's child, and that is not confirmed yet. */
+    @Column(name = "coach_child_claim_pending", nullable = false)
+    var coachChildClaimPending: Boolean = false,
+
 ) : BaseEntity() {
     /** Bumped on every save, so a parent's stale edit is refused instead of overwriting the club's. */
     @jakarta.persistence.Version

@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AdminNotificationsResponse
 import pt.adcca.controller.dto.CancelledToSettleNotification
 import pt.adcca.controller.dto.CcExpiryNotification
+import pt.adcca.controller.dto.DiscountClaimNotification
 import pt.adcca.controller.dto.KitAbovePriceNotification
 import pt.adcca.controller.dto.NotificationSection
 import pt.adcca.controller.dto.TeamCcExpiryNotification
@@ -28,6 +29,8 @@ import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.CancelledEnrollmentSettlementService
 import pt.adcca.service.cc.CcExpiryService
+import pt.adcca.service.discounts.DiscountClaimKind
+import pt.adcca.service.discounts.DiscountClaimService
 import pt.adcca.service.identity.DuplicateReviewService
 
 /**
@@ -46,6 +49,7 @@ class AdminNotificationService(
     private val familyChangeLog: FamilyChangeLogService,
     private val emailChangeService: EmailChangeService,
     private val parentRepository: ParentRepository,
+    private val discountClaimService: DiscountClaimService,
 ) {
 
     @Transactional(readOnly = true)
@@ -68,10 +72,15 @@ class AdminNotificationService(
         val parentChanges = parentChangeItems()
         val emailChangeRequests = emailChangeRequestItems()
         val unplaced = unplacedItems()
+        val siblingClaims = claimItems(DiscountClaimKind.SIBLING)
+        val coachChildClaims = claimItems(DiscountClaimKind.COACH_CHILD)
 
         return AdminNotificationsResponse(
             badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + waitlist.size +
-                cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size + emailChangeRequests.size,
+                cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size + emailChangeRequests.size +
+                siblingClaims.size + coachChildClaims.size,
+            siblingClaims = NotificationSection(siblingClaims.size, siblingClaims),
+            coachChildClaims = NotificationSection(coachChildClaims.size, coachChildClaims),
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),
             kitsAbovePrice = NotificationSection(kitsAbovePrice.size, kitsAbovePrice),
@@ -106,6 +115,16 @@ class AdminNotificationService(
             ),
         )
     }
+
+    private fun claimItems(kind: DiscountClaimKind): List<DiscountClaimNotification> =
+        discountClaimService.pending(kind).map {
+            DiscountClaimNotification(
+                athleteId = it.id.toString(),
+                athleteName = it.name,
+                parentId = it.parent.id.toString(),
+                parentName = it.parent.name,
+            )
+        }
 
     /** Everyone waiting in the active season, with their place in their activity's queue. */
     private fun waitlistItems(): List<WaitlistNotification> {

@@ -91,6 +91,8 @@ class CoachFamilyService(
         val athlete = athlete(athleteId)
         if (athlete.anonymizedAt != null) throw BadRequestException(Messages.ATHLETE_ERASED)
         save(coach, athlete)
+        // Linking a coach settles a parent's "filho(a) de treinador".
+        athlete.coachChildClaimPending = false
         if (applyDiscount && coach.kind == CoachKind.COACH && !coachChildRule.applies(athlete.parent)) {
             athlete.parent.coachChildDiscount = true
         }

@@ -17,6 +17,18 @@ data class AdminNotificationsResponse(
     val unplaced: NotificationSection<UnplacedAthleteNotification>,
     val parentChanges: NotificationSection<ParentChangeNotification>,
     val emailChangeRequests: NotificationSection<EmailChangeRequestNotification>,
+    /** "Tem irmãos" declared on the form with no sibling found. */
+    val siblingClaims: NotificationSection<DiscountClaimNotification>,
+    /** "Filho(a) de treinador" declared on the form and not confirmed. */
+    val coachChildClaims: NotificationSection<DiscountClaimNotification>,
+)
+
+/** A discount a parent declared on the enrolment form that an admin has to confirm or reject. */
+data class DiscountClaimNotification(
+    val athleteId: String,
+    val athleteName: String,
+    val parentId: String,
+    val parentName: String,
 )
 
 /** A cancelled enrollment whose already-issued invoices still carry its charges. */

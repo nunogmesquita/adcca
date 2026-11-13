@@ -228,6 +228,9 @@ class AthleteService(
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(siblingId)) }
         athlete.siblings.add(sibling)
         sibling.siblings.add(athlete)
+        // Linking settles a parent's "tem irmãos" for both of them.
+        athlete.siblingClaimPending = false
+        sibling.siblingClaimPending = false
         athleteRepository.save(athlete)
         athleteRepository.save(sibling)
         return getAthleteById(athleteId)
