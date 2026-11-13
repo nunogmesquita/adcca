@@ -1255,6 +1255,8 @@ export const pt = {
 			linkSibling: "Ligar irmão",
 			noSibling: "Não tem irmãos",
 			coachChildClaimsTitle: "Declarou ser filho(a) de treinador",
+			gamesMissingResultTitle: "Jogos sem resultado",
+			gamesMissingResultLine: "Contra {{opponent}}, {{date}}. Registe o resultado.",
 			coachChildClaimLine:
 				"{{parent}} indicou ser filho(a) de treinador. Ligue ao treinador para aplicar o desconto.",
 			linkCoach: "Ligar treinador",

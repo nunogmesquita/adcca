@@ -123,6 +123,34 @@ describe("NotificationBell", () => {
 		expect(screen.queryByRole("button", { name: /Pedir novo CC/ })).not.toBeInTheDocument();
 	});
 
+	it("lists games that ended without a result, linking to the team's season", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			badgeCount: 1,
+			gamesMissingResult: {
+				total: 1,
+				items: [
+					{
+						eventId: "g1",
+						teamId: "t1",
+						teamName: "Infantis A",
+						sport: "Futsal",
+						opponent: "GD Fontelo",
+						startsAt: "2026-11-08T10:00:00Z",
+					},
+				],
+			},
+		});
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByRole("link", { name: "Futsal, Infantis A" })).toHaveAttribute(
+			"href",
+			"/admin/jogos?vista=epoca&team=t1",
+		);
+		expect(screen.getByText(/Contra GD Fontelo, 8 de novembro/)).toBeInTheDocument();
+	});
+
 	it("lists waitlisted enrollments with their place in the queue", async () => {
 		vi.mocked(fetchAdminNotifications).mockResolvedValue({
 			...withDuplicates([]),
