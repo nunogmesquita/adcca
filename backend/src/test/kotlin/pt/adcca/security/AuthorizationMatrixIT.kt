@@ -175,6 +175,7 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/news/{id}",
             "GET /api/v1/schedules-content",
             "GET /api/v1/seasons/active",
+            "GET /api/v1/agenda",
             "GET /api/v1/webhooks/ifthenpay",
             "POST /api/v1/client-errors",
             "POST /api/v1/colonias/enrollments",

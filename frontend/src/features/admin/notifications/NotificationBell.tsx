@@ -49,6 +49,7 @@ export function NotificationBell() {
 		emailChangeRequests = NO_ITEMS,
 		siblingClaims = NO_ITEMS,
 		coachChildClaims = NO_ITEMS,
+		gamesMissingResult = NO_ITEMS,
 	} = notifications;
 	const isEmpty =
 		duplicates.total === 0 &&
@@ -61,7 +62,8 @@ export function NotificationBell() {
 		parentChanges.total === 0 &&
 		emailChangeRequests.total === 0 &&
 		siblingClaims.total === 0 &&
-		coachChildClaims.total === 0;
+		coachChildClaims.total === 0 &&
+		gamesMissingResult.total === 0;
 	const close = () => setOpen(false);
 
 	async function handleDismiss(id: string) {
@@ -286,6 +288,37 @@ export function NotificationBell() {
 												</ul>
 											</section>
 										),
+								)}
+								{gamesMissingResult.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.gamesMissingResultTitle")}
+											total={gamesMissingResult.total}
+										/>
+										<ul className="divide-y divide-border">
+											{gamesMissingResult.items.map((game) => (
+												<li key={game.eventId} className="px-4 py-3 text-sm">
+													<Link
+														to={`/admin/jogos?vista=epoca&team=${game.teamId}`}
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{game.sport}, {game.teamName}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.gamesMissingResultLine", {
+															opponent: game.opponent,
+															date: new Intl.DateTimeFormat("pt-PT", {
+																day: "numeric",
+																month: "long",
+																timeZone: "Europe/Lisbon",
+															}).format(new Date(game.startsAt)),
+														})}
+													</p>
+												</li>
+											))}
+										</ul>
+									</section>
 								)}
 								{parentArchived.total > 0 && (
 									<section>

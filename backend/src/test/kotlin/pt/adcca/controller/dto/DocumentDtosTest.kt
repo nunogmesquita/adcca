@@ -45,13 +45,21 @@ class DocumentDtosTest {
     }
 
     @Test
+    fun `a club crest only comes through its club, not this general door`() {
+        assertTrue(validator.validate(request("OPPONENT_CLUB", "PHOTO")).isNotEmpty())
+        assertTrue(validator.validate(request("NEWS", "CLUB_CREST")).isNotEmpty())
+    }
+
+    @Test
     fun `unknown types are rejected`() {
         assertEquals(2, validator.validate(request("INVOICE", "PASSPORT")).size)
     }
 
     private companion object {
         /** Kept out of the general door: each has endpoints of its own that check the owner. */
-        val OWN_DOOR_ENTITY_TYPES = setOf(EntityType.INJURY, EntityType.FINANCIAL_ENTRY, EntityType.INVOICE)
-        val OWN_DOOR_DOCUMENT_TYPES = setOf(DocumentType.MEDICAL_CLEARANCE, DocumentType.INVOICE_DOCUMENT)
+        val OWN_DOOR_ENTITY_TYPES =
+            setOf(EntityType.INJURY, EntityType.FINANCIAL_ENTRY, EntityType.INVOICE, EntityType.OPPONENT_CLUB)
+        val OWN_DOOR_DOCUMENT_TYPES =
+            setOf(DocumentType.MEDICAL_CLEARANCE, DocumentType.INVOICE_DOCUMENT, DocumentType.CLUB_CREST)
     }
 }

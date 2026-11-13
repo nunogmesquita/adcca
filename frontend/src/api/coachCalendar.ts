@@ -34,9 +34,18 @@ export interface GameResult {
 	sets?: SetScore[] | null;
 }
 
+/** Whether a game still happens on its date. A postponed game keeps its date until it gets a new one. */
+export type GameStatus = "SCHEDULED" | "POSTPONED" | "CANCELLED";
+
 export interface GameDetails {
 	homeAway: HomeAway;
+	/** The opponent club's name, kept in step with the club. */
 	opponent: string;
+	opponentClubId: string | null;
+	/** Up to two letters for the badge shown when the club has no crest. */
+	opponentInitials: string;
+	opponentCrestUrl: string | null;
+	status: GameStatus;
 	competition: string | null;
 	/** False for a friendly. */
 	official: boolean;
@@ -44,6 +53,10 @@ export interface GameDetails {
 	/** The matchday ("jornada"). */
 	round: string | null;
 	venue: string | null;
+	/** The saved Maps link of the venue, if any. */
+	venueMapsUrl: string | null;
+	/** What "ver no mapa" opens: the saved link, else a search for the venue. */
+	mapsLink: string | null;
 	/** 20, 25 or 30. */
 	halfMinutes: number;
 	/** Whether the live game ties events to players. */
@@ -66,8 +79,37 @@ export interface TeamEvent {
 	version: number;
 	/** The UT number, for trainings. */
 	utNumber: number | null;
+	/** A game whose time is not known yet; its start is a noon placeholder. */
+	timeTbd?: boolean;
+	/** Who saved the event last: a coach's name, or "Direção". */
+	updatedByName?: string | null;
 	/** Present for games. */
 	game?: GameDetails | null;
+}
+
+/** What a game sends: the club by id; the server copies its name and works out the venue. */
+export interface GameDetailsInput {
+	homeAway: HomeAway;
+	opponentClubId: string;
+	status: GameStatus;
+	competition: string | null;
+	official: boolean;
+	serie: string | null;
+	round: string | null;
+	venue: string | null;
+	venueMapsUrl: string | null;
+	halfMinutes: number;
+	recordPlayers: boolean;
+	result: GameResult;
+}
+
+/** What deleting an event would also delete. */
+export interface AtStake {
+	calledUp: number;
+	liveEvents: number;
+	efforts: number;
+	media: number;
+	any: boolean;
 }
 
 export interface TeamEventInput {
@@ -79,8 +121,10 @@ export interface TeamEventInput {
 	notes: string | null;
 	/** The version being edited, when changing an existing event. */
 	version?: number;
+	/** For games: the time is not known yet. */
+	timeTbd?: boolean;
 	/** Required when the type is GAME. */
-	game?: GameDetails | null;
+	game?: GameDetailsInput | null;
 }
 
 export interface TeamSeasonSettings {
@@ -186,4 +230,10 @@ export async function removeTeamBlackout(teamId: string, blackoutId: string): Pr
 /** Saves the objectives of a month or week; an empty note removes it. */
 export async function savePeriodNote(teamId: string, note: PeriodNote): Promise<void> {
 	await authFetch(`${base(teamId)}/notes`, json("PUT", note));
+}
+
+/** What deleting this event would also delete, to ask for a typed confirmation when it matters. */
+export async function fetchAtStake(teamId: string, eventId: string): Promise<AtStake> {
+	const response = await authFetch(`${base(teamId)}/events/${eventId}/at-stake`);
+	return response.json();
 }

@@ -17,11 +17,17 @@ const game = (
 ): GameDetails => ({
 	homeAway: "HOME",
 	opponent: "Académico",
+	opponentClubId: "club-1",
+	opponentInitials: "AC",
+	opponentCrestUrl: null,
+	status: "SCHEDULED",
 	competition: "Distrital",
 	official: true,
 	serie: null,
 	round: "3",
-	venue: null,
+	venue: "Pavilhão do Colégio das Caldinhas",
+	venueMapsUrl: null,
+	mapsLink: null,
 	halfMinutes: 30,
 	recordPlayers: true,
 	result: {
@@ -49,14 +55,39 @@ describe("gameForm", () => {
 		});
 	});
 
-	it("round-trips a game through the form", () => {
-		const original = game({}, { goalsFor: 4, goalsAgainst: 2 });
-		expect(toGameDetails(toGameForm(original))).toEqual(original);
+	it("round-trips a game through the form, sending the club by id", () => {
+		const original = game({ status: "POSTPONED" }, { goalsFor: 4, goalsAgainst: 2 });
+		expect(toGameDetails(toGameForm(original))).toEqual({
+			homeAway: "HOME",
+			opponentClubId: "club-1",
+			status: "POSTPONED",
+			competition: "Distrital",
+			official: true,
+			serie: null,
+			round: "3",
+			// Home games are always at the club's pavilion: the server places them.
+			venue: null,
+			venueMapsUrl: null,
+			halfMinutes: 30,
+			recordPlayers: true,
+			result: original.result,
+		});
 	});
 
-	it("turns blank fields into nulls and trims the rest", () => {
-		const form = { ...emptyGameForm(), opponent: "  Académico ", venue: " ", serie: " 1 " };
-		expect(toGameDetails(form)).toMatchObject({ opponent: "Académico", venue: null, serie: "1" });
+	it("keeps an away game's venue and turns blank fields into nulls", () => {
+		const form = {
+			...emptyGameForm(),
+			opponentClubId: "c",
+			homeAway: "AWAY" as const,
+			venue: " Pavilhão de Vilar ",
+			venueMapsUrl: " ",
+			serie: " 1 ",
+		};
+		expect(toGameDetails(form)).toMatchObject({
+			venue: "Pavilhão de Vilar",
+			venueMapsUrl: null,
+			serie: "1",
+		});
 	});
 
 	it("reads whole numbers only", () => {
@@ -68,11 +99,15 @@ describe("gameForm", () => {
 		expect(parseCount("abc")).toBeNull();
 	});
 
-	it("needs an opponent and sensible results", () => {
+	it("needs a club, an https map link and sensible results", () => {
+		const picked = { ...emptyGameForm(), opponentClubId: "c" };
 		expect(gameProblem(emptyGameForm())).toBe("opponent");
-		expect(gameProblem({ ...emptyGameForm(), opponent: "X" })).toBeNull();
-		expect(gameProblem({ ...emptyGameForm(), opponent: "X", goalsFor: "-2" })).toBe("result");
-		expect(gameProblem({ ...emptyGameForm(), opponent: "X", penaltiesFor: "1.5" })).toBe("result");
+		expect(gameProblem(picked)).toBeNull();
+		expect(gameProblem({ ...picked, homeAway: "AWAY", venueMapsUrl: "javascript:x" })).toBe(
+			"mapsUrl",
+		);
+		expect(gameProblem({ ...picked, goalsFor: "-2" })).toBe("result");
+		expect(gameProblem({ ...picked, penaltiesFor: "1.5" })).toBe("result");
 	});
 
 	it("writes the score with the home side first", () => {
@@ -117,7 +152,7 @@ describe("gameForm", () => {
 	});
 
 	it("refuses sets without both scores, with a tie or with a drawn match", () => {
-		const base = { ...emptyGameForm(), opponent: "X" };
+		const base = { ...emptyGameForm(), opponentClubId: "c" };
 		const sets = (...rows: [string, string][]) =>
 			rows.map(([pointsFor, pointsAgainst]) => ({ pointsFor, pointsAgainst }));
 		expect(gameProblem({ ...base, sets: sets(["25", "20"], ["25", "18"]) }, true)).toBeNull();

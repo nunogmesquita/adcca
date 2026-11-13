@@ -77,8 +77,8 @@ export function seedCoachTeam(level: string, players: number, sport = "Futsal"):
 				return `
 		INSERT INTO athletes (id, name, birth_date, gender, school_year, parent_id, created_at, updated_at)
 		VALUES ('${athlete.id}', '${athlete.name}', '2013-05-10', 'M', 'ANO_7', '${parentId}', NOW(), NOW());
-		INSERT INTO enrollment_submissions (id, athlete_id, parent_id, season, consent_cancel, consent_data, consent_image, consent_physical, created_at, updated_at)
-		VALUES ('${submissionId}', '${athlete.id}', '${parentId}', '${season}', TRUE, TRUE, FALSE, TRUE, NOW(), NOW());
+		INSERT INTO enrollment_submissions (id, athlete_id, parent_id, season, consent_cancel, consent_data, consent_image, created_at, updated_at)
+		VALUES ('${submissionId}', '${athlete.id}', '${parentId}', '${season}', TRUE, TRUE, FALSE, NOW(), NOW());
 		INSERT INTO enrollments (id, submission_id, athlete_id, activity_id, effective_start_date, created_at, updated_at)
 		VALUES ('${randomUUID()}', '${submissionId}', '${athlete.id}', '${activityId}', CURRENT_DATE, NOW(), NOW());
 		INSERT INTO team_athletes (team_id, athlete_id, jersey_number) VALUES ('${teamId}', '${athlete.id}', ${index + 1});`;
@@ -115,6 +115,19 @@ export async function seedTraining(team: SeededTeam): Promise<string> {
 	return event.id;
 }
 
+/** The opponent club with this name, created the first time it is asked for. */
+function clubId(name: string): string {
+	const key = name.trim().toLowerCase().replace(/'/g, "''");
+	const safe = name.trim().replace(/'/g, "''");
+	return sql(
+		`INSERT INTO opponent_clubs (id, name, name_key, created_at, updated_at)
+		VALUES ('${randomUUID()}', '${safe}', '${key}', NOW(), NOW())
+		ON CONFLICT (name_key) DO UPDATE SET name = EXCLUDED.name RETURNING id;`,
+	)
+		.trim()
+		.split("\n")[0] as string;
+}
+
 /** A game with [called] on the call-up. */
 export async function seedGame(
 	team: SeededTeam,
@@ -129,7 +142,7 @@ export async function seedGame(
 		endsAt: at(daysFromNow, 16),
 		game: {
 			homeAway: "HOME",
-			opponent,
+			opponentClubId: clubId(opponent),
 			official: true,
 			halfMinutes: 20,
 			analysisMode: "SIMPLE",

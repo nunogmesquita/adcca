@@ -61,7 +61,7 @@ test("a volleyball game's effort is typed with the minutes each player played", 
 	await signInAsCoach(page);
 	await page.goto(`${team.teamUrl}/jogos/${game}/esforco`);
 
-	await expect(page.getByRole("textbox", { name: `Minutos: ${first.name}` })).toHaveValue("60");
+	await expect(page.getByRole("textbox", { name: `Minutos: ${first.name}` })).toHaveValue("120");
 	await page.getByRole("textbox", { name: `Minutos: ${first.name}` }).fill("45");
 	await page.getByRole("combobox", { name: `Esforço: ${first.name}` }).selectOption("6");
 	await page.getByRole("button", { name: "Guardar esforço" }).click();

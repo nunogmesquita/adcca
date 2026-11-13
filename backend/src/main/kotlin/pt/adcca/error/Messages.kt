@@ -526,4 +526,13 @@ object Messages {
     const val LETTER_NOT_FOUND = "Ofício não encontrado: %s"
     const val LETTER_ISSUED_LOCKED = "Este ofício já foi emitido e não se altera. Duplique-o para fazer outro."
     const val LETTER_ALREADY_ISSUED = "Este ofício já foi emitido."
+
+    const val CLUB_NOT_FOUND = "Clube não encontrado."
+    const val CLUB_NAME_REQUIRED = "Indique o nome do clube."
+    const val CLUB_NAME_TAKEN = "Já existe o clube %s."
+    const val CLUB_HAS_GAMES = "Este clube tem %d jogos e não pode ser apagado. Junte-o a outro clube."
+    const val CLUB_MERGE_SELF = "Escolha outro clube para juntar."
+    const val CLUB_MAPS_URL_INVALID = "O link do mapa tem de começar por https://."
+    const val CLUB_CREST_INVALID = "Emblema inválido."
+    const val GAME_CLUB_REQUIRED = "Escolha o clube adversário."
 }

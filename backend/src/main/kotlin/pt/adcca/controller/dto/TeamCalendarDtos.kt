@@ -36,6 +36,10 @@ data class TeamEventResponse(
     val version: Long,
     /** The UT number, for trainings: counted by date among the team's trainings. */
     val utNumber: Int?,
+    /** A game whose time is not known yet; its start is a noon placeholder. */
+    val timeTbd: Boolean = false,
+    /** Who saved the event last: a coach's name, or "Direção". */
+    val updatedByName: String? = null,
     /** Present for games. */
     val game: GameDetailsResponse? = null,
 )
@@ -45,7 +49,10 @@ data class TeamEventRequest(
     @field:Size(max = 120)
     val title: String? = null,
     val startsAt: Instant? = null,
+    /** Ignored for games, whose end follows from the sport's fixed length. */
     val endsAt: Instant? = null,
+    /** For games: the time is not known yet. */
+    val timeTbd: Boolean? = null,
     @field:Size(max = 255)
     val location: String? = null,
     @field:Size(max = 2000)

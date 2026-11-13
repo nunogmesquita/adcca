@@ -1,0 +1,287 @@
+import { useMemo, useState } from "react";
+import {
+	deleteClub,
+	fetchClubs,
+	mergeClub,
+	type OpponentClub,
+	removeCrest,
+	updateClub,
+	uploadCrest,
+} from "@/api/opponentClubs";
+import { FileField } from "@/components/form/FileField";
+import { SelectField } from "@/components/form/SelectField";
+import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
+import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { useAsync } from "@/hooks/useAsync";
+import { t } from "@/i18n";
+import { clubKey, duplicatePairs, matchClubs } from "../clubSearch";
+import { ClubCrest } from "./ClubCrest";
+import { ClubForm } from "./ClubForm";
+
+function gamesText(count: number) {
+	if (count === 0) return t("games.clubs.noGames");
+	return count === 1 ? t("games.clubs.gameCountOne") : t("games.clubs.gameCount", { count });
+}
+
+/**
+ * The opponent clubs list, the same for admins and coaches: search, fix a name or pavilion, set a
+ * crest, merge a club typed twice into the other, or delete a club nobody has played.
+ */
+export function ClubsManager() {
+	const clubs = useAsync(fetchClubs, []);
+	const [query, setQuery] = useState("");
+	const [editing, setEditing] = useState<OpponentClub | null>(null);
+	const [merging, setMerging] = useState<{ club: OpponentClub; intoId: string } | null>(null);
+	const [error, setError] = useState<string | null>(null);
+	const all = clubs.data ?? [];
+	const shown = useMemo(() => matchClubs(all, query, all.length), [all, query]);
+	const duplicates = useMemo(() => duplicatePairs(all), [all]);
+
+	const run = async (action: () => Promise<unknown>) => {
+		setError(null);
+		try {
+			await action();
+			clubs.reload();
+			return true;
+		} catch (err) {
+			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+			return false;
+		}
+	};
+
+	if (clubs.status === "loading") return <LoadingState />;
+	if (clubs.status === "error") return <Alert>{t("games.club.loadError")}</Alert>;
+
+	return (
+		<section className="space-y-4" aria-labelledby="clubs-title">
+			<div>
+				<h2 id="clubs-title" className="text-lg font-semibold text-on-surface">
+					{t("games.clubs.title")}
+				</h2>
+				<p className="text-sm text-text-light">{t("games.clubs.intro")}</p>
+			</div>
+			{error && <Alert>{error}</Alert>}
+			<input
+				type="search"
+				value={query}
+				onChange={(e) => setQuery(e.target.value)}
+				placeholder={t("games.clubs.search")}
+				aria-label={t("games.clubs.search")}
+				className="form-input"
+			/>
+			{duplicates.map(([kept, dup]) => (
+				<div
+					key={dup.id}
+					className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-warning-text/30 bg-status-warning-bg p-3 text-sm text-status-warning-text"
+				>
+					<span>{t("games.clubs.duplicateHint", { a: kept.name, b: dup.name })}</span>
+					<Button
+						size="sm"
+						variant="outline"
+						onClick={() => setMerging({ club: dup, intoId: kept.id })}
+					>
+						{t("games.clubs.mergeInto")}
+					</Button>
+				</div>
+			))}
+			{all.length === 0 ? (
+				<EmptyState message={t("games.clubs.empty")} />
+			) : (
+				<ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
+					{shown.map((club) => (
+						<li key={club.id} className="flex min-h-16 items-center gap-3 px-3 py-2">
+							<ClubCrest
+								name={club.name}
+								initials={club.initials}
+								crestUrl={club.crestUrl}
+								size="md"
+							/>
+							<div className="min-w-0 flex-1">
+								<p className="truncate font-semibold text-on-surface">{club.name}</p>
+								<p className="truncate text-xs text-text-light">
+									{[
+										club.pavilionName ?? (club.crestUrl ? null : t("games.clubs.noCrest")),
+										gamesText(club.games),
+									]
+										.filter(Boolean)
+										.join(", ")}
+								</p>
+							</div>
+							<Button
+								size="sm"
+								variant="outline"
+								aria-label={t("games.clubs.edit", { name: club.name })}
+								onClick={() => setEditing(club)}
+							>
+								{t("common.edit")}
+							</Button>
+						</li>
+					))}
+				</ul>
+			)}
+
+			{editing && (
+				<ClubDialog
+					club={editing}
+					onClose={() => setEditing(null)}
+					onSave={(input) => run(() => updateClub(editing.id, input))}
+					onCrest={async (file) => {
+						const saved = await uploadCrest(editing.id, file);
+						setEditing(saved);
+						clubs.reload();
+					}}
+					onRemoveCrest={async () => {
+						const saved = await removeCrest(editing.id);
+						setEditing(saved);
+						clubs.reload();
+					}}
+					onMerge={() => {
+						setMerging({ club: editing, intoId: "" });
+						setEditing(null);
+					}}
+					onDelete={() => run(() => deleteClub(editing.id))}
+				/>
+			)}
+
+			{merging && (
+				<Dialog
+					open
+					onClose={() => setMerging(null)}
+					title={t("games.clubs.mergeTitle", { name: merging.club.name })}
+					maxWidth="max-w-md"
+				>
+					<div className="space-y-3">
+						<SelectField
+							label={t("games.clubs.mergeTarget")}
+							value={merging.intoId}
+							onChange={(intoId) => setMerging({ ...merging, intoId })}
+							options={[
+								{ value: "", label: "—" },
+								...all
+									.filter((c) => c.id !== merging.club.id)
+									.sort((a, b) => clubKey(a.name).localeCompare(clubKey(b.name)))
+									.map((c) => ({ value: c.id, label: c.name })),
+							]}
+						/>
+						<p className="text-sm text-text-light">
+							{t("games.clubs.mergeHelp", { name: merging.club.name })}
+						</p>
+						<DialogFooter>
+							<Button variant="outline" onClick={() => setMerging(null)}>
+								{t("common.cancel")}
+							</Button>
+							<Button
+								disabled={merging.intoId === ""}
+								onClick={async () => {
+									if (await run(() => mergeClub(merging.club.id, merging.intoId))) setMerging(null);
+								}}
+							>
+								{t("games.clubs.mergeConfirm")}
+							</Button>
+						</DialogFooter>
+					</div>
+				</Dialog>
+			)}
+		</section>
+	);
+}
+
+interface ClubDialogProps {
+	readonly club: OpponentClub;
+	readonly onClose: () => void;
+	readonly onSave: (input: Parameters<typeof updateClub>[1]) => Promise<boolean>;
+	readonly onCrest: (file: File) => Promise<void>;
+	readonly onRemoveCrest: () => Promise<void>;
+	readonly onMerge: () => void;
+	readonly onDelete: () => Promise<boolean>;
+}
+
+/** One club: its details, its crest, and merging or deleting it. */
+function ClubDialog({
+	club,
+	onClose,
+	onSave,
+	onCrest,
+	onRemoveCrest,
+	onMerge,
+	onDelete,
+}: ClubDialogProps) {
+	const [busy, setBusy] = useState(false);
+	const [crestError, setCrestError] = useState<string | null>(null);
+	const [confirmingDelete, setConfirmingDelete] = useState(false);
+
+	const crest = async (action: () => Promise<void>) => {
+		setBusy(true);
+		setCrestError(null);
+		try {
+			await action();
+		} catch (err) {
+			setCrestError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
+		} finally {
+			setBusy(false);
+		}
+	};
+
+	return (
+		<Dialog open onClose={onClose} title={t("games.clubs.editTitle")} maxWidth="max-w-lg">
+			<div className="space-y-4">
+				<FileField
+					label={t("games.club.crest")}
+					kind="image"
+					current={club.crestUrl ? { name: club.name, url: club.crestUrl } : null}
+					onPick={(file) => void crest(() => onCrest(file))}
+					onRemove={club.crestUrl ? () => void crest(onRemoveCrest) : undefined}
+					busy={busy}
+					error={crestError}
+					previewAlt={t("games.club.crest")}
+				/>
+				<ClubForm
+					initial={{
+						name: club.name,
+						pavilionName: club.pavilionName,
+						pavilionMapsUrl: club.pavilionMapsUrl,
+					}}
+					submitLabel={t("common.save")}
+					onSubmit={async (input) => {
+						if (await onSave(input)) onClose();
+					}}
+					onCancel={onClose}
+				/>
+				{club.updatedByName && (
+					<p className="text-xs text-text-light">
+						{t("games.editedBy", { name: club.updatedByName })}
+					</p>
+				)}
+				<div className="flex flex-wrap gap-2 border-t border-border pt-3">
+					<Button variant="outline" onClick={onMerge}>
+						{t("games.clubs.merge")}
+					</Button>
+					<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
+						{t("games.clubs.delete")}
+					</Button>
+				</div>
+			</div>
+			<ConfirmDialog
+				open={confirmingDelete}
+				variant="danger"
+				title={t("games.clubs.deleteTitle", { name: club.name })}
+				message={
+					club.games > 0
+						? t("games.clubs.deleteBlocked", { count: club.games })
+						: t("games.clubs.deleteMessage")
+				}
+				confirmLabel={club.games > 0 ? t("games.clubs.merge") : t("games.clubs.delete")}
+				onConfirm={async () => {
+					if (club.games > 0) {
+						setConfirmingDelete(false);
+						onMerge();
+						return;
+					}
+					if (await onDelete()) onClose();
+				}}
+				onCancel={() => setConfirmingDelete(false)}
+			/>
+		</Dialog>
+	);
+}

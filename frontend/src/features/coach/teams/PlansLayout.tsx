@@ -4,6 +4,7 @@ import {
 	addTeamBlackout,
 	createEvent,
 	deleteEvent,
+	fetchAtStake,
 	generateTrainings,
 	removeTeamBlackout,
 	saveSeasonSettings,
@@ -238,6 +239,9 @@ export function PlansLayout() {
 									await refresh();
 								}
 							: undefined
+					}
+					loadAtStake={
+						editing.event ? () => fetchAtStake(teamId, editing.event?.id ?? "") : undefined
 					}
 					onClose={() => setEditing(null)}
 					attendanceHref={editing.event ? `../presencas/${editing.event.id}` : undefined}

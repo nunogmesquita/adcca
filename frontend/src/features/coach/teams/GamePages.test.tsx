@@ -40,6 +40,10 @@ const event: TeamEvent = {
 	game: {
 		homeAway: "HOME",
 		opponent: "Académico",
+		opponentClubId: "c1",
+		opponentInitials: "AC",
+		opponentCrestUrl: null,
+		status: "SCHEDULED",
 		competition: "Distrital",
 		official: true,
 		serie: null,
@@ -185,10 +189,10 @@ describe("GameLayout", () => {
 			teamId,
 			id,
 			input.version,
-			input.game.opponent,
+			input.game.opponentClubId,
 			input.game.result.goalsFor,
 			input.game.result.goalsAgainst,
-		]).toEqual(["t1", "g1", 2, "Académico", 5, 2]);
+		]).toEqual(["t1", "g1", 2, "c1", 5, 2]);
 	});
 
 	it("says so when the game is not on the team's calendar", async () => {

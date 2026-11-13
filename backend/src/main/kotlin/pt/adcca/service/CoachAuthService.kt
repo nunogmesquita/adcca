@@ -47,6 +47,9 @@ class CoachAuthService(
             resolveCoach(jwt)
         } catch (_: ForbiddenException) {
             null
+        } catch (_: NotFoundException) {
+            // Local runs without any coach in the database.
+            null
         }
 
     private fun fallbackCoach(): Coach {

@@ -1,3 +1,4 @@
+import { AgendaSection } from "@/features/home/AgendaSection";
 import { ClubIntro } from "@/features/home/ClubIntro";
 import { HomeHero } from "@/features/home/HomeHero";
 import { NewsSection } from "@/features/home/NewsSection";
@@ -10,6 +11,9 @@ export function HomePage() {
 		<div>
 			{/* Hero */}
 			<HomeHero />
+
+			{/* This week's games and last weekend's results */}
+			<AgendaSection />
 
 			{/* Who the club is */}
 			<ClubIntro />

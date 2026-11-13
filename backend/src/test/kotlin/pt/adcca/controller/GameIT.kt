@@ -19,12 +19,16 @@ import org.springframework.web.context.WebApplicationContext
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
+import pt.adcca.model.OpponentClub
 import pt.adcca.model.Season
 import pt.adcca.model.Team
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.OpponentClubRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamRepository
+import pt.adcca.service.GameRules
+import pt.adcca.service.OpponentClubService
 
 /** Games on the calendar: their details and result, over HTTP, as a coach of the team. */
 class GameIT : IntegrationTestBase() {
@@ -34,6 +38,7 @@ class GameIT : IntegrationTestBase() {
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var teamRepository: TeamRepository
+    @Autowired private lateinit var clubRepository: OpponentClubRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
@@ -80,7 +85,9 @@ class GameIT : IntegrationTestBase() {
     fun `a game needs an opponent and a half of 20, 25 or 30 minutes`() {
         post(base(team), """{"type":"GAME","startsAt":"2026-10-17T09:00:00Z","endsAt":"2026-10-17T10:30:00Z"}""")
             .andExpect { status { isBadRequest() } }
-        post(base(team), gameBody(" ", "")).andExpect { status { isBadRequest() } }
+        val unknownClub = """{"type":"GAME","startsAt":"2026-10-17T09:00:00Z",
+            "game":{"homeAway":"HOME","opponentClubId":"00000000-0000-0000-0000-000000000009"}}"""
+        post(base(team), unknownClub).andExpect { status { isBadRequest() } }
         post(base(team), gameBody("Académico", """"halfMinutes":22""")).andExpect { status { isBadRequest() } }
     }
 
@@ -172,11 +179,72 @@ class GameIT : IntegrationTestBase() {
         post(base(team), gameBody("Académico", """"result":{"sets":$sets}""")).andExpect { status { isBadRequest() } }
     }
 
-    private fun gameBody(opponent: String, extra: String, version: Int? = null): String {
+    private fun gameBody(
+        opponent: String,
+        extra: String,
+        version: Int? = null,
+        startsAt: String = "2026-10-17T09:00:00Z",
+        homeAway: String = "HOME",
+        tbd: Boolean = false,
+    ): String {
         val versionPart = version?.let { ""","version":$it""" }.orEmpty()
         val gameExtra = if (extra.isBlank()) "" else ",$extra"
-        return """{"type":"GAME","startsAt":"2026-10-17T09:00:00Z","endsAt":"2026-10-17T10:30:00Z"$versionPart,
-            "game":{"homeAway":"HOME","opponent":"$opponent"$gameExtra}}"""
+        return """{"type":"GAME","startsAt":"$startsAt","timeTbd":$tbd$versionPart,
+            "game":{"homeAway":"$homeAway","opponentClubId":"${club(opponent).id}"$gameExtra}}"""
+    }
+
+    private fun club(name: String, pavilion: String? = null): OpponentClub =
+        clubRepository.findByNameKey(OpponentClubService.keyOf(name))
+            ?: clubRepository.save(
+                OpponentClub(name = name, nameKey = OpponentClubService.keyOf(name), pavilionName = pavilion),
+            )
+
+    @Test
+    fun `a game lasts the sport's fixed length, whatever end is sent`() {
+        post(base(team), gameBody("Académico", "")).andExpect {
+            status { isCreated() }
+            jsonPath("$.endsAt") { value("2026-10-17T10:30:00Z") }
+        }
+        val me = coachRepository.findAll().first { it.cognitoSub == "game-sub" }
+        val volleyball = teamOf("Juvenis V", me, sport = "Voleibol")
+        post(base(volleyball), gameBody("Académico", "")).andExpect {
+            jsonPath("$.endsAt") { value("2026-10-17T11:00:00Z") }
+        }
+    }
+
+    @Test
+    fun `a game without a known time sits at noon Lisbon time`() {
+        post(base(team), gameBody("Académico", "", startsAt = "2026-11-14T00:00:00Z", tbd = true)).andExpect {
+            status { isCreated() }
+            jsonPath("$.timeTbd") { value(true) }
+            jsonPath("$.startsAt") { value("2026-11-14T12:00:00Z") }
+        }
+    }
+
+    @Test
+    fun `home games are at the club's pavilion and away games at the opponent's`() {
+        club("CR Vilar", pavilion = "Pavilhão de Vilar")
+        post(base(team), gameBody("CR Vilar", """"venue":"Outro sítio"""")).andExpect {
+            jsonPath("$.game.venue") { value(GameRules.HOME_VENUE) }
+            jsonPath("$.game.mapsLink") { value(GameRules.HOME_MAPS_URL) }
+        }
+        post(base(team), gameBody("CR Vilar", "", homeAway = "AWAY")).andExpect {
+            jsonPath("$.game.venue") { value("Pavilhão de Vilar") }
+            jsonPath("$.game.opponentInitials") { value("CV") }
+            jsonPath("$.updatedByName") { value("Game Me") }
+        }
+    }
+
+    @Test
+    fun `a postponed game given a new date is scheduled again`() {
+        val created = post(base(team), gameBody("Académico", """"status":"POSTPONED"""")).andReturn()
+        val id = Regex("\"id\":\"([^\"]+)\"").find(created.response.contentAsString)!!.groupValues[1]
+        put("${base(team)}/$id", gameBody("Académico", "", version = 0)).andExpect {
+            jsonPath("$.game.status") { value("POSTPONED") }
+        }
+        put("${base(team)}/$id", gameBody("Académico", "", version = 0, startsAt = "2026-10-24T09:00:00Z")).andExpect {
+            jsonPath("$.game.status") { value("SCHEDULED") }
+        }
     }
 
     private fun createGame(): String {

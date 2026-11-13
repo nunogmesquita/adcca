@@ -93,6 +93,18 @@ export interface AdminNotifications {
 	siblingClaims?: NotificationSection<DiscountClaimNotification>;
 	/** "Filho(a) de treinador" declared on the enrolment form and not confirmed. */
 	coachChildClaims?: NotificationSection<DiscountClaimNotification>;
+	/** Games that ended more than three hours ago without a score. */
+	gamesMissingResult?: NotificationSection<GameResultMissingNotification>;
+}
+
+/** A game played with no result typed yet; it clears once someone saves the score. */
+export interface GameResultMissingNotification {
+	eventId: string;
+	teamId: string;
+	teamName: string;
+	sport: string;
+	opponent: string;
+	startsAt: string;
 }
 
 export type DiscountClaimKind = "SIBLING" | "COACH_CHILD";

@@ -27,6 +27,8 @@ import pt.adcca.controller.dto.TeamCalendarResponse
 import pt.adcca.controller.dto.TeamEventRequest
 import pt.adcca.controller.dto.TeamEventResponse
 import pt.adcca.controller.dto.TeamSeasonSettingsResponse
+import pt.adcca.controller.dto.GameAtStakeResponse
+import pt.adcca.service.AdminGamesService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.TeamCalendarService
 
@@ -35,6 +37,7 @@ import pt.adcca.service.TeamCalendarService
 @RequestMapping("/api/v1/admin/coaches/my-teams/{teamId}/calendar")
 @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
 class TeamCalendarController(
+    private val adminGamesService: AdminGamesService,
     private val coachAuthService: CoachAuthService,
     private val service: TeamCalendarService,
 ) {
@@ -79,6 +82,17 @@ class TeamCalendarController(
         @PathVariable eventId: UUID,
         @Valid @RequestBody request: TeamEventRequest,
     ): TeamEventResponse = service.updateEvent(teamId, eventId, me(jwt), request)
+
+    /** What deleting this event would also delete: call-up, live log, effort, media. */
+    @GetMapping("/events/{eventId}/at-stake")
+    fun atStake(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable eventId: UUID,
+    ): GameAtStakeResponse {
+        service.requireEvent(teamId, eventId, me(jwt))
+        return adminGamesService.atStake(eventId)
+    }
 
     @DeleteMapping("/events/{eventId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

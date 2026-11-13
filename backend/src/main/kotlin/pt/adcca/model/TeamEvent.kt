@@ -43,6 +43,14 @@ class TeamEvent(
     @Column(name = "updated_by")
     var updatedBy: UUID? = null,
 
+    /** A game whose kick-off time is not known yet: it sits at noon and never shows a time. */
+    @Column(name = "time_tbd", nullable = false)
+    var timeTbd: Boolean = false,
+
+    /** True when an admin, who has no coach record, saved the event last. */
+    @Column(name = "updated_by_admin", nullable = false)
+    var updatedByAdmin: Boolean = false,
+
 ) : BaseEntity() {
 
     /** Two coaches editing the same event: the second save is refused instead of overwriting. */

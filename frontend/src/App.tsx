@@ -15,6 +15,7 @@ import { EquipmentOrderPage } from "./features/equipment/EquipmentOrderPage";
 import { FeriasDesportivasEnrollmentPage } from "./features/ferias-desportivas/FeriasDesportivasEnrollmentPage";
 import { PaymentResultPage } from "./features/payment/PaymentResultPage";
 import { AboutPage } from "./pages/AboutPage";
+import { AgendaPage } from "./pages/AgendaPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
@@ -59,6 +60,7 @@ function AppRoutes() {
 				<Route path="quem-somos" element={<AboutPage />} />
 				<Route path="modalidades" element={<ModalidadesPage />} />
 				<Route path="modalidades/palmares" element={<PalmaresPage />} />
+				<Route path="agenda" element={<AgendaPage />} />
 				<Route path="modalidades/conquistas" element={<PalmaresRedirect />} />
 				<Route path="modalidades/conquistas/:slug" element={<PalmaresRedirect />} />
 				<Route path="horarios" element={<SchedulesPage />} />

@@ -1,14 +1,27 @@
-import type { GameDetails, GameResult, HomeAway, SetScore } from "@/api/coachCalendar";
+import type {
+	GameDetails,
+	GameDetailsInput,
+	GameResult,
+	GameStatus,
+	HomeAway,
+	SetScore,
+} from "@/api/coachCalendar";
 
 /** The game's fields as they are typed: numbers stay text until the form is sent. */
 export interface GameForm {
 	homeAway: HomeAway;
+	/** The club picked; empty until one is. */
+	opponentClubId: string;
+	/** The club's name, for showing it beside our team. */
 	opponent: string;
+	status: GameStatus;
 	competition: string;
 	official: boolean;
 	serie: string;
 	round: string;
+	/** Where an away game is played; home games are always at the club's pavilion. */
 	venue: string;
+	venueMapsUrl: string;
 	halfMinutes: "20" | "25" | "30";
 	recordPlayers: boolean;
 	goalsFor: string;
@@ -34,12 +47,15 @@ export const HALF_MINUTES = ["20", "25", "30"] as const;
 export function emptyGameForm(competition = ""): GameForm {
 	return {
 		homeAway: "HOME",
+		opponentClubId: "",
 		opponent: "",
+		status: "SCHEDULED",
 		competition,
 		official: true,
 		serie: "",
 		round: "",
 		venue: "",
+		venueMapsUrl: "",
 		halfMinutes: "25",
 		recordPlayers: true,
 		goalsFor: "",
@@ -57,12 +73,15 @@ const text = (n: number | null) => (n == null ? "" : String(n));
 export function toGameForm(game: GameDetails): GameForm {
 	return {
 		homeAway: game.homeAway,
+		opponentClubId: game.opponentClubId ?? "",
 		opponent: game.opponent,
+		status: game.status,
 		competition: game.competition ?? "",
 		official: game.official,
 		serie: game.serie ?? "",
 		round: game.round ?? "",
-		venue: game.venue ?? "",
+		venue: game.homeAway === "AWAY" ? (game.venue ?? "") : "",
+		venueMapsUrl: game.homeAway === "AWAY" ? (game.venueMapsUrl ?? "") : "",
 		halfMinutes: HALF_MINUTES.find((m) => Number(m) === game.halfMinutes) ?? "25",
 		recordPlayers: game.recordPlayers,
 		goalsFor: text(game.result.goalsFor),
@@ -100,7 +119,7 @@ export function toSetScores(rows: SetRow[]): SetScore[] {
 }
 
 /** A team with `setScores` (volleyball) sends its sets; the server counts the sets won. */
-export function toGameDetails(form: GameForm, setScores = false): GameDetails {
+export function toGameDetails(form: GameForm, setScores = false): GameDetailsInput {
 	const sets = toSetScores(form.sets);
 	const result: GameResult = setScores
 		? {
@@ -122,17 +141,17 @@ export function toGameDetails(form: GameForm, setScores = false): GameDetails {
 			};
 	return {
 		homeAway: form.homeAway,
-		opponent: form.opponent.trim(),
+		opponentClubId: form.opponentClubId,
+		status: form.status,
 		competition: orNull(form.competition),
 		official: form.official,
 		serie: orNull(form.serie),
 		round: orNull(form.round),
-		venue: orNull(form.venue),
+		venue: form.homeAway === "AWAY" ? orNull(form.venue) : null,
+		venueMapsUrl: form.homeAway === "AWAY" ? orNull(form.venueMapsUrl) : null,
 		halfMinutes: Number(form.halfMinutes),
 		recordPlayers: form.recordPlayers,
 		result,
-		externalSource: null,
-		externalId: null,
 	};
 }
 
@@ -143,8 +162,9 @@ export function toGameDetails(form: GameForm, setScores = false): GameDetails {
 export function gameProblem(
 	form: GameForm,
 	setScores = false,
-): "opponent" | "result" | "sets" | null {
-	if (form.opponent.trim() === "") return "opponent";
+): "opponent" | "mapsUrl" | "result" | "sets" | null {
+	if (form.opponentClubId === "") return "opponent";
+	if (form.homeAway === "AWAY" && !isMapsUrl(form.venueMapsUrl)) return "mapsUrl";
 	if (setScores) return setsProblem(form.sets) ? "sets" : null;
 	const counts = [
 		form.goalsFor,
@@ -156,6 +176,12 @@ export function gameProblem(
 	];
 	if (counts.some((c) => c.trim() !== "" && parseCount(c) === null)) return "result";
 	return null;
+}
+
+/** An empty link, or one that starts with https:// as the server requires. */
+export function isMapsUrl(value: string): boolean {
+	const url = value.trim();
+	return url === "" || url.startsWith("https://");
 }
 
 function setsProblem(rows: SetRow[]): boolean {

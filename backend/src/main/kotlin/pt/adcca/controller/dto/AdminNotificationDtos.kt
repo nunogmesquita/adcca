@@ -21,6 +21,18 @@ data class AdminNotificationsResponse(
     val siblingClaims: NotificationSection<DiscountClaimNotification>,
     /** "Filho(a) de treinador" declared on the form and not confirmed. */
     val coachChildClaims: NotificationSection<DiscountClaimNotification>,
+    /** Games that ended more than 3 hours ago without a score. */
+    val gamesMissingResult: NotificationSection<GameResultMissingNotification>,
+)
+
+/** A game played with no result typed yet; it clears as soon as someone saves the score. */
+data class GameResultMissingNotification(
+    val eventId: String,
+    val teamId: String,
+    val teamName: String,
+    val sport: String,
+    val opponent: String,
+    val startsAt: String,
 )
 
 /** A discount a parent declared on the enrolment form that an admin has to confirm or reject. */

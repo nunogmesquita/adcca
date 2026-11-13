@@ -23,6 +23,7 @@ import {
 import { FinancialCategoriesPage } from "@/features/admin/financial/categories/FinancialCategoriesPage";
 import { FinancialEntriesPage } from "@/features/admin/financial/entries/FinancialEntriesPage";
 import { FinancialDashboardPage } from "@/features/admin/financial/FinancialDashboardPage";
+import { AdminGamesPage } from "@/features/admin/games/AdminGamesPage";
 import { AdminDashboard } from "@/features/admin/layout/AdminDashboard";
 import { AdminLayout } from "@/features/admin/layout/AdminLayout";
 import { LetterEditorPage } from "@/features/admin/letters/LetterEditorPage";
@@ -63,6 +64,7 @@ export function AdminApp() {
 				<Route path="oficios/:id" element={<LetterEditorPage />} />
 				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="equipas" element={<TeamsPage />} />
+				<Route path="jogos" element={<AdminGamesPage />} />
 				<Route path="formacao" element={<ClubViewPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />
 				<Route path="financeiro" element={<FinancialDashboardPage />} />
