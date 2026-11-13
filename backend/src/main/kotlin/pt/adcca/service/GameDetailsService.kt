@@ -8,31 +8,44 @@ import pt.adcca.controller.dto.GameResultDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.GameDetails
+import pt.adcca.model.OpponentClub
 import pt.adcca.model.SetScore
 import pt.adcca.model.enums.HomeAway
 import pt.adcca.repository.GameDetailsRepository
 
 /** The fixture details of games: opponent, competition, half length, mode and result. */
 @Service
-class GameDetailsService(private val repository: GameDetailsRepository) {
+class GameDetailsService(
+    private val repository: GameDetailsRepository,
+    private val clubService: OpponentClubService,
+) {
 
     /**
      * Writes the details of a game event, creating or updating them. A team with [setScores]
-     * (volleyball) types the result set by set and the sets won are worked out here.
+     * (volleyball) types the result set by set and the sets won are worked out here. Home games are
+     * always at the club's pavilion; an away game without a venue takes the opponent's usual one.
+     * A postponed game whose date moved ([dateMoved]) is scheduled again.
      */
-    fun upsert(eventId: UUID, request: GameDetailsRequest?, setScores: Boolean = false): GameDetails {
-        val opponent = request?.opponent?.trim().orEmpty()
-        if (request == null || opponent.isEmpty()) throw BadRequestException(Messages.GAME_OPPONENT_REQUIRED)
+    fun upsert(
+        eventId: UUID,
+        request: GameDetailsRequest?,
+        setScores: Boolean = false,
+        dateMoved: Boolean = false,
+    ): GameDetails {
+        if (request == null) throw BadRequestException(Messages.GAME_CLUB_REQUIRED)
+        val club = clubService.require(request.opponentClubId)
         val half = request.halfMinutes ?: DEFAULT_HALF
         if (half !in HALF_MINUTES) throw BadRequestException(Messages.GAME_HALF_MINUTES)
         val result = request.result
         if (result != null && negative(result)) throw BadRequestException(Messages.GAME_RESULT_INVALID)
         val sets = validSets(result, setScores)
 
-        val details = repository.findByEventId(eventId)
-            ?: GameDetails(eventId, request.homeAway ?: HomeAway.HOME, opponent)
+        val existing = repository.findByEventId(eventId)
+        val details = existing ?: GameDetails(eventId, request.homeAway ?: HomeAway.HOME, club.name, club.id)
         details.homeAway = request.homeAway ?: details.homeAway
-        details.opponent = opponent
+        details.opponent = club.name
+        details.opponentClubId = club.id
+        details.status = GameRules.statusAfter(request.status, existing?.status, dateMoved)
         details.competition = request.competition.clean()
         details.official = request.official ?: details.official
         details.serie = request.serie.clean()
@@ -43,11 +56,21 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
             details.serie = null
             details.round = null
         }
-        details.venue = request.venue.clean()
+        details.applyVenue(request, club)
         details.halfMinutes = half
         details.recordPlayers = request.recordPlayers ?: details.recordPlayers
         if (setScores) details.applySets(sets) else details.applyGoals(result)
         return repository.save(details)
+    }
+
+    /** Home is the club's pavilion; away is what was typed, else the opponent's usual pavilion. */
+    private fun GameDetails.applyVenue(request: GameDetailsRequest, club: OpponentClub) {
+        val awayVenue = request.venue.clean() ?: club.pavilionName
+        val awayMaps = OpponentClubService.mapsUrl(request.venueMapsUrl)
+            ?: club.pavilionMapsUrl.takeIf { awayVenue != null && awayVenue == club.pavilionName }
+        val (place, maps) = GameRules.venueOf(homeAway, awayVenue, awayMaps)
+        venue = place
+        venueMapsUrl = maps
     }
 
     /** The sets of a volleyball result, or null; sets are refused for teams that count goals. */
@@ -82,8 +105,19 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
         repository.findByEventId(eventId)?.let { repository.delete(it) }
     }
 
-    fun responses(eventIds: Collection<UUID>): Map<UUID, GameDetailsResponse> =
-        repository.findByEventIdIn(eventIds).associate { it.eventId to it.toResponse() }
+    fun responses(eventIds: Collection<UUID>): Map<UUID, GameDetailsResponse> {
+        val games = repository.findByEventIdIn(eventIds)
+        val crests = crestsOf(games)
+        return games.associate { it.eventId to it.toResponse(crests[it.opponentClubId]) }
+    }
+
+    /** The response of one saved game, with its opponent's crest. */
+    fun response(details: GameDetails): GameDetailsResponse =
+        details.toResponse(crestsOf(listOf(details))[details.opponentClubId])
+
+    /** Crest links by club id for these games' opponents. */
+    fun crestsOf(games: Collection<GameDetails>): Map<UUID, String> =
+        clubService.crestUrls(clubService.findAll(games.mapNotNull { it.opponentClubId }.toSet()))
 
     private fun negative(r: GameResultDto) =
         listOfNotNull(
@@ -102,14 +136,20 @@ class GameDetailsService(private val repository: GameDetailsRepository) {
         const val DEFAULT_HALF = 25
         val HALF_MINUTES = setOf(20, 25, 30)
 
-        fun GameDetails.toResponse() = GameDetailsResponse(
+        fun GameDetails.toResponse(crestUrl: String? = null) = GameDetailsResponse(
             homeAway = homeAway,
             opponent = opponent,
+            opponentClubId = opponentClubId,
+            opponentInitials = OpponentClubService.initialsOf(opponent),
+            opponentCrestUrl = crestUrl,
+            status = status,
             competition = competition,
             official = official,
             serie = serie,
             round = round,
             venue = venue,
+            venueMapsUrl = venueMapsUrl,
+            mapsLink = GameRules.mapsLink(venue, venueMapsUrl),
             halfMinutes = halfMinutes,
             recordPlayers = recordPlayers,
             result = GameResultDto(

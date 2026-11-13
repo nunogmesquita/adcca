@@ -65,7 +65,8 @@ class TeamCalendarService(
             )
             .let { found ->
                 val games = gameDetailsService.responses(found.mapNotNull { it.id })
-                found.map { it.toResponse(numbers[it.id], games[it.id]) }
+                val editors = editorNames(found)
+                found.map { it.toResponse(numbers[it.id], games[it.id], editors) }
             }
         val blackouts = blackoutsOf(team).filter { !it.startDate.isAfter(to) && !it.endDate.isBefore(from) }
         return TeamCalendarResponse(
@@ -135,35 +136,52 @@ class TeamCalendarService(
     }
 
     @Transactional
-    fun createEvent(teamId: UUID, coachId: UUID, request: TeamEventRequest): TeamEventResponse {
-        accessibleTeam(teamId, coachId)
-        val event = TeamEvent(
-            teamId,
-            request.type ?: required(),
-            null,
-            request.startsAt ?: required(),
-            request.endsAt ?: required(),
-        )
-        event.createdBy = coachId
-        return save(event, coachId, request)
-    }
+    fun createEvent(teamId: UUID, coachId: UUID, request: TeamEventRequest): TeamEventResponse =
+        create(accessibleTeam(teamId, coachId), Editor.coach(coachId), request)
 
     @Transactional
-    fun updateEvent(teamId: UUID, eventId: UUID, coachId: UUID, request: TeamEventRequest): TeamEventResponse {
-        accessibleTeam(teamId, coachId)
-        val event = ownEvent(teamId, eventId)
-        if (event.version != request.version) throw stale(event)
-        event.type = request.type ?: required()
-        event.startsAt = request.startsAt ?: required()
-        event.endsAt = request.endsAt ?: required()
-        return save(event, coachId, request)
-    }
+    fun updateEvent(teamId: UUID, eventId: UUID, coachId: UUID, request: TeamEventRequest): TeamEventResponse =
+        update(accessibleTeam(teamId, coachId), eventId, Editor.coach(coachId), request)
 
     /** Cancelling an event deletes it; the trainings after it are renumbered. */
     @Transactional
     fun deleteEvent(teamId: UUID, eventId: UUID, coachId: UUID) {
         accessibleTeam(teamId, coachId)
         eventRepository.delete(ownEvent(teamId, eventId))
+    }
+
+    /** An admin, who coaches no team, adds a game to any team. */
+    @Transactional
+    fun createAsAdmin(teamId: UUID, request: TeamEventRequest): TeamEventResponse =
+        create(team(teamId), Editor.ADMIN, request)
+
+    @Transactional
+    fun updateAsAdmin(teamId: UUID, eventId: UUID, request: TeamEventRequest): TeamEventResponse =
+        update(team(teamId), eventId, Editor.ADMIN, request)
+
+    @Transactional
+    fun deleteAsAdmin(teamId: UUID, eventId: UUID) {
+        eventRepository.delete(ownEvent(teamId, eventId))
+    }
+
+    private fun create(team: Team, editor: Editor, request: TeamEventRequest): TeamEventResponse {
+        val type = request.type ?: required()
+        val start = request.startsAt ?: required()
+        val event = TeamEvent(team.id!!, type, null, start, endOf(type, start, request))
+        event.createdBy = editor.coachId
+        return save(team, event, editor, request, dateMoved = false)
+    }
+
+    private fun update(team: Team, eventId: UUID, editor: Editor, request: TeamEventRequest): TeamEventResponse {
+        val event = ownEvent(team.id!!, eventId)
+        if (event.version != request.version) throw stale(event)
+        val previousStart = event.startsAt
+        event.type = request.type ?: required()
+        event.startsAt = request.startsAt ?: required()
+        event.endsAt = endOf(event.type, event.startsAt, request)
+        val moved = previousStart.atZone(CalendarRules.LISBON).toLocalDate() !=
+            event.startsAt.atZone(CalendarRules.LISBON).toLocalDate()
+        return save(team, event, editor, request, moved)
     }
 
     @Transactional
@@ -209,31 +227,54 @@ class TeamCalendarService(
         }
     }
 
-    private fun save(event: TeamEvent, coachId: UUID, request: TeamEventRequest): TeamEventResponse {
+    private fun save(
+        team: Team,
+        event: TeamEvent,
+        editor: Editor,
+        request: TeamEventRequest,
+        dateMoved: Boolean,
+    ): TeamEventResponse {
+        if (event.type == TeamEventType.GAME) {
+            // A game's end follows from its sport, and an unknown time sits at noon.
+            event.timeTbd = request.timeTbd ?: false
+            event.startsAt = GameRules.startOf(event.startsAt, event.timeTbd)
+            event.endsAt = event.startsAt.plus(GameRules.lengthOf(team.activity.sport))
+        } else {
+            event.timeTbd = false
+        }
         if (!event.endsAt.isAfter(event.startsAt)) throw BadRequestException(Messages.EVENT_TIMES)
         event.title = request.title?.trim()?.ifEmpty { null }
         event.location = request.location?.trim()?.ifEmpty { null }
         event.notes = request.notes?.trim()?.ifEmpty { null }
-        event.updatedBy = coachId
+        event.updatedBy = editor.coachId
+        event.updatedByAdmin = editor.admin
         try {
-            val team = accessibleTeam(event.teamId, coachId)
             val saved = eventRepository.saveAndFlush(event)
             val game = if (saved.type == TeamEventType.GAME) {
                 val setScores = TeamFeatures.of(team).setScores
-                with(GameDetailsService) { gameDetailsService.upsert(saved.id!!, request.game, setScores).toResponse() }
+                gameDetailsService.response(gameDetailsService.upsert(saved.id!!, request.game, setScores, dateMoved))
             } else {
                 gameDetailsService.remove(saved.id!!)
                 null
             }
             val numbers = utNumbers(team)
-            return saved.toResponse(numbers[saved.id], game)
+            return saved.toResponse(numbers[saved.id], game, editorNames(listOf(saved)))
         } catch (e: OptimisticLockingFailureException) {
             throw ConflictException(Messages.EVENT_STALE_ANON).apply { initCause(e) }
         }
     }
 
+    /** The name shown as who saved each event last: a coach's, or "Direção". */
+    fun editorNames(events: Collection<TeamEvent>): Map<UUID, String> {
+        val coaches = coachRepository.findAllById(events.mapNotNull { it.updatedBy }.toSet()).associateBy { it.id }
+        return events.mapNotNull { e ->
+            val name = if (e.updatedByAdmin) ADMIN_NAME else e.updatedBy?.let { coaches[it]?.name }
+            name?.let { e.id!! to it }
+        }.toMap()
+    }
+
     private fun stale(event: TeamEvent): ConflictException {
-        val who = event.updatedBy?.let { coachRepository.findById(it).orElse(null)?.name }
+        val who = editorNames(listOf(event))[event.id]
         return ConflictException(if (who != null) Messages.EVENT_STALE.format(who) else Messages.EVENT_STALE_ANON)
     }
 
@@ -242,6 +283,10 @@ class TeamCalendarService(
         if (event.teamId != teamId) throw NotFoundException(Messages.EVENT_NOT_FOUND)
         return event
     }
+
+    /** Games work out their own end; every other event needs one. */
+    private fun endOf(type: TeamEventType, start: Instant, request: TeamEventRequest): Instant =
+        request.endsAt ?: if (type == TeamEventType.GAME) start else required()
 
     private fun required(): Nothing = throw BadRequestException(Messages.EVENT_REQUIRED)
 
@@ -277,21 +322,39 @@ class TeamCalendarService(
     private fun startOf(day: LocalDate): Instant = day.atStartOfDay(CalendarRules.LISBON).toInstant()
 
     private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {
-        val team = teamRepository.findByIdWithDetails(teamId)
-            ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
+        val team = team(teamId)
         CoachTeamAccess.require(team, coachId)
         return team
     }
 
-    private fun TeamEvent.toResponse(utNumber: Int?, game: GameDetailsResponse? = null) = TeamEventResponse(
-        id = id!!, type = type, title = title, startsAt = startsAt, endsAt = endsAt,
-        location = location, notes = notes, version = version,
-        utNumber = if (type == TeamEventType.TRAINING) utNumber else null,
-        game = game,
-    )
+    private fun team(teamId: UUID): Team =
+        teamRepository.findByIdWithDetails(teamId) ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
-    private companion object {
-        const val MAX_RANGE_DAYS = 400L
-        val MONTH_KEY = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
+    /** Who saves an event: a coach, or an admin, who has no coach record. */
+    private data class Editor(val coachId: UUID?, val admin: Boolean) {
+        companion object {
+            val ADMIN = Editor(null, true)
+            fun coach(id: UUID) = Editor(id, false)
+        }
+    }
+
+    companion object {
+        const val ADMIN_NAME = "Direção"
+
+        fun TeamEvent.toResponse(
+            utNumber: Int?,
+            game: GameDetailsResponse? = null,
+            editors: Map<UUID, String> = emptyMap(),
+        ) = TeamEventResponse(
+            id = id!!, type = type, title = title, startsAt = startsAt, endsAt = endsAt,
+            location = location, notes = notes, version = version,
+            utNumber = if (type == TeamEventType.TRAINING) utNumber else null,
+            timeTbd = timeTbd,
+            updatedByName = editors[id],
+            game = game,
+        )
+
+        private const val MAX_RANGE_DAYS = 400L
+        private val MONTH_KEY = Regex("^\\d{4}-(0[1-9]|1[0-2])$")
     }
 }
