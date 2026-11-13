@@ -8,6 +8,7 @@ import jakarta.persistence.Table
 import java.util.UUID
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
+import pt.adcca.model.enums.GameStatus
 import pt.adcca.model.enums.HomeAway
 
 /** The points of one set, ours first. */
@@ -25,8 +26,13 @@ class GameDetails(
     @Column(name = "home_away", nullable = false, length = 4)
     var homeAway: HomeAway,
 
+    /** The opponent's name, a copy of [opponentClubId]'s kept in step on renames and merges. */
     @Column(nullable = false, length = 120)
     var opponent: String,
+
+    /** The club played; every game saved through the API has one. */
+    @Column(name = "opponent_club_id")
+    var opponentClubId: UUID? = null,
 
     @Column(length = 120)
     var competition: String? = null,
@@ -44,6 +50,14 @@ class GameDetails(
 
     @Column(length = 160)
     var venue: String? = null,
+
+    /** A Google Maps link to [venue]; null falls back to a search for the venue's name. */
+    @Column(name = "venue_maps_url", length = 500)
+    var venueMapsUrl: String? = null,
+
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 10)
+    var status: GameStatus = GameStatus.SCHEDULED,
 
     /** The tactic the game starts with; null falls back to the team's first. */
     @Column(name = "planned_tactic", length = 20)
