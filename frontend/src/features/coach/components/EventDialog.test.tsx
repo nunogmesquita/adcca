@@ -2,10 +2,36 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { OpponentClub } from "@/api/opponentClubs";
 import { training } from "./calendarFixtures";
 import { EventDialog } from "./EventDialog";
 
+const { academico } = vi.hoisted(() => ({
+	academico: {
+		id: "c1",
+		name: "Académico",
+		initials: "AC",
+		crestUrl: null,
+		pavilionName: "Pavilhão de Braga",
+		pavilionMapsUrl: null,
+		games: 0,
+		updatedByName: null,
+		updatedAt: null,
+	} satisfies OpponentClub,
+}));
+
+vi.mock("@/api/opponentClubs", () => ({
+	fetchClubs: vi.fn().mockResolvedValue([academico]),
+	createClub: vi.fn(),
+}));
+
 afterEach(cleanup);
+
+/** Types into the club search and picks the club with this name. */
+async function pickClub(name: string) {
+	await userEvent.type(screen.getByRole("searchbox", { name: /Adversário/ }), name.slice(0, 4));
+	await userEvent.click(await screen.findByRole("button", { name: new RegExp(name) }));
+}
 
 const defaults = { date: "2026-10-13", location: "Pavilhão" };
 
@@ -66,34 +92,60 @@ describe("EventDialog", () => {
 		expect(order()).toEqual(["Adversário", "A nossa equipa"]);
 	});
 
-	it("keeps a game to one place and no title, as the opponent already names it", async () => {
+	it("keeps a game to no title, at home in the club's pavilion and away at the opponent's", async () => {
 		const { onSave } = show({ defaults: { date: "2026-10-13", location: null } });
 		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
 		expect(screen.queryByRole("textbox", { name: /Título/ })).not.toBeInTheDocument();
-		expect(screen.queryByLabelText("Pavilhão")).not.toBeInTheDocument();
-		expect(screen.getAllByLabelText(/Local/)).toHaveLength(2); // the Casa/Fora choice and the place
-		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
-		await userEvent.type(screen.getByRole("textbox", { name: "Local" }), "Pavilhão de Braga");
+		expect(screen.getByText("Pavilhão do Colégio das Caldinhas")).toBeInTheDocument();
+		await pickClub("Académico");
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: /Local/ }), "AWAY");
+		// Picked at home, the club's pavilion still waits for the away game.
+		expect(screen.getByRole("textbox", { name: /Pavilhão/ })).toHaveValue("Pavilhão de Braga");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		const saved = onSave.mock.calls[0]?.[0];
 		expect(saved.title).toBeNull();
-		expect(saved.location).toBe("Pavilhão de Braga");
-		expect(saved.game.venue).toBe("Pavilhão de Braga");
+		expect(saved.location).toBeNull();
+		expect(saved.game).toMatchObject({
+			homeAway: "AWAY",
+			opponentClubId: "c1",
+			venue: "Pavilhão de Braga",
+		});
 	});
 
-	it("asks a game only for its start, and keeps it 90 minutes", async () => {
+	it("asks a game only for its start, leaving its length to the server", async () => {
 		const { onSave } = show();
 		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
 		expect(screen.queryByLabelText(/Fim/)).not.toBeInTheDocument();
-		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
+		await pickClub("Académico");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		expect(onSave).toHaveBeenCalledWith(
 			expect.objectContaining({
 				type: "GAME",
 				startsAt: "2026-10-13T17:00:00.000Z",
-				endsAt: "2026-10-13T18:30:00.000Z",
+				timeTbd: false,
 			}),
 		);
+	});
+
+	it("keeps a game without a known time at noon, with no time field", async () => {
+		const { onSave } = show();
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		await pickClub("Académico");
+		await userEvent.click(screen.getByRole("checkbox", { name: "Hora por confirmar" }));
+		expect(screen.queryByLabelText(/Início/)).not.toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		// Noon in Lisbon on 13 October (summer time) is 11:00 UTC.
+		expect(onSave).toHaveBeenCalledWith(
+			expect.objectContaining({ startsAt: "2026-10-13T11:00:00.000Z", timeTbd: true }),
+		);
+	});
+
+	it("will not save a game until a club is picked, and says so", async () => {
+		const { onSave } = show();
+		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
+		expect(screen.getByText("Escolha o clube adversário.")).toBeInTheDocument();
+		expect(onSave).not.toHaveBeenCalled();
 	});
 
 	it("will not save an event that ends before it starts", async () => {
@@ -161,15 +213,14 @@ describe("EventDialog", () => {
 			defaults: { date: "2026-10-17", location: "Pavilhão", competition: "Distrital" },
 		});
 		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
-		const save = screen.getByRole("button", { name: "Guardar evento" });
-		expect(save).toBeDisabled();
-		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
-		await userEvent.click(save);
+		await pickClub("Académico");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		expect(onSave).toHaveBeenCalledWith(
 			expect.objectContaining({
 				type: "GAME",
 				game: expect.objectContaining({
-					opponent: "Académico",
+					opponentClubId: "c1",
+					status: "SCHEDULED",
 					competition: "Distrital",
 					halfMinutes: 25,
 					homeAway: "HOME",
@@ -182,7 +233,7 @@ describe("EventDialog", () => {
 		const competition = { competitionName: "Campeonato Distrital", serie: 2 };
 		const { onSave } = show({ competition });
 		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
-		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
+		await pickClub("Académico");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		expect(onSave.mock.calls[0]?.[0].game).toMatchObject({
 			official: true,
@@ -211,14 +262,21 @@ describe("EventDialog", () => {
 		const event = training("g", "2026-10-17", 0, {
 			type: "GAME",
 			utNumber: null,
+			updatedByName: "Direção",
 			game: {
 				homeAway: "AWAY",
 				opponent: "Académico",
+				opponentClubId: "c1",
+				opponentInitials: "AC",
+				opponentCrestUrl: null,
+				status: "SCHEDULED",
 				competition: null,
 				official: false,
 				serie: null,
 				round: null,
-				venue: null,
+				venue: "Pavilhão de Braga",
+				venueMapsUrl: null,
+				mapsLink: null,
 				halfMinutes: 30,
 				recordPlayers: false,
 				result: {
@@ -234,7 +292,54 @@ describe("EventDialog", () => {
 			},
 		});
 		show({ event });
-		expect(screen.getByDisplayValue("Académico")).toBeInTheDocument();
+		expect(screen.getByText("Académico")).toBeInTheDocument();
+		expect(screen.getByRole("textbox", { name: /Pavilhão/ })).toHaveValue("Pavilhão de Braga");
 		expect(screen.getByLabelText(/Tipo de jogo/)).toHaveValue("friendly");
+		expect(screen.getByText("Alterado por Direção")).toBeInTheDocument();
+	});
+
+	it("asks for a typed word before deleting a game that already has a call-up", async () => {
+		const event = training("g", "2026-10-17", 0, {
+			type: "GAME",
+			utNumber: null,
+			game: {
+				homeAway: "HOME",
+				opponent: "Académico",
+				opponentClubId: "c1",
+				opponentInitials: "AC",
+				opponentCrestUrl: null,
+				status: "SCHEDULED",
+				competition: null,
+				official: true,
+				serie: null,
+				round: null,
+				venue: null,
+				venueMapsUrl: null,
+				mapsLink: null,
+				halfMinutes: 25,
+				recordPlayers: true,
+				result: {
+					goalsFor: null,
+					goalsAgainst: null,
+					extraTimeFor: null,
+					extraTimeAgainst: null,
+					penaltiesFor: null,
+					penaltiesAgainst: null,
+				},
+				externalSource: null,
+				externalId: null,
+			},
+		});
+		const loadAtStake = vi
+			.fn()
+			.mockResolvedValue({ calledUp: 12, liveEvents: 0, efforts: 0, media: 0, any: true });
+		const { onDelete } = show({ event, loadAtStake });
+		await userEvent.click(screen.getByRole("button", { name: "Desmarcar evento" }));
+		expect(await screen.findByText(/convocatória com 12 atletas/)).toBeInTheDocument();
+		const confirm = screen.getByRole("button", { name: "Apagar jogo" });
+		expect(confirm).toBeDisabled();
+		await userEvent.type(screen.getByRole("textbox"), "APAGAR");
+		await userEvent.click(confirm);
+		await waitFor(() => expect(onDelete).toHaveBeenCalled());
 	});
 });

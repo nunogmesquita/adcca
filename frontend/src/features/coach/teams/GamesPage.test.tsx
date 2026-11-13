@@ -20,6 +20,22 @@ const api = vi.hoisted(() => ({
 	],
 }));
 vi.mock("@/api/coachCalendar", () => api);
+vi.mock("@/api/opponentClubs", () => ({
+	fetchClubs: vi.fn().mockResolvedValue([
+		{
+			id: "novo",
+			name: "Novo FC",
+			initials: "NF",
+			crestUrl: null,
+			pavilionName: null,
+			pavilionMapsUrl: null,
+			games: 0,
+			updatedByName: null,
+			updatedAt: null,
+		},
+	]),
+	createClub: vi.fn(),
+}));
 
 const game = (
 	id: string,
@@ -140,12 +156,13 @@ describe("GamesPage", () => {
 		await screen.findByText("Iniciados A vs Primeiro");
 		await userEvent.click(screen.getByRole("button", { name: "Novo jogo" }));
 		expect(screen.getByDisplayValue("Distrital")).toBeInTheDocument();
-		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Novo");
+		await userEvent.type(screen.getByRole("searchbox", { name: /Adversário/ }), "Novo");
+		await userEvent.click(await screen.findByRole("button", { name: /Novo FC/ }));
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		await waitFor(() => expect(api.createEvent).toHaveBeenCalled());
 		expect(api.createEvent.mock.calls[0]?.[1]).toMatchObject({
 			type: "GAME",
-			game: { opponent: "Novo", competition: "Distrital" },
+			game: { opponentClubId: "novo", competition: "Distrital" },
 		});
 	});
 

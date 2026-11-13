@@ -2,6 +2,24 @@ import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { useState } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+
+vi.mock("@/api/opponentClubs", () => ({
+	fetchClubs: vi.fn().mockResolvedValue([
+		{
+			id: "c1",
+			name: "Académico",
+			initials: "AC",
+			crestUrl: null,
+			pavilionName: "Pavilhão de Braga",
+			pavilionMapsUrl: "https://maps.app.goo.gl/x",
+			games: 2,
+			updatedByName: null,
+			updatedAt: null,
+		},
+	]),
+	createClub: vi.fn(),
+}));
+
 import { emptyGameForm, type GameForm } from "../calendar/gameForm";
 import { GameFields } from "./GameFields";
 import { GameResultFields } from "./GameResultFields";
@@ -40,8 +58,16 @@ describe("GameFields", () => {
 	it("reports what is typed and chosen", async () => {
 		const onChange = vi.fn();
 		render(<Harness onChange={onChange} />);
-		await userEvent.type(screen.getByRole("textbox", { name: /Adversário/ }), "Académico");
-		expect(last(onChange).opponent).toBe("Académico");
+		await userEvent.type(screen.getByRole("searchbox", { name: /Adversário/ }), "acad");
+		await userEvent.click(await screen.findByRole("button", { name: /Académico/ }));
+		expect(last(onChange)).toMatchObject({
+			opponentClubId: "c1",
+			opponent: "Académico",
+			venue: "Pavilhão de Braga",
+			venueMapsUrl: "https://maps.app.goo.gl/x",
+		});
+		await userEvent.selectOptions(screen.getByLabelText(/Estado/), "POSTPONED");
+		expect(last(onChange).status).toBe("POSTPONED");
 		await userEvent.selectOptions(screen.getByLabelText(/Tipo de jogo/), "friendly");
 		expect(last(onChange).official).toBe(false);
 		await userEvent.selectOptions(screen.getByLabelText(/Duração de cada parte/), "30");

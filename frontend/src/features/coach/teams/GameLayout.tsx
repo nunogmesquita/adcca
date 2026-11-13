@@ -96,6 +96,7 @@ export function GameLayout() {
 				location: event.location,
 				notes: event.notes,
 				version: event.version,
+				timeTbd: event.timeTbd,
 				game: toGameDetails(editing, features.setScores),
 			};
 			await updateEvent(teamId, event.id, input);

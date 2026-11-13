@@ -1,11 +1,13 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import {
+	type AtStake,
 	EVENT_TYPES,
 	type TeamEvent,
 	type TeamEventInput,
 	type TeamEventType,
 } from "@/api/coachCalendar";
+import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
 import { Icon } from "@/components/ui";
@@ -13,17 +15,24 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { DeleteGameConfirm } from "@/features/games/components/DeleteGameConfirm";
 import { t } from "@/i18n";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
 import { eventTypeLabel } from "../calendar/eventStyle";
-import { emptyGameForm, type GameForm, toGameDetails, toGameForm } from "../calendar/gameForm";
+import {
+	emptyGameForm,
+	type GameForm,
+	gameProblem,
+	toGameDetails,
+	toGameForm,
+} from "../calendar/gameForm";
 import { GameFields } from "./GameFields";
 
 const TITLE_MAX = 120;
 const LOCATION_MAX = 255;
 const NOTES_MAX = 2000;
-/** A game has no end time of its own; the calendar keeps it this long after the start. */
-const GAME_MINUTES = 90;
+/** Where a game without a known time sits; the server keeps it there too. */
+const TBD_TIME = "12:00";
 
 interface EventDialogProps {
 	/** The event being edited, or null for a new one. */
@@ -54,6 +63,8 @@ interface EventDialogProps {
 	readonly teamName?: string;
 	/** The team's competition, which an official game belongs to; set in the macrociclo. */
 	readonly competition?: { competitionName: string; serie: number | null } | null;
+	/** What deleting a game would also delete, so a game with data asks for a typed word. */
+	readonly loadAtStake?: () => Promise<AtStake>;
 }
 
 /** Creates or edits one calendar event; times are entered in Lisbon time. */
@@ -70,6 +81,7 @@ export function EventDialog({
 	setScores = false,
 	teamName,
 	competition = null,
+	loadAtStake,
 }: EventDialogProps) {
 	const initial = event
 		? { start: lisbonParts(event.startsAt), end: lisbonParts(event.endsAt) }
@@ -78,14 +90,11 @@ export function EventDialog({
 	const [title, setTitle] = useState(event?.title ?? "");
 	const [date, setDate] = useState(initial?.start.date ?? defaults.date);
 	const [start, setStart] = useState(initial?.start.time ?? "18:00");
+	const [timeTbd, setTimeTbd] = useState(event?.timeTbd ?? false);
+	const [tried, setTried] = useState(false);
 	const [end, setEnd] = useState(initial?.end.time ?? "19:30");
 	// A game's place is one thing: it is kept as the event's place and as the game's venue.
-	const [location, setLocation] = useState(
-		(event?.type === "GAME" ? event.game?.venue : null) ??
-			event?.location ??
-			defaults.location ??
-			"",
-	);
+	const [location, setLocation] = useState(event?.location ?? defaults.location ?? "");
 	const [notes, setNotes] = useState(event?.notes ?? "");
 	const [game, setGame] = useState<GameForm>(() =>
 		event?.game ? toGameForm(event.game) : emptyGameForm(defaults.competition ?? ""),
@@ -99,9 +108,9 @@ export function EventDialog({
 	const endsBeforeStart = !isGame && start !== "" && end !== "" && end <= start;
 	const incomplete =
 		date === "" ||
-		start === "" ||
+		(start === "" && !(isGame && timeTbd)) ||
 		(!isGame && end === "") ||
-		(isGame && game.opponent.trim() === "");
+		(isGame && gameProblem(game, setScores) !== null);
 
 	const run = async (action: () => Promise<void>) => {
 		setSaving(true);
@@ -118,7 +127,7 @@ export function EventDialog({
 
 	/** An official game is the team's competition and a friendly belongs to none. */
 	const gameToSave = (): GameForm => {
-		const form = { ...game, venue: location };
+		const form = game;
 		if (!form.official) return { ...form, competition: "", serie: "", round: "" };
 		if (!competition) return form;
 		return {
@@ -130,19 +139,20 @@ export function EventDialog({
 
 	const submit = (e: React.SyntheticEvent) => {
 		e.preventDefault();
+		setTried(true);
 		if (incomplete || endsBeforeStart) return;
+		// A game's end and place are worked out by the server from its sport and home or away.
+		const startsAt = lisbonInstant(date, isGame && timeTbd ? TBD_TIME : start);
 		void run(() =>
 			onSave({
 				type,
 				title: isGame ? null : title.trim() || null,
-				startsAt: lisbonInstant(date, start),
-				endsAt: isGame
-					? new Date(Date.parse(lisbonInstant(date, start)) + GAME_MINUTES * 60_000).toISOString()
-					: lisbonInstant(date, end),
-				location: location.trim() || null,
+				startsAt,
+				endsAt: isGame ? startsAt : lisbonInstant(date, end),
+				location: isGame ? null : location.trim() || null,
 				notes: notes.trim() || null,
 				version: event?.version,
-				...(isGame ? { game: toGameDetails(gameToSave(), setScores) } : {}),
+				...(isGame ? { timeTbd, game: toGameDetails(gameToSave(), setScores) } : {}),
 			}),
 		);
 	};
@@ -157,13 +167,15 @@ export function EventDialog({
 				required
 			/>
 			<div className={isGame ? "" : "grid grid-cols-2 gap-3"}>
-				<Field
-					label={t("coach.calendar.eventStart")}
-					type="time"
-					value={start}
-					onChange={setStart}
-					required
-				/>
+				{!(isGame && timeTbd) && (
+					<Field
+						label={t("coach.calendar.eventStart")}
+						type="time"
+						value={start}
+						onChange={setStart}
+						required
+					/>
+				)}
 				{!isGame && (
 					<Field
 						label={t("coach.calendar.eventEnd")}
@@ -179,12 +191,16 @@ export function EventDialog({
 					{t("coach.calendar.eventEndBeforeStart")}
 				</p>
 			)}
-			<Field
-				label={t("coach.calendar.eventLocation")}
-				value={location}
-				onChange={setLocation}
-				maxLength={LOCATION_MAX}
-			/>
+			{isGame ? (
+				<CheckboxField label={t("games.timeTbd")} checked={timeTbd} onChange={setTimeTbd} />
+			) : (
+				<Field
+					label={t("coach.calendar.eventLocation")}
+					value={location}
+					onChange={setLocation}
+					maxLength={LOCATION_MAX}
+				/>
+			)}
 		</>
 	);
 
@@ -197,6 +213,11 @@ export function EventDialog({
 		>
 			<form onSubmit={submit} className="space-y-3">
 				{error && <Alert>{error}</Alert>}
+				{event?.updatedByName && (
+					<p className="text-xs text-text-light">
+						{t("games.editedBy", { name: event.updatedByName })}
+					</p>
+				)}
 				<SelectField
 					label={t("coach.calendar.eventKind")}
 					value={type}
@@ -215,6 +236,7 @@ export function EventDialog({
 						live={liveGame}
 						teamName={teamName}
 						competition={competition}
+						showProblems={tried}
 					>
 						{whenAndWhere}
 					</GameFields>
@@ -284,15 +306,23 @@ export function EventDialog({
 						type="submit"
 						loading={saving}
 						loadingText={t("common.saving")}
-						disabled={saving || incomplete || endsBeforeStart}
+						disabled={saving || endsBeforeStart || (incomplete && !isGame)}
 					>
 						{t("coach.calendar.eventSave")}
 					</Button>
 				</DialogFooter>
 			</form>
 
+			{confirmingDelete && isGame && loadAtStake ? (
+				<DeleteGameConfirm
+					loadAtStake={loadAtStake}
+					loading={saving}
+					onConfirm={() => onDelete && void run(onDelete)}
+					onCancel={() => setConfirmingDelete(false)}
+				/>
+			) : null}
 			<ConfirmDialog
-				open={confirmingDelete}
+				open={confirmingDelete && !(isGame && loadAtStake)}
 				title={t("coach.calendar.eventDeleteTitle")}
 				message={t("coach.calendar.eventDeleteMessage")}
 				confirmLabel={t("coach.calendar.eventDeleteConfirm")}

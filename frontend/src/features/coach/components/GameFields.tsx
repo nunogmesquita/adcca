@@ -1,13 +1,18 @@
 import type { ReactNode } from "react";
-import type { HomeAway } from "@/api/coachCalendar";
+import type { GameStatus, HomeAway } from "@/api/coachCalendar";
 import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
+import { ClubPicker } from "@/features/games/components/ClubPicker";
+import { HOME_VENUE } from "@/features/games/gameRules";
 import { t } from "@/i18n";
-import { type GameForm, HALF_MINUTES } from "../calendar/gameForm";
+import { type GameForm, HALF_MINUTES, isMapsUrl } from "../calendar/gameForm";
 
 const NAME_MAX = 120;
 const SHORT_MAX = 30;
+const VENUE_MAX = 160;
+const URL_MAX = 500;
+const STATUSES: readonly GameStatus[] = ["SCHEDULED", "POSTPONED", "CANCELLED"];
 
 interface GameFieldsProps {
 	readonly value: GameForm;
@@ -20,6 +25,8 @@ interface GameFieldsProps {
 	readonly children?: ReactNode;
 	/** The team's competition (set in the macrociclo): an official game belongs to it. */
 	readonly competition?: { competitionName: string; serie: number | null } | null;
+	/** Shown under the club when the form was sent without one. */
+	readonly showProblems?: boolean;
 }
 
 /** What makes a calendar event a game: the opponent, the competition, the half length and whether players are recorded. */
@@ -30,18 +37,26 @@ export function GameFields({
 	teamName,
 	children,
 	competition = null,
+	showProblems = false,
 }: GameFieldsProps) {
 	const set = <K extends keyof GameForm>(key: K, next: GameForm[K]) =>
 		onChange({ ...value, [key]: next });
 
 	const opponent = (
-		<Field
+		<ClubPicker
 			key="opponent"
-			label={t("coach.games.opponent")}
-			value={value.opponent}
-			onChange={(v) => set("opponent", v)}
-			maxLength={NAME_MAX}
-			required
+			value={value.opponentClubId ? { id: value.opponentClubId, name: value.opponent } : null}
+			errorMessage={showProblems && !value.opponentClubId ? t("games.club.required") : undefined}
+			onChange={(club) =>
+				onChange({
+					...value,
+					opponentClubId: club?.id ?? "",
+					opponent: club?.name ?? "",
+					// An away game is usually at the club's own pavilion.
+					venue: club?.pavilionName ?? value.venue,
+					venueMapsUrl: club?.pavilionMapsUrl ?? (club?.pavilionName ? "" : value.venueMapsUrl),
+				})
+			}
 		/>
 	);
 	const ours = teamName ? (
@@ -94,6 +109,40 @@ export function GameFields({
 			</div>
 			{teams}
 			{children}
+			{value.homeAway === "HOME" ? (
+				<Field
+					label={t("games.venue")}
+					value={HOME_VENUE}
+					hint={t("games.homeVenueHint")}
+					editing={false}
+					onChange={() => undefined}
+				/>
+			) : (
+				<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+					<Field
+						label={t("games.venue")}
+						value={value.venue}
+						onChange={(v) => set("venue", v)}
+						maxLength={VENUE_MAX}
+						hint={t("games.awayVenueHint")}
+					/>
+					<Field
+						label={t("games.venueMapsUrl")}
+						value={value.venueMapsUrl}
+						onChange={(v) => set("venueMapsUrl", v)}
+						maxLength={URL_MAX}
+						placeholder={t("games.club.optional")}
+						validate={isMapsUrl}
+						errorMessage={t("games.mapsUrlInvalid")}
+					/>
+				</div>
+			)}
+			<SelectField
+				label={t("games.statusLabel")}
+				value={value.status}
+				onChange={(v) => set("status", v as GameStatus)}
+				options={STATUSES.map((status) => ({ value: status, label: t(`games.status.${status}`) }))}
+			/>
 			{value.official && (
 				<>
 					{competition ? (
