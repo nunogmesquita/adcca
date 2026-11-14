@@ -91,6 +91,12 @@ data class UpdateTeamRequest(
 /** A null level goes back to the one the escalão usually has. */
 data class UpdateTeamNivelRequest(val nivel: Nivel? = null)
 
+/** Moves [athleteId] from [fromTeamId] to the team in the path, in one transaction. */
+data class MoveAthleteRequest(
+    val athleteId: UUID,
+    val fromTeamId: UUID,
+)
+
 data class AddAthletesRequest(
     @field:NotEmpty
     val athleteIds: List<UUID>,

@@ -222,7 +222,7 @@ object Messages {
     const val ROSTER_SPORT_NO_JERSEY_NUMBERS = "%s não usa números de camisola"
     const val ROSTER_POSITION_NOT_USED = "Essa posição não existe para %s %s."
     const val ROSTER_POSITION_COACH_ONLY = "A posição é definida pelo treinador"
-    const val TEAM_ATHLETE_NOT_MEMBER = "Atleta %s não pertence à equipa %s"
+    const val TEAM_ATHLETE_NOT_MEMBER = "%s já não está na equipa %s. Atualize a página."
 
     // Enrollment / Submission
     const val ENROLLMENT_NOT_FOUND = "Inscrição não encontrada: %s"

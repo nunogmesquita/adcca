@@ -200,11 +200,19 @@ class TeamService(
             ?: throw NotFoundException(Messages.TEAM_NOT_FOUND.format(teamId))
 
         val removed = team.teamAthletes.removeIf { it.id.athleteId == athleteId }
-        if (!removed) {
-            throw NotFoundException(Messages.TEAM_ATHLETE_NOT_MEMBER.format(athleteId, teamId))
-        }
+        if (!removed) throw notMember(athleteRepository, team, athleteId)
 
         teamRepository.save(team)
+    }
+
+    /**
+     * Moves an athlete from one team to another in one step: if the new team refuses them, they stay
+     * where they were instead of ending up on neither.
+     */
+    @Transactional
+    fun moveAthlete(fromTeamId: UUID, toTeamId: UUID, athleteId: UUID): Team {
+        removeAthlete(fromTeamId, athleteId)
+        return addAthletes(toTeamId, listOf(athleteId))
     }
 
     /**
@@ -230,7 +238,7 @@ class TeamService(
         }
 
         val entry = team.teamAthletes.find { it.id.athleteId == athleteId }
-            ?: throw NotFoundException(Messages.TEAM_ATHLETE_NOT_MEMBER.format(athleteId, teamId))
+            ?: throw notMember(athleteRepository, team, athleteId)
 
         if (jerseyNumber != null && team.teamAthletes.any { it !== entry && it.jerseyNumber == jerseyNumber }) {
             throw ConflictException(Messages.JERSEY_NUMBER_TAKEN.format(jerseyNumber))
@@ -392,15 +400,13 @@ class TeamService(
                 .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(id)) }
         }
     }
-
-    private fun ScheduleSlotRequest.toScheduleSlot(): ScheduleSlot {
-        return ScheduleSlot(
-            weekday = Weekday.valueOf(this.weekday),
-            startTime = this.startTime,
-            endTime = this.endTime,
-        )
-    }
 }
+
+private fun ScheduleSlotRequest.toScheduleSlot(): ScheduleSlot = ScheduleSlot(
+    weekday = Weekday.valueOf(this.weekday),
+    startTime = this.startTime,
+    endTime = this.endTime,
+)
 
 /**
  * Athletes join a team of an activity only with an ACTIVE enrollment in the same sport and season,
@@ -408,6 +414,12 @@ class TeamService(
  * activity admits (playing up is fine, playing down is not). Every rejected athlete is listed in
  * the error.
  */
+/** "Tomás Couto Cardoso já não está na equipa Petizes", by name rather than by id. */
+private fun notMember(athleteRepository: AthleteRepository, team: Team, athleteId: UUID): NotFoundException {
+    val name = athleteRepository.findById(athleteId).map { it.name }.orElse(athleteId.toString())
+    return NotFoundException(Messages.TEAM_ATHLETE_NOT_MEMBER.format(name, team.name))
+}
+
 private fun requireEligible(enrollmentRepository: EnrollmentRepository, team: Team, athletes: List<Athlete>) {
     if (athletes.isEmpty()) return
     val activity = team.activity

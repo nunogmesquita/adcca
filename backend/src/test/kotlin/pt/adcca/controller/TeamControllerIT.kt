@@ -3,6 +3,8 @@ package pt.adcca.controller
 import com.fasterxml.jackson.databind.ObjectMapper
 import java.math.BigDecimal
 import java.time.LocalDate
+import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.springframework.beans.factory.annotation.Autowired
@@ -338,6 +340,74 @@ class TeamControllerIT : IntegrationTestBase() {
             jsonPath("$.athletes[?(@.jerseyNumber == 7)]") { exists() }
             jsonPath("$.athletes[?(@.jerseyNumber == 10)]") { exists() }
         }
+    }
+
+    @Test
+    fun `Should move an athlete between teams in one step`() {
+        // Given
+        val from = teamRepository.save(Team(name = "Move From", activity = activity))
+        val to = teamRepository.save(Team(name = "Move To", activity = activity))
+        val athlete = createTestAthlete("Mover $testCounter")
+        enroll(athlete)
+        seat(from, athlete)
+
+        // When / Then
+        mockMvc.post("/api/v1/admin/teams/${to.id}/athletes/move") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("athleteId" to athlete.id, "fromTeamId" to from.id))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.athletes.length()") { value(1) }
+        }
+        assertFalse(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(from.id!!, athlete.id!!))
+    }
+
+    @Test
+    fun `Should keep the athlete on the old team when the new one refuses them`() {
+        // Given: the new team is Voleibol, where the athlete is not enrolled
+        val volleyball = activityRepository.save(
+            Activity(
+                sport = "Voleibol",
+                level = "SUB12",
+                season = "2026/2027",
+                price = BigDecimal("27.00"),
+                location = "Pavilhão",
+                birthYears = (2005..2020).toList(),
+            ),
+        )
+        val from = teamRepository.save(Team(name = "Stay From", activity = activity))
+        val to = teamRepository.save(Team(name = "Stay To", activity = volleyball))
+        val athlete = createTestAthlete("Stayer $testCounter")
+        enroll(athlete)
+        seat(from, athlete)
+
+        // When / Then
+        mockMvc.post("/api/v1/admin/teams/${to.id}/athletes/move") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("athleteId" to athlete.id, "fromTeamId" to from.id))
+        }.andExpect {
+            status { isBadRequest() }
+        }
+        assertTrue(teamAthleteRepository.existsByIdTeamIdAndIdAthleteId(from.id!!, athlete.id!!))
+    }
+
+    @Test
+    fun `Should name the athlete and the team when the athlete is no longer on it`() {
+        val team = teamRepository.save(Team(name = "Petizes Nome", activity = activity))
+        val athlete = createTestAthlete("Tomás Nome $testCounter")
+
+        mockMvc.delete("/api/v1/admin/teams/${team.id}/athletes/${athlete.id}")
+            .andExpect {
+                status { isNotFound() }
+                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Tomás Nome $testCounter")) }
+                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("Petizes Nome")) }
+            }
+    }
+
+    private fun seat(team: Team, athlete: Athlete) {
+        teamAthleteRepository.save(
+            TeamAthlete(id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!), team = team, athlete = athlete),
+        )
     }
 
     @Test

@@ -195,6 +195,18 @@ export async function addAthletesToTeam(
 	return response.json();
 }
 
+/** Moves an athlete to [teamId] from [fromTeamId] in one step; refused, they stay where they were. */
+export async function moveAthleteToTeam(
+	teamId: string,
+	request: { athleteId: string; fromTeamId: string },
+): Promise<Team> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/teams/${teamId}/athletes/move`, {
+		method: "POST",
+		body: JSON.stringify(request),
+	});
+	return response.json();
+}
+
 export async function removeAthleteFromTeam(teamId: string, athleteId: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/teams/${teamId}/athletes/${athleteId}`, {
 		method: "DELETE",

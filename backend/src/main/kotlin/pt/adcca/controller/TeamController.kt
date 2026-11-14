@@ -19,6 +19,7 @@ import pt.adcca.controller.dto.AddAthletesRequest
 import pt.adcca.controller.dto.AssignCoachesRequest
 import pt.adcca.controller.dto.AvailableAthleteResponse
 import pt.adcca.controller.dto.CreateTeamRequest
+import pt.adcca.controller.dto.MoveAthleteRequest
 import pt.adcca.controller.dto.TeamResponse
 import pt.adcca.controller.dto.UpdateTeamRosterEntryRequest
 import pt.adcca.controller.dto.UpdateTeamRequest
@@ -134,6 +135,17 @@ class TeamController(
             athleteIds = request.athleteIds,
             jerseyNumbers = request.jerseyNumbers,
         )
+        return teamService.getTeamById(id).toResponse(suspensionChecker())
+    }
+
+    @PostMapping("/{id}/athletes/move")
+    @Transactional
+    @PreAuthorize("hasRole('ADMIN')")
+    fun moveAthlete(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: MoveAthleteRequest,
+    ): TeamResponse {
+        teamService.moveAthlete(fromTeamId = request.fromTeamId, toTeamId = id, athleteId = request.athleteId)
         return teamService.getTeamById(id).toResponse(suspensionChecker())
     }
 
