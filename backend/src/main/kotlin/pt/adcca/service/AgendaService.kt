@@ -47,7 +47,7 @@ class AgendaService(
     @Transactional(readOnly = true)
     fun agenda(week: LocalDate?, sport: String?, now: Instant = Instant.now()): AgendaResponse {
         val today = now.atZone(CalendarRules.LISBON).toLocalDate()
-        val monday = mondayOf(week ?: today)
+        val monday = seasonWeek(mondayOf(week ?: today), today)
         val teams = teams(sport)
         if (teams.isEmpty()) return empty(monday)
 
@@ -192,6 +192,17 @@ class AgendaService(
         return sports.flatMap { teamRepository.findBySeasonAndSport(season.name, it) }.associateBy { it.id!! }
     }
 
+    /**
+     * [monday] kept inside the season the public agenda shows: from the week of 1 September to the
+     * week of 31 July. The season turns over on 1 August, so in August it is the season to come.
+     */
+    internal fun seasonWeek(monday: LocalDate, today: LocalDate): LocalDate {
+        val startYear = if (today.monthValue >= AUGUST) today.year else today.year - 1
+        val first = mondayOf(LocalDate.of(startYear, SEPTEMBER, 1))
+        val last = mondayOf(LocalDate.of(startYear + 1, JULY, LAST_DAY_OF_JULY))
+        return monday.coerceIn(first, last)
+    }
+
     private fun mondayOf(day: LocalDate): LocalDate = day.with(TemporalAdjusters.previousOrSame(DayOfWeek.MONDAY))
 
     private fun sundayOf(monday: LocalDate): LocalDate = monday.with(TemporalAdjusters.nextOrSame(DayOfWeek.SUNDAY))
@@ -213,6 +224,10 @@ class AgendaService(
 
     private companion object {
         const val RESULTS_WEEKS_BACK = 8L
+        const val AUGUST = 8
+        const val SEPTEMBER = 9
+        const val JULY = 7
+        const val LAST_DAY_OF_JULY = 31
         const val LOOK_AHEAD_DAYS = 90L
         val LIVE_FRESHNESS: Duration = Duration.ofMinutes(2)
         const val US = "US"

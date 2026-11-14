@@ -1,5 +1,5 @@
 import type { AgendaGame } from "@/api/agenda";
-import { lisbonParts } from "@/features/coach/calendar/calendarDates";
+import { lisbonParts, startOfWeek } from "@/features/coach/calendar/calendarDates";
 import { t } from "@/i18n";
 
 /** One side of a game as a row shows it: home first, as the fixture is written. */
@@ -108,11 +108,38 @@ export function dayHeading(date: string): string {
 	return text.charAt(0).toUpperCase() + text.slice(1);
 }
 
-/** "9 a 15 nov" for the week navigator. */
+const shortMonth = (d: Date) => monthName.format(d).slice(0, 3);
+
+/** "9 a 15 nov 2026", "28 set a 4 out 2026" or "29 dez 2026 a 4 jan 2027" for the week navigator. */
 export function weekRange(from: string, to: string): string {
 	const a = new Date(`${from}T12:00:00Z`);
 	const b = new Date(`${to}T12:00:00Z`);
-	return `${a.getUTCDate()} a ${b.getUTCDate()} ${monthName.format(b).slice(0, 3)}`;
+	const end = `${b.getUTCDate()} ${shortMonth(b)} ${b.getUTCFullYear()}`;
+	if (a.getUTCFullYear() !== b.getUTCFullYear()) {
+		return `${a.getUTCDate()} ${shortMonth(a)} ${a.getUTCFullYear()} a ${end}`;
+	}
+	if (a.getUTCMonth() !== b.getUTCMonth()) return `${a.getUTCDate()} ${shortMonth(a)} a ${end}`;
+	return `${a.getUTCDate()} a ${end}`;
+}
+
+/**
+ * The weeks the public agenda may show: from the week of 1 September to the week of 31 July. The
+ * season turns over on 1 August, so in August the agenda already looks at the season to come.
+ */
+export function seasonWeeks(today: string): { first: string; last: string } {
+	const [year, month] = today.split("-").map(Number) as [number, number];
+	const start = month >= 8 ? year : year - 1;
+	return {
+		first: startOfWeek(`${start}-09-01`),
+		last: startOfWeek(`${start + 1}-07-31`),
+	};
+}
+
+/** [week] moved inside the season's weeks. */
+export function clampWeek(week: string, bounds: { first: string; last: string }): string {
+	if (week < bounds.first) return bounds.first;
+	if (week > bounds.last) return bounds.last;
+	return week;
 }
 
 /** "9 a 15 de novembro" for headings. */

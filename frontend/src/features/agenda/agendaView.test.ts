@@ -8,6 +8,8 @@ import {
 	sidesOf,
 	teamLabel,
 	weekRange,
+	seasonWeeks,
+	clampWeek,
 } from "./agendaView";
 
 describe("agendaView", () => {
@@ -71,6 +73,18 @@ describe("agendaView", () => {
 		const late = agendaGame({ id: "b", startsAt: "2026-11-14T23:30:00Z" }); // Sunday 00:30? Lisbon is UTC in November
 		expect(byDay([agendaGame(), late]).map((d) => d.date)).toEqual(["2026-11-14"]);
 		expect(dayHeading("2026-11-14")).toBe("Sábado, 14 de novembro");
-		expect(weekRange("2026-11-09", "2026-11-15")).toBe("9 a 15 nov");
+		expect(weekRange("2026-11-09", "2026-11-15")).toBe("9 a 15 nov 2026");
+		expect(weekRange("2026-09-28", "2026-10-04")).toBe("28 set a 4 out 2026");
+		expect(weekRange("2026-12-28", "2027-01-03")).toBe("28 dez 2026 a 3 jan 2027");
+	});
+
+	it("keeps the agenda inside the season, turning over on 1 August", () => {
+		expect(seasonWeeks("2026-11-14")).toEqual({ first: "2026-08-31", last: "2027-07-26" });
+		expect(seasonWeeks("2027-07-31")).toEqual({ first: "2026-08-31", last: "2027-07-26" });
+		expect(seasonWeeks("2027-08-10")).toEqual({ first: "2027-08-30", last: "2028-07-31" });
+		const bounds = seasonWeeks("2026-11-14");
+		expect(clampWeek("2026-08-10", bounds)).toBe("2026-08-31");
+		expect(clampWeek("2027-08-02", bounds)).toBe("2027-07-26");
+		expect(clampWeek("2026-11-09", bounds)).toBe("2026-11-09");
 	});
 });
