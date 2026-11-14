@@ -48,7 +48,12 @@ export function AgendaPage() {
 
 	return (
 		<div>
-			<PageHero title={t("agenda.title")} subtitle={t("agenda.intro")} height="short" />
+			<PageHero
+				image="/images/futsal/futsal10.jpeg"
+				title={t("agenda.title")}
+				subtitle={t("agenda.intro")}
+				height="short"
+			/>
 			<div className="bg-surface-dim pb-20">
 				<div className="container max-w-4xl space-y-6">
 					<div className="flex flex-wrap items-center justify-between gap-3 pt-6">
