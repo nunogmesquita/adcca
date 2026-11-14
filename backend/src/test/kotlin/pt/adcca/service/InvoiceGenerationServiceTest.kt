@@ -265,6 +265,29 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
+    fun `a 100 percent discount waives the insurance and enrollment fee`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        val activity = createActivity()
+        activity.insuranceFee = BigDecimal("15.00")
+        activity.annualEnrollmentFee = BigDecimal("10.00")
+        val enrollment = createEnrollment(athlete, parent, activity)
+
+        stubCommon(parent, listOf(athlete), month = "2026-09")
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+        whenever(feeCalculationService.computeFeeBreakdown(any(), any(), any(), any(), any(), any()))
+            .thenReturn(FeeBreakdownResponse(basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal.ZERO))
+        whenever(feeCalculationService.waivesInitialFees(any(), any())).thenReturn(true)
+
+        val result = service.generateForParent(parent.id!!, "2026-09")
+
+        // Nothing to bill at all: no monthly fee, no Seguro, no Taxa de inscrição.
+        assertEquals(0, result?.lineItems?.count { it.type == LineItemType.INSURANCE || it.type == LineItemType.ENROLLMENT_FEE } ?: 0)
+    }
+
+    @Test
     fun `does not add initial fees on a non-September invoice`() {
         val parent = createParent()
         val athlete = createAthlete(parent)

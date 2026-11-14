@@ -7,6 +7,7 @@ import java.time.YearMonth
 import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -299,6 +300,24 @@ class FeeCalculationServiceTest {
         assertEquals(1, breakdown.discounts.size)
         assertEquals("Desconto Irmão", breakdown.discounts[0].label)
         assertEquals(BigDecimal("25.50"), breakdown.totalMonthlyFee)
+    }
+
+    @Test
+    fun `A 100 percent discount waives the insurance and enrolment fee, a smaller one does not`() {
+        val coachChild = DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = true)
+
+        assertTrue(feeCalculationService.waivesInitialFees(createSettings(coachChildDiscount = BigDecimal("100.00")), coachChild))
+        assertFalse(feeCalculationService.waivesInitialFees(createSettings(coachChildDiscount = BigDecimal("50.00")), coachChild))
+        // Two discounts that stack to 100% waive them as well.
+        val both = DiscountContext(activeEnrollmentCount = 2, hasSibling = false, isCoachChild = true)
+        val stacked = createSettings(
+            multiActivityDiscount = BigDecimal("40.00"),
+            coachChildDiscount = BigDecimal("60.00"),
+            multiActivityCoachChildCumulative = true,
+        )
+        assertTrue(feeCalculationService.waivesInitialFees(stacked, both))
+        // Not cumulative: only the larger one counts.
+        assertFalse(feeCalculationService.waivesInitialFees(createSettings(multiActivityDiscount = BigDecimal("40.00"), coachChildDiscount = BigDecimal("60.00")), both))
     }
 
     @Test

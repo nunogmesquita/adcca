@@ -114,41 +114,10 @@ class FeeCalculationService(
             )
         }
 
-        val activity = enrollment.activity
-        val basePrice = activity.price
-
-        var applicableDiscounts = mutableListOf<Pair<String, BigDecimal>>()
-
-        if (hasSibling) {
-            applicableDiscounts.add(BROTHER_DISCOUNT_KEY to settings.siblingDiscount)
-        }
-        if (activeEnrollmentCount > 1) {
-            applicableDiscounts.add(MULTI_ACTIVITY_DISCOUNT_KEY to settings.multiActivityDiscount)
-        }
-        if (isCoachChild) {
-            applicableDiscounts.add(COACH_SON_DISCOUNT_KEY to settings.coachChildDiscount)
-        }
-
-        applicableDiscounts = DiscountResolver.resolve(applicableDiscounts, settings).toMutableList()
-
-        val discounts = mutableListOf<DiscountLineResponse>()
-        var totalDiscount = BigDecimal.ZERO
-        for ((label, percentage) in applicableDiscounts) {
-            val discountAmount = basePrice.multiply(percentage)
-                .divide(HUNDRED_PERCENT, 2, RoundingMode.HALF_UP)
-            discounts.add(
-                DiscountLineResponse(
-                    label = label,
-                    percentage = percentage,
-                    amount = discountAmount,
-                ),
-            )
-            totalDiscount = totalDiscount.add(discountAmount)
-        }
-
-        val postDiscountFee = basePrice.subtract(totalDiscount)
-            .max(BigDecimal.ZERO)
-        val totalMonthlyFee = applyPercentage(postDiscountFee, monthPercentage)
+        val basePrice = enrollment.activity.price
+        val context = DiscountContext(activeEnrollmentCount, hasSibling, isCoachChild)
+        val discounts = discountLines(basePrice, appliedDiscounts(settings, context))
+        val totalMonthlyFee = applyPercentage(discountedPrice(basePrice, discounts), monthPercentage)
 
         return FeeBreakdownResponse(
             basePrice = basePrice,
@@ -268,6 +237,26 @@ class FeeCalculationService(
     }
 
     /**
+     * The discounts the athlete gets on the monthly fee, as label and percentage, after the admin's
+     * rules on which discounts stack.
+     */
+    fun appliedDiscounts(settings: AssociationSettings, context: DiscountContext): List<Pair<String, BigDecimal>> {
+        val candidates = buildList {
+            if (context.hasSibling) add(BROTHER_DISCOUNT_KEY to settings.siblingDiscount)
+            if (context.activeEnrollmentCount > 1) add(MULTI_ACTIVITY_DISCOUNT_KEY to settings.multiActivityDiscount)
+            if (context.isCoachChild) add(COACH_SON_DISCOUNT_KEY to settings.coachChildDiscount)
+        }
+        return DiscountResolver.resolve(candidates, settings)
+    }
+
+    /**
+     * Whether the athlete pays nothing at all: discounts adding up to 100% or more waive the season's
+     * insurance and enrolment fee as well as the monthly fee.
+     */
+    fun waivesInitialFees(settings: AssociationSettings, context: DiscountContext): Boolean =
+        appliedDiscounts(settings, context).sumOf { it.second } >= HUNDRED_PERCENT
+
+    /**
      * Resolves discount eligibility context for an athlete's active enrollments.
      */
     fun resolveDiscountContext(
@@ -296,3 +285,17 @@ data class DiscountContext(
     val hasSibling: Boolean,
     val isCoachChild: Boolean,
 )
+
+/** Each discount as an amount off [price], rounded to the cent. */
+fun discountLines(price: BigDecimal, discounts: List<Pair<String, BigDecimal>>): List<DiscountLineResponse> =
+    discounts.map { (label, percentage) ->
+        DiscountLineResponse(
+            label = label,
+            percentage = percentage,
+            amount = price.multiply(percentage).divide(BigDecimal("100"), 2, RoundingMode.HALF_UP),
+        )
+    }
+
+/** [price] less [discounts], never below zero. */
+fun discountedPrice(price: BigDecimal, discounts: List<DiscountLineResponse>): BigDecimal =
+    price.subtract(discounts.sumOf { it.amount }).max(BigDecimal.ZERO)
