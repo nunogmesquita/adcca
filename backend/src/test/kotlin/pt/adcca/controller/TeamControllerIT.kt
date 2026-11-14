@@ -198,6 +198,25 @@ class TeamControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `Should list each athlete once on a team with several coaches`() {
+        // Given: two coaches and one athlete, which used to come back as one seat per coach
+        val second = coachRepository.save(Coach(name = "IT Second Coach $testCounter"))
+        val team = teamRepository.save(Team(name = "Equipa Dupla", activity = activity, coaches = mutableSetOf(coach, second)))
+        val athlete = createTestAthlete("Seat Once $testCounter")
+        teamAthleteRepository.save(
+            TeamAthlete(id = TeamAthleteId(teamId = team.id!!, athleteId = athlete.id!!), team = team, athlete = athlete),
+        )
+
+        // When / Then
+        mockMvc.get("/api/v1/admin/teams?sport=Futsal&season=2026/2027")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[?(@.id == '${team.id}')].athletes.length()") { value(1) }
+                jsonPath("$[?(@.id == '${team.id}')].coaches.length()") { value(2) }
+            }
+    }
+
+    @Test
     fun `Should list teams filtered by level`() {
         // Given
         teamRepository.save(Team(name = "Equipa Level", activity = activity))
