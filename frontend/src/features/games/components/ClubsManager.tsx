@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
 import {
+	createClub,
 	deleteClub,
 	fetchClubs,
 	mergeClub,
@@ -10,7 +11,7 @@ import {
 } from "@/api/opponentClubs";
 import { FileField } from "@/components/form/FileField";
 import { SelectField } from "@/components/form/SelectField";
-import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
+import { Alert, Button, CreateButton, EmptyState, LoadingState } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { useAsync } from "@/hooks/useAsync";
@@ -19,19 +20,15 @@ import { clubKey, duplicatePairs, matchClubs } from "../clubSearch";
 import { ClubCrest } from "./ClubCrest";
 import { ClubForm } from "./ClubForm";
 
-function gamesText(count: number) {
-	if (count === 0) return t("games.clubs.noGames");
-	return count === 1 ? t("games.clubs.gameCountOne") : t("games.clubs.gameCount", { count });
-}
-
 /**
- * The opponent clubs list, the same for admins and coaches: search, fix a name or pavilion, set a
- * crest, merge a club typed twice into the other, or delete a club nobody has played.
+ * The opponent clubs registry, the same for admins and coaches: add a club, search, fix a name or
+ * pavilion, set a crest, merge a club typed twice into the other, or delete a club nobody has played.
  */
 export function ClubsManager() {
 	const clubs = useAsync(fetchClubs, []);
 	const [query, setQuery] = useState("");
 	const [editing, setEditing] = useState<OpponentClub | null>(null);
+	const [creating, setCreating] = useState(false);
 	const [merging, setMerging] = useState<{ club: OpponentClub; intoId: string } | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const all = clubs.data ?? [];
@@ -55,11 +52,14 @@ export function ClubsManager() {
 
 	return (
 		<section className="space-y-4" aria-labelledby="clubs-title">
-			<div>
-				<h2 id="clubs-title" className="text-lg font-semibold text-on-surface">
-					{t("games.clubs.title")}
-				</h2>
-				<p className="text-sm text-text-light">{t("games.clubs.intro")}</p>
+			<div className="flex flex-wrap items-start justify-between gap-3">
+				<div>
+					<h2 id="clubs-title" className="text-lg font-semibold text-on-surface">
+						{t("games.clubs.title")}
+					</h2>
+					<p className="text-sm text-text-light">{t("games.clubs.intro")}</p>
+				</div>
+				<CreateButton label={t("games.clubs.new")} onClick={() => setCreating(true)} />
 			</div>
 			{error && <Alert>{error}</Alert>}
 			<input
@@ -99,14 +99,11 @@ export function ClubsManager() {
 							/>
 							<div className="min-w-0 flex-1">
 								<p className="truncate font-semibold text-on-surface">{club.name}</p>
-								<p className="truncate text-xs text-text-light">
-									{[
-										club.pavilionName ?? (club.crestUrl ? null : t("games.clubs.noCrest")),
-										gamesText(club.games),
-									]
-										.filter(Boolean)
-										.join(", ")}
-								</p>
+								{(club.pavilionName ?? !club.crestUrl) && (
+									<p className="truncate text-xs text-text-light">
+										{club.pavilionName ?? t("games.clubs.noCrest")}
+									</p>
+								)}
 							</div>
 							<Button
 								size="sm"
@@ -119,6 +116,26 @@ export function ClubsManager() {
 						</li>
 					))}
 				</ul>
+			)}
+
+			{creating && (
+				<Dialog
+					open
+					onClose={() => setCreating(false)}
+					title={t("games.clubs.new")}
+					maxWidth="max-w-md"
+				>
+					<ClubForm
+						initial={{ name: query.trim(), pavilionName: null, pavilionMapsUrl: null }}
+						submitLabel={t("games.club.save")}
+						onSubmit={async (input) => {
+							await createClub(input);
+							setCreating(false);
+							clubs.reload();
+						}}
+						onCancel={() => setCreating(false)}
+					/>
+				</Dialog>
 			)}
 
 			{editing && (

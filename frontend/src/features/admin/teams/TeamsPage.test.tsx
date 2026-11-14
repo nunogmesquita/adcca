@@ -195,6 +195,15 @@ vi.mock("@/api/teams", () => ({
 		});
 	}),
 	removeAthleteFromTeam: vi.fn().mockResolvedValue(undefined),
+	moveAthleteToTeam: vi.fn().mockResolvedValue({
+		id: "team-2",
+		name: "Equipa B",
+		sport: "Futsal",
+		level: "Infantis",
+		activityId: "act-1",
+		coaches: [],
+		athletes: [],
+	}),
 	updateRosterEntry: vi.fn(),
 }));
 
@@ -403,10 +412,13 @@ describe("AdminTeams", () => {
 		expect(removeAthleteFromTeam).not.toHaveBeenCalled();
 	});
 
-	it("drag from one team to another calls removeAthleteFromTeam on source and addAthletesToTeam on target", async () => {
-		const { addAthletesToTeam, removeAthleteFromTeam } = await import("@/api/teams");
+	it("drag from one team to another moves the athlete in one call", async () => {
+		const { addAthletesToTeam, moveAthleteToTeam, removeAthleteFromTeam } = await import(
+			"@/api/teams"
+		);
 		vi.mocked(addAthletesToTeam).mockClear();
 		vi.mocked(removeAthleteFromTeam).mockClear();
+		vi.mocked(moveAthleteToTeam).mockClear();
 
 		renderPage();
 		await waitFor(() => expect(screen.getAllByText("Tomás Ferreira")[0]).toBeInTheDocument());
@@ -419,8 +431,14 @@ describe("AdminTeams", () => {
 			over: { id: "team-team-2", data: { current: { teamId: "team-2" } } },
 		});
 
-		await waitFor(() => expect(removeAthleteFromTeam).toHaveBeenCalledWith("team-1", "ath-1"));
-		expect(addAthletesToTeam).toHaveBeenCalledWith("team-2", { athleteIds: ["ath-1"] });
+		await waitFor(() =>
+			expect(moveAthleteToTeam).toHaveBeenCalledWith("team-2", {
+				athleteId: "ath-1",
+				fromTeamId: "team-1",
+			}),
+		);
+		expect(removeAthleteFromTeam).not.toHaveBeenCalled();
+		expect(addAthletesToTeam).not.toHaveBeenCalled();
 	});
 
 	it("drag to the same team does nothing", async () => {

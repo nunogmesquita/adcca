@@ -132,7 +132,9 @@ class InvoiceGenerationService(
                     lineItems,
                 )
             }
-            addInitialFees(athlete, athleteEnrollments, invoice, lineItems, forceInitialFees = true)
+            if (!feeCalculationService.waivesInitialFees(settings, discountContext)) {
+                addInitialFees(athlete, athleteEnrollments, invoice, lineItems, forceInitialFees = true)
+            }
         }
 
         return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parent.id!!)
@@ -263,7 +265,10 @@ class InvoiceGenerationService(
                 lineItems,
             )
         }
-        addInitialFees(athlete, billable, invoice, lineItems)
+        // A 100% discount (say, a coach's child) waives the insurance and enrolment fee too.
+        if (!feeCalculationService.waivesInitialFees(settings, discountContext)) {
+            addInitialFees(athlete, billable, invoice, lineItems)
+        }
     }
 
     private fun addAthleteOverrideFee(

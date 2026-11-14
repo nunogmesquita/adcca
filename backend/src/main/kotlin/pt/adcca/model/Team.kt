@@ -13,6 +13,8 @@ import jakarta.persistence.ManyToOne
 import jakarta.persistence.OneToMany
 import jakarta.persistence.Table
 import jakarta.persistence.UniqueConstraint
+import org.hibernate.annotations.Fetch
+import org.hibernate.annotations.FetchMode
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 import pt.adcca.model.enums.Nivel
@@ -31,7 +33,10 @@ class Team(
     @JoinColumn(name = "activity_id", nullable = false)
     var activity: Activity,
 
-    @ManyToMany(fetch = FetchType.LAZY)
+    // Loaded with every team in one extra query, never joined into the roster query: two collections
+    // fetched in one join multiply each other, and the athletes list would hold one seat per coach.
+    @ManyToMany(fetch = FetchType.EAGER)
+    @Fetch(FetchMode.SUBSELECT)
     @JoinTable(
         name = "team_coaches",
         joinColumns = [JoinColumn(name = "team_id")],

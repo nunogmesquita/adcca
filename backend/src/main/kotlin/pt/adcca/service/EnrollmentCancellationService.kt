@@ -10,6 +10,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.TeamAthleteRepository
 
 /**
  * Cancels an enrollment and runs the side effects that must accompany it: freeing a confirmed spot
@@ -22,6 +23,7 @@ import pt.adcca.repository.EnrollmentRepository
 class EnrollmentCancellationService(
     private val enrollmentRepository: EnrollmentRepository,
     private val waitlistPromotionService: WaitlistPromotionService,
+    private val teamAthleteRepository: TeamAthleteRepository,
 ) {
 
     /** Cancels the enrollment with the given id. Throws if it does not exist or is already cancelled. */
@@ -54,7 +56,26 @@ class EnrollmentCancellationService(
 
         // A freed confirmed spot may allow the next waitlisted athlete(s) to be promoted.
         if (freedConfirmedSpot) {
+            leaveTeamsOfSport(enrollment)
             waitlistPromotionService.promoteForActivity(activityId)
         }
+    }
+
+    /**
+     * Takes the athlete off the season's teams of that sport once they are no longer enrolled in it.
+     * A team takes any athlete with an ACTIVE enrollment in its sport (playing up is allowed), so
+     * another live enrollment in the same sport keeps the seats.
+     */
+    private fun leaveTeamsOfSport(enrollment: Enrollment) {
+        val athleteId = enrollment.athlete.id!!
+        val activity = enrollment.activity
+        val stillEnrolled = enrollmentRepository
+            .findActiveAthleteIdsBySeasonAndSport(listOf(athleteId), activity.season, activity.sport)
+            .isNotEmpty()
+        if (stillEnrolled) return
+        val seats = teamAthleteRepository.findByAthleteIdAndSeason(athleteId, activity.season)
+            .filter { it.team.activity.sport == activity.sport }
+        seats.forEach { it.team.teamAthletes.remove(it) }
+        teamAthleteRepository.deleteAll(seats)
     }
 }

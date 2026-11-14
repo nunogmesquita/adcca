@@ -6,6 +6,7 @@ import { Alert, Button } from "@/components/ui";
 import { lisbonInstant } from "@/features/coach/calendar/calendarDates";
 import { emptyGameForm, toGameDetails } from "@/features/coach/calendar/gameForm";
 import { clubKey } from "@/features/games/clubSearch";
+import { ClubCombobox } from "@/features/games/components/ClubCombobox";
 import { t } from "@/i18n";
 import { emptyRow, type GridRow, gridWarnings, incompleteRows, newClubNames } from "../seasonGrid";
 
@@ -87,11 +88,6 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 				<p className="text-sm text-text-light">{t("games.admin.season.gridIntro")}</p>
 			</div>
 			{error && <Alert>{error}</Alert>}
-			<datalist id={listId}>
-				{clubs.map((c) => (
-					<option key={c.id} value={c.name} />
-				))}
-			</datalist>
 			<div className="overflow-x-auto rounded-lg border border-border">
 				<table className="w-full min-w-[46rem] table-fixed border-collapse bg-surface text-sm">
 					<colgroup>
@@ -114,7 +110,7 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 					</thead>
 					<tbody>
 						{rows.map((row, i) => (
-							<tr key={row.key} className="border-t border-border">
+							<tr key={row.key} className="border-t border-border align-top">
 								<td className="px-3 py-2">
 									<input
 										type="date"
@@ -147,14 +143,11 @@ export function SeasonGrid({ team, season, clubs, takenDays, onSaved }: SeasonGr
 									</select>
 								</td>
 								<td className="px-3 py-2">
-									<input
-										list={listId}
-										aria-label={`${t("games.admin.season.opponent")} ${i + 1}`}
+									<ClubCombobox
+										clubs={clubs}
+										label={`${t("games.admin.season.opponent")} ${i + 1}`}
 										value={row.opponent}
-										onChange={(e) => setRow(row.key, { opponent: e.target.value })}
-										placeholder={t("games.club.search")}
-										maxLength={120}
-										className={cell}
+										onChange={(opponent) => setRow(row.key, { opponent })}
 									/>
 								</td>
 								<td className="px-3 py-2">

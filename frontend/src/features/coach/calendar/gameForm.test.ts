@@ -107,7 +107,13 @@ describe("gameForm", () => {
 			"mapsUrl",
 		);
 		expect(gameProblem({ ...picked, goalsFor: "-2" })).toBe("result");
-		expect(gameProblem({ ...picked, penaltiesFor: "1.5" })).toBe("result");
+		expect(gameProblem({ ...picked, hadPenalties: true, penaltiesFor: "1.5" })).toBe("result");
+		// Unticked, whatever was typed is neither checked nor sent.
+		expect(gameProblem({ ...picked, penaltiesFor: "1.5" })).toBeNull();
+		expect(toGameDetails({ ...picked, penaltiesFor: "3" }).result.penaltiesFor).toBeNull();
+		expect(
+			toGameDetails({ ...picked, hadPenalties: true, penaltiesFor: "3" }).result.penaltiesFor,
+		).toBe(3);
 	});
 
 	it("writes the score with the home side first", () => {

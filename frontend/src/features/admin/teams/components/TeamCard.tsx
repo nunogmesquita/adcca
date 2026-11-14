@@ -184,6 +184,8 @@ export function TeamCard({
 				<ExameMedicoDialog
 					athletes={team.athletes}
 					teamName={team.name}
+					sport={team.sport}
+					level={team.level}
 					onClose={() => setShowExameMedicoDialog(false)}
 				/>
 			)}

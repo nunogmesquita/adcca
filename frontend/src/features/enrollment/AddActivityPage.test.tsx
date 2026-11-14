@@ -31,6 +31,9 @@ vi.mock("@/api/client", () => ({
 		joinMonthPercentage: 100,
 		joinStartDate: "2026-11-02",
 		enrollmentFeeIncrease: 0,
+		insuranceIncrease: 0,
+		initialFeesWaived: false,
+		discounts: [],
 		waitlisted: [],
 	}),
 }));

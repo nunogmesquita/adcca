@@ -5,13 +5,17 @@ import org.springframework.data.jpa.repository.JpaRepository
 import org.springframework.data.jpa.repository.Query
 import pt.adcca.model.Team
 
+/**
+ * The roster queries fetch the athletes but never the coaches as well: two collections fetched in
+ * one join multiply each other, and the athletes list (a bag) then holds one seat per coach. The
+ * coaches load in their own query instead (see Team.coaches).
+ */
 interface TeamRepository : JpaRepository<Team, UUID> {
 
     @Query(
         """
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
-        LEFT JOIN FETCH t.coaches
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
         WHERE a.season = :season AND a.sport = :sport
@@ -23,7 +27,6 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
-        LEFT JOIN FETCH t.coaches
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
         WHERE a.season = :season AND a.sport = :sport AND a.level = :level
@@ -36,7 +39,6 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
         LEFT JOIN FETCH a.coach
-        LEFT JOIN FETCH t.coaches
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
         WHERE t.id = :id
@@ -48,7 +50,6 @@ interface TeamRepository : JpaRepository<Team, UUID> {
         """
         SELECT DISTINCT t FROM Team t
         JOIN FETCH t.activity a
-        LEFT JOIN FETCH t.coaches
         LEFT JOIN FETCH t.teamAthletes ta
         LEFT JOIN FETCH ta.athlete
         WHERE a.id = :activityId

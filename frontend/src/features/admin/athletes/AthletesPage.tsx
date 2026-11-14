@@ -218,7 +218,7 @@ export function AthletesPage() {
 	});
 
 	const buildExameMedicoEntry = (
-		_listItem: AthleteListItem,
+		listItem: AthleteListItem,
 		full: AthleteDetail,
 	): BulkPdfEntry<ExameMedicoData> => ({
 		filename: `exame_medico_${full.name.replace(/\s+/g, "_")}.pdf`,
@@ -231,6 +231,8 @@ export function AthletesPage() {
 			city: full.city,
 			phone: full.phone,
 			parentPhone: full.parent.phone,
+			sport: listItem.activeSports.join(" / "),
+			level: listItem.activeSports.includes("Futsal") ? formatLevel(listItem.futsalLevel) : null,
 		},
 	});
 

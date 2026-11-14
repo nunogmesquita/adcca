@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { Link, Navigate, useLocation } from "react-router";
-import { Tabs } from "@/components/ui";
+import { PageHero, Tabs } from "@/components/ui";
 import {
 	CONQUISTAS,
 	CONQUISTAS_PATH,
@@ -32,18 +32,20 @@ export function PalmaresPage() {
 
 	return (
 		<div>
-			<header className="bg-surface-dim">
-				<div className="container pb-0 pt-6">
-					<Link
-						to="/modalidades"
-						className="inline-flex min-h-11 items-center gap-1 text-base font-semibold text-primary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-					>
-						‹ {t("pages.conquistas.back")}
-					</Link>
-					<h1 className="text-display mb-4 text-navy">{t("pages.conquistas.title")}</h1>
-				</div>
-			</header>
-			<div className="container pb-16 pt-2">
+			<PageHero
+				image="/images/futsal/futsal2.jpeg"
+				title={t("pages.conquistas.title")}
+				subtitle={t("pages.conquistas.description")}
+				height="short"
+			>
+				<Link
+					to="/modalidades"
+					className="inline-flex min-h-11 items-center gap-1 text-base font-semibold text-white/90 hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-white"
+				>
+					‹ {t("pages.conquistas.back")}
+				</Link>
+			</PageHero>
+			<div className="container pb-16 pt-6">
 				<Tabs
 					tabs={sports.map((key) => ({
 						id: key,

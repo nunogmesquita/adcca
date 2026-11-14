@@ -42,7 +42,8 @@ export function FeaturedGame({ game }: { readonly game: AgendaGame }) {
 				)}
 				<span className="text-right text-white/75">{teamLabel(game)}</span>
 			</div>
-			<div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-3 text-center">
+			{/* Crests on one line and the time centred on them, whatever length the names below. */}
+			<div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-start gap-3 text-center">
 				{[home, away].map((side, i) => (
 					<div
 						key={side.ours ? "us" : "them"}
@@ -60,7 +61,7 @@ export function FeaturedGame({ game }: { readonly game: AgendaGame }) {
 					</div>
 				))}
 				<div
-					className={`order-2 min-w-24 font-display font-extrabold leading-none tabular-nums ${
+					className={`order-2 flex h-16 min-w-24 items-center justify-center font-display font-extrabold leading-none tabular-nums ${
 						game.timeTbd && !running ? "text-4xl" : "text-6xl sm:text-7xl"
 					}`}
 				>

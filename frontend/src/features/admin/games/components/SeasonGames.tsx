@@ -56,13 +56,6 @@ export function SeasonGames({ season, teamId, onTeam }: SeasonGamesProps) {
 						]}
 					/>
 				</div>
-				{team && (
-					<p className="pb-2 text-sm text-text-light">
-						{team.coaches.length > 0
-							? t("games.admin.season.coaches", { names: team.coaches.join(", ") })
-							: t("games.admin.season.noCoaches")}
-					</p>
-				)}
 			</div>
 
 			{team && (

@@ -82,6 +82,8 @@ export function AthleteChip({
 				city: full.city,
 				phone: full.phone,
 				parentPhone: full.parent.phone,
+				sport,
+				level,
 			});
 		} finally {
 			setDownloadingExameMedico(false);

@@ -15,6 +15,7 @@ import {
 	deleteTeam,
 	fetchAvailableAthletes,
 	fetchTeams,
+	moveAthleteToTeam,
 	type RosterEntryUpdate,
 	removeAthleteFromTeam,
 	type ScheduleSlotRequest,
@@ -149,11 +150,10 @@ export function TeamsPage() {
 		if (!athleteId || !targetTeamId || sourceTeamId === targetTeamId) return;
 
 		try {
-			if (sourceTeamId) {
-				await removeAthleteFromTeam(sourceTeamId, athleteId);
-				removeAthleteFromTeamState(sourceTeamId, athleteId);
-			}
-			const updated = await addAthletesToTeam(targetTeamId, { athleteIds: [athleteId] });
+			const updated = sourceTeamId
+				? await moveAthleteToTeam(targetTeamId, { athleteId, fromTeamId: sourceTeamId })
+				: await addAthletesToTeam(targetTeamId, { athleteIds: [athleteId] });
+			if (sourceTeamId) removeAthleteFromTeamState(sourceTeamId, athleteId);
 			replaceTeamInState(targetTeamId, updated);
 			refreshAvailableAthletes();
 		} catch (err) {

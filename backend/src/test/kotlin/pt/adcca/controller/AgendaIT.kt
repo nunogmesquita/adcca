@@ -169,6 +169,16 @@ class AgendaIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the agenda never leaves the season, which turns over on 1 August`() {
+        val november = LocalDate.of(2026, 11, 14)
+        assertEquals(LocalDate.of(2026, 8, 31), agenda.seasonWeek(LocalDate.of(2026, 8, 3), november))
+        assertEquals(LocalDate.of(2027, 7, 26), agenda.seasonWeek(LocalDate.of(2027, 8, 9), november))
+        assertEquals(LocalDate.of(2026, 11, 9), agenda.seasonWeek(LocalDate.of(2026, 11, 9), november))
+        // In August the agenda already shows the season to come.
+        assertEquals(LocalDate.of(2027, 8, 30), agenda.seasonWeek(LocalDate.of(2027, 8, 9), LocalDate.of(2027, 8, 10)))
+    }
+
+    @Test
     fun `the sport filter keeps one sport`() {
         game(futsal, "2026-11-14T10:00:00Z")
         game(volleyball, "2026-11-14T11:00:00Z")

@@ -26,8 +26,12 @@ export interface GameForm {
 	recordPlayers: boolean;
 	goalsFor: string;
 	goalsAgainst: string;
+	/** Ticked when the game went to extra time; only then are its goals asked for and sent. */
+	hadExtraTime: boolean;
 	extraTimeFor: string;
 	extraTimeAgainst: string;
+	/** Ticked when the game went to penalties. */
+	hadPenalties: boolean;
 	penaltiesFor: string;
 	penaltiesAgainst: string;
 	/** A volleyball result, one row per set, as typed. */
@@ -60,8 +64,10 @@ export function emptyGameForm(competition = ""): GameForm {
 		recordPlayers: true,
 		goalsFor: "",
 		goalsAgainst: "",
+		hadExtraTime: false,
 		extraTimeFor: "",
 		extraTimeAgainst: "",
+		hadPenalties: false,
 		penaltiesFor: "",
 		penaltiesAgainst: "",
 		sets: [],
@@ -86,8 +92,10 @@ export function toGameForm(game: GameDetails): GameForm {
 		recordPlayers: game.recordPlayers,
 		goalsFor: text(game.result.goalsFor),
 		goalsAgainst: text(game.result.goalsAgainst),
+		hadExtraTime: game.result.extraTimeFor != null || game.result.extraTimeAgainst != null,
 		extraTimeFor: text(game.result.extraTimeFor),
 		extraTimeAgainst: text(game.result.extraTimeAgainst),
+		hadPenalties: game.result.penaltiesFor != null || game.result.penaltiesAgainst != null,
 		penaltiesFor: text(game.result.penaltiesFor),
 		penaltiesAgainst: text(game.result.penaltiesAgainst),
 		sets: (game.result.sets ?? []).map((s) => ({
@@ -134,10 +142,10 @@ export function toGameDetails(form: GameForm, setScores = false): GameDetailsInp
 		: {
 				goalsFor: parseCount(form.goalsFor),
 				goalsAgainst: parseCount(form.goalsAgainst),
-				extraTimeFor: parseCount(form.extraTimeFor),
-				extraTimeAgainst: parseCount(form.extraTimeAgainst),
-				penaltiesFor: parseCount(form.penaltiesFor),
-				penaltiesAgainst: parseCount(form.penaltiesAgainst),
+				extraTimeFor: form.hadExtraTime ? parseCount(form.extraTimeFor) : null,
+				extraTimeAgainst: form.hadExtraTime ? parseCount(form.extraTimeAgainst) : null,
+				penaltiesFor: form.hadPenalties ? parseCount(form.penaltiesFor) : null,
+				penaltiesAgainst: form.hadPenalties ? parseCount(form.penaltiesAgainst) : null,
 			};
 	return {
 		homeAway: form.homeAway,
@@ -169,10 +177,8 @@ export function gameProblem(
 	const counts = [
 		form.goalsFor,
 		form.goalsAgainst,
-		form.extraTimeFor,
-		form.extraTimeAgainst,
-		form.penaltiesFor,
-		form.penaltiesAgainst,
+		...(form.hadExtraTime ? [form.extraTimeFor, form.extraTimeAgainst] : []),
+		...(form.hadPenalties ? [form.penaltiesFor, form.penaltiesAgainst] : []),
 	];
 	if (counts.some((c) => c.trim() !== "" && parseCount(c) === null)) return "result";
 	return null;

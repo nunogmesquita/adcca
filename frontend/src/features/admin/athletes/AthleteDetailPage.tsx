@@ -324,6 +324,7 @@ export function AthleteDetailPage() {
 	async function handleExameMedico(action: "download" | "print") {
 		if (!athlete) return;
 		setPdfAction(action);
+		const team = futsalTeam ?? athleteTeams[0];
 		const data = {
 			athleteName: athlete.name,
 			birthDate: athlete.birthDate,
@@ -333,6 +334,8 @@ export function AthleteDetailPage() {
 			city: athlete.city,
 			phone: athlete.phone,
 			parentPhone: athlete.parent.phone,
+			sport: team?.sport,
+			level: team?.level,
 		};
 		try {
 			await (action === "print" ? printExameMedico(data) : downloadExameMedico(data));

@@ -11,6 +11,9 @@ const preview: ChangePreview = {
 	joinMonthPercentage: 50,
 	joinStartDate: "2026-11-15",
 	enrollmentFeeIncrease: 0,
+	insuranceIncrease: 0,
+	initialFeesWaived: false,
+	discounts: [],
 	waitlisted: [],
 };
 
@@ -47,5 +50,26 @@ describe("ChangePreviewPanel", () => {
 		).toBeInTheDocument();
 		fireEvent.click(screen.getByRole("checkbox"));
 		expect(onChange).toHaveBeenCalledWith(true);
+	});
+
+	it("names the discounts in the price, and a 100% discount waives insurance and enrolment fee", () => {
+		render(
+			<ChangePreviewPanel
+				preview={{
+					...preview,
+					monthlyBefore: 0,
+					monthlyAfter: 0,
+					enrollmentFeeIncrease: 0,
+					initialFeesWaived: true,
+					discounts: [{ label: "Desconto Filho de Treinador", percentage: 100 }],
+				}}
+				hasRemovals={false}
+				cancelAnyway={false}
+				onCancelAnywayChange={vi.fn()}
+			/>,
+		);
+
+		expect(screen.getAllByText("Isento (Desconto Filho de Treinador de 100%)")).toHaveLength(2);
+		expect(screen.getByText("Já com Desconto Filho de Treinador de 100%.")).toBeInTheDocument();
 	});
 });

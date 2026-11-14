@@ -27,7 +27,14 @@ export function ClubCrest({
 	onDark = false,
 }: ClubCrestProps) {
 	const { box, px } = SIZES[size];
-	if (ours) return <Crest className={`${box.split(" ")[0]} w-auto`} size={px} alt="" />;
+	// Every crest sits in the same square box, so names beside or under it line up whatever its shape.
+	if (ours) {
+		return (
+			<span className={`${box.split(" ")[0]} grid shrink-0 place-items-center`}>
+				<Crest className="h-full w-auto" size={px} alt="" />
+			</span>
+		);
+	}
 	if (crestUrl) {
 		return (
 			<img
