@@ -111,6 +111,20 @@ layer(base);
 	ul {
 		list-style: none;
 	}
+
+	/* Tailwind 4 resets buttons to the default arrow. Everything clickable shows the hand, site-wide,
+	 * so no button has to remember cursor-pointer; disabled ones keep the arrow. */
+	button:not(:disabled),
+	[role="button"]:not([aria-disabled="true"]),
+	summary,
+	label[for],
+	select:not(:disabled) {
+		cursor: pointer;
+	}
+
+	button:disabled {
+		cursor: not-allowed;
+	}
 }
 
 /*
