@@ -238,7 +238,10 @@ data class ChangePreviewRequest(
     val removals: List<@Valid ActivitySelectionRequest> = emptyList(),
 )
 
-/** What a change of activities costs: list prices, before discounts. */
+/** A discount by name, e.g. "Desconto Filho de Treinador" at 100%. */
+data class AppliedDiscount(val label: String, val percentage: java.math.BigDecimal)
+
+/** What a change of activities costs, with the discounts and fixed fees the invoices apply. */
 data class ChangePreviewResponse(
     val monthlyBefore: java.math.BigDecimal,
     val monthlyAfter: java.math.BigDecimal,
@@ -246,6 +249,11 @@ data class ChangePreviewResponse(
     val joinMonthPercentage: Int,
     val joinStartDate: java.time.LocalDate,
     val enrollmentFeeIncrease: java.math.BigDecimal,
+    val insuranceIncrease: java.math.BigDecimal = java.math.BigDecimal.ZERO,
+    /** Discounts of 100% or more: no insurance or enrolment fee this season. */
+    val initialFeesWaived: Boolean = false,
+    /** The discounts on the monthly fee after the change. */
+    val discounts: List<AppliedDiscount> = emptyList(),
     /** Activities that are full: the child would wait for a place. */
     val waitlisted: List<String>,
 )

@@ -392,6 +392,11 @@ export interface ChangePreview {
 	joinMonthPercentage: number;
 	joinStartDate: string;
 	enrollmentFeeIncrease: number;
+	insuranceIncrease: number;
+	/** Discounts of 100% or more: no insurance or enrolment fee this season. */
+	initialFeesWaived: boolean;
+	/** The discounts on the monthly fee after the change. */
+	discounts: { label: string; percentage: number }[];
 	/** Activities that are full: the child would wait for a place. */
 	waitlisted: string[];
 }

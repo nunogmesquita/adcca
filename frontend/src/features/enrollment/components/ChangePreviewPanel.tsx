@@ -32,6 +32,19 @@ export function ChangePreviewPanel({
 					after: money(preview.monthlyAfter),
 					before: money(preview.monthlyBefore),
 				});
+	const discounts = preview.discounts
+		.map((d) =>
+			t("enrollment.addActivity.preview.discount", {
+				label: d.label,
+				percentage: String(d.percentage),
+			}),
+		)
+		.join(", ");
+	/** A one-time season fee: waived by a 100% discount, the increase still to pay, or already paid. */
+	const oneTime = (amount: number, increase: (amount: string) => string, paid: string) => {
+		if (preview.initialFeesWaived) return t("enrollment.addActivity.preview.waived", { discounts });
+		return amount > 0 ? increase(money(amount)) : paid;
+	};
 	const join = t(
 		JOIN_KEY[preview.joinMonthPercentage as 100 | 50] ?? "enrollment.addActivity.preview.join0",
 	);
@@ -72,16 +85,28 @@ export function ChangePreviewPanel({
 					<div className="flex justify-between gap-3">
 						<dt className="text-text-light">{t("enrollment.addActivity.preview.enrollmentFee")}</dt>
 						<dd className="text-right">
-							{preview.enrollmentFeeIncrease > 0
-								? t("enrollment.addActivity.preview.enrollmentFeeIncrease", {
-										amount: money(preview.enrollmentFeeIncrease),
-									})
-								: t("enrollment.addActivity.preview.enrollmentFeePaid")}
+							{oneTime(
+								preview.enrollmentFeeIncrease,
+								(amount) => t("enrollment.addActivity.preview.enrollmentFeeIncrease", { amount }),
+								t("enrollment.addActivity.preview.enrollmentFeePaid"),
+							)}
+						</dd>
+					</div>
+					<div className="flex justify-between gap-3">
+						<dt className="text-text-light">{t("enrollment.addActivity.preview.insurance")}</dt>
+						<dd className="text-right">
+							{oneTime(
+								preview.insuranceIncrease,
+								(amount) => t("enrollment.addActivity.preview.insuranceIncrease", { amount }),
+								t("enrollment.addActivity.preview.insurancePaid"),
+							)}
 						</dd>
 					</div>
 				</dl>
 				<p className="mt-2 text-xs text-text-light">
-					{t("enrollment.addActivity.preview.beforeDiscounts")}
+					{discounts
+						? t("enrollment.addActivity.preview.withDiscounts", { discounts })
+						: t("enrollment.addActivity.preview.noDiscounts")}
 				</p>
 			</div>
 		</section>

@@ -10,6 +10,7 @@ import pt.adcca.IntegrationTestBase
 import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.model.Activity
+import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
@@ -19,6 +20,7 @@ import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.AssociationSettingsRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -37,6 +39,7 @@ class ActivitySwapIT : IntegrationTestBase() {
     @Autowired private lateinit var submissionRepository: EnrollmentSubmissionRepository
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
     @Autowired private lateinit var seasonRepository: SeasonRepository
+    @Autowired private lateinit var settingsRepository: AssociationSettingsRepository
 
     private val season = "2026/2027"
 
@@ -75,21 +78,68 @@ class ActivitySwapIT : IntegrationTestBase() {
 
     @Test
     fun `the preview shows the new monthly fee, the full activity and the enrolment fee increase`() {
-        val (current, full, _) = setUpSwap()
-        val open = activity("Futsal", "Sub-13", BigDecimal("35.00"), fee = BigDecimal("25.00"))
+        withSettings(AssociationSettings()) {
+            val (current, full, _) = setUpSwap()
+            val open = activity("Futsal", "Sub-13", BigDecimal("35.00"), fee = BigDecimal("25.00"))
 
-        val preview = previewService.preview(
-            current.athlete.id!!,
-            selections = listOf(ActivitySelectionRequest(open.sport, open.level), ActivitySelectionRequest(full.sport, full.level)),
-            removals = listOf(ActivitySelectionRequest(current.activity.sport, current.activity.level)),
-            today = LocalDate.of(2026, 11, 15),
-        )
+            val preview = previewService.preview(
+                current.athlete.id!!,
+                selections = listOf(ActivitySelectionRequest(open.sport, open.level), ActivitySelectionRequest(full.sport, full.level)),
+                removals = listOf(ActivitySelectionRequest(current.activity.sport, current.activity.level)),
+                today = LocalDate.of(2026, 11, 15),
+            )
 
-        assertThat(preview.monthlyBefore).isEqualByComparingTo("30.00")
-        assertThat(preview.monthlyAfter).isEqualByComparingTo("35.00")
-        assertThat(preview.joinMonthPercentage).isEqualTo(50)
-        assertThat(preview.enrollmentFeeIncrease).isEqualByComparingTo("15.00")
-        assertThat(preview.waitlisted).containsExactly("Voleibol Minis")
+            // Tomás has a brother, so both fees carry the 10% sibling discount: 30 → 27 and 35 → 31.50.
+            assertThat(preview.monthlyBefore).isEqualByComparingTo("27.00")
+            assertThat(preview.monthlyAfter).isEqualByComparingTo("31.50")
+            assertThat(preview.discounts.map { it.label }).containsExactly("Desconto Irmão")
+            assertThat(preview.joinMonthPercentage).isEqualTo(50)
+            assertThat(preview.enrollmentFeeIncrease).isEqualByComparingTo("15.00")
+            assertThat(preview.waitlisted).containsExactly("Voleibol Minis")
+        }
+    }
+
+    @Test
+    fun `the preview applies the admin's discounts, and 100 percent waives insurance and enrolment fee`() {
+        withSettings(AssociationSettings(coachChildDiscount = BigDecimal("100.00"))) {
+            val parent = parentRepository.saveAndFlush(
+                Parent(
+                    name = "Treinador",
+                    email = "coach-${System.nanoTime()}@test.com",
+                    relation = ParentRelation.PAI,
+                    coachChildDiscount = true,
+                ),
+            )
+            val child = athlete(parent, "Filho")
+            val current = activity("Futsal", "Sub-9", BigDecimal("30.00"), fee = BigDecimal("10.00"))
+            enroll(parent, child, current)
+            val next = activity("Xadrez", "Todos", BigDecimal("20.00"), fee = BigDecimal("25.00"))
+
+            val preview = previewService.preview(
+                child.id!!,
+                selections = listOf(ActivitySelectionRequest(next.sport, next.level)),
+                removals = emptyList(),
+                today = LocalDate.of(2026, 11, 15),
+            )
+
+            assertThat(preview.monthlyBefore).isEqualByComparingTo("0.00")
+            assertThat(preview.monthlyAfter).isEqualByComparingTo("0.00")
+            assertThat(preview.enrollmentFeeIncrease).isEqualByComparingTo("0.00")
+            assertThat(preview.insuranceIncrease).isEqualByComparingTo("0.00")
+            assertThat(preview.initialFeesWaived).isTrue()
+            assertThat(preview.discounts.map { it.label }).containsExactly("Desconto Filho de Treinador")
+        }
+    }
+
+    /** Runs [block] with these discount settings, then puts back what other tests left. */
+    private fun withSettings(settings: AssociationSettings, block: () -> Unit) {
+        val saved = settingsRepository.findById(1L).orElse(null)
+        settingsRepository.saveAndFlush(settings)
+        try {
+            block()
+        } finally {
+            if (saved != null) settingsRepository.saveAndFlush(saved) else settingsRepository.deleteAll()
+        }
     }
 
     /** The child is in Futsal Sub-11; Voleibol Minis has one place, taken by another child. */
