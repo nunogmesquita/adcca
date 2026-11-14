@@ -2,15 +2,15 @@ import { describe, expect, it } from "vitest";
 import { agendaGame } from "./agendaFixtures";
 import {
 	byDay,
+	clampWeek,
 	dayHeading,
 	leftColumn,
+	overtimeLine,
+	seasonWeeks,
 	setsLine,
 	sidesOf,
 	teamLabel,
 	weekRange,
-	seasonWeeks,
-	clampWeek,
-	overtimeLine,
 } from "./agendaView";
 
 describe("agendaView", () => {
@@ -105,6 +105,10 @@ describe("agendaView", () => {
 		});
 		expect(overtimeLine(shootOut)).toBe("a.p. 1–1 · g.p. 3–4");
 		expect(leftColumn(shootOut).tone).toBe("win");
-		expect(overtimeLine(agendaGame({ state: "FINISHED", score: { goalsFor: 1, goalsAgainst: 0, sets: null } }))).toBeNull();
+		expect(
+			overtimeLine(
+				agendaGame({ state: "FINISHED", score: { goalsFor: 1, goalsAgainst: 0, sets: null } }),
+			),
+		).toBeNull();
 	});
 });
