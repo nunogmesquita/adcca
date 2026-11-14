@@ -48,15 +48,17 @@ export function AdminGamesPage() {
 				label={t("games.admin.title")}
 				idPrefix="admin-games"
 			>
-				{view === "semana" && <WeekGames season={selectedSeason} />}
-				{view === "epoca" && (
-					<SeasonGames
-						season={selectedSeason}
-						teamId={teamId}
-						onTeam={(team) => go({ vista: "epoca", team })}
-					/>
-				)}
-				{view === "clubes" && <ClubsManager />}
+				<div className="pt-6">
+					{view === "semana" && <WeekGames season={selectedSeason} />}
+					{view === "epoca" && (
+						<SeasonGames
+							season={selectedSeason}
+							teamId={teamId}
+							onTeam={(team) => go({ vista: "epoca", team })}
+						/>
+					)}
+					{view === "clubes" && <ClubsManager />}
+				</div>
 			</Tabs>
 		</AdminListPage>
 	);

@@ -6008,6 +6008,7 @@ export const pt = {
 		editedBy: "Alterado por {{name}}",
 		club: {
 			label: "Adversário",
+			newOnSave: "Novo clube: {{name}}",
 			search: "Procurar clube",
 			change: "Trocar",
 			create: "Criar clube “{{name}}”",
@@ -6029,10 +6030,7 @@ export const pt = {
 			intro: "A lista de clubes é partilhada por toda a direção e pelos treinadores.",
 			new: "Novo clube",
 			search: "Procurar clube",
-			empty: "Ainda não há clubes. Crie o primeiro ao marcar um jogo ou aqui.",
-			gameCount: "{{count}} jogos",
-			gameCountOne: "1 jogo",
-			noGames: "Sem jogos",
+			empty: "Ainda não há clubes. Crie o primeiro em «Novo clube» ou ao marcar um jogo.",
 			noCrest: "Sem emblema",
 			edit: "Editar {{name}}",
 			editTitle: "Editar clube",
@@ -6081,8 +6079,6 @@ export const pt = {
 			season: {
 				team: "Equipa",
 				pickTeam: "Escolha uma equipa",
-				coaches: "Treinadores: {{names}}. Veem estes jogos no portal.",
-				noCoaches: "Esta equipa ainda não tem treinadores.",
 				games: "Jogos marcados",
 				empty: "Ainda sem jogos nesta época.",
 				add: "Novo jogo",
