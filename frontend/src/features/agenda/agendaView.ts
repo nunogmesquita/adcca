@@ -61,7 +61,14 @@ export function leftColumn(game: AgendaGame): {
 	}
 	if (game.state === "FINISHED") {
 		if (!game.score) return { main: time, small: t("agenda.noResult"), tone: "muted" };
-		const { goalsFor, goalsAgainst } = game.score;
+		const score = game.score;
+		let goalsFor = score.goalsFor + (score.extraTimeFor ?? 0);
+		let goalsAgainst = score.goalsAgainst + (score.extraTimeAgainst ?? 0);
+		// A draw after extra time is settled on penalties.
+		if (goalsFor === goalsAgainst && score.penaltiesFor != null && score.penaltiesAgainst != null) {
+			goalsFor = score.penaltiesFor;
+			goalsAgainst = score.penaltiesAgainst;
+		}
 		if (goalsFor === goalsAgainst)
 			return { main: t("agenda.final"), small: t("agenda.draw"), tone: "draw" };
 		return goalsFor > goalsAgainst
@@ -69,6 +76,22 @@ export function leftColumn(game: AgendaGame): {
 			: { main: t("agenda.final"), small: t("agenda.loss"), tone: "loss" };
 	}
 	return { main: time, tone: "neutral" };
+}
+
+/** "a.p. 1–0 · g.p. 4–3" with the home side first, or null for a game settled in normal time. */
+export function overtimeLine(game: AgendaGame): string | null {
+	const score = game.score;
+	if (!score) return null;
+	const pair = (ours: number | null | undefined, theirs: number | null | undefined) =>
+		game.homeAway === "HOME" ? `${ours ?? 0}–${theirs ?? 0}` : `${theirs ?? 0}–${ours ?? 0}`;
+	const parts: string[] = [];
+	if (score.extraTimeFor != null || score.extraTimeAgainst != null) {
+		parts.push(t("agenda.extraTime", { score: pair(score.extraTimeFor, score.extraTimeAgainst) }));
+	}
+	if (score.penaltiesFor != null || score.penaltiesAgainst != null) {
+		parts.push(t("agenda.penalties", { score: pair(score.penaltiesFor, score.penaltiesAgainst) }));
+	}
+	return parts.length > 0 ? parts.join(" · ") : null;
 }
 
 /** "25–21 22–25 25–18" with the home side first, or null without sets. */

@@ -21,7 +21,17 @@ export interface AgendaGame {
 	round: string | null;
 	state: GameState;
 	/** The saved result, ours first; null until someone types it. */
-	score: { goalsFor: number; goalsAgainst: number; sets: SetScore[] | null } | null;
+	score: {
+		goalsFor: number;
+		goalsAgainst: number;
+		sets: SetScore[] | null;
+		/** Null unless the game went to extra time. */
+		extraTimeFor?: number | null;
+		extraTimeAgainst?: number | null;
+		/** Null unless the game went to penalties. */
+		penaltiesFor?: number | null;
+		penaltiesAgainst?: number | null;
+	} | null;
 	/** Present only while the futsal live-game tool is recording this game. */
 	live: { goalsFor: number; goalsAgainst: number; half: number | null } | null;
 }

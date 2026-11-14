@@ -93,12 +93,15 @@ describe("GameResultFields", () => {
 		render(<Harness onChange={onChange} Component={GameResultFields} />);
 		await userEvent.type(screen.getByLabelText("Resultado · Golos da ADCCA"), "4");
 		await userEvent.type(screen.getByLabelText("Resultado · Golos do adversário"), "2");
+		expect(screen.queryByLabelText("Grandes penalidades · Golos da ADCCA")).toBeNull();
+		await userEvent.click(screen.getByLabelText("Houve penáltis"));
 		await userEvent.type(screen.getByLabelText("Grandes penalidades · Golos da ADCCA"), "3");
 		expect(last(onChange)).toMatchObject({
 			goalsFor: "4",
 			goalsAgainst: "2",
+			hadPenalties: true,
 			penaltiesFor: "3",
-			extraTimeFor: "",
+			hadExtraTime: false,
 		});
 	});
 });

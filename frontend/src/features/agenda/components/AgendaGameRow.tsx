@@ -1,7 +1,7 @@
 import type { AgendaGame } from "@/api/agenda";
 import { ClubCrest } from "@/features/games/components/ClubCrest";
 import { t } from "@/i18n";
-import { leftColumn, setsLine, sidesOf, type Tone, teamLabel } from "../agendaView";
+import { leftColumn, overtimeLine, setsLine, sidesOf, type Tone, teamLabel } from "../agendaView";
 
 const TONES: Record<Tone, string> = {
 	neutral: "text-navy",
@@ -28,6 +28,7 @@ interface AgendaGameRowProps {
 export function AgendaGameRow({ game, withSport = true, withMap = false }: AgendaGameRowProps) {
 	const left = leftColumn(game);
 	const sets = setsLine(game);
+	const overtime = overtimeLine(game);
 	const long = left.main.length > 6;
 	return (
 		<div className="grid grid-cols-[4rem_minmax(0,1fr)] items-start gap-x-4 gap-y-2 py-3.5 md:grid-cols-[4.75rem_minmax(0,1fr)_minmax(0,13rem)] md:items-center">
@@ -73,6 +74,7 @@ export function AgendaGameRow({ game, withSport = true, withMap = false }: Agend
 						{t("agenda.sets", { sets })}
 					</span>
 				)}
+				{overtime && <span className="text-sm tabular-nums text-text-light">{overtime}</span>}
 			</div>
 			<div className="col-start-2 flex flex-col gap-1 text-sm text-text-light md:col-start-3 md:text-right">
 				{game.venue && <span>{game.venue}</span>}

@@ -135,7 +135,17 @@ class AgendaService(
         live: AgendaLive?,
         now: Instant,
     ): AgendaGame {
-        val score = d.goalsFor?.let { AgendaScore(it, d.goalsAgainst ?: 0, d.setScores) }
+        val score = d.goalsFor?.let {
+            AgendaScore(
+                goalsFor = it,
+                goalsAgainst = d.goalsAgainst ?: 0,
+                sets = d.setScores,
+                extraTimeFor = d.extraTimeFor,
+                extraTimeAgainst = d.extraTimeAgainst,
+                penaltiesFor = d.penaltiesFor,
+                penaltiesAgainst = d.penaltiesAgainst,
+            )
+        }
         val state = stateOf(event, d, score != null, live, now)
         return AgendaGame(
             id = event.id!!,

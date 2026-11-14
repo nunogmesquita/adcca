@@ -10,7 +10,7 @@ interface GameResultFieldsProps {
 	readonly sets?: boolean;
 }
 
-/** The result of a game; extra time and penalties are only for games that needed them. */
+/** The result of a game; extra time and penalties only open when the game went to them. */
 export function GameResultFields({ value, onChange, sets = false }: GameResultFieldsProps) {
 	const set = (key: keyof GameForm, next: string) => onChange({ ...value, [key]: next });
 	const pair = (forKey: keyof GameForm, againstKey: keyof GameForm, label: string) => (
@@ -32,6 +32,18 @@ export function GameResultFields({ value, onChange, sets = false }: GameResultFi
 		</div>
 	);
 
+	const toggle = (key: "hadExtraTime" | "hadPenalties", label: string) => (
+		<label className="flex items-center gap-2 text-sm text-on-surface">
+			<input
+				type="checkbox"
+				className="checkbox-primary"
+				checked={value[key]}
+				onChange={(e) => onChange({ ...value, [key]: e.target.checked })}
+			/>
+			{label}
+		</label>
+	);
+
 	return (
 		<fieldset className="space-y-3 rounded-lg border border-border p-3">
 			<legend className="px-1 text-sm font-semibold text-on-surface">
@@ -45,9 +57,14 @@ export function GameResultFields({ value, onChange, sets = false }: GameResultFi
 			) : (
 				<>
 					{pair("goalsFor", "goalsAgainst", t("coach.games.result"))}
-					<p className="text-xs text-text-light">{t("coach.games.extraTimeHint")}</p>
-					{pair("extraTimeFor", "extraTimeAgainst", t("coach.games.extraTime"))}
-					{pair("penaltiesFor", "penaltiesAgainst", t("coach.games.penalties"))}
+					<div className="flex flex-wrap gap-x-6 gap-y-2">
+						{toggle("hadExtraTime", t("coach.games.hadExtraTime"))}
+						{toggle("hadPenalties", t("coach.games.hadPenalties"))}
+					</div>
+					{value.hadExtraTime &&
+						pair("extraTimeFor", "extraTimeAgainst", t("coach.games.extraTime"))}
+					{value.hadPenalties &&
+						pair("penaltiesFor", "penaltiesAgainst", t("coach.games.penalties"))}
 				</>
 			)}
 		</fieldset>

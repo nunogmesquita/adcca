@@ -12,7 +12,16 @@ enum class GameState { UPCOMING, LIVE, FINISHED }
 
 data class AgendaOpponent(val name: String, val initials: String, val crestUrl: String?)
 
-data class AgendaScore(val goalsFor: Int, val goalsAgainst: Int, val sets: List<SetScore>?)
+/** Extra time and penalties are null unless the game went to them. */
+data class AgendaScore(
+    val goalsFor: Int,
+    val goalsAgainst: Int,
+    val sets: List<SetScore>?,
+    val extraTimeFor: Int? = null,
+    val extraTimeAgainst: Int? = null,
+    val penaltiesFor: Int? = null,
+    val penaltiesAgainst: Int? = null,
+)
 
 /** The live score from the futsal live-game tool, while someone is recording the game. */
 data class AgendaLive(val goalsFor: Int, val goalsAgainst: Int, val half: Int?)

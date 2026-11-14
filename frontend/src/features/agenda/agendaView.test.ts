@@ -10,6 +10,7 @@ import {
 	weekRange,
 	seasonWeeks,
 	clampWeek,
+	overtimeLine,
 } from "./agendaView";
 
 describe("agendaView", () => {
@@ -86,5 +87,24 @@ describe("agendaView", () => {
 		expect(clampWeek("2026-08-10", bounds)).toBe("2026-08-31");
 		expect(clampWeek("2027-08-02", bounds)).toBe("2027-07-26");
 		expect(clampWeek("2026-11-09", bounds)).toBe("2026-11-09");
+	});
+
+	it("notes extra time and penalties, and lets the shoot-out decide a draw", () => {
+		const shootOut = agendaGame({
+			homeAway: "AWAY",
+			state: "FINISHED",
+			score: {
+				goalsFor: 2,
+				goalsAgainst: 2,
+				sets: null,
+				extraTimeFor: 1,
+				extraTimeAgainst: 1,
+				penaltiesFor: 4,
+				penaltiesAgainst: 3,
+			},
+		});
+		expect(overtimeLine(shootOut)).toBe("a.p. 1–1 · g.p. 3–4");
+		expect(leftColumn(shootOut).tone).toBe("win");
+		expect(overtimeLine(agendaGame({ state: "FINISHED", score: { goalsFor: 1, goalsAgainst: 0, sets: null } }))).toBeNull();
 	});
 });
