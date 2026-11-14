@@ -10,6 +10,10 @@ export interface ExameMedicoData {
 	city?: string | null;
 	phone?: string | null;
 	parentPhone?: string | null;
+	/** Modalidade, e.g. "Futsal". */
+	sport?: string | null;
+	/** Escalão, e.g. "Iniciados". */
+	level?: string | null;
 }
 
 export function isEligibleForExameMedico(birthDate: string): boolean {
@@ -41,6 +45,8 @@ export async function fillExameMedico(data: ExameMedicoData): Promise<Uint8Array
 	setText("cpostal", data.zipCode ?? "");
 	setText("localidade", data.city ?? "");
 	setText("telemovel", data.phone ?? data.parentPhone ?? "");
+	setText("modalidade", data.sport);
+	setText("escalao", data.level);
 
 	// Pre-fill today's date in the data field
 	const today = new Date();

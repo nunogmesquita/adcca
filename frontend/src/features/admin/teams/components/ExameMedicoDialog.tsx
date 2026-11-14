@@ -13,12 +13,16 @@ import { TeamPdfDialog, type TeamPdfEntry } from "./TeamPdfDialog";
 interface ExameMedicoDialogProps {
 	athletes: TeamAthlete[];
 	teamName: string;
+	sport: string;
+	level: string;
 	onClose: () => void;
 }
 
 export function ExameMedicoDialog({
 	athletes,
 	teamName,
+	sport,
+	level,
 	onClose,
 }: Readonly<ExameMedicoDialogProps>) {
 	const eligible = athletes.filter((a) => isEligibleForExameMedico(a.birthDate));
@@ -36,6 +40,8 @@ export function ExameMedicoDialog({
 				city: full.city,
 				phone: full.phone,
 				parentPhone: full.parent.phone,
+				sport,
+				level,
 			},
 		};
 	};
