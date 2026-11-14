@@ -25,7 +25,11 @@ import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
+import pt.adcca.model.TeamAthleteId
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.TeamAthleteRepository
 
 @ExtendWith(MockitoExtension::class)
 class EnrollmentCancellationServiceTest {
@@ -38,6 +42,50 @@ class EnrollmentCancellationServiceTest {
 
     @Mock
     private lateinit var waitlistPromotionService: WaitlistPromotionService
+
+    @Mock
+    private lateinit var teamAthleteRepository: TeamAthleteRepository
+
+    @Test
+    fun `cancelling the last enrollment in a sport takes the athlete off that sport's teams`() {
+        val enrollment = enrollment(EnrollmentStatus.ACTIVE)
+        val athleteId = enrollment.athlete.id!!
+        whenever(enrollmentRepository.save(any<Enrollment>())).thenAnswer { it.arguments[0] }
+        val seat = TeamAthlete(
+            id = TeamAthleteId(teamId = UUID.randomUUID(), athleteId = athleteId),
+            team = Team(name = "Petizes", activity = enrollment.activity),
+            athlete = enrollment.athlete,
+        )
+        val other = TeamAthlete(
+            id = TeamAthleteId(teamId = UUID.randomUUID(), athleteId = athleteId),
+            team = Team(name = "Xadrez", activity = Activity(sport = "Xadrez", level = "X", season = enrollment.activity.season, price = BigDecimal.ONE, location = "Sala")),
+            athlete = enrollment.athlete,
+        )
+        whenever(teamAthleteRepository.findByAthleteIdAndSeason(athleteId, enrollment.activity.season))
+            .thenReturn(listOf(seat, other))
+
+        service.cancel(enrollment)
+
+        verify(teamAthleteRepository).deleteAll(listOf(seat))
+    }
+
+    @Test
+    fun `another live enrollment in the same sport keeps the seats`() {
+        val enrollment = enrollment(EnrollmentStatus.ACTIVE)
+        val athleteId = enrollment.athlete.id!!
+        whenever(enrollmentRepository.save(any<Enrollment>())).thenAnswer { it.arguments[0] }
+        whenever(
+            enrollmentRepository.findActiveAthleteIdsBySeasonAndSport(
+                listOf(athleteId),
+                enrollment.activity.season,
+                enrollment.activity.sport,
+            ),
+        ).thenReturn(listOf(athleteId))
+
+        service.cancel(enrollment)
+
+        verify(teamAthleteRepository, never()).deleteAll(any<Iterable<TeamAthlete>>())
+    }
 
     @Test
     fun `cancelling a confirmed enrollment frees a spot and promotes the waitlist`() {
