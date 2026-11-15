@@ -8,7 +8,10 @@ interface FileDropProps {
 	readonly label: string;
 	readonly kind: FileKind;
 	/** Receives a file that passed the kind's checks. */
-	readonly onFile: (file: File) => void;
+	readonly onFile?: (file: File) => void;
+	/** Takes several files at once; each passing file reaches [onFiles]. */
+	readonly multiple?: boolean;
+	readonly onFiles?: (files: File[]) => void;
 	readonly disabled?: boolean;
 	/** While the file is being sent: the button says so and waits. */
 	readonly busy?: boolean;
@@ -31,6 +34,8 @@ export function FileDrop({
 	label,
 	kind,
 	onFile,
+	multiple = false,
+	onFiles,
 	disabled = false,
 	busy = false,
 	buttonLabel,
@@ -38,11 +43,10 @@ export function FileDrop({
 	error = null,
 	paste = takesImages(kind),
 }: FileDropProps) {
-	const drop = useFileDrop({ kind, onFile, disabled: disabled || busy, paste });
+	const drop = useFileDrop({ kind, onFile, onFiles, multiple, disabled: disabled || busy, paste });
 	const message = drop.problem ?? error;
-	const ways = paste
-		? `${t("components.files.dragHint")} ${t("components.files.pasteHint")}`
-		: t("components.files.dragHint");
+	const drag = t(multiple ? "components.files.dragManyHint" : "components.files.dragHint");
+	const ways = paste ? `${drag} ${t("components.files.pasteHint")}` : drag;
 
 	return (
 		<div>
@@ -62,10 +66,12 @@ export function FileDrop({
 					loadingText={t("components.files.uploading")}
 					onClick={drop.open}
 				>
-					{buttonLabel ?? t("components.files.choose")}
+					{buttonLabel ?? t(multiple ? "components.files.chooseMany" : "components.files.choose")}
 				</Button>
 				<p className="text-xs text-text-light">
-					{drop.dragging ? t("components.files.dropHere") : ways}
+					{drop.dragging
+						? t(multiple ? "components.files.dropManyHere" : "components.files.dropHere")
+						: ways}
 				</p>
 				<p className="text-xs text-text-light">{hint ?? fileHint(kind)}</p>
 				<input {...drop.inputProps} aria-label={label} />

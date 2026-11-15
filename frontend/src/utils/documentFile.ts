@@ -8,8 +8,9 @@ import { t } from "@/i18n";
  * - image: a news image, a kit picture, an exercise diagram.
  * - photo: a person's photo; printed on sheets, so JPG or PNG only.
  * - pdf: a whole manual shared in Documentação.
+ * - media: a team gallery photo (shrunk in the browser before it goes) or video (sent as it is).
  */
-export type FileKind = "document" | "image" | "photo" | "pdf";
+export type FileKind = "document" | "image" | "photo" | "pdf" | "media";
 
 interface FileRule {
 	/** MIME types the server takes. */
@@ -39,6 +40,21 @@ export const FILE_RULES: Record<FileKind, FileRule> = {
 		types: ["application/pdf"],
 		accept: "application/pdf,.pdf",
 		maxMb: 25,
+	},
+	media: {
+		types: [
+			"image/jpeg",
+			"image/png",
+			"image/webp",
+			"image/heic",
+			"image/heif",
+			"video/mp4",
+			"video/quicktime",
+			"video/webm",
+		],
+		// image/* lets iPhones hand over a JPEG copy of a HEIC photo.
+		accept: "image/*,video/mp4,video/quicktime,video/webm,.mov",
+		maxMb: 500,
 	},
 };
 

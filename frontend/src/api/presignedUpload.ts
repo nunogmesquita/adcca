@@ -34,3 +34,32 @@ export async function uploadThroughPresignedUrl(
 	const document = (await confirmed.json()) as { downloadUrl: string | null };
 	return { documentId, url: document.downloadUrl };
 }
+
+/**
+ * PUTs [body] straight to storage through a presigned URL, reporting progress (0–1). The headers
+ * the URL was signed with (content type, the gallery's PENDING tag) must be sent as they are.
+ */
+export function putWithProgress(
+	url: string,
+	body: Blob,
+	headers: Record<string, string>,
+	onProgress: (fraction: number) => void,
+	signal?: AbortSignal,
+): Promise<void> {
+	return new Promise((resolve, reject) => {
+		const request = new XMLHttpRequest();
+		request.open("PUT", url);
+		for (const [name, value] of Object.entries(headers)) request.setRequestHeader(name, value);
+		request.upload.onprogress = (event) => {
+			if (event.lengthComputable) onProgress(event.loaded / event.total);
+		};
+		request.onload = () =>
+			request.status >= 200 && request.status < 300
+				? resolve()
+				: reject(new Error(`upload ${request.status}`));
+		request.onerror = () => reject(new Error("upload network"));
+		request.onabort = () => reject(new DOMException("aborted", "AbortError"));
+		signal?.addEventListener("abort", () => request.abort(), { once: true });
+		request.send(body);
+	});
+}

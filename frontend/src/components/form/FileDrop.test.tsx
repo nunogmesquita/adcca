@@ -116,4 +116,17 @@ describe("FileDrop", () => {
 		expect(screen.getByRole("button", { name: "A enviar…" })).toBeDisabled();
 		expect(screen.getByRole("alert")).toHaveTextContent("Sem ligação");
 	});
+
+	it("takes several files at once and says how many were left out", () => {
+		const onFiles = vi.fn();
+		render(<FileDrop label="Galeria" kind="media" multiple onFiles={onFiles} />);
+		const video = new File(["x"], "jogo.mp4", { type: "video/mp4" });
+		fireEvent.drop(screen.getByLabelText("Galeria").parentElement as HTMLElement, {
+			dataTransfer: { files: [png, video, pdf] },
+		});
+
+		expect(onFiles).toHaveBeenCalledWith([png, video]);
+		expect(screen.getByRole("alert")).toHaveTextContent("1 ficheiro(s) ficaram de fora.");
+		expect(screen.getByRole("button", { name: "Escolher ficheiros" })).toBeInTheDocument();
+	});
 });
