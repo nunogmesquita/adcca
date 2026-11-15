@@ -23,7 +23,8 @@ type TabKey =
 	| "staff"
 	| "functions"
 	| "warmup"
-	| "playbook";
+	| "playbook"
+	| "gallery";
 
 const TABS: { path: string; key: TabKey; shows: (features: TeamFeatures) => boolean }[] = [
 	{ path: "planos", key: "plans", shows: () => true },
@@ -36,6 +37,7 @@ const TABS: { path: string; key: TabKey; shows: (features: TeamFeatures) => bool
 	{ path: "funcoes", key: "functions", shows: (f) => f.full },
 	{ path: "aquecimento", key: "warmup", shows: (f) => f.warmup },
 	{ path: "caderno", key: "playbook", shows: (f) => f.playbook },
+	{ path: "galeria", key: "gallery", shows: () => true },
 ];
 
 export function TeamDetailLayout() {

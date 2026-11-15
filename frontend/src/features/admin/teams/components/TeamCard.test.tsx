@@ -57,7 +57,16 @@ describe("TeamCard", () => {
 
 		expect(screen.getAllByRole("link").map((l) => l.getAttribute("aria-label"))).toEqual([
 			`Jogos de ${team.name}`,
+			`Galeria de ${team.name}`,
 		]);
+	});
+
+	it("opens the team's gallery", () => {
+		show(team);
+		expect(screen.getByRole("link", { name: `Galeria de ${team.name}` })).toHaveAttribute(
+			"href",
+			`/admin/equipas/${team.id}/galeria`,
+		);
 	});
 
 	it("links a futsal or volleyball team to its games, and no other sport", () => {

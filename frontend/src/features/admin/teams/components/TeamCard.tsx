@@ -76,6 +76,14 @@ export function TeamCard({
 							<Icon name="sports_soccer" size={18} />
 						</Link>
 					)}
+					<Link
+						to={`/admin/equipas/${team.id}/galeria`}
+						className="rounded-md p-1.5 text-text-light hover:bg-bg-light hover:text-primary"
+						aria-label={t("gallery.admin.teamLink", { team: team.name })}
+						title={t("gallery.title")}
+					>
+						<Icon name="photo_library" size={18} />
+					</Link>
 					<button
 						type="button"
 						onClick={() => onEditTeam(team)}
