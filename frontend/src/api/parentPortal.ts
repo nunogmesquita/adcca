@@ -1,4 +1,5 @@
 import { uploadFileToS3 } from "./documents";
+import type { GalleryAlbumDetail } from "./gallery";
 import { API_BASE_URL, ApiError, throwIfNotOk } from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
 
@@ -434,3 +435,41 @@ export interface PortalOriginal {
 
 export const fetchPortalOriginal = (submissionId: string) =>
 	get<PortalOriginal>(`/submissions/${submissionId}/original`);
+
+/** A team the parent's child is on, as the portal's Galeria lists it. */
+export interface PortalGalleryTeam {
+	teamId: string;
+	teamName: string;
+	athleteNames: string[];
+	albumCount: number;
+	/** Albums added since the parent last opened this team's gallery. */
+	newCount: number;
+	previewUrls: string[];
+}
+
+export interface PortalGalleryAlbum {
+	id: string;
+	title: string;
+	takenOn: string;
+	photoCount: number;
+	videoCount: number;
+	coverUrl: string | null;
+	unseen: boolean;
+}
+
+export interface PortalGalleryTeamAlbums {
+	teamId: string;
+	teamName: string;
+	athleteNames: string[];
+	albums: PortalGalleryAlbum[];
+}
+
+export const fetchPortalGallery = () => get<PortalGalleryTeam[]>("/gallery");
+export const fetchPortalGalleryTeam = (teamId: string) =>
+	get<PortalGalleryTeamAlbums>(`/gallery/teams/${teamId}`);
+/** The parent has seen the team's albums: the "new" labels go from the next visit. */
+export async function markPortalGallerySeen(teamId: string): Promise<void> {
+	await portalFetch(`/gallery/teams/${teamId}/seen`, { method: "POST" });
+}
+export const fetchPortalGalleryAlbum = (teamId: string, albumId: string) =>
+	get<GalleryAlbumDetail>(`/gallery/teams/${teamId}/albums/${albumId}`);
