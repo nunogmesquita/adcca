@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { t } from "@/i18n";
-import { ImageLightbox } from "./ImageLightbox";
-import { ResponsiveImage } from "./ResponsiveImage";
+import { MediaLightbox } from "./MediaLightbox";
+import { largestVariant, ResponsiveImage } from "./ResponsiveImage";
 
 interface GridImage {
 	readonly src: string;
@@ -52,14 +52,13 @@ export function PhotoGrid({ images, columns = 3 }: PhotoGridProps) {
 				))}
 			</div>
 
-			{lightboxIndex !== null && images[lightboxIndex] && (
-				<ImageLightbox
-					open
-					onClose={() => setLightboxIndex(null)}
-					src={images[lightboxIndex].src}
-					alt={images[lightboxIndex].alt}
-				/>
-			)}
+			{/* Opens on the clicked photo; the others are a swipe or an arrow away. */}
+			<MediaLightbox
+				items={images.map((img) => ({ kind: "PHOTO", src: largestVariant(img.src), alt: img.alt }))}
+				index={lightboxIndex}
+				onIndexChange={setLightboxIndex}
+				onClose={() => setLightboxIndex(null)}
+			/>
 		</>
 	);
 }

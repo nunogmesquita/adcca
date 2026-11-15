@@ -6,6 +6,7 @@ import org.springframework.stereotype.Service
 import pt.adcca.config.StorageProperties
 import software.amazon.awssdk.services.s3.S3Client
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
+import software.amazon.awssdk.services.s3.model.DeleteObjectTaggingRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
 import software.amazon.awssdk.services.s3.model.NoSuchKeyException
 import software.amazon.awssdk.services.s3.presigner.S3Presigner
@@ -36,6 +37,36 @@ class S3StorageService(
             .build()
 
         return s3Presigner.presignPutObject(presignRequest).url()
+    }
+
+    override fun generatePresignedTaggedUploadUrl(
+        key: String,
+        contentType: String,
+        contentLength: Long,
+        expiry: Duration,
+        tagging: String,
+    ): URL {
+        val presignRequest = PutObjectPresignRequest.builder()
+            .signatureDuration(expiry)
+            .putObjectRequest { put ->
+                put.bucket(storageProperties.bucketName)
+                    .key(key)
+                    .contentType(contentType)
+                    .contentLength(contentLength)
+                    .tagging(tagging)
+            }
+            .build()
+
+        return s3Presigner.presignPutObject(presignRequest).url()
+    }
+
+    override fun removeTags(key: String) {
+        s3Client.deleteObjectTagging(
+            DeleteObjectTaggingRequest.builder()
+                .bucket(storageProperties.bucketName)
+                .key(key)
+                .build(),
+        )
     }
 
     override fun generatePresignedDownloadUrl(

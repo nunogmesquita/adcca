@@ -45,6 +45,7 @@ import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
 import { TrainingUnitsPage } from "@/features/coach/teams/TrainingUnitsPage";
 import { VideoCodingPage } from "@/features/coach/teams/VideoCodingPage";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
+import { CoachAlbumPage, CoachGalleryPage } from "@/features/gallery/TeamGalleryRoutes";
 import { ClubsManager } from "@/features/games/components/ClubsManager";
 
 /** The coach panel under /treinador, loaded on demand (see App). */
@@ -78,6 +79,8 @@ export function CoachApp() {
 						<Route path="plano" element={<Navigate to="../planos" replace />} />
 						<Route path="presencas/:eventId" element={<AttendancePage />} />
 						<Route path="plantel" element={<PlantelPage />} />
+						<Route path="galeria" element={<CoachGalleryPage />} />
+						<Route path="galeria/:albumId" element={<CoachAlbumPage />} />
 						{/* The rest depends on the team's features; a team without one lands on its plans. */}
 						<Route element={<FeatureGate need={(f) => f.full} />}>
 							<Route path="ut" element={<TrainingUnitsPage />} />

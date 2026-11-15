@@ -38,4 +38,28 @@ interface TeamAthleteRepository : JpaRepository<TeamAthlete, TeamAthleteId> {
         """,
     )
     fun findActiveAthleteIdsByTeamIdIn(teamIds: Collection<UUID>): List<UUID>
+
+    /**
+     * The seats of [parentId]'s children that open a team gallery: on the roster, with an ACTIVE
+     * enrollment in the team's sport that season (the same rule that keeps them on the roster).
+     */
+    @Query(
+        """
+        SELECT ta FROM TeamAthlete ta
+        JOIN FETCH ta.team t
+        JOIN FETCH t.activity a
+        JOIN FETCH ta.athlete ath
+        WHERE ath.parent.id = :parentId
+          AND ath.deletedAt IS NULL
+          AND EXISTS (
+              SELECT 1 FROM Enrollment e
+              WHERE e.athlete.id = ath.id
+                AND e.status = pt.adcca.model.EnrollmentStatus.ACTIVE
+                AND e.activity.sport = a.sport
+                AND e.activity.season = a.season
+          )
+        ORDER BY a.sport, t.name, ath.name
+        """,
+    )
+    fun findGallerySeatsOfParent(parentId: UUID): List<TeamAthlete>
 }

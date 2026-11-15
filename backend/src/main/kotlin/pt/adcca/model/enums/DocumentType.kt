@@ -17,4 +17,10 @@ enum class DocumentType {
     MEDICAL_CLEARANCE,
     INVOICE_DOCUMENT,
     CLUB_CREST,
+
+    /** A gallery photo (the browser-resized copy) or video (the original file). */
+    GALLERY_MEDIA,
+
+    /** The small JPEG a gallery grid shows for a photo or video. */
+    GALLERY_THUMB,
 }

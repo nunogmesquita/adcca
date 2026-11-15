@@ -5,6 +5,9 @@ import { ParentCampsPage } from "./pages/ParentCampsPage";
 import { ParentChildPage } from "./pages/ParentChildPage";
 import { ParentChildrenPage } from "./pages/ParentChildrenPage";
 import { ParentEquipmentPage } from "./pages/ParentEquipmentPage";
+import { ParentGalleryAlbumPage } from "./pages/ParentGalleryAlbumPage";
+import { ParentGalleryPage } from "./pages/ParentGalleryPage";
+import { ParentGalleryTeamPage } from "./pages/ParentGalleryTeamPage";
 import { ParentHomePage } from "./pages/ParentHomePage";
 import { ParentInvoicePage } from "./pages/ParentInvoicePage";
 import { ParentPaymentsPage } from "./pages/ParentPaymentsPage";
@@ -23,6 +26,9 @@ export function ParentApp() {
 				<Route path="agenda" element={<ParentAgendaPage />} />
 				<Route path="equipamentos" element={<ParentEquipmentPage />} />
 				<Route path="ferias-e-colonias" element={<ParentCampsPage />} />
+				<Route path="galeria" element={<ParentGalleryPage />} />
+				<Route path="galeria/:teamId" element={<ParentGalleryTeamPage />} />
+				<Route path="galeria/:teamId/:albumId" element={<ParentGalleryAlbumPage />} />
 				<Route path="dados" element={<ParentProfilePage />} />
 				<Route path="*" element={<Navigate to="/encarregado" replace />} />
 			</Route>

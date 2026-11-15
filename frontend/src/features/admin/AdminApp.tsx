@@ -39,6 +39,7 @@ import { SettingsPage } from "@/features/admin/settings/SettingsPage";
 import { TeamsPage } from "@/features/admin/teams/TeamsPage";
 import { UsersPage } from "@/features/admin/users/UsersPage";
 import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
+import { AdminAlbumPage, AdminGalleryPage } from "@/features/gallery/TeamGalleryRoutes";
 
 /** The admin panel under /admin, loaded on demand (see App). */
 export function AdminApp() {
@@ -64,6 +65,8 @@ export function AdminApp() {
 				<Route path="oficios/:id" element={<LetterEditorPage />} />
 				<Route path="horarios" element={<AdminSchedulesPage />} />
 				<Route path="equipas" element={<TeamsPage />} />
+				<Route path="equipas/:teamId/galeria" element={<AdminGalleryPage />} />
+				<Route path="equipas/:teamId/galeria/:albumId" element={<AdminAlbumPage />} />
 				<Route path="jogos" element={<AdminGamesPage />} />
 				<Route path="formacao" element={<ClubViewPage />} />
 				<Route path="aniversarios" element={<AdminBirthdaysPage />} />

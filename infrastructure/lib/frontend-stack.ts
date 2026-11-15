@@ -2,7 +2,9 @@ import * as cdk from "aws-cdk-lib";
 import * as cloudfront from "aws-cdk-lib/aws-cloudfront";
 import * as origins from "aws-cdk-lib/aws-cloudfront-origins";
 import * as s3 from "aws-cdk-lib/aws-s3";
+import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
+import { documentsBucketName, GALLERY_PREFIX } from "./storage-stack";
 
 export interface FrontendStackProps extends cdk.StackProps {
 	/** API origin the SPA calls (cdk.json `apiUrl`); allowed by the Content-Security-Policy. */
@@ -37,6 +39,8 @@ export class FrontendStack extends cdk.Stack {
 			"font-src 'self' https://fonts.gstatic.com",
 			// Presigned S3 URLs (photos, news images) and generated blobs (PDFs)
 			`img-src 'self' data: blob: https://*.s3.${this.region}.amazonaws.com`,
+			// Gallery videos come from this origin (/galeria-media/*), or presigned S3 before the key is set
+			`media-src 'self' blob: https://*.s3.${this.region}.amazonaws.com`,
 			`connect-src 'self' ${props.apiUrl} https://cognito-idp.${this.region}.amazonaws.com https://*.s3.${this.region}.amazonaws.com https://fonts.googleapis.com https://fonts.gstatic.com`,
 			// The Contactos page embeds Google Maps; the ofício editor previews its PDF from a blob
 			"frame-src https://www.google.com https://maps.google.com blob:",
@@ -86,6 +90,21 @@ function handler(event) {
 }`),
 		});
 
+		// The team gallery: photos and videos under galeria-media/ in the documents bucket, served
+		// here so parents' viewing falls in CloudFront's free tier rather than S3 transfer. Every
+		// link must carry a signature from the backend (key in adcca/app-secrets); the public half
+		// is read from SSM /adcca/gallery/cloudfront-public-key (docs/runbook-team-gallery.md).
+		// By name, not a cross-stack reference: an export would pin the storage stack to this one.
+		const documentsBucket = s3.Bucket.fromBucketName(this, "DocumentsBucket", documentsBucketName(this.account));
+		const galleryKey = new cloudfront.PublicKey(this, "GalleryMediaKey", {
+			comment: "Verifies the backend's signed team gallery links",
+			encodedKey: ssm.StringParameter.valueForStringParameter(this, "/adcca/gallery/cloudfront-public-key"),
+		});
+		const galleryKeyGroup = new cloudfront.KeyGroup(this, "GalleryMediaKeyGroup", {
+			comment: "Team gallery links",
+			items: [galleryKey],
+		});
+
 		// CloudFront distribution
 		const distribution = new cloudfront.Distribution(this, "Distribution", {
 			defaultBehavior: {
@@ -94,6 +113,18 @@ function handler(event) {
 				cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
 				responseHeadersPolicy: securityHeaders,
 				functionAssociations: [{ function: spaRewrite, eventType: cloudfront.FunctionEventType.VIEWER_REQUEST }],
+			},
+			additionalBehaviors: {
+				[`${GALLERY_PREFIX}/*`]: {
+					// The bucket policy (storage stack) lets this account's distributions read the prefix.
+					origin: origins.S3BucketOrigin.withOriginAccessControl(documentsBucket),
+					viewerProtocolPolicy: cloudfront.ViewerProtocolPolicy.REDIRECT_TO_HTTPS,
+					// The signature sits in the query string, which this policy leaves out of the cache key,
+					// so every parent's link to a file hits the same cached copy.
+					cachePolicy: cloudfront.CachePolicy.CACHING_OPTIMIZED,
+					responseHeadersPolicy: securityHeaders,
+					trustedKeyGroups: [galleryKeyGroup],
+				},
 			},
 			defaultRootObject: "index.html",
 			// Visitors are in Portugal: North America and Europe edges are enough, at the lowest price.
@@ -125,6 +156,12 @@ function handler(event) {
 		// in .github/workflows/deploy.yml, which is also the only path that can bake the
 		// correct VITE_* values (they come from stack outputs that do not exist until after
 		// this stack is deployed).
+
+		// The storage stack's bucket policy grants the gallery read instead (see its GalleryThroughCloudFront).
+		cdk.Annotations.of(distribution).acknowledgeWarning(
+			"@aws-cdk/aws-cloudfront-origins:updateImportedBucketPolicyOac",
+			"Granted by the storage stack's GalleryThroughCloudFront statement",
+		);
 
 		this.distribution = distribution;
 

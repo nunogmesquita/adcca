@@ -40,6 +40,11 @@ const equipment: PanelNavItem = {
 	label: t("parent.layout.equipment"),
 	icon: "apparel",
 };
+const gallery: PanelNavItem = {
+	to: `${PARENT_BASE}/galeria`,
+	label: t("parent.layout.gallery"),
+	icon: "photo_library",
+};
 const camps: PanelNavItem = {
 	to: `${PARENT_BASE}/ferias-e-colonias`,
 	label: t("parent.layout.camps"),
@@ -85,8 +90,8 @@ function ParentShell() {
 			userName={shortName(me.name)}
 			nav={
 				showCamps
-					? [home, children, payments, agenda, equipment, camps]
-					: [home, children, payments, agenda, equipment]
+					? [home, children, payments, agenda, gallery, equipment, camps]
+					: [home, children, payments, agenda, gallery, equipment]
 			}
 			tabs={[home, children, payments, agenda]}
 			footerLinks={[{ to: `${PARENT_BASE}/dados`, label: t("common.panel.profile") }]}

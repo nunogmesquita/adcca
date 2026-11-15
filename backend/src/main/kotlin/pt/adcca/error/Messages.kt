@@ -535,4 +535,14 @@ object Messages {
     const val CLUB_MAPS_URL_INVALID = "O link do mapa tem de começar por https://."
     const val CLUB_CREST_INVALID = "Emblema inválido."
     const val GAME_CLUB_REQUIRED = "Escolha o clube adversário."
+
+    // Team gallery
+    const val GALLERY_ALBUM_NOT_FOUND = "Álbum não encontrado."
+    const val GALLERY_ITEM_NOT_FOUND = "Foto ou vídeo não encontrado."
+    const val GALLERY_TEAMS_INVALID = "Escolha equipas desta atividade a que tem acesso."
+    const val GALLERY_PHOTO_INVALID = "As fotos chegam em JPEG, já reduzidas pelo browser."
+    const val GALLERY_VIDEO_INVALID = "Os vídeos têm de ser MP4, MOV ou WebM, até 5 minutos e 500 MB."
+    const val GALLERY_THUMB_TOO_LARGE = "A miniatura tem de ter até 2 MB."
+    const val GALLERY_COVER_NOT_PHOTO = "A capa tem de ser uma foto deste álbum."
+    const val GALLERY_STAFF_ONLY = "Só a equipa técnica e os administradores alteram a galeria."
 }

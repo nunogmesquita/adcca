@@ -1,6 +1,13 @@
 import * as cdk from "aws-cdk-lib";
+import * as iam from "aws-cdk-lib/aws-iam";
 import * as s3 from "aws-cdk-lib/aws-s3";
 import type { Construct } from "constructs";
+
+/** The key prefix of team gallery files; the backend's DocumentService.GALLERY_PREFIX. */
+export const GALLERY_PREFIX = "galeria-media";
+
+/** The documents bucket's name in [account]; the frontend stack imports it by this name. */
+export const documentsBucketName = (account: string) => `adcca-documents-${account}`;
 
 export interface StorageStackProps extends cdk.StackProps {
 	/** The SPA origin (cdk.json `frontendUrl`): the only origin allowed to PUT/GET via presigned URLs. */
@@ -14,7 +21,7 @@ export class StorageStack extends cdk.Stack {
 		super(scope, id, props);
 
 		this.documentsBucket = new s3.Bucket(this, "DocumentsBucket", {
-			bucketName: `adcca-documents-${this.account}`,
+			bucketName: documentsBucketName(this.account),
 			blockPublicAccess: s3.BlockPublicAccess.BLOCK_ALL,
 			encryption: s3.BucketEncryption.S3_MANAGED,
 			enforceSSL: true,
@@ -43,8 +50,33 @@ export class StorageStack extends cdk.Stack {
 					tagFilters: { status: "PENDING" },
 					enabled: true,
 				},
+				{
+					// The backend tags every gallery upload PENDING and removes the tag on confirm,
+					// so a photo or video whose page closed mid-upload is gone a day later.
+					id: "cleanup-pending-gallery-uploads",
+					prefix: `${GALLERY_PREFIX}/`,
+					expiration: cdk.Duration.days(1),
+					tagFilters: { status: "PENDING" },
+					enabled: true,
+				},
 			],
 		});
+
+		// The site's CloudFront serves the team gallery (galeria-media/*) straight from this bucket,
+		// so parents' downloads use CloudFront's free tier. Only that prefix, and only through a
+		// distribution of this account (the frontend stack's; naming it here would make the two
+		// stacks depend on each other). Every other document stays reachable only by presigned link.
+		this.documentsBucket.addToResourcePolicy(
+			new iam.PolicyStatement({
+				sid: "GalleryThroughCloudFront",
+				principals: [new iam.ServicePrincipal("cloudfront.amazonaws.com")],
+				actions: ["s3:GetObject"],
+				resources: [this.documentsBucket.arnForObjects(`${GALLERY_PREFIX}/*`)],
+				conditions: {
+					StringLike: { "AWS:SourceArn": `arn:aws:cloudfront::${this.account}:distribution/*` },
+				},
+			}),
+		);
 
 		new cdk.CfnOutput(this, "DocumentsBucketName", {
 			value: this.documentsBucket.bucketName,

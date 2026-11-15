@@ -23,10 +23,12 @@ import pt.adcca.model.enums.PlayerPosition
 import pt.adcca.model.enums.StaffFunction
 import pt.adcca.model.enums.Weekday
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.service.gallery.GalleryService
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.repository.GalleryAlbumRepository
 import pt.adcca.repository.TeamAthleteRepository
 import pt.adcca.repository.TeamCompetitionRepository
 import pt.adcca.repository.TeamRepository
@@ -45,6 +47,8 @@ class TeamService(
     private val teamCompetitionRepository: TeamCompetitionRepository,
     private val teamStaffFunctionRepository: TeamStaffFunctionRepository,
     private val coachStaffRoleRepository: CoachStaffRoleRepository,
+    private val galleryAlbumRepository: GalleryAlbumRepository,
+    private val galleryService: GalleryService,
 ) {
 
     fun getTeamsBySeasonAndSport(season: String?, sport: String, level: String? = null): List<Team> {
@@ -159,6 +163,15 @@ class TeamService(
     fun deleteTeam(id: UUID) {
         val team = teamRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.TEAM_NOT_FOUND.format(id)) }
+        // Albums shared with other teams stay with them; the ones only this team had go, files included.
+        galleryAlbumRepository.findByTeamId(id).forEach { album ->
+            if (album.teams.size == 1) {
+                galleryService.deleteWithFiles(album)
+            } else {
+                album.teams.removeIf { it.id == id }
+                galleryAlbumRepository.save(album)
+            }
+        }
         teamRepository.delete(team)
     }
 
