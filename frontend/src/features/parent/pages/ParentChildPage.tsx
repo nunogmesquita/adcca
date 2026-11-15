@@ -20,6 +20,7 @@ import {
 	DocumentRow,
 	EmptyState,
 	ICONS,
+	LinkCard,
 	PageHeader,
 	Panel,
 } from "@/components/ui";
@@ -77,6 +78,17 @@ export function ParentChildPage() {
 			</div>
 
 			<ActivitiesSection child={child} onChanged={refresh} />
+			{child.teams.length > 0 && (
+				<LinkCard
+					to="/encarregado/galeria"
+					icon="photo_library"
+					title={t("gallery.parent.linkTitle")}
+					description={t("gallery.parent.linkDescription", {
+						team: child.teams.map((team) => team.name).join(", "),
+					})}
+					action={t("gallery.parent.linkAction")}
+				/>
+			)}
 
 			<DetailSection title={t("parent.child.attendance")}>
 				{attendance.status === "ready" ? (
