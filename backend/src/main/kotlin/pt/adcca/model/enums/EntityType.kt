@@ -24,4 +24,7 @@ enum class EntityType {
 
     /** The crest of an opponent club; the entity id is the club. */
     OPPONENT_CLUB,
+
+    /** The photos and videos of a team gallery album; the entity id is the album. */
+    GALLERY_ALBUM,
 }

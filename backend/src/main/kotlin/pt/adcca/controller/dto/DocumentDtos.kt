@@ -55,6 +55,8 @@ data class UploadUrlResponse(
     val documentId: String,
     val uploadUrl: String,
     val expiresInSeconds: Long,
+    /** Extra headers the PUT must send because they are signed in, such as the gallery's PENDING tag. */
+    val headers: Map<String, String>? = null,
 )
 
 data class DocumentResponse(

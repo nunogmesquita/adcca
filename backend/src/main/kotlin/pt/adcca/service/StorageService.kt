@@ -16,6 +16,21 @@ interface StorageService {
         expiry: Duration,
     ): URL
 
+    /**
+     * Presigned PUT that also tags the object with [tagging] (`status=PENDING`), so a lifecycle rule
+     * removes it if the upload is never confirmed. The client must send the same `x-amz-tagging` header.
+     */
+    fun generatePresignedTaggedUploadUrl(
+        key: String,
+        contentType: String,
+        contentLength: Long,
+        expiry: Duration,
+        tagging: String,
+    ): URL
+
+    /** Drops every tag of [key], once its upload is confirmed and it must stay. */
+    fun removeTags(key: String)
+
     fun generatePresignedDownloadUrl(
         key: String,
         expiry: Duration,

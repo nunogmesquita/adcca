@@ -32,6 +32,13 @@ class DocumentDtosTest {
     }
 
     @Test
+    fun `gallery files only come through the team gallery, not this general door`() {
+        assertTrue(validator.validate(request("GALLERY_ALBUM", "PHOTO")).isNotEmpty())
+        assertTrue(validator.validate(request("ATHLETE", "GALLERY_MEDIA")).isNotEmpty())
+        assertTrue(validator.validate(request("ATHLETE", "GALLERY_THUMB")).isNotEmpty())
+    }
+
+    @Test
     fun `a clearance only comes through its injury, not this general door`() {
         assertTrue(validator.validate(request("INJURY", "PHOTO")).isNotEmpty())
         assertTrue(validator.validate(request("ATHLETE", "MEDICAL_CLEARANCE")).isNotEmpty())
@@ -58,8 +65,19 @@ class DocumentDtosTest {
     private companion object {
         /** Kept out of the general door: each has endpoints of its own that check the owner. */
         val OWN_DOOR_ENTITY_TYPES =
-            setOf(EntityType.INJURY, EntityType.FINANCIAL_ENTRY, EntityType.INVOICE, EntityType.OPPONENT_CLUB)
-        val OWN_DOOR_DOCUMENT_TYPES =
-            setOf(DocumentType.MEDICAL_CLEARANCE, DocumentType.INVOICE_DOCUMENT, DocumentType.CLUB_CREST)
+            setOf(
+                EntityType.INJURY,
+                EntityType.FINANCIAL_ENTRY,
+                EntityType.INVOICE,
+                EntityType.OPPONENT_CLUB,
+                EntityType.GALLERY_ALBUM,
+            )
+        val OWN_DOOR_DOCUMENT_TYPES = setOf(
+            DocumentType.MEDICAL_CLEARANCE,
+            DocumentType.INVOICE_DOCUMENT,
+            DocumentType.CLUB_CREST,
+            DocumentType.GALLERY_MEDIA,
+            DocumentType.GALLERY_THUMB,
+        )
     }
 }

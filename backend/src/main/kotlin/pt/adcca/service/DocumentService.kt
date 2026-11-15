@@ -48,7 +48,13 @@ class DocumentService(
 
         // The stored extension follows the validated content type, never the caller's file name.
         val extension = EXTENSION_BY_CONTENT_TYPE[contentType.lowercase().substringBefore(';').trim()] ?: "bin"
-        val s3Key = "documents/${entityType.name}/$entityId/${docType.name}/${UUID.randomUUID()}.$extension"
+        val gallery = entityType == EntityType.GALLERY_ALBUM
+        // Gallery files sit under their own prefix: CloudFront serves that prefix and nothing else.
+        val s3Key = if (gallery) {
+            "$GALLERY_PREFIX/$entityId/${UUID.randomUUID()}.$extension"
+        } else {
+            "documents/${entityType.name}/$entityId/${docType.name}/${UUID.randomUUID()}.$extension"
+        }
 
         val document = Document(
             entityType = entityType,
@@ -63,12 +69,18 @@ class DocumentService(
         documentRepository.save(document)
 
         val expiry = Duration.ofMinutes(storageProperties.presignedUploadExpiryMinutes)
-        val uploadUrl = storageService.generatePresignedUploadUrl(s3Key, contentType, fileSize, expiry)
+        // A gallery upload is tagged PENDING until confirmed, so an abandoned one expires by itself.
+        val uploadUrl = if (gallery) {
+            storageService.generatePresignedTaggedUploadUrl(s3Key, contentType, fileSize, expiry, PENDING_TAG)
+        } else {
+            storageService.generatePresignedUploadUrl(s3Key, contentType, fileSize, expiry)
+        }
 
         return UploadUrlResponse(
             documentId = document.id.toString(),
             uploadUrl = uploadUrl.toString(),
             expiresInSeconds = expiry.toSeconds(),
+            headers = if (gallery) mapOf(TAGGING_HEADER to PENDING_TAG) else null,
         )
     }
 
@@ -85,11 +97,26 @@ class DocumentService(
             throw BadRequestException(Messages.DOCUMENT_FILE_NOT_FOUND)
         }
 
+        if (document.entityType == EntityType.GALLERY_ALBUM) storageService.removeTags(document.s3Key)
         document.status = DocumentStatus.ACTIVE
         document.uploadedAt = Instant.now()
         documentRepository.save(document)
 
         return toResponse(document)
+    }
+
+    /** The documents [ids], whatever their status: the gallery signs and deletes them in bulk. */
+    @Transactional(readOnly = true)
+    fun findAll(ids: Collection<UUID>): List<Document> =
+        if (ids.isEmpty()) emptyList() else documentRepository.findAllById(ids)
+
+    /** Removes [ids] and their files; already removed ones are skipped. */
+    @Transactional
+    fun deleteDocuments(ids: Collection<UUID>) {
+        if (ids.isEmpty()) return
+        val documents = documentRepository.findAllById(ids)
+        documents.forEach { storageService.deleteObject(it.s3Key) }
+        documentRepository.deleteAll(documents)
     }
 
     @Transactional(readOnly = true)
@@ -298,7 +325,9 @@ class DocumentService(
             docType == DocumentType.EXERCISE_DIAGRAM ||
             docType == DocumentType.COACH_RESOURCE ||
             docType == DocumentType.MEDICAL_CLEARANCE ||
-            docType == DocumentType.INVOICE_DOCUMENT
+            docType == DocumentType.INVOICE_DOCUMENT ||
+            docType == DocumentType.GALLERY_MEDIA ||
+            docType == DocumentType.GALLERY_THUMB
 
     private fun toResponse(document: Document): DocumentResponse {
         val downloadUrl = if (document.status == DocumentStatus.ACTIVE) {
@@ -322,10 +351,10 @@ class DocumentService(
     }
 
     private fun validateFileSize(docType: DocumentType, fileSize: Long) {
-        val limit = if (docType == DocumentType.COACH_RESOURCE) {
-            storageProperties.maxResourceFileSizeBytes
-        } else {
-            storageProperties.maxFileSizeBytes
+        val limit = when (docType) {
+            DocumentType.COACH_RESOURCE -> storageProperties.maxResourceFileSizeBytes
+            DocumentType.GALLERY_MEDIA -> storageProperties.maxGalleryMediaSizeBytes
+            else -> storageProperties.maxFileSizeBytes
         }
         if (fileSize > limit) {
             throw BadRequestException(Messages.MAX_SIZE_DOCUMENT.format(limit / BYTES_PER_MB))
@@ -343,6 +372,8 @@ class DocumentService(
             DocumentType.NEWS_IMAGE -> ALLOWED_NEWS_IMAGE_CONTENT_TYPES
             DocumentType.EXERCISE_DIAGRAM, DocumentType.CLUB_CREST -> ALLOWED_DIAGRAM_CONTENT_TYPES
             DocumentType.COACH_RESOURCE -> ALLOWED_COACH_RESOURCE_CONTENT_TYPES
+            DocumentType.GALLERY_MEDIA -> GALLERY_MEDIA_CONTENT_TYPES
+            DocumentType.GALLERY_THUMB -> GALLERY_THUMB_CONTENT_TYPES
             else -> ALLOWED_DOCUMENT_CONTENT_TYPES
         }
         if (normalized !in allowed) {
@@ -352,6 +383,15 @@ class DocumentService(
 
     companion object {
         private const val BYTES_PER_MB = 1024L * 1024L
+
+        /** The key prefix of gallery files, the one path CloudFront serves from this bucket. */
+        const val GALLERY_PREFIX = "galeria-media"
+        const val TAGGING_HEADER = "x-amz-tagging"
+        const val PENDING_TAG = "status=PENDING"
+
+        val GALLERY_VIDEO_CONTENT_TYPES = setOf("video/mp4", "video/quicktime", "video/webm")
+        val GALLERY_THUMB_CONTENT_TYPES = setOf("image/jpeg")
+        val GALLERY_MEDIA_CONTENT_TYPES = GALLERY_THUMB_CONTENT_TYPES + GALLERY_VIDEO_CONTENT_TYPES
         private val EXTENSION_BY_CONTENT_TYPE = mapOf(
             "application/pdf" to "pdf",
             "image/jpeg" to "jpg",
@@ -360,6 +400,9 @@ class DocumentService(
             "image/webp" to "webp",
             "image/gif" to "gif",
             "image/heic" to "heic",
+            "video/mp4" to "mp4",
+            "video/quicktime" to "mov",
+            "video/webm" to "webm",
         )
         private val ALLOWED_DIAGRAM_CONTENT_TYPES = setOf("image/jpeg", "image/jpg", "image/png", "image/webp")
         private val ALLOWED_NEWS_IMAGE_CONTENT_TYPES = ALLOWED_DIAGRAM_CONTENT_TYPES
