@@ -91,6 +91,11 @@ app:
   # Keys and the enabled switch come from SSM /adcca/ifthenpay/* as APP_IFTHENPAY_* (refresh
   # script). Without them the integration stays disabled. The redirect URLs follow the
   # frontend origin above, so moving the site to adcca.pt changes them too.
+  # Gallery photos and videos go through the site's CloudFront (/galeria-media/*), signed with the
+  # key pair whose id and private key are galleryKeyPairId / galleryPrivateKey in this secret.
+  gallery:
+    media-base-url: ${app.email.asset-base-url}
+    cloudfront-secret-id: adcca/app-secrets
   ifthenpay:
     success-url: ${app.email.asset-base-url}/pagamento/sucesso
     error-url: ${app.email.asset-base-url}/pagamento/erro
