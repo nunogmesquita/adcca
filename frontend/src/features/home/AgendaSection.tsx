@@ -41,17 +41,15 @@ export function AgendaSection() {
 		return null;
 
 	return (
-		<section aria-labelledby="agenda-home-title" className="bg-surface py-14 md:py-20">
+		<section aria-labelledby="agenda-home-title" className="bg-surface py-12 md:py-16">
 			<div className="container space-y-7">
 				<div className="flex flex-wrap items-end justify-between gap-3">
 					<div>
-						<h2
-							id="agenda-home-title"
-							className="font-display text-5xl font-extrabold leading-none text-navy md:text-6xl"
-						>
+						{/* The same heading as the other home sections (see Section). */}
+						<h2 id="agenda-home-title" className="text-headline-xl text-on-surface">
 							{t("agenda.title")}
 						</h2>
-						<p className="mt-1 text-base text-text-light">
+						<p className="text-body-lg mt-3 text-on-surface-variant">
 							{weekRangeLong(data.weekStart, data.weekEnd)}
 						</p>
 					</div>
