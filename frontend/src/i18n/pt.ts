@@ -3962,7 +3962,8 @@ export const pt = {
 			errorUploadFile: "Erro ao enviar ficheiro",
 			errorConfirmUpload: "Erro ao confirmar upload",
 			errorDelete: "Erro ao remover documento",
-			ccValidityHint: "A data de validade fica guardada na ficha com o novo cartão.",
+			ccValidityHint:
+				"A data de validade é opcional. Se a indicar, fica guardada na ficha com o novo cartão.",
 			ccValidityLabel: "Válido até",
 		},
 		photoAvatar: {

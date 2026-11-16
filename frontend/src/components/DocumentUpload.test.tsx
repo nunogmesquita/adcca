@@ -151,14 +151,24 @@ describe("DocumentUpload", () => {
 			return pick(new File(["content"], "cc.pdf", { type: "application/pdf" }));
 		}
 
-		it("asks for the expiry date and sends it with the file", async () => {
+		it("uploads a card without its expiry date", async () => {
+			const onUploadComplete = vi.fn();
+			render(<DocumentUpload {...defaultProps} onUploadComplete={onUploadComplete} />);
+
+			const dialog = await chooseCard();
+			await userEvent.click(within(dialog).getByRole("button", { name: "Enviar" }));
+
+			await waitFor(() => expect(onUploadComplete).toHaveBeenCalledWith({ id: "card" }));
+			expect(mockConfirmUpload).toHaveBeenCalledWith("card", undefined);
+		});
+
+		it("sends the expiry date with the file when one is given", async () => {
 			const onUploadComplete = vi.fn();
 			render(<DocumentUpload {...defaultProps} onUploadComplete={onUploadComplete} />);
 
 			const dialog = await chooseCard();
 			expect(mockRequestUploadUrl).not.toHaveBeenCalled();
 			const send = within(dialog).getByRole("button", { name: "Enviar" });
-			expect(send).toBeDisabled();
 
 			await userEvent.type(within(dialog).getByLabelText(/Válido até/), nextYear);
 			await userEvent.click(send);

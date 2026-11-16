@@ -36,7 +36,8 @@ export function FileUploadDialog({
 	const [validity, setValidity] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	const ready = file !== null && (!askCardValidity || (validity !== "" && validity >= todayIso()));
+	// The card's expiry date is optional; a date typed must not be in the past.
+	const ready = file !== null && (validity === "" || validity >= todayIso());
 
 	async function submit(event: FormEvent) {
 		event.preventDefault();
@@ -44,7 +45,7 @@ export function FileUploadDialog({
 		setBusy(true);
 		setError(null);
 		try {
-			await onSend(file, askCardValidity ? validity : undefined);
+			await onSend(file, askCardValidity && validity !== "" ? validity : undefined);
 			onSent();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("components.files.uploadError"));
@@ -72,7 +73,6 @@ export function FileUploadDialog({
 							value={validity}
 							onChange={setValidity}
 							min={todayIso()}
-							required
 						/>
 						<CcValidityWarning ccValidity={validity} />
 					</div>
