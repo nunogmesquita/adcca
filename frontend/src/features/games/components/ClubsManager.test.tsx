@@ -109,4 +109,15 @@ describe("ClubsManager", () => {
 		).toBeInTheDocument();
 		expect(api.createClub).toHaveBeenCalledTimes(1);
 	});
+
+	it("enlarges a club's crest when it is clicked", async () => {
+		api.fetchClubs.mockResolvedValue([
+			{ ...club("a", "SC Braga"), crestUrl: "https://x/braga.png" },
+			club("b", "AA Gualtar"),
+		]);
+		render(<ClubsManager />);
+		await userEvent.click(await screen.findByRole("button", { name: "Ver o emblema de SC Braga" }));
+		expect(screen.getByRole("dialog", { name: "Emblema de SC Braga" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Ver o emblema de AA Gualtar" })).toBeNull();
+	});
 });

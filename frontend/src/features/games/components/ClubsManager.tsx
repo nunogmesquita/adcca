@@ -10,7 +10,14 @@ import {
 } from "@/api/opponentClubs";
 import { FileField } from "@/components/form/FileField";
 import { SelectField } from "@/components/form/SelectField";
-import { Alert, Button, CreateButton, EmptyState, LoadingState } from "@/components/ui";
+import {
+	Alert,
+	Button,
+	CreateButton,
+	EmptyState,
+	ImageLightbox,
+	LoadingState,
+} from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { useAsync } from "@/hooks/useAsync";
@@ -29,6 +36,7 @@ export function ClubsManager() {
 	const [query, setQuery] = useState("");
 	const [editing, setEditing] = useState<OpponentClub | null>(null);
 	const [creating, setCreating] = useState(false);
+	const [viewing, setViewing] = useState<OpponentClub | null>(null);
 	const [merging, setMerging] = useState<{ club: OpponentClub; intoId: string } | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const all = clubs.data ?? [];
@@ -91,12 +99,23 @@ export function ClubsManager() {
 				<ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
 					{shown.map((club) => (
 						<li key={club.id} className="flex min-h-16 items-center gap-3 px-3 py-2">
-							<ClubCrest
-								name={club.name}
-								initials={club.initials}
-								crestUrl={club.crestUrl}
-								size="md"
-							/>
+							{club.crestUrl ? (
+								<button
+									type="button"
+									onClick={() => setViewing(club)}
+									aria-label={t("games.clubs.viewCrest", { name: club.name })}
+									className="shrink-0 cursor-zoom-in rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+								>
+									<ClubCrest
+										name={club.name}
+										initials={club.initials}
+										crestUrl={club.crestUrl}
+										size="md"
+									/>
+								</button>
+							) : (
+								<ClubCrest name={club.name} initials={club.initials} size="md" />
+							)}
 							<div className="min-w-0 flex-1">
 								<p className="truncate font-semibold text-on-surface">{club.name}</p>
 								{(club.pavilionName ?? !club.crestUrl) && (
@@ -117,6 +136,13 @@ export function ClubsManager() {
 					))}
 				</ul>
 			)}
+
+			<ImageLightbox
+				open={viewing !== null}
+				onClose={() => setViewing(null)}
+				src={viewing?.crestUrl ?? ""}
+				alt={viewing ? t("games.clubs.crestOf", { name: viewing.name }) : ""}
+			/>
 
 			{creating && (
 				<Dialog

@@ -6146,6 +6146,8 @@ export const pt = {
 			search: "Procurar clube",
 			empty: "Ainda não há clubes. Crie o primeiro em «Novo clube» ou ao marcar um jogo.",
 			noCrest: "Sem emblema",
+			viewCrest: "Ver o emblema de {{name}}",
+			crestOf: "Emblema de {{name}}",
 			edit: "Editar {{name}}",
 			editTitle: "Editar clube",
 			duplicateHint: "Possível duplicado: “{{a}}” e “{{b}}”.",
