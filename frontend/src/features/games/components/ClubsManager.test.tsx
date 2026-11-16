@@ -28,6 +28,7 @@ const club = (id: string, name: string, games = 0) => ({
 
 afterEach(() => {
 	cleanup();
+	localStorage.clear();
 	vi.clearAllMocks();
 });
 
@@ -119,5 +120,13 @@ describe("ClubsManager", () => {
 		await userEvent.click(await screen.findByRole("button", { name: "Ver o emblema de SC Braga" }));
 		expect(screen.getByRole("dialog", { name: "Emblema de SC Braga" })).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Ver o emblema de AA Gualtar" })).toBeNull();
+	});
+
+	it("shows the clubs as a grid of crests, and a crest there opens the club", async () => {
+		api.fetchClubs.mockResolvedValue([club("a", "SC Braga")]);
+		render(<ClubsManager />);
+		await userEvent.click(await screen.findByRole("radio", { name: "Vista em fotos" }));
+		await userEvent.click(screen.getByRole("button", { name: "SC Braga" }));
+		expect(screen.getByRole("dialog", { name: "Editar clube" })).toBeInTheDocument();
 	});
 });

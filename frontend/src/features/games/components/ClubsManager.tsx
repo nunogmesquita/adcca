@@ -20,12 +20,15 @@ import {
 } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { ListViewToggle } from "@/features/admin/shared/ListViewToggle";
 import { useAsync } from "@/hooks/useAsync";
+import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
 import { clubKey, duplicatePairs, matchClubs } from "../clubSearch";
 import { createClubWithCrest } from "../createClubWithCrest";
 import { ClubCrest } from "./ClubCrest";
 import { ClubForm } from "./ClubForm";
+import { ClubGrid } from "./ClubGrid";
 
 /**
  * The opponent clubs registry, the same for admins and coaches: add a club, search, fix a name or
@@ -37,6 +40,7 @@ export function ClubsManager() {
 	const [editing, setEditing] = useState<OpponentClub | null>(null);
 	const [creating, setCreating] = useState(false);
 	const [viewing, setViewing] = useState<OpponentClub | null>(null);
+	const [view, setView] = useListView("clubs");
 	const [merging, setMerging] = useState<{ club: OpponentClub; intoId: string } | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const all = clubs.data ?? [];
@@ -70,14 +74,17 @@ export function ClubsManager() {
 				<CreateButton label={t("games.clubs.new")} onClick={() => setCreating(true)} />
 			</div>
 			{error && <Alert>{error}</Alert>}
-			<input
-				type="search"
-				value={query}
-				onChange={(e) => setQuery(e.target.value)}
-				placeholder={t("games.clubs.search")}
-				aria-label={t("games.clubs.search")}
-				className="form-input"
-			/>
+			<div className="flex items-center gap-2">
+				<input
+					type="search"
+					value={query}
+					onChange={(e) => setQuery(e.target.value)}
+					placeholder={t("games.clubs.search")}
+					aria-label={t("games.clubs.search")}
+					className="form-input min-w-0 flex-1"
+				/>
+				<ListViewToggle name="clubs-view" value={view} onChange={setView} />
+			</div>
 			{duplicates.map(([kept, dup]) => (
 				<div
 					key={dup.id}
@@ -95,6 +102,8 @@ export function ClubsManager() {
 			))}
 			{all.length === 0 ? (
 				<EmptyState message={t("games.clubs.empty")} />
+			) : view === "photos" ? (
+				<ClubGrid clubs={shown} onSelect={setEditing} emptyMessage={t("games.club.noMatch")} />
 			) : (
 				<ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
 					{shown.map((club) => (
