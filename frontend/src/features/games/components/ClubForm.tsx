@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { OpponentClubInput } from "@/api/opponentClubs";
 import { Field } from "@/components/form/Field";
+import { FileField } from "@/components/form/FileField";
 import { Button } from "@/components/ui/Button";
 import { isMapsUrl } from "@/features/coach/calendar/gameForm";
 import { t } from "@/i18n";
@@ -8,15 +9,25 @@ import { t } from "@/i18n";
 interface ClubFormProps {
 	readonly initial: OpponentClubInput;
 	readonly submitLabel: string;
-	readonly onSubmit: (input: OpponentClubInput) => Promise<void>;
+	/** The crest picked, if the form offers one; sent once the club exists. */
+	readonly onSubmit: (input: OpponentClubInput, crest: File | null) => Promise<void>;
 	readonly onCancel: () => void;
+	/** Offers the crest too: for a new club, which has nowhere to upload it to yet. */
+	readonly withCrest?: boolean;
 }
 
 /** A club's name, usual pavilion and Maps link; used inline in the picker and in the clubs list. */
-export function ClubForm({ initial, submitLabel, onSubmit, onCancel }: ClubFormProps) {
+export function ClubForm({
+	initial,
+	submitLabel,
+	onSubmit,
+	onCancel,
+	withCrest = false,
+}: ClubFormProps) {
 	const [name, setName] = useState(initial.name);
 	const [pavilion, setPavilion] = useState(initial.pavilionName ?? "");
 	const [maps, setMaps] = useState(initial.pavilionMapsUrl ?? "");
+	const [crest, setCrest] = useState<File | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const badLink = !isMapsUrl(maps);
@@ -26,11 +37,14 @@ export function ClubForm({ initial, submitLabel, onSubmit, onCancel }: ClubFormP
 		setSaving(true);
 		setError(null);
 		try {
-			await onSubmit({
-				name: name.trim(),
-				pavilionName: pavilion.trim() || null,
-				pavilionMapsUrl: maps.trim() || null,
-			});
+			await onSubmit(
+				{
+					name: name.trim(),
+					pavilionName: pavilion.trim() || null,
+					pavilionMapsUrl: maps.trim() || null,
+				},
+				crest,
+			);
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.calendar.errorSave"));
 		} finally {
@@ -44,6 +58,17 @@ export function ClubForm({ initial, submitLabel, onSubmit, onCancel }: ClubFormP
 				<p role="alert" className="text-sm text-status-danger-text">
 					{error}
 				</p>
+			)}
+			{withCrest && (
+				<FileField
+					label={t("games.club.crest")}
+					kind="image"
+					file={crest}
+					onPick={setCrest}
+					onRemove={() => setCrest(null)}
+					disabled={saving}
+					previewAlt={t("games.club.crest")}
+				/>
 			)}
 			<Field
 				label={t("games.club.name")}

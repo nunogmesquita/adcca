@@ -68,4 +68,45 @@ describe("ClubsManager", () => {
 		await userEvent.click(within(dialog).getByRole("button", { name: "Apagar clube" }));
 		await waitFor(() => expect(api.deleteClub).toHaveBeenCalledWith("c"));
 	});
+
+	it("creates a club with its crest in one go", async () => {
+		api.fetchClubs.mockResolvedValue([]);
+		api.createClub.mockResolvedValue(club("n", "AD Esposende"));
+		api.uploadCrest.mockResolvedValue({
+			...club("n", "AD Esposende"),
+			crestUrl: "https://x/c.png",
+		});
+		render(<ClubsManager />);
+		await userEvent.click(await screen.findByRole("button", { name: "Novo clube" }));
+		const dialog = screen.getByRole("dialog", { name: "Novo clube" });
+		const crest = new File(["x"], "esposende.png", { type: "image/png" });
+		await userEvent.upload(within(dialog).getByLabelText("Emblema"), crest);
+		await userEvent.type(within(dialog).getByLabelText(/Nome do clube/), "AD Esposende");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Criar clube" }));
+		await waitFor(() => expect(api.uploadCrest).toHaveBeenCalledWith("n", crest));
+		expect(api.createClub).toHaveBeenCalledWith({
+			name: "AD Esposende",
+			pavilionName: null,
+			pavilionMapsUrl: null,
+		});
+	});
+
+	it("says so when the club is created but its crest fails", async () => {
+		api.fetchClubs.mockResolvedValue([]);
+		api.createClub.mockResolvedValue(club("n", "AD Esposende"));
+		api.uploadCrest.mockRejectedValue(new Error("S3"));
+		render(<ClubsManager />);
+		await userEvent.click(await screen.findByRole("button", { name: "Novo clube" }));
+		const dialog = screen.getByRole("dialog", { name: "Novo clube" });
+		await userEvent.upload(
+			within(dialog).getByLabelText("Emblema"),
+			new File(["x"], "e.png", { type: "image/png" }),
+		);
+		await userEvent.type(within(dialog).getByLabelText(/Nome do clube/), "AD Esposende");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Criar clube" }));
+		expect(
+			await screen.findByText(/O clube “AD Esposende” foi criado, mas o emblema não foi enviado/),
+		).toBeInTheDocument();
+		expect(api.createClub).toHaveBeenCalledTimes(1);
+	});
 });

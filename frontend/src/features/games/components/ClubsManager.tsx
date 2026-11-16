@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-	createClub,
 	deleteClub,
 	fetchClubs,
 	mergeClub,
@@ -17,6 +16,7 @@ import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { clubKey, duplicatePairs, matchClubs } from "../clubSearch";
+import { createClubWithCrest } from "../createClubWithCrest";
 import { ClubCrest } from "./ClubCrest";
 import { ClubForm } from "./ClubForm";
 
@@ -128,9 +128,11 @@ export function ClubsManager() {
 					<ClubForm
 						initial={{ name: query.trim(), pavilionName: null, pavilionMapsUrl: null }}
 						submitLabel={t("games.club.save")}
-						onSubmit={async (input) => {
-							await createClub(input);
+						withCrest
+						onSubmit={async (input, crest) => {
+							const { crestError } = await createClubWithCrest(input, crest);
 							setCreating(false);
+							setError(crestError);
 							clubs.reload();
 						}}
 						onCancel={() => setCreating(false)}

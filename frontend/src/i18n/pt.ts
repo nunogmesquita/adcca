@@ -6132,6 +6132,8 @@ export const pt = {
 			crest: "Emblema",
 			crestChoose: "Escolher imagem (PNG, JPG ou WebP)",
 			crestRemove: "Tirar emblema",
+			crestFailed:
+				"O clube “{{name}}” foi criado, mas o emblema não foi enviado. Junte-o ao editar o clube em Clubes adversários.",
 			save: "Criar clube",
 			noMatch: "Nenhum clube com esse nome.",
 			loadError: "Não foi possível carregar os clubes.",
