@@ -75,10 +75,10 @@ export function Tabs<T extends string>({
 							tabIndex={selected ? 0 : -1}
 							onClick={() => onChange(tab.id)}
 							onKeyDown={(event) => move(event, index)}
-							className={`-mb-px min-h-11 shrink-0 cursor-pointer border-b-[3px] px-4 text-base transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy motion-reduce:transition-none ${
+							className={`-mb-px min-h-11 shrink-0 cursor-pointer border-b-[3px] px-4 text-base transition-colors focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy-ink motion-reduce:transition-none ${
 								selected
-									? "border-primary font-semibold text-navy"
-									: "border-transparent text-text-muted hover:text-navy"
+									? "border-primary font-semibold text-navy-ink"
+									: "border-transparent text-text-muted hover:text-navy-ink"
 							}`}
 						>
 							{tab.label}
