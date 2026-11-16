@@ -428,6 +428,11 @@ export const pt = {
 			A: "Atleta",
 			T: "Treinador",
 		},
+		coachTitle: {
+			M: "Treinador",
+			F: "Treinadora",
+			unknown: "Treinador(a)",
+		},
 	},
 
 	pages: {
@@ -1457,7 +1462,7 @@ export const pt = {
 				today: "Hoje",
 				tomorrow: "Amanhã",
 				turns: "faz {{age}} anos",
-				coach: "Treinador(a)",
+				coachTurns: "{{title}} · faz {{age}} anos",
 			},
 			debtors: {
 				title: "Maiores dívidas",

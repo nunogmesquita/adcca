@@ -4,7 +4,9 @@ import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
 import { Button, ICONS, Icon, LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
+import { coachTitle } from "@/utils/coachTitle";
 import { ageAt, parseLocalDate } from "@/utils/dateUtils";
+import { shortName } from "@/utils/shortName";
 
 type PersonType = "A" | "T";
 
@@ -13,6 +15,8 @@ interface BirthdayEntry {
 	name: string;
 	birthDate: string; // YYYY-MM-DD
 	type: PersonType;
+	/** Atleta, Treinador or Treinadora. */
+	role: string;
 	detail: string; // sports for athletes, sports for coaches
 	linkTo: string;
 }
@@ -95,9 +99,10 @@ export function BirthdaysPage() {
 		for (const a of athletes) {
 			entries.push({
 				id: `a-${a.id}`,
-				name: a.name,
+				name: shortName(a.name),
 				birthDate: a.birthDate,
 				type: "A",
+				role: TYPE_LABELS.A,
 				detail: (a.activeSports ?? []).join(", "),
 				linkTo: `/admin/atletas/${a.id}`,
 			});
@@ -106,9 +111,10 @@ export function BirthdaysPage() {
 			if (!c.birthDate) continue;
 			entries.push({
 				id: `t-${c.id}`,
-				name: c.name,
+				name: shortName(c.fullName || c.name),
 				birthDate: c.birthDate,
 				type: "T",
+				role: coachTitle(c.gender),
 				detail: (c.sports ?? []).join(", "),
 				linkTo: `/admin/equipa-tecnica/${c.id}`,
 			});
@@ -319,7 +325,7 @@ export function BirthdaysPage() {
 										className={`relative flex h-12 flex-col items-center justify-center rounded-lg text-sm transition ${getCalendarDayClass(isToday, !!hasBirthday)}`}
 										title={
 											hasBirthday
-												? birthdays.map((e) => `${e.name} (${TYPE_LABELS[e.type]})`).join(", ")
+												? birthdays.map((e) => `${e.name} (${e.role})`).join(", ")
 												: undefined
 										}
 									>

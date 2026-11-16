@@ -1,5 +1,6 @@
 import type { AdminActivity, EnrollmentSubmissionAdmin } from "@/api/admin";
 import type { AdminNotifications } from "@/api/adminNotifications";
+import type { Gender } from "@/api/coaches";
 import { ageAt, parseLocalDate, toIsoDate } from "@/utils/dateUtils";
 
 const WEEKDAY_KEYS = [
@@ -166,6 +167,8 @@ export interface Person {
 	birthDate: string | null;
 	to: string;
 	isCoach: boolean;
+	/** For a coach: Treinador or Treinadora. */
+	gender?: Gender | null;
 }
 
 export interface UpcomingBirthday extends Person {

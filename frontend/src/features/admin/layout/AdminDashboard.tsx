@@ -28,13 +28,14 @@ import { TodayPanel } from "@/features/admin/dashboard/TodayPanel";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 
 async function fetchPeople(): Promise<Person[]> {
 	const [athletes, coaches] = await Promise.all([fetchAthletes(), fetchCoaches()]);
 	return [
 		...athletes.map((a) => ({
 			id: a.id,
-			name: a.name,
+			name: shortName(a.name),
 			birthDate: a.birthDate,
 			to: `/admin/atletas/${a.id}`,
 			isCoach: false,
@@ -43,10 +44,11 @@ async function fetchPeople(): Promise<Person[]> {
 			.filter((c) => c.active)
 			.map((c) => ({
 				id: c.id,
-				name: c.name,
+				name: shortName(c.fullName || c.name),
 				birthDate: c.birthDate,
 				to: `/admin/equipa-tecnica/${c.id}`,
 				isCoach: true,
+				gender: c.gender,
 			})),
 	];
 }
