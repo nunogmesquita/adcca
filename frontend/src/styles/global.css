@@ -16,6 +16,8 @@ layer(base);
 	--color-secondary-ink: #c2410c;
 	--color-navy: #22293c;
 	--color-navy-light: #2d3548;
+	/* Navy as a text colour: flips to light in dark mode, where navy text would vanish. */
+	--color-navy-ink: #22293c;
 
 	/* === Surface / Neutral (light mode) === */
 	--color-surface: #ffffff;
@@ -163,6 +165,7 @@ layer(base);
 	--color-secondary: #ffab6b;
 	--color-secondary-dark: #ff9245;
 	--color-secondary-ink: #ffab6b;
+	--color-navy-ink: #e8e8e8;
 
 	/* Accent */
 	--color-accent: #d42020;

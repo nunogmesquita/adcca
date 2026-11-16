@@ -50,7 +50,9 @@ export function ClubCrest({
 			/>
 		);
 	}
-	const tone = onDark ? "bg-white/15 text-white ring-1 ring-white/30" : "bg-surface-dim text-navy";
+	const tone = onDark
+		? "bg-white/15 text-white ring-1 ring-white/30"
+		: "bg-surface-dim text-navy-ink dark:bg-surface-container-high";
 	return (
 		<span
 			aria-hidden="true"
