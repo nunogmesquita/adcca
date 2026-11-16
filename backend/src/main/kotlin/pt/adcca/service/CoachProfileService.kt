@@ -54,6 +54,7 @@ class CoachProfileService(
         coach.fullName = request.fullName
         coach.syncNames()
         coach.birthDate = request.birthDate
+        request.gender?.let { coach.gender = it }
         coach.phone = request.phone?.ifBlank { null }
         coach.nif = request.nif?.ifBlank { null }
         coach.cc = request.cc?.ifBlank { null }
@@ -113,6 +114,7 @@ class CoachProfileService(
             fullName = coach.fullName,
             email = coach.email,
             birthDate = full.birthDate,
+            gender = coach.gender,
             phone = coach.phone,
             nif = coach.nif,
             cc = coach.cc,

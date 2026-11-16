@@ -278,6 +278,7 @@ describe("AdminCoaches", () => {
 		await user.click(screen.getByRole("button", { name: "Novo treinador" }));
 
 		await user.type(screen.getByLabelText(/Nome completo/), "Novo Nome");
+		await user.selectOptions(screen.getByLabelText(/Género/), "M");
 		await user.click(screen.getByText("Criar treinador"));
 
 		await waitFor(() => {

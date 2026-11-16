@@ -14,6 +14,7 @@ fun Coach.applyFieldsFrom(request: CoachFieldsRequest) {
     fullName = request.fullName.orEmpty()
     syncNames()
     birthDate = request.birthDate
+    request.gender?.let { gender = it }
     sports = request.sports ?: emptyList()
     phone = request.phone?.ifBlank { null }
     email = request.email?.ifBlank { null }?.trim()

@@ -1,4 +1,4 @@
-import type { TptdGrade, UefaGrade } from "@/api/coaches";
+import type { Gender, TptdGrade, UefaGrade } from "@/api/coaches";
 import type { CoachProfile, CoachProfileUpdate } from "@/api/coachProfile";
 import type { DocumentInfo, DocumentType } from "@/api/documents";
 import { t } from "@/i18n";
@@ -16,6 +16,7 @@ import {
 export interface CoachProfileFormValue {
 	fullName: string;
 	birthDate: string;
+	gender: Gender | "";
 	phone: string;
 	nif: string;
 	cc: string;
@@ -38,6 +39,7 @@ export function toFormValue(profile: CoachProfile): CoachProfileFormValue {
 	return {
 		fullName: profile.fullName,
 		birthDate: profile.birthDate ?? "",
+		gender: profile.gender ?? "",
 		phone: profile.phone ?? "",
 		nif: profile.nif ?? "",
 		cc: profile.cc ?? "",
@@ -62,6 +64,7 @@ export function toUpdateRequest(
 	return {
 		fullName: value.fullName.trim(),
 		birthDate: value.birthDate || null,
+		gender: value.gender || undefined,
 		phone: value.phone || null,
 		nif: value.nif || null,
 		cc: value.cc.trim() || null,

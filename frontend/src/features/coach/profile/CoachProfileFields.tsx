@@ -8,6 +8,7 @@ import {
 	DropLicencesDialog,
 	Field,
 } from "@/components/form";
+import { GenderField } from "@/components/form/GenderField";
 import { EmptyState, MultiSelectChips } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -56,6 +57,7 @@ export function PersonalFields({
 				value={value.birthDate}
 				onChange={(birthDate) => set({ birthDate })}
 			/>
+			<GenderField editing={editing} value={value.gender} onChange={(gender) => set({ gender })} />
 			<Field
 				editing={editing}
 				label={t("coach.profile.phone")}

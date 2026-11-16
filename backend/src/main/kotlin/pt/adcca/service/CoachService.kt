@@ -64,6 +64,7 @@ class CoachService(
     @Transactional
     fun createCoach(request: CreateCoachRequest): CoachResponse {
         validateName(request)
+        if (request.gender == null) throw BadRequestException(Messages.GENDER_REQUIRED)
         validateSports(request.sports)
         validateEmailFree(request.email, null)
         val kind = request.kind ?: CoachKind.COACH
@@ -271,6 +272,7 @@ internal fun Coach.toBaseResponse() = CoachResponse(
     active = active,
     accountStatus = accountStatus(),
     birthDate = birthDate?.toString(),
+    gender = gender,
     sports = sports,
     phone = phone,
     email = email,

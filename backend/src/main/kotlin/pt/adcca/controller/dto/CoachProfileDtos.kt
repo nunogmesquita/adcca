@@ -9,6 +9,7 @@ import java.time.LocalDate
 import pt.adcca.error.Messages
 import pt.adcca.model.TptdGrade
 import pt.adcca.model.UefaGrade
+import pt.adcca.model.enums.Gender
 
 /**
  * A coach's own profile. It leaves out what only the admin sees or sets: monthly pay, account
@@ -20,6 +21,7 @@ data class CoachProfileResponse(
     /** The login. The coach cannot change it; an admin can. */
     val email: String?,
     val birthDate: String?,
+    val gender: Gender?,
     val phone: String?,
     val nif: String?,
     val cc: String?,
@@ -53,6 +55,9 @@ data class UpdateCoachProfileRequest(
     val fullName: String,
 
     val birthDate: LocalDate? = null,
+
+    /** Left out, it stays as it is. */
+    val gender: Gender? = null,
 
     @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
     val phone: String? = null,

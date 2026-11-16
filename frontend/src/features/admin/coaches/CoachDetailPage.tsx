@@ -19,6 +19,7 @@ import {
 	DropLicencesDialog,
 	Field,
 } from "@/components/form";
+import { GenderField } from "@/components/form/GenderField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { PhotoAvatar } from "@/components/PhotoAvatar";
 import {
@@ -69,6 +70,7 @@ function buildFormFromCoach(c: CoachDetail): UpdateCoachRequest {
 		kind: c.kind,
 		staffRoles: c.staffRoles ?? [],
 		birthDate: c.birthDate,
+		gender: c.gender ?? undefined,
 		sports: c.sports,
 		phone: c.phone,
 		email: c.email,
@@ -354,6 +356,11 @@ export function CoachDetailPage() {
 						editing={editing}
 						max={yesterdayIso()}
 						onChange={(v) => setForm({ ...f, birthDate: v || null })}
+					/>
+					<GenderField
+						value={f.gender ?? ""}
+						editing={editing}
+						onChange={(gender) => setForm({ ...f, gender })}
 					/>
 					<Field
 						label={t("admin.coaches.form.labelPhone")}

@@ -9,6 +9,7 @@ import pt.adcca.error.Messages
 import pt.adcca.model.CoachKind
 import pt.adcca.model.TptdGrade
 import pt.adcca.model.UefaGrade
+import pt.adcca.model.enums.Gender
 
 data class CreateCoachRequest(
     @field:Size(max = 255)
@@ -18,6 +19,10 @@ data class CreateCoachRequest(
     val kind: CoachKind? = null,
 
     override val birthDate: LocalDate? = null,
+
+    /** Required when creating; left out on an update, it stays as it is. */
+    override val gender: Gender? = null,
+
     override val sports: List<String>? = null,
 
     @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
@@ -77,6 +82,10 @@ data class UpdateCoachRequest(
     val kind: CoachKind? = null,
 
     override val birthDate: LocalDate? = null,
+
+    /** Required when creating; left out on an update, it stays as it is. */
+    override val gender: Gender? = null,
+
     override val sports: List<String>? = null,
 
     @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
@@ -139,6 +148,7 @@ data class CoachResponse(
     val active: Boolean = true,
     val accountStatus: CoachAccountStatus = CoachAccountStatus.NO_ACCOUNT,
     val birthDate: String?,
+    val gender: Gender? = null,
     val sports: List<String>,
     val phone: String?,
     val email: String?,
