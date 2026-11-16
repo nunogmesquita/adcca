@@ -10,6 +10,7 @@ import {
 } from "@/api/opponentClubs";
 import { FileField } from "@/components/form/FileField";
 import { SelectField } from "@/components/form/SelectField";
+import { FilterBar } from "@/components/table/FilterBar";
 import {
 	Alert,
 	Button,
@@ -74,17 +75,15 @@ export function ClubsManager() {
 				<CreateButton label={t("games.clubs.new")} onClick={() => setCreating(true)} />
 			</div>
 			{error && <Alert>{error}</Alert>}
-			<div className="flex items-center gap-2">
-				<input
-					type="search"
-					value={query}
-					onChange={(e) => setQuery(e.target.value)}
-					placeholder={t("games.clubs.search")}
-					aria-label={t("games.clubs.search")}
-					className="form-input min-w-0 flex-1"
-				/>
-				<ListViewToggle name="clubs-view" value={view} onChange={setView} />
-			</div>
+			<FilterBar
+				search={query}
+				onSearchChange={setQuery}
+				searchPlaceholder={t("games.clubs.search")}
+				hasActiveFilters={query !== ""}
+				onClearFilters={() => setQuery("")}
+				resultCount={shown.length}
+				trailing={<ListViewToggle name="clubs-view" value={view} onChange={setView} />}
+			/>
 			{duplicates.map(([kept, dup]) => (
 				<div
 					key={dup.id}

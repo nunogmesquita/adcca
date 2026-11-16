@@ -129,4 +129,14 @@ describe("ClubsManager", () => {
 		await userEvent.click(screen.getByRole("button", { name: "SC Braga" }));
 		expect(screen.getByRole("dialog", { name: "Editar clube" })).toBeInTheDocument();
 	});
+
+	it("searches with the same bar as the other admin lists, and clears it", async () => {
+		api.fetchClubs.mockResolvedValue([club("a", "SC Braga"), club("b", "AA Gualtar")]);
+		render(<ClubsManager />);
+		await userEvent.type(await screen.findByLabelText("Pesquisa"), "gualtar");
+		expect(screen.queryByText("SC Braga")).toBeNull();
+		expect(screen.getByText("AA Gualtar")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+		expect(screen.getByText("SC Braga")).toBeInTheDocument();
+	});
 });
