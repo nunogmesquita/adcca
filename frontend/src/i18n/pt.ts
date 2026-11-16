@@ -252,6 +252,12 @@ export const pt = {
 			sports: "modalidades",
 			years: "anos de história",
 		},
+		certification: {
+			title: "Entidade Formadora Certificada",
+			text: "Certificação de 3 estrelas da Federação Portuguesa de Futebol, pela qualidade da formação dos nossos atletas.",
+			stars: "3 estrelas",
+			sealAlt: "Selo de Entidade Formadora Certificada pela FPF",
+		},
 	},
 
 	footer: {
