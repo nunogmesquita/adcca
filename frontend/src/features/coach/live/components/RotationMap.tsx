@@ -48,7 +48,7 @@ export function RotationMap({ rotation, players, halfTime }: RotationMapProps) {
 							{(rotation.stints[player.id] ?? []).map((stint) => (
 								<u
 									key={stint.from}
-									className="absolute top-0 block h-full bg-navy no-underline dark:bg-on-surface"
+									className="absolute top-0 block h-full bg-navy-fill no-underline"
 									style={{
 										left: at(stint.from),
 										width: `${((stint.to - stint.from) / Math.max(1, rotation.length)) * 100}%`,

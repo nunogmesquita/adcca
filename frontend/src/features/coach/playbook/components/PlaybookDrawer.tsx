@@ -98,7 +98,9 @@ export function PlaybookDrawer({ teamId, gameId, onClose }: PlaybookDrawerProps)
 														aria-label={t("coach.gamePlan.step", { step: i + 1 })}
 														onClick={() => setStep(i)}
 														className={`size-11 rounded-full text-base font-bold ${
-															i === step ? "bg-navy text-white" : "border border-outline"
+															i === step
+																? "bg-navy-fill text-on-navy-fill"
+																: "border border-outline"
 														}`}
 													>
 														{i + 1}

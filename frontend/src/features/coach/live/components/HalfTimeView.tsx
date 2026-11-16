@@ -74,7 +74,7 @@ export function HalfTimeView({
 								<span className="truncate text-on-surface">{playerLabel(player)}</span>
 								<span className="h-2.5 bg-surface-container">
 									<i
-										className="block h-full bg-navy"
+										className="block h-full bg-navy-fill"
 										style={{ width: `${(seconds / most) * 100}%` }}
 									/>
 								</span>

@@ -41,7 +41,7 @@ describe("ChoiceRow", () => {
 			</MemoryRouter>,
 		);
 
-		expect(screen.getByText("Abrir normal").parentElement).toHaveClass("bg-navy");
+		expect(screen.getByText("Abrir normal").parentElement).toHaveClass("bg-navy-fill");
 		expect(screen.getByText("Abrir destaque").parentElement).toHaveClass("bg-primary");
 	});
 });

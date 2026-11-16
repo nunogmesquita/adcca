@@ -26,7 +26,7 @@ export function FeaturedGame({ game }: { readonly game: AgendaGame }) {
 	return (
 		<article
 			aria-label={t("agenda.featured")}
-			className="flex flex-col gap-6 rounded-md bg-navy px-5 py-6 text-white sm:px-7"
+			className="flex flex-col gap-6 rounded-md bg-navy-panel px-5 py-6 text-white sm:px-7"
 		>
 			<div className="flex items-center justify-between gap-3 text-sm">
 				{running ? (

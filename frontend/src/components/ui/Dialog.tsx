@@ -14,7 +14,7 @@ interface DialogProps {
 	maxWidth?: string;
 	/** "default" has inline title; "branded" has a colored header bar with close button */
 	variant?: DialogVariant;
-	/** Custom header background class for branded variant (default "bg-navy") */
+	/** Custom header background class for branded variant (default "bg-navy-panel") */
 	headerClassName?: string;
 }
 
@@ -29,7 +29,7 @@ export function Dialog({
 	children,
 	maxWidth = "max-w-lg",
 	variant = "default",
-	headerClassName = "bg-navy",
+	headerClassName = "bg-navy-panel",
 }: Readonly<DialogProps>) {
 	if (variant === "branded") {
 		return (

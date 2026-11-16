@@ -96,7 +96,7 @@ export function ObserverPanel({ onCourt, enabled, onRecord }: ObserverPanelProps
 							aria-current={index === step ? "step" : undefined}
 							onClick={() => setStep(index)}
 							className={`w-full cursor-pointer rounded-lg px-2.5 py-1.5 text-left text-sm ${
-								index === step ? "bg-navy text-white" : "bg-surface text-on-surface"
+								index === step ? "bg-navy-fill text-on-navy-fill" : "bg-surface text-on-surface"
 							}`}
 						>
 							<small className="block text-xs">{t(`coach.live.step.${name}`)}</small>
@@ -129,7 +129,7 @@ export function ObserverPanel({ onCourt, enabled, onRecord }: ObserverPanelProps
 								onClick={() => setDraft({ ...draft, passes: band })}
 								className={`min-h-11 min-w-11 cursor-pointer rounded border text-sm ${
 									draft.passes === band
-										? "border-navy bg-navy text-white"
+										? "border-navy-fill bg-navy-fill text-on-navy-fill"
 										: "border-border bg-surface text-on-surface"
 								}`}
 							>

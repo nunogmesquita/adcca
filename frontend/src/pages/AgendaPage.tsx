@@ -106,7 +106,7 @@ export function AgendaPage() {
 										i === 0 ? "rounded-l" : ""
 									} ${i === SPORTS.length - 1 ? "rounded-r" : ""} ${
 										sport === option.id
-											? "border-navy bg-navy text-white dark:border-secondary dark:bg-secondary dark:text-navy"
+											? "border-navy-fill bg-navy-fill text-on-navy-fill"
 											: "border-outline bg-surface text-navy-ink hover:bg-surface-dim"
 									}`}
 								>

@@ -41,7 +41,7 @@ export function RecruitmentPage() {
 							{pt.pages.recruitment.steps.map((step, i) => (
 								<li key={step} className="flex items-start gap-4">
 									<span
-										className="flex h-10 w-10 shrink-0 items-center justify-center bg-navy font-display text-xl font-bold text-white"
+										className="flex h-10 w-10 shrink-0 items-center justify-center bg-navy-fill font-display text-xl font-bold text-on-navy-fill"
 										aria-hidden="true"
 									>
 										{i + 1}

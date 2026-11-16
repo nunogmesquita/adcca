@@ -18,6 +18,13 @@ layer(base);
 	--color-navy-light: #2d3548;
 	/* Navy as a text colour: flips to light in dark mode, where navy text would vanish. */
 	--color-navy-ink: #22293c;
+	/* A navy fill that must stay visible in dark mode, where navy is the page itself:
+	 * navy-fill (+ on-navy-fill text) inverts to light for selected states and data bars;
+	 * navy-panel lifts to a lighter slate for cards, toasts and headers that keep white text. */
+	--color-navy-fill: #22293c;
+	--color-navy-fill-hover: #2d3548;
+	--color-on-navy-fill: #ffffff;
+	--color-navy-panel: #22293c;
 
 	/* === Surface / Neutral (light mode) === */
 	--color-surface: #ffffff;
@@ -166,6 +173,10 @@ layer(base);
 	--color-secondary-dark: #ff9245;
 	--color-secondary-ink: #ffab6b;
 	--color-navy-ink: #e8e8e8;
+	--color-navy-fill: #e8e8e8;
+	--color-navy-fill-hover: #ffffff;
+	--color-on-navy-fill: #22293c;
+	--color-navy-panel: #3a4358;
 
 	/* Accent */
 	--color-accent: #d42020;

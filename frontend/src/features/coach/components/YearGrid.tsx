@@ -18,7 +18,7 @@ const WEEKDAYS = ["S", "T", "Q", "Q", "S", "S", "D"];
 const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
 
 const PERIOD_CLASSES: Record<SeasonPeriod, string> = {
-	PRE_COMPETITIVE: "bg-navy",
+	PRE_COMPETITIVE: "bg-navy-fill",
 	COMPETITIVE: "bg-primary",
 	OFF_SEASON: "bg-status-accent-text",
 };

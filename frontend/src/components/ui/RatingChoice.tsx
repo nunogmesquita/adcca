@@ -33,7 +33,7 @@ export function RatingChoice<T extends string>({
 					onClick={() => onChange(value === option.value ? null : option.value)}
 					className={`-ml-px min-h-11 min-w-11 cursor-pointer border px-2 text-sm font-semibold first:ml-0 disabled:cursor-default ${
 						value === option.value
-							? "border-navy bg-navy text-white"
+							? "border-navy-fill bg-navy-fill text-on-navy-fill"
 							: "border-border bg-surface text-on-surface"
 					}`}
 				>

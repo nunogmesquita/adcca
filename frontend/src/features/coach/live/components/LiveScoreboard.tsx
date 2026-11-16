@@ -41,7 +41,7 @@ export function LiveScoreboard(props: LiveScoreboardProps) {
 	const teamLabel = (team: Team) => (team === "US" ? props.teamName : props.opponent);
 
 	return (
-		<section aria-label={t("coach.live.title")} className="rounded-xl bg-navy p-4 text-white">
+		<section aria-label={t("coach.live.title")} className="rounded-xl bg-navy-panel p-4 text-white">
 			<div className="flex items-center justify-between gap-3">
 				<p className="min-w-0 flex-1 truncate text-sm font-semibold uppercase tracking-wide">
 					{props.teamName}

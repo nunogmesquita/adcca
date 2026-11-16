@@ -28,7 +28,7 @@ export function BenchRail({ bench, played, picked, enabled, onPick }: BenchRailP
 							onClick={() => onPick(player.id)}
 							className={`min-h-14 min-w-[130px] shrink-0 cursor-pointer rounded-lg border px-3 py-1.5 text-left text-sm disabled:cursor-default ${
 								picked === player.id
-									? "border-navy bg-navy text-white"
+									? "border-navy-fill bg-navy-fill text-on-navy-fill"
 									: "border-border bg-surface text-on-surface"
 							}`}
 						>

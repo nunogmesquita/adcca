@@ -219,7 +219,7 @@ export function GameReport({
 								onClick={() => setMap(kind)}
 								className={`min-h-11 cursor-pointer rounded border px-3 text-sm font-semibold ${
 									map === kind
-										? "border-navy bg-navy text-white"
+										? "border-navy-fill bg-navy-fill text-on-navy-fill"
 										: "border-border bg-surface text-on-surface"
 								}`}
 							>
