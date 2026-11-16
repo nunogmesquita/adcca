@@ -6174,6 +6174,7 @@ export const pt = {
 			week: {
 				previous: "Semana anterior",
 				next: "Semana seguinte",
+				current: "Semana atual",
 				range: "{{from}} a {{to}}",
 				missing: "{{count}} sem resultado",
 				missingOne: "1 sem resultado",

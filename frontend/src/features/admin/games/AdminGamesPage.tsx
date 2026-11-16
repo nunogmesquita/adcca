@@ -49,7 +49,7 @@ export function AdminGamesPage() {
 				idPrefix="admin-games"
 			>
 				<div className="pt-6">
-					{view === "semana" && <WeekGames season={selectedSeason} />}
+					{view === "semana" && <WeekGames key={selectedSeason} season={selectedSeason} />}
 					{view === "epoca" && (
 						<SeasonGames
 							season={selectedSeason}

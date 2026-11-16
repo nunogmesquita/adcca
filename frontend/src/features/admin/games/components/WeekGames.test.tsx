@@ -2,6 +2,8 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { AdminGame } from "@/api/adminGames";
+import { addDays, startOfWeek } from "@/features/coach/calendar/calendarDates";
+import { todayIso } from "@/utils/dateUtils";
 import { WeekGames } from "./WeekGames";
 
 const api = vi.hoisted(() => ({
@@ -83,5 +85,35 @@ describe("WeekGames", () => {
 			opponentClubId: "max",
 			result: { goalsFor: 1, goalsAgainst: 5 },
 		});
+	});
+
+	it("opens a past season on its last week and stops at its ends, with no current-week button", async () => {
+		api.fetchGamesBetween.mockResolvedValue([]);
+		render(<WeekGames season="2020/2021" />);
+		expect(await screen.findByText("26/07 a 01/08")).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Semana seguinte" })).toBeDisabled();
+		expect(screen.getByRole("button", { name: "Semana anterior" })).toBeEnabled();
+		expect(screen.queryByRole("button", { name: "Semana atual" })).not.toBeInTheDocument();
+	});
+
+	it("jumps back to the week holding today", async () => {
+		api.fetchGamesBetween.mockResolvedValue([]);
+		const today = todayIso();
+		const year = Number(today.slice(0, 4)) - (Number(today.slice(5, 7)) < 8 ? 1 : 0);
+		render(<WeekGames season={`${year}/${year + 1}`} />);
+		const current = await screen.findByRole("button", { name: "Semana atual" });
+		const monday = startOfWeek(today);
+		const shortDay = (d: string) => `${d.slice(8)}/${d.slice(5, 7)}`;
+		const label = `${shortDay(monday)} a ${shortDay(addDays(monday, 6))}`;
+		const prev = screen.getByRole("button", { name: "Semana anterior" });
+		if (prev.hasAttribute("disabled")) {
+			await userEvent.click(screen.getByRole("button", { name: "Semana seguinte" }));
+		} else {
+			await userEvent.click(prev);
+		}
+		expect(current).toBeEnabled();
+		await userEvent.click(current);
+		expect(screen.getByText(label)).toBeInTheDocument();
+		expect(current).toBeDisabled();
 	});
 });
