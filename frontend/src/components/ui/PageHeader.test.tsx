@@ -32,6 +32,18 @@ describe("PageHeader", () => {
 		expect(container.querySelector("header")?.children).toHaveLength(1);
 	});
 
+	it("centres the actions on a lone title, and puts them on the subtitle's line otherwise", () => {
+		const action = <button type="button">Imprimir</button>;
+		const { container, rerender, unmount } = render(
+			<PageHeader title="Painel financeiro" actions={action} />,
+		);
+		expect(container.querySelector("header")).toHaveClass("items-center");
+
+		rerender(<PageHeader title="Atletas" subtitle="Lista" actions={action} />);
+		expect(container.querySelector("header")).toHaveClass("items-end");
+		unmount();
+	});
+
 	it("folds the actions into a menu below laptop width", () => {
 		// Given
 		vi.stubGlobal("matchMedia", (query: string) => ({
