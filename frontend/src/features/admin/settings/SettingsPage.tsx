@@ -12,7 +12,6 @@ import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { CollapsibleGroup } from "./components/CollapsibleSection";
 import { DiscountsSection } from "./components/DiscountsSection";
-import { LetterSignerSection } from "./components/LetterSignerSection";
 import { PaymentsSection } from "./components/PaymentsSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
 import { SeasonsSection } from "./components/SeasonsSection";
@@ -36,7 +35,6 @@ const SECTION_FIELDS = {
 		"paymentReminderIntervalDays",
 	],
 	birthday: ["birthdayEmailEnabled"],
-	letterSigner: ["letterSignerName", "letterSignerRole"],
 	schedulesContent: ["schedulesInfoItems"],
 } as const satisfies Record<string, readonly (keyof AssociationSettings)[]>;
 
@@ -135,15 +133,6 @@ export function SettingsPage() {
 						onSave={createSaveHandler("birthday")}
 						loading={savingSource === "birthday"}
 						message={settingsMsg?.source === "birthday" ? settingsMsg : null}
-					/>
-				</div>
-				<div className="lg:col-span-2">
-					<LetterSignerSection
-						form={form}
-						onChange={setForm}
-						onSave={createSaveHandler("letterSigner")}
-						loading={savingSource === "letterSigner"}
-						message={settingsMsg?.source === "letterSigner" ? settingsMsg : null}
 					/>
 				</div>
 			</div>

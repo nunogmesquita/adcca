@@ -13,13 +13,11 @@ import pt.adcca.model.LetterContent
 import pt.adcca.model.LetterStatus
 import pt.adcca.repository.LetterRepository
 import pt.adcca.service.CalendarRules
-import pt.adcca.service.SettingsService
 
 @Service
 class LetterService(
     private val letterRepository: LetterRepository,
     private val templateService: LetterTemplateService,
-    private val settingsService: SettingsService,
     private val pdfService: LetterPdfService,
 ) {
 
@@ -52,14 +50,11 @@ class LetterService(
         return letterRepository.save(letter)
     }
 
-    /** Locks the document. The signer is written in, so a later change in Configurações leaves it as sent. */
+    /** Locks the document as it is, signer included. */
     @Transactional
     fun issue(id: UUID): Letter {
         val letter = findById(id)
         if (letter.status == LetterStatus.ISSUED) throw ConflictException(Messages.LETTER_ALREADY_ISSUED)
-        val settings = settingsService.getSettings()
-        letter.content.signerName = letter.content.signerName ?: settings.letterSignerName
-        letter.content.signerRole = letter.content.signerRole ?: settings.letterSignerRole
         letter.status = LetterStatus.ISSUED
         letter.issuedAt = Instant.now()
         return letterRepository.save(letter)

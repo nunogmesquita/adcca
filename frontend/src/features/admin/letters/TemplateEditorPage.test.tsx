@@ -16,12 +16,6 @@ vi.mock("@/api/letters", async (importOriginal) => ({
 	deleteLetterTemplate: vi.fn(),
 	previewLetterPdf: vi.fn(async () => new Blob()),
 }));
-vi.mock("@/api/settings", () => ({
-	fetchSettings: vi.fn(async () => ({
-		letterSignerName: "Ana Silva",
-		letterSignerRole: "Presidente",
-	})),
-}));
 
 beforeEach(() => PDF_PREVIEW_TEST.stubObjectUrls());
 

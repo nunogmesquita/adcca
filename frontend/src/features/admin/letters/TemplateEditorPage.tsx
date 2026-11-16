@@ -8,7 +8,6 @@ import {
 	type LetterTemplateRequest,
 	updateLetterTemplate,
 } from "@/api/letters";
-import { fetchSettings } from "@/api/settings";
 import { Field, FormSection, TextAreaField } from "@/components/form";
 import { Button, ConfirmDialog, LoadError, LoadingState, showSuccess } from "@/components/ui";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -25,7 +24,6 @@ const CARD = "rounded-xl border border-border bg-surface p-5 [&>div]:mb-0";
 export function TemplateEditorPage() {
 	const { id = "" } = useParams();
 	const loaded = useAsync(() => fetchLetterTemplate(id), [id]);
-	const settings = useAsync(fetchSettings, []);
 
 	if (loaded.status === "loading") return <LoadingState />;
 	if (loaded.status === "error") {
@@ -33,22 +31,10 @@ export function TemplateEditorPage() {
 			<LoadError message={t("admin.letters.templateEditor.errorLoad")} onRetry={loaded.reload} />
 		);
 	}
-	const signer = settings.data
-		? [settings.data.letterSignerName, settings.data.letterSignerRole]
-		: [];
-	return (
-		<TemplateEditor
-			key={loaded.data.id}
-			initial={loaded.data}
-			defaultSigner={signer.filter(Boolean).join(", ")}
-		/>
-	);
+	return <TemplateEditor key={loaded.data.id} initial={loaded.data} />;
 }
 
-function TemplateEditor({
-	initial,
-	defaultSigner,
-}: Readonly<{ initial: LetterTemplate; defaultSigner: string }>) {
+function TemplateEditor({ initial }: Readonly<{ initial: LetterTemplate }>) {
 	const navigate = useNavigate();
 	const [saved, setSaved] = useState(initial);
 	const [form, setForm] = useState<LetterTemplateRequest>(() => toRequest(initial));
@@ -114,7 +100,6 @@ function TemplateEditor({
 					<LetterContentForm
 						content={form.content}
 						onChange={(content) => setForm((f) => ({ ...f, content }))}
-						defaultSigner={defaultSigner}
 						before={
 							<section className={CARD}>
 								<FormSection title={t("admin.letters.templateEditor.detailsSection")}>

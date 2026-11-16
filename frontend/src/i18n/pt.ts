@@ -2279,7 +2279,7 @@ export const pt = {
 				signerName: "Nome de quem assina",
 				signerRole: "Cargo",
 				signerHint:
-					"Vazio usa quem assina em Configurações: {{name}}. Fica espaço no PDF para assinar à mão.",
+					"Sem nome nem cargo, o ofício sai sem assinatura. Com eles, fica espaço no PDF para assinar à mão.",
 			},
 			preview: {
 				title: "Pré-visualização do PDF",
@@ -3066,13 +3066,6 @@ export const pt = {
 				reminderIntervalLabel: "Dias entre lembretes",
 				reminderIntervalHint:
 					"Um lembrete segue no dia em que a fatura fica em atraso e depois a cada estes dias.",
-			},
-			letterSigner: {
-				title: "Assinatura dos ofícios",
-				description:
-					"Quem assina um ofício novo. Cada modelo ou documento pode indicar outra pessoa.",
-				name: "Nome",
-				role: "Cargo",
 			},
 			birthdayEmail: {
 				title: "Email de aniversário",

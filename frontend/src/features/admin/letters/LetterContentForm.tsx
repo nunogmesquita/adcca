@@ -12,8 +12,6 @@ interface LetterContentFormProps {
 	onChange: (content: LetterContent) => void;
 	/** The document's date; templates have none. */
 	date?: { value: string; onChange: (value: string) => void };
-	/** Who signs when the content names nobody, from Configurações. */
-	defaultSigner: string;
 	disabled?: boolean;
 	/** Put before the header, e.g. the template's blanks. */
 	before?: ReactNode;
@@ -29,7 +27,6 @@ export function LetterContentForm({
 	content,
 	onChange,
 	date,
-	defaultSigner,
 	disabled = false,
 	before,
 }: Readonly<LetterContentFormProps>) {
@@ -142,7 +139,6 @@ export function LetterContentForm({
 								<Field
 									label={t("admin.letters.editor.signerName")}
 									value={content.signerName ?? ""}
-									placeholder={defaultSigner}
 									onChange={(signerName) => update({ signerName: signerName || null })}
 									editing={!disabled}
 									maxLength={200}
@@ -157,7 +153,7 @@ export function LetterContentForm({
 							</div>
 							{!disabled && (
 								<p className="mt-2 text-xs text-text-light">
-									{t("admin.letters.editor.signerHint", { name: defaultSigner || "—" })}
+									{t("admin.letters.editor.signerHint")}
 								</p>
 							)}
 						</Toggled>

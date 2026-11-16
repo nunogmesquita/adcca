@@ -12,7 +12,6 @@ import {
 	letterFileName,
 	updateLetter,
 } from "@/api/letters";
-import { fetchSettings } from "@/api/settings";
 import { FormSection } from "@/components/form";
 import {
 	Button,
@@ -36,28 +35,15 @@ const LIST = "/admin/oficios";
 export function LetterEditorPage() {
 	const { id = "" } = useParams();
 	const loaded = useAsync(() => fetchLetter(id), [id]);
-	const settings = useAsync(fetchSettings, []);
 
 	if (loaded.status === "loading") return <LoadingState />;
 	if (loaded.status === "error") {
 		return <LoadError message={t("admin.letters.editor.errorLoad")} onRetry={loaded.reload} />;
 	}
-	const signer = settings.data
-		? [settings.data.letterSignerName, settings.data.letterSignerRole]
-		: [];
-	return (
-		<LetterEditor
-			key={loaded.data.id}
-			initial={loaded.data}
-			defaultSigner={signer.filter(Boolean).join(", ")}
-		/>
-	);
+	return <LetterEditor key={loaded.data.id} initial={loaded.data} />;
 }
 
-function LetterEditor({
-	initial,
-	defaultSigner,
-}: Readonly<{ initial: Letter; defaultSigner: string }>) {
+function LetterEditor({ initial }: Readonly<{ initial: Letter }>) {
 	const navigate = useNavigate();
 	const [letter, setLetter] = useState(initial);
 	const [draft, setDraft] = useState<LetterDraft>(() => toDraft(initial));
@@ -204,7 +190,6 @@ function LetterEditor({
 						content={draft.content}
 						onChange={(content) => setDraft((d) => ({ ...d, content }))}
 						date={{ value: draft.date, onChange: (date) => setDraft((d) => ({ ...d, date })) }}
-						defaultSigner={defaultSigner}
 						disabled={issued}
 						before={
 							draft.content.fields.length > 0 && (

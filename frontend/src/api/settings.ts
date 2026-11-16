@@ -18,8 +18,6 @@ export interface AssociationSettings {
 	birthdayEmailEnabled: boolean;
 	schedulesInfoItems: string[];
 	/** Who signs a new ofício unless its template or the document says otherwise. */
-	letterSignerName: string;
-	letterSignerRole: string;
 }
 
 export async function fetchSettings(): Promise<AssociationSettings> {

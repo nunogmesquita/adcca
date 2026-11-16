@@ -7,7 +7,6 @@ import pt.adcca.config.LetterheadProperties
 import pt.adcca.model.LetterContent
 import pt.adcca.service.PdfTemplateSupport
 import pt.adcca.service.PdfTemplateSupport.esc
-import pt.adcca.service.SettingsService
 
 /** What one ofício prints: its content, date and the values typed for its blanks. */
 data class LetterPrint(
@@ -20,7 +19,6 @@ data class LetterPrint(
 @Service
 class LetterPdfService(
     private val letterhead: LetterheadProperties,
-    private val settingsService: SettingsService,
 ) {
 
     private val template by lazy { PdfTemplateSupport.loadTemplate(TEMPLATE_PATH) }
@@ -43,7 +41,6 @@ class LetterPdfService(
     private fun content(letter: LetterPrint, subject: String?): String {
         val c = letter.content
         val values = letter.fieldValues
-        val settings by lazy { settingsService.getSettings() }
         return buildString {
             val recipient = LetterPlaceholders.fillText(c.recipient, c.fields, values)
             if (c.showRecipient && !recipient.isNullOrBlank()) {
@@ -63,12 +60,13 @@ class LetterPdfService(
             if (c.showClosing && !closing.isNullOrBlank()) {
                 append("<div class=\"closing\">").append(esc(closing)).append("</div>")
             }
-            if (c.showSignature) {
-                val name = c.signerName ?: settings.letterSignerName
-                val role = c.signerRole ?: settings.letterSignerRole
+            // Each document names its own signer; with none, the letter has no signature block.
+            val name = c.signerName.orEmpty().trim()
+            val role = c.signerRole.orEmpty().trim()
+            if (c.showSignature && (name.isNotEmpty() || role.isNotEmpty())) {
                 append("<div class=\"signature\">")
-                append("<div>").append(esc(name)).append("</div>")
-                if (role.isNotBlank()) append("<div class=\"signer-role\">").append(esc(role)).append("</div>")
+                if (name.isNotEmpty()) append("<div>").append(esc(name)).append("</div>")
+                if (role.isNotEmpty()) append("<div class=\"signer-role\">").append(esc(role)).append("</div>")
                 append("</div>")
             }
         }

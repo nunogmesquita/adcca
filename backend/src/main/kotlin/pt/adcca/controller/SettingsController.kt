@@ -51,8 +51,6 @@ class SettingsController(
                     )
                 }
             }
-        request.letterSignerName?.let { s.letterSignerName = it.trim() }
-        request.letterSignerRole?.let { s.letterSignerRole = it.trim() }
         return settingsRepository.save(s).toResponse()
     }
 
@@ -74,6 +72,4 @@ private fun AssociationSettings.toResponse() = SettingsResponse(
     paymentReminderIntervalDays = paymentReminderIntervalDays,
     birthdayEmailEnabled = birthdayEmailEnabled,
     schedulesInfoItems = schedulesInfoItems,
-    letterSignerName = letterSignerName,
-    letterSignerRole = letterSignerRole,
 )
