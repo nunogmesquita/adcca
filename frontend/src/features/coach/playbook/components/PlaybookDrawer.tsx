@@ -52,10 +52,7 @@ export function PlaybookDrawer({ teamId, gameId, onClose }: PlaybookDrawerProps)
 				className="fixed inset-y-0 right-0 z-50 flex w-full max-w-lg flex-col bg-surface shadow-2xl"
 			>
 				<div className="flex items-center gap-3 border-b border-outline-variant px-5 py-3">
-					<h2
-						id="playbook-drawer-title"
-						className="flex-1 text-xl font-bold text-navy dark:text-on-surface"
-					>
+					<h2 id="playbook-drawer-title" className="flex-1 text-xl font-bold text-navy-ink">
 						{t("coach.gamePlan.drawerTitle")}
 					</h2>
 					<button

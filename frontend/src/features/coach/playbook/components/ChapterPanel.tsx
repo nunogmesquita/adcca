@@ -80,7 +80,7 @@ export function ChapterPanel({ chapter, number, onSave, disabled }: ChapterPanel
 		<div className="border-b border-outline pb-6">
 			<div className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
-					<h2 className="font-display text-4xl font-extrabold leading-none text-navy dark:text-on-surface">
+					<h2 className="font-display text-4xl font-extrabold leading-none text-navy-ink">
 						{number}. {chapter.title}
 					</h2>
 					{chapter.subtitle ? (
@@ -91,7 +91,7 @@ export function ChapterPanel({ chapter, number, onSave, disabled }: ChapterPanel
 					{t("coach.playbook.editChapter")}
 				</Button>
 			</div>
-			<h3 className="mt-5 text-base font-semibold text-navy dark:text-on-surface">
+			<h3 className="mt-5 text-base font-semibold text-navy-ink">
 				{t("coach.playbook.principles")}
 			</h3>
 			{chapter.principles.length > 0 ? (

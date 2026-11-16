@@ -108,7 +108,7 @@ export function SeasonGames({ season, teamId, onTeam }: SeasonGamesProps) {
 														{t(`games.status.${details.status}`)}
 													</span>
 												)}
-												<span className="font-display text-lg font-extrabold tabular-nums text-navy">
+												<span className="font-display text-lg font-extrabold tabular-nums text-navy-ink">
 													{scoreLine(details)}
 												</span>
 											</button>

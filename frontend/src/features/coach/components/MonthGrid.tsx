@@ -74,7 +74,7 @@ export function MonthGrid({
 					return [
 						<span
 							key={`week-${monday}`}
-							className="flex flex-col justify-center gap-0.5 bg-surface-container-high p-2 text-sm font-bold text-navy dark:text-on-surface"
+							className="flex flex-col justify-center gap-0.5 bg-surface-container-high p-2 text-sm font-bold text-navy-ink"
 						>
 							{t("coach.yearPlan.weekLabel", { number: String(weekNumber(seasonStart, monday)) })}
 							<small className="text-xs font-medium leading-tight text-text-light">

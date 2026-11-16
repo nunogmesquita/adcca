@@ -15,7 +15,7 @@ export function StepStrip({
 	return (
 		<section aria-labelledby="move-steps">
 			<div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
-				<h2 id="move-steps" className="text-base font-semibold text-navy dark:text-on-surface">
+				<h2 id="move-steps" className="text-base font-semibold text-navy-ink">
 					{t("coach.moves.editor.steps")}
 				</h2>
 				<span className="text-sm text-on-surface-variant">{t("coach.moves.editor.stepsHint")}</span>

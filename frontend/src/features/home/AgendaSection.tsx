@@ -53,7 +53,10 @@ export function AgendaSection() {
 							{weekRangeLong(data.weekStart, data.weekEnd)}
 						</p>
 					</div>
-					<Link to="/agenda" className="py-3 text-base font-semibold text-navy hover:text-primary">
+					<Link
+						to="/agenda"
+						className="py-3 text-base font-semibold text-navy-ink hover:text-primary"
+					>
 						{t("agenda.full")}
 					</Link>
 				</div>

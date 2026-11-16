@@ -94,7 +94,7 @@ export function YearGrid({
 														aria-label={day}
 														className={`flex h-[26px] items-center justify-center text-xs tabular-nums ${dayClass(day)} ${
 															day === today
-																? "outline outline-2 -outline-offset-2 outline-navy"
+																? "outline outline-2 -outline-offset-2 outline-navy-ink"
 																: ""
 														}`}
 													>

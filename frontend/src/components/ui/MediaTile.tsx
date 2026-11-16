@@ -56,7 +56,7 @@ export function MediaTile({ item, label, onOpen }: MediaTileProps) {
 				</>
 			)}
 			{item.cover && (
-				<span className="absolute top-1.5 left-1.5 rounded bg-surface px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-navy uppercase">
+				<span className="absolute top-1.5 left-1.5 rounded bg-surface px-1.5 py-0.5 text-[11px] font-bold tracking-wide text-navy-ink uppercase">
 					{t("components.media.cover")}
 				</span>
 			)}

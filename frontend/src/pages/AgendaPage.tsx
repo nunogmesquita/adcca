@@ -44,7 +44,7 @@ export function AgendaPage() {
 	const today = todayIso();
 	const days = byDay(agenda.data?.games ?? []);
 	const navButton =
-		"grid size-11 place-items-center rounded border border-outline bg-surface text-navy hover:bg-surface-dim disabled:opacity-40 disabled:hover:bg-surface";
+		"grid size-11 place-items-center rounded border border-outline bg-surface text-navy-ink hover:bg-surface-dim disabled:opacity-40 disabled:hover:bg-surface";
 
 	return (
 		<div>
@@ -68,7 +68,7 @@ export function AgendaPage() {
 								{chevron("M15 5l-7 7 7 7")}
 							</button>
 							<div className="min-w-36 text-center" aria-live="polite">
-								<p className="font-display text-2xl font-extrabold leading-none text-navy">
+								<p className="font-display text-2xl font-extrabold leading-none text-navy-ink">
 									{weekRange(week, addDays(week, 6))}
 								</p>
 								{week === thisWeek && (
@@ -88,7 +88,7 @@ export function AgendaPage() {
 								<button
 									type="button"
 									onClick={() => setWeek(homeWeek)}
-									className="ml-1 min-h-11 rounded border border-outline bg-surface px-3 text-sm font-semibold text-navy"
+									className="ml-1 min-h-11 rounded border border-outline bg-surface px-3 text-sm font-semibold text-navy-ink"
 								>
 									{t("agenda.thisWeek")}
 								</button>
@@ -106,8 +106,8 @@ export function AgendaPage() {
 										i === 0 ? "rounded-l" : ""
 									} ${i === SPORTS.length - 1 ? "rounded-r" : ""} ${
 										sport === option.id
-											? "border-navy bg-navy text-white"
-											: "border-outline bg-surface text-navy hover:bg-surface-dim"
+											? "border-navy bg-navy text-white dark:border-secondary dark:bg-secondary dark:text-navy"
+											: "border-outline bg-surface text-navy-ink hover:bg-surface-dim"
 									}`}
 								>
 									{option.label}
@@ -126,7 +126,7 @@ export function AgendaPage() {
 								<button
 									type="button"
 									onClick={() => setWeek(addDays(week, 7))}
-									className="min-h-11 rounded border border-outline px-3 text-sm font-semibold text-navy"
+									className="min-h-11 rounded border border-outline px-3 text-sm font-semibold text-navy-ink"
 								>
 									{t("agenda.showNextWeek")}
 								</button>
@@ -137,7 +137,7 @@ export function AgendaPage() {
 						<section key={date} aria-labelledby={`dia-${date}`}>
 							<h2
 								id={`dia-${date}`}
-								className="mb-2 flex items-baseline gap-3 text-lg font-bold text-navy"
+								className="mb-2 flex items-baseline gap-3 text-lg font-bold text-navy-ink"
 							>
 								{dayHeading(date)}
 								{date === today && (

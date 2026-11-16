@@ -29,7 +29,7 @@ export function PlaybookStart({ teamId, busy, onTemplate, onCopy }: PlaybookStar
 			className="max-w-2xl rounded-xl border border-outline-variant bg-surface p-6"
 			aria-labelledby="playbook-start"
 		>
-			<h2 id="playbook-start" className="text-xl font-bold text-navy dark:text-on-surface">
+			<h2 id="playbook-start" className="text-xl font-bold text-navy-ink">
 				{t("coach.playbook.startTitle")}
 			</h2>
 			<p className="mt-2 text-base text-on-surface-variant">{t("coach.playbook.startHint")}</p>
