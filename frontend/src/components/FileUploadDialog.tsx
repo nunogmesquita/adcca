@@ -10,8 +10,11 @@ interface FileUploadDialogProps {
 	readonly title: string;
 	readonly description?: string;
 	readonly kind: FileKind;
-	/** A new Cartão de Cidadão goes with its expiry date. */
-	readonly askCardValidity?: boolean;
+	/**
+	 * Asks a new Cartão de Cidadão's expiry date: optional for the club, required in the parent
+	 * portal, whose server needs it.
+	 */
+	readonly cardValidity?: "optional" | "required";
 	/** Sends the file; rejects with what went wrong, which stays on screen. */
 	readonly onSend: (file: File, cardValidity?: string) => Promise<void>;
 	/** Called once the file is sent. */
@@ -27,7 +30,7 @@ export function FileUploadDialog({
 	title,
 	description,
 	kind,
-	askCardValidity = false,
+	cardValidity,
 	onSend,
 	onSent,
 	onClose,
@@ -36,8 +39,9 @@ export function FileUploadDialog({
 	const [validity, setValidity] = useState("");
 	const [busy, setBusy] = useState(false);
 	const [error, setError] = useState<string | null>(null);
-	// The card's expiry date is optional; a date typed must not be in the past.
-	const ready = file !== null && (validity === "" || validity >= todayIso());
+	// A date typed must not be in the past; leaving it empty is fine unless it is required.
+	const ready =
+		file !== null && (validity === "" ? cardValidity !== "required" : validity >= todayIso());
 
 	async function submit(event: FormEvent) {
 		event.preventDefault();
@@ -45,7 +49,7 @@ export function FileUploadDialog({
 		setBusy(true);
 		setError(null);
 		try {
-			await onSend(file, askCardValidity && validity !== "" ? validity : undefined);
+			await onSend(file, cardValidity && validity !== "" ? validity : undefined);
 			onSent();
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("components.files.uploadError"));
@@ -65,7 +69,7 @@ export function FileUploadDialog({
 					disabled={busy}
 					required
 				/>
-				{askCardValidity && (
+				{cardValidity && (
 					<div>
 						<Field
 							label={t("components.documentUpload.ccValidityLabel")}
@@ -73,6 +77,7 @@ export function FileUploadDialog({
 							value={validity}
 							onChange={setValidity}
 							min={todayIso()}
+							required={cardValidity === "required"}
 						/>
 						<CcValidityWarning ccValidity={validity} />
 					</div>

@@ -27,7 +27,7 @@ export function DocumentReplaceDialog({
 			title={isCard ? t("parent.docs.ccTitle", { name }) : t("parent.docs.photoTitle", { name })}
 			description={t("parent.docs.replaces")}
 			kind={isCard ? "document" : "photo"}
-			askCardValidity={isCard}
+			cardValidity={isCard ? "required" : undefined}
 			onSend={async (file, validity) => {
 				try {
 					await replacePortalDocument(athleteId, docType, file, validity);
