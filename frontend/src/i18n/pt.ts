@@ -3293,7 +3293,7 @@ export const pt = {
 			parentOption: "Encarregado de educação",
 			parentHint: "Enviamos um código para o seu email. Não precisa de palavra-passe.",
 			staffOption: "Equipa técnica ou direção",
-			staffHint: "Treinadores e administração, com email e palavra-passe.",
+			staffHint: "Treinadores e administração.",
 			noEnrollmentYet: "Ainda não inscreveu o seu filho?",
 			newEnrollment: "Fazer uma inscrição",
 			portalFromFirstEnrollment:
