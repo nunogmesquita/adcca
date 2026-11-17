@@ -1,6 +1,6 @@
 import type { AdminGame } from "@/api/adminGames";
 import { addDays, startOfWeek, weekdayIndex } from "@/features/coach/calendar/calendarDates";
-import { seasonBounds } from "./seasonGrid";
+import { seasonBounds } from "@/utils/seasonBounds";
 
 const SATURDAY = 5;
 

@@ -10,10 +10,12 @@ import {
 } from "@/api/financial";
 import { apiErrorMessage } from "@/api/http";
 import { uploadAttachment } from "@/api/paymentAttachments";
+import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
@@ -40,6 +42,18 @@ export function FinancialEntriesPage() {
 	const config = useMemo(() => buildEntriesConfig(categories), [categories]);
 
 	const list = useAdminList<RegistryRow, EntrySortField>(config);
+	const [seasons, setSeasons] = useState<Season[]>([]);
+
+	// Starts on the active season; the selector shows another season's dates.
+	useEffect(() => {
+		fetchSeasons()
+			.then((data) => {
+				setSeasons(data);
+				const active = data.find((s) => s.active);
+				if (active) list.setSelectedSeason(active.name);
+			})
+			.catch(() => setSeasons([]));
+	}, [list.setSelectedSeason]);
 	const navigate = useNavigate();
 
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -218,6 +232,13 @@ export function FinancialEntriesPage() {
 		<AdminListPage
 			title={t("admin.financial.entries.title")}
 			subtitle=""
+			seasonSelector={
+				<SeasonSelector
+					seasons={seasons}
+					selected={list.selectedSeason}
+					onSelect={list.setSelectedSeason}
+				/>
+			}
 			createLabel={t("admin.financial.entries.create")}
 			onCreate={() => setShowCreateDialog(true)}
 			actions={generateButton}

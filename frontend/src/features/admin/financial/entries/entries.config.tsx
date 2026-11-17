@@ -8,6 +8,7 @@ import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { inSeason } from "@/utils/seasonBounds";
 
 export type EntrySortField = "date" | "category" | "status" | "description" | "amount";
 
@@ -58,7 +59,10 @@ export function buildEntriesConfig(
 	categories: FinancialCategory[],
 ): AdminListConfig<RegistryRow, EntrySortField> {
 	return {
-		fetchFn: () => fetchRegistryRows(),
+		// A season here is its dates, 1 August to 31 July: entries and fees are dated, not seasonal.
+		fetchFn: async (season) =>
+			(await fetchRegistryRows()).filter((row) => !season || inSeason(row.date, season)),
+		useSeasons: true,
 		columns: [
 			{ key: "date", card: "meta", label: t("admin.financial.entries.date"), toggleable: false },
 			{ key: "category", card: "subtitle", label: t("admin.financial.entries.category") },

@@ -16,6 +16,12 @@ vi.mock("@/api/financial", () => ({
 }));
 
 vi.mock("@/api/invoices", () => ({ fetchInvoices: vi.fn() }));
+vi.mock("@/api/seasons", () => ({
+	fetchSeasons: vi.fn().mockResolvedValue([
+		{ id: "s1", name: "2025/2026", active: false },
+		{ id: "s2", name: "2026/2027", active: true },
+	]),
+}));
 
 const mockFetchInvoices = fetchInvoices as ReturnType<typeof vi.fn>;
 const mockFetchCategories = fetchCategories as ReturnType<typeof vi.fn>;
@@ -49,11 +55,11 @@ const mockEntries = [
 		categoryType: "REVENUE" as const,
 		description: "Aluguer pavilhão janeiro",
 		amount: 200,
-		date: "2024-01-15",
+		date: "2026-09-15",
 		isRecurring: true,
 		recurrenceEnd: null,
 		parentEntryId: null,
-		createdAt: "2024-01-01",
+		createdAt: "2026-09-01",
 	},
 	{
 		id: "e2",
@@ -62,11 +68,11 @@ const mockEntries = [
 		categoryType: "COST" as const,
 		description: "Reparação telhado",
 		amount: 500,
-		date: "2024-03-10",
+		date: "2026-10-10",
 		isRecurring: false,
 		recurrenceEnd: null,
 		parentEntryId: null,
-		createdAt: "2024-03-10",
+		createdAt: "2026-10-10",
 	},
 ];
 
@@ -151,6 +157,21 @@ describe("FinancialEntriesPage", () => {
 			expect(screen.getByText("Aluguer pavilhão janeiro")).toBeInTheDocument();
 		});
 		expect(screen.getByText("Reparação telhado")).toBeInTheDocument();
+	});
+
+	it("shows the selected season's dates, 1 August to 31 July", async () => {
+		mockFetchEntries.mockResolvedValue([
+			...mockEntries,
+			{ ...mockEntries[1], id: "old", description: "Inscrição torneio 2025", date: "2025-09-20" },
+		]);
+		renderPage();
+
+		expect(await screen.findByText("Reparação telhado")).toBeInTheDocument();
+		expect(screen.queryByText("Inscrição torneio 2025")).not.toBeInTheDocument();
+
+		await userEvent.selectOptions(screen.getByLabelText("Selecionar época"), "2025/2026");
+		expect(await screen.findByText("Inscrição torneio 2025")).toBeInTheDocument();
+		expect(screen.queryByText("Reparação telhado")).not.toBeInTheDocument();
 	});
 
 	it("should show recurring badge for recurring entries", async () => {

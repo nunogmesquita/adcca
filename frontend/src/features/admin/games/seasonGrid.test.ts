@@ -1,12 +1,6 @@
 import { describe, expect, it } from "vitest";
-import {
-	emptyRow,
-	type GridRow,
-	gridWarnings,
-	incompleteRows,
-	newClubNames,
-	seasonBounds,
-} from "./seasonGrid";
+import { seasonBounds } from "@/utils/seasonBounds";
+import { emptyRow, type GridRow, gridWarnings, incompleteRows, newClubNames } from "./seasonGrid";
 
 const row = (date: string, opponent = "GD Fontelo", over: Partial<GridRow> = {}): GridRow => ({
 	key: date,
