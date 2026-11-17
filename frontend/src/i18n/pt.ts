@@ -1443,7 +1443,6 @@ export const pt = {
 				title: "Precisa de atenção",
 				empty: "Está tudo em dia.",
 				seeAll: "Ver todos",
-				inBell: "Resolva no sino de notificações.",
 				more: "e mais {{count}}",
 				noCoach: "Atividades sem treinador",
 				ccExpiry: "CC expirados ou a expirar",

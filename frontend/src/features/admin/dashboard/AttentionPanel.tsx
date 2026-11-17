@@ -1,5 +1,7 @@
 import { Link } from "react-router";
+import type { AdminNotifications } from "@/api/adminNotifications";
 import { Icon, Panel, type PanelStatus } from "@/components/ui";
+import { ResolvableItems } from "@/features/admin/notifications/ResolvableItems";
 import { t } from "@/i18n";
 import type { AttentionGroup, AttentionKey } from "./dashboardData";
 
@@ -25,6 +27,10 @@ const SHOWN = 5;
 
 interface AttentionPanelProps {
 	groups: AttentionGroup[];
+	/** What the resolvable groups settle against. */
+	notifications: AdminNotifications | null;
+	/** Called after a row is settled, so the notifications reload. */
+	onResolved: () => void;
 	status: PanelStatus;
 	onRetry: () => void;
 }
@@ -33,7 +39,13 @@ interface AttentionPanelProps {
  * What is waiting on the admin, one row per kind with its count. A row opens to name the first
  * few cases, each linking to where it is fixed.
  */
-export function AttentionPanel({ groups, status, onRetry }: Readonly<AttentionPanelProps>) {
+export function AttentionPanel({
+	groups,
+	notifications,
+	onResolved,
+	status,
+	onRetry,
+}: Readonly<AttentionPanelProps>) {
 	return (
 		<Panel
 			title={t("admin.dashboard.attention.title")}
@@ -50,7 +62,7 @@ export function AttentionPanel({ groups, status, onRetry }: Readonly<AttentionPa
 				<ul className="-mx-2 divide-y divide-border">
 					{groups.map((group) => (
 						<li key={group.key}>
-							<AttentionRow group={group} />
+							<AttentionRow group={group} notifications={notifications} onResolved={onResolved} />
 						</li>
 					))}
 				</ul>
@@ -59,7 +71,15 @@ export function AttentionPanel({ groups, status, onRetry }: Readonly<AttentionPa
 	);
 }
 
-function AttentionRow({ group }: Readonly<{ group: AttentionGroup }>) {
+function AttentionRow({
+	group,
+	notifications,
+	onResolved,
+}: Readonly<{
+	group: AttentionGroup;
+	notifications: AdminNotifications | null;
+	onResolved: () => void;
+}>) {
 	const hidden = group.total - Math.min(group.items.length, SHOWN);
 	return (
 		<details className="group">
@@ -75,21 +95,31 @@ function AttentionRow({ group }: Readonly<{ group: AttentionGroup }>) {
 				/>
 			</summary>
 			<div className="pb-3 pl-10 pr-2 text-sm">
-				<ul className="space-y-1.5">
-					{group.items.slice(0, SHOWN).map((item) => (
-						<li key={item.id} className="flex flex-wrap items-baseline gap-x-2">
-							{item.to ? (
-								<Link to={item.to} className="font-medium text-primary hover:underline">
-									{item.label}
-								</Link>
-							) : (
-								<span className="font-medium text-on-surface">{item.label}</span>
-							)}
-							{item.detail && <span className="text-xs text-text-light">{item.detail}</span>}
-						</li>
-					))}
-				</ul>
-				{hidden > 0 && !group.seeAllTo && (
+				{group.resolvable && notifications ? (
+					<ul className="-ml-10 -mr-2 divide-y divide-border border-t border-border">
+						<ResolvableItems
+							kind={group.resolvable}
+							notifications={notifications}
+							onSettled={onResolved}
+						/>
+					</ul>
+				) : (
+					<ul className="space-y-1.5">
+						{group.items.slice(0, SHOWN).map((item) => (
+							<li key={item.id} className="flex flex-wrap items-baseline gap-x-2">
+								{item.to ? (
+									<Link to={item.to} className="font-medium text-primary hover:underline">
+										{item.label}
+									</Link>
+								) : (
+									<span className="font-medium text-on-surface">{item.label}</span>
+								)}
+								{item.detail && <span className="text-xs text-text-light">{item.detail}</span>}
+							</li>
+						))}
+					</ul>
+				)}
+				{!group.resolvable && hidden > 0 && !group.seeAllTo && (
 					<p className="mt-1.5 text-xs text-text-light">
 						{t("admin.dashboard.attention.more", { count: String(hidden) })}
 					</p>
@@ -101,9 +131,6 @@ function AttentionRow({ group }: Readonly<{ group: AttentionGroup }>) {
 					>
 						{t("admin.dashboard.attention.seeAll")}
 					</Link>
-				)}
-				{group.inBell && (
-					<p className="mt-2 text-xs text-text-light">{t("admin.dashboard.attention.inBell")}</p>
 				)}
 			</div>
 		</details>

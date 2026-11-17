@@ -1,6 +1,7 @@
 import type { AdminActivity, EnrollmentSubmissionAdmin } from "@/api/admin";
 import type { AdminNotifications } from "@/api/adminNotifications";
 import type { Gender } from "@/api/coaches";
+import type { ResolvableKind } from "@/features/admin/notifications/ResolvableItems";
 import { ageAt, parseLocalDate, toIsoDate } from "@/utils/dateUtils";
 
 const WEEKDAY_KEYS = [
@@ -239,8 +240,8 @@ export interface AttentionGroup {
 	items: AttentionItem[];
 	/** A list page showing all of them, when there is one. */
 	seeAllTo?: string;
-	/** Resolved from the notification bell rather than from a page. */
-	inBell: boolean;
+	/** Settled from the rows themselves, as in the notification bell, rather than from a page. */
+	resolvable?: ResolvableKind;
 }
 
 /**
@@ -262,7 +263,6 @@ export function attentionGroups(
 			label: `${a.sport} · ${a.level}`,
 			to: `/admin/atividades/${a.id}`,
 		})),
-		inBell: false,
 	});
 	if (notifications) {
 		// A backend from before a section existed leaves it out; read that as empty.
@@ -301,7 +301,6 @@ export function attentionGroups(
 					to: `/admin/atletas/${i.athleteId}`,
 				})),
 				seeAllTo: "/admin/atletas?cc=alert",
-				inBell: false,
 			},
 			{
 				key: "teamCcExpiry",
@@ -311,7 +310,6 @@ export function attentionGroups(
 					label: i.coachName,
 					to: `/admin/equipa-tecnica/${i.coachId}`,
 				})),
-				inBell: false,
 			},
 			{
 				key: "waitlist",
@@ -322,7 +320,6 @@ export function attentionGroups(
 					detail: i.activity,
 					to: `/admin/atletas/${i.athleteId}`,
 				})),
-				inBell: false,
 			},
 			{
 				key: "cancelledToSettle",
@@ -333,7 +330,7 @@ export function attentionGroups(
 					detail: i.activity,
 					to: `/admin/atletas/${i.athleteId}`,
 				})),
-				inBell: true,
+				resolvable: "cancelledToSettle",
 			},
 			{
 				key: "duplicates",
@@ -344,7 +341,7 @@ export function attentionGroups(
 					detail: i.matchedAthleteName,
 					to: `/admin/atletas/${i.newAthleteId}`,
 				})),
-				inBell: true,
+				resolvable: "duplicates",
 			},
 			{
 				key: "emailChangeRequests",
@@ -355,19 +352,19 @@ export function attentionGroups(
 					detail: i.requestedEmail,
 					to: `/admin/encarregados-educacao/${i.parentId}`,
 				})),
-				inBell: true,
+				resolvable: "emailChangeRequests",
 			},
 			{
 				key: "siblingClaims",
 				total: siblingClaims.total,
 				items: claimItems(siblingClaims),
-				inBell: true,
+				resolvable: "siblingClaims",
 			},
 			{
 				key: "coachChildClaims",
 				total: coachChildClaims.total,
 				items: claimItems(coachChildClaims),
-				inBell: true,
+				resolvable: "coachChildClaims",
 			},
 			{
 				key: "parentChanges",
@@ -380,7 +377,7 @@ export function attentionGroups(
 						? `/admin/atletas/${i.athleteId}`
 						: `/admin/encarregados-educacao/${i.parentId}`,
 				})),
-				inBell: true,
+				resolvable: "parentChanges",
 			},
 			{
 				key: "gamesMissingResult",
@@ -391,7 +388,6 @@ export function attentionGroups(
 					detail: i.opponent,
 					to: `/admin/jogos?vista=epoca&team=${i.teamId}`,
 				})),
-				inBell: false,
 			},
 			{
 				key: "unplaced",
@@ -402,14 +398,12 @@ export function attentionGroups(
 					detail: `${i.sport} · ${i.level}`,
 					to: `/admin/equipas?${new URLSearchParams({ modalidade: i.sport, escalao: i.level })}`,
 				})),
-				inBell: false,
 			},
 			{
 				key: "kitsAbovePrice",
 				total: n.kitsAbovePrice.total,
 				items: n.kitsAbovePrice.items.map((i) => ({ id: i.name, label: i.name })),
 				seeAllTo: "/admin/equipamentos",
-				inBell: false,
 			},
 			{
 				key: "parentArchived",
@@ -419,7 +413,6 @@ export function attentionGroups(
 					label: i.athleteName,
 					to: `/admin/atletas/${i.athleteId}`,
 				})),
-				inBell: false,
 			},
 		);
 	}
