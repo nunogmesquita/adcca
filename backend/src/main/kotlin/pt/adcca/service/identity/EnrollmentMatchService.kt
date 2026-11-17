@@ -12,9 +12,11 @@ import pt.adcca.repository.SeasonRepository
  * the enrollment/season lookups that decide how the frontend should route, and produces a
  * PII-free response.
  *
- * Only a CONFIDENT (strong-ID) match is reported to the public caller. NEAR_MISS matches are
- * suspicion-grade and handled silently server-side at enrollment time (recorded for admin review),
- * so they are collapsed to NONE here and never hinted to an unauthenticated caller.
+ * Reported to the public caller: a CONFIDENT (strong-ID) match, or the same full name and birth
+ * date (after normalization), which a stranger could not guess without knowing the child. Other
+ * NEAR_MISS matches (first and last name only, e.g. a different middle name) stay silent here and
+ * are recorded for admin review at enrollment time. Continuing only leads to the renewal flow,
+ * which verifies the family before showing anything.
  */
 @Service
 class EnrollmentMatchService(
@@ -25,16 +27,16 @@ class EnrollmentMatchService(
 
     @Transactional(readOnly = true)
     fun check(request: AthleteMatchRequest): AthleteMatchResponse {
-        val best = athleteMatchService.findBestMatch(
+        val fullName = IdentityNormalizer.normalizeName(request.name)
+        val best = athleteMatchService.findMatches(
             cc = request.cc,
             nif = request.nif,
             name = request.name,
             birthDate = request.birthDate,
-        )
-
-        if (best == null || best.tier != MatchTier.CONFIDENT) {
-            return AthleteMatchResponse.none()
-        }
+        ).firstOrNull {
+            it.tier == MatchTier.CONFIDENT ||
+                (fullName != null && IdentityNormalizer.normalizeName(it.athlete.name) == fullName)
+        } ?: return AthleteMatchResponse.none()
 
         val athleteId = best.athlete.id!!
         val hasPriorEnrollment = enrollmentRepository.findByAthleteId(athleteId).isNotEmpty()
