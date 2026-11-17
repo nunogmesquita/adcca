@@ -127,6 +127,7 @@ class SeasonServiceTest {
             googleCalendarLink = "https://calendar.google.com/abc",
             maxAthletes = 12,
             waitlistEnabled = true,
+            birthYears = listOf(2018, 2019),
         )
         activity.id = activityId
         val copiedId = UUID.randomUUID()
@@ -147,13 +148,14 @@ class SeasonServiceTest {
             activityIdsToCopy = listOf(activityId),
         )
 
-        // Then: extras carried over, and a default team is created for the copied activity.
+        // Then: extras carried over, birth years a year on (same ages), and a default team created.
         val saved = org.mockito.kotlin.argumentCaptor<Activity>()
         verify(activityRepository).save(saved.capture())
         assertEquals("https://chat.whatsapp.com/abc", saved.firstValue.whatsappGroupLink)
         assertEquals("https://calendar.google.com/abc", saved.firstValue.googleCalendarLink)
         assertEquals(12, saved.firstValue.maxAthletes)
         assertTrue(saved.firstValue.waitlistEnabled)
+        assertEquals(listOf(2019, 2020), saved.firstValue.birthYears)
         verify(teamService).getOrCreateDefaultTeam(copiedId)
     }
 

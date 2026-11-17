@@ -29,7 +29,8 @@ class SeasonCloneIT : IntegrationTestBase() {
     @Test
     fun `cloning a season carries extras and creates a default team per activity`() {
         val suffix = System.nanoTime()
-        val fromSeason = "20${suffix % 90 + 10}/20${suffix % 90 + 11}"
+        // A real season name (2010/2011 to 2098/2099), as the birth-year shift reads its years.
+        val fromSeason = "20${suffix % 89 + 10}/20${suffix % 89 + 11}"
         seasonRepository.saveAndFlush(Season(name = fromSeason))
         val source = activityRepository.saveAndFlush(
             Activity(

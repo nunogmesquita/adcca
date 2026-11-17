@@ -51,9 +51,13 @@ class SeasonService(
             val activitiesToCopy = activityRepository.findAllById(activityIdsToCopy)
                 .filter { it.season == copyFromSeason }
 
+            // A group keeps its ages, so its birth years move with the season: copying 2025/2026
+            // into 2026/2027 turns 2015-2016 into 2016-2017.
+            val yearShift = CalendarRules.seasonStartYear(name) - CalendarRules.seasonStartYear(copyFromSeason)
             activitiesToCopy.forEach { source ->
-                // startDate is intentionally reset (new season starts later); everything else,
-                // including WhatsApp/calendar/capacity config, carries over to match createActivity.
+                // startDate is intentionally reset (new season starts later); birth years shift with
+                // the season; everything else, including WhatsApp/calendar/capacity config, carries
+                // over to match createActivity.
                 val copied = activityRepository.save(
                     Activity(
                         sport = source.sport,
@@ -65,7 +69,7 @@ class SeasonService(
                         price = source.price,
                         location = source.location,
                         program = source.program,
-                        birthYears = source.birthYears.toList(),
+                        birthYears = source.birthYears.map { it + yearShift },
                         schoolYears = source.schoolYears.toList(),
                         startDate = null,
                         note = source.note,
