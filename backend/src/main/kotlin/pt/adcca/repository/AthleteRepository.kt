@@ -124,21 +124,10 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     fun existsByParentIdAndDeletedAtIsNull(parentId: UUID): Boolean
 
     /**
-     * Athletes that have at least one enrollment submission in the given season. Scopes admin list
-     * views to a single season; an athlete appears in every season they submitted an enrollment for,
-     * regardless of whether those enrollments were later cancelled (the submission row persists).
-     * Active-only variant (excludes soft-deleted).
+     * Athletes that have at least one enrollment submission in the given season, soft-deleted ones
+     * included. An athlete appears in every season they submitted an enrollment for, regardless of
+     * whether those enrollments were later cancelled (the submission row persists).
      */
-    @Query(
-        """
-        SELECT DISTINCT a FROM Athlete a
-        JOIN EnrollmentSubmission s ON s.athlete = a
-        WHERE a.deletedAt IS NULL AND s.season = :season
-        """,
-    )
-    fun findActiveBySeason(season: String): List<Athlete>
-
-    /** As [findActiveBySeason] but includes soft-deleted (archived) athletes. */
     @Query(
         """
         SELECT DISTINCT a FROM Athlete a

@@ -195,12 +195,24 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentIdIn(any())).thenReturn(listOf(athlete))
 
         // When
-        val result = parentService.getParents(season = "2024/2025")
+        val result = parentService.getParents(season = "2024/2025", historical = true)
 
         // Then
         assertEquals(1, result.size)
         assertEquals("Season Parent", result[0].name)
         verify(parentRepository).findActiveBySeason("2024/2025")
+    }
+
+    @Test
+    fun `getParents for the active season also lists parents with no enrollment in it`() {
+        val parent = createParent("No Enrollment Parent", "none@example.com")
+        whenever(parentRepository.findAllActive()).thenReturn(listOf(parent))
+        whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
+
+        val result = parentService.getParents(season = "2025/2026")
+
+        assertEquals(listOf("No Enrollment Parent"), result.map { it.name })
+        verify(parentRepository).findAllActive()
     }
 
     @Test
@@ -212,7 +224,7 @@ class ParentServiceTest {
         whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
         // When
-        val result = parentService.getParents(includeDeleted = true, season = "2024/2025")
+        val result = parentService.getParents(includeDeleted = true, season = "2024/2025", historical = true)
 
         // Then
         assertEquals(1, result.size)

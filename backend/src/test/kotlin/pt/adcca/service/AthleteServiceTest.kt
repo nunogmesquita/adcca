@@ -387,17 +387,29 @@ class AthleteServiceTest {
         )
         submission.enrollments.add(cancelled)
 
-        whenever(athleteRepository.findActiveBySeason("2024/2025")).thenReturn(listOf(athlete))
+        whenever(athleteRepository.findAllBySeason("2024/2025")).thenReturn(listOf(athlete))
         stubEnrollments(cancelled)
 
         // When
-        val result = athleteService.getAthletes(season = "2024/2025")
+        val result = athleteService.getAthletes(season = "2024/2025", historical = true)
 
         // Then — athlete still present in their season despite all enrollments cancelled
         assertEquals(1, result.size)
         assertEquals("Season Athlete", result[0].name)
         assertEquals("INACTIVE", result[0].status)
-        verify(athleteRepository).findActiveBySeason("2024/2025")
+        verify(athleteRepository).findAllBySeason("2024/2025")
+    }
+
+    @Test
+    fun `getAthletes for the active season also lists athletes with no enrollment in it`() {
+        val athlete = createAthlete(name = "No Enrollment Athlete")
+        whenever(athleteRepository.findAllActive()).thenReturn(listOf(athlete))
+        stubEnrollments()
+
+        val result = athleteService.getAthletes(season = "2025/2026")
+
+        assertEquals(listOf("No Enrollment Athlete"), result.map { it.name })
+        verify(athleteRepository).findAllActive()
     }
 
     @Test
@@ -407,6 +419,7 @@ class AthleteServiceTest {
         val athlete = createAthlete(name = "Archived Season Athlete", parent = parent)
             .apply { deletedAt = Instant.now() }
 
+        whenever(athleteRepository.findAllActive()).thenReturn(emptyList())
         whenever(athleteRepository.findAllBySeason("2024/2025")).thenReturn(listOf(athlete))
 
         // When
