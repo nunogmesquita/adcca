@@ -14,8 +14,6 @@ import pt.adcca.controller.dto.PortalAlert
 import pt.adcca.controller.dto.PortalAlertKind
 import pt.adcca.controller.dto.PortalAthleteResponse
 import pt.adcca.controller.dto.PortalAttendanceMonth
-import pt.adcca.controller.dto.PortalChange
-import pt.adcca.controller.dto.FieldChangeResponse
 import pt.adcca.controller.dto.PortalAttendanceResponse
 import pt.adcca.controller.dto.PortalAttendanceSession
 import pt.adcca.controller.dto.PortalAttendanceStatus
@@ -279,25 +277,6 @@ class ParentPortalService(
         val own = enrollmentRepository.findByAthleteIdIn(children(parent).map { it.id!! })
             .map { it.activity.season }
         return PortalSeasonsResponse(active, (listOfNotNull(active) + own).distinct().sortedDescending())
-    }
-
-    /** The family's change history, newest first: the parent's saves, the club's, and email requests. */
-    @Transactional(readOnly = true)
-    fun changes(parent: Parent): List<PortalChange> {
-        val names = athleteRepository.findByParentId(parent.id!!).associate { it.id to it.name }
-        return changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).map { entry ->
-            PortalChange(
-                id = entry.id!!,
-                kind = entry.kind.name,
-                actor = entry.actor.name,
-                athleteName = entry.athleteId?.let { names[it] },
-                changes = entry.changes.map { FieldChangeResponse(it.field, it.from, it.to) },
-                requestedEmail = entry.requestedEmail,
-                status = entry.status?.name,
-                resolutionNote = entry.resolutionNote,
-                createdAt = entry.createdAt,
-            )
-        }
     }
 
     /** The frozen copy of a submission of one of [parent]'s children; 404 for another family's. */

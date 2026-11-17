@@ -234,14 +234,13 @@ class ParentPortalWritesIT : IntegrationTestBase() {
         }.andExpect { status { isNoContent() } }
 
         assertThat(parentRepository.findById(parent.id!!).get().email).isEqualTo(parent.email)
-        mockMvc.get("/api/v1/parent/changes") { header(HEADER, token) }.andExpect {
-            jsonPath("$[0].status") { value("REJECTED") }
-            jsonPath("$[0].resolutionNote") { value("o email já é de outro encarregado") }
-        }
+        val rejected = changeLogRepository.findById(request.id!!).get()
+        assertThat(rejected.status?.name).isEqualTo("REJECTED")
+        assertThat(rejected.resolutionNote).isEqualTo("o email já é de outro encarregado")
     }
 
     @Test
-    fun `the club's own edit is in the family history, already seen`() {
+    fun `the club's own edit is logged, already seen`() {
         val parent = parent()
 
         mockMvc.put("/api/v1/admin/parents/${parent.id}") {
@@ -253,10 +252,8 @@ class ParentPortalWritesIT : IntegrationTestBase() {
         val entry = changeLogRepository.findByParentIdOrderByCreatedAtDesc(parent.id!!).single()
         assertThat(entry.actor).isEqualTo(ParentChangeActor.ADMIN)
         assertThat(entry.seenAt).isNotNull()
-        mockMvc.get("/api/v1/admin/parents/${parent.id}/changes") { with(adminJwt) }.andExpect {
-            jsonPath("$[0].changes[0].field") { value("phone") }
-            jsonPath("$[0].changes[0].to") { value("914000000") }
-        }
+        assertThat(entry.changes.single().field).isEqualTo("phone")
+        assertThat(entry.changes.single().to).isEqualTo("914000000")
     }
 
     @Test

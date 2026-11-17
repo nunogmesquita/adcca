@@ -162,7 +162,6 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/parent/gallery/teams/{teamId}/albums/{albumId}",
             "POST /api/v1/parent/gallery/teams/{teamId}/seen",
             "GET /api/v1/parent/camps",
-            "GET /api/v1/parent/changes",
             "GET /api/v1/parent/credits",
             "GET /api/v1/parent/equipment-orders",
             "GET /api/v1/parent/invoices",
