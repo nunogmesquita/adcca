@@ -52,6 +52,20 @@ class AthleteLifecycleController(
     ): ArchiveInactiveResponse =
         ArchiveInactiveResponse(archived = athleteLifecycleService.archiveInactive(request.athleteIds, season))
 
+    /** What leaving [season] cancels, without archiving the athlete. */
+    @GetMapping("/{id}/season-cancel-preview")
+    fun seasonCancelPreview(@PathVariable id: UUID, @RequestParam season: String): AthleteArchivePreview =
+        athleteLifecycleService.seasonCancelPreview(id, season)
+
+    /** Cancels the athlete's live enrollments in [season] with the given invoice decisions; no archive. */
+    @PostMapping("/{id}/cancel-season")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun cancelSeason(
+        @PathVariable id: UUID,
+        @RequestParam season: String,
+        @Valid @RequestBody(required = false) request: ArchiveAthleteRequest?,
+    ) = athleteLifecycleService.cancelSeason(id, season, request ?: ArchiveAthleteRequest())
+
     @GetMapping("/{id}/archive-preview")
     fun archivePreview(@PathVariable id: UUID): AthleteArchivePreview = athleteLifecycleService.archivePreview(id)
 

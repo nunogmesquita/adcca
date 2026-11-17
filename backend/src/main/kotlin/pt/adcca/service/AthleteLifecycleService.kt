@@ -15,14 +15,16 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.ArchivedReason
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
 
 /**
- * The admin's archive and restore of an athlete. Archiving ends the athlete's participation: every
- * live (ACTIVE or WAITLISTED) enrollment of the active season is cancelled with the admin's invoice
- * decisions, then [AthleteArchivingService] archives the athlete (teams, history, parent). The
+ * The admin's archive and restore of an athlete. Archiving ends the athlete's time at the club:
+ * every live (ACTIVE or WAITLISTED) enrollment, in any season, is cancelled with the admin's invoice
+ * decisions, then [AthleteArchivingService] archives the athlete (teams, history, parent). Leaving
+ * one season only cancels that season's enrollments and keeps the athlete ([cancelSeason]). The
  * cancelled enrollments stay as the log; restoring never re-activates them.
  */
 @Service
@@ -46,25 +48,56 @@ class AthleteLifecycleService(
             .any { it.id != athleteId && it.deletedAt == null }
         return AthleteArchivePreview(
             athleteName = athlete.name,
-            enrollments = liveEnrollments(athleteId).map { enrollment ->
-                ArchivedEnrollmentPreview(
-                    enrollmentId = enrollment.id.toString(),
-                    label = adminEnrollmentService.activityLabel(enrollment),
-                    status = enrollment.status.name,
-                    invoices = invoicesFromThisMonth(enrollment),
-                )
-            },
+            enrollments = liveEnrollments(athleteId).map { previewOf(it) },
             pendingPurchases = pendingPurchases.ofAthlete(athleteId),
             parentArchived = !parentHasOtherActive,
         )
     }
+
+    /** What leaving [season] cancels: that season's live enrollments only; the athlete stays. */
+    @Transactional(readOnly = true)
+    fun seasonCancelPreview(athleteId: UUID, season: String): AthleteArchivePreview {
+        val athlete = findAthlete(athleteId)
+        return AthleteArchivePreview(
+            athleteName = athlete.name,
+            enrollments = liveEnrollments(athleteId, season).map { previewOf(it) },
+            pendingPurchases = emptyList(),
+            parentArchived = false,
+        )
+    }
+
+    /**
+     * Cancels [athleteId]'s live enrollments in [season] with the admin's invoice decisions, without
+     * archiving: the athlete stays active, with every other season as it was.
+     */
+    @Transactional
+    fun cancelSeason(athleteId: UUID, season: String, request: ArchiveAthleteRequest = ArchiveAthleteRequest()) {
+        val athlete = findAthlete(athleteId)
+        val live = liveEnrollments(athleteId, season)
+        cancelWithDecisions(athlete, live, request)
+    }
+
+    private fun previewOf(enrollment: Enrollment) = ArchivedEnrollmentPreview(
+        enrollmentId = enrollment.id.toString(),
+        label = adminEnrollmentService.activityLabel(enrollment),
+        status = enrollment.status.name,
+        invoices = invoicesFromThisMonth(enrollment),
+    )
 
     @Transactional
     fun archive(athleteId: UUID, request: ArchiveAthleteRequest = ArchiveAthleteRequest()) {
         val athlete = findAthlete(athleteId)
         if (athlete.deletedAt != null) throw BadRequestException(Messages.ATHLETE_ALREADY_ARCHIVED)
 
-        val live = liveEnrollments(athleteId)
+        cancelWithDecisions(athlete, liveEnrollments(athleteId), request)
+        athleteArchivingService.archive(athleteId, ArchivedReason.ADMIN_ARCHIVED)
+    }
+
+    /**
+     * Cancels [live] with the decisions in [request] (an enrollment outside [live] is refused) and
+     * tells the parent, per season, what was cancelled.
+     */
+    private fun cancelWithDecisions(athlete: Athlete, live: List<Enrollment>, request: ArchiveAthleteRequest) {
         val liveIds = live.map { it.id!! }.toSet()
         request.enrollments.firstOrNull { it.enrollmentId !in liveIds }?.let {
             throw BadRequestException(Messages.ATHLETE_ARCHIVE_ENROLLMENT_MISMATCH.format(it.enrollmentId))
@@ -75,16 +108,14 @@ class AthleteLifecycleService(
         val (_, cancelledInvoices) = cancelledInvoiceNotices.collect(athlete.parent.id!!) {
             live.forEach { adminEnrollmentService.cancelSettled(it, adjustmentsById[it.id] ?: emptyList()) }
         }
-        athleteArchivingService.archive(athleteId, ArchivedReason.ADMIN_ARCHIVED)
-
-        if (live.isNotEmpty()) {
+        live.groupBy { it.activity.season }.entries.forEachIndexed { index, (season, cancelled) ->
             emailService.sendEnrollmentChanges(
                 athlete.parent,
                 athlete.name,
                 emptyList(),
-                live.map { adminEnrollmentService.activityLabel(it) },
-                live.first().activity.season,
-                cancelledInvoices,
+                cancelled.map { adminEnrollmentService.activityLabel(it) },
+                season,
+                if (index == 0) cancelledInvoices else emptyList(),
             )
         }
     }
@@ -137,10 +168,15 @@ class AthleteLifecycleService(
         athleteArchivingService.restore(athleteId)
     }
 
-    private fun liveEnrollments(athleteId: UUID): List<Enrollment> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        return enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season.name)
-    }
+    /** Live (ACTIVE or WAITLISTED) enrollments in [season], or in every season when null. */
+    private fun liveEnrollments(athleteId: UUID, season: String? = null): List<Enrollment> =
+        if (season != null) {
+            seasonRepository.findByName(season).orElseThrow { NotFoundException(Messages.SEASON_NOT_FOUND) }
+            enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, season)
+        } else {
+            enrollmentRepository.findByAthleteIdIn(listOf(athleteId))
+                .filter { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.WAITLISTED }
+        }
 
     /** Same decisions as settling a cancelled enrollment, for the invoices from this month on. */
     private fun invoicesFromThisMonth(enrollment: Enrollment): List<InvoiceToSettle> =

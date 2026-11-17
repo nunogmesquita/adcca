@@ -274,6 +274,61 @@ class AthleteLifecycleIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/admin/athletes/inactive?season=1999/2000").andExpect { status { isNotFound() } }
     }
 
+    @Test
+    fun `leaving one season cancels only that season's enrollments and keeps the athlete`() {
+        val next = "2027/2028"
+        seasonRepository.findByName(next).orElseGet { seasonRepository.save(Season(name = next)) }
+        val athlete = athlete(parent())
+        val now = enroll(athlete, activity("Futsal"), EnrollmentStatus.ACTIVE)
+        val later = enroll(athlete, activity("Futsal", next), EnrollmentStatus.ACTIVE)
+
+        mockMvc.get("/api/v1/admin/athletes/${athlete.id}/season-cancel-preview?season=$next").andExpect {
+            status { isOk() }
+            jsonPath("$.enrollments.length()") { value(1) }
+            jsonPath("$.enrollments[0].enrollmentId") { value(later.id.toString()) }
+            jsonPath("$.parentArchived") { value(false) }
+        }
+        mockMvc.post("/api/v1/admin/athletes/${athlete.id}/cancel-season?season=$next")
+            .andExpect { status { isNoContent() } }
+
+        assertEquals(EnrollmentStatus.CANCELLED, enrollmentRepository.findById(later.id!!).get().status)
+        assertEquals(EnrollmentStatus.ACTIVE, enrollmentRepository.findById(now.id!!).get().status)
+        assertNull(athleteRepository.findById(athlete.id!!).get().deletedAt)
+    }
+
+    @Test
+    fun `archiving leaves the club, cancelling live enrollments of every season`() {
+        val next = "2027/2028"
+        seasonRepository.findByName(next).orElseGet { seasonRepository.save(Season(name = next)) }
+        val athlete = athlete(parent())
+        val later = enroll(athlete, activity("Futsal", next), EnrollmentStatus.ACTIVE)
+
+        mockMvc.post("/api/v1/admin/athletes/${athlete.id}/archive").andExpect { status { isNoContent() } }
+
+        assertEquals(EnrollmentStatus.CANCELLED, enrollmentRepository.findById(later.id!!).get().status)
+        assertNotNull(athleteRepository.findById(athlete.id!!).get().deletedAt)
+    }
+
+    @Test
+    fun `a past season still lists an athlete archived since, with what they had then`() {
+        val past = "2025/2026"
+        seasonRepository.findByName(past).orElseGet { seasonRepository.save(Season(name = past)) }
+        val athlete = athlete(parent())
+        enroll(athlete, activity("Futsal", past), EnrollmentStatus.ACTIVE)
+        athlete.deletedAt = java.time.Instant.now()
+        athleteRepository.saveAndFlush(athlete)
+
+        mockMvc.get("/api/v1/admin/athletes?season=$past").andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.id == '${athlete.id}')].status") { value("ACTIVE") }
+            jsonPath("$[?(@.id == '${athlete.id}')].activeSports[0]") { value("Futsal") }
+            jsonPath("$[?(@.id == '${athlete.id}')].deletedAt") { exists() }
+        }
+        mockMvc.get("/api/v1/admin/athletes").andExpect {
+            jsonPath("$[?(@.id == '${athlete.id}')]") { isEmpty() }
+        }
+    }
+
     private fun parent(): Parent = parentRepository.saveAndFlush(
         Parent(name = "P", email = "life-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
     )

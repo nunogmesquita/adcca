@@ -58,7 +58,30 @@ export async function fetchArchivePreview(athleteId: string): Promise<AthleteArc
 	return response.json();
 }
 
-/** Cancels the live enrollments with the given invoice decisions (others kept), then archives. */
+/** What leaving [season] cancels: that season's live enrollments; the athlete is not archived. */
+export async function fetchSeasonCancelPreview(
+	athleteId: string,
+	season: string,
+): Promise<AthleteArchivePreview> {
+	const response = await authFetch(
+		`${BASE}/${athleteId}/season-cancel-preview?${new URLSearchParams({ season })}`,
+	);
+	return response.json();
+}
+
+/** Cancels the athlete's live enrollments in [season] with the given decisions; no archive. */
+export async function cancelSeason(
+	athleteId: string,
+	season: string,
+	enrollments: EnrollmentInvoiceAdjustments[] = [],
+): Promise<void> {
+	await authFetch(`${BASE}/${athleteId}/cancel-season?${new URLSearchParams({ season })}`, {
+		method: "POST",
+		body: JSON.stringify({ enrollments }),
+	});
+}
+
+/** Cancels the live enrollments, in every season, with the given invoice decisions, then archives. */
 export async function archiveAthlete(
 	athleteId: string,
 	enrollments: EnrollmentInvoiceAdjustments[] = [],

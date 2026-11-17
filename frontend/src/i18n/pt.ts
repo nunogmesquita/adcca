@@ -1576,9 +1576,10 @@ export const pt = {
 			},
 			archive: {
 				title: "Arquivar {{name}}",
-				intro: "Arquivar termina a participação deste/a atleta na época ativa:",
+				intro:
+					"Arquivar tira este/a atleta do clube: as inscrições ativas ou em lista de espera, em qualquer época, são canceladas.",
 				cancels: "Estas inscrições são canceladas:",
-				noLive: "Não tem inscrições ativas na época ativa.",
+				noLive: "Não tem inscrições ativas.",
 				leavesTeams: "Sai das equipas da época ativa (as épocas anteriores ficam como histórico).",
 				parentToo: "É o último atleta ativo do encarregado de educação, que também fica arquivado.",
 				pending: "Compras por concluir (não são canceladas):",
@@ -1586,6 +1587,16 @@ export const pt = {
 				undo: "Pode repor o/a atleta mais tarde; as inscrições canceladas ficam no histórico.",
 				confirm: "Arquivar",
 				error: "Não foi possível arquivar o/a atleta.",
+			},
+			cancelSeason: {
+				action: "Cancelar inscrições em {{season}}",
+				title: "Cancelar inscrições de {{name}} em {{season}}",
+				intro:
+					"Só a época {{season}} muda: as inscrições abaixo são canceladas e o/a atleta continua ativo/a, com as outras épocas como estão.",
+				noLive: "Não tem inscrições ativas em {{season}}.",
+				undo: "As inscrições canceladas ficam no histórico. Para sair do clube, use Arquivar na época ativa.",
+				confirm: "Cancelar inscrições",
+				done: "Inscrições canceladas.",
 			},
 			inactive: {
 				open: "Arquivar sem inscrição",
@@ -3672,6 +3683,11 @@ export const pt = {
 		bulkDeleteTitle: "Eliminar {{entity}}",
 		bulkDeleteMessage:
 			"Tem a certeza que pretende eliminar {{count}} {{entity}}? Esta ação não pode ser desfeita.",
+		cancelSeasonSelected: "Cancelar inscrições nesta época",
+		bulkCancelSeasonTitle: "Cancelar inscrições nesta época",
+		bulkCancelSeasonMessage:
+			"As inscrições desta época de {{count}} {{entity}} são canceladas, e as faturas já emitidas ficam como estão. Continuam ativos nas outras épocas.",
+		cancelSeasonConfirm: "Cancelar inscrições",
 		archiveSelected: "Arquivar selecionados",
 		bulkArchiveTitle: "Arquivar {{entity}}",
 		bulkArchiveMessage:

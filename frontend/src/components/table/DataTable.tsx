@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from "react";
 import { ActionMenu, Button, Dialog, ICONS, Icon, type MenuAction } from "@/components/ui";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
-import { BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
+import { BULK_REMOVE_TEXTS, BulkDeleteDialog, type BulkRemoveKind } from "./BulkDeleteDialog";
 import { DataRowList, type RowGrouping } from "./DataRowList";
 import { type ExportColumn, ExportDialog, type ExportSubset, printTable } from "./ExportDialog";
 import { useListToolsRegistry } from "./ListTools";
@@ -309,10 +309,8 @@ export function DataTable<K extends string, R extends { id: string }>({
 			? [
 					{
 						key: "delete",
-						label: t(
-							bulkRemoveKind === "archive" ? "table.archiveSelected" : "table.deleteSelected",
-						),
-						icon: bulkRemoveKind === "archive" ? "archive" : "delete",
+						label: t(BULK_REMOVE_TEXTS[bulkRemoveKind].menu),
+						icon: BULK_REMOVE_TEXTS[bulkRemoveKind].icon,
 						variant: "danger" as const,
 						onSelect: () => setShowBulkDelete(true),
 					},
