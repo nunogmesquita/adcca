@@ -32,11 +32,19 @@ import { statusLabel } from "@/components/ui/status";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
 import { formatDateTime, formatMonth } from "@/utils/dateUtils";
+import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { toQuantity } from "@/utils/quantity";
 import { shortName } from "@/utils/shortName";
 import { KitLinesEditor } from "./KitLinesEditor";
-import { type KitLine, kitSizesComplete, orderedKitLines, toKitDtos } from "./kitLines";
+import {
+	athleteKitNames,
+	type KitLine,
+	kitSizesComplete,
+	kitsOnOffer,
+	orderedKitLines,
+	toKitDtos,
+} from "./kitLines";
 
 export function EquipmentOrderDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -324,7 +332,18 @@ function ItemsSection({
 		let kits = kitGroups;
 		if (catalog.length === 0) {
 			try {
-				[items, kits] = await Promise.all([fetchEquipmentItems(), fetchKitGroups()]);
+				let allowed: string[] | null;
+				[items, kits, allowed] = await Promise.all([
+					fetchEquipmentItems(),
+					fetchKitGroups(),
+					athleteKitNames(order.athleteId),
+				]);
+				// An athlete's order offers only the kits of their activities (and keeps what was ordered).
+				kits = kitsOnOffer(
+					kits,
+					allowed,
+					order.kits.map((k) => k.group),
+				);
 			} catch {
 				items = [];
 				kits = [];
@@ -426,7 +445,7 @@ function ItemsSection({
 												colSpan={3}
 												className="pt-3 pb-1 text-xs font-semibold text-primary uppercase"
 											>
-												{t("admin.equipment.kitPrefix", { name: kit.group })}
+												{kitLabel(kit.group)}
 												{kit.quantity > 1 && ` × ${kit.quantity}`}
 											</td>
 											<td className="pt-3 pb-1 text-right text-xs font-semibold whitespace-nowrap">

@@ -15,13 +15,16 @@ import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
+import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { KitLinesEditor } from "./KitLinesEditor";
 import {
+	athleteKitNames,
 	emptyKitLines,
 	type KitLine,
 	kitLinesTotal,
 	kitSizesComplete,
+	kitsOnOffer,
 	orderedKitLines,
 	toKitDtos,
 } from "./kitLines";
@@ -46,6 +49,26 @@ export function CreateEquipmentOrderForm({
 	const [items, setItems] = useState<EquipmentItem[]>([]);
 	const [kitGroups, setKitGroups] = useState<KitGroupResponse[]>([]);
 	const [kitLines, setKitLines] = useState<KitLine[]>([]);
+	// For an athlete, only the kits of their activities; null while every kit is on offer.
+	const [allowedKits, setAllowedKits] = useState<string[] | null>(null);
+	const athleteId = recipientType === "athlete" ? athlete?.id : undefined;
+	useEffect(() => {
+		let current = true;
+		athleteKitNames(athleteId).then((names) => {
+			if (!current) return;
+			setAllowedKits(names);
+			// A kit chosen for someone else goes when it isn't on offer to this athlete.
+			if (names) {
+				setKitLines((prev) =>
+					prev.map((l) => (names.includes(l.kitName) ? l : { ...l, quantity: 0, sizes: {} })),
+				);
+			}
+		});
+		return () => {
+			current = false;
+		};
+	}, [athleteId]);
+	const shownKits = kitsOnOffer(kitGroups, allowedKits);
 	const [selections, setSelections] = useState<OrderItemDto[]>([]);
 	const [loadingItems, setLoadingItems] = useState(true);
 
@@ -199,13 +222,13 @@ export function CreateEquipmentOrderForm({
 						<LoadingState />
 					) : (
 						<div className="space-y-2 sm:max-h-96 sm:overflow-y-auto">
-							{kitGroups.length > 0 && (
+							{shownKits.length > 0 && (
 								<>
 									<h4 className="text-xs font-semibold text-text-light uppercase">
 										{t("admin.equipment.createKits")}
 									</h4>
 									<KitLinesEditor
-										kits={kitGroups}
+										kits={shownKits}
 										catalog={items}
 										lines={kitLines}
 										onChange={setKitLines}
@@ -271,7 +294,7 @@ export function CreateEquipmentOrderForm({
 									return (
 										<li key={line.kitName} className="flex justify-between">
 											<span>
-												{t("admin.equipment.kitPrefix", { name: line.kitName })} ×{line.quantity}
+												{kitLabel(line.kitName)} ×{line.quantity}
 											</span>
 											<span className="font-medium">
 												{money((kit?.price ?? 0) * line.quantity)}

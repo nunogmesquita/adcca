@@ -1,4 +1,9 @@
-import type { EquipmentItem, KitGroupResponse, OrderKitDto } from "@/api/equipment";
+import {
+	type EquipmentItem,
+	fetchEquipmentItemsForAthlete,
+	type KitGroupResponse,
+	type OrderKitDto,
+} from "@/api/equipment";
 
 /** [quantity] whole kits named [kitName], with the size chosen for each sized item (by item id). */
 export interface KitLine {
@@ -50,4 +55,29 @@ export function kitLinesTotal(lines: KitLine[], kits: KitGroupResponse[]): numbe
 		(sum, line) => sum + (kits.find((k) => k.name === line.kitName)?.price ?? 0) * line.quantity,
 		0,
 	);
+}
+
+/**
+ * The kits an athlete can be sold: those of their activities, as the public equipment form offers
+ * them. Null when it can't be told (no athlete, or the request failed), meaning every kit.
+ */
+export async function athleteKitNames(
+	athleteId: string | null | undefined,
+): Promise<string[] | null> {
+	if (!athleteId) return null;
+	try {
+		return (await fetchEquipmentItemsForAthlete(athleteId)).kits.map((k) => k.name);
+	} catch {
+		return null;
+	}
+}
+
+/** [kits] limited to [allowed] (every kit when null), keeping those already [ordered]. */
+export function kitsOnOffer(
+	kits: KitGroupResponse[],
+	allowed: readonly string[] | null,
+	ordered: readonly string[] = [],
+): KitGroupResponse[] {
+	if (!allowed) return kits;
+	return kits.filter((k) => allowed.includes(k.name) || ordered.includes(k.name));
 }
