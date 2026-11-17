@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
+import { type AdminActivity, fetchAdminActivities } from "@/api/admin";
 import { LoadingState } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { ChipGroup } from "@/components/ui/ChipGroup";
@@ -9,6 +9,7 @@ import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { WEEKDAYS } from "@/data/constants";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { TOUCH_QUERY, useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { ScheduleBlockDetails } from "./ScheduleBlockDetails";
@@ -53,7 +54,6 @@ const LOCATION_COLORS: Record<string, { bg: string; border: string; text: string
 };
 
 export function AdminSchedulesPage() {
-	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [activities, setActivities] = useState<AdminActivity[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -69,22 +69,14 @@ export function AdminSchedulesPage() {
 	const isTouch = useMediaQuery(TOUCH_QUERY);
 	const [selectedBlock, setSelectedBlock] = useState<ScheduleBlock | null>(null);
 
-	// Starts on the active season; the selector shows another one's timetable.
-	const [selectedSeason, setSelectedSeason] = useState("");
-
+	// Kept in the address and for this tab; starts on the active season.
+	const { seasons, selectedSeason, setSelectedSeason, loaded, loadFailed } =
+		useRememberedSeasonSelection("horarios");
 	useEffect(() => {
-		fetchSeasons()
-			.then((data) => {
-				setSeasons(data);
-				const active = data.find((s) => s.active);
-				if (active) setSelectedSeason(active.name);
-				else setLoading(false);
-			})
-			.catch(() => {
-				setError(t("common.loadError"));
-				setLoading(false);
-			});
-	}, []);
+		if (loadFailed) setError(t("common.loadError"));
+		// Nothing to show without a season (none active and none chosen).
+		if (loadFailed || (loaded && !selectedSeason)) setLoading(false);
+	}, [loaded, loadFailed, selectedSeason]);
 
 	useEffect(() => {
 		if (!selectedSeason) return;

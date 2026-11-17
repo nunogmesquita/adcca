@@ -8,7 +8,10 @@ import {
 } from "../shared/documentsDialog.test-utils";
 import { ParentsPage } from "./ParentsPage";
 
-vi.mock("react-router", () => ({ useNavigate: () => mockNavigate }));
+vi.mock("react-router", () => ({
+	useNavigate: () => mockNavigate,
+	useSearchParams: () => [new URLSearchParams(), vi.fn()],
+}));
 
 const mockFetchParents = vi.fn();
 const mockFetchParentById = vi.fn();

@@ -1,4 +1,8 @@
 import "@testing-library/jest-dom/vitest";
+import { afterEach } from "vitest";
+
+// Pages remember the chosen season for the tab; each test starts without one.
+afterEach(() => sessionStorage.clear());
 
 // Mock ResizeObserver for Recharts ResponsiveContainer
 global.ResizeObserver = class ResizeObserver {

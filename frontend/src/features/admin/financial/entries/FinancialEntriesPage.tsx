@@ -10,7 +10,6 @@ import {
 } from "@/api/financial";
 import { apiErrorMessage } from "@/api/http";
 import { uploadAttachment } from "@/api/paymentAttachments";
-import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -18,6 +17,7 @@ import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { EntryFormDialog } from "./EntryFormDialog";
 import {
@@ -42,18 +42,11 @@ export function FinancialEntriesPage() {
 	const config = useMemo(() => buildEntriesConfig(categories), [categories]);
 
 	const list = useAdminList<RegistryRow, EntrySortField>(config);
-	const [seasons, setSeasons] = useState<Season[]>([]);
-
-	// Starts on the active season; the selector shows another season's dates.
+	const season = useRememberedSeasonSelection("registos");
+	const seasons = season.seasons;
 	useEffect(() => {
-		fetchSeasons()
-			.then((data) => {
-				setSeasons(data);
-				const active = data.find((s) => s.active);
-				if (active) list.setSelectedSeason(active.name);
-			})
-			.catch(() => setSeasons([]));
-	}, [list.setSelectedSeason]);
+		if (season.selectedSeason) list.setSelectedSeason(season.selectedSeason);
+	}, [season.selectedSeason, list.setSelectedSeason]);
 	const navigate = useNavigate();
 
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -236,7 +229,7 @@ export function FinancialEntriesPage() {
 				<SeasonSelector
 					seasons={seasons}
 					selected={list.selectedSeason}
-					onSelect={list.setSelectedSeason}
+					onSelect={season.setSelectedSeason}
 				/>
 			}
 			createLabel={t("admin.financial.entries.create")}

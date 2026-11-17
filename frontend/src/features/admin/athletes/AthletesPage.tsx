@@ -32,7 +32,7 @@ import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
@@ -117,7 +117,7 @@ export function AthletesPage() {
 		},
 		refresh: list.refresh,
 	});
-	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
+	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("atletas");
 
 	// The bell's "Ver todos" link opens the list with ?cc=alert: pre-select the CC filter.
 	const [searchParams] = useSearchParams();

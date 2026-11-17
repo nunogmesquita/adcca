@@ -13,7 +13,6 @@ import {
 	type FeriasDesportivasEnrollmentResponse,
 	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
-import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -22,6 +21,7 @@ import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { AttendanceExportDialog } from "./AttendanceExportDialog";
 import {
@@ -32,21 +32,11 @@ import {
 
 export function FeriasDesportivasAdminPage() {
 	const navigate = useNavigate();
-	const [seasons, setSeasons] = useState<Season[]>([]);
-	const [selectedSeason, setSelectedSeason] = useState("");
+	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("ferias");
 	const [activeTab, setActiveTab] = useState<FeriasDesportivasType>("SEPTEMBER");
 	const [editions, setEditions] = useState<FeriasDesportivasEdition[]>([]);
 	const [loadingEditions, setLoadingEditions] = useState(false);
 	const [showAttendanceExport, setShowAttendanceExport] = useState(false);
-
-	// Load seasons
-	useEffect(() => {
-		fetchSeasons().then((data) => {
-			setSeasons(data);
-			const active = data.find((s) => s.active);
-			if (active) setSelectedSeason(active.name);
-		});
-	}, []);
 
 	// Load all editions for the selected season
 	useEffect(() => {

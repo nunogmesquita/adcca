@@ -7,7 +7,6 @@ import {
 	openColoniasEdition,
 } from "@/api/adminColonias";
 import type { ColoniasEdition, ColoniasEnrollmentResponse } from "@/api/colonias";
-import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -16,6 +15,7 @@ import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import {
 	type ColoniasEnrollmentSortField,
@@ -25,19 +25,9 @@ import {
 
 export function ColoniasAdminPage() {
 	const navigate = useNavigate();
-	const [seasons, setSeasons] = useState<Season[]>([]);
-	const [selectedSeason, setSelectedSeason] = useState("");
+	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("colonias");
 	const [editions, setEditions] = useState<ColoniasEdition[]>([]);
 	const [loadingEditions, setLoadingEditions] = useState(false);
-
-	// Load seasons
-	useEffect(() => {
-		fetchSeasons().then((data) => {
-			setSeasons(data);
-			const active = data.find((s) => s.active);
-			if (active) setSelectedSeason(active.name);
-		});
-	}, []);
 
 	// Load editions for selected season
 	useEffect(() => {

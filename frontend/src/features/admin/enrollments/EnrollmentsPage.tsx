@@ -1,7 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import { bulkDeleteAdminEnrollments, type EnrollmentSubmissionAdmin } from "@/api/enrollments";
-import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -10,6 +9,7 @@ import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { CreateEnrollmentForm } from "./CreateEnrollmentForm";
 import { EnrollmentForm } from "./EnrollmentForm";
@@ -24,8 +24,6 @@ export function EnrollmentsPage() {
 	const [searchParams] = useSearchParams();
 	const preselectedAthleteId = searchParams.get("athleteId");
 	const navigate = useNavigate();
-	const [seasons, setSeasons] = useState<Season[]>([]);
-	const [seasonError, setSeasonError] = useState<string | null>(null);
 	const [editingEnrollment, setEditingEnrollment] = useState<EnrollmentSubmissionAdmin | null>(
 		null,
 	);
@@ -42,16 +40,11 @@ export function EnrollmentsPage() {
 		refresh: list.refresh,
 	});
 
-	// Load seasons and set active
+	const season = useRememberedSeasonSelection("inscricoes");
+	const seasons = season.seasons;
 	useEffect(() => {
-		fetchSeasons()
-			.then((data) => {
-				setSeasons(data);
-				const active = data.find((s) => s.active);
-				if (active) list.setSelectedSeason(active.name);
-			})
-			.catch(() => setSeasonError(t("common.loadError")));
-	}, [list.setSelectedSeason]);
+		if (season.selectedSeason) list.setSelectedSeason(season.selectedSeason);
+	}, [season.selectedSeason, list.setSelectedSeason]);
 
 	// Handle URL id param for editing
 	useEffect(() => {
@@ -95,8 +88,8 @@ export function EnrollmentsPage() {
 	const filters = enrollmentsConfig.filters ?? [];
 
 	let content: ReactNode;
-	if (seasonError) {
-		content = <EmptyState message={seasonError} variant="card" className="mt-6" />;
+	if (season.loadFailed) {
+		content = <EmptyState message={t("common.loadError")} variant="card" className="mt-6" />;
 	} else if (list.noActiveSeason) {
 		content = <NoActiveSeasonState className="mt-6" />;
 	} else if (list.loading) {
@@ -151,7 +144,7 @@ export function EnrollmentsPage() {
 				<SeasonSelector
 					seasons={seasons}
 					selected={list.selectedSeason}
-					onSelect={list.setSelectedSeason}
+					onSelect={season.setSelectedSeason}
 				/>
 			}
 		>

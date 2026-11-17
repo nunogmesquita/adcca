@@ -28,7 +28,7 @@ import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
-import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 
@@ -45,7 +45,7 @@ export function TeamsPage() {
 	const [error, setError] = useState<string | null>(null);
 	const { status: seasonStatus } = useActiveSeasonStatus();
 	// Starts on the active season; the selector shows another one's teams.
-	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
+	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("equipas");
 	const seasonReady =
 		seasonStatus !== "loading" && seasonStatus !== "none" && selectedSeason !== "";
 

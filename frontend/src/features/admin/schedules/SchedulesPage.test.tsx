@@ -7,6 +7,11 @@ import { AdminSchedulesPage } from "./SchedulesPage";
 const mockFetchSeasons = vi.fn();
 const mockFetchAdminActivities = vi.fn();
 
+vi.mock("@/api/seasons", () => ({
+	fetchSeasons: (...args: unknown[]) => mockFetchSeasons(...args),
+}));
+// The page keeps its season in the address; these tests render it without a router.
+vi.mock("react-router", () => ({ useSearchParams: () => [new URLSearchParams(), vi.fn()] }));
 vi.mock("@/api/admin", () => ({
 	fetchSeasons: (...args: unknown[]) => mockFetchSeasons(...args),
 	fetchAdminActivities: (...args: unknown[]) => mockFetchAdminActivities(...args),
