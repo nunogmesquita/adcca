@@ -68,6 +68,28 @@ class SeasonServiceTest {
     }
 
     @Test
+    fun `Should only create the season after the latest, copying from the one before it`() {
+        whenever(seasonRepository.findAll()).thenReturn(listOf(Season(name = "2026/2027"), Season(name = "2025/2026")))
+        whenever(seasonRepository.findByName(any())).thenReturn(Optional.empty())
+
+        val skipped = assertThrows(BadRequestException::class.java) {
+            seasonService.createSeason(name = "2028/2029", copyFromSeason = null, activityIdsToCopy = null)
+        }
+        assertEquals("A nova época tem de ser 2027/2028, a seguir a 2026/2027.", skipped.message)
+        assertThrows(BadRequestException::class.java) {
+            seasonService.createSeason(name = "2024/2025", copyFromSeason = null, activityIdsToCopy = null)
+        }
+        assertThrows(BadRequestException::class.java) {
+            seasonService.createSeason(name = "2027/2029", copyFromSeason = null, activityIdsToCopy = null)
+        }
+        val olderCopy = assertThrows(BadRequestException::class.java) {
+            seasonService.createSeason(name = "2027/2028", copyFromSeason = "2025/2026", activityIdsToCopy = null)
+        }
+        assertEquals("Só pode copiar atividades da época anterior, 2026/2027.", olderCopy.message)
+        verify(seasonRepository, org.mockito.kotlin.never()).save(any<Season>())
+    }
+
+    @Test
     fun `Should throw BadRequestException when season already exists`() {
         // Given
         whenever(seasonRepository.findByName("2026/2027"))

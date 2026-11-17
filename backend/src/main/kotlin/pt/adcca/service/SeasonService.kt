@@ -40,9 +40,15 @@ class SeasonService(
         if (!name.matches(Regex("""\d{4}/\d{4}"""))) {
             throw BadRequestException(Messages.SEASON_INVALID_FORMAT)
         }
+        // Consecutive years ("2027/2028"), or a 400.
+        val startYear = CalendarRules.seasonStartYear(name)
 
         if (seasonRepository.findByName(name).isPresent) {
             throw BadRequestException(Messages.SEASON_ALREADY_EXISTS.format(name))
+        }
+        requireNextSeason(startYear)
+        if (copyFromSeason != null && CalendarRules.seasonStartYear(copyFromSeason) != startYear - 1) {
+            throw BadRequestException(Messages.SEASON_COPY_NOT_PREVIOUS.format(seasonName(startYear - 1)))
         }
 
         val season = seasonRepository.save(Season(name = name))
@@ -52,8 +58,8 @@ class SeasonService(
                 .filter { it.season == copyFromSeason }
 
             // A group keeps its ages, so its birth years move with the season: copying 2025/2026
-            // into 2026/2027 turns 2015-2016 into 2016-2017.
-            val yearShift = CalendarRules.seasonStartYear(name) - CalendarRules.seasonStartYear(copyFromSeason)
+            // into 2026/2027 turns 2015-2016 into 2016-2017. Only the season before can be copied.
+            val yearShift = 1
             activitiesToCopy.forEach { source ->
                 // startDate is intentionally reset (new season starts later); birth years shift with
                 // the season; everything else, including WhatsApp/calendar/capacity config, carries
@@ -88,6 +94,21 @@ class SeasonService(
 
         return season
     }
+
+    /**
+     * Only the season right after the latest one can be created, so a typo can neither skip a
+     * year nor go back to one; the very first season may be any.
+     */
+    private fun requireNextSeason(startYear: Int) {
+        val latest = seasonRepository.findAll()
+            .mapNotNull { runCatching { CalendarRules.seasonStartYear(it.name) }.getOrNull() }
+            .maxOrNull() ?: return
+        if (startYear != latest + 1) {
+            throw BadRequestException(Messages.SEASON_NOT_NEXT.format(seasonName(latest + 1), seasonName(latest)))
+        }
+    }
+
+    private fun seasonName(startYear: Int) = "$startYear/${startYear + 1}"
 
     @Transactional
     fun activateSeason(id: UUID): Season {

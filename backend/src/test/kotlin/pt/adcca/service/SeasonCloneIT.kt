@@ -29,8 +29,12 @@ class SeasonCloneIT : IntegrationTestBase() {
     @Test
     fun `cloning a season carries extras and creates a default team per activity`() {
         val suffix = System.nanoTime()
-        // A real season name (2010/2011 to 2098/2099), as the birth-year shift reads its years.
-        val fromSeason = "20${suffix % 89 + 10}/20${suffix % 89 + 11}"
+        // Seasons can only be created one after the latest, so build on whatever the shared
+        // test database already holds: the source is the next season, the clone the one after.
+        val fromYear = seasonRepository.findAll()
+            .mapNotNull { runCatching { CalendarRules.seasonStartYear(it.name) }.getOrNull() }
+            .maxOrNull()?.plus(1) ?: 2026
+        val fromSeason = "$fromYear/${fromYear + 1}"
         seasonRepository.saveAndFlush(Season(name = fromSeason))
         val source = activityRepository.saveAndFlush(
             Activity(
@@ -44,12 +48,11 @@ class SeasonCloneIT : IntegrationTestBase() {
                 maxAthletes = 10,
                 waitlistEnabled = true,
                 kit = kitGroupRepository.save(EquipmentKitGroup("Clone kit $suffix", BigDecimal("30.00"))),
+                birthYears = listOf(2015, 2016),
             ),
         )
 
-        // Outside fromSeason's 2010–2099 range, so the clone target never collides with the source.
-        val newSeasonName = "2100/2101"
-        seasonRepository.findByName(newSeasonName).ifPresent { seasonRepository.delete(it) }
+        val newSeasonName = "${fromYear + 1}/${fromYear + 2}"
         seasonService.createSeason(
             name = newSeasonName,
             copyFromSeason = fromSeason,
@@ -62,6 +65,7 @@ class SeasonCloneIT : IntegrationTestBase() {
         assertEquals(10, copied.maxAthletes)
         assertTrue(copied.waitlistEnabled)
         assertEquals("Clone kit $suffix", copied.kit?.name)
+        assertEquals(listOf(2016, 2017), copied.birthYears)
 
         val teams = teamRepository.findByActivityIdWithDetails(copied.id!!)
         assertTrue(teams.any { it.name == "Petizes$suffix".lowercase().replaceFirstChar { c -> c.uppercase() } })
