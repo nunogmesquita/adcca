@@ -16,6 +16,7 @@ import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { DiscountClaimItem } from "./DiscountClaimItem";
 import { EmailChangeRequestItem } from "./EmailChangeRequestItem";
@@ -248,7 +249,7 @@ export function NotificationBell() {
 														className="font-medium text-primary hover:underline"
 														onClick={close}
 													>
-														{t("admin.equipment.kitPrefix", { name: kit.name })}
+														{kitLabel(kit.name)}
 													</Link>
 													<p className="text-xs text-text-light">
 														{t("admin.notifications.kitsAbovePriceLine", {

@@ -10,6 +10,7 @@ import {
 } from "@/api/equipment";
 import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { EquipmentKitForm, type KitFormData } from "./EquipmentKitForm";
 
@@ -160,9 +161,7 @@ function KitRow({
 	return (
 		<div className="flex items-center gap-3 rounded-lg border border-border px-4 py-3">
 			<div className="flex-1 min-w-0">
-				<p className="text-sm font-medium text-on-surface">
-					{t("admin.equipment.kitPrefix", { name: kit.name })}
-				</p>
+				<p className="text-sm font-medium text-on-surface">{kitLabel(kit.name)}</p>
 				<p className="text-xs text-text-light">
 					{money(kit.price)}
 					<span className="ml-2">

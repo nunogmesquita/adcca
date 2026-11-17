@@ -1,6 +1,7 @@
 import type { EquipmentItem, KitGroupResponse } from "@/api/equipment";
 import { QuantityStepper } from "@/components/form/QuantityStepper";
 import { t } from "@/i18n";
+import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { type KitLine, kitItemsOf } from "./kitLines";
 
@@ -28,12 +29,12 @@ export function KitLinesEditor({ kits, catalog, lines, onChange }: Readonly<KitL
 						<div className="flex items-center gap-3">
 							<div className="flex-1 min-w-0">
 								<span className="text-sm font-medium text-on-surface block">
-									{t("admin.equipment.kitPrefix", { name: kit.name })}
+									{kitLabel(kit.name)}
 								</span>
 								<span className="text-xs text-text-light">{money(kit.price)}</span>
 							</div>
 							<QuantityStepper
-								label={t("admin.equipment.kitPrefix", { name: kit.name })}
+								label={kitLabel(kit.name)}
 								value={line.quantity}
 								max={99}
 								onChange={(quantity) => update(kit.name, { quantity })}
