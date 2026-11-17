@@ -103,14 +103,23 @@ export async function fetchAthleteHistory(athleteId: string): Promise<AthleteEve
 	return response.json();
 }
 
-export async function fetchInactiveAthletes(): Promise<InactiveAthlete[]> {
-	const response = await authFetch(`${BASE}/inactive`);
+const seasonQuery = (season?: string) => (season ? `?${new URLSearchParams({ season })}` : "");
+
+/** Active athletes with nothing live in [season] (the active one when left out). */
+export async function fetchInactiveAthletes(season?: string): Promise<InactiveAthlete[]> {
+	const response = await authFetch(`${BASE}/inactive${seasonQuery(season)}`);
 	return response.json();
 }
 
-/** Archives the picked athletes; returns how many were archived (renewed ones are skipped). */
-export async function archiveInactiveAthletes(athleteIds: string[]): Promise<number> {
-	const response = await authFetch(`${BASE}/archive-inactive`, {
+/**
+ * Archives the picked athletes; returns how many were archived (those with something live in
+ * [season] by now are skipped).
+ */
+export async function archiveInactiveAthletes(
+	athleteIds: string[],
+	season?: string,
+): Promise<number> {
+	const response = await authFetch(`${BASE}/archive-inactive${seasonQuery(season)}`, {
 		method: "POST",
 		body: JSON.stringify({ athleteIds }),
 	});

@@ -91,8 +91,8 @@ class AthleteLifecycleService(
 
     /** Active athletes with no live enrollment in the active season (they did not renew). */
     @Transactional(readOnly = true)
-    fun inactiveInActiveSeason(): List<InactiveAthleteResponse> {
-        val athletes = inactiveAthletes()
+    fun inactiveIn(season: String? = null): List<InactiveAthleteResponse> {
+        val athletes = inactiveAthletes(season)
         val lastSeasonByAthlete = enrollmentRepository.findByAthleteIdIn(athletes.map { it.id!! })
             .groupBy { it.athlete.id }
             .mapValues { (_, enrollments) -> enrollments.maxOf { it.activity.season } }
@@ -107,21 +107,26 @@ class AthleteLifecycleService(
     }
 
     /**
-     * Archives [athleteIds] (the admin's pick from [inactiveInActiveSeason]) with NO_LIVE_ENROLLMENTS.
-     * An athlete that gained a live enrollment or was archived meanwhile is skipped; returns how many
-     * were archived.
+     * Archives [athleteIds] (the admin's pick from [inactiveIn] for [season]) with NO_LIVE_ENROLLMENTS.
+     * An athlete that gained a live enrollment in that season or was archived meanwhile is skipped;
+     * returns how many were archived.
      */
     @Transactional
-    fun archiveInactive(athleteIds: List<UUID>): Int {
-        val eligible = inactiveAthletes().map { it.id!! }.toSet()
+    fun archiveInactive(athleteIds: List<UUID>, season: String? = null): Int {
+        val eligible = inactiveAthletes(season).map { it.id!! }.toSet()
         val toArchive = athleteIds.distinct().filter { it in eligible }
         toArchive.forEach { athleteArchivingService.archive(it, ArchivedReason.NO_LIVE_ENROLLMENTS) }
         return toArchive.size
     }
 
-    private fun inactiveAthletes(): List<Athlete> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        return athleteRepository.findActiveWithoutLiveEnrollmentIn(season.name)
+    /** Active athletes with nothing live in [season] (an existing one), or in the active season. */
+    private fun inactiveAthletes(season: String?): List<Athlete> {
+        val name = if (season != null) {
+            seasonRepository.findByName(season).orElseThrow { NotFoundException(Messages.SEASON_NOT_FOUND) }.name
+        } else {
+            seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return emptyList()
+        }
+        return athleteRepository.findActiveWithoutLiveEnrollmentIn(name)
     }
 
     @Transactional

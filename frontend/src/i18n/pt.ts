@@ -1589,10 +1589,10 @@ export const pt = {
 			},
 			inactive: {
 				open: "Arquivar sem inscrição",
-				title: "Atletas sem inscrição na época ativa",
+				title: "Atletas sem inscrição em {{season}}",
 				intro:
-					"Estes atletas não têm nenhuma inscrição ativa ou em lista de espera na época ativa. Os selecionados são arquivados (e os encarregados de educação que fiquem sem atletas ativos). Quem renovar mais tarde volta automaticamente.",
-				none: "Todos os atletas ativos têm inscrição na época ativa.",
+					"Estes atletas não têm nenhuma inscrição ativa ou em lista de espera em {{season}}. Os selecionados são arquivados (e os encarregados de educação que fiquem sem atletas ativos). Quem renovar mais tarde volta automaticamente.",
+				none: "Todos os atletas ativos têm inscrição em {{season}}.",
 				lastSeason: "Última época: {{season}}",
 				neverEnrolled: "Nunca inscrito/a",
 				confirm: "Arquivar {{count}}",

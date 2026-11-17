@@ -401,6 +401,7 @@ export function AthletesPage() {
 
 			{showInactiveDialog && (
 				<InactiveAthletesDialog
+					season={selectedSeason}
 					onClose={() => setShowInactiveDialog(false)}
 					onArchived={(count) => {
 						setShowInactiveDialog(false);

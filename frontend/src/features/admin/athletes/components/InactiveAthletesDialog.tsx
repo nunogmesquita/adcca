@@ -9,16 +9,19 @@ import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/
 import { t } from "@/i18n";
 
 interface InactiveAthletesDialogProps {
+	/** The season the Atletas page is showing; athletes with nothing live in it are listed. */
+	season: string;
 	onClose: () => void;
 	/** Called with how many were archived. */
 	onArchived: (count: number) => void;
 }
 
 /**
- * Lists the active athletes with nothing live in the active season (they did not renew), all picked,
- * and archives the admin's selection. Meant for after the renewal window closes.
+ * Lists the active athletes with nothing live in [season] (they did not renew), all picked, and
+ * archives the admin's selection. Meant for after the renewal window closes.
  */
 export function InactiveAthletesDialog({
+	season,
 	onClose,
 	onArchived,
 }: Readonly<InactiveAthletesDialogProps>) {
@@ -28,13 +31,13 @@ export function InactiveAthletesDialog({
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		fetchInactiveAthletes()
+		fetchInactiveAthletes(season)
 			.then((list) => {
 				setAthletes(list);
 				setPicked(new Set(list.map((a) => a.id)));
 			})
 			.catch(() => setError(t("admin.athletes.inactive.error")));
-	}, []);
+	}, [season]);
 
 	function toggle(id: string) {
 		setPicked((prev) => {
@@ -49,7 +52,7 @@ export function InactiveAthletesDialog({
 		setSaving(true);
 		setError(null);
 		try {
-			onArchived(await archiveInactiveAthletes([...picked]));
+			onArchived(await archiveInactiveAthletes([...picked], season));
 		} catch (err) {
 			setError(apiErrorMessage(err, t("admin.athletes.inactive.error")));
 			setSaving(false);
@@ -57,11 +60,16 @@ export function InactiveAthletesDialog({
 	}
 
 	return (
-		<Dialog open onClose={onClose} title={t("admin.athletes.inactive.title")} maxWidth="max-w-lg">
+		<Dialog
+			open
+			onClose={onClose}
+			title={t("admin.athletes.inactive.title", { season })}
+			maxWidth="max-w-lg"
+		>
 			<div className="space-y-3 text-sm text-text-light">
-				<p>{t("admin.athletes.inactive.intro")}</p>
+				<p>{t("admin.athletes.inactive.intro", { season })}</p>
 				{athletes === null && !error && <LoadingState />}
-				{athletes?.length === 0 && <p>{t("admin.athletes.inactive.none")}</p>}
+				{athletes?.length === 0 && <p>{t("admin.athletes.inactive.none", { season })}</p>}
 				{athletes && athletes.length > 0 && (
 					<ul className="max-h-80 space-y-1 overflow-y-auto">
 						{athletes.map((a) => (
