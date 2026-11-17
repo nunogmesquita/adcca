@@ -1,15 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import {
-	applyEmailChange,
-	type CancelledToSettleNotification,
 	type CcExpiryNotification,
-	markParentChangeSeen,
-	rejectEmailChange,
 	requestCcRenewal,
 	type TeamCcExpiryNotification,
 } from "@/api/adminNotifications";
-import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
 import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
@@ -18,11 +13,7 @@ import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
-import { DiscountClaimItem } from "./DiscountClaimItem";
-import { EmailChangeRequestItem } from "./EmailChangeRequestItem";
-import { MergeAthletesDialog } from "./MergeAthletesDialog";
-import { ParentChangeItem } from "./ParentChangeItem";
-import { SettleInvoicesDialog } from "./SettleInvoicesDialog";
+import { ResolvableItems } from "./ResolvableItems";
 
 /** A section a backend from before it existed does not send. */
 const NO_ITEMS = { total: 0, items: [] } as const;
@@ -35,8 +26,6 @@ const NO_ITEMS = { total: 0, items: [] } as const;
 export function NotificationBell() {
 	const { notifications, refresh } = useAdminNotifications();
 	const [open, setOpen] = useState(false);
-	const [mergingId, setMergingId] = useState<string | null>(null);
-	const [settling, setSettling] = useState<CancelledToSettleNotification | null>(null);
 	const {
 		badgeCount,
 		duplicates,
@@ -66,16 +55,6 @@ export function NotificationBell() {
 		coachChildClaims.total === 0 &&
 		gamesMissingResult.total === 0;
 	const close = () => setOpen(false);
-
-	async function handleDismiss(id: string) {
-		await dismissDuplicateReview(id);
-		await refresh();
-	}
-
-	async function handleClaim(id: string, action: (id: string) => Promise<void>) {
-		await action(id);
-		await refresh();
-	}
 
 	return (
 		<div className="relative">
@@ -116,15 +95,12 @@ export function NotificationBell() {
 											total={duplicates.total}
 										/>
 										<ul className="divide-y divide-border">
-											{duplicates.items.map((r) => (
-												<DuplicateItem
-													key={r.id}
-													review={r}
-													onNavigate={close}
-													onDismiss={() => handleDismiss(r.id)}
-													onMerge={() => setMergingId(r.id)}
-												/>
-											))}
+											<ResolvableItems
+												kind="duplicates"
+												notifications={notifications}
+												onNavigate={close}
+												onSettled={refresh}
+											/>
 										</ul>
 									</section>
 								)}
@@ -162,33 +138,12 @@ export function NotificationBell() {
 											total={cancelledToSettle.total}
 										/>
 										<ul className="divide-y divide-border">
-											{cancelledToSettle.items.map((item) => (
-												<li key={item.enrollmentId} className="px-4 py-3 space-y-1 text-sm">
-													<Link
-														to={`/admin/atletas/${item.athleteId}`}
-														className="font-medium text-primary hover:underline"
-														onClick={close}
-													>
-														{item.athleteName}
-													</Link>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.settleLine", {
-															activity: item.activity,
-															date: formatDate(item.cancelledAt),
-														})}
-													</p>
-													<p className="text-xs text-text-light">
-														{t("admin.notifications.settleInvoices", { count: item.invoiceCount })}
-													</p>
-													<button
-														type="button"
-														onClick={() => setSettling(item)}
-														className="text-xs font-medium text-primary hover:underline transition cursor-pointer"
-													>
-														{t("admin.notifications.settleAction")}
-													</button>
-												</li>
-											))}
+											<ResolvableItems
+												kind="cancelledToSettle"
+												notifications={notifications}
+												onNavigate={close}
+												onSettled={refresh}
+											/>
 										</ul>
 									</section>
 								)}
@@ -199,21 +154,12 @@ export function NotificationBell() {
 											total={emailChangeRequests.total}
 										/>
 										<ul className="divide-y divide-border">
-											{emailChangeRequests.items.map((r) => (
-												<EmailChangeRequestItem
-													key={r.id}
-													request={r}
-													onNavigate={close}
-													onApply={async () => {
-														await applyEmailChange(r.id);
-														await refresh();
-													}}
-													onReject={async (reason) => {
-														await rejectEmailChange(r.id, reason);
-														await refresh();
-													}}
-												/>
-											))}
+											<ResolvableItems
+												kind="emailChangeRequests"
+												notifications={notifications}
+												onNavigate={close}
+												onSettled={refresh}
+											/>
 										</ul>
 									</section>
 								)}
@@ -224,14 +170,12 @@ export function NotificationBell() {
 											total={parentChanges.total}
 										/>
 										<ul className="divide-y divide-border">
-											{parentChanges.items.map((c) => (
-												<ParentChangeItem
-													key={c.id}
-													change={c}
-													onNavigate={close}
-													onSeen={() => handleClaim(c.id, markParentChangeSeen)}
-												/>
-											))}
+											<ResolvableItems
+												kind="parentChanges"
+												notifications={notifications}
+												onNavigate={close}
+												onSettled={refresh}
+											/>
 										</ul>
 									</section>
 								)}
@@ -264,31 +208,27 @@ export function NotificationBell() {
 								)}
 								{(
 									[
-										["SIBLING", siblingClaims, t("admin.notifications.siblingClaimsTitle")],
+										["siblingClaims", siblingClaims, t("admin.notifications.siblingClaimsTitle")],
 										[
-											"COACH_CHILD",
+											"coachChildClaims",
 											coachChildClaims,
 											t("admin.notifications.coachChildClaimsTitle"),
 										],
 									] as const
-								).map(
-									([kind, section, title]) =>
-										section.total > 0 && (
-											<section key={kind}>
-												<SectionHeader title={title} total={section.total} />
-												<ul className="divide-y divide-border">
-													{section.items.map((claim) => (
-														<DiscountClaimItem
-															key={claim.athleteId}
-															kind={kind}
-															claim={claim}
-															onNavigate={close}
-															onSettled={refresh}
-														/>
-													))}
-												</ul>
-											</section>
-										),
+								).map(([kind, section, title]) =>
+									section.total > 0 ? (
+										<section key={kind}>
+											<SectionHeader title={title} total={section.total} />
+											<ul className="divide-y divide-border">
+												<ResolvableItems
+													kind={kind}
+													notifications={notifications}
+													onNavigate={close}
+													onSettled={refresh}
+												/>
+											</ul>
+										</section>
+									) : null,
 								)}
 								{gamesMissingResult.total > 0 && (
 									<section>
@@ -392,29 +332,6 @@ export function NotificationBell() {
 					</div>
 				</>
 			)}
-			{settling && (
-				<SettleInvoicesDialog
-					enrollmentId={settling.enrollmentId}
-					athleteName={settling.athleteName}
-					activity={settling.activity}
-					onClose={() => setSettling(null)}
-					onSettled={async () => {
-						setSettling(null);
-						await refresh();
-					}}
-				/>
-			)}
-			{mergingId && (
-				<MergeAthletesDialog
-					reviewId={mergingId}
-					onClose={() => setMergingId(null)}
-					onMerged={async () => {
-						setMergingId(null);
-						close();
-						await refresh();
-					}}
-				/>
-			)}
 		</div>
 	);
 }
@@ -425,64 +342,6 @@ function SectionHeader({ title, total }: { title: string; total: number }) {
 			<h3 className="text-sm font-semibold text-on-surface">{title}</h3>
 			<span className="text-xs text-text-light">{total}</span>
 		</div>
-	);
-}
-
-function DuplicateItem({
-	review,
-	onNavigate,
-	onDismiss,
-	onMerge,
-}: {
-	review: DuplicateReview;
-	onNavigate: () => void;
-	onDismiss: () => void;
-	onMerge: () => void;
-}) {
-	const sameId = review.matchType === "CONFIDENT";
-	return (
-		<li className="px-4 py-3 space-y-2">
-			{sameId && (
-				<span className="inline-block rounded-full bg-status-danger-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-status-danger-text">
-					{t("admin.notifications.sameIdTag")}
-				</span>
-			)}
-			<p className="text-xs text-text-light">
-				{sameId ? t("admin.notifications.sameIdLine") : t("admin.notifications.duplicateLine")}
-			</p>
-			<div className="flex flex-col gap-1 text-sm">
-				<Link
-					to={`/admin/atletas/${review.newAthleteId}`}
-					className="font-medium text-primary hover:underline"
-					onClick={onNavigate}
-				>
-					{review.newAthleteName}
-				</Link>
-				<Link
-					to={`/admin/atletas/${review.matchedAthleteId}`}
-					className="font-medium text-primary hover:underline"
-					onClick={onNavigate}
-				>
-					{review.matchedAthleteName}
-				</Link>
-			</div>
-			<div className="flex gap-4">
-				<button
-					type="button"
-					onClick={onMerge}
-					className="text-xs font-medium text-primary hover:underline transition cursor-pointer"
-				>
-					{t("admin.notifications.merge")}
-				</button>
-				<button
-					type="button"
-					onClick={onDismiss}
-					className="text-xs font-medium text-text-light hover:text-primary transition cursor-pointer"
-				>
-					{t("admin.notifications.dismiss")}
-				</button>
-			</div>
-		</li>
 	);
 }
 

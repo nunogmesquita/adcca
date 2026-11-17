@@ -336,12 +336,12 @@ describe("attentionGroups", () => {
 			[],
 		);
 
-		expect(groups.map((g) => [g.key, g.items[0]?.to, g.inBell])).toEqual([
-			["emailChangeRequests", "/admin/encarregados-educacao/p1", true],
-			["siblingClaims", "/admin/atletas/a2", true],
-			["parentChanges", "/admin/encarregados-educacao/p3", true],
-			["gamesMissingResult", "/admin/jogos?vista=epoca&team=t1", false],
-			["parentArchived", "/admin/atletas/a3", false],
+		expect(groups.map((g) => [g.key, g.items[0]?.to, g.resolvable])).toEqual([
+			["emailChangeRequests", "/admin/encarregados-educacao/p1", "emailChangeRequests"],
+			["siblingClaims", "/admin/atletas/a2", "siblingClaims"],
+			["parentChanges", "/admin/encarregados-educacao/p3", "parentChanges"],
+			["gamesMissingResult", "/admin/jogos?vista=epoca&team=t1", undefined],
+			["parentArchived", "/admin/atletas/a3", undefined],
 		]);
 	});
 

@@ -175,8 +175,17 @@ class ParentService(
     }
 
     @Transactional(readOnly = true)
-    fun getParents(includeDeleted: Boolean = false, season: String? = null): List<ParentListResponse> {
+    fun getParents(
+        includeDeleted: Boolean = false,
+        season: String? = null,
+        historical: Boolean = false,
+    ): List<ParentListResponse> {
         val parents = when {
+            // The active season lists every current parent, with an enrollment in it yet or not.
+            season != null && !historical && includeDeleted ->
+                (parentRepository.findAllActive() + parentRepository.findAllBySeason(season))
+                    .distinctBy { it.id }.sortedBy { it.name }
+            season != null && !historical -> parentRepository.findAllActive()
             season != null && includeDeleted -> parentRepository.findAllBySeason(season)
             season != null -> parentRepository.findActiveBySeason(season)
             includeDeleted -> parentRepository.findAllIncludingDeleted()

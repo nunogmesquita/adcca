@@ -66,7 +66,8 @@ class AthleteService(
         value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     /**
-     * The athletes of [season] (every athlete when null). A season other than the active one is
+     * The athletes of [season] (every athlete when null). The active season also lists current
+     * athletes with no enrollment in it yet. A season other than the active one is
      * history ([historical]): it lists everyone enrolled in it, archived since or not, with what they
      * had in that season, not their state today.
      */
@@ -76,7 +77,7 @@ class AthleteService(
         season: String? = null,
         historical: Boolean = false,
     ): List<AthleteListResponse> {
-        val allAthletes = listAthletes(includeArchived || historical, season)
+        val allAthletes = listAthletes(includeArchived || historical, season, historical)
 
         // Pre-compute combined sibling counts (implicit from same parent + explicit from join table)
         val siblingCounts = computeSiblingCounts(allAthletes)
@@ -195,9 +196,16 @@ class AthleteService(
         }
     }
 
-    private fun listAthletes(includeArchived: Boolean, season: String? = null): List<Athlete> = when {
+    private fun listAthletes(
+        includeArchived: Boolean,
+        season: String? = null,
+        historical: Boolean = false,
+    ): List<Athlete> = when {
+        // The active season lists every current athlete, enrolled in it yet or not.
+        season != null && !historical && includeArchived ->
+            (athleteRepository.findAllActive() + athleteRepository.findAllBySeason(season)).distinctBy { it.id }
+        season != null && !historical -> athleteRepository.findAllActive()
         season != null && includeArchived -> athleteRepository.findAllBySeason(season)
-        season != null -> athleteRepository.findActiveBySeason(season)
         includeArchived -> athleteRepository.findAll().toList()
         else -> athleteRepository.findAllActive()
     }

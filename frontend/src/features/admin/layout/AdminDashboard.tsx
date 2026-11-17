@@ -121,6 +121,8 @@ export function AdminDashboard() {
 				<div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
 					<AttentionPanel
 						groups={view.attention}
+						notifications={notifications.data}
+						onResolved={notifications.reload}
 						status={attentionStatus}
 						onRetry={() => {
 							activities.reload();
