@@ -1,6 +1,5 @@
 import { useMemo, useState } from "react";
 import {
-	createClub,
 	deleteClub,
 	fetchClubs,
 	mergeClub,
@@ -11,14 +10,26 @@ import {
 } from "@/api/opponentClubs";
 import { FileField } from "@/components/form/FileField";
 import { SelectField } from "@/components/form/SelectField";
-import { Alert, Button, CreateButton, EmptyState, LoadingState } from "@/components/ui";
+import { FilterBar } from "@/components/table/FilterBar";
+import {
+	Alert,
+	Button,
+	CreateButton,
+	EmptyState,
+	ImageLightbox,
+	LoadingState,
+} from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { ListViewToggle } from "@/features/admin/shared/ListViewToggle";
 import { useAsync } from "@/hooks/useAsync";
+import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
 import { clubKey, duplicatePairs, matchClubs } from "../clubSearch";
+import { createClubWithCrest } from "../createClubWithCrest";
 import { ClubCrest } from "./ClubCrest";
 import { ClubForm } from "./ClubForm";
+import { ClubGrid } from "./ClubGrid";
 
 /**
  * The opponent clubs registry, the same for admins and coaches: add a club, search, fix a name or
@@ -29,6 +40,8 @@ export function ClubsManager() {
 	const [query, setQuery] = useState("");
 	const [editing, setEditing] = useState<OpponentClub | null>(null);
 	const [creating, setCreating] = useState(false);
+	const [viewing, setViewing] = useState<OpponentClub | null>(null);
+	const [view, setView] = useListView("clubs");
 	const [merging, setMerging] = useState<{ club: OpponentClub; intoId: string } | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const all = clubs.data ?? [];
@@ -62,13 +75,14 @@ export function ClubsManager() {
 				<CreateButton label={t("games.clubs.new")} onClick={() => setCreating(true)} />
 			</div>
 			{error && <Alert>{error}</Alert>}
-			<input
-				type="search"
-				value={query}
-				onChange={(e) => setQuery(e.target.value)}
-				placeholder={t("games.clubs.search")}
-				aria-label={t("games.clubs.search")}
-				className="form-input"
+			<FilterBar
+				search={query}
+				onSearchChange={setQuery}
+				searchPlaceholder={t("games.clubs.search")}
+				hasActiveFilters={query !== ""}
+				onClearFilters={() => setQuery("")}
+				resultCount={shown.length}
+				trailing={<ListViewToggle name="clubs-view" value={view} onChange={setView} />}
 			/>
 			{duplicates.map(([kept, dup]) => (
 				<div
@@ -87,16 +101,29 @@ export function ClubsManager() {
 			))}
 			{all.length === 0 ? (
 				<EmptyState message={t("games.clubs.empty")} />
+			) : view === "photos" ? (
+				<ClubGrid clubs={shown} onSelect={setEditing} emptyMessage={t("games.club.noMatch")} />
 			) : (
 				<ul className="divide-y divide-border overflow-hidden rounded-lg border border-border bg-surface">
 					{shown.map((club) => (
 						<li key={club.id} className="flex min-h-16 items-center gap-3 px-3 py-2">
-							<ClubCrest
-								name={club.name}
-								initials={club.initials}
-								crestUrl={club.crestUrl}
-								size="md"
-							/>
+							{club.crestUrl ? (
+								<button
+									type="button"
+									onClick={() => setViewing(club)}
+									aria-label={t("games.clubs.viewCrest", { name: club.name })}
+									className="shrink-0 cursor-zoom-in rounded focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+								>
+									<ClubCrest
+										name={club.name}
+										initials={club.initials}
+										crestUrl={club.crestUrl}
+										size="md"
+									/>
+								</button>
+							) : (
+								<ClubCrest name={club.name} initials={club.initials} size="md" />
+							)}
 							<div className="min-w-0 flex-1">
 								<p className="truncate font-semibold text-on-surface">{club.name}</p>
 								{(club.pavilionName ?? !club.crestUrl) && (
@@ -118,6 +145,13 @@ export function ClubsManager() {
 				</ul>
 			)}
 
+			<ImageLightbox
+				open={viewing !== null}
+				onClose={() => setViewing(null)}
+				src={viewing?.crestUrl ?? ""}
+				alt={viewing ? t("games.clubs.crestOf", { name: viewing.name }) : ""}
+			/>
+
 			{creating && (
 				<Dialog
 					open
@@ -128,9 +162,11 @@ export function ClubsManager() {
 					<ClubForm
 						initial={{ name: query.trim(), pavilionName: null, pavilionMapsUrl: null }}
 						submitLabel={t("games.club.save")}
-						onSubmit={async (input) => {
-							await createClub(input);
+						withCrest
+						onSubmit={async (input, crest) => {
+							const { crestError } = await createClubWithCrest(input, crest);
 							setCreating(false);
+							setError(crestError);
 							clubs.reload();
 						}}
 						onCancel={() => setCreating(false)}

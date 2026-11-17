@@ -231,7 +231,7 @@ describe("AdminAthletes", () => {
 		});
 
 		await user.click(screen.getByText("Tomás Ferreira"));
-		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas/ath-1");
+		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas/ath-1?epoca=2026%2F2027");
 	});
 
 	it("shows the athletes as photos and opens the one that is chosen", async () => {
@@ -245,7 +245,7 @@ describe("AdminAthletes", () => {
 
 		expect(screen.queryByRole("table")).not.toBeInTheDocument();
 		await user.click(screen.getByRole("button", { name: /Tomás Ferreira/ }));
-		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas/ath-1");
+		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas/ath-1?epoca=2026%2F2027");
 	});
 
 	it("opens on the photos when that was the last view chosen", async () => {

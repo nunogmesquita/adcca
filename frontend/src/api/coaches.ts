@@ -4,6 +4,9 @@ import type { DocumentInfo, DocumentType } from "./documents";
 import { API_BASE_URL } from "./http";
 
 /** A coach may be invited to sign in; staff (a delegado, a physio...) never can. */
+/** A person's gender, as the API stores it. */
+export type Gender = "M" | "F";
+
 export type CoachKind = "COACH" | "STAFF";
 
 /** The grade of the TPTD (cédula de treinador). */
@@ -29,6 +32,8 @@ export interface Coach {
 	active: boolean;
 	accountStatus: CoachAccountStatus;
 	birthDate: string | null;
+	/** Treinador or Treinadora; null on older records until someone sets it. */
+	gender: Gender | null;
 	sports: string[];
 	phone: string | null;
 	email: string | null;
@@ -67,6 +72,8 @@ export interface UpdateCoachRequest {
 	/** Required for STAFF. */
 	staffRoles?: StaffFunctionEntry[];
 	birthDate?: string | null;
+	/** Left out, it stays as it is. */
+	gender?: Gender;
 	sports?: string[];
 	phone?: string | null;
 	email?: string | null;
@@ -101,6 +108,7 @@ export async function createCoach(request: {
 	kind?: CoachKind;
 	staffRoles?: StaffFunctionEntry[];
 	birthDate?: string;
+	gender: Gender;
 	sports?: string[];
 	phone?: string;
 	email?: string;

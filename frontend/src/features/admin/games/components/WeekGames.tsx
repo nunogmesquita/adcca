@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { type AdminGame, fetchGamesBetween, updateGame } from "@/api/adminGames";
 import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
-import { addDays, lisbonParts } from "@/features/coach/calendar/calendarDates";
+import { addDays, lisbonParts, startOfWeek } from "@/features/coach/calendar/calendarDates";
 import { scoreLine } from "@/features/coach/calendar/gameForm";
 import { dayTitle } from "@/features/coach/components/CalendarAgenda";
 import { ClubCrest } from "@/features/games/components/ClubCrest";
@@ -9,7 +9,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { gameInput } from "../gameInput";
-import { defaultWeek, lacksResult } from "../weekGames";
+import { clampWeek, defaultWeek, lacksResult, seasonWeeks } from "../weekGames";
 import { AdminGameDialog } from "./AdminGameDialog";
 
 const shortDay = (date: string) => {
@@ -17,9 +17,16 @@ const shortDay = (date: string) => {
 	return `${d}/${m}`;
 };
 
-/** Every team's games of one week, for typing the weekend's scores quickly. */
+/**
+ * Every team's games of one week, for typing the weekend's scores quickly. The weeks stay inside
+ * the season; a season that is not running opens on its last week (or first, if it is yet to come).
+ * Remount it (key) when the season changes, so the week starts over.
+ */
 export function WeekGames({ season }: { readonly season: string }) {
-	const [week, setWeek] = useState(() => defaultWeek(todayIso()));
+	const thisWeek = startOfWeek(todayIso());
+	const [week, setWeek] = useState(() => clampWeek(defaultWeek(todayIso()), season));
+	const weeks = seasonWeeks(season);
+	const inSeason = clampWeek(thisWeek, season) === thisWeek;
 	const games = useAsync(
 		() => fetchGamesBetween(season, week, addDays(week, 6)),
 		[season, week],
@@ -30,12 +37,13 @@ export function WeekGames({ season }: { readonly season: string }) {
 	const list = games.data ?? [];
 	const missing = list.filter((g) => lacksResult(g, now)).length;
 
-	const arrow = (label: string, days: number, path: string) => (
+	const arrow = (label: string, days: number, path: string, atEnd: boolean) => (
 		<button
 			type="button"
 			aria-label={label}
+			disabled={atEnd}
 			onClick={() => setWeek(addDays(week, days))}
-			className="grid size-11 place-items-center rounded border border-border bg-surface text-on-surface hover:bg-surface-dim"
+			className="grid size-11 place-items-center rounded border border-border bg-surface text-on-surface hover:bg-surface-dim disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-surface"
 		>
 			<svg
 				width="20"
@@ -55,11 +63,30 @@ export function WeekGames({ season }: { readonly season: string }) {
 		<section className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
 				<div className="flex items-center gap-2">
-					{arrow(t("games.admin.week.previous"), -7, "M15 5l-7 7 7 7")}
+					{arrow(
+						t("games.admin.week.previous"),
+						-7,
+						"M15 5l-7 7 7 7",
+						weeks !== null && week <= weeks.first,
+					)}
 					<strong className="min-w-40 text-center text-base text-on-surface">
 						{t("games.admin.week.range", { from: shortDay(week), to: shortDay(addDays(week, 6)) })}
 					</strong>
-					{arrow(t("games.admin.week.next"), 7, "M9 5l7 7-7 7")}
+					{arrow(
+						t("games.admin.week.next"),
+						7,
+						"M9 5l7 7-7 7",
+						weeks !== null && week >= weeks.last,
+					)}
+					{inSeason && (
+						<Button
+							variant="outline"
+							disabled={week === thisWeek}
+							onClick={() => setWeek(thisWeek)}
+						>
+							{t("games.admin.week.current")}
+						</Button>
+					)}
 				</div>
 				{missing > 0 && (
 					<span className="text-sm text-text-light">

@@ -30,6 +30,7 @@ export { FormPageHeader } from "./FormPageHeader";
 export { FormSection } from "./FormSection";
 export { FormStep } from "./FormStep";
 export { useFormStep } from "./FormStepContext";
+export { GenderField } from "./GenderField";
 export type { InvoiceChoice, InvoiceChoices } from "./InvoiceDecisionFields";
 export {
 	InvoiceDecisionFields,

@@ -8,6 +8,7 @@ const mockNavigate = vi.fn();
 
 vi.mock("react-router", () => ({
 	useNavigate: () => mockNavigate,
+	useSearchParams: () => [new URLSearchParams(), vi.fn()],
 }));
 
 vi.mock("@/api/parents", () => ({

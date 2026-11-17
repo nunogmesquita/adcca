@@ -60,8 +60,20 @@ export function ParentAgendaPage() {
 				>
 					<Icon name="chevron_left" size={24} />
 				</button>
-				<span className="text-sm font-semibold" aria-live="polite">
-					{t("parent.agenda.week", { from: shortDay(monday), to: shortDay(sunday) })}
+				<span className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
+					<span className="text-sm font-semibold" aria-live="polite">
+						{t("parent.agenda.week", { from: shortDay(monday), to: shortDay(sunday) })}
+					</span>
+					{/* Back to the week we are in, like the club's other agendas. */}
+					{toIsoDate(monday) !== toIsoDate(mondayOf(new Date())) && (
+						<button
+							type="button"
+							onClick={() => setMonday(mondayOf(new Date()))}
+							className="min-h-11 cursor-pointer rounded-lg border border-outline px-3 text-sm font-semibold text-navy-ink hover:bg-surface-dim"
+						>
+							{t("parent.agenda.thisWeek")}
+						</button>
+					)}
 				</span>
 				<button
 					type="button"

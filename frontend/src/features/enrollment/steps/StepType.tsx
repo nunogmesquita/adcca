@@ -11,7 +11,7 @@ export function StepType() {
 
 	return (
 		<div className="grid grid-cols-1 gap-5 lg:grid-cols-[18rem_minmax(0,1fr)] lg:items-start lg:gap-14">
-			<h2 className="font-display text-left text-4xl font-extrabold leading-[1.05] text-navy hyphens-none lg:text-[4.25rem] lg:leading-none">
+			<h2 className="font-display text-left text-4xl font-extrabold leading-[1.05] text-navy-ink hyphens-none lg:text-[4.25rem] lg:leading-none">
 				{t("enrollment.stepType.title")}
 			</h2>
 

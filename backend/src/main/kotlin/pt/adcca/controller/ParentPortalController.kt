@@ -27,7 +27,6 @@ import pt.adcca.controller.dto.PortalCalendarResponse
 import pt.adcca.controller.dto.PortalAthleteUpdate
 import pt.adcca.controller.dto.PortalCamp
 import pt.adcca.controller.dto.PortalCampOptions
-import pt.adcca.controller.dto.PortalChange
 import pt.adcca.controller.dto.PortalConsentUpdate
 import pt.adcca.controller.dto.PortalEmailChangeRequest
 import pt.adcca.controller.dto.PortalParentUpdate
@@ -244,10 +243,6 @@ class ParentPortalController(
         @RequestHeader(HEADER, required = false) token: String?,
         @PathVariable id: UUID,
     ): Map<String, Any?> = portalService.original(auth.parent(token), id)
-
-    @GetMapping("/changes")
-    fun changes(@RequestHeader(HEADER, required = false) token: String?): List<PortalChange> =
-        portalService.changes(auth.parent(token))
 
     private fun activeChild(parent: pt.adcca.model.Parent, id: UUID): pt.adcca.model.Athlete {
         val athlete = auth.ownAthlete(parent, id)

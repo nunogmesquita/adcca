@@ -100,4 +100,10 @@ describe("FileField", () => {
 
 		expect(screen.getByRole("button", { name: "A enviar…" })).toBeDisabled();
 	});
+
+	it("enlarges the image preview when it is clicked", async () => {
+		render(<FileField label="Emblema" kind="image" file={png} onPick={vi.fn()} />);
+		await userEvent.click(screen.getByRole("button", { name: "Ver Emblema" }));
+		expect(screen.getByRole("dialog", { name: "Emblema" })).toBeInTheDocument();
+	});
 });

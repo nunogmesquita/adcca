@@ -11,6 +11,7 @@ import java.time.Instant
 import java.time.LocalDate
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
+import pt.adcca.model.enums.Gender
 
 /** COACH may have a login; STAFF (a delegado, a physio...) never does. */
 enum class CoachKind { COACH, STAFF }
@@ -35,6 +36,11 @@ class Coach(
 
     @Column(name = "birth_date")
     var birthDate: LocalDate? = null,
+
+    /** Treinador or Treinadora. Required for a new person; older records may not have it yet. */
+    @Enumerated(EnumType.STRING)
+    @Column(length = 1)
+    var gender: Gender? = null,
 
     @JdbcTypeCode(SqlTypes.JSON)
     @Column(columnDefinition = "jsonb")

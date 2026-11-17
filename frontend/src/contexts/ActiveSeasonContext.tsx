@@ -14,7 +14,8 @@ interface ActiveSeasonValue {
 	refresh: () => void;
 }
 
-const ActiveSeasonContext = createContext<ActiveSeasonValue>({
+/** Exported for tests that need a given active season without the provider's request. */
+export const ActiveSeasonContext = createContext<ActiveSeasonValue>({
 	status: "unknown",
 	activeSeason: null,
 	refresh: () => {},

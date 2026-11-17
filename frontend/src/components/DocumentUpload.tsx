@@ -137,7 +137,7 @@ export function DocumentUpload({
 						docType === "CITIZEN_CARD" ? t("components.documentUpload.ccValidityHint") : undefined
 					}
 					kind={kind}
-					askCardValidity={docType === "CITIZEN_CARD"}
+					cardValidity={docType === "CITIZEN_CARD" ? "optional" : undefined}
 					onSend={send}
 					onSent={() => setShowUpload(false)}
 					onClose={() => setShowUpload(false)}

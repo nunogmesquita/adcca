@@ -171,7 +171,7 @@ export function PlansLayout() {
 							to={view.path}
 							className={({ isActive }) =>
 								`inline-flex min-h-11 items-center px-4 text-sm font-semibold ${
-									isActive ? "bg-navy text-white" : "bg-surface text-on-surface"
+									isActive ? "bg-navy-fill text-on-navy-fill" : "bg-surface text-on-surface"
 								}`
 							}
 						>

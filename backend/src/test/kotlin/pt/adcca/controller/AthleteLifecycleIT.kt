@@ -4,6 +4,7 @@ import java.math.BigDecimal
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertTrue
@@ -249,6 +250,85 @@ class AthleteLifecycleIT : IntegrationTestBase() {
         assertNull(parentRepository.findById(parent.id!!).get().deletedAt)
     }
 
+    @Test
+    fun `bulk archive works on the season the admin is viewing`() {
+        val next = "2027/2028"
+        seasonRepository.findByName(next).orElseGet { seasonRepository.save(Season(name = next)) }
+        val notRenewed = athlete(parent())
+        enroll(notRenewed, activity("Futsal"), EnrollmentStatus.ACTIVE)
+        val renewed = athlete(parent())
+        enroll(renewed, activity("Futsal", next), EnrollmentStatus.ACTIVE)
+
+        val listed = mockMvc.get("/api/v1/admin/athletes/inactive?season=$next")
+            .andExpect { status { isOk() } }.andReturn().response.contentAsString
+        assertTrue(listed.contains(notRenewed.id.toString()))
+        assertFalse(listed.contains(renewed.id.toString()))
+
+        mockMvc.post("/api/v1/admin/athletes/archive-inactive?season=$next") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"athleteIds":["${notRenewed.id}","${renewed.id}"]}"""
+        }.andExpect { jsonPath("$.archived") { value(1) } }
+        assertEquals(ArchivedReason.NO_LIVE_ENROLLMENTS, athleteRepository.findById(notRenewed.id!!).get().archivedReason)
+        assertNull(athleteRepository.findById(renewed.id!!).get().deletedAt)
+
+        mockMvc.get("/api/v1/admin/athletes/inactive?season=1999/2000").andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `leaving one season cancels only that season's enrollments and keeps the athlete`() {
+        val next = "2027/2028"
+        seasonRepository.findByName(next).orElseGet { seasonRepository.save(Season(name = next)) }
+        val athlete = athlete(parent())
+        val now = enroll(athlete, activity("Futsal"), EnrollmentStatus.ACTIVE)
+        val later = enroll(athlete, activity("Futsal", next), EnrollmentStatus.ACTIVE)
+
+        mockMvc.get("/api/v1/admin/athletes/${athlete.id}/season-cancel-preview?season=$next").andExpect {
+            status { isOk() }
+            jsonPath("$.enrollments.length()") { value(1) }
+            jsonPath("$.enrollments[0].enrollmentId") { value(later.id.toString()) }
+            jsonPath("$.parentArchived") { value(false) }
+        }
+        mockMvc.post("/api/v1/admin/athletes/${athlete.id}/cancel-season?season=$next")
+            .andExpect { status { isNoContent() } }
+
+        assertEquals(EnrollmentStatus.CANCELLED, enrollmentRepository.findById(later.id!!).get().status)
+        assertEquals(EnrollmentStatus.ACTIVE, enrollmentRepository.findById(now.id!!).get().status)
+        assertNull(athleteRepository.findById(athlete.id!!).get().deletedAt)
+    }
+
+    @Test
+    fun `archiving leaves the club, cancelling live enrollments of every season`() {
+        val next = "2027/2028"
+        seasonRepository.findByName(next).orElseGet { seasonRepository.save(Season(name = next)) }
+        val athlete = athlete(parent())
+        val later = enroll(athlete, activity("Futsal", next), EnrollmentStatus.ACTIVE)
+
+        mockMvc.post("/api/v1/admin/athletes/${athlete.id}/archive").andExpect { status { isNoContent() } }
+
+        assertEquals(EnrollmentStatus.CANCELLED, enrollmentRepository.findById(later.id!!).get().status)
+        assertNotNull(athleteRepository.findById(athlete.id!!).get().deletedAt)
+    }
+
+    @Test
+    fun `a past season still lists an athlete archived since, with what they had then`() {
+        val past = "2025/2026"
+        seasonRepository.findByName(past).orElseGet { seasonRepository.save(Season(name = past)) }
+        val athlete = athlete(parent())
+        enroll(athlete, activity("Futsal", past), EnrollmentStatus.ACTIVE)
+        athlete.deletedAt = java.time.Instant.now()
+        athleteRepository.saveAndFlush(athlete)
+
+        mockMvc.get("/api/v1/admin/athletes?season=$past").andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.id == '${athlete.id}')].status") { value("ACTIVE") }
+            jsonPath("$[?(@.id == '${athlete.id}')].activeSports[0]") { value("Futsal") }
+            jsonPath("$[?(@.id == '${athlete.id}')].deletedAt") { exists() }
+        }
+        mockMvc.get("/api/v1/admin/athletes").andExpect {
+            jsonPath("$[?(@.id == '${athlete.id}')]") { isEmpty() }
+        }
+    }
+
     private fun parent(): Parent = parentRepository.saveAndFlush(
         Parent(name = "P", email = "life-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
     )
@@ -257,13 +337,19 @@ class AthleteLifecycleIT : IntegrationTestBase() {
         Athlete(name = "Atleta ${System.nanoTime()}", birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent),
     )
 
-    private fun activity(sport: String): Activity = activityRepository.saveAndFlush(
-        Activity(sport = sport, level = "L${System.nanoTime()}", season = season, price = BigDecimal("30.00"), location = "Pav"),
+    private fun activity(sport: String, inSeason: String = season): Activity = activityRepository.saveAndFlush(
+        Activity(sport = sport, level = "L${System.nanoTime()}", season = inSeason, price = BigDecimal("30.00"), location = "Pav"),
     )
 
     private fun enroll(athlete: Athlete, activity: Activity, status: EnrollmentStatus): Enrollment {
         val submission = submissionRepository.saveAndFlush(
-            EnrollmentSubmission(athlete = athlete, parent = athlete.parent, season = season, consentCancel = true, consentData = true),
+            EnrollmentSubmission(
+                athlete = athlete,
+                parent = athlete.parent,
+                season = activity.season,
+                consentCancel = true,
+                consentData = true,
+            ),
         )
         return enrollmentRepository.saveAndFlush(
             Enrollment(submission = submission, athlete = athlete, activity = activity, status = status),

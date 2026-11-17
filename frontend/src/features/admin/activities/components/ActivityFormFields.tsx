@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link } from "react-router";
 import { createCoach, createSport } from "@/api/admin";
-import type { Coach } from "@/api/coaches";
+import type { Coach, Gender } from "@/api/coaches";
 import type { KitGroupResponse } from "@/api/equipment";
 import { CheckboxField, Field, SelectField } from "@/components/form";
+import { GenderField } from "@/components/form/GenderField";
 import { AddButton, Button, InfoTip } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
@@ -111,6 +112,7 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 	const [newSportLabel, setNewSportLabel] = useState("");
 	const [showCreateCoach, setShowCreateCoach] = useState(false);
 	const [newCoachName, setNewCoachName] = useState("");
+	const [newCoachGender, setNewCoachGender] = useState<Gender | "">("");
 
 	async function handleCreateSport() {
 		if (!newSportLabel) return;
@@ -123,12 +125,17 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 	}
 
 	async function handleCreateCoach() {
-		if (!newCoachName) return;
-		const coach = await createCoach({ fullName: newCoachName, sports: [sport] });
+		if (!newCoachName || !newCoachGender) return;
+		const coach = await createCoach({
+			fullName: newCoachName,
+			gender: newCoachGender,
+			sports: [sport],
+		});
 		setCoaches([...coaches, coach]);
 		setCoachId(coach.id);
 		setShowCreateCoach(false);
 		setNewCoachName("");
+		setNewCoachGender("");
 	}
 
 	function toggleSchoolYear(key: string) {
@@ -249,8 +256,13 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 							placeholder={t("admin.activities.form.createCoachPlaceholder")}
 							className="form-input text-xs"
 						/>
+						<GenderField value={newCoachGender} onChange={setNewCoachGender} required />
 						<div className="flex gap-2">
-							<Button size="sm" onClick={handleCreateCoach}>
+							<Button
+								size="sm"
+								onClick={handleCreateCoach}
+								disabled={!newCoachName || !newCoachGender}
+							>
 								{t("admin.activities.form.createBtn")}
 							</Button>
 							<Button variant="ghost" size="sm" onClick={() => setShowCreateCoach(false)}>

@@ -1,14 +1,17 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ActiveSeasonContext } from "@/contexts/ActiveSeasonContext";
 import { AthleteDetailPage } from "./AthleteDetailPage";
 
 const mockNavigate = vi.fn();
 
+const route = vi.hoisted(() => ({ search: new URLSearchParams() }));
 vi.mock("react-router", () => ({
 	Link: ({ children }: { children: unknown }) => children,
 	useParams: () => ({ id: "ath-1" }),
 	useNavigate: () => mockNavigate,
+	useSearchParams: () => [route.search, vi.fn()],
 }));
 
 const mockUpdateAthlete = vi.fn();
@@ -519,5 +522,22 @@ describe("AthleteDetailPage", () => {
 			await user.click(screen.getByText("Cancelar"));
 			expect(screen.queryByText("Descarregar PDF")).not.toBeInTheDocument();
 		});
+	});
+
+	it("offers to leave only the season the Atletas page was showing", async () => {
+		route.search = new URLSearchParams({ epoca: "2027/2028" });
+		render(
+			<ActiveSeasonContext.Provider
+				value={{ status: "active", activeSeason: "2026/2027", refresh: vi.fn() }}
+			>
+				<AthleteDetailPage />
+			</ActiveSeasonContext.Provider>,
+		);
+
+		expect(
+			(await screen.findAllByRole("button", { name: /Cancelar inscrições em 2027\/2028/ })).length,
+		).toBeGreaterThan(0);
+		expect(screen.queryByRole("button", { name: "Arquivar" })).toBeNull();
+		route.search = new URLSearchParams();
 	});
 });

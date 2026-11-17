@@ -28,6 +28,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.SportEntity
 import pt.adcca.model.Coach
 import pt.adcca.model.CoachKind
+import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.StaffFunction
 import pt.adcca.model.enums.EntityType
@@ -252,7 +253,7 @@ class CoachServiceTest {
         whenever(coachRepository.existsByEmailIgnoreCase("Joao@Adcca.pt")).thenReturn(true)
 
         val ex = assertThrows(ConflictException::class.java) {
-            coachService.createCoach(CreateCoachRequest(fullName = "João", email = "Joao@Adcca.pt"))
+            coachService.createCoach(CreateCoachRequest(fullName = "João", gender = Gender.M, email = "Joao@Adcca.pt"))
         }
 
         assertEquals("Já existe um treinador com este email", ex.message)
@@ -280,7 +281,7 @@ class CoachServiceTest {
         whenever(staffRoleService.validated(roles)).thenReturn(roles)
 
         val result = coachService.createCoach(
-            CreateCoachRequest(fullName = "Bruno Abílio", kind = CoachKind.STAFF, staffRoles = roles),
+            CreateCoachRequest(fullName = "Bruno Abílio", gender = Gender.M, kind = CoachKind.STAFF, staffRoles = roles),
         )
 
         assertEquals(CoachKind.STAFF, result.kind)

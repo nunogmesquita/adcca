@@ -303,6 +303,7 @@ export function StepAthlete({
 
 			<DuplicateMatchDialog
 				match={activeMatch}
+				gender={gender}
 				onContinue={(m) => onConfirmedMatch?.(m)}
 				onDismiss={() => setMatchDismissed(true)}
 			/>

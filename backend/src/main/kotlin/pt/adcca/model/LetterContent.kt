@@ -34,7 +34,7 @@ class LetterContent(
     @Column(length = 300)
     var closing: String? = null,
 
-    /** Null means the default signer from Configurações. */
+    /** Who signs this template or document; with neither name nor role, no signature block. */
     @Column(name = "signer_name", length = 200)
     var signerName: String? = null,
 

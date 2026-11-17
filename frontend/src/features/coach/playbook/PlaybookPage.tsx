@@ -75,7 +75,7 @@ export function PlaybookPage() {
 		<div className="space-y-5">
 			<div className="flex flex-wrap items-end justify-between gap-4">
 				<div>
-					<h2 className="text-xl font-bold text-navy dark:text-on-surface">{playbook.title}</h2>
+					<h2 className="text-xl font-bold text-navy-ink">{playbook.title}</h2>
 					<p className="mt-1 text-sm text-on-surface-variant">
 						{t("coach.playbook.summary", { chapters: chapters.length, moves: moveCount })}
 					</p>
@@ -122,9 +122,7 @@ export function PlaybookPage() {
 							disabled={saving}
 						/>
 						<div className="mt-6 flex flex-wrap items-center justify-between gap-2">
-							<h3 className="text-lg font-semibold text-navy dark:text-on-surface">
-								{t("coach.playbook.moves")}
-							</h3>
+							<h3 className="text-lg font-semibold text-navy-ink">{t("coach.playbook.moves")}</h3>
 							<div className="flex flex-wrap gap-2">
 								<Button
 									size="sm"

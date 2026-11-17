@@ -117,7 +117,8 @@ class CoachFamilyService(
         }
     }
 
-    private fun guardianRecordsOf(coach: Coach): List<Parent> {
+    /** The parent records of the same person as [coach]: same email, or same NIF. */
+    fun guardianRecordsOf(coach: Coach): List<Parent> {
         val byEmail = coach.normalizedEmail?.let { parentRepository.findByEmail(it).orElse(null) }
         val byNif = coach.normalizedNif?.let { parentRepository.findActiveByNif(it) }.orEmpty()
         return (listOfNotNull(byEmail) + byNif).distinctBy { it.id }

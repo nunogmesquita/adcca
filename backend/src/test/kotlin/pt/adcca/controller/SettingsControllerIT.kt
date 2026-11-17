@@ -140,7 +140,7 @@ class SettingsControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should save the default letter signer and keep it when a client omits it`() {
+    fun `Should ignore the old letter signer fields an older client still sends`() {
         val base = """
             "siblingDiscount": 10.00, "multiActivityDiscount": 10.00, "coachChildDiscount": 10.00,
             "siblingMultiActivityCumulative": false, "siblingCoachChildCumulative": false,
@@ -150,18 +150,10 @@ class SettingsControllerIT : IntegrationTestBase() {
         """.trimIndent()
         mockMvc.put("/api/v1/admin/settings") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{ $base, "letterSignerName": "  Ana Silva ", "letterSignerRole": "Presidente" }"""
+            content = """{ $base, "letterSignerName": "Ana Silva", "letterSignerRole": "Presidente" }"""
         }.andExpect {
             status { isOk() }
-            jsonPath("$.letterSignerName") { value("Ana Silva") }
-        }
-        mockMvc.put("/api/v1/admin/settings") {
-            contentType = MediaType.APPLICATION_JSON
-            content = "{ $base }"
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.letterSignerName") { value("Ana Silva") }
-            jsonPath("$.letterSignerRole") { value("Presidente") }
+            jsonPath("$.letterSignerName") { doesNotExist() }
         }
     }
 }

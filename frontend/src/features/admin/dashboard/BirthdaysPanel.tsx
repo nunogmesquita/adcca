@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import { EmptyState, Icon, Panel, type PanelStatus } from "@/components/ui";
 import { t } from "@/i18n";
+import { coachTitle } from "@/utils/coachTitle";
 import type { UpcomingBirthday } from "./dashboardData";
 import { shortDate } from "./format";
 
@@ -46,7 +47,10 @@ export function BirthdaysPanel({ birthdays, status, onRetry }: Readonly<Birthday
 									</span>
 									<span className="block text-xs text-text-light">
 										{b.isCoach
-											? t("admin.dashboard.birthdays.coach")
+											? t("admin.dashboard.birthdays.coachTurns", {
+													title: coachTitle(b.gender),
+													age: String(b.turns),
+												})
 											: t("admin.dashboard.birthdays.turns", { age: String(b.turns) })}
 									</span>
 								</span>

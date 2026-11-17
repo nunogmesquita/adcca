@@ -39,17 +39,37 @@ describe("FileUploadDialog", () => {
 		expect(onSend).toHaveBeenCalledWith(pdf, undefined);
 	});
 
-	it("needs a card's expiry date, not in the past, and sends it with the file", async () => {
-		const { onSend } = show({ askCardValidity: true });
+	it("sends a card without its expiry date", async () => {
+		const { onSend } = show({ cardValidity: "optional" });
+		await userEvent.upload(screen.getByLabelText("Ficheiro"), pdf);
+		await userEvent.click(screen.getByRole("button", { name: "Enviar" }));
+
+		await waitFor(() => expect(onSend).toHaveBeenCalledWith(pdf, undefined));
+	});
+
+	it("takes a card's expiry date if given, not in the past, and sends it with the file", async () => {
+		const { onSend } = show({ cardValidity: "optional" });
 		await userEvent.upload(screen.getByLabelText("Ficheiro"), pdf);
 		const send = screen.getByRole("button", { name: "Enviar" });
-		expect(send).toBeDisabled();
+		expect(send).toBeEnabled();
 
 		await userEvent.type(screen.getByLabelText(/Válido até/), "2020-01-31");
 		expect(send).toBeDisabled();
 		expect(screen.getByText(/já expirou/)).toBeInTheDocument();
 
 		await userEvent.clear(screen.getByLabelText(/Válido até/));
+		await userEvent.type(screen.getByLabelText(/Válido até/), nextYear);
+		await userEvent.click(send);
+
+		await waitFor(() => expect(onSend).toHaveBeenCalledWith(pdf, nextYear));
+	});
+
+	it("waits for the expiry date when it is required", async () => {
+		const { onSend } = show({ cardValidity: "required" });
+		await userEvent.upload(screen.getByLabelText("Ficheiro"), pdf);
+		const send = screen.getByRole("button", { name: "Enviar" });
+		expect(send).toBeDisabled();
+
 		await userEvent.type(screen.getByLabelText(/Válido até/), nextYear);
 		await userEvent.click(send);
 

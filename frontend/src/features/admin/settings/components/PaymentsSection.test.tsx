@@ -19,8 +19,6 @@ const form = {
 	paymentGraceDays: 30,
 	paymentReminderIntervalDays: 15,
 	birthdayEmailEnabled: false,
-	letterSignerName: "",
-	letterSignerRole: "Presidente da Direção",
 	schedulesInfoItems: [],
 } as AssociationSettings;
 

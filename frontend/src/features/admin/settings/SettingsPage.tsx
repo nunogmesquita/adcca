@@ -10,9 +10,9 @@ import {
 import { LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
+import { CalendarLinksSection } from "./components/CalendarLinksSection";
 import { CollapsibleGroup } from "./components/CollapsibleSection";
 import { DiscountsSection } from "./components/DiscountsSection";
-import { LetterSignerSection } from "./components/LetterSignerSection";
 import { PaymentsSection } from "./components/PaymentsSection";
 import { SchedulesContentSection } from "./components/SchedulesContentSection";
 import { SeasonsSection } from "./components/SeasonsSection";
@@ -36,7 +36,6 @@ const SECTION_FIELDS = {
 		"paymentReminderIntervalDays",
 	],
 	birthday: ["birthdayEmailEnabled"],
-	letterSigner: ["letterSignerName", "letterSignerRole"],
 	schedulesContent: ["schedulesInfoItems"],
 } as const satisfies Record<string, readonly (keyof AssociationSettings)[]>;
 
@@ -137,15 +136,6 @@ export function SettingsPage() {
 						message={settingsMsg?.source === "birthday" ? settingsMsg : null}
 					/>
 				</div>
-				<div className="lg:col-span-2">
-					<LetterSignerSection
-						form={form}
-						onChange={setForm}
-						onSave={createSaveHandler("letterSigner")}
-						loading={savingSource === "letterSigner"}
-						message={settingsMsg?.source === "letterSigner" ? settingsMsg : null}
-					/>
-				</div>
 			</div>
 			<CollapsibleGroup>
 				<SchedulesContentSection
@@ -157,6 +147,7 @@ export function SettingsPage() {
 				/>
 				<SportsLocationsSection />
 				<WhatsAppLinksSection />
+				<CalendarLinksSection />
 			</CollapsibleGroup>
 		</div>
 	);

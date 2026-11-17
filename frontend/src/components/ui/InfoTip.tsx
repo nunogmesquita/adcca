@@ -115,7 +115,7 @@ export function InfoTip({ title, children, example }: Readonly<InfoTipProps>) {
 					aria-hidden="true"
 					className={`flex h-5 w-5 items-center justify-center rounded-full border-[1.5px] border-navy font-display text-[13px] font-bold leading-none transition-colors group-focus-visible:ring-2 group-focus-visible:ring-primary group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-surface dark:border-on-surface dark:group-focus-visible:ring-secondary ${
 						open
-							? "bg-navy text-white dark:bg-on-surface dark:text-surface"
+							? "bg-navy-fill text-on-navy-fill"
 							: "text-navy group-hover:bg-surface-container-high dark:text-on-surface"
 					}`}
 				>

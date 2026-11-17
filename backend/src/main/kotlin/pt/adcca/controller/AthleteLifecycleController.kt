@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.PutMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.ArchiveAthleteRequest
@@ -39,12 +40,31 @@ class AthleteLifecycleController(
 ) {
 
     /** Active athletes with nothing live in the active season, for the bulk archive. */
+    /** Athletes with nothing live in [season] (the active season when left out). */
     @GetMapping("/inactive")
-    fun inactive(): List<InactiveAthleteResponse> = athleteLifecycleService.inactiveInActiveSeason()
+    fun inactive(@RequestParam(required = false) season: String?): List<InactiveAthleteResponse> =
+        athleteLifecycleService.inactiveIn(season)
 
     @PostMapping("/archive-inactive")
-    fun archiveInactive(@Valid @RequestBody request: ArchiveInactiveRequest): ArchiveInactiveResponse =
-        ArchiveInactiveResponse(archived = athleteLifecycleService.archiveInactive(request.athleteIds))
+    fun archiveInactive(
+        @Valid @RequestBody request: ArchiveInactiveRequest,
+        @RequestParam(required = false) season: String?,
+    ): ArchiveInactiveResponse =
+        ArchiveInactiveResponse(archived = athleteLifecycleService.archiveInactive(request.athleteIds, season))
+
+    /** What leaving [season] cancels, without archiving the athlete. */
+    @GetMapping("/{id}/season-cancel-preview")
+    fun seasonCancelPreview(@PathVariable id: UUID, @RequestParam season: String): AthleteArchivePreview =
+        athleteLifecycleService.seasonCancelPreview(id, season)
+
+    /** Cancels the athlete's live enrollments in [season] with the given invoice decisions; no archive. */
+    @PostMapping("/{id}/cancel-season")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun cancelSeason(
+        @PathVariable id: UUID,
+        @RequestParam season: String,
+        @Valid @RequestBody(required = false) request: ArchiveAthleteRequest?,
+    ) = athleteLifecycleService.cancelSeason(id, season, request ?: ArchiveAthleteRequest())
 
     @GetMapping("/{id}/archive-preview")
     fun archivePreview(@PathVariable id: UUID): AthleteArchivePreview = athleteLifecycleService.archivePreview(id)

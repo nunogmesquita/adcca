@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { type AdminActivity, fetchAdminActivities, fetchSeasons, type Season } from "@/api/admin";
+import { type AdminActivity, fetchAdminActivities } from "@/api/admin";
 import { LoadingState } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
 import { ChipGroup } from "@/components/ui/ChipGroup";
@@ -8,6 +8,8 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { WEEKDAYS } from "@/data/constants";
+import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { TOUCH_QUERY, useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { ScheduleBlockDetails } from "./ScheduleBlockDetails";
@@ -52,7 +54,6 @@ const LOCATION_COLORS: Record<string, { bg: string; border: string; text: string
 };
 
 export function AdminSchedulesPage() {
-	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [activities, setActivities] = useState<AdminActivity[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
@@ -68,29 +69,24 @@ export function AdminSchedulesPage() {
 	const isTouch = useMediaQuery(TOUCH_QUERY);
 	const [selectedBlock, setSelectedBlock] = useState<ScheduleBlock | null>(null);
 
-	const activeSeason = useMemo(() => seasons.find((s) => s.active), [seasons]);
+	// Kept in the address and for this tab; starts on the active season.
+	const { seasons, selectedSeason, setSelectedSeason, loaded, loadFailed } =
+		useRememberedSeasonSelection("horarios");
+	useEffect(() => {
+		if (loadFailed) setError(t("common.loadError"));
+		// Nothing to show without a season (none active and none chosen).
+		if (loadFailed || (loaded && !selectedSeason)) setLoading(false);
+	}, [loaded, loadFailed, selectedSeason]);
 
 	useEffect(() => {
-		fetchSeasons()
-			.then((data) => {
-				setSeasons(data);
-				if (!data.some((s) => s.active)) setLoading(false);
-			})
-			.catch(() => {
-				setError(t("common.loadError"));
-				setLoading(false);
-			});
-	}, []);
-
-	useEffect(() => {
-		if (!activeSeason) return;
+		if (!selectedSeason) return;
 		setLoading(true);
 		setError(null);
-		fetchAdminActivities(activeSeason.name)
+		fetchAdminActivities(selectedSeason)
 			.then(setActivities)
 			.catch(() => setError(t("common.loadError")))
 			.finally(() => setLoading(false));
-	}, [activeSeason]);
+	}, [selectedSeason]);
 
 	const filteredActivities = useMemo(
 		() =>
@@ -178,11 +174,16 @@ export function AdminSchedulesPage() {
 		<div>
 			<PageHeader
 				title={t("admin.schedules.title")}
-				subtitle={
-					activeSeason
-						? t("admin.schedules.subtitleWithSeason", { season: activeSeason.name })
-						: t("admin.schedules.subtitle")
+				titleAside={
+					seasons.length > 0 && (
+						<SeasonSelector
+							seasons={seasons}
+							selected={selectedSeason}
+							onSelect={setSelectedSeason}
+						/>
+					)
 				}
+				subtitle={t("admin.schedules.subtitle")}
 			/>
 
 			{/* Filters */}

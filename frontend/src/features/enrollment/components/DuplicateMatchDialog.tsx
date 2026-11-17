@@ -4,6 +4,8 @@ import { t } from "@/i18n";
 
 interface DuplicateMatchDialogProps {
 	match: AthleteMatchResponse | null;
+	/** The child's gender as typed in the form ("M", "F", or empty), so the text agrees with it. */
+	gender?: string;
 	/** Continue into the flow that reuses the existing record (renewal or prefilled new). */
 	onContinue: (match: AthleteMatchResponse) => void;
 	/** Dismiss the warning and keep filling the new-enrollment form. */
@@ -11,7 +13,7 @@ interface DuplicateMatchDialogProps {
 }
 
 /**
- * Shown when the enrollment form detects (CONFIDENT) that the athlete being entered already exists.
+ * Shown when the enrollment form detects that the athlete being entered already exists.
  * Three variants:
  * - already enrolled this season -> informational, cannot re-enroll; offer to go back
  * - has a prior enrollment       -> offer to continue as a renewal
@@ -19,29 +21,31 @@ interface DuplicateMatchDialogProps {
  */
 export function DuplicateMatchDialog({
 	match,
+	gender = "",
 	onContinue,
 	onDismiss,
 }: Readonly<DuplicateMatchDialogProps>) {
 	if (!match) return null;
 
+	const g = gender === "M" || gender === "F" ? gender : "X";
 	const alreadyEnrolled = match.alreadyEnrolledThisSeason;
 	const message = alreadyEnrolled
-		? t("enrollment.duplicateMatch.alreadyEnrolledMessage")
+		? t(`enrollment.duplicateMatch.${g}.alreadyEnrolledMessage`)
 		: match.hasPriorEnrollment
-			? t("enrollment.duplicateMatch.renewalMessage")
-			: t("enrollment.duplicateMatch.reuseMessage");
+			? t(`enrollment.duplicateMatch.${g}.renewalMessage`)
+			: t(`enrollment.duplicateMatch.${g}.reuseMessage`);
 
 	return (
 		<Dialog
 			open={match !== null}
 			onClose={onDismiss}
-			title={t("enrollment.duplicateMatch.title")}
+			title={t(`enrollment.duplicateMatch.${g}.title`)}
 			maxWidth="max-w-md"
 		>
 			<p className="text-sm text-text-muted">{message}</p>
-			<DialogFooter>
-				<Button variant="ghost" onClick={onDismiss}>
-					{alreadyEnrolled ? t("common.back") : t("enrollment.duplicateMatch.continueNew")}
+			<DialogFooter equal={!alreadyEnrolled}>
+				<Button variant="outline" onClick={onDismiss}>
+					{alreadyEnrolled ? t("common.back") : t(`enrollment.duplicateMatch.${g}.continueNew`)}
 				</Button>
 				{!alreadyEnrolled && (
 					<Button onClick={() => onContinue(match)}>

@@ -124,7 +124,7 @@ export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProp
 						</span>,
 						<div key={`${row.moment}-t`} className="flex items-center gap-1.5">
 							<i
-								className="block h-3 bg-navy dark:bg-on-surface"
+								className="block h-3 bg-navy-fill"
 								style={{ width: `${(row.minutes / mostMinutes) * 100}%` }}
 							/>
 							<span className="tabular-nums text-on-surface">{row.minutes}</span>

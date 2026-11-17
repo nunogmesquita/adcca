@@ -5,6 +5,7 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import {
 	confirmPublicUpload,
 	deletePublicDocument,
+	fetchPublicDocumentUrl,
 	requestPublicUploadUrl,
 	uploadFileToS3,
 } from "@/api/documents";
@@ -16,6 +17,7 @@ vi.mock("@/api/documents", () => ({
 	uploadFileToS3: vi.fn(),
 	confirmPublicUpload: vi.fn(),
 	deletePublicDocument: vi.fn(),
+	fetchPublicDocumentUrl: vi.fn(),
 }));
 
 afterEach(() => {
@@ -88,5 +90,26 @@ describe("StepUploads", () => {
 
 		await waitFor(() => expect(deletePublicDocument).toHaveBeenCalledWith("p1", "grant"));
 		expect(screen.queryByText("eu.jpg")).not.toBeInTheDocument();
+	});
+
+	it("opens a document already sent, so the parent can see it before replacing it", async () => {
+		vi.mocked(fetchPublicDocumentUrl).mockResolvedValue("https://s3/eu.jpg?sig");
+		const tab = { location: { href: "" }, close: vi.fn() };
+		const open = vi.spyOn(window, "open").mockReturnValue(tab as never);
+		show([{ id: "p1", entityType: "ATHLETE", docType: "PHOTO", fileName: "eu.jpg" }] as never);
+
+		await userEvent.click(within(row(/^Fotografia/)).getByRole("button", { name: "Descarregar" }));
+
+		await waitFor(() => expect(tab.location.href).toBe("https://s3/eu.jpg?sig"));
+		expect(fetchPublicDocumentUrl).toHaveBeenCalledWith("p1", "grant");
+		expect(
+			within(row(/^Cartão de Cidadão do/)).queryByRole("button", { name: "Descarregar" }),
+		).toBeNull();
+		open.mockRestore();
+	});
+
+	it("lists the documents without bullets", () => {
+		show();
+		expect(screen.getAllByRole("listitem")[0]?.parentElement?.tagName).toBe("UL");
 	});
 });

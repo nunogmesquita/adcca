@@ -13,6 +13,7 @@ const profile: CoachProfile = {
 	fullName: "Rita Costa",
 	email: "rita@adcca.pt",
 	birthDate: "1990-05-01",
+	gender: "F",
 	phone: "912345678",
 	nif: "123456789",
 	cc: "12345678 9ZZ4",
@@ -31,6 +32,7 @@ const profile: CoachProfile = {
 const empty: CoachProfileFormValue = {
 	fullName: "",
 	birthDate: "",
+	gender: "",
 	phone: "",
 	nif: "",
 	cc: "",
@@ -53,6 +55,7 @@ describe("toFormValue", () => {
 			...profile,
 			fullName: "",
 			birthDate: null,
+			gender: null,
 			phone: null,
 			nif: null,
 			cc: null,

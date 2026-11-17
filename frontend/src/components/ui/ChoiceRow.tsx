@@ -13,8 +13,8 @@ interface ChoiceRowProps {
 }
 
 const ACTION_TONES = {
-	default: "bg-navy group-hover:bg-navy-light",
-	primary: "bg-primary group-hover:bg-primary-dark",
+	default: "bg-navy-fill text-on-navy-fill group-hover:bg-navy-fill-hover",
+	primary: "bg-primary text-white group-hover:bg-primary-dark",
 } as const;
 
 /**
@@ -34,7 +34,7 @@ export function ChoiceRow({ to, title, description, action, tone = "default" }: 
 				<span className="text-body-sm text-on-surface-variant md:text-[15px]">{description}</span>
 			</span>
 			<span
-				className={`flex h-11 w-11 shrink-0 items-center justify-center font-semibold text-white transition md:h-13 md:w-48 ${ACTION_TONES[tone]}`}
+				className={`flex h-11 w-11 shrink-0 items-center justify-center font-semibold transition md:h-13 md:w-48 ${ACTION_TONES[tone]}`}
 			>
 				<span className="sr-only md:not-sr-only">{action}</span>
 				<Icon name="chevron_right" size={24} className="md:hidden" />

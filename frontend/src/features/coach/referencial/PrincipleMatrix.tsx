@@ -46,7 +46,7 @@ export function PrincipleMatrix({ title, principles, fundamentos }: PrincipleMat
 													name="check"
 													size={18}
 													label={t("coach.referencial.serves", { principle: principle.name })}
-													className="text-navy"
+													className="text-navy-ink"
 												/>
 											)}
 										</td>

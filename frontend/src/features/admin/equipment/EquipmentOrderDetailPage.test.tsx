@@ -13,6 +13,7 @@ const api = vi.hoisted(() => ({
 	sendEquipmentPickupEmail: vi.fn(),
 	updateEquipmentOrderItems: vi.fn(),
 	updateEquipmentOrderStatus: vi.fn(),
+	fetchEquipmentItemsForAthlete: vi.fn(),
 }));
 
 vi.mock("@/api/equipment", () => api);
@@ -53,6 +54,7 @@ beforeEach(() => {
 	api.fetchEquipmentOrderById.mockResolvedValue(order);
 	api.fetchEquipmentItems.mockResolvedValue([]);
 	api.fetchKitGroups.mockResolvedValue([]);
+	api.fetchEquipmentItemsForAthlete.mockResolvedValue({ kits: [], extras: [] });
 });
 
 afterEach(() => {
@@ -173,5 +175,39 @@ describe("EquipmentOrderDetailPage sections", () => {
 		await waitFor(() =>
 			expect(api.overrideEquipmentOrderAmount).toHaveBeenCalledWith("ord-1", null, null),
 		);
+	});
+
+	it("offers an athlete's order only the kits of their activities", async () => {
+		const user = userEvent.setup();
+		api.fetchKitGroups.mockResolvedValue([
+			{
+				name: "Futsal - Petizes",
+				price: 100,
+				itemIds: [],
+				itemQuantities: {},
+				itemsTotal: 0,
+				activities: [],
+			},
+			{
+				name: "Kit Voleibol - Infantis",
+				price: 100,
+				itemIds: [],
+				itemQuantities: {},
+				itemsTotal: 0,
+				activities: [],
+			},
+		]);
+		api.fetchEquipmentItemsForAthlete.mockResolvedValue({
+			kits: [{ name: "Futsal - Petizes", price: 100, items: [] }],
+			extras: [],
+		});
+		show();
+
+		await user.click(await screen.findByRole("button", { name: "Editar artigos" }));
+		const dialog = await screen.findByRole("dialog");
+
+		expect(await within(dialog).findByText("Kit Futsal - Petizes")).toBeInTheDocument();
+		expect(within(dialog).queryByText("Kit Voleibol - Infantis")).not.toBeInTheDocument();
+		expect(api.fetchEquipmentItemsForAthlete).toHaveBeenCalledWith("ath-1");
 	});
 });

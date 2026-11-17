@@ -18,7 +18,7 @@ import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -35,7 +35,8 @@ import {
 export function EquipmentOrdersPage() {
 	const navigate = useNavigate();
 	const list = useAdminList<EquipmentOrderResponse, EquipmentOrderSortField>(equipmentOrdersConfig);
-	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
+	const { seasons, selectedSeason, setSelectedSeason } =
+		useRememberedSeasonSelection("equipamentos");
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const bulk = useBulkDelete({
 		removeMany: bulkDeleteEquipmentOrders,

@@ -84,7 +84,7 @@ export function MovesLibraryPage() {
 							onClick={() => setMoment(m.code)}
 							className={`min-h-10 rounded-full border px-3.5 text-sm ${
 								moment === m.code
-									? "border-navy bg-navy text-white dark:border-secondary dark:bg-secondary dark:text-navy"
+									? "border-navy-fill bg-navy-fill text-on-navy-fill"
 									: "border-outline bg-surface text-on-surface"
 							}`}
 						>

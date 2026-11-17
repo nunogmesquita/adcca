@@ -14,7 +14,10 @@ interface RenewalBannerProps {
 export function RenewalBanner({ season, pending }: Readonly<RenewalBannerProps>) {
 	if (pending.length === 0) return null;
 	return (
-		<section aria-labelledby="renewal-title" className="rounded-xl bg-navy p-4 text-white sm:p-5">
+		<section
+			aria-labelledby="renewal-title"
+			className="rounded-xl bg-navy-panel p-4 text-white sm:p-5"
+		>
 			<h2 id="renewal-title" className="text-base font-semibold">
 				{t("parent.home.renewalTitle", { season })}
 			</h2>

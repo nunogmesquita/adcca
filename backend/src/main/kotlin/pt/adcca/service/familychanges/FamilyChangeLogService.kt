@@ -64,9 +64,6 @@ class FamilyChangeLogService(private val repository: ParentChangeLogRepository) 
         return repository.save(entry)
     }
 
-    @Transactional(readOnly = true)
-    fun ofFamily(parentId: UUID): List<ParentChangeLog> = repository.findByParentIdOrderByCreatedAtDesc(parentId)
-
     /** The parent's changes no admin has looked at yet, newest first. */
     @Transactional(readOnly = true)
     fun unseen(): List<ParentChangeLog> =

@@ -154,7 +154,7 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 				<div
 					role="toolbar"
 					aria-label={t("coach.moves.editor.tools")}
-					className="hidden shrink-0 grid-cols-2 gap-1 rounded-lg bg-navy p-2 md:grid md:w-48"
+					className="hidden shrink-0 grid-cols-2 gap-1 rounded-lg bg-navy-panel p-2 md:grid md:w-48"
 				>
 					{TOOLS.map((option) => {
 						const on = option === tool;

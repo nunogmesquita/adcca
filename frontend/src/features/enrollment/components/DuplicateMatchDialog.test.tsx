@@ -51,4 +51,34 @@ describe("DuplicateMatchDialog", () => {
 
 		expect(screen.queryByText("Continuar com o registo existente")).not.toBeInTheDocument();
 	});
+
+	it("agrees with the child's gender, and stays neutral before one is chosen", () => {
+		const { rerender } = render(
+			<DuplicateMatchDialog
+				match={confident()}
+				gender="F"
+				onContinue={vi.fn()}
+				onDismiss={vi.fn()}
+			/>,
+		);
+		expect(screen.getByRole("dialog", { name: "Atleta já registada" })).toBeInTheDocument();
+		expect(screen.getByText(/Encontrámos uma atleta/)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Não, é outra atleta" })).toBeInTheDocument();
+
+		rerender(
+			<DuplicateMatchDialog
+				match={confident()}
+				gender="M"
+				onContinue={vi.fn()}
+				onDismiss={vi.fn()}
+			/>,
+		);
+		expect(screen.getByRole("button", { name: "Não, é outro atleta" })).toBeInTheDocument();
+	});
+
+	it("gives both choices the same size", () => {
+		render(<DuplicateMatchDialog match={confident()} onContinue={vi.fn()} onDismiss={vi.fn()} />);
+		const footer = screen.getByRole("button", { name: "Não, é outro/a atleta" }).parentElement;
+		expect(footer).toHaveClass("sm:grid-cols-2");
+	});
 });

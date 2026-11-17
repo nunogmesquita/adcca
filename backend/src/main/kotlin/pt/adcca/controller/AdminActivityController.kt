@@ -20,8 +20,6 @@ import pt.adcca.controller.dto.ActivityResponse
 import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
-import pt.adcca.controller.dto.UpdateWhatsAppLinkRequest
-import pt.adcca.controller.dto.WhatsAppLinkResponse
 import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
@@ -188,41 +186,6 @@ class AdminActivityController(
                 message = Messages.DELETE_ACTIVITY_CONFIRMATION.format(result.count),
             )
         }
-    }
-
-    @GetMapping("/activities/whatsapp-links")
-    @Transactional(readOnly = true)
-    fun getWhatsAppLinks(
-        @RequestParam(required = false) season: String?,
-    ): List<WhatsAppLinkResponse> {
-        val targetSeason = season ?: seasonService.getActiveSeason().name
-        return activityService.getActivitiesBySeason(targetSeason).map {
-            WhatsAppLinkResponse(
-                activityId = it.id.toString(),
-                sport = it.sport,
-                level = it.level,
-                season = it.season,
-                whatsappGroupLink = it.whatsappGroupLink,
-            )
-        }
-    }
-
-    @PutMapping("/activities/{id}/whatsapp-link")
-    @PreAuthorize("hasRole('ADMIN')")
-    fun updateWhatsAppLink(
-        @PathVariable id: UUID,
-        @Valid @RequestBody request: UpdateWhatsAppLinkRequest,
-    ): WhatsAppLinkResponse {
-        val activity = activityService.getActivityById(id)
-        activity.whatsappGroupLink = request.whatsappGroupLink?.trim()?.ifBlank { null }
-        activityRepository.save(activity)
-        return WhatsAppLinkResponse(
-            activityId = activity.id.toString(),
-            sport = activity.sport,
-            level = activity.level,
-            season = activity.season,
-            whatsappGroupLink = activity.whatsappGroupLink,
-        )
     }
 
     @GetMapping("/activities/{id}/athletes")

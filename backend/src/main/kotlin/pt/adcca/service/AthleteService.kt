@@ -65,9 +65,18 @@ class AthleteService(
     private fun escapeLike(value: String): String =
         value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
+    /**
+     * The athletes of [season] (every athlete when null). A season other than the active one is
+     * history ([historical]): it lists everyone enrolled in it, archived since or not, with what they
+     * had in that season, not their state today.
+     */
     @Transactional(readOnly = true)
-    fun getAthletes(includeArchived: Boolean = false, season: String? = null): List<AthleteListResponse> {
-        val allAthletes = listAthletes(includeArchived, season)
+    fun getAthletes(
+        includeArchived: Boolean = false,
+        season: String? = null,
+        historical: Boolean = false,
+    ): List<AthleteListResponse> {
+        val allAthletes = listAthletes(includeArchived || historical, season)
 
         // Pre-compute combined sibling counts (implicit from same parent + explicit from join table)
         val siblingCounts = computeSiblingCounts(allAthletes)
@@ -83,6 +92,7 @@ class AthleteService(
         return allAthletes.map { athlete ->
             val athleteId = athlete.id!!
             val allEnrollments = enrollmentsByAthlete[athleteId].orEmpty()
+                .filter { !historical || it.activity.season == season }
             val activeEnrollments = allEnrollments.filter { it.status == EnrollmentStatus.ACTIVE }
             val activeSports = activeEnrollments.map { it.activity.sport }.distinct()
             val futsalLevel = activeEnrollments
@@ -116,7 +126,7 @@ class AthleteService(
                 siblingCount = siblingCount,
                 futsalLevel = futsalLevel,
                 totalMonthlyFee = totalMonthlyFee,
-                status = deriveStatus(athlete, allEnrollments),
+                status = deriveStatus(athlete, allEnrollments, ignoreArchive = historical),
                 deletedAt = athlete.deletedAt?.toString(),
                 ccStatus = ccStatuses[athleteId],
                 photoUrl = photoUrls[athleteId],
@@ -192,9 +202,16 @@ class AthleteService(
         else -> athleteRepository.findAllActive()
     }
 
-    /** ARCHIVED when soft-deleted; else ACTIVE / WAITLISTED / INACTIVE by enrollment state. */
-    private fun deriveStatus(athlete: Athlete, enrollments: List<Enrollment>): String = when {
-        athlete.deletedAt != null -> "ARCHIVED"
+    /**
+     * ARCHIVED when soft-deleted (unless [ignoreArchive]: a past season shows what the athlete had
+     * then); else ACTIVE / WAITLISTED / INACTIVE by enrollment state.
+     */
+    private fun deriveStatus(
+        athlete: Athlete,
+        enrollments: List<Enrollment>,
+        ignoreArchive: Boolean = false,
+    ): String = when {
+        !ignoreArchive && athlete.deletedAt != null -> "ARCHIVED"
         enrollments.any { it.status == EnrollmentStatus.ACTIVE } -> "ACTIVE"
         enrollments.any { it.status == EnrollmentStatus.WAITLISTED } -> "WAITLISTED"
         else -> "INACTIVE"

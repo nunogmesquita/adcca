@@ -34,9 +34,7 @@ export function CadernoMovePicker({ chapters, exclude, onAdd, onClose }: Caderno
 				<div className="flex max-h-[60vh] flex-col gap-5 overflow-y-auto">
 					{shown.map(({ chapter, moves }) => (
 						<fieldset key={chapter.id} className="flex flex-col gap-2">
-							<legend className="mb-1 text-sm font-semibold text-navy dark:text-on-surface">
-								{chapter.title}
-							</legend>
+							<legend className="mb-1 text-sm font-semibold text-navy-ink">{chapter.title}</legend>
 							<ul className="grid grid-cols-1 gap-3 sm:grid-cols-2">
 								{moves.map((move) => {
 									const on = picked.some((p) => p.move.id === move.id);

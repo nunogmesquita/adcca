@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Button } from "@/components/ui";
+import { Button, ImageLightbox } from "@/components/ui";
 import { t } from "@/i18n";
 import { type FileKind, takesImages } from "@/utils/documentFile";
 import { FileDrop } from "./FileDrop";
@@ -79,6 +79,8 @@ export function FileField({
 		paste: takesImages(kind),
 	});
 	const message = drop.problem ?? error;
+	const [enlarged, setEnlarged] = useState(false);
+	const alt = previewAlt ?? label;
 
 	return (
 		<div className="flex flex-col gap-1.5">
@@ -92,11 +94,26 @@ export function FileField({
 						}`}
 					>
 						{isImage && url && (
-							<img
-								src={url}
-								alt={previewAlt ?? label}
-								className="max-h-56 max-w-full self-start rounded-lg border border-border bg-white object-contain"
-							/>
+							<>
+								<button
+									type="button"
+									onClick={() => setEnlarged(true)}
+									aria-label={t("common.viewImage", { alt })}
+									className="self-start cursor-zoom-in rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+								>
+									<img
+										src={url}
+										alt={alt}
+										className="max-h-56 max-w-full rounded-lg border border-border bg-white object-contain"
+									/>
+								</button>
+								<ImageLightbox
+									open={enlarged}
+									onClose={() => setEnlarged(false)}
+									src={url}
+									alt={alt}
+								/>
+							</>
 						)}
 						{name &&
 							(url ? (

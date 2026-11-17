@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import type { TptdGrade, UefaGrade } from "./coaches";
+import type { Gender, TptdGrade, UefaGrade } from "./coaches";
 import type { DocumentInfo, DocumentSource } from "./documents";
 import { API_BASE_URL } from "./http";
 
@@ -10,6 +10,7 @@ export interface CoachProfile {
 	/** The login; only an admin can change it. */
 	email: string | null;
 	birthDate: string | null;
+	gender: Gender | null;
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;
@@ -40,6 +41,8 @@ export interface CoachProfile {
 export interface CoachProfileUpdate {
 	fullName: string;
 	birthDate: string | null;
+	/** Left out, it stays as it is. */
+	gender?: Gender;
 	phone: string | null;
 	nif: string | null;
 	cc: string | null;

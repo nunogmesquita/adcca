@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import {
 	type AthleteArchivePreview,
 	archiveAthlete,
+	cancelSeason,
 	fetchArchivePreview,
+	fetchSeasonCancelPreview,
 } from "@/api/athleteLifecycle";
 import {
 	type InvoiceChoices,
@@ -17,21 +19,29 @@ import { t } from "@/i18n";
 interface ArchiveAthleteDialogProps {
 	athleteId: string;
 	athleteName: string;
+	/**
+	 * Leave only this season: its live enrollments are cancelled and the athlete stays active (the
+	 * Atletas page was showing a season other than the active one). Without it, the athlete is
+	 * archived.
+	 */
+	season?: string;
 	onClose: () => void;
 	onArchived: () => void;
 }
 
 /**
- * Says what archiving the athlete does before doing it: which live enrollments are cancelled (with a
+ * Says what archiving the athlete (or, with [season], leaving only that season) does before doing it: which live enrollments are cancelled (with a
  * decision per issued invoice), that the athlete leaves the current teams, whether the parent is
  * archived too, and which camp/equipment purchases are left as they are.
  */
 export function ArchiveAthleteDialog({
 	athleteId,
 	athleteName,
+	season,
 	onClose,
 	onArchived,
 }: Readonly<ArchiveAthleteDialogProps>) {
+	const k = season ? "admin.athletes.cancelSeason" : "admin.athletes.archive";
 	const [preview, setPreview] = useState<AthleteArchivePreview | null>(null);
 	// Per enrollment: two enrollments are often billed on the same invoice, each with its own decision.
 	const [choices, setChoices] = useState<Record<string, InvoiceChoices>>({});
@@ -39,7 +49,7 @@ export function ArchiveAthleteDialog({
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		fetchArchivePreview(athleteId)
+		(season ? fetchSeasonCancelPreview(athleteId, season) : fetchArchivePreview(athleteId))
 			.then((p) => {
 				setPreview(p);
 				setChoices(
@@ -49,22 +59,21 @@ export function ArchiveAthleteDialog({
 				);
 			})
 			.catch((e) => setError(e instanceof Error ? e.message : t("admin.athletes.archive.error")));
-	}, [athleteId]);
+	}, [athleteId, season]);
 
 	async function handleConfirm() {
 		if (!preview) return;
 		setSaving(true);
 		setError(null);
 		try {
-			await archiveAthlete(
-				athleteId,
-				preview.enrollments
-					.filter((e) => e.invoices.length > 0)
-					.map((e) => ({
-						enrollmentId: e.enrollmentId,
-						adjustments: toInvoiceAdjustments(e.invoices, choices[e.enrollmentId] ?? {}),
-					})),
-			);
+			const decisions = preview.enrollments
+				.filter((e) => e.invoices.length > 0)
+				.map((e) => ({
+					enrollmentId: e.enrollmentId,
+					adjustments: toInvoiceAdjustments(e.invoices, choices[e.enrollmentId] ?? {}),
+				}));
+			if (season) await cancelSeason(athleteId, season, decisions);
+			else await archiveAthlete(athleteId, decisions);
 			onArchived();
 		} catch (e) {
 			setError(e instanceof Error ? e.message : t("admin.athletes.archive.error"));
@@ -76,16 +85,16 @@ export function ArchiveAthleteDialog({
 		<Dialog
 			open
 			onClose={onClose}
-			title={t("admin.athletes.archive.title", { name: athleteName })}
+			title={t(`${k}.title`, { name: athleteName, season: season ?? "" })}
 			maxWidth="max-w-lg"
 		>
 			<div className="space-y-4 text-sm text-text-light">
 				{!preview && !error && <LoadingState />}
 				{preview && (
 					<>
-						<p>{t("admin.athletes.archive.intro")}</p>
+						<p>{t(`${k}.intro`, { season: season ?? "" })}</p>
 						{preview.enrollments.length === 0 ? (
-							<p>{t("admin.athletes.archive.noLive")}</p>
+							<p>{t(`${k}.noLive`, { season: season ?? "" })}</p>
 						) : (
 							<div className="space-y-3">
 								<p>{t("admin.athletes.archive.cancels")}</p>
@@ -108,7 +117,7 @@ export function ArchiveAthleteDialog({
 								))}
 							</div>
 						)}
-						<p>{t("admin.athletes.archive.leavesTeams")}</p>
+						{!season && <p>{t("admin.athletes.archive.leavesTeams")}</p>}
 						{preview.parentArchived && (
 							<Alert tone="info">{t("admin.athletes.archive.parentToo")}</Alert>
 						)}
@@ -122,7 +131,7 @@ export function ArchiveAthleteDialog({
 								</ul>
 							</Alert>
 						)}
-						<p>{t("admin.athletes.archive.undo")}</p>
+						<p>{t(`${k}.undo`)}</p>
 					</>
 				)}
 				{error && <Alert>{error}</Alert>}
@@ -135,10 +144,14 @@ export function ArchiveAthleteDialog({
 					variant="destructive"
 					onClick={handleConfirm}
 					loading={saving}
-					loadingText={t("common.archiving")}
-					disabled={!preview || !Object.values(choices).every(invoiceChoicesValid)}
+					loadingText={t(season ? "common.saving" : "common.archiving")}
+					disabled={
+						!preview ||
+						(season !== undefined && preview.enrollments.length === 0) ||
+						!Object.values(choices).every(invoiceChoicesValid)
+					}
 				>
-					{t("admin.athletes.archive.confirm")}
+					{t(`${k}.confirm`)}
 				</Button>
 			</DialogFooter>
 		</Dialog>

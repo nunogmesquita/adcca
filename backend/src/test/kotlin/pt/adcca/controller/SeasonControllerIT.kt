@@ -8,6 +8,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import pt.adcca.IntegrationTestBase
+import pt.adcca.service.CalendarRules
 import pt.adcca.model.Season
 import pt.adcca.repository.SeasonRepository
 
@@ -36,14 +37,33 @@ class SeasonControllerIT : IntegrationTestBase() {
             }
     }
 
+    /** The start year of the latest season in the shared test database. */
+    private fun latestStartYear(): Int = seasonRepository.findAll()
+        .mapNotNull { runCatching { CalendarRules.seasonStartYear(it.name) }.getOrNull() }
+        .max()
+
+    private fun postSeason(name: String) = mockMvc.post("/api/v1/admin/seasons") {
+        contentType = MediaType.APPLICATION_JSON
+        content = """{"name": "$name"}"""
+    }
+
     @Test
-    fun `Should create a new season`() {
-        mockMvc.post("/api/v1/admin/seasons") {
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"name": "2028/2029"}"""
-        }.andExpect {
+    fun `Should create the season right after the latest one`() {
+        val next = latestStartYear() + 1
+        postSeason("$next/${next + 1}").andExpect {
             status { isCreated() }
-            jsonPath("$.name") { value("2028/2029") }
+            jsonPath("$.name") { value("$next/${next + 1}") }
         }
+    }
+
+    @Test
+    fun `Should refuse a season that skips a year, goes back, or has years apart`() {
+        val latest = latestStartYear()
+        postSeason("${latest + 2}/${latest + 3}").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("A nova época tem de ser ${latest + 1}/${latest + 2}, a seguir a $latest/${latest + 1}.") }
+        }
+        postSeason("${latest - 5}/${latest - 4}").andExpect { status { isBadRequest() } }
+        postSeason("${latest + 1}/${latest + 3}").andExpect { status { isBadRequest() } }
     }
 }

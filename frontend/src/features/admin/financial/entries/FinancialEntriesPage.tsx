@@ -14,8 +14,10 @@ import { DataTable } from "@/components/table/DataTable";
 import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { EntryFormDialog } from "./EntryFormDialog";
 import {
@@ -40,6 +42,11 @@ export function FinancialEntriesPage() {
 	const config = useMemo(() => buildEntriesConfig(categories), [categories]);
 
 	const list = useAdminList<RegistryRow, EntrySortField>(config);
+	const season = useRememberedSeasonSelection("registos");
+	const seasons = season.seasons;
+	useEffect(() => {
+		if (season.selectedSeason) list.setSelectedSeason(season.selectedSeason);
+	}, [season.selectedSeason, list.setSelectedSeason]);
 	const navigate = useNavigate();
 
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -218,6 +225,13 @@ export function FinancialEntriesPage() {
 		<AdminListPage
 			title={t("admin.financial.entries.title")}
 			subtitle=""
+			seasonSelector={
+				<SeasonSelector
+					seasons={seasons}
+					selected={list.selectedSeason}
+					onSelect={season.setSelectedSeason}
+				/>
+			}
 			createLabel={t("admin.financial.entries.create")}
 			onCreate={() => setShowCreateDialog(true)}
 			actions={generateButton}

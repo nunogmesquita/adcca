@@ -11,29 +11,36 @@ import {
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
+import { nextSeason } from "../nextSeason";
 import { Feedback } from "./Feedback";
 
 export function SeasonsSection() {
 	const [seasons, setSeasons] = useState<Season[]>([]);
 	const [activities, setActivities] = useState<{ id: string; sport: string; level: string }[]>([]);
-	const [seasonName, setSeasonName] = useState(() => {
-		const y = new Date().getFullYear();
-		return `${y + 1}/${y + 2}`;
-	});
-	const [copyFrom, setCopyFrom] = useState("");
+	// The only season that can be created: the one after the latest, copying from the latest.
+	const next = nextSeason(seasons.map((s) => s.name));
+	const seasonName = next.name;
+	const [copyLatest, setCopyLatest] = useState(true);
+	const copyFrom = copyLatest && next.previous ? next.previous : "";
 	const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
 	const [loading, setLoading] = useState(false);
 	const [msg, setMsg] = useState<{ ok: boolean; text: string } | null>(null);
 	const [confirmCreate, setConfirmCreate] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState<Season | null>(null);
 	const [deleteLoading, setDeleteLoading] = useState(false);
+	// How many activities go with the season being deleted; null while it is counted.
+	const [deleteActivities, setDeleteActivities] = useState<number | null>(null);
 	const { refresh: refreshActiveSeason } = useActiveSeasonStatus();
 
 	useEffect(() => {
 		fetchSeasons().then(setSeasons);
 	}, []);
 	useEffect(() => {
-		if (!copyFrom) return;
+		setSelectedIds(new Set());
+		if (!copyFrom) {
+			setActivities([]);
+			return;
+		}
 		fetchAdminActivities(copyFrom).then((a) =>
 			setActivities(a.map((x) => ({ id: x.id, sport: x.sport, level: x.level }))),
 		);
@@ -60,8 +67,7 @@ export function SeasonsSection() {
 			await createSeason(req);
 			setSeasons(await fetchSeasons());
 			setMsg({ ok: true, text: t("admin.settings.seasons.createSuccess", { name: seasonName }) });
-			setCopyFrom("");
-			setSelectedIds(new Set());
+			setCopyLatest(true);
 		} catch (e) {
 			setMsg({
 				ok: false,
@@ -69,6 +75,14 @@ export function SeasonsSection() {
 			});
 		}
 		setLoading(false);
+	}
+
+	function askDelete(season: Season) {
+		setConfirmDelete(season);
+		setDeleteActivities(null);
+		fetchAdminActivities(season.name)
+			.then((a) => setDeleteActivities(a.length))
+			.catch(() => setDeleteActivities(0));
 	}
 
 	async function handleDelete() {
@@ -112,7 +126,11 @@ export function SeasonsSection() {
 			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.seasons.title")}
 			</h2>
-			{msg && <Feedback ok={msg.ok} text={msg.text} />}
+			{msg && (
+				<div className="mb-4">
+					<Feedback ok={msg.ok} text={msg.text} />
+				</div>
+			)}
 
 			{/* On a wide card the seasons sit beside the form that adds one; on a narrow one they stack. */}
 			<div className="@container">
@@ -141,7 +159,7 @@ export function SeasonsSection() {
 												<Button variant="ghost" size="sm" onClick={() => handleActivate(s)}>
 													{t("admin.settings.seasons.setActive")}
 												</Button>
-												<Button variant="danger" size="sm" onClick={() => setConfirmDelete(s)}>
+												<Button variant="danger" size="sm" onClick={() => askDelete(s)}>
 													{t("common.delete")}
 												</Button>
 											</>
@@ -157,46 +175,33 @@ export function SeasonsSection() {
 							{t("admin.settings.seasons.createTitle")}
 						</h3>
 						<div className="space-y-4">
-							<div>
-								<label
-									className="mb-1 block text-sm font-medium text-on-surface"
-									htmlFor="season-name"
-								>
-									{t("admin.settings.seasons.nameLabel")}
-								</label>
-								<input
-									id="season-name"
-									type="text"
-									value={seasonName}
-									onChange={(e) => setSeasonName(e.target.value)}
-									placeholder={t("admin.settings.seasons.namePlaceholder")}
-									className="form-input"
-								/>
-							</div>
-							<div>
-								<label
-									className="mb-1 block text-sm font-medium text-on-surface"
-									htmlFor="copy-from"
-								>
-									{t("admin.settings.seasons.copyFrom")}
-								</label>
-								<select
-									id="copy-from"
-									value={copyFrom}
-									onChange={(e) => {
-										setCopyFrom(e.target.value);
-										setSelectedIds(new Set());
-									}}
-									className="form-input"
-								>
-									<option value="">{t("admin.settings.seasons.noCopy")}</option>
-									{seasons.map((s) => (
-										<option key={s.id} value={s.name}>
-											{s.name}
-										</option>
-									))}
-								</select>
-							</div>
+							<p className="text-sm text-text-light">
+								{t("admin.settings.seasons.nextHint", { name: seasonName })}
+							</p>
+							{next.previous && (
+								<div>
+									<label
+										className="mb-1 block text-sm font-medium text-on-surface"
+										htmlFor="copy-from"
+									>
+										{t("admin.settings.seasons.copyFrom")}
+									</label>
+									<select
+										id="copy-from"
+										value={copyFrom}
+										onChange={(e) => setCopyLatest(e.target.value !== "")}
+										className="form-input"
+									>
+										<option value="">{t("admin.settings.seasons.noCopy")}</option>
+										<option value={next.previous}>{next.previous}</option>
+									</select>
+								</div>
+							)}
+							{copyFrom && (
+								<p className="text-xs text-text-light">
+									{t("admin.settings.seasons.birthYearsShift")}
+								</p>
+							)}
 							{copyFrom && activities.length > 0 && (
 								<div>
 									<div className="mb-2 flex items-center justify-between">
@@ -241,9 +246,8 @@ export function SeasonsSection() {
 								onClick={() => setConfirmCreate(true)}
 								loading={loading}
 								loadingText={t("admin.settings.seasons.creating")}
-								disabled={!seasonName}
 							>
-								{t("admin.settings.seasons.createBtn")}
+								{t("admin.settings.seasons.createNamedBtn", { name: seasonName })}
 							</Button>
 						</div>
 					</div>
@@ -263,10 +267,17 @@ export function SeasonsSection() {
 			<ConfirmDialog
 				open={confirmDelete !== null}
 				title={t("admin.settings.seasons.deleteTitle")}
-				message={t("admin.settings.seasons.deleteConfirmMsg", { name: confirmDelete?.name ?? "" })}
+				message={
+					deleteActivities
+						? t("admin.settings.seasons.deleteWithActivitiesMsg", {
+								name: confirmDelete?.name ?? "",
+								count: String(deleteActivities),
+							})
+						: t("admin.settings.seasons.deleteConfirmMsg", { name: confirmDelete?.name ?? "" })
+				}
 				confirmLabel={t("common.delete")}
 				variant="danger"
-				loading={deleteLoading}
+				loading={deleteLoading || (confirmDelete !== null && deleteActivities === null)}
 				onConfirm={handleDelete}
 				onCancel={() => setConfirmDelete(null)}
 			/>

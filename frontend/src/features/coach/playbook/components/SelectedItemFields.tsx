@@ -148,7 +148,7 @@ export function SelectedItemFields({ item, onChange }: SelectedItemFieldsProps) 
 	if (!fields) return null;
 	return (
 		<fieldset className="flex flex-wrap items-end gap-4 rounded-lg border border-outline-variant bg-surface p-4">
-			<legend className="px-1 text-sm font-semibold text-navy dark:text-on-surface">
+			<legend className="px-1 text-sm font-semibold text-navy-ink">
 				{t("coach.moves.editor.selected")}
 			</legend>
 			{fields}

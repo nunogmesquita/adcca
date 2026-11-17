@@ -40,6 +40,9 @@ class DocumentServiceTest {
     @Mock
     private lateinit var storageProperties: StorageProperties
 
+    @Mock
+    private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
+
     @InjectMocks
     private lateinit var documentService: DocumentService
 

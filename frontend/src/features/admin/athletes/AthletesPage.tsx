@@ -1,6 +1,6 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
-import { archiveAthlete } from "@/api/athleteLifecycle";
+import { archiveAthlete, cancelSeason } from "@/api/athleteLifecycle";
 import type { AthleteDetail, AthleteListItem } from "@/api/athletes";
 import { fetchAthleteById, fetchAthletes } from "@/api/athletes";
 import { DataTable } from "@/components/table/DataTable";
@@ -32,7 +32,7 @@ import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
@@ -108,16 +108,23 @@ export function AthletesPage() {
 		showArchived ? archivedConfig : athletesConfig,
 	);
 
+	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("atletas");
+	const activeSeasonName = seasons.find((s) => s.active)?.name;
+	// Another season than the active one: removing leaves only that season (its enrollments are
+	// cancelled, the athlete stays). Before the active season, it is history: nothing to archive.
+	const otherSeason =
+		selectedSeason !== "" && activeSeasonName !== undefined && selectedSeason !== activeSeasonName;
+	const pastSeason = otherSeason && selectedSeason < (activeSeasonName ?? "");
+
 	// Archiving from the list keeps every issued invoice; the athlete page offers the per-invoice choice.
 	const bulk = useBulkDelete({
-		remove: (id) => archiveAthlete(id),
+		remove: (id) => (otherSeason ? cancelSeason(id, selectedSeason) : archiveAthlete(id)),
 		labelOf: (id) => {
 			const item = list.items.find((i) => i.id === id);
 			return item ? item.name : id;
 		},
 		refresh: list.refresh,
 	});
-	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
 
 	// The bell's "Ver todos" link opens the list with ?cc=alert: pre-select the CC filter.
 	const [searchParams] = useSearchParams();
@@ -242,7 +249,7 @@ export function AthletesPage() {
 			<CreateAthleteForm
 				onSave={(id) => {
 					setShowCreateForm(false);
-					navigate(`${panelBase}/atletas/${id}`);
+					navigate(`${panelBase}/atletas/${id}?${new URLSearchParams({ epoca: selectedSeason })}`);
 				}}
 				onCancel={() => setShowCreateForm(false)}
 			/>
@@ -282,7 +289,7 @@ export function AthletesPage() {
 			icon: showArchived ? "group" : "inventory_2",
 			onSelect: () => setShowArchived(!showArchived),
 		},
-		...(!readOnly && !showArchived
+		...(!readOnly && !showArchived && !pastSeason
 			? [
 					{
 						key: "inactive",
@@ -302,7 +309,7 @@ export function AthletesPage() {
 			>
 				{showArchived ? t("admin.athletes.showActive") : t("admin.athletes.showArchived")}
 			</Button>
-			{!readOnly && !showArchived && (
+			{!readOnly && !showArchived && !pastSeason && (
 				<Button variant="outline" onClick={() => setShowInactiveDialog(true)}>
 					{t("admin.athletes.inactive.open")}
 				</Button>
@@ -342,7 +349,11 @@ export function AthletesPage() {
 				{view === "photos" ? (
 					<PersonGrid
 						people={photoPeople}
-						onSelect={(id) => navigate(`${panelBase}/atletas/${id}`)}
+						onSelect={(id) =>
+							navigate(
+								`${panelBase}/atletas/${id}?${new URLSearchParams({ epoca: selectedSeason })}`,
+							)
+						}
 						summary={resultCountLabel(
 							photoPeople.length,
 							list.items.length,
@@ -363,7 +374,11 @@ export function AthletesPage() {
 						sortField={list.sortField}
 						sortDir={list.sortDir}
 						onSort={list.handleSort}
-						onRowClick={(a) => navigate(`${panelBase}/atletas/${a.id}`)}
+						onRowClick={(a) =>
+							navigate(
+								`${panelBase}/atletas/${a.id}?${new URLSearchParams({ epoca: selectedSeason })}`,
+							)
+						}
 						exportTitle={t("admin.athletes.title")}
 						exportColumns={list.exportColumns}
 						exportData={list.exportData}
@@ -371,7 +386,7 @@ export function AthletesPage() {
 						totalCount={list.items.length}
 						readOnly={readOnly}
 						onBulkDelete={showArchived ? undefined : bulk.onBulkDelete}
-						bulkRemoveKind="archive"
+						bulkRemoveKind={otherSeason ? "cancelSeason" : "archive"}
 					/>
 				)}
 				{bulk.resultDialog}
@@ -401,6 +416,7 @@ export function AthletesPage() {
 
 			{showInactiveDialog && (
 				<InactiveAthletesDialog
+					season={selectedSeason}
 					onClose={() => setShowInactiveDialog(false)}
 					onArchived={(count) => {
 						setShowInactiveDialog(false);

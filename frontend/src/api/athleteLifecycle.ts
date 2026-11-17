@@ -58,7 +58,30 @@ export async function fetchArchivePreview(athleteId: string): Promise<AthleteArc
 	return response.json();
 }
 
-/** Cancels the live enrollments with the given invoice decisions (others kept), then archives. */
+/** What leaving [season] cancels: that season's live enrollments; the athlete is not archived. */
+export async function fetchSeasonCancelPreview(
+	athleteId: string,
+	season: string,
+): Promise<AthleteArchivePreview> {
+	const response = await authFetch(
+		`${BASE}/${athleteId}/season-cancel-preview?${new URLSearchParams({ season })}`,
+	);
+	return response.json();
+}
+
+/** Cancels the athlete's live enrollments in [season] with the given decisions; no archive. */
+export async function cancelSeason(
+	athleteId: string,
+	season: string,
+	enrollments: EnrollmentInvoiceAdjustments[] = [],
+): Promise<void> {
+	await authFetch(`${BASE}/${athleteId}/cancel-season?${new URLSearchParams({ season })}`, {
+		method: "POST",
+		body: JSON.stringify({ enrollments }),
+	});
+}
+
+/** Cancels the live enrollments, in every season, with the given invoice decisions, then archives. */
 export async function archiveAthlete(
 	athleteId: string,
 	enrollments: EnrollmentInvoiceAdjustments[] = [],
@@ -103,14 +126,23 @@ export async function fetchAthleteHistory(athleteId: string): Promise<AthleteEve
 	return response.json();
 }
 
-export async function fetchInactiveAthletes(): Promise<InactiveAthlete[]> {
-	const response = await authFetch(`${BASE}/inactive`);
+const seasonQuery = (season?: string) => (season ? `?${new URLSearchParams({ season })}` : "");
+
+/** Active athletes with nothing live in [season] (the active one when left out). */
+export async function fetchInactiveAthletes(season?: string): Promise<InactiveAthlete[]> {
+	const response = await authFetch(`${BASE}/inactive${seasonQuery(season)}`);
 	return response.json();
 }
 
-/** Archives the picked athletes; returns how many were archived (renewed ones are skipped). */
-export async function archiveInactiveAthletes(athleteIds: string[]): Promise<number> {
-	const response = await authFetch(`${BASE}/archive-inactive`, {
+/**
+ * Archives the picked athletes; returns how many were archived (those with something live in
+ * [season] by now are skipped).
+ */
+export async function archiveInactiveAthletes(
+	athleteIds: string[],
+	season?: string,
+): Promise<number> {
+	const response = await authFetch(`${BASE}/archive-inactive${seasonQuery(season)}`, {
 		method: "POST",
 		body: JSON.stringify({ athleteIds }),
 	});

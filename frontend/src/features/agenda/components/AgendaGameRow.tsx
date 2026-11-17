@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { leftColumn, overtimeLine, setsLine, sidesOf, type Tone, teamLabel } from "../agendaView";
 
 const TONES: Record<Tone, string> = {
-	neutral: "text-navy",
+	neutral: "text-navy-ink",
 	win: "text-status-success-text",
 	draw: "text-text-light",
 	loss: "text-status-danger-text",
@@ -44,7 +44,7 @@ export function AgendaGameRow({ game, withSport = true, withMap = false }: Agend
 							? "text-text-light line-through"
 							: left.tone === "live"
 								? TONES.live
-								: "text-navy"
+								: "text-navy-ink"
 					}`}
 				>
 					{left.main}
@@ -87,7 +87,7 @@ export function AgendaGameRow({ game, withSport = true, withMap = false }: Agend
 						href={game.mapsLink}
 						target="_blank"
 						rel="noopener noreferrer"
-						className="self-start py-1 font-semibold text-navy underline-offset-2 hover:text-primary hover:underline md:self-end"
+						className="self-start py-1 font-semibold text-navy-ink underline-offset-2 hover:text-primary hover:underline md:self-end"
 					>
 						{t("games.mapsLink")}
 					</a>

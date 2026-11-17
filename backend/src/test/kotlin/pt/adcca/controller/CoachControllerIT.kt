@@ -52,7 +52,7 @@ class CoachControllerIT : IntegrationTestBase() {
     @Test
     fun `Should create a coach`() {
         val body = mapOf(
-            "fullName" to "IT New",
+            "fullName" to "IT New", "gender" to "M",
             "birthDate" to "1988-03-15",
             "sports" to listOf("Voleibol"),
             "phone" to "912111222",
@@ -74,7 +74,7 @@ class CoachControllerIT : IntegrationTestBase() {
 
     @Test
     fun `Should store the IBAN without spaces and refuse an invalid one`() {
-        val body = mapOf("fullName" to "IT Iban", "iban" to "pt50 0002 0123 1234 5678 9015 4")
+        val body = mapOf("fullName" to "IT Iban", "gender" to "M", "iban" to "pt50 0002 0123 1234 5678 9015 4")
 
         mockMvc.post("/api/v1/admin/coaches") {
             contentType = MediaType.APPLICATION_JSON
@@ -96,7 +96,7 @@ class CoachControllerIT : IntegrationTestBase() {
             mockMvc.post("/api/v1/admin/coaches") {
                 contentType = MediaType.APPLICATION_JSON
                 content = objectMapper.writeValueAsString(
-                    mapOf("fullName" to "Sem Funcao", "kind" to "STAFF", "staffRoles" to roles),
+                    mapOf("fullName" to "Sem Funcao", "gender" to "M", "kind" to "STAFF", "staffRoles" to roles),
                 )
             }.andExpect { status { isBadRequest() } }
         }
@@ -105,7 +105,7 @@ class CoachControllerIT : IntegrationTestBase() {
     @Test
     fun `Should create a staff member from a full name and keep no licence data`() {
         val body = mapOf(
-            "fullName" to "Maria Inês da Silva",
+            "fullName" to "Maria Inês da Silva", "gender" to "M",
             "kind" to "STAFF",
             "staffRoles" to listOf(mapOf("function" to "DELEGADO"), mapOf("function" to "OUTRO", "label" to "Scout")),
             "sports" to listOf("Futsal"),
@@ -138,7 +138,7 @@ class CoachControllerIT : IntegrationTestBase() {
 
         mockMvc.post("/api/v1/admin/coaches") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("fullName" to "Segundo", "email" to email.uppercase()))
+            content = objectMapper.writeValueAsString(mapOf("fullName" to "Segundo", "gender" to "M", "email" to email.uppercase()))
         }.andExpect {
             status { isConflict() }
         }
@@ -162,6 +162,33 @@ class CoachControllerIT : IntegrationTestBase() {
             content = objectMapper.writeValueAsString(mapOf("fullName" to ""))
         }.andExpect {
             status { isBadRequest() }
+        }
+    }
+
+    @Test
+    fun `Should return 400 when creating a coach without gender, and keep the gender on an update that leaves it out`() {
+        mockMvc.post("/api/v1/admin/coaches") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("fullName" to "Sem Genero"))
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("Género é obrigatório") }
+        }
+        val id = objectMapper.readTree(
+            mockMvc.post("/api/v1/admin/coaches") {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(mapOf("fullName" to "Ana Treinadora", "gender" to "F"))
+            }.andExpect {
+                status { isCreated() }
+                jsonPath("$.gender") { value("F") }
+            }.andReturn().response.contentAsString,
+        )["id"].asText()
+        mockMvc.put("/api/v1/admin/coaches/$id") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("fullName" to "Ana Treinadora"))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.gender") { value("F") }
         }
     }
 
@@ -257,7 +284,7 @@ class CoachControllerIT : IntegrationTestBase() {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(
                 mapOf(
-                    "fullName" to name,
+                    "fullName" to name, "gender" to "M",
                     "kind" to kind,
                     "email" to "acct-${System.nanoTime()}@adcca.pt",
                     "staffRoles" to listOf(mapOf("function" to "DELEGADO")),

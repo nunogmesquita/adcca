@@ -2,6 +2,7 @@ import type { HomeAway } from "@/api/coachCalendar";
 import { addDays } from "@/features/coach/calendar/calendarDates";
 import { clubKey } from "@/features/games/clubSearch";
 import { t } from "@/i18n";
+import { seasonBounds } from "@/utils/seasonBounds";
 
 /** One row of the season grid, as typed: a jornada of one team. */
 export interface GridRow {
@@ -32,13 +33,6 @@ export function emptyRow(after?: GridRow): GridRow {
 /** The rows with a date and an opponent; the grid saves only once every row is complete. */
 export function incompleteRows(rows: readonly GridRow[]): GridRow[] {
 	return rows.filter((r) => r.date === "" || r.opponent.trim() === "");
-}
-
-/** 1 August to 31 July of a season named "2026/2027". */
-export function seasonBounds(season: string): { from: string; to: string } | null {
-	const match = /^(\d{4})\/(\d{4})$/.exec(season);
-	if (!match) return null;
-	return { from: `${match[1]}-08-01`, to: `${match[2]}-07-31` };
 }
 
 /**

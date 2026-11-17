@@ -4,6 +4,7 @@ const SIZES = {
 	sm: { box: "size-6 text-[10px]", px: 24 },
 	md: { box: "size-8 text-xs", px: 32 },
 	lg: { box: "size-16 text-2xl", px: 64 },
+	xl: { box: "size-20 text-3xl", px: 80 },
 } as const;
 
 interface ClubCrestProps {
@@ -49,7 +50,9 @@ export function ClubCrest({
 			/>
 		);
 	}
-	const tone = onDark ? "bg-white/15 text-white ring-1 ring-white/30" : "bg-surface-dim text-navy";
+	const tone = onDark
+		? "bg-white/15 text-white ring-1 ring-white/30"
+		: "bg-surface-dim text-navy-ink dark:bg-surface-container-high";
 	return (
 		<span
 			aria-hidden="true"

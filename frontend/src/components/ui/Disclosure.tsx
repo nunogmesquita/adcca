@@ -28,7 +28,7 @@ export function Disclosure({
 				aria-controls={panelId}
 				aria-label={label}
 				onClick={() => setOpen((value) => !value)}
-				className="flex min-h-11 w-full cursor-pointer items-center gap-4 py-4 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy"
+				className="flex min-h-11 w-full cursor-pointer items-center gap-4 py-4 text-start focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-navy-ink"
 			>
 				<span className="min-w-0 flex-1">{summary}</span>
 				<Icon

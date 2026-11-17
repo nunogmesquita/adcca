@@ -33,6 +33,7 @@ describe("CreateCoachForm", () => {
 		const chips = await screen.findAllByRole("button", { pressed: false });
 		expect(chips.map((c) => c.textContent)).toEqual(["Futsal", "Prolongamento", "Voleibol"]);
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByRole("button", { name: "Prolongamento" }));
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
@@ -45,6 +46,7 @@ describe("CreateCoachForm", () => {
 		const { onCreated } = show();
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.type(screen.getByLabelText("Email"), "rita@adcca.pt");
 		await userEvent.type(screen.getByLabelText("NIF"), "123456789");
 		await userEvent.type(screen.getByLabelText("CC"), "123456789ZZ4");
@@ -66,6 +68,7 @@ describe("CreateCoachForm", () => {
 		show();
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Bruno");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByLabelText("Staff (sem acesso à plataforma)"));
 		expect(screen.queryByLabelText("Treinador principal")).toBeNull();
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
@@ -90,6 +93,7 @@ describe("CreateCoachForm", () => {
 	it("does not send roles for a coach", async () => {
 		show();
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		expect(api.createCoach.mock.calls[0][0].staffRoles).toBeUndefined();
@@ -98,6 +102,7 @@ describe("CreateCoachForm", () => {
 	it("sends the IBAN without spaces, and does not send a malformed one", async () => {
 		show();
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.type(screen.getByLabelText("IBAN"), "PT50 0002 0123 1234 5678 9015 5");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
@@ -123,6 +128,7 @@ describe("CreateCoachForm", () => {
 
 		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Costa");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
 	});
@@ -136,6 +142,7 @@ describe("CreateCoachForm", () => {
 		expect(screen.queryByLabelText("N.º da cédula")).toBeNull();
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Bruno");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByLabelText("Delegado"));
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 		expect(api.createCoach.mock.calls[0][0].tptdNumber).toBeUndefined();
@@ -146,8 +153,10 @@ describe("CreateCoachForm", () => {
 		await userEvent.click(await screen.findByRole("button", { name: "Futsal" }));
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.type(screen.getByLabelText("N.º da cédula"), "TPTD-9");
-		const [tptdGrade, uefaGrade] = screen.getAllByRole("combobox");
+		// The gender select comes first; the licence grades are the last two.
+		const [tptdGrade, uefaGrade] = screen.getAllByRole("combobox").slice(-2);
 		await userEvent.selectOptions(tptdGrade as HTMLElement, "GRAU_II");
 		await userEvent.selectOptions(uefaGrade as HTMLElement, "B");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
@@ -161,6 +170,7 @@ describe("CreateCoachForm", () => {
 		const { onCreated } = show();
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		expect(await screen.findByText("Já existe um treinador com este email")).toBeInTheDocument();
@@ -172,6 +182,7 @@ describe("CreateCoachForm", () => {
 		const photo = new File(["x"], "foto.png", { type: "image/png" });
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.upload(screen.getByLabelText("Fotografia"), photo);
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
@@ -183,6 +194,7 @@ describe("CreateCoachForm", () => {
 		const { onCreated } = show();
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.click(screen.getByRole("button", { name: "Criar treinador" }));
 
 		await waitFor(() => expect(onCreated).toHaveBeenCalled());
@@ -194,6 +206,7 @@ describe("CreateCoachForm", () => {
 		const { onCreated, onOpenCoach } = show();
 
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita");
+		await userEvent.selectOptions(screen.getByLabelText(/Género/), "M");
 		await userEvent.upload(
 			screen.getByLabelText("Fotografia"),
 			new File(["x"], "foto.png", { type: "image/png" }),

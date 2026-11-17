@@ -17,7 +17,7 @@ import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { safeName } from "@/utils/pdfUtils";
@@ -69,7 +69,8 @@ export function ParentsPage() {
 		},
 		refresh: list.refresh,
 	});
-	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
+	const { seasons, selectedSeason, setSelectedSeason } =
+		useRememberedSeasonSelection("encarregados");
 
 	// Drive the list's season (and its re-fetch) from the shared selector.
 	useEffect(() => {

@@ -93,7 +93,7 @@ export function GamePlanPage() {
 		<div className="max-w-3xl space-y-5">
 			{error && <Alert>{error}</Alert>}
 			{notice && <Alert tone="success">{notice}</Alert>}
-			<label className="flex flex-col gap-1.5 text-base font-semibold text-navy dark:text-on-surface">
+			<label className="flex flex-col gap-1.5 text-base font-semibold text-navy-ink">
 				{t("coach.gamePlan.opponent")}
 				<textarea
 					className="min-h-24 rounded-lg border border-outline bg-surface px-3 py-2 text-base font-normal text-on-surface"
@@ -105,10 +105,7 @@ export function GamePlanPage() {
 
 			<section aria-labelledby="game-plan-moves" className="space-y-3">
 				<div className="flex flex-wrap items-center justify-between gap-2">
-					<h2
-						id="game-plan-moves"
-						className="text-base font-semibold text-navy dark:text-on-surface"
-					>
+					<h2 id="game-plan-moves" className="text-base font-semibold text-navy-ink">
 						{t("coach.gamePlan.moves")}
 					</h2>
 					<Button size="sm" variant="outline" onClick={() => setPicking(true)} disabled={busy}>

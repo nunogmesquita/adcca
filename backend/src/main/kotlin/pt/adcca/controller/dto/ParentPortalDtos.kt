@@ -355,18 +355,6 @@ data class PortalEmailChangeRequest(
     val note: String? = null,
 )
 
-data class PortalChange(
-    val id: UUID,
-    val kind: String,
-    val actor: String,
-    val athleteName: String?,
-    val changes: List<FieldChangeResponse>,
-    val requestedEmail: String?,
-    val status: String?,
-    val resolutionNote: String?,
-    val createdAt: Instant?,
-)
-
 data class PortalConsentUpdate(
     val image: Boolean? = null,
 )

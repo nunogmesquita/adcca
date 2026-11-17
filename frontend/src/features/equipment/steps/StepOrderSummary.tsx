@@ -1,6 +1,7 @@
 import type { AthleteKit, EquipmentItem } from "@/api/equipment";
 import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
+import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import {
 	hasSelection,
@@ -47,7 +48,7 @@ export function StepOrderSummary({
 					{chosenKits.map((kit) => (
 						<div key={kit.name} className="space-y-1.5">
 							<div className="flex justify-between gap-4 text-sm font-medium">
-								<span>{t("admin.equipment.kitPrefix", { name: kit.name })}</span>
+								<span>{kitLabel(kit.name)}</span>
 								<span className="whitespace-nowrap">{money(kit.price)}</span>
 							</div>
 							{kit.items.map((item) => {

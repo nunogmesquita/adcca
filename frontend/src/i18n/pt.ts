@@ -252,6 +252,12 @@ export const pt = {
 			sports: "modalidades",
 			years: "anos de história",
 		},
+		certification: {
+			title: "Entidade Formadora Certificada",
+			text: "Certificação de 3 estrelas da Federação Portuguesa de Futebol, pela qualidade da formação dos nossos atletas.",
+			stars: "3 estrelas",
+			sealAlt: "Selo de Entidade Formadora Certificada pela FPF",
+		},
 	},
 
 	footer: {
@@ -421,6 +427,11 @@ export const pt = {
 		personTypes: {
 			A: "Atleta",
 			T: "Treinador",
+		},
+		coachTitle: {
+			M: "Treinador",
+			F: "Treinadora",
+			unknown: "Treinador(a)",
 		},
 	},
 
@@ -919,16 +930,39 @@ export const pt = {
 			noBirthYearActivities: "Não existem atividades disponíveis para esta data de nascimento.",
 		},
 
+		// Worded for the child's gender as typed in the form: M, F, or X while none is chosen.
 		duplicateMatch: {
-			title: "Atleta já registado",
-			renewalMessage:
-				"Encontrámos um/a atleta com estes dados de uma época anterior. Para o/a re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
-			reuseMessage:
-				"Encontrámos um/a atleta com estes dados já registado/a. Continue para reutilizar o registo existente em vez de criar um novo.",
-			alreadyEnrolledMessage:
-				"Este/a atleta já se encontra inscrito/a na época atual. Não é necessária uma nova inscrição.",
 			continueExisting: "Continuar com o registo existente",
-			continueNew: "Não, é outro/a atleta",
+			M: {
+				title: "Atleta já registado",
+				renewalMessage:
+					"Encontrámos um atleta com estes dados de uma época anterior. Para o re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
+				reuseMessage:
+					"Encontrámos um atleta com estes dados já registado. Continue para reutilizar o registo existente em vez de criar um novo.",
+				alreadyEnrolledMessage:
+					"Este atleta já se encontra inscrito na época atual. Não é necessária uma nova inscrição.",
+				continueNew: "Não, é outro atleta",
+			},
+			F: {
+				title: "Atleta já registada",
+				renewalMessage:
+					"Encontrámos uma atleta com estes dados de uma época anterior. Para a re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
+				reuseMessage:
+					"Encontrámos uma atleta com estes dados já registada. Continue para reutilizar o registo existente em vez de criar um novo.",
+				alreadyEnrolledMessage:
+					"Esta atleta já se encontra inscrita na época atual. Não é necessária uma nova inscrição.",
+				continueNew: "Não, é outra atleta",
+			},
+			X: {
+				title: "Atleta já registado/a",
+				renewalMessage:
+					"Encontrámos um/a atleta com estes dados de uma época anterior. Para o/a re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
+				reuseMessage:
+					"Encontrámos um/a atleta com estes dados já registado/a. Continue para reutilizar o registo existente em vez de criar um novo.",
+				alreadyEnrolledMessage:
+					"Este/a atleta já se encontra inscrito/a na época atual. Não é necessária uma nova inscrição.",
+				continueNew: "Não, é outro/a atleta",
+			},
 		},
 
 		stepActivities: {
@@ -979,7 +1013,7 @@ export const pt = {
 			title: "Documentos",
 			subtitle: "Carregue os documentos necessários para a inscrição.",
 			athleteDoc: "Cartão de Cidadão {{article}} {{name}}",
-			parentDoc: "Cartão de Cidadão {{article}} Encarregado/a de Educação",
+			parentDoc: "Cartão de Cidadão do/a Encarregado/a de Educação",
 			photoDoc: "Fotografia {{article}} {{name}}",
 			successTitle: "Inscrição submetida com sucesso!",
 			successSubtitle:
@@ -1419,6 +1453,12 @@ export const pt = {
 				duplicates: "Possíveis atletas duplicados",
 				kitsAbovePrice: "Kits mais caros do que as peças",
 				unplaced: "Atletas por distribuir pelas equipas",
+				emailChangeRequests: "Pedidos de mudança de email",
+				parentChanges: "Alterações feitas pelos encarregados de educação",
+				siblingClaims: "Irmãos declarados por confirmar",
+				coachChildClaims: "Filhos de treinador por confirmar",
+				gamesMissingResult: "Jogos sem resultado",
+				parentArchived: "Arquivados pelo encarregado de educação",
 			},
 			today: {
 				title: "Hoje no clube",
@@ -1451,7 +1491,7 @@ export const pt = {
 				today: "Hoje",
 				tomorrow: "Amanhã",
 				turns: "faz {{age}} anos",
-				coach: "Treinador(a)",
+				coachTurns: "{{title}} · faz {{age}} anos",
 			},
 			debtors: {
 				title: "Maiores dívidas",
@@ -1536,9 +1576,10 @@ export const pt = {
 			},
 			archive: {
 				title: "Arquivar {{name}}",
-				intro: "Arquivar termina a participação deste/a atleta na época ativa:",
+				intro:
+					"Arquivar tira este/a atleta do clube: as inscrições ativas ou em lista de espera, em qualquer época, são canceladas.",
 				cancels: "Estas inscrições são canceladas:",
-				noLive: "Não tem inscrições ativas na época ativa.",
+				noLive: "Não tem inscrições ativas.",
 				leavesTeams: "Sai das equipas da época ativa (as épocas anteriores ficam como histórico).",
 				parentToo: "É o último atleta ativo do encarregado de educação, que também fica arquivado.",
 				pending: "Compras por concluir (não são canceladas):",
@@ -1547,12 +1588,22 @@ export const pt = {
 				confirm: "Arquivar",
 				error: "Não foi possível arquivar o/a atleta.",
 			},
+			cancelSeason: {
+				action: "Cancelar inscrições em {{season}}",
+				title: "Cancelar inscrições de {{name}} em {{season}}",
+				intro:
+					"Só a época {{season}} muda: as inscrições abaixo são canceladas e o/a atleta continua ativo/a, com as outras épocas como estão.",
+				noLive: "Não tem inscrições ativas em {{season}}.",
+				undo: "As inscrições canceladas ficam no histórico. Para sair do clube, use Arquivar na época ativa.",
+				confirm: "Cancelar inscrições",
+				done: "Inscrições canceladas.",
+			},
 			inactive: {
 				open: "Arquivar sem inscrição",
-				title: "Atletas sem inscrição na época ativa",
+				title: "Atletas sem inscrição em {{season}}",
 				intro:
-					"Estes atletas não têm nenhuma inscrição ativa ou em lista de espera na época ativa. Os selecionados são arquivados (e os encarregados de educação que fiquem sem atletas ativos). Quem renovar mais tarde volta automaticamente.",
-				none: "Todos os atletas ativos têm inscrição na época ativa.",
+					"Estes atletas não têm nenhuma inscrição ativa ou em lista de espera em {{season}}. Os selecionados são arquivados (e os encarregados de educação que fiquem sem atletas ativos). Quem renovar mais tarde volta automaticamente.",
+				none: "Todos os atletas ativos têm inscrição em {{season}}.",
 				lastSeason: "Última época: {{season}}",
 				neverEnrolled: "Nunca inscrito/a",
 				confirm: "Arquivar {{count}}",
@@ -1956,7 +2007,6 @@ export const pt = {
 				invoicing: "Faturação",
 				equipment: "Equipamentos",
 				credits: "Créditos",
-				changes: "Alterações aos dados",
 				suspensions: "Suspensões",
 				documents: "Documentos",
 				citizenCard: "Cartão de Cidadão",
@@ -2273,7 +2323,7 @@ export const pt = {
 				signerName: "Nome de quem assina",
 				signerRole: "Cargo",
 				signerHint:
-					"Vazio usa quem assina em Configurações: {{name}}. Fica espaço no PDF para assinar à mão.",
+					"Sem nome nem cargo, o ofício sai sem assinatura. Com eles, fica espaço no PDF para assinar à mão.",
 			},
 			preview: {
 				title: "Pré-visualização do PDF",
@@ -3061,13 +3111,6 @@ export const pt = {
 				reminderIntervalHint:
 					"Um lembrete segue no dia em que a fatura fica em atraso e depois a cada estes dias.",
 			},
-			letterSigner: {
-				title: "Assinatura dos ofícios",
-				description:
-					"Quem assina um ofício novo. Cada modelo ou documento pode indicar outra pessoa.",
-				name: "Nome",
-				role: "Cargo",
-			},
 			birthdayEmail: {
 				title: "Email de aniversário",
 				toggle: "Enviar email de felicitações de aniversário",
@@ -3092,19 +3135,23 @@ export const pt = {
 				active: "Ativa",
 				setActive: "Definir como ativa",
 				createTitle: "Criar nova época",
-				nameLabel: "Nome",
-				namePlaceholder: "2027/2028",
-				copyFrom: "Copiar de (opcional)",
+				nextHint: "Cria-se sempre a época a seguir à última: {{name}}.",
+				birthYearsShift:
+					"Os anos de nascimento das atividades copiadas avançam um ano, para manter as idades.",
+				copyFrom: "Copiar atividades de (opcional)",
 				noCopy: "Não copiar",
 				activitiesToCopy: "Atividades a copiar",
 				selectAll: "Todas",
 				selectNone: "Nenhuma",
 				createBtn: "Criar época",
+				createNamedBtn: "Criar época {{name}}",
 				creating: "A criar...",
 				createConfirmTitle: "Criar época",
 				createConfirmMsg: 'Criar a época "{{name}}"?',
 				deleteTitle: "Eliminar época",
 				deleteConfirmMsg: 'Eliminar "{{name}}"? Não pode ser revertida.',
+				deleteWithActivitiesMsg:
+					'Eliminar "{{name}}" e as suas {{count}} atividades, com as equipas? Só é possível enquanto ninguém estiver inscrito. Não pode ser revertida.',
 				createSuccess: 'Época "{{name}}" criada com sucesso.',
 				deleteSuccess: 'Época "{{name}}" eliminada.',
 				activateSuccess: 'Época "{{name}}" ativa.',
@@ -3122,12 +3169,18 @@ export const pt = {
 			},
 			whatsapp: {
 				title: "Links WhatsApp",
+			},
+			calendars: {
+				title: "Calendários Google",
+			},
+			activityLinks: {
 				noActivities: "Nenhuma atividade encontrada.",
 				noLink: "Sem link",
 				colSport: "Modalidade",
 				colLevel: "Escalão",
 				colLink: "Link",
 				colActions: "Ações",
+				saveError: "Não foi possível guardar o link.",
 			},
 			profile: {
 				title: "O meu perfil",
@@ -3148,7 +3201,6 @@ export const pt = {
 			title: "Horários",
 			dayPicker: "Dia da semana",
 			subtitle: "Calendário semanal",
-			subtitleWithSeason: "Calendário semanal — Época {{season}}",
 			filterSport: "Modalidade",
 			filterLocation: "Local",
 			clearFilters: "Limpar filtros",
@@ -3456,6 +3508,7 @@ export const pt = {
 			title: "Agenda",
 			allChildren: "Todos",
 			filter: "Atleta",
+			thisWeek: "Esta semana",
 			previousWeek: "Semana anterior",
 			nextWeek: "Semana seguinte",
 			week: "{{from}} a {{to}}",
@@ -3528,25 +3581,6 @@ export const pt = {
 			sent: "Pedido enviado.",
 			pending:
 				"Pediu para mudar para {{email}}. A secretaria confirma por email. Até lá, continue a entrar com o email atual.",
-		},
-		changes: {
-			title: "Alterações",
-			empty: "Ainda não há alterações registadas.",
-			byYou: "Por si",
-			byClub: "Pela secretaria",
-			byParent: "Pelo encarregado de educação",
-			on: "{{who}}, a {{date}}",
-			fieldChange: "{{field}} de {{from}} para {{to}}",
-			fieldSet: "{{field}}: {{to}}",
-			fieldCleared: "{{field}} apagado",
-			documentRemoved: "Documento eliminado: {{document}}",
-			emailRequest: "Pedido de mudança de email para {{email}}",
-			statusPending: "à espera da secretaria",
-			statusApplied: "aplicado",
-			statusRejected: "recusado",
-			ofChild: "{{name}}: {{text}}",
-			yes: "sim",
-			no: "não",
 		},
 		consent: {
 			withdraw: "Retirar",
@@ -3649,6 +3683,11 @@ export const pt = {
 		bulkDeleteTitle: "Eliminar {{entity}}",
 		bulkDeleteMessage:
 			"Tem a certeza que pretende eliminar {{count}} {{entity}}? Esta ação não pode ser desfeita.",
+		cancelSeasonSelected: "Cancelar inscrições nesta época",
+		bulkCancelSeasonTitle: "Cancelar inscrições nesta época",
+		bulkCancelSeasonMessage:
+			"As inscrições desta época de {{count}} {{entity}} são canceladas, e as faturas já emitidas ficam como estão. Continuam ativos nas outras épocas.",
+		cancelSeasonConfirm: "Cancelar inscrições",
 		archiveSelected: "Arquivar selecionados",
 		bulkArchiveTitle: "Arquivar {{entity}}",
 		bulkArchiveMessage:
@@ -3963,7 +4002,9 @@ export const pt = {
 			errorUploadFile: "Erro ao enviar ficheiro",
 			errorConfirmUpload: "Erro ao confirmar upload",
 			errorDelete: "Erro ao remover documento",
-			ccValidityHint: "A data de validade fica guardada na ficha com o novo cartão.",
+			errorOpen: "Não foi possível abrir o documento.",
+			ccValidityHint:
+				"A data de validade é opcional. Se a indicar, fica guardada na ficha com o novo cartão.",
 			ccValidityLabel: "Válido até",
 		},
 		photoAvatar: {
@@ -6132,6 +6173,8 @@ export const pt = {
 			crest: "Emblema",
 			crestChoose: "Escolher imagem (PNG, JPG ou WebP)",
 			crestRemove: "Tirar emblema",
+			crestFailed:
+				"O clube “{{name}}” foi criado, mas o emblema não foi enviado. Junte-o ao editar o clube em Clubes adversários.",
 			save: "Criar clube",
 			noMatch: "Nenhum clube com esse nome.",
 			loadError: "Não foi possível carregar os clubes.",
@@ -6144,6 +6187,8 @@ export const pt = {
 			search: "Procurar clube",
 			empty: "Ainda não há clubes. Crie o primeiro em «Novo clube» ou ao marcar um jogo.",
 			noCrest: "Sem emblema",
+			viewCrest: "Ver o emblema de {{name}}",
+			crestOf: "Emblema de {{name}}",
 			edit: "Editar {{name}}",
 			editTitle: "Editar clube",
 			duplicateHint: "Possível duplicado: “{{a}}” e “{{b}}”.",
@@ -6174,6 +6219,7 @@ export const pt = {
 			week: {
 				previous: "Semana anterior",
 				next: "Semana seguinte",
+				current: "Semana atual",
 				range: "{{from}} a {{to}}",
 				missing: "{{count}} sem resultado",
 				missingOne: "1 sem resultado",

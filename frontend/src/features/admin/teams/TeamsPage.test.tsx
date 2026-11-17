@@ -209,6 +209,10 @@ vi.mock("@/api/teams", () => ({
 
 vi.mock("@/api/seasons", () => ({
 	fetchActiveSeasonName: vi.fn().mockResolvedValue("2026/2027"),
+	fetchSeasons: vi.fn().mockResolvedValue([
+		{ id: "s1", name: "2025/2026", active: false },
+		{ id: "s2", name: "2026/2027", active: true },
+	]),
 }));
 
 function renderPage() {
@@ -350,7 +354,7 @@ describe("AdminTeams", () => {
 
 		const { fetchTeams } = await import("@/api/teams");
 		await waitFor(() => {
-			expect(fetchTeams).toHaveBeenCalledWith("Voleibol", undefined, undefined);
+			expect(fetchTeams).toHaveBeenCalledWith("Voleibol", "2026/2027", undefined);
 		});
 	});
 
@@ -368,7 +372,7 @@ describe("AdminTeams", () => {
 
 		const { fetchTeams } = await import("@/api/teams");
 		await waitFor(() => {
-			expect(fetchTeams).toHaveBeenCalledWith("Futsal", undefined, "Benjamins");
+			expect(fetchTeams).toHaveBeenCalledWith("Futsal", "2026/2027", "Benjamins");
 		});
 	});
 
@@ -377,7 +381,7 @@ describe("AdminTeams", () => {
 
 		const { fetchAvailableAthletes } = await import("@/api/teams");
 		await waitFor(() => {
-			expect(fetchAvailableAthletes).toHaveBeenCalledWith("Futsal", undefined);
+			expect(fetchAvailableAthletes).toHaveBeenCalledWith("Futsal", undefined, "2026/2027");
 		});
 	});
 

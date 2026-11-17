@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 import { deleteAthletePermanently, restoreAthlete } from "@/api/athleteLifecycle";
 import {
 	type AthleteDetail,
@@ -124,7 +124,13 @@ export function AthleteDetailPage() {
 	const navigate = useNavigate();
 	const panelBase = usePanelBase();
 	const readOnly = useReadOnly();
-	const { status: seasonStatus } = useActiveSeasonStatus();
+	const { status: seasonStatus, activeSeason } = useActiveSeasonStatus();
+	// Opened from Atletas on a season other than the active one (?epoca=): "Arquivar" leaves only
+	// that season, cancelling its enrollments and keeping the athlete.
+	const [searchParams] = useSearchParams();
+	const viewedSeason = searchParams.get("epoca");
+	const leaveSeason =
+		viewedSeason && activeSeason && viewedSeason !== activeSeason ? viewedSeason : undefined;
 	const [athlete, setAthlete] = useState<AthleteDetail | null>(null);
 	const [loading, setLoading] = useState(true);
 	const [editError, setEditError] = useState<string | null>(null);
@@ -504,8 +510,12 @@ export function AthleteDetailPage() {
 				)
 			}
 			onDelete={isArchived ? undefined : () => setShowArchiveDialog(true)}
-			deleteLabel={t("common.archive")}
-			deleteIcon="archive"
+			deleteLabel={
+				leaveSeason
+					? t("admin.athletes.cancelSeason.action", { season: leaveSeason })
+					: t("common.archive")
+			}
+			deleteIcon={leaveSeason ? "event_busy" : "archive"}
 			error={error}
 			extraActions={extraActions}
 			menuActions={menuActions}
@@ -691,6 +701,7 @@ export function AthleteDetailPage() {
 				<ArchiveAthleteDialog
 					athleteId={athleteId}
 					athleteName={athlete.name}
+					season={leaveSeason}
 					onClose={() => setShowArchiveDialog(false)}
 					onArchived={() => {
 						setShowArchiveDialog(false);

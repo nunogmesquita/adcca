@@ -1,10 +1,14 @@
-import { render, screen, waitFor } from "@testing-library/react";
+import { render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { describe, expect, it, vi } from "vitest";
+import { fetchAdminActivities } from "@/api/admin";
 import { ActivitiesPage } from "./ActivitiesPage";
 
 vi.mock("@/api/admin", () => ({
-	fetchSeasons: vi.fn().mockResolvedValue([{ id: "s1", name: "2026/2027", active: true }]),
+	fetchSeasons: vi.fn().mockResolvedValue([
+		{ id: "s0", name: "2025/2026", active: false },
+		{ id: "s1", name: "2026/2027", active: true },
+	]),
 	fetchAdminActivities: vi.fn().mockResolvedValue([
 		{
 			id: "act-1",
@@ -88,5 +92,18 @@ describe("AdminActivities", () => {
 		await waitFor(() => {
 			expect(screen.getAllByRole("button", { name: "Criar atividade" }).length).toBeGreaterThan(0);
 		});
+	});
+
+	it("opens on the season in the address, so coming back from an activity keeps it", async () => {
+		const { container } = render(
+			<MemoryRouter initialEntries={["/admin/atividades?epoca=2025%2F2026"]}>
+				<ActivitiesPage />
+			</MemoryRouter>,
+		);
+
+		await waitFor(() =>
+			expect(within(container).getByLabelText("Selecionar época")).toHaveValue("2025/2026"),
+		);
+		expect(fetchAdminActivities).toHaveBeenLastCalledWith("2025/2026");
 	});
 });

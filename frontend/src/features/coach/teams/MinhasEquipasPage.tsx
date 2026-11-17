@@ -2,14 +2,15 @@ import { useEffect, useState } from "react";
 import { fetchMyTeams, type MyTeam } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
-import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";
 import { isNotACoach } from "../hooks/useActiveSeasonTeams";
 
 export function MinhasEquipasPage() {
-	const { seasons, selectedSeason, setSelectedSeason } = useSeasonSelection();
+	const { seasons, selectedSeason, setSelectedSeason } =
+		useRememberedSeasonSelection("minhas-equipas");
 	const [teams, setTeams] = useState<MyTeam[]>([]);
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);

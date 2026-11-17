@@ -7,6 +7,11 @@ import { AdminSchedulesPage } from "./SchedulesPage";
 const mockFetchSeasons = vi.fn();
 const mockFetchAdminActivities = vi.fn();
 
+vi.mock("@/api/seasons", () => ({
+	fetchSeasons: (...args: unknown[]) => mockFetchSeasons(...args),
+}));
+// The page keeps its season in the address; these tests render it without a router.
+vi.mock("react-router", () => ({ useSearchParams: () => [new URLSearchParams(), vi.fn()] }));
 vi.mock("@/api/admin", () => ({
 	fetchSeasons: (...args: unknown[]) => mockFetchSeasons(...args),
 	fetchAdminActivities: (...args: unknown[]) => mockFetchAdminActivities(...args),
@@ -67,7 +72,7 @@ describe("AdminSchedules", () => {
 		expect(screen.getByText("A carregar...")).toBeInTheDocument();
 	});
 
-	it("should render page title and season subtitle", async () => {
+	it("should render page title and the active season in the selector", async () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);
 
@@ -75,7 +80,7 @@ describe("AdminSchedules", () => {
 
 		await waitFor(() => {
 			expect(screen.getByText("Horários")).toBeInTheDocument();
-			expect(screen.getByText(/Época 2026\/2027/)).toBeInTheDocument();
+			expect(screen.getByLabelText("Selecionar época")).toHaveValue("2026/2027");
 		});
 	});
 

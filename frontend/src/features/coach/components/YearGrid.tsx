@@ -18,7 +18,7 @@ const WEEKDAYS = ["S", "T", "Q", "Q", "S", "S", "D"];
 const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
 
 const PERIOD_CLASSES: Record<SeasonPeriod, string> = {
-	PRE_COMPETITIVE: "bg-navy",
+	PRE_COMPETITIVE: "bg-navy-fill",
 	COMPETITIVE: "bg-primary",
 	OFF_SEASON: "bg-status-accent-text",
 };
@@ -94,7 +94,7 @@ export function YearGrid({
 														aria-label={day}
 														className={`flex h-[26px] items-center justify-center text-xs tabular-nums ${dayClass(day)} ${
 															day === today
-																? "outline outline-2 -outline-offset-2 outline-navy"
+																? "outline outline-2 -outline-offset-2 outline-navy-ink"
 																: ""
 														}`}
 													>

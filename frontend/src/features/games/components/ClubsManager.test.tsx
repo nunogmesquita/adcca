@@ -28,6 +28,7 @@ const club = (id: string, name: string, games = 0) => ({
 
 afterEach(() => {
 	cleanup();
+	localStorage.clear();
 	vi.clearAllMocks();
 });
 
@@ -67,5 +68,75 @@ describe("ClubsManager", () => {
 		const dialog = screen.getByRole("dialog", { name: "Apagar “AA Gualtar”?" });
 		await userEvent.click(within(dialog).getByRole("button", { name: "Apagar clube" }));
 		await waitFor(() => expect(api.deleteClub).toHaveBeenCalledWith("c"));
+	});
+
+	it("creates a club with its crest in one go", async () => {
+		api.fetchClubs.mockResolvedValue([]);
+		api.createClub.mockResolvedValue(club("n", "AD Esposende"));
+		api.uploadCrest.mockResolvedValue({
+			...club("n", "AD Esposende"),
+			crestUrl: "https://x/c.png",
+		});
+		render(<ClubsManager />);
+		await userEvent.click(await screen.findByRole("button", { name: "Novo clube" }));
+		const dialog = screen.getByRole("dialog", { name: "Novo clube" });
+		const crest = new File(["x"], "esposende.png", { type: "image/png" });
+		await userEvent.upload(within(dialog).getByLabelText("Emblema"), crest);
+		await userEvent.type(within(dialog).getByLabelText(/Nome do clube/), "AD Esposende");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Criar clube" }));
+		await waitFor(() => expect(api.uploadCrest).toHaveBeenCalledWith("n", crest));
+		expect(api.createClub).toHaveBeenCalledWith({
+			name: "AD Esposende",
+			pavilionName: null,
+			pavilionMapsUrl: null,
+		});
+	});
+
+	it("says so when the club is created but its crest fails", async () => {
+		api.fetchClubs.mockResolvedValue([]);
+		api.createClub.mockResolvedValue(club("n", "AD Esposende"));
+		api.uploadCrest.mockRejectedValue(new Error("S3"));
+		render(<ClubsManager />);
+		await userEvent.click(await screen.findByRole("button", { name: "Novo clube" }));
+		const dialog = screen.getByRole("dialog", { name: "Novo clube" });
+		await userEvent.upload(
+			within(dialog).getByLabelText("Emblema"),
+			new File(["x"], "e.png", { type: "image/png" }),
+		);
+		await userEvent.type(within(dialog).getByLabelText(/Nome do clube/), "AD Esposende");
+		await userEvent.click(within(dialog).getByRole("button", { name: "Criar clube" }));
+		expect(
+			await screen.findByText(/O clube “AD Esposende” foi criado, mas o emblema não foi enviado/),
+		).toBeInTheDocument();
+		expect(api.createClub).toHaveBeenCalledTimes(1);
+	});
+
+	it("enlarges a club's crest when it is clicked", async () => {
+		api.fetchClubs.mockResolvedValue([
+			{ ...club("a", "SC Braga"), crestUrl: "https://x/braga.png" },
+			club("b", "AA Gualtar"),
+		]);
+		render(<ClubsManager />);
+		await userEvent.click(await screen.findByRole("button", { name: "Ver o emblema de SC Braga" }));
+		expect(screen.getByRole("dialog", { name: "Emblema de SC Braga" })).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Ver o emblema de AA Gualtar" })).toBeNull();
+	});
+
+	it("shows the clubs as a grid of crests, and a crest there opens the club", async () => {
+		api.fetchClubs.mockResolvedValue([club("a", "SC Braga")]);
+		render(<ClubsManager />);
+		await userEvent.click(await screen.findByRole("radio", { name: "Vista em fotos" }));
+		await userEvent.click(screen.getByRole("button", { name: "SC Braga" }));
+		expect(screen.getByRole("dialog", { name: "Editar clube" })).toBeInTheDocument();
+	});
+
+	it("searches with the same bar as the other admin lists, and clears it", async () => {
+		api.fetchClubs.mockResolvedValue([club("a", "SC Braga"), club("b", "AA Gualtar")]);
+		render(<ClubsManager />);
+		await userEvent.type(await screen.findByLabelText("Pesquisa"), "gualtar");
+		expect(screen.queryByText("SC Braga")).toBeNull();
+		expect(screen.getByText("AA Gualtar")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
+		expect(screen.getByText("SC Braga")).toBeInTheDocument();
 	});
 });

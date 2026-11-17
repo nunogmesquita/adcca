@@ -27,6 +27,8 @@ import { ConfirmDialog, EmptyState, LoadingState, PageHeader } from "@/component
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
+import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 
@@ -42,8 +44,10 @@ export function TeamsPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 	const { status: seasonStatus } = useActiveSeasonStatus();
-	// Teams and available athletes default to the active season and 404 without one.
-	const seasonReady = seasonStatus !== "loading" && seasonStatus !== "none";
+	// Starts on the active season; the selector shows another one's teams.
+	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("equipas");
+	const seasonReady =
+		seasonStatus !== "loading" && seasonStatus !== "none" && selectedSeason !== "";
 
 	// Modal state
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
@@ -70,8 +74,8 @@ export function TeamsPage() {
 		try {
 			const level = levelFilter !== "all" ? levelFilter : undefined;
 			const [teamsData, activitiesData, coachesData] = await Promise.all([
-				fetchTeams(sport, undefined, level),
-				fetchAdminActivities(),
+				fetchTeams(sport, selectedSeason, level),
+				fetchAdminActivities(selectedSeason),
 				fetchCoaches(),
 			]);
 			setTeams(teamsData);
@@ -86,7 +90,7 @@ export function TeamsPage() {
 		} finally {
 			setLoading(false);
 		}
-	}, [sport, levelFilter, seasonReady]);
+	}, [sport, levelFilter, seasonReady, selectedSeason]);
 
 	useEffect(() => {
 		loadData();
@@ -113,12 +117,12 @@ export function TeamsPage() {
 	const refreshAvailableAthletes = useCallback(() => {
 		if (!sport || !seasonReady) return;
 		const level = levelFilter !== "all" ? levelFilter : undefined;
-		fetchAvailableAthletes(sport, level)
+		fetchAvailableAthletes(sport, level, selectedSeason)
 			.then(setAvailableAthletes)
 			.catch(() => {
 				setAvailableAthletes([]);
 			});
-	}, [sport, levelFilter, seasonReady]);
+	}, [sport, levelFilter, seasonReady, selectedSeason]);
 
 	useEffect(() => {
 		refreshAvailableAthletes();
@@ -294,6 +298,9 @@ export function TeamsPage() {
 		<AdminListPage
 			title={t("admin.teams.title")}
 			subtitle={t("admin.teams.subtitle")}
+			seasonSelector={
+				<SeasonSelector seasons={seasons} selected={selectedSeason} onSelect={setSelectedSeason} />
+			}
 			createLabel={t("admin.teams.createBtn")}
 			onCreate={() => setShowCreateDialog(true)}
 		>

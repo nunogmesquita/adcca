@@ -5,6 +5,7 @@ import { EmptyState, LoadError, LoadingState } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
 
@@ -72,7 +73,7 @@ export function EquipmentOrdersSection({
 										<li key={i.itemId ?? i.name} className="flex items-center gap-1">
 											{i.kitGroup && (
 												<span className="inline-block rounded bg-primary/10 px-1 py-0.5 text-[10px] font-semibold text-primary leading-none">
-													{t("admin.equipment.kitPrefix", { name: i.kitGroup })}
+													{kitLabel(i.kitGroup)}
 												</span>
 											)}
 											<span>

@@ -244,6 +244,24 @@ class DocumentControllerTest {
     }
 
     @Test
+    fun `a parent opens a photo or card the grant covers, and nothing else`() {
+        whenever(documentService.entityTypeOf(docId)).thenReturn(EntityType.ATHLETE)
+        whenever(documentService.docTypeOf(docId)).thenReturn(DocumentType.CITIZEN_CARD)
+        whenever(documentService.entityIdOf(docId)).thenReturn(athleteId)
+        whenever(documentService.getDownloadUrl(docId)).thenReturn("https://s3/cc.pdf?sig")
+        whenever(uploadGrantService.entityIdsOrNull(GRANT)).thenReturn(setOf(athleteId))
+
+        assertEquals(mapOf("downloadUrl" to "https://s3/cc.pdf?sig"), controller.getPublicDownloadUrl(GRANT, docId))
+
+        whenever(uploadGrantService.entityIdsOrNull(GRANT)).thenReturn(setOf(UUID.randomUUID()))
+        assertThrows(ForbiddenException::class.java) { controller.getPublicDownloadUrl(GRANT, docId) }
+        assertThrows(ForbiddenException::class.java) { controller.getPublicDownloadUrl(null, docId) }
+
+        whenever(documentService.docTypeOf(docId)).thenReturn(DocumentType.CRIMINAL_RECORD)
+        assertThrows(ForbiddenException::class.java) { controller.getPublicDownloadUrl(GRANT, docId) }
+    }
+
+    @Test
     fun `getDocuments delegates to service`() {
         // Given
         val docs = listOf(

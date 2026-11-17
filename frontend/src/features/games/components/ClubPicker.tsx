@@ -1,9 +1,10 @@
 import { useId, useMemo, useState } from "react";
-import { createClub, fetchClubs, type OpponentClub } from "@/api/opponentClubs";
+import { fetchClubs, type OpponentClub } from "@/api/opponentClubs";
 import { Button } from "@/components/ui/Button";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { hasClub, matchClubs } from "../clubSearch";
+import { createClubWithCrest } from "../createClubWithCrest";
 import { ClubCrest } from "./ClubCrest";
 import { ClubForm } from "./ClubForm";
 
@@ -37,6 +38,7 @@ export function ClubPicker({
 	const clubs = useAsync(fetchClubs, []);
 	const [query, setQuery] = useState("");
 	const [creating, setCreating] = useState(false);
+	const [crestError, setCrestError] = useState<string | null>(null);
 	const all = clubs.data ?? [];
 	const matches = useMemo(() => matchClubs(all, query), [all, query]);
 	const canCreate = query.trim() !== "" && !hasClub(all, query);
@@ -60,10 +62,23 @@ export function ClubPicker({
 						size="md"
 					/>
 					<span className="flex-1 font-medium text-on-surface">{full?.name ?? value.name}</span>
-					<Button type="button" variant="outline" size="sm" onClick={() => onChange(null)}>
+					<Button
+						type="button"
+						variant="outline"
+						size="sm"
+						onClick={() => {
+							setCrestError(null);
+							onChange(null);
+						}}
+					>
 						{t("games.club.change")}
 					</Button>
 				</div>
+				{crestError && (
+					<p role="alert" className="mt-1 text-xs text-status-danger-text">
+						{crestError}
+					</p>
+				)}
 			</div>
 		);
 	}
@@ -75,10 +90,12 @@ export function ClubPicker({
 				<ClubForm
 					initial={{ name: query.trim(), pavilionName: null, pavilionMapsUrl: null }}
 					submitLabel={t("games.club.save")}
-					onSubmit={async (input) => {
-						const club = await createClub(input);
+					withCrest
+					onSubmit={async (input, crest) => {
+						const created = await createClubWithCrest(input, crest);
 						clubs.reload();
-						pick(club);
+						setCrestError(created.crestError);
+						pick(created.club);
 					}}
 					onCancel={() => setCreating(false)}
 				/>

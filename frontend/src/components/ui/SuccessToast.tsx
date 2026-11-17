@@ -39,7 +39,7 @@ export function SuccessToast() {
 		<div
 			key={shown.id}
 			role="status"
-			className="pointer-events-none fixed inset-x-4 bottom-20 z-[60] flex items-center gap-2.5 rounded-lg bg-navy px-4 py-3 text-sm font-semibold text-white shadow-lg md:inset-x-auto md:right-6 md:bottom-6 md:w-auto md:max-w-md"
+			className="pointer-events-none fixed inset-x-4 bottom-20 z-[60] flex items-center gap-2.5 rounded-lg bg-navy-panel px-4 py-3 text-sm font-semibold text-white shadow-lg md:inset-x-auto md:right-6 md:bottom-6 md:w-auto md:max-w-md"
 		>
 			<Icon name={ICONS.success} className="text-status-success-on-navy" />
 			{shown.message}

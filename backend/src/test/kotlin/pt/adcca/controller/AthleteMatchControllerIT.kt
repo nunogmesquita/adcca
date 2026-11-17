@@ -70,18 +70,41 @@ class AthleteMatchControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `near-miss (name and dob only) is not surfaced to the public caller`() {
-        val name = "Near Miss${System.nanoTime()}"
+    fun `same full name and birth date is surfaced, ignoring case and accents`() {
+        val tag = System.nanoTime()
         val dob = LocalDate.of(2015, 6, 6)
-        seedAthlete(name, dob)
+        seedAthlete("Inês Maria Sousa $tag", dob)
 
         mockMvc.post("/api/v1/enrollments/athletes/match") {
             contentType = MediaType.APPLICATION_JSON
-            content = matchBody(name = name, birthDate = dob.toString())
+            content = matchBody(name = "  ines  maria SOUSA $tag ", birthDate = dob.toString())
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.tier") { value("CONFIDENT") }
+            jsonPath("$.athleteId") { doesNotExist() }
+            jsonPath("$.name") { doesNotExist() }
+        }
+    }
+
+    @Test
+    fun `first and last name with another middle name, or another birth date, is not surfaced`() {
+        val tag = System.nanoTime()
+        val dob = LocalDate.of(2015, 7, 7)
+        seedAthlete("Rita Ana Lopes $tag", dob)
+
+        mockMvc.post("/api/v1/enrollments/athletes/match") {
+            contentType = MediaType.APPLICATION_JSON
+            content = matchBody(name = "Rita Joana Lopes $tag", birthDate = dob.toString())
         }.andExpect {
             status { isOk() }
             jsonPath("$.tier") { value("NONE") }
-            jsonPath("$.athleteId") { doesNotExist() }
+        }
+        mockMvc.post("/api/v1/enrollments/athletes/match") {
+            contentType = MediaType.APPLICATION_JSON
+            content = matchBody(name = "Rita Ana Lopes $tag", birthDate = "2015-07-08")
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.tier") { value("NONE") }
         }
     }
 

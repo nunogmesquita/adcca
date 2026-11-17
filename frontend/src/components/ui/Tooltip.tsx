@@ -55,7 +55,7 @@ export function Tooltip({ text, children, className = "" }: Readonly<TooltipProp
 						id={id}
 						role="tooltip"
 						style={{ left: position.left, top: position.top }}
-						className={`pointer-events-none fixed z-[1000] max-w-[calc(100vw-16px)] -translate-x-1/2 rounded bg-navy px-2 py-1 text-xs font-normal text-white shadow ${position.below ? "" : "-translate-y-full"}`}
+						className={`pointer-events-none fixed z-[1000] max-w-[calc(100vw-16px)] -translate-x-1/2 rounded bg-navy-panel px-2 py-1 text-xs font-normal text-white shadow ${position.below ? "" : "-translate-y-full"}`}
 					>
 						{text}
 					</span>,

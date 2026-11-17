@@ -1,7 +1,6 @@
 import { type ReactNode, useEffect, useState } from "react";
 import { useNavigate } from "react-router";
 import { type AdminActivity, deleteActivity } from "@/api/activities";
-import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
 import { EmptyState, LoadingState } from "@/components/ui";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
@@ -11,19 +10,25 @@ import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
+import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { type ActivitySortField, activitiesConfig, renderActivityCell } from "./activities.config";
+import { activitiesUrl } from "./activitiesUrl";
 import { CreateActivityForm } from "./CreateActivityForm";
 
 export function ActivitiesPage() {
 	const navigate = useNavigate();
 	const panelBase = usePanelBase();
 	const readOnly = useReadOnly();
-	const [seasons, setSeasons] = useState<Season[]>([]);
-	const [seasonError, setSeasonError] = useState<string | null>(null);
 	const [showCreateForm, setShowCreateForm] = useState(false);
 
 	const list = useAdminList<AdminActivity, ActivitySortField>(activitiesConfig);
+	// Kept in the address and for this tab, so coming back from an activity finds it.
+	const season = useRememberedSeasonSelection("atividades");
+	const seasons = season.seasons;
+	useEffect(() => {
+		if (season.selectedSeason) list.setSelectedSeason(season.selectedSeason);
+	}, [season.selectedSeason, list.setSelectedSeason]);
 
 	const bulk = useBulkDelete({
 		remove: async (id) => {
@@ -37,17 +42,6 @@ export function ActivitiesPage() {
 		refresh: list.refresh,
 	});
 
-	// Load seasons
-	useEffect(() => {
-		fetchSeasons()
-			.then((data) => {
-				setSeasons(data);
-				const active = data.find((s) => s.active);
-				if (active) list.setSelectedSeason(active.name);
-			})
-			.catch(() => setSeasonError(t("common.loadError")));
-	}, [list.setSelectedSeason]);
-
 	if (showCreateForm) {
 		return (
 			<CreateActivityForm
@@ -55,11 +49,11 @@ export function ActivitiesPage() {
 				onSave={() => {
 					setShowCreateForm(false);
 					list.refresh();
-					navigate(`${panelBase}/atividades`);
+					navigate(activitiesUrl(panelBase, list.selectedSeason));
 				}}
 				onCancel={() => {
 					setShowCreateForm(false);
-					navigate(`${panelBase}/atividades`);
+					navigate(activitiesUrl(panelBase, list.selectedSeason));
 				}}
 			/>
 		);
@@ -68,8 +62,8 @@ export function ActivitiesPage() {
 	const filters = activitiesConfig.filters ?? [];
 
 	let content: ReactNode;
-	if (seasonError) {
-		content = <EmptyState message={seasonError} variant="card" className="mt-6" />;
+	if (season.loadFailed) {
+		content = <EmptyState message={t("common.loadError")} variant="card" className="mt-6" />;
 	} else if (list.noActiveSeason) {
 		content = <NoActiveSeasonState className="mt-6" />;
 	} else if (list.loading) {
@@ -125,7 +119,7 @@ export function ActivitiesPage() {
 				<SeasonSelector
 					seasons={seasons}
 					selected={list.selectedSeason}
-					onSelect={list.setSelectedSeason}
+					onSelect={season.setSelectedSeason}
 				/>
 			}
 			readOnly={readOnly}

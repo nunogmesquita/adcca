@@ -1,7 +1,7 @@
 import type React from "react";
 import { useEffect, useState } from "react";
 import { createCoach, fetchSports } from "@/api/admin.ts";
-import type { CoachKind } from "@/api/coaches";
+import type { CoachKind, Gender } from "@/api/coaches";
 import { STAFF_ROLES, type StaffFunctionEntry } from "@/api/coachTeams";
 import type { DocumentType } from "@/api/documents";
 import {
@@ -15,6 +15,7 @@ import {
 	FormSection,
 	SportChips,
 } from "@/components/form";
+import { GenderField } from "@/components/form/GenderField";
 import { StaffFunctionPicker, staffFunctionsProblem } from "@/components/form/StaffFunctionPicker";
 import { Alert } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -76,6 +77,7 @@ export function CreateCoachForm({
 	const [staffRoles, setStaffRoles] = useState<StaffFunctionEntry[]>([]);
 	const [license, setLicense] = useState<CoachLicenseValue>(NO_LICENCE);
 	const [birthDate, setBirthDate] = useState("");
+	const [gender, setGender] = useState<Gender | "">("");
 	const [phone, setPhone] = useState("");
 	const [email, setEmail] = useState("");
 	const [nif, setNif] = useState("");
@@ -127,6 +129,7 @@ export function CreateCoachForm({
 	}
 
 	function hasValidationErrors(): boolean {
+		if (!gender) return true;
 		if (phone && !validatePhone(phone)) return true;
 		if (email && !validateEmail(email)) return true;
 		if (nif && !validateNif(nif)) return true;
@@ -155,6 +158,7 @@ export function CreateCoachForm({
 				kind,
 				staffRoles: kind === "STAFF" ? staffRoles : undefined,
 				birthDate: birthDate || undefined,
+				gender: gender || "M",
 				sports: selectedSports,
 				phone: phone || undefined,
 				email: email || undefined,
@@ -228,6 +232,7 @@ export function CreateCoachForm({
 							type="date"
 							onChange={setBirthDate}
 						/>
+						<GenderField value={gender} onChange={setGender} required />
 						<Field
 							label={t("admin.coaches.form.labelPhone")}
 							value={phone}

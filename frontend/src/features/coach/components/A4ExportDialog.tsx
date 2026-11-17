@@ -78,7 +78,7 @@ export function A4ExportDialog({ sheets, onClose }: A4ExportDialogProps) {
 										onClick={() => setId(choice.id)}
 										className={`block min-h-13 w-full cursor-pointer border px-3 py-2 text-left text-sm font-semibold ${
 											choice.id === sheet.id
-												? "border-navy bg-navy text-white"
+												? "border-navy-fill bg-navy-fill text-on-navy-fill"
 												: "border-border bg-surface text-on-surface"
 										}`}
 									>

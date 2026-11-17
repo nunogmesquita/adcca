@@ -152,7 +152,7 @@ export function MoveEditorPage() {
 		<div className="space-y-5">
 			<BackLink onClick={() => navigate(back.to)}>{back.label}</BackLink>
 			<div className="flex flex-wrap items-end justify-between gap-3">
-				<h1 className="font-display text-4xl font-extrabold leading-none text-navy dark:text-on-surface">
+				<h1 className="font-display text-4xl font-extrabold leading-none text-navy-ink">
 					{value.title || t("coach.moves.newTitle")}
 				</h1>
 				<div className="flex flex-wrap gap-2">

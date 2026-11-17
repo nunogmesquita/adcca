@@ -61,8 +61,13 @@ class AthleteController(
         @RequestParam(required = false, defaultValue = "false") includeArchived: Boolean,
         @RequestParam(required = false) season: String?,
     ): List<AthleteListResponse> {
-        val targetSeason = season ?: seasonService.getActiveSeason().name
-        val athletes = athleteService.getAthletes(includeArchived, targetSeason)
+        val activeSeason = seasonService.getActiveSeason().name
+        val targetSeason = season ?: activeSeason
+        val athletes = athleteService.getAthletes(
+            includeArchived,
+            targetSeason,
+            historical = targetSeason != activeSeason,
+        )
         val scope = coachScopeService.currentScope() ?: return athletes
         return athletes.filter { UUID.fromString(it.id) in scope.athleteIds }.map { it.forCoach() }
     }

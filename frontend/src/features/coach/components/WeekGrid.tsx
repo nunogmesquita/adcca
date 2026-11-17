@@ -139,7 +139,7 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 		<span
 			key={label}
 			style={{ gridColumn: 1, gridRow: row }}
-			className="flex items-center bg-surface-container-high p-2 text-sm font-bold text-navy dark:text-on-surface"
+			className="flex items-center bg-surface-container-high p-2 text-sm font-bold text-navy-ink"
 		>
 			{label}
 		</span>

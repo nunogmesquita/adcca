@@ -293,7 +293,10 @@ export function LiveGamePage() {
 					onDelete={(id) => void live.deleteArchive(id)}
 				/>
 				{toast && (
-					<p role="status" className="rounded-lg bg-navy px-3 py-2 text-center text-sm text-white">
+					<p
+						role="status"
+						className="rounded-lg bg-navy-panel px-3 py-2 text-center text-sm text-white"
+					>
 						{toast}
 					</p>
 				)}
@@ -375,7 +378,9 @@ export function LiveGamePage() {
 										aria-pressed={screen === name}
 										onClick={() => setScreen(name)}
 										className={`min-h-11 cursor-pointer px-4 text-sm font-semibold ${
-											screen === name ? "bg-navy text-white" : "bg-surface text-on-surface"
+											screen === name
+												? "bg-navy-fill text-on-navy-fill"
+												: "bg-surface text-on-surface"
 										}`}
 									>
 										{t(`coach.live.screen.${name}`)}
@@ -416,7 +421,7 @@ export function LiveGamePage() {
 													}
 													className={`min-h-11 cursor-pointer rounded border px-3 text-sm font-semibold ${
 														tactic === name
-															? "border-navy bg-navy text-white"
+															? "border-navy-fill bg-navy-fill text-on-navy-fill"
 															: "border-border bg-surface text-on-surface"
 													}`}
 												>
@@ -426,7 +431,7 @@ export function LiveGamePage() {
 										</fieldset>
 									)}
 									{pickedBench && (
-										<p role="status" className="bg-navy px-3 py-2 text-sm text-white">
+										<p role="status" className="bg-navy-panel px-3 py-2 text-sm text-white">
 											{t("coach.live.tapWhoLeaves", {
 												name: players.find((p) => p.id === pickedBench)?.name ?? "",
 											})}

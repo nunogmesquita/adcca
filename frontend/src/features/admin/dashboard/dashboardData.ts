@@ -1,5 +1,6 @@
 import type { AdminActivity, EnrollmentSubmissionAdmin } from "@/api/admin";
 import type { AdminNotifications } from "@/api/adminNotifications";
+import type { Gender } from "@/api/coaches";
 import { ageAt, parseLocalDate, toIsoDate } from "@/utils/dateUtils";
 
 const WEEKDAY_KEYS = [
@@ -166,6 +167,8 @@ export interface Person {
 	birthDate: string | null;
 	to: string;
 	isCoach: boolean;
+	/** For a coach: Treinador or Treinadora. */
+	gender?: Gender | null;
 }
 
 export interface UpcomingBirthday extends Person {
@@ -215,7 +218,13 @@ export type AttentionKey =
 	| "cancelledToSettle"
 	| "duplicates"
 	| "kitsAbovePrice"
-	| "unplaced";
+	| "unplaced"
+	| "emailChangeRequests"
+	| "parentChanges"
+	| "siblingClaims"
+	| "coachChildClaims"
+	| "gamesMissingResult"
+	| "parentArchived";
 
 export interface AttentionItem {
 	id: string;
@@ -235,8 +244,9 @@ export interface AttentionGroup {
 }
 
 /**
- * Everything waiting on the admin, most blocking first: the notification bell's sections plus the
- * activities nobody coaches. Empty groups are left out.
+ * Everything waiting on the admin, most blocking first: every section of the notification bell,
+ * each case linking where the bell links it, plus the activities nobody coaches. Empty groups are
+ * left out.
  */
 export function attentionGroups(
 	notifications: AdminNotifications | null,
@@ -268,6 +278,19 @@ export function attentionGroups(
 			unplaced: notifications.unplaced ?? empty,
 		};
 		const unplaced = n.unplaced ?? empty;
+		const emailChangeRequests = n.emailChangeRequests ?? empty;
+		const parentChanges = n.parentChanges ?? empty;
+		const siblingClaims = n.siblingClaims ?? empty;
+		const coachChildClaims = n.coachChildClaims ?? empty;
+		const gamesMissingResult = n.gamesMissingResult ?? empty;
+		const parentArchived = n.parentArchived ?? empty;
+		const claimItems = (claims: typeof siblingClaims) =>
+			claims.items.map((i) => ({
+				id: i.athleteId,
+				label: i.athleteName,
+				detail: i.parentName,
+				to: `/admin/atletas/${i.athleteId}`,
+			}));
 		groups.push(
 			{
 				key: "ccExpiry",
@@ -324,6 +347,53 @@ export function attentionGroups(
 				inBell: true,
 			},
 			{
+				key: "emailChangeRequests",
+				total: emailChangeRequests.total,
+				items: emailChangeRequests.items.map((i) => ({
+					id: i.id,
+					label: i.parentName,
+					detail: i.requestedEmail,
+					to: `/admin/encarregados-educacao/${i.parentId}`,
+				})),
+				inBell: true,
+			},
+			{
+				key: "siblingClaims",
+				total: siblingClaims.total,
+				items: claimItems(siblingClaims),
+				inBell: true,
+			},
+			{
+				key: "coachChildClaims",
+				total: coachChildClaims.total,
+				items: claimItems(coachChildClaims),
+				inBell: true,
+			},
+			{
+				key: "parentChanges",
+				total: parentChanges.total,
+				items: parentChanges.items.map((i) => ({
+					id: i.id,
+					label: i.athleteName ?? i.parentName,
+					detail: i.athleteName ? i.parentName : undefined,
+					to: i.athleteId
+						? `/admin/atletas/${i.athleteId}`
+						: `/admin/encarregados-educacao/${i.parentId}`,
+				})),
+				inBell: true,
+			},
+			{
+				key: "gamesMissingResult",
+				total: gamesMissingResult.total,
+				items: gamesMissingResult.items.map((i) => ({
+					id: i.eventId,
+					label: `${i.sport}, ${i.teamName}`,
+					detail: i.opponent,
+					to: `/admin/jogos?vista=epoca&team=${i.teamId}`,
+				})),
+				inBell: false,
+			},
+			{
 				key: "unplaced",
 				total: unplaced.total,
 				items: unplaced.items.map((i) => ({
@@ -339,6 +409,16 @@ export function attentionGroups(
 				total: n.kitsAbovePrice.total,
 				items: n.kitsAbovePrice.items.map((i) => ({ id: i.name, label: i.name })),
 				seeAllTo: "/admin/equipamentos",
+				inBell: false,
+			},
+			{
+				key: "parentArchived",
+				total: parentArchived.total,
+				items: parentArchived.items.map((i) => ({
+					id: i.athleteId,
+					label: i.athleteName,
+					to: `/admin/atletas/${i.athleteId}`,
+				})),
 				inBell: false,
 			},
 		);

@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Icon, ImageLightbox, NextStep, PageHero, ResponsiveImage, Section } from "@/components/ui";
+import { ClubCertification } from "@/features/club/ClubCertification";
 import { TrustStrip } from "@/features/club/TrustStrip";
 import { usePageMeta } from "@/hooks/usePageMeta";
 import { pt, t } from "@/i18n";
@@ -91,6 +92,7 @@ export function AboutPage() {
 
 			<Section title={t("club.facts.title")} titleStyle="plain" tone="dim" spacing="md">
 				<TrustStrip size="large" />
+				<ClubCertification className="mt-10" />
 			</Section>
 
 			<Section>

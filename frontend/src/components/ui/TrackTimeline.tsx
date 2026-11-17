@@ -87,7 +87,7 @@ function Block({
 	readonly onSelect?: () => void;
 }) {
 	const tone = block.highlighted
-		? "border-navy bg-navy text-white"
+		? "border-navy-fill bg-navy-fill text-on-navy-fill"
 		: "border-border bg-surface text-on-surface";
 	const body = (
 		<>
@@ -96,7 +96,7 @@ function Block({
 			</b>
 			{block.text && (
 				<span
-					className={`block text-[13px] ${block.highlighted ? "text-white/85" : "text-text-light"}`}
+					className={`block text-[13px] ${block.highlighted ? "text-on-navy-fill/85" : "text-text-light"}`}
 				>
 					{block.text}
 				</span>
