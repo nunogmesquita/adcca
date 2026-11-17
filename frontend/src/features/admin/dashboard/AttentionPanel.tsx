@@ -12,6 +12,12 @@ const ICONS: Record<AttentionKey, string> = {
 	duplicates: "content_copy",
 	kitsAbovePrice: "checkroom",
 	unplaced: "group_add",
+	emailChangeRequests: "alternate_email",
+	parentChanges: "edit_note",
+	siblingClaims: "family_restroom",
+	coachChildClaims: "sports",
+	gamesMissingResult: "scoreboard",
+	parentArchived: "inventory_2",
 };
 
 /** Items shown when a group is opened; the rest are counted. */

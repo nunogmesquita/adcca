@@ -253,8 +253,10 @@ describe("attentionGroups", () => {
 		},
 		waitlist: empty,
 		cancelledToSettle: empty,
-		parentArchived: { total: 5, items: [] },
+		parentArchived: empty,
 		kitsAbovePrice: empty,
+		parentChanges: empty,
+		emailChangeRequests: empty,
 	};
 
 	it("puts activities without a coach first and leaves out empty groups", () => {
@@ -271,6 +273,76 @@ describe("attentionGroups", () => {
 		]);
 		expect(groups[0]?.items[0]?.to).toBe("/admin/atividades/x");
 		expect(groups[1]?.seeAllTo).toBe("/admin/atletas?cc=alert");
+	});
+
+	it("covers every section of the bell, each linking where the bell does", () => {
+		const groups = attentionGroups(
+			{
+				...notifications,
+				ccExpiry: empty,
+				emailChangeRequests: {
+					total: 1,
+					items: [
+						{
+							id: "r1",
+							parentId: "p1",
+							parentName: "Joana",
+							currentEmail: "a@x.pt",
+							requestedEmail: "b@x.pt",
+							note: null,
+							createdAt: null,
+						},
+					],
+				},
+				siblingClaims: {
+					total: 1,
+					items: [{ athleteId: "a2", athleteName: "Rui", parentId: "p2", parentName: "Rita" }],
+				},
+				coachChildClaims: empty,
+				parentChanges: {
+					total: 1,
+					items: [
+						{
+							id: "c1",
+							parentId: "p3",
+							parentName: "Luís",
+							athleteId: null,
+							athleteName: null,
+							kind: "EDIT",
+							fields: ["phone"],
+							outOfAgeGroup: false,
+							createdAt: null,
+						},
+					],
+				},
+				gamesMissingResult: {
+					total: 1,
+					items: [
+						{
+							eventId: "g1",
+							teamId: "t1",
+							teamName: "Iniciados",
+							sport: "Futsal",
+							opponent: "SC Braga",
+							startsAt: "2026-11-15T10:00:00Z",
+						},
+					],
+				},
+				parentArchived: {
+					total: 1,
+					items: [{ athleteId: "a3", athleteName: "Eva", archivedAt: "2026-11-10" }],
+				},
+			},
+			[],
+		);
+
+		expect(groups.map((g) => [g.key, g.items[0]?.to, g.inBell])).toEqual([
+			["emailChangeRequests", "/admin/encarregados-educacao/p1", true],
+			["siblingClaims", "/admin/atletas/a2", true],
+			["parentChanges", "/admin/encarregados-educacao/p3", true],
+			["gamesMissingResult", "/admin/jogos?vista=epoca&team=t1", false],
+			["parentArchived", "/admin/atletas/a3", false],
+		]);
 	});
 
 	it("lists athletes waiting for a team, linking to their sport and level on Equipas", () => {

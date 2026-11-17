@@ -1453,6 +1453,12 @@ export const pt = {
 				duplicates: "Possíveis atletas duplicados",
 				kitsAbovePrice: "Kits mais caros do que as peças",
 				unplaced: "Atletas por distribuir pelas equipas",
+				emailChangeRequests: "Pedidos de mudança de email",
+				parentChanges: "Alterações feitas pelos encarregados de educação",
+				siblingClaims: "Irmãos declarados por confirmar",
+				coachChildClaims: "Filhos de treinador por confirmar",
+				gamesMissingResult: "Jogos sem resultado",
+				parentArchived: "Arquivados pelo encarregado de educação",
 			},
 			today: {
 				title: "Hoje no clube",
