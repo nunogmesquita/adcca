@@ -3126,12 +3126,18 @@ export const pt = {
 			},
 			whatsapp: {
 				title: "Links WhatsApp",
+			},
+			calendars: {
+				title: "Calendários Google",
+			},
+			activityLinks: {
 				noActivities: "Nenhuma atividade encontrada.",
 				noLink: "Sem link",
 				colSport: "Modalidade",
 				colLevel: "Escalão",
 				colLink: "Link",
 				colActions: "Ações",
+				saveError: "Não foi possível guardar o link.",
 			},
 			profile: {
 				title: "O meu perfil",

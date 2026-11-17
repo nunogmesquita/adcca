@@ -12,6 +12,7 @@ vi.mock("@/api/admin", () => ({
 vi.mock("./components/SeasonsSection", () => ({ SeasonsSection: () => null }));
 vi.mock("./components/SportsLocationsSection", () => ({ SportsLocationsSection: () => null }));
 vi.mock("./components/WhatsAppLinksSection", () => ({ WhatsAppLinksSection: () => null }));
+vi.mock("./components/CalendarLinksSection", () => ({ CalendarLinksSection: () => null }));
 
 const settings: AssociationSettings = {
 	siblingDiscount: 10,

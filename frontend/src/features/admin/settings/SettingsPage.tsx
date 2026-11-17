@@ -10,6 +10,7 @@ import {
 import { LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
+import { CalendarLinksSection } from "./components/CalendarLinksSection";
 import { CollapsibleGroup } from "./components/CollapsibleSection";
 import { DiscountsSection } from "./components/DiscountsSection";
 import { PaymentsSection } from "./components/PaymentsSection";
@@ -146,6 +147,7 @@ export function SettingsPage() {
 				/>
 				<SportsLocationsSection />
 				<WhatsAppLinksSection />
+				<CalendarLinksSection />
 			</CollapsibleGroup>
 		</div>
 	);

@@ -1,129 +1,25 @@
-import { useEffect, useState } from "react";
 import { fetchWhatsAppLinks, updateWhatsAppLink, type WhatsAppLinkItem } from "@/api/activities";
-import { Button, EmptyState, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
-import { CollapsibleSection } from "./CollapsibleSection";
+import { type ActivityLinkRow, ActivityLinksSection } from "./ActivityLinksSection";
 
+const toRow = (item: WhatsAppLinkItem): ActivityLinkRow => ({
+	activityId: item.activityId,
+	sport: item.sport,
+	level: item.level,
+	link: item.whatsappGroupLink,
+});
+
+const load = async () => (await fetchWhatsAppLinks()).map(toRow);
+const save = async (id: string, link: string | null) => toRow(await updateWhatsAppLink(id, link));
+
+/** Each activity's WhatsApp group invite. */
 export function WhatsAppLinksSection() {
-	const [links, setLinks] = useState<WhatsAppLinkItem[]>([]);
-	const [loading, setLoading] = useState(true);
-	const [editingId, setEditingId] = useState<string | null>(null);
-	const [editValue, setEditValue] = useState("");
-	const [saving, setSaving] = useState(false);
-
-	useEffect(() => {
-		fetchWhatsAppLinks()
-			.then(setLinks)
-			.finally(() => setLoading(false));
-	}, []);
-
-	function handleEdit(item: WhatsAppLinkItem) {
-		setEditingId(item.activityId);
-		setEditValue(item.whatsappGroupLink || "");
-	}
-
-	function handleCancel() {
-		setEditingId(null);
-		setEditValue("");
-	}
-
-	async function handleSave(activityId: string) {
-		setSaving(true);
-		try {
-			const updated = await updateWhatsAppLink(activityId, editValue.trim() || null);
-			setLinks((prev) => prev.map((item) => (item.activityId === activityId ? updated : item)));
-			setEditingId(null);
-			setEditValue("");
-		} finally {
-			setSaving(false);
-		}
-	}
-
-	function renderLinkCell(item: WhatsAppLinkItem) {
-		if (editingId === item.activityId) {
-			return (
-				<input
-					type="url"
-					value={editValue}
-					onChange={(e) => setEditValue(e.target.value)}
-					placeholder="https://chat.whatsapp.com/..."
-					className="form-input text-xs w-full"
-				/>
-			);
-		}
-		if (item.whatsappGroupLink) {
-			return (
-				<a
-					href={item.whatsappGroupLink}
-					target="_blank"
-					rel="noopener noreferrer"
-					className="text-primary hover:underline break-all"
-				>
-					{item.whatsappGroupLink.length > 40
-						? `${item.whatsappGroupLink.slice(0, 40)}...`
-						: item.whatsappGroupLink}
-				</a>
-			);
-		}
-		return <span className="text-text-light italic">{t("admin.settings.whatsapp.noLink")}</span>;
-	}
-
-	function renderContent() {
-		if (loading) {
-			return <LoadingState />;
-		}
-		if (links.length === 0) {
-			return <EmptyState variant="section" message={t("admin.settings.whatsapp.noActivities")} />;
-		}
-		return (
-			<div className="overflow-x-auto">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-b border-border text-start text-xs text-text-light">
-							<th className="pb-2 pr-4 font-medium">{t("admin.settings.whatsapp.colSport")}</th>
-							<th className="pb-2 pr-4 font-medium">{t("admin.settings.whatsapp.colLevel")}</th>
-							<th className="pb-2 pr-4 font-medium">{t("admin.settings.whatsapp.colLink")}</th>
-							<th className="pb-2 font-medium">{t("admin.settings.whatsapp.colActions")}</th>
-						</tr>
-					</thead>
-					<tbody className="divide-y divide-border">
-						{links.map((item) => (
-							<tr key={item.activityId}>
-								<td className="py-2 pr-4 text-on-surface">{item.sport}</td>
-								<td className="py-2 pr-4 text-on-surface">{item.level}</td>
-								<td className="py-2 pr-4">{renderLinkCell(item)}</td>
-								<td className="py-2">
-									{editingId === item.activityId ? (
-										<div className="flex gap-1">
-											<Button
-												size="sm"
-												onClick={() => handleSave(item.activityId)}
-												loading={saving}
-												loadingText={t("common.saving")}
-											>
-												{t("common.save")}
-											</Button>
-											<Button variant="ghost" size="sm" onClick={handleCancel}>
-												{t("common.cancel")}
-											</Button>
-										</div>
-									) : (
-										<Button variant="ghost" size="sm" onClick={() => handleEdit(item)}>
-											{t("common.edit")}
-										</Button>
-									)}
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
-		);
-	}
-
 	return (
-		<CollapsibleSection title={t("admin.settings.whatsapp.title")}>
-			{renderContent()}
-		</CollapsibleSection>
+		<ActivityLinksSection
+			title={t("admin.settings.whatsapp.title")}
+			placeholder="https://chat.whatsapp.com/..."
+			load={load}
+			save={save}
+		/>
 	);
 }

@@ -224,3 +224,34 @@ export async function updateWhatsAppLink(
 	);
 	return response.json();
 }
+
+// --- Google Calendar links ---
+
+export interface CalendarLinkItem {
+	activityId: string;
+	sport: string;
+	level: string;
+	season: string;
+	googleCalendarLink: string | null;
+}
+
+/** The active season's activities (or [season]'s) with their Google Calendar link. */
+export async function fetchCalendarLinks(season?: string): Promise<CalendarLinkItem[]> {
+	const query = season ? `?season=${encodeURIComponent(season)}` : "";
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/activities/calendar-links${query}`,
+	);
+	return response.json();
+}
+
+/** Sets or, with null, clears an activity's Google Calendar link; it must be https. */
+export async function updateCalendarLink(
+	activityId: string,
+	googleCalendarLink: string | null,
+): Promise<CalendarLinkItem> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/activities/${activityId}/calendar-link`,
+		{ method: "PUT", body: JSON.stringify({ googleCalendarLink }) },
+	);
+	return response.json();
+}

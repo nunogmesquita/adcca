@@ -142,6 +142,20 @@ data class UpdateWhatsAppLinkRequest(
     val whatsappGroupLink: String?,
 )
 
+/** An activity's Google Calendar, for the admin's Configurações list. */
+data class CalendarLinkResponse(
+    val activityId: String,
+    val sport: String,
+    val level: String,
+    val season: String,
+    val googleCalendarLink: String?,
+)
+
+data class UpdateCalendarLinkRequest(
+    @field:Size(max = 500)
+    val googleCalendarLink: String?,
+)
+
 data class CreateSeasonRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     val name: String,
