@@ -6,6 +6,7 @@ import {
 	type DocumentType,
 	deletePublicDocument,
 	type EntityType,
+	fetchPublicDocumentUrl,
 	grantedEntityIds,
 	requestPublicUploadUrl,
 	uploadFileToS3,
@@ -17,7 +18,7 @@ import {
 	EnrollmentSuccess,
 	WhatsAppGroupLinks,
 } from "@/components/form";
-import { DocumentRow, ICONS } from "@/components/ui";
+import { DocumentList, DocumentRow, ICONS } from "@/components/ui";
 import { t } from "@/i18n";
 import { fileHint } from "@/utils/documentFile";
 
@@ -83,7 +84,7 @@ export function StepUploads({
 			entityType: "PARENT",
 			entityId: parentId,
 			docType: "CITIZEN_CARD",
-			label: t("enrollment.stepUploads.parentDoc", { article }),
+			label: t("enrollment.stepUploads.parentDoc"),
 			existingFileName: findExisting("PARENT", "CITIZEN_CARD")?.fileName,
 			existingDocumentId: findExisting("PARENT", "CITIZEN_CARD")?.id,
 		},
@@ -110,11 +111,11 @@ export function StepUploads({
 					{t("enrollment.stepUploads.title")}
 				</h3>
 				<p className="text-xs text-text-muted">{t("enrollment.stepUploads.uploadNote")}</p>
-				<div className="space-y-3">
+				<DocumentList>
 					{slots.map((slot) => (
 						<PublicUploadSlot key={`${slot.entityType}-${slot.docType}`} {...slot} />
 					))}
-				</div>
+				</DocumentList>
 			</div>
 
 			<div className="border border-outline bg-surface p-6 text-center space-y-3">
@@ -169,6 +170,22 @@ function PublicUploadSlot({
 		setError(null);
 	}
 
+	// Opens the tab on the click itself (browsers block a tab opened after a request), then sends it
+	// to the short-lived link.
+	async function handleOpen() {
+		if (!documentId) return;
+		const tab = window.open("", "_blank");
+		setError(null);
+		try {
+			const url = await fetchPublicDocumentUrl(documentId, uploadToken);
+			if (tab) tab.location.href = url;
+			else window.location.assign(url);
+		} catch (err) {
+			tab?.close();
+			setError(err instanceof Error ? err.message : t("components.documentUpload.errorOpen"));
+		}
+	}
+
 	async function handleRemove() {
 		if (!documentId) return;
 		setBusy(true);
@@ -192,6 +209,7 @@ function PublicUploadSlot({
 				detail={fileName ?? fileHint(kind)}
 				hasFile={fileName !== null}
 				busy={busy}
+				onDownload={documentId ? () => void handleOpen() : undefined}
 				onUpload={() => setShowUpload(true)}
 				onDelete={handleRemove}
 				as="div"

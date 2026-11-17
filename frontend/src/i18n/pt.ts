@@ -1013,7 +1013,7 @@ export const pt = {
 			title: "Documentos",
 			subtitle: "Carregue os documentos necessários para a inscrição.",
 			athleteDoc: "Cartão de Cidadão {{article}} {{name}}",
-			parentDoc: "Cartão de Cidadão {{article}} Encarregado/a de Educação",
+			parentDoc: "Cartão de Cidadão do/a Encarregado/a de Educação",
 			photoDoc: "Fotografia {{article}} {{name}}",
 			successTitle: "Inscrição submetida com sucesso!",
 			successSubtitle:
@@ -3998,6 +3998,7 @@ export const pt = {
 			errorUploadFile: "Erro ao enviar ficheiro",
 			errorConfirmUpload: "Erro ao confirmar upload",
 			errorDelete: "Erro ao remover documento",
+			errorOpen: "Não foi possível abrir o documento.",
 			ccValidityHint:
 				"A data de validade é opcional. Se a indicar, fica guardada na ficha com o novo cartão.",
 			ccValidityLabel: "Válido até",

@@ -121,6 +121,17 @@ export async function confirmUpload(
 	return response.json();
 }
 
+/** A short-lived link to a photo or card the grant covers, so the parent can look before replacing it. */
+export async function fetchPublicDocumentUrl(documentId: string, grant: string): Promise<string> {
+	const response = await publicFetch(
+		`${API_BASE_URL}/api/v1/documents/${documentId}/public-download-url`,
+		{ headers: { [UPLOAD_GRANT_HEADER]: grant } },
+		t("components.documentUpload.errorOpen"),
+	);
+	const body: { downloadUrl: string } = await response.json();
+	return body.downloadUrl;
+}
+
 export async function confirmPublicUpload(
 	documentId: string,
 	grant: string,
