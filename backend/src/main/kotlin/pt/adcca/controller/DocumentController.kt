@@ -105,13 +105,32 @@ class DocumentController(
         @RequestHeader(UploadGrantService.HEADER, required = false) grant: String?,
         @PathVariable id: UUID,
     ) {
+        requirePublicDocument(id)
+        requireGranted(grant, documentService.entityIdOf(id))
+        documentService.deleteDocument(id)
+    }
+
+    /**
+     * Lets a parent open a photo or citizen card on the enrollment's upload step before deciding
+     * whether to replace it. Same rule as removing one: the grant (issued only after the email was
+     * verified) must list its owner. The link is short-lived.
+     */
+    @GetMapping("/documents/{id}/public-download-url")
+    fun getPublicDownloadUrl(
+        @RequestHeader(UploadGrantService.HEADER, required = false) grant: String?,
+        @PathVariable id: UUID,
+    ): Map<String, String> {
+        requirePublicDocument(id)
+        requireGranted(grant, documentService.entityIdOf(id))
+        return mapOf("downloadUrl" to documentService.getDownloadUrl(id))
+    }
+
+    private fun requirePublicDocument(id: UUID) {
         if (documentService.entityTypeOf(id) !in PUBLIC_ENTITY_TYPES ||
             documentService.docTypeOf(id) !in PUBLIC_DOCUMENT_TYPES
         ) {
             throw ForbiddenException(Messages.UPLOAD_NOT_ALLOWED)
         }
-        requireGranted(grant, documentService.entityIdOf(id))
-        documentService.deleteDocument(id)
     }
 
     private fun requireGranted(grant: String?, entityId: UUID) {
