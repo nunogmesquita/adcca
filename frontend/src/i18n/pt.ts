@@ -3497,6 +3497,7 @@ export const pt = {
 			title: "Agenda",
 			allChildren: "Todos",
 			filter: "Atleta",
+			thisWeek: "Esta semana",
 			previousWeek: "Semana anterior",
 			nextWeek: "Semana seguinte",
 			week: "{{from}} a {{to}}",
