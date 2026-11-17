@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
 import { ErrorToast, Icon, SuccessToast, ThemeToggle } from "@/components/ui";
 import { t } from "@/i18n";
+import { shortName } from "@/utils/shortName";
 
 export interface PanelNavLeaf {
 	to: string;
@@ -237,7 +238,8 @@ function Brand({
 					<p className="text-[11px] font-semibold leading-tight text-on-surface">{orgName}</p>
 					<p className="mt-1 text-[10px] font-semibold uppercase tracking-wider text-text-light">
 						{roleLabel}
-						{userName ? ` · ${userName}` : ""}
+						{/* First and last name only: a full name wraps the brand onto extra lines. */}
+						{userName ? ` · ${shortName(userName)}` : ""}
 					</p>
 				</div>
 			)}

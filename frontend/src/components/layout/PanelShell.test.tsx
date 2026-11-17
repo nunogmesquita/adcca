@@ -141,4 +141,10 @@ describe("PanelShell", () => {
 
 		expect(screen.getByText("Sem época ativa")).toBeInTheDocument();
 	});
+
+	it("names the signed-in person by first and last name only", () => {
+		shell({ roleLabel: "Admin", userName: "Paulo Couto Cardoso" });
+		expect(screen.getAllByText("Admin · Paulo Cardoso").length).toBeGreaterThan(0);
+		expect(screen.queryByText(/Couto/)).not.toBeInTheDocument();
+	});
 });
