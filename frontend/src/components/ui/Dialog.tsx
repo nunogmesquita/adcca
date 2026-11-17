@@ -89,13 +89,12 @@ export function Dialog({
 
 interface DialogFooterProps {
 	children: ReactNode;
+	/** Two choices of equal weight: the buttons share the row in equal halves, and the same height. */
+	equal?: boolean;
 }
 
 /** Dialog buttons: right-aligned in a row, stacked full width on phones with the main action on top. */
-export function DialogFooter({ children }: Readonly<DialogFooterProps>) {
-	return (
-		<div className="mt-6 flex flex-col-reverse gap-2 *:w-full sm:flex-row sm:justify-end sm:*:w-auto">
-			{children}
-		</div>
-	);
+export function DialogFooter({ children, equal = false }: Readonly<DialogFooterProps>) {
+	const row = equal ? "sm:grid sm:grid-cols-2" : "sm:flex-row sm:justify-end sm:*:w-auto";
+	return <div className={`mt-6 flex flex-col-reverse gap-2 *:w-full ${row}`}>{children}</div>;
 }

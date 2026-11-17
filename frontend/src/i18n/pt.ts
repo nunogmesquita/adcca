@@ -930,16 +930,39 @@ export const pt = {
 			noBirthYearActivities: "Não existem atividades disponíveis para esta data de nascimento.",
 		},
 
+		// Worded for the child's gender as typed in the form: M, F, or X while none is chosen.
 		duplicateMatch: {
-			title: "Atleta já registado",
-			renewalMessage:
-				"Encontrámos um/a atleta com estes dados de uma época anterior. Para o/a re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
-			reuseMessage:
-				"Encontrámos um/a atleta com estes dados já registado/a. Continue para reutilizar o registo existente em vez de criar um novo.",
-			alreadyEnrolledMessage:
-				"Este/a atleta já se encontra inscrito/a na época atual. Não é necessária uma nova inscrição.",
 			continueExisting: "Continuar com o registo existente",
-			continueNew: "Não, é outro/a atleta",
+			M: {
+				title: "Atleta já registado",
+				renewalMessage:
+					"Encontrámos um atleta com estes dados de uma época anterior. Para o re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
+				reuseMessage:
+					"Encontrámos um atleta com estes dados já registado. Continue para reutilizar o registo existente em vez de criar um novo.",
+				alreadyEnrolledMessage:
+					"Este atleta já se encontra inscrito na época atual. Não é necessária uma nova inscrição.",
+				continueNew: "Não, é outro atleta",
+			},
+			F: {
+				title: "Atleta já registada",
+				renewalMessage:
+					"Encontrámos uma atleta com estes dados de uma época anterior. Para a re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
+				reuseMessage:
+					"Encontrámos uma atleta com estes dados já registada. Continue para reutilizar o registo existente em vez de criar um novo.",
+				alreadyEnrolledMessage:
+					"Esta atleta já se encontra inscrita na época atual. Não é necessária uma nova inscrição.",
+				continueNew: "Não, é outra atleta",
+			},
+			X: {
+				title: "Atleta já registado/a",
+				renewalMessage:
+					"Encontrámos um/a atleta com estes dados de uma época anterior. Para o/a re-inscrever, continue pela renovação — os dados serão preenchidos automaticamente e poderá atualizá-los.",
+				reuseMessage:
+					"Encontrámos um/a atleta com estes dados já registado/a. Continue para reutilizar o registo existente em vez de criar um novo.",
+				alreadyEnrolledMessage:
+					"Este/a atleta já se encontra inscrito/a na época atual. Não é necessária uma nova inscrição.",
+				continueNew: "Não, é outro/a atleta",
+			},
 		},
 
 		stepActivities: {
