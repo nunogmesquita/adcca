@@ -1,5 +1,5 @@
 import { type ReactNode, useEffect, useState } from "react";
-import { useNavigate } from "react-router";
+import { useNavigate, useSearchParams } from "react-router";
 import { type AdminActivity, deleteActivity } from "@/api/activities";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { DataTable } from "@/components/table/DataTable";
@@ -13,6 +13,7 @@ import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { t } from "@/i18n";
 import { type ActivitySortField, activitiesConfig, renderActivityCell } from "./activities.config";
+import { activitiesUrl } from "./activitiesUrl";
 import { CreateActivityForm } from "./CreateActivityForm";
 
 export function ActivitiesPage() {
@@ -24,6 +25,13 @@ export function ActivitiesPage() {
 	const [showCreateForm, setShowCreateForm] = useState(false);
 
 	const list = useAdminList<AdminActivity, ActivitySortField>(activitiesConfig);
+	// The season lives in the address (?epoca=), so coming back from an activity keeps it.
+	const [params, setParams] = useSearchParams();
+	const [seasonInUrl] = useState(() => params.get("epoca"));
+	const selectSeason = (season: string) => {
+		list.setSelectedSeason(season);
+		setParams({ epoca: season }, { replace: true });
+	};
 
 	const bulk = useBulkDelete({
 		remove: async (id) => {
@@ -42,11 +50,12 @@ export function ActivitiesPage() {
 		fetchSeasons()
 			.then((data) => {
 				setSeasons(data);
-				const active = data.find((s) => s.active);
-				if (active) list.setSelectedSeason(active.name);
+				const fromUrl = data.find((s) => s.name === seasonInUrl);
+				const start = fromUrl ?? data.find((s) => s.active);
+				if (start) list.setSelectedSeason(start.name);
 			})
 			.catch(() => setSeasonError(t("common.loadError")));
-	}, [list.setSelectedSeason]);
+	}, [list.setSelectedSeason, seasonInUrl]);
 
 	if (showCreateForm) {
 		return (
@@ -55,11 +64,11 @@ export function ActivitiesPage() {
 				onSave={() => {
 					setShowCreateForm(false);
 					list.refresh();
-					navigate(`${panelBase}/atividades`);
+					navigate(activitiesUrl(panelBase, list.selectedSeason));
 				}}
 				onCancel={() => {
 					setShowCreateForm(false);
-					navigate(`${panelBase}/atividades`);
+					navigate(activitiesUrl(panelBase, list.selectedSeason));
 				}}
 			/>
 		);
@@ -122,11 +131,7 @@ export function ActivitiesPage() {
 			createLabel={t("admin.activities.createLabel")}
 			onCreate={() => setShowCreateForm(true)}
 			seasonSelector={
-				<SeasonSelector
-					seasons={seasons}
-					selected={list.selectedSeason}
-					onSelect={list.setSelectedSeason}
-				/>
+				<SeasonSelector seasons={seasons} selected={list.selectedSeason} onSelect={selectSeason} />
 			}
 			readOnly={readOnly}
 		>

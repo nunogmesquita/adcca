@@ -32,6 +32,7 @@ import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
+import { activitiesUrl } from "./activitiesUrl";
 import { formatBirthYears, parseBirthYears } from "./birthYears";
 import { CreateActivityForm } from "./CreateActivityForm";
 import { ActivityFormFields } from "./components/ActivityFormFields";
@@ -283,7 +284,7 @@ export function ActivityDetailPage() {
 			<CreateActivityForm
 				season={activity.season}
 				prefill={{ ...activityToForm(activity), sport: activity.sport, schedule: [] }}
-				onSave={() => navigate(`${panelBase}/atividades`)}
+				onSave={() => navigate(activitiesUrl(panelBase, activity?.season))}
 				onCancel={() => setDuplicating(false)}
 			/>
 		);
@@ -294,7 +295,10 @@ export function ActivityDetailPage() {
 	if (error || !activity) {
 		return (
 			<div>
-				<BackLink onClick={() => navigate(`${panelBase}/atividades`)} className="mb-4">
+				<BackLink
+					onClick={() => navigate(activitiesUrl(panelBase, activity?.season))}
+					className="mb-4"
+				>
 					{t("admin.activities.backToActivities")}
 				</BackLink>
 				<Alert>{error ?? t("admin.activities.notFound")}</Alert>
@@ -316,7 +320,7 @@ export function ActivityDetailPage() {
 		<>
 			<AdminDetailPage
 				backLabel={t("admin.activities.backToActivities")}
-				onBack={() => navigate(`${panelBase}/atividades`)}
+				onBack={() => navigate(activitiesUrl(panelBase, activity?.season))}
 				title={`${activity.sport} — ${activity.level}`}
 				subtitle={subtitle}
 				onDelete={() => setShowDeleteDialog(true)}
@@ -643,14 +647,14 @@ export function ActivityDetailPage() {
 					onConfirm={() =>
 						runDelete(async () => {
 							const result = await deleteActivity(activity.id);
-							if (result.deleted) navigate(`${panelBase}/atividades`);
+							if (result.deleted) navigate(activitiesUrl(panelBase, activity?.season));
 							else setDeleteWarning(result.message);
 						})
 					}
 					onForceConfirm={() =>
 						runDelete(async () => {
 							await deleteActivity(activity.id, true);
-							navigate(`${panelBase}/atividades`);
+							navigate(activitiesUrl(panelBase, activity?.season));
 						})
 					}
 					onCancel={() => {
