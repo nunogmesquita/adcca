@@ -8,6 +8,7 @@ import { EmptyState } from "@/components/ui/EmptyState";
 import { MultiSelectFilter } from "@/components/ui/MultiSelectFilter";
 import { PageHeader } from "@/components/ui/PageHeader";
 import { WEEKDAYS } from "@/data/constants";
+import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { TOUCH_QUERY, useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { ScheduleBlockDetails } from "./ScheduleBlockDetails";
@@ -68,13 +69,16 @@ export function AdminSchedulesPage() {
 	const isTouch = useMediaQuery(TOUCH_QUERY);
 	const [selectedBlock, setSelectedBlock] = useState<ScheduleBlock | null>(null);
 
-	const activeSeason = useMemo(() => seasons.find((s) => s.active), [seasons]);
+	// Starts on the active season; the selector shows another one's timetable.
+	const [selectedSeason, setSelectedSeason] = useState("");
 
 	useEffect(() => {
 		fetchSeasons()
 			.then((data) => {
 				setSeasons(data);
-				if (!data.some((s) => s.active)) setLoading(false);
+				const active = data.find((s) => s.active);
+				if (active) setSelectedSeason(active.name);
+				else setLoading(false);
 			})
 			.catch(() => {
 				setError(t("common.loadError"));
@@ -83,14 +87,14 @@ export function AdminSchedulesPage() {
 	}, []);
 
 	useEffect(() => {
-		if (!activeSeason) return;
+		if (!selectedSeason) return;
 		setLoading(true);
 		setError(null);
-		fetchAdminActivities(activeSeason.name)
+		fetchAdminActivities(selectedSeason)
 			.then(setActivities)
 			.catch(() => setError(t("common.loadError")))
 			.finally(() => setLoading(false));
-	}, [activeSeason]);
+	}, [selectedSeason]);
 
 	const filteredActivities = useMemo(
 		() =>
@@ -178,11 +182,16 @@ export function AdminSchedulesPage() {
 		<div>
 			<PageHeader
 				title={t("admin.schedules.title")}
-				subtitle={
-					activeSeason
-						? t("admin.schedules.subtitleWithSeason", { season: activeSeason.name })
-						: t("admin.schedules.subtitle")
+				titleAside={
+					seasons.length > 0 && (
+						<SeasonSelector
+							seasons={seasons}
+							selected={selectedSeason}
+							onSelect={setSelectedSeason}
+						/>
+					)
 				}
+				subtitle={t("admin.schedules.subtitle")}
 			/>
 
 			{/* Filters */}

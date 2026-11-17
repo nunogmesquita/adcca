@@ -3191,7 +3191,6 @@ export const pt = {
 			title: "Horários",
 			dayPicker: "Dia da semana",
 			subtitle: "Calendário semanal",
-			subtitleWithSeason: "Calendário semanal — Época {{season}}",
 			filterSport: "Modalidade",
 			filterLocation: "Local",
 			clearFilters: "Limpar filtros",

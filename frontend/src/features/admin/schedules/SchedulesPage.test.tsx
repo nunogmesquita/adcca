@@ -67,7 +67,7 @@ describe("AdminSchedules", () => {
 		expect(screen.getByText("A carregar...")).toBeInTheDocument();
 	});
 
-	it("should render page title and season subtitle", async () => {
+	it("should render page title and the active season in the selector", async () => {
 		mockFetchSeasons.mockResolvedValue([ACTIVE_SEASON]);
 		mockFetchAdminActivities.mockResolvedValue([makeActivity()]);
 
@@ -75,7 +75,7 @@ describe("AdminSchedules", () => {
 
 		await waitFor(() => {
 			expect(screen.getByText("Horários")).toBeInTheDocument();
-			expect(screen.getByText(/Época 2026\/2027/)).toBeInTheDocument();
+			expect(screen.getByLabelText("Selecionar época")).toHaveValue("2026/2027");
 		});
 	});
 
