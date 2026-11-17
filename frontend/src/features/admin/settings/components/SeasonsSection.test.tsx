@@ -55,4 +55,23 @@ describe("SeasonsSection", () => {
 			}),
 		);
 	});
+
+	it("deletes a season with its activities after saying how many go", async () => {
+		api.fetchSeasons.mockResolvedValue(seasons);
+		api.fetchAdminActivities.mockResolvedValue([
+			{ id: "a1", sport: "Futsal", level: "Petizes" },
+			{ id: "a2", sport: "Voleibol", level: "Minis" },
+		]);
+		api.deleteSeason.mockResolvedValue(undefined);
+		render(<SeasonsSection />);
+
+		await userEvent.click(await screen.findByRole("button", { name: "Eliminar" }));
+		const dialog = await screen.findByRole("dialog");
+		expect(
+			await within(dialog).findByText(/Eliminar "2025\/2026" e as suas 2 atividades/),
+		).toBeInTheDocument();
+		await userEvent.click(within(dialog).getByRole("button", { name: "Eliminar" }));
+
+		await waitFor(() => expect(api.deleteSeason).toHaveBeenCalledWith("1"));
+	});
 });

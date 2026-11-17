@@ -3140,6 +3140,8 @@ export const pt = {
 				createConfirmMsg: 'Criar a época "{{name}}"?',
 				deleteTitle: "Eliminar época",
 				deleteConfirmMsg: 'Eliminar "{{name}}"? Não pode ser revertida.',
+				deleteWithActivitiesMsg:
+					'Eliminar "{{name}}" e as suas {{count}} atividades, com as equipas? Só é possível enquanto ninguém estiver inscrito. Não pode ser revertida.',
 				createSuccess: 'Época "{{name}}" criada com sucesso.',
 				deleteSuccess: 'Época "{{name}}" eliminada.',
 				activateSuccess: 'Época "{{name}}" ativa.',

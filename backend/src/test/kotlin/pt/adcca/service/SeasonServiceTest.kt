@@ -19,6 +19,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
 
 @ExtendWith(MockitoExtension::class)
@@ -35,6 +36,9 @@ class SeasonServiceTest {
 
     @Mock
     private lateinit var teamService: TeamService
+
+    @Mock
+    private lateinit var enrollmentRepository: EnrollmentRepository
 
     @Test
     fun `Should create a new season`() {
@@ -236,15 +240,35 @@ class SeasonServiceTest {
     }
 
     @Test
-    fun `Should throw when deleting season with activities`() {
+    fun `Should delete a season with its activities while nobody is enrolled`() {
+        val season = Season(name = "2027/2028").also { it.id = UUID.randomUUID(); it.isActive = false }
+        whenever(seasonRepository.findById(season.id!!)).thenReturn(Optional.of(season))
+        val activity = Activity(sport = "Futsal", level = "Petizes", season = "2027/2028", price = BigDecimal("30"), location = "X")
+            .also { it.id = UUID.randomUUID() }
+        whenever(activityRepository.findBySeason("2027/2028")).thenReturn(listOf(activity))
+        whenever(enrollmentRepository.findByActivityId(activity.id!!)).thenReturn(emptyList())
+
+        seasonService.deleteSeason(season.id!!)
+
+        verify(activityRepository).deleteAll(listOf(activity))
+        verify(seasonRepository).delete(season)
+    }
+
+    @Test
+    fun `Should keep a season whose activities have enrollments`() {
         val season = Season(name = "2024/2025").also { it.id = UUID.randomUUID(); it.isActive = false }
         whenever(seasonRepository.findById(season.id!!)).thenReturn(Optional.of(season))
         val activity = Activity(sport = "Futsal", level = "Petizes", season = "2024/2025", price = BigDecimal("30"), location = "X")
+            .also { it.id = UUID.randomUUID() }
         whenever(activityRepository.findBySeason("2024/2025")).thenReturn(listOf(activity))
+        whenever(enrollmentRepository.findByActivityId(activity.id!!))
+            .thenReturn(listOf(org.mockito.kotlin.mock(), org.mockito.kotlin.mock()))
 
-        assertThrows(BadRequestException::class.java) {
+        val error = assertThrows(BadRequestException::class.java) {
             seasonService.deleteSeason(season.id!!)
         }
+        assertEquals("Não é possível eliminar a época 2024/2025: tem 2 inscrição(ões).", error.message)
+        verify(seasonRepository, org.mockito.kotlin.never()).delete(any())
     }
 
     @Test

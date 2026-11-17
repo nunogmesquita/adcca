@@ -9,6 +9,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Season
 import pt.adcca.repository.ActivityRepository
+import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.SeasonRepository
 
 @Service
@@ -16,6 +17,7 @@ class SeasonService(
     private val seasonRepository: SeasonRepository,
     private val activityRepository: ActivityRepository,
     private val teamService: TeamService,
+    private val enrollmentRepository: EnrollmentRepository,
 ) {
 
     fun getAllSeasons(): List<Season> {
@@ -119,6 +121,11 @@ class SeasonService(
         return seasonRepository.save(season)
     }
 
+    /**
+     * Deletes an inactive season with its activities (their teams and everything under them go
+     * with them), as long as nobody is enrolled in any of them yet: a season created by mistake or
+     * copied too early. A season with enrollments stays.
+     */
     @Transactional
     fun deleteSeason(id: UUID) {
         val season = seasonRepository.findById(id)
@@ -127,12 +134,11 @@ class SeasonService(
             throw BadRequestException(Messages.DELETING_SEASON_ERROR)
         }
         val activities = activityRepository.findBySeason(season.name)
-        if (activities.isNotEmpty()) {
-            throw BadRequestException(
-                "Não é possível eliminar a época '${season.name}' " +
-                    "porque tem ${activities.size} atividade(s) associada(s)",
-            )
+        val enrollments = activities.sumOf { enrollmentRepository.findByActivityId(it.id!!).size }
+        if (enrollments > 0) {
+            throw BadRequestException(Messages.SEASON_HAS_ENROLLMENTS.format(season.name, enrollments))
         }
+        activityRepository.deleteAll(activities)
         seasonRepository.delete(season)
     }
 }

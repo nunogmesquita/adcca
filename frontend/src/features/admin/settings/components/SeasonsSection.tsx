@@ -28,6 +28,8 @@ export function SeasonsSection() {
 	const [confirmCreate, setConfirmCreate] = useState(false);
 	const [confirmDelete, setConfirmDelete] = useState<Season | null>(null);
 	const [deleteLoading, setDeleteLoading] = useState(false);
+	// How many activities go with the season being deleted; null while it is counted.
+	const [deleteActivities, setDeleteActivities] = useState<number | null>(null);
 	const { refresh: refreshActiveSeason } = useActiveSeasonStatus();
 
 	useEffect(() => {
@@ -75,6 +77,14 @@ export function SeasonsSection() {
 		setLoading(false);
 	}
 
+	function askDelete(season: Season) {
+		setConfirmDelete(season);
+		setDeleteActivities(null);
+		fetchAdminActivities(season.name)
+			.then((a) => setDeleteActivities(a.length))
+			.catch(() => setDeleteActivities(0));
+	}
+
 	async function handleDelete() {
 		if (!confirmDelete) return;
 		setDeleteLoading(true);
@@ -116,7 +126,11 @@ export function SeasonsSection() {
 			<h2 className="mb-4 text-sm font-semibold text-on-surface-variant">
 				{t("admin.settings.seasons.title")}
 			</h2>
-			{msg && <Feedback ok={msg.ok} text={msg.text} />}
+			{msg && (
+				<div className="mb-4">
+					<Feedback ok={msg.ok} text={msg.text} />
+				</div>
+			)}
 
 			{/* On a wide card the seasons sit beside the form that adds one; on a narrow one they stack. */}
 			<div className="@container">
@@ -145,7 +159,7 @@ export function SeasonsSection() {
 												<Button variant="ghost" size="sm" onClick={() => handleActivate(s)}>
 													{t("admin.settings.seasons.setActive")}
 												</Button>
-												<Button variant="danger" size="sm" onClick={() => setConfirmDelete(s)}>
+												<Button variant="danger" size="sm" onClick={() => askDelete(s)}>
 													{t("common.delete")}
 												</Button>
 											</>
@@ -253,10 +267,17 @@ export function SeasonsSection() {
 			<ConfirmDialog
 				open={confirmDelete !== null}
 				title={t("admin.settings.seasons.deleteTitle")}
-				message={t("admin.settings.seasons.deleteConfirmMsg", { name: confirmDelete?.name ?? "" })}
+				message={
+					deleteActivities
+						? t("admin.settings.seasons.deleteWithActivitiesMsg", {
+								name: confirmDelete?.name ?? "",
+								count: String(deleteActivities),
+							})
+						: t("admin.settings.seasons.deleteConfirmMsg", { name: confirmDelete?.name ?? "" })
+				}
 				confirmLabel={t("common.delete")}
 				variant="danger"
-				loading={deleteLoading}
+				loading={deleteLoading || (confirmDelete !== null && deleteActivities === null)}
 				onConfirm={handleDelete}
 				onCancel={() => setConfirmDelete(null)}
 			/>

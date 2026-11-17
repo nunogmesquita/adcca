@@ -75,6 +75,7 @@ object Messages {
     const val SEASON_NAME_REQUIRED_FOR_PERIOD = "Nome da época é obrigatório para o filtro por época"
     const val SEASON_ALREADY_EXISTS = "A época %s já existe"
     const val SEASON_NOT_NEXT = "A nova época tem de ser %s, a seguir a %s."
+    const val SEASON_HAS_ENROLLMENTS = "Não é possível eliminar a época %s: tem %d inscrição(ões)."
     const val SEASON_COPY_NOT_PREVIOUS = "Só pode copiar atividades da época anterior, %s."
 
     // Activity

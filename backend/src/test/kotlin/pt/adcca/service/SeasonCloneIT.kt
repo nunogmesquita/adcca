@@ -69,5 +69,11 @@ class SeasonCloneIT : IntegrationTestBase() {
 
         val teams = teamRepository.findByActivityIdWithDetails(copied.id!!)
         assertTrue(teams.any { it.name == "Petizes$suffix".lowercase().replaceFirstChar { c -> c.uppercase() } })
+
+        // Copied too early: nobody is enrolled yet, so the season goes with its activities and teams.
+        seasonService.deleteSeason(seasonRepository.findByName(newSeasonName).get().id!!)
+        assertTrue(seasonRepository.findByName(newSeasonName).isEmpty)
+        assertTrue(activityRepository.findBySeason(newSeasonName).isEmpty())
+        assertTrue(teamRepository.findByActivityIdWithDetails(copied.id!!).isEmpty())
     }
 }
