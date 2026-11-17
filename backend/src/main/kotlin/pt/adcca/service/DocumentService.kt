@@ -3,6 +3,7 @@ package pt.adcca.service
 import java.time.Duration
 import java.time.Instant
 import java.util.UUID
+import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
@@ -24,6 +25,7 @@ class DocumentService(
     private val documentRepository: DocumentRepository,
     private val storageService: StorageService,
     private val storageProperties: StorageProperties,
+    private val eventPublisher: ApplicationEventPublisher,
 ) {
 
     @Transactional
@@ -101,6 +103,9 @@ class DocumentService(
         document.status = DocumentStatus.ACTIVE
         document.uploadedAt = Instant.now()
         documentRepository.save(document)
+        if (document.entityType == EntityType.COACH && document.docType == DocumentType.CITIZEN_CARD) {
+            eventPublisher.publishEvent(CoachCardConfirmedEvent(document.entityId))
+        }
 
         return toResponse(document)
     }

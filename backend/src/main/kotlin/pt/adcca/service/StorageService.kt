@@ -39,4 +39,7 @@ interface StorageService {
     fun objectExists(key: String): Boolean
 
     fun deleteObject(key: String)
+
+    /** Copies the file at [sourceKey] to [targetKey] in the same bucket. */
+    fun copyObject(sourceKey: String, targetKey: String)
 }

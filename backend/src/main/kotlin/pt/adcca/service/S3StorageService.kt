@@ -5,6 +5,7 @@ import java.time.Duration
 import org.springframework.stereotype.Service
 import pt.adcca.config.StorageProperties
 import software.amazon.awssdk.services.s3.S3Client
+import software.amazon.awssdk.services.s3.model.CopyObjectRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectRequest
 import software.amazon.awssdk.services.s3.model.DeleteObjectTaggingRequest
 import software.amazon.awssdk.services.s3.model.HeadObjectRequest
@@ -96,6 +97,17 @@ class S3StorageService(
         } catch (_: NoSuchKeyException) {
             false
         }
+    }
+
+    override fun copyObject(sourceKey: String, targetKey: String) {
+        s3Client.copyObject(
+            CopyObjectRequest.builder()
+                .sourceBucket(storageProperties.bucketName)
+                .sourceKey(sourceKey)
+                .destinationBucket(storageProperties.bucketName)
+                .destinationKey(targetKey)
+                .build(),
+        )
     }
 
     override fun deleteObject(key: String) {
