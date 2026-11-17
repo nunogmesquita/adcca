@@ -1,30 +1,23 @@
 import { useState } from "react";
-import { fetchPortalChanges } from "@/api/parentPortal";
-import { Alert, Button, PageHeader, Panel } from "@/components/ui";
+import { Alert, Button, PageHeader } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { ChangeHistory } from "../components/ChangeHistory";
 import { EmailChangeDialog } from "../components/EmailChangeDialog";
 import { ParentEditDialog } from "../components/ParentEditDialog";
-import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 
-/** Os meus dados: the parent's own details, how to change them, and the family's change history. */
+/** Os meus dados: the parent's own details and how to change them. */
 export function ParentProfilePage() {
 	const { me, reload } = useParentPortal();
-	const changes = usePortalData(fetchPortalChanges, []);
 	const [editing, setEditing] = useState(false);
 	const [askingEmail, setAskingEmail] = useState(false);
 	const address = [me.address, [me.postalCode, me.city].filter(Boolean).join(" ")]
 		.filter(Boolean)
 		.join(", ");
 	const relation = t(`data.relations.${me.relation as "PAI"}`);
-	const refresh = () => {
-		reload();
-		changes.reload();
-	};
+	const refresh = reload;
 
 	return (
 		<div className="max-w-2xl space-y-4">
@@ -70,9 +63,6 @@ export function ParentProfilePage() {
 					</div>
 				</dl>
 			</DetailSection>
-			<Panel title={t("parent.changes.title")} status={changes.status} onRetry={changes.reload}>
-				{changes.status === "ready" && <ChangeHistory changes={changes.data} />}
-			</Panel>
 			{editing && (
 				<ParentEditDialog
 					me={me}

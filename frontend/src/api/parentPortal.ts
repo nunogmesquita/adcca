@@ -358,18 +358,6 @@ export interface PortalAthleteUpdate {
 	phone: string | null;
 }
 
-export interface PortalChange {
-	id: string;
-	kind: "EDIT" | "EMAIL_CHANGE_REQUEST" | "CONSENT" | "DOCUMENT";
-	actor: "PARENT" | "ADMIN";
-	athleteName: string | null;
-	changes: { field: string; from: string | null; to: string | null }[];
-	requestedEmail: string | null;
-	status: "PENDING" | "APPLIED" | "REJECTED" | null;
-	resolutionNote: string | null;
-	createdAt: string | null;
-}
-
 const json = (body: unknown): RequestInit => ({ body: JSON.stringify(body) });
 
 export async function updatePortalMe(update: PortalParentUpdate): Promise<void> {
@@ -383,8 +371,6 @@ export async function updatePortalAthlete(id: string, update: PortalAthleteUpdat
 export async function requestEmailChange(email: string, note: string): Promise<void> {
 	await portalFetch("/me/email-change-request", { method: "POST", ...json({ email, note }) });
 }
-
-export const fetchPortalChanges = () => get<PortalChange[]>("/changes");
 
 export async function updatePortalConsents(id: string, consents: { image?: boolean }) {
 	await portalFetch(`/athletes/${id}/consents`, { method: "PUT", ...json(consents) });

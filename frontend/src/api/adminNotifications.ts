@@ -142,29 +142,6 @@ export interface EmailChangeRequestNotification {
 	createdAt: string | null;
 }
 
-/** One entry of a family's change history, as the admin parent page shows it. */
-export interface FamilyChange {
-	id: string;
-	kind: "EDIT" | "EMAIL_CHANGE_REQUEST" | "CONSENT" | "DOCUMENT";
-	actor: "PARENT" | "ADMIN";
-	athleteId: string | null;
-	athleteName: string | null;
-	changes: { field: string; from: string | null; to: string | null }[];
-	outOfAgeGroup: boolean;
-	requestedEmail: string | null;
-	note: string | null;
-	status: "PENDING" | "APPLIED" | "REJECTED" | null;
-	resolutionNote: string | null;
-	resolvedBy: string | null;
-	seenAt: string | null;
-	createdAt: string | null;
-}
-
-export async function fetchFamilyChanges(parentId: string): Promise<FamilyChange[]> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents/${parentId}/changes`);
-	return response.json();
-}
-
 export async function markParentChangeSeen(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/parent-changes/${id}/seen`, { method: "POST" });
 }
