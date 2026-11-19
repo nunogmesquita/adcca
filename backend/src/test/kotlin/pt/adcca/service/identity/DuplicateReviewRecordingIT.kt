@@ -248,4 +248,35 @@ class DuplicateReviewRecordingIT : IntegrationTestBase() {
 
         assertEquals(archived.id, pendingFor(existing.id!!, archived.id!!)?.newAthleteId)
     }
+
+    @Test
+    fun `fixing the mistyped CC that caused a flag clears the pending review`() {
+        val cc = uniqueCc()
+        val existing = seedExistingAthlete("Ana Costa${System.nanoTime()}", cc = cc)
+        val other = seedExistingAthlete("Rui Pereira${System.nanoTime()}", cc = uniqueCc())
+        athleteService.updateAthlete(other.id!!, adminRequest(other.name, other.parent.id!!).copy(cc = cc))
+        assertEquals(DuplicateMatchType.CONFIDENT, pendingFor(existing.id!!, other.id!!)?.matchType)
+
+        athleteService.updateAthlete(other.id!!, adminRequest(other.name, other.parent.id!!).copy(cc = uniqueCc()))
+
+        assertEquals(null, pendingFor(existing.id!!, other.id!!))
+        assertEquals(
+            DuplicateReviewStatus.RESOLVED,
+            duplicateReviewRepository.findAll().single { it.pairKey == DuplicateReview.pairKeyOf(existing.id!!, other.id!!) }.status,
+        )
+    }
+
+    @Test
+    fun `a flag that still matches by name and birth date drops to a near miss when the CC is fixed`() {
+        val cc = uniqueCc()
+        val name = "Mesmo Nome${System.nanoTime()}"
+        val existing = seedExistingAthlete(name, cc = cc)
+        val other = seedExistingAthlete(name, cc = uniqueCc())
+        athleteService.updateAthlete(other.id!!, adminRequest(name, other.parent.id!!).copy(cc = cc))
+        assertEquals(DuplicateMatchType.CONFIDENT, pendingFor(existing.id!!, other.id!!)?.matchType)
+
+        athleteService.updateAthlete(other.id!!, adminRequest(name, other.parent.id!!).copy(cc = uniqueCc()))
+
+        assertEquals(DuplicateMatchType.NEAR_MISS, pendingFor(existing.id!!, other.id!!)?.matchType)
+    }
 }
