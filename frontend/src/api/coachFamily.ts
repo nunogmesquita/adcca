@@ -12,6 +12,8 @@ export interface CoachFamilyChild {
 	linked: boolean;
 	/** The coach is the athlete's guardian, so only changing the guardian removes this. */
 	guardian: boolean;
+	/** Signed link to the athlete's photo; null when there is none. */
+	photoUrl: string | null;
 }
 
 export interface CoachGuardianRecord {

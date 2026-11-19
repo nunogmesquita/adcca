@@ -19,6 +19,7 @@ function toLinks(family: CoachFamily): FamilyLink[] {
 			...(child.archived ? [t("common.archived")] : []),
 		],
 		removable: child.linked,
+		avatar: { photoUrl: child.photoUrl },
 	}));
 }
 

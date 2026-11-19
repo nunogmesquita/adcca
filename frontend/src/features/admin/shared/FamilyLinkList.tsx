@@ -1,5 +1,6 @@
-import { Badge, EntityLink, ICONS, Icon } from "@/components/ui";
+import { Avatar, Badge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
+import { initials } from "@/utils/initials";
 
 export interface FamilyLink {
 	id: string;
@@ -8,6 +9,8 @@ export interface FamilyLink {
 	tags: string[];
 	/** False for what comes from the guardian record: it isn't undone here. */
 	removable: boolean;
+	/** Shown beside the name when the link has a photo or should show initials; left out, no avatar. */
+	avatar?: { photoUrl: string | null };
 }
 
 interface FamilyLinkListProps {
@@ -27,6 +30,14 @@ export function FamilyLinkList({ links, emptyText, onRemove }: Readonly<FamilyLi
 					key={link.id}
 					className="flex items-center gap-2 rounded-lg border border-border px-3 py-2 text-sm"
 				>
+					{link.avatar && (
+						<Avatar
+							initial={initials(link.name)}
+							photoUrl={link.avatar.photoUrl}
+							alt=""
+							size="sm"
+						/>
+					)}
 					<EntityLink to={link.to} className="font-medium text-on-surface">
 						{link.name}
 					</EntityLink>
