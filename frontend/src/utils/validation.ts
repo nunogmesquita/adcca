@@ -49,6 +49,15 @@ export function validateEmail(email: string): boolean {
 	return EMAIL_REGEX.test(email);
 }
 
+/** Shapes what is typed as a Portuguese postal code: digits only, with the dash after the fourth. */
+export function formatZipCode(raw: string): string {
+	const digits = raw.replaceAll(/\D/g, "").slice(0, 7);
+	return digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits;
+}
+
+/** What an empty postal code field shows, so the user sees the shape to fill. */
+export const ZIP_CODE_PLACEHOLDER = "____-___";
+
 export function validateZipCode(zipCode: string): boolean {
 	return PT_ZIP_CODE_REGEX.test(zipCode);
 }

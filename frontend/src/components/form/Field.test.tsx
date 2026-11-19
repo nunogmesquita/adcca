@@ -177,4 +177,31 @@ describe("Field date bounds", () => {
 		// Then
 		expect(screen.getByLabelText(/Nome/)).not.toHaveAttribute("max");
 	});
+
+	it("shows the postal code shape and puts the dash in by itself", async () => {
+		// Given
+		const onChange = vi.fn();
+		render(<Field label="Código postal" value="" onChange={onChange} zipCode />);
+		const input = screen.getByLabelText("Código postal");
+
+		// When
+		await userEvent.type(input, "5");
+
+		// Then
+		expect(input).toHaveAttribute("placeholder", "____-___");
+		expect(onChange).toHaveBeenCalledWith("5");
+	});
+
+	it("formats a pasted postal code", async () => {
+		// Given
+		const onChange = vi.fn();
+		render(<Field label="Código postal" value="" onChange={onChange} zipCode />);
+
+		// When
+		await userEvent.click(screen.getByLabelText("Código postal"));
+		await userEvent.paste("4700123");
+
+		// Then
+		expect(onChange).toHaveBeenLastCalledWith("4700-123");
+	});
 });

@@ -164,7 +164,7 @@ export function AthletePersonalFields({
 				value={form.zipCode ?? ""}
 				editing={editing}
 				onChange={(v) => set({ zipCode: v || null })}
-				maxLength={8}
+				zipCode
 				validate={validateZipCode}
 				errorMessage={msg.invalidZipCode}
 			/>

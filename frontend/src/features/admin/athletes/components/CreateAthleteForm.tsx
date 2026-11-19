@@ -338,7 +338,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							label={t("admin.shared.fieldLabels.zipCode")}
 							value={zipCode}
 							onChange={setZipCode}
-							maxLength={8}
+							zipCode
 							validate={validateZipCode}
 							errorMessage={msg.invalidZipCode}
 						/>

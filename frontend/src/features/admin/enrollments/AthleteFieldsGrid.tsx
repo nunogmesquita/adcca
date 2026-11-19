@@ -146,7 +146,7 @@ export function AthleteFieldsGrid({
 				value={zipCode}
 				editing={editing}
 				onChange={onZipCode}
-				maxLength={8}
+				zipCode
 			/>
 			<Field
 				label={t("admin.shared.fieldLabels.city")}

@@ -161,7 +161,7 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 					label={t("parent.fields.zipCode")}
 					value={form.zipCode}
 					onChange={set("zipCode")}
-					maxLength={8}
+					zipCode
 					validate={validateZipCode}
 					errorMessage={msg.invalidZipCode}
 				/>

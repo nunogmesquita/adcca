@@ -1,4 +1,5 @@
 import { DATE_INPUT_MAX, DATE_INPUT_MIN, formatDate } from "@/utils/dateUtils";
+import { formatZipCode, ZIP_CODE_PLACEHOLDER } from "@/utils/validation";
 import { FormField } from "./FormField";
 import { useFormStep } from "./FormStepContext";
 
@@ -22,6 +23,8 @@ interface FieldProps {
 	inputFilter?: (v: string) => string;
 	/** Help under the field (shown inside a FormStep), e.g. the expected format. */
 	hint?: string;
+	/** A Portuguese postal code: typed as ____-___, the dash goes in by itself. */
+	zipCode?: boolean;
 	/** Browser autofill hint, e.g. "email", "tel-national". */
 	autoComplete?: string;
 }
@@ -45,6 +48,7 @@ export function Field({
 	inputFilter,
 	hint,
 	autoComplete,
+	zipCode,
 }: Readonly<FieldProps>) {
 	const spanClass = colSpan === 2 ? "sm:col-span-2" : "";
 	const formStep = useFormStep();
@@ -66,6 +70,7 @@ export function Field({
 	function handleChange(raw: string) {
 		let v = raw;
 		if (digitsOnly) v = v.replace(/\D/g, "");
+		if (zipCode) v = formatZipCode(v);
 		if (inputFilter) v = inputFilter(v);
 		onChange(v);
 	}
@@ -88,9 +93,10 @@ export function Field({
 						type={type}
 						value={value}
 						onChange={(e) => handleChange(e.target.value)}
-						inputMode={digitsOnly ? "numeric" : type === "email" ? "email" : undefined}
-						autoComplete={autoComplete}
-						maxLength={maxLength}
+						inputMode={digitsOnly || zipCode ? "numeric" : type === "email" ? "email" : undefined}
+						autoComplete={zipCode ? "postal-code" : autoComplete}
+						maxLength={zipCode ? 8 : maxLength}
+						placeholder={zipCode ? ZIP_CODE_PLACEHOLDER : placeholder}
 						max={max ?? dateMax}
 						min={min ?? dateMin}
 						step={step}
@@ -111,18 +117,14 @@ export function Field({
 				<input
 					type={type}
 					value={value}
-					onChange={(e) => {
-						let v = e.target.value;
-						if (digitsOnly) v = v.replace(/\D/g, "");
-						if (inputFilter) v = inputFilter(v);
-						onChange(v);
-					}}
-					inputMode={digitsOnly ? "numeric" : undefined}
-					maxLength={maxLength}
+					onChange={(e) => handleChange(e.target.value)}
+					inputMode={digitsOnly || zipCode ? "numeric" : undefined}
+					autoComplete={zipCode ? "postal-code" : autoComplete}
+					maxLength={zipCode ? 8 : maxLength}
 					max={max ?? dateMax}
 					min={min ?? dateMin}
 					step={step}
-					placeholder={placeholder}
+					placeholder={zipCode ? ZIP_CODE_PLACEHOLDER : placeholder}
 					required={required}
 					className={`mt-1 w-full border bg-surface px-3 py-2.5 text-sm text-on-surface transition focus:outline-none ${showError ? "border-status-danger-text" : "border-outline focus:border-on-surface"}`}
 				/>

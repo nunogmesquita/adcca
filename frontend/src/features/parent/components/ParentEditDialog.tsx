@@ -158,10 +158,9 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 					label={t("parent.fields.postalCode")}
 					value={form.postalCode}
 					onChange={set("postalCode")}
-					maxLength={8}
+					zipCode
 					validate={validateZipCode}
 					errorMessage={msg.invalidZipCode}
-					autoComplete="postal-code"
 				/>
 				<Field label={t("parent.fields.city")} value={form.city} onChange={set("city")} />
 			</div>

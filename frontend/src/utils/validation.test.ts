@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+	formatZipCode,
 	isValidPtIban,
 	normalizeIban,
 	timesOverlap,
@@ -309,5 +310,22 @@ describe("isValidPtIban", () => {
 		expect(isValidPtIban("ES9121000418450200051332")).toBe(false);
 		expect(isValidPtIban("PT5000020123123456789015")).toBe(false);
 		expect(isValidPtIban("PT51000201231234567890154")).toBe(false);
+	});
+});
+
+describe("formatZipCode", () => {
+	it("puts the dash after the fourth digit", () => {
+		expect(formatZipCode("4700123")).toBe("4700-123");
+		expect(formatZipCode("47001")).toBe("4700-1");
+	});
+
+	it("leaves four digits or fewer without a dash", () => {
+		expect(formatZipCode("4700")).toBe("4700");
+		expect(formatZipCode("")).toBe("");
+	});
+
+	it("drops anything that is not a digit and anything past seven digits", () => {
+		expect(formatZipCode("4700-123")).toBe("4700-123");
+		expect(formatZipCode("47a00 1234567")).toBe("4700-123");
 	});
 });

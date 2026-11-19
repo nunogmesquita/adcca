@@ -36,8 +36,7 @@ export function CoachDetailsFields({
 				label={t("coach.details.postalCode")}
 				value={value.postalCode}
 				editing={editing}
-				maxLength={8}
-				autoComplete="postal-code"
+				zipCode
 				validate={validateZipCode}
 				errorMessage={t("enrollment.validation.invalidZipCode")}
 				onChange={(postalCode) => onChange({ ...value, postalCode })}
