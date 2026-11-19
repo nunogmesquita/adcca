@@ -33,6 +33,8 @@ test("the agenda works on a phone", async ({ page }) => {
 	await page.setViewportSize({ width: 390, height: 844 });
 	await page.goto("/agenda");
 	await expect(page.getByRole("button", { name: "Semana seguinte" })).toBeVisible();
-	const overflow = await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth);
+	const overflow = await page.evaluate(
+		() => document.documentElement.scrollWidth - window.innerWidth,
+	);
 	expect(overflow).toBeLessThanOrEqual(0);
 });
