@@ -201,7 +201,14 @@ data class PortalEquipmentOrder(
     val total: BigDecimal,
 )
 
-data class PortalOrderLine(val name: String, val size: String?, val quantity: Int)
+/** [delivered] once handed over (a kit: all its articles); [deliveredOn] the day it was, when known. */
+data class PortalOrderLine(
+    val name: String,
+    val size: String?,
+    val quantity: Int,
+    val delivered: Boolean = false,
+    val deliveredOn: LocalDate? = null,
+)
 
 enum class PortalCampKind { FERIAS_DESPORTIVAS, COLONIAS }
 

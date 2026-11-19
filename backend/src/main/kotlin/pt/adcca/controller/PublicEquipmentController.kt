@@ -117,6 +117,8 @@ private fun EquipmentOrder.toOrderResponse() = EquipmentOrderResponse(
             it.isKitItem,
             it.kitGroup,
             null,
+            it.delivered,
+            it.deliveredOn,
         )
     },
     totalAmount = totalAmount,
