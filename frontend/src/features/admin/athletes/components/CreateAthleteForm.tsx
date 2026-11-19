@@ -359,11 +359,8 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							type="number"
 							onChange={setWeight}
 						/>
-						<CheckboxField
-							label={t("admin.shared.fieldLabels.caldinhasStudent")}
-							checked={isCaldinhasStudent ?? false}
-							onChange={setIsCaldinhasStudent}
-						/>
+					</div>
+					<div className="mt-4 max-w-md">
 						<FileField
 							kind="document"
 							label={t("admin.shared.stagedCc.athlete")}
@@ -371,6 +368,13 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							disabled={created !== null}
 							onPick={setAthleteCcFile}
 							onRemove={() => setAthleteCcFile(undefined)}
+						/>
+					</div>
+					<div className="mt-4">
+						<CheckboxField
+							label={t("admin.shared.fieldLabels.caldinhasStudent")}
+							checked={isCaldinhasStudent ?? false}
+							onChange={setIsCaldinhasStudent}
 						/>
 					</div>
 				</FormSection>
@@ -456,20 +460,28 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 								type="date"
 								onChange={setParentCcValidity}
 							/>
-							<CheckboxField
-								label={t("admin.shared.fieldLabels.whatsAppConsent")}
-								checked={whatsAppConsent}
-								onChange={setWhatsAppConsent}
-							/>
-							<FileField
-								kind="document"
-								label={t("admin.shared.stagedCc.parent")}
-								file={parentCcFile}
-								disabled={created !== null}
-								onPick={setParentCcFile}
-								onRemove={() => setParentCcFile(undefined)}
-							/>
 						</div>
+					)}
+					{parentMode === "create" && (
+						<>
+							<div className="mt-4 max-w-md">
+								<FileField
+									kind="document"
+									label={t("admin.shared.stagedCc.parent")}
+									file={parentCcFile}
+									disabled={created !== null}
+									onPick={setParentCcFile}
+									onRemove={() => setParentCcFile(undefined)}
+								/>
+							</div>
+							<div className="mt-4">
+								<CheckboxField
+									label={t("admin.shared.fieldLabels.whatsAppConsent")}
+									checked={whatsAppConsent}
+									onChange={setWhatsAppConsent}
+								/>
+							</div>
+						</>
 					)}
 
 					{parentMode === "link" && (
