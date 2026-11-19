@@ -2,29 +2,30 @@ import type { FinancialDashboard } from "@/api/dashboard";
 import { Meter, StatCard } from "@/components/ui";
 import { t } from "@/i18n";
 import { wholeMoney } from "@/utils/money";
-import type { SeasonNumbers } from "./dashboardData";
+import type { AthleteCounts, SeasonNumbers } from "./dashboardData";
 
 interface KeyNumbersProps {
 	numbers: SeasonNumbers | null;
+	athletes: AthleteCounts | null;
 	financial: FinancialDashboard | null;
 }
 
 const PENDING = "–";
 
 /** The four numbers an admin checks first. A source still loading or failed shows a dash. */
-export function KeyNumbers({ numbers, financial }: Readonly<KeyNumbersProps>) {
+export function KeyNumbers({ numbers, athletes, financial }: Readonly<KeyNumbersProps>) {
 	const rate = financial?.paymentRate;
 	const paidShare = rate && rate.total > 0 ? rate.paid / rate.total : null;
 	return (
 		<div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
 			<StatCard
 				label={t("admin.dashboard.numbers.athletes")}
-				value={numbers ? String(numbers.athletes) : PENDING}
+				value={athletes ? String(athletes.athletes) : PENDING}
 				subtitle={
-					numbers
+					athletes
 						? t("admin.dashboard.numbers.athletesDetail", {
-								boys: String(numbers.boys),
-								girls: String(numbers.girls),
+								boys: String(athletes.boys),
+								girls: String(athletes.girls),
 							})
 						: undefined
 				}

@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import type { AdminActivity, EnrollmentSubmissionAdmin } from "@/api/admin";
 import type { AdminNotifications } from "@/api/adminNotifications";
 import {
+	athleteCounts,
 	attentionGroups,
 	capacityRanking,
 	enrollmentsBySport,
@@ -79,9 +80,6 @@ describe("seasonNumbers", () => {
 		expect(numbers).toEqual({
 			enrollments: 4,
 			enrollmentsLast7Days: 2,
-			athletes: 2,
-			boys: 1,
-			girls: 1,
 		});
 	});
 
@@ -100,6 +98,16 @@ describe("seasonNumbers", () => {
 		// Then
 		expect(numbers.enrollments).toBe(3);
 		expect(numbers.enrollmentsLast7Days).toBe(3);
+	});
+});
+
+describe("athleteCounts", () => {
+	it("counts every athlete by gender, enrolled or not", () => {
+		expect(athleteCounts([{ gender: "M" }, { gender: "F" }, { gender: "F" }])).toEqual({
+			athletes: 3,
+			boys: 1,
+			girls: 2,
+		});
 	});
 });
 

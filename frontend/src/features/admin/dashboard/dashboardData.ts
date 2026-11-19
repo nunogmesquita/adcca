@@ -22,9 +22,21 @@ export interface SeasonNumbers {
 	/** Activities athletes are enrolled in now: one per active enrollment, cancelled ones left out. */
 	enrollments: number;
 	enrollmentsLast7Days: number;
+}
+
+export interface AthleteCounts {
 	athletes: number;
 	boys: number;
 	girls: number;
+}
+
+/** Every active athlete of the season, whether or not they have an enrollment yet. */
+export function athleteCounts(athletes: { gender: string }[]): AthleteCounts {
+	return {
+		athletes: athletes.length,
+		boys: athletes.filter((a) => a.gender === "M").length,
+		girls: athletes.filter((a) => a.gender === "F").length,
+	};
 }
 
 /** The enrollments of a submission that are active now. */
@@ -38,21 +50,15 @@ export function seasonNumbers(
 	today: Date = new Date(),
 ): SeasonNumbers {
 	const weekAgo = today.getTime() - 7 * DAY_MS;
-	const athletes = new Map<string, string>();
 	let total = 0;
 	let recent = 0;
 	for (const e of enrollments) {
 		total += activeCount(e);
 		if (new Date(e.createdAt).getTime() >= weekAgo) recent += activeCount(e);
-		athletes.set(e.athlete.id, e.athlete.gender);
 	}
-	const genders = [...athletes.values()];
 	return {
 		enrollments: total,
 		enrollmentsLast7Days: recent,
-		athletes: athletes.size,
-		boys: genders.filter((g) => g === "M").length,
-		girls: genders.filter((g) => g === "F").length,
 	};
 }
 

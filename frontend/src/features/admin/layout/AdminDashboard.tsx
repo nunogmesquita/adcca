@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import { fetchAdminActivities, fetchAdminEnrollments } from "@/api/admin.ts";
 import { fetchAdminNotifications } from "@/api/adminNotifications";
-import { fetchAthletes } from "@/api/athletes";
+import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { fetchCoaches } from "@/api/coaches";
 import { fetchFinancialDashboard } from "@/api/dashboard";
 import { PageHeader, type PanelStatus } from "@/components/ui";
@@ -12,6 +12,7 @@ import { BySportPanel } from "@/features/admin/dashboard/BySportPanel";
 import { CapacityPanel } from "@/features/admin/dashboard/CapacityPanel";
 import { DebtorsPanel } from "@/features/admin/dashboard/DebtorsPanel";
 import {
+	athleteCounts,
 	attentionGroups,
 	capacityRanking,
 	enrollmentsBySport,
@@ -30,9 +31,14 @@ import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
 
-async function fetchPeople(): Promise<Person[]> {
+interface Roster {
+	athletes: AthleteListItem[];
+	people: Person[];
+}
+
+async function fetchRoster(): Promise<Roster> {
 	const [athletes, coaches] = await Promise.all([fetchAthletes(), fetchCoaches()]);
-	return [
+	const people: Person[] = [
 		...athletes.map((a) => ({
 			id: a.id,
 			name: shortName(a.name),
@@ -51,6 +57,7 @@ async function fetchPeople(): Promise<Person[]> {
 				gender: c.gender,
 			})),
 	];
+	return { athletes, people };
 }
 
 /**
@@ -67,19 +74,20 @@ export function AdminDashboard() {
 	const activities = useAsync(() => fetchAdminActivities(), [], seasonReady);
 	const notifications = useAsync(fetchAdminNotifications, []);
 	const financial = useAsync(() => fetchFinancialDashboard(), []);
-	const people = useAsync(fetchPeople, []);
+	const roster = useAsync(fetchRoster, []);
 
 	const view = useMemo(
 		() => ({
 			numbers: enrollments.data ? seasonNumbers(enrollments.data, today) : null,
+			athletes: roster.data ? athleteCounts(roster.data.athletes) : null,
 			trend: enrollments.data ? enrollmentTrend(enrollments.data, today) : [],
 			bySport: enrollments.data ? enrollmentsBySport(enrollments.data) : [],
 			sessions: activities.data ? sessionsOn(activities.data, today) : [],
 			capacity: activities.data ? capacityRanking(activities.data) : [],
 			attention: attentionGroups(notifications.data, activities.data),
-			birthdays: people.data ? upcomingBirthdays(people.data, today) : [],
+			birthdays: roster.data ? upcomingBirthdays(roster.data.people, today) : [],
 		}),
-		[enrollments.data, activities.data, notifications.data, people.data, today],
+		[enrollments.data, activities.data, notifications.data, roster.data, today],
 	);
 
 	if (seasonStatus === "none") {
@@ -115,7 +123,7 @@ export function AdminDashboard() {
 			/>
 
 			<div className="mt-6 space-y-4">
-				<KeyNumbers numbers={view.numbers} financial={financial.data} />
+				<KeyNumbers numbers={view.numbers} athletes={view.athletes} financial={financial.data} />
 
 				{/* Lists of different lengths: each card keeps its own height instead of padding out. */}
 				<div className="grid grid-cols-1 items-start gap-4 lg:grid-cols-2">
@@ -158,8 +166,8 @@ export function AdminDashboard() {
 					/>
 					<BirthdaysPanel
 						birthdays={view.birthdays}
-						status={people.status}
-						onRetry={people.reload}
+						status={roster.status}
+						onRetry={roster.reload}
 					/>
 					<DebtorsPanel
 						debtors={financial.data?.topDebtors.slice(0, 5) ?? []}
