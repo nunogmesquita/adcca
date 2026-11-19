@@ -3259,6 +3259,7 @@ export const pt = {
 			sectionLabels: {
 				athlete: "Atleta",
 				parent: "Encarregado de educação",
+				documents: "Documentos",
 			},
 			stagedCc: {
 				athlete: "Cartão de Cidadão do atleta",

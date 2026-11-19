@@ -360,16 +360,6 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							onChange={setWeight}
 						/>
 					</div>
-					<div className="mt-4 max-w-md">
-						<FileField
-							kind="document"
-							label={t("admin.shared.stagedCc.athlete")}
-							file={athleteCcFile}
-							disabled={created !== null}
-							onPick={setAthleteCcFile}
-							onRemove={() => setAthleteCcFile(undefined)}
-						/>
-					</div>
 					<div className="mt-4">
 						<CheckboxField
 							label={t("admin.shared.fieldLabels.caldinhasStudent")}
@@ -463,27 +453,14 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 						</div>
 					)}
 					{parentMode === "create" && (
-						<>
-							<div className="mt-4 max-w-md">
-								<FileField
-									kind="document"
-									label={t("admin.shared.stagedCc.parent")}
-									file={parentCcFile}
-									disabled={created !== null}
-									onPick={setParentCcFile}
-									onRemove={() => setParentCcFile(undefined)}
-								/>
-							</div>
-							<div className="mt-4">
-								<CheckboxField
-									label={t("admin.shared.fieldLabels.whatsAppConsent")}
-									checked={whatsAppConsent}
-									onChange={setWhatsAppConsent}
-								/>
-							</div>
-						</>
+						<div className="mt-4">
+							<CheckboxField
+								label={t("admin.shared.fieldLabels.whatsAppConsent")}
+								checked={whatsAppConsent}
+								onChange={setWhatsAppConsent}
+							/>
+						</div>
 					)}
-
 					{parentMode === "link" && (
 						<div className="space-y-4">
 							<ParentTypeahead
@@ -541,6 +518,32 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							)}
 						</div>
 					)}
+				</FormSection>
+
+				<FormSection title={t("admin.shared.sectionLabels.documents")}>
+					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+						<FileField
+							compact
+							kind="document"
+							label={t("admin.shared.stagedCc.athlete")}
+							file={athleteCcFile}
+							disabled={created !== null}
+							onPick={setAthleteCcFile}
+							onRemove={() => setAthleteCcFile(undefined)}
+						/>
+						{/* Only a guardian created here: an upload would replace an existing one's CC. */}
+						{parentMode === "create" && (
+							<FileField
+								compact
+								kind="document"
+								label={t("admin.shared.stagedCc.parent")}
+								file={parentCcFile}
+								disabled={created !== null}
+								onPick={setParentCcFile}
+								onRemove={() => setParentCcFile(undefined)}
+							/>
+						)}
+					</div>
 				</FormSection>
 
 				<FormSection title={t("components.coachChild.label")}>
