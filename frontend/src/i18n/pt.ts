@@ -3370,6 +3370,25 @@ export const pt = {
 		},
 	},
 
+	festive: {
+		natal: {
+			clubLine: "Boas Festas da família ADCCA",
+			greeting: "Boas Festas, {{name}}.",
+			boloReiLabel: "Uma fatia de bolo-rei",
+			brinde: "Saiu-lhe o brinde. Boas Festas e bons treinos!",
+			fava: "Saiu-lhe a fava. Para o ano, o bolo-rei é por sua conta.",
+			alreadyEaten: "Já comeu a sua fatia.",
+		},
+		pascoa: {
+			clubLine: "Boa Páscoa da família ADCCA",
+			greeting: "Boa Páscoa, {{name}}.",
+			eggLabel: "Ovo escondido",
+			eggFound: "Encontrou um ovo de Páscoa. Tem amêndoas lá dentro.",
+			huntCount: "{{count}} de {{total}} ovos encontrados",
+			huntDone: "Encontrou os {{total}} ovos. Boa Páscoa!",
+		},
+		crestLabel: "Emblema da ADCCA",
+	},
 	parent: {
 		layout: {
 			roleLabel: "Portal do EE",

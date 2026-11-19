@@ -4,6 +4,8 @@ import { fetchAdminNotifications } from "@/api/adminNotifications";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { fetchCoaches } from "@/api/coaches";
 import { fetchFinancialDashboard } from "@/api/dashboard";
+import { useAuth } from "@/auth/AuthContext";
+import { FestiveGreeting } from "@/components/festive";
 import { PageHeader, type PanelStatus } from "@/components/ui";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { AttentionPanel } from "@/features/admin/dashboard/AttentionPanel";
@@ -28,6 +30,7 @@ import { KeyNumbers } from "@/features/admin/dashboard/KeyNumbers";
 import { TodayPanel } from "@/features/admin/dashboard/TodayPanel";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
 import { useAsync } from "@/hooks/useAsync";
+import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
 
@@ -69,6 +72,8 @@ export function AdminDashboard() {
 	// Enrollments and activities default to the active season and 404 without one.
 	const seasonReady = seasonStatus !== "loading" && seasonStatus !== "none";
 	const today = useMemo(() => new Date(), []);
+	const { user } = useAuth();
+	const festivity = useFestivity();
 
 	const enrollments = useAsync(() => fetchAdminEnrollments(), [], seasonReady);
 	const activities = useAsync(() => fetchAdminActivities(), [], seasonReady);
@@ -117,6 +122,7 @@ export function AdminDashboard() {
 				}
 				subtitle={longDate(today)}
 			/>
+			<FestiveGreeting festivity={festivity} name={user?.name} className="mt-3" />
 
 			<div className="mt-6 space-y-4">
 				<KeyNumbers numbers={view.numbers} athletes={view.athletes} financial={financial.data} />

@@ -2,7 +2,9 @@ import * as DialogPrimitive from "@radix-ui/react-dialog";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { Link, NavLink, useLocation } from "react-router";
+import { FestiveCrest } from "@/components/festive";
 import { ErrorToast, Icon, SuccessToast, ThemeToggle } from "@/components/ui";
+import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
 
@@ -86,6 +88,7 @@ export function PanelShell({
 	}, [pathname]);
 
 	const hasTabs = !!tabs?.length;
+	const festivity = useFestivity();
 
 	return (
 		<div className="flex min-h-screen">
@@ -134,7 +137,9 @@ export function PanelShell({
 					>
 						<Icon name="menu" size={24} />
 					</button>
-					<img src="/images/logo-adcca.png" alt="ADCCA" className="h-7 w-auto md:hidden" />
+					<FestiveCrest festivity={festivity} size={28} className="md:hidden">
+						<img src="/images/logo-adcca.png" alt="ADCCA" className="h-7 w-auto md:hidden" />
+					</FestiveCrest>
 					<div className="ml-auto flex items-center gap-3">
 						{topBarActions}
 						<ThemeToggle />
@@ -226,13 +231,16 @@ function Brand({
 	userName,
 	compact,
 }: Readonly<{ orgName: string; roleLabel: string; userName?: string; compact?: boolean }>) {
+	const festivity = useFestivity();
 	return (
 		<div className={`mb-6 flex items-center gap-3 ${compact ? "justify-center" : ""}`}>
-			<img
-				src="/images/logo-adcca.png"
-				alt="ADCCA"
-				className={`w-auto shrink-0 ${compact ? "h-8" : "h-10"}`}
-			/>
+			<FestiveCrest festivity={festivity} size={compact ? 32 : 40} className="shrink-0">
+				<img
+					src="/images/logo-adcca.png"
+					alt="ADCCA"
+					className={`w-auto shrink-0 ${compact ? "h-8" : "h-10"}`}
+				/>
+			</FestiveCrest>
 			{!compact && (
 				<div>
 					<p className="text-[11px] font-semibold leading-tight text-on-surface">{orgName}</p>

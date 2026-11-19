@@ -15,6 +15,7 @@ const api = vi.hoisted(() => ({
 	coaches: vi.fn(),
 }));
 
+vi.mock("@/auth/AuthContext", () => ({ useAuth: () => ({ user: { name: "Ana Silva" } }) }));
 vi.mock("@/api/seasons", () => ({ fetchActiveSeasonName: () => api.seasonName() }));
 vi.mock("@/api/admin.ts", () => ({
 	fetchAdminEnrollments: () => api.enrollments(),

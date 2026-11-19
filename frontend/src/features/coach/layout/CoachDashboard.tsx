@@ -2,7 +2,9 @@ import { useEffect, useState } from "react";
 import { Link } from "react-router";
 import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
+import { FestiveGreeting } from "@/components/festive";
 import { Alert, EmptyState, LoadingState, PageHeader, StatCard } from "@/components/ui";
+import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { coachIsSimple, coachSports, FUTSAL } from "@/utils/sportRules";
 import { CoachTodos } from "../components/CoachTodos";
@@ -18,6 +20,7 @@ export function CoachDashboard() {
 	const { user } = useAuth();
 	const { teams, loading, error, notACoach } = useActiveSeasonTeams();
 	const { profile } = useCoachProfile();
+	const festivity = useFestivity();
 	// A coach of sports without games and physical data starts from today's trainings.
 	const simple = coachIsSimple(coachSports(profile));
 	const upcoming = useUpcomingSessions(simple && !notACoach);
@@ -40,6 +43,7 @@ export function CoachDashboard() {
 				title={`${t("coach.dashboard.welcome")}${user?.name ? `, ${user.name}` : ""}`}
 				subtitle={t("coach.dashboard.subtitle")}
 			/>
+			<FestiveGreeting festivity={festivity} name={user?.name} className="-mt-5" />
 
 			{/* Only futsal games are recorded live, so only they are kept for offline. */}
 			{coachSports(profile).includes(FUTSAL) && <OfflineGames />}

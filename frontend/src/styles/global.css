@@ -86,6 +86,45 @@ layer(base);
 	--spacing-section: 120px;
 	--spacing-margin-mobile: 16px;
 	--spacing-margin-desktop: 64px;
+
+	/* === Festive (Natal and Páscoa): used only with motion-safe:, so reduced motion keeps still. === */
+	--animate-festive-snow: festive-snow 14s linear infinite;
+	--animate-festive-wobble: festive-wobble 500ms ease-in-out;
+	--animate-festive-burst: festive-burst 1400ms ease-out both;
+
+	@keyframes festive-snow {
+		from {
+			transform: translateY(-110vh);
+		}
+		to {
+			transform: translateY(110vh);
+		}
+	}
+
+	@keyframes festive-wobble {
+		0%,
+		100% {
+			transform: rotate(0);
+		}
+		25% {
+			transform: rotate(-9deg);
+		}
+		75% {
+			transform: rotate(9deg);
+		}
+	}
+
+	/* Almonds fly out to (--festive-dx, --festive-dy) from the centre of the message. */
+	@keyframes festive-burst {
+		from {
+			opacity: 1;
+			transform: translate(0, 0) rotate(0);
+		}
+		to {
+			opacity: 0;
+			transform: translate(var(--festive-dx), var(--festive-dy)) rotate(200deg);
+		}
+	}
 }
 
 @layer base {
