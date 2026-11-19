@@ -199,6 +199,16 @@ layer(base);
 	--color-status-accent-text: #60a5fa;
 }
 
+/* === Dark mode date and time pickers: the browser's own icon is black, so it is inverted === */
+.dark input[type="date"]::-webkit-calendar-picker-indicator,
+.dark input[type="time"]::-webkit-calendar-picker-indicator,
+.dark input[type="datetime-local"]::-webkit-calendar-picker-indicator,
+.dark input[type="month"]::-webkit-calendar-picker-indicator,
+.dark input[type="week"]::-webkit-calendar-picker-indicator {
+	filter: invert(1);
+	cursor: pointer;
+}
+
 /* === Dark mode scrollbar === */
 .dark {
 	scrollbar-color: #4a5568 #22293c;
