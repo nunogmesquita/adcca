@@ -35,10 +35,11 @@ import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import {
 	downloadExameMedico,
+	type ExameMedicoData,
 	isEligibleForExameMedico,
 	printExameMedico,
 } from "@/utils/fillExameMedico";
-import { downloadModelo2, printModelo2 } from "@/utils/fillModelo2";
+import { downloadModelo2, type Modelo2Data, printModelo2 } from "@/utils/fillModelo2";
 import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
@@ -52,6 +53,7 @@ import {
 } from "@/utils/validation";
 import { ArchiveAthleteDialog } from "./components/ArchiveAthleteDialog";
 import { AthleteCoachSection } from "./components/AthleteCoachSection";
+import { AthleteDocumentsDialog } from "./components/AthleteDocumentsDialog";
 import { AthleteGuardianFields, AthletePersonalFields } from "./components/AthleteForm";
 import { AthleteHistorySection } from "./components/AthleteHistorySection";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
@@ -156,6 +158,7 @@ export function AthleteDetailPage() {
 	const [pdfAction, setPdfAction] = useState<"download" | "print" | null>(null);
 	const [showModelo2Picker, setShowModelo2Picker] = useState(false);
 	const [showExameMedicoPicker, setShowExameMedicoPicker] = useState(false);
+	const [showDocumentsDialog, setShowDocumentsDialog] = useState(false);
 
 	// --- Fetch ---
 	useEffect(() => {
@@ -294,32 +297,52 @@ export function AthleteDetailPage() {
 	const futsalTeam = athleteTeams.find((t) => t.sport === "Futsal");
 	const hasExameMedicoEligibility = athlete ? isEligibleForExameMedico(athlete.birthDate) : false;
 
-	async function handleModelo2(action: "download" | "print") {
-		if (!athlete) return;
-		setPdfAction(action);
-		const futsalEnrollment = athlete.enrollmentHistory.find((e) =>
+	function modelo2DataOf(a: AthleteDetail): Modelo2Data {
+		const futsalEnrollment = a.enrollmentHistory.find((e) =>
 			e.selections.some((s) => s.sport === "Futsal"),
 		);
-		const data = {
-			athleteName: athlete.name,
-			birthDate: athlete.birthDate,
-			gender: athlete.gender,
-			nif: athlete.nif,
-			cc: athlete.cc,
-			address: athlete.address,
-			zipCode: athlete.zipCode,
-			city: athlete.city,
-			phone: athlete.phone,
-			parentName: athlete.parent.name,
-			parentPhone: athlete.parent.phone,
-			parentEmail: athlete.parent.email,
-			parentRelation: athlete.parent.relation,
-			parentCc: athlete.parent.cc,
-			parentCcValidity: athlete.parent.ccValidity,
+		return {
+			athleteName: a.name,
+			birthDate: a.birthDate,
+			gender: a.gender,
+			nif: a.nif,
+			cc: a.cc,
+			address: a.address,
+			zipCode: a.zipCode,
+			city: a.city,
+			phone: a.phone,
+			parentName: a.parent.name,
+			parentPhone: a.parent.phone,
+			parentEmail: a.parent.email,
+			parentRelation: a.parent.relation,
+			parentCc: a.parent.cc,
+			parentCcValidity: a.parent.ccValidity,
 			jerseyNumber: futsalTeam?.jerseyNumber,
 			season: futsalEnrollment?.season,
 			level: futsalTeam?.level,
 		};
+	}
+
+	function exameMedicoDataOf(a: AthleteDetail): ExameMedicoData {
+		const team = futsalTeam ?? athleteTeams[0];
+		return {
+			athleteName: a.name,
+			birthDate: a.birthDate,
+			cc: a.cc,
+			address: a.address,
+			zipCode: a.zipCode,
+			city: a.city,
+			phone: a.phone,
+			parentPhone: a.parent.phone,
+			sport: team?.sport,
+			level: team?.level,
+		};
+	}
+
+	async function handleModelo2(action: "download" | "print") {
+		if (!athlete) return;
+		setPdfAction(action);
+		const data = modelo2DataOf(athlete);
 		try {
 			await (action === "print" ? printModelo2(data) : downloadModelo2(data));
 		} finally {
@@ -330,19 +353,7 @@ export function AthleteDetailPage() {
 	async function handleExameMedico(action: "download" | "print") {
 		if (!athlete) return;
 		setPdfAction(action);
-		const team = futsalTeam ?? athleteTeams[0];
-		const data = {
-			athleteName: athlete.name,
-			birthDate: athlete.birthDate,
-			cc: athlete.cc,
-			address: athlete.address,
-			zipCode: athlete.zipCode,
-			city: athlete.city,
-			phone: athlete.phone,
-			parentPhone: athlete.parent.phone,
-			sport: team?.sport,
-			level: team?.level,
-		};
+		const data = exameMedicoDataOf(athlete);
 		try {
 			await (action === "print" ? printExameMedico(data) : downloadExameMedico(data));
 		} finally {
@@ -411,6 +422,12 @@ export function AthleteDetailPage() {
 				icon: "family_restroom",
 				onSelect: () => setShowGuardianDialog(true),
 			},
+			{
+				key: "documents",
+				label: t("admin.athletes.documentsBundle.open"),
+				icon: "folder_zip",
+				onSelect: () => setShowDocumentsDialog(true),
+			},
 			...(hasFutsalEnrollment
 				? [
 						{
@@ -461,6 +478,9 @@ export function AthleteDetailPage() {
 			</Button>
 			<Button variant="outline" onClick={() => setShowGuardianDialog(true)}>
 				{t("admin.athletes.guardian.open")}
+			</Button>
+			<Button variant="outline" onClick={() => setShowDocumentsDialog(true)}>
+				{t("admin.athletes.documentsBundle.open")}
 			</Button>
 			{hasFutsalEnrollment && (
 				<Button
@@ -744,6 +764,14 @@ export function AthleteDetailPage() {
 					onPrint={() => handleModelo2("print")}
 					onDownload={() => handleModelo2("download")}
 					onClose={() => setShowModelo2Picker(false)}
+				/>
+			)}
+			{showDocumentsDialog && (
+				<AthleteDocumentsDialog
+					athlete={athlete}
+					modelo2={hasFutsalEnrollment ? modelo2DataOf(athlete) : null}
+					exameMedico={hasExameMedicoEligibility ? exameMedicoDataOf(athlete) : null}
+					onClose={() => setShowDocumentsDialog(false)}
 				/>
 			)}
 			{showExameMedicoPicker && (
