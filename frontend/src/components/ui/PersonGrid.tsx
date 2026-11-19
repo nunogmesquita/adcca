@@ -1,3 +1,4 @@
+import { initials } from "@/utils/initials";
 import { Avatar } from "./Avatar";
 
 export interface PersonGridItem {
@@ -17,14 +18,6 @@ interface PersonGridProps {
 	readonly summary?: string;
 	/** Shown in place of the grid when there is nobody to show. */
 	readonly emptyMessage: string;
-}
-
-/** First letters of the first and last names: what stands in for a missing photo. */
-function initialsOf(name: string): string {
-	const parts = name.trim().split(/\s+/).filter(Boolean);
-	const first = parts[0]?.charAt(0) ?? "";
-	const last = parts.length > 1 ? (parts.at(-1)?.charAt(0) ?? "") : "";
-	return (first + last).toUpperCase();
 }
 
 /**
@@ -47,7 +40,7 @@ export function PersonGrid({ people, onSelect, summary, emptyMessage }: PersonGr
 							className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl px-1 py-3 transition hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 						>
 							<Avatar
-								initial={initialsOf(person.name)}
+								initial={initials(person.name)}
 								photoUrl={person.photoUrl}
 								alt=""
 								size="xl"

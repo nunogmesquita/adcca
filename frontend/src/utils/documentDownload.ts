@@ -44,3 +44,15 @@ export async function downloadDocumentsZip(
 
 	return { downloaded, skipped };
 }
+
+/** Fetches a document's bytes; null when it cannot be fetched. */
+export async function fetchDocumentBytes(url: string): Promise<Uint8Array | null> {
+	const response = await fetch(url);
+	if (!response.ok) return null;
+	return new Uint8Array(await response.arrayBuffer());
+}
+
+/** Bundles files that are already in memory into one ZIP download. */
+export function downloadFilesZip(files: Record<string, Uint8Array>, zipName: string): void {
+	triggerDownload(zipSync(files), zipName);
+}

@@ -25,6 +25,17 @@ describe("FileDrop", () => {
 		expect(onFile).toHaveBeenCalledWith(pdf);
 	});
 
+	it("takes a chosen or dropped file in its compact row too", async () => {
+		const onFile = vi.fn();
+		render(<FileDrop label="CC" kind="document" onFile={onFile} compact />);
+
+		await userEvent.upload(screen.getByLabelText("CC"), pdf);
+
+		expect(onFile).toHaveBeenCalledWith(pdf);
+		expect(screen.getByRole("button", { name: /Escolher ficheiro/ })).toBeInTheDocument();
+		expect(screen.getByText(/JPG, PNG ou PDF/)).toBeInTheDocument();
+	});
+
 	it("opens the picker from its button and offers only the kind's files", async () => {
 		render(<FileDrop label="CC" kind="photo" onFile={vi.fn()} />);
 		const input = screen.getByLabelText("CC") as HTMLInputElement;

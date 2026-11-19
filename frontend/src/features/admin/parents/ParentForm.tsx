@@ -3,6 +3,7 @@ import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/componen
 import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import {
+	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateCc,
 	validateEmail,
@@ -87,7 +88,7 @@ export function ParentFields({
 						value={form.cc ?? ""}
 						editing={editing}
 						onChange={(v) => set({ cc: v || undefined })}
-						maxLength={13}
+						maxLength={CC_MAX_LENGTH}
 						validate={validateCc}
 						errorMessage={msg.invalidCc}
 					/>

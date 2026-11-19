@@ -120,6 +120,9 @@ class AdminEnrollmentServiceTest {
     @Mock
     private lateinit var familyChangeLog: pt.adcca.service.familychanges.FamilyChangeLogService
 
+    @Mock
+    private lateinit var coachFamilyService: CoachFamilyService
+
     // --- getEnrollmentsBySeason ---
 
     @Test

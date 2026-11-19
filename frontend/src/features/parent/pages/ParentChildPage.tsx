@@ -38,7 +38,6 @@ import { CancelEnrollmentDialog } from "../components/CancelEnrollmentDialog";
 import { ChildEditDialog } from "../components/ChildEditDialog";
 import { ConsentRow } from "../components/ConsentRow";
 import { DocumentReplaceDialog } from "../components/DocumentReplaceDialog";
-import { OriginalSubmissionDialog } from "../components/OriginalSubmissionDialog";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 import { addActivityPath, equipmentOrderPath, renewalPath } from "../portalLinks";
@@ -117,14 +116,10 @@ function ActivitiesSection({
 	const { me } = useParentPortal();
 	const [showEarlier, setShowEarlier] = useState(false);
 	const [cancelling, setCancelling] = useState<PortalEnrollment | null>(null);
-	const [original, setOriginal] = useState<string | null>(null);
 	const season = me.activeSeason;
 	const current = child.enrollments.filter((e) => e.season === season);
 	const earlier = child.enrollments.filter((e) => e.season !== season);
 	const live = current.filter((e) => e.status === "ACTIVE" || e.status === "WAITLISTED");
-	const originals = [
-		...new Map(current.filter((e) => e.hasOriginal).map((e) => [e.submissionId, e])).values(),
-	];
 	return (
 		<DetailSection
 			title={
@@ -185,16 +180,6 @@ function ActivitiesSection({
 						{current.length === 0 ? t("parent.child.renew") : t("parent.child.addActivity")}
 					</Link>
 				)}
-				{originals.map((e) => (
-					<button
-						key={e.submissionId}
-						type="button"
-						onClick={() => setOriginal(e.submissionId)}
-						className="block min-h-11 cursor-pointer text-left text-sm text-on-surface-variant underline"
-					>
-						{t("parent.original.link", { date: formatDate(e.submittedAt) })}
-					</button>
-				))}
 				{showEarlier && earlier.map((e) => <EnrollmentCard key={e.id} enrollment={e} showSeason />)}
 			</div>
 			{cancelling && (
@@ -209,9 +194,6 @@ function ActivitiesSection({
 						onChanged();
 					}}
 				/>
-			)}
-			{original && (
-				<OriginalSubmissionDialog submissionId={original} onClose={() => setOriginal(null)} />
 			)}
 		</DetailSection>
 	);

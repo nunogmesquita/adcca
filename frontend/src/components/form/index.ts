@@ -7,6 +7,7 @@ export { CcValidityWarning } from "./CcValidityWarning";
 export { CheckboxField } from "./CheckboxField";
 export type { ChoiceCardOption } from "./ChoiceCards";
 export { ChoiceCards } from "./ChoiceCards";
+export { CoachChildField } from "./CoachChildField";
 export type { CoachDetailsValue } from "./CoachDetailsFields";
 export { CoachDetailsFields } from "./CoachDetailsFields";
 export { CoachKindField, coachKindLabel } from "./CoachKindField";

@@ -23,9 +23,8 @@ data class AdminGameResponse(
 
 /** Several games typed at once in the season grid; all are saved or none. */
 data class BulkGamesRequest(
-    @field:Valid
     @field:Size(min = 1, max = 60)
-    val games: List<TeamEventRequest> = emptyList(),
+    val games: List<@Valid TeamEventRequest> = emptyList(),
 )
 
 /** What deleting a game also deletes, so the screen can ask for a typed confirmation. */

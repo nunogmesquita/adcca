@@ -16,6 +16,15 @@ interface DuplicateReviewRepository : JpaRepository<DuplicateReview, UUID> {
 
     fun findByPairKeyAndStatus(pairKey: String, status: DuplicateReviewStatus): DuplicateReview?
 
+    @Query(
+        """
+        SELECT r FROM DuplicateReview r
+        WHERE r.status = pt.adcca.model.DuplicateReviewStatus.PENDING
+        AND (r.newAthleteId = :athleteId OR r.matchedAthleteId = :athleteId)
+        """,
+    )
+    fun findPendingForAthlete(athleteId: UUID): List<DuplicateReview>
+
     /** Marks every PENDING review involving [athleteId] as RESOLVED. Returns the number closed. */
     @Modifying
     @Query(

@@ -168,6 +168,8 @@ export const pt = {
 			escalaoFallback: "escalao",
 			docPrefixFoto: "foto",
 			docPrefixCc: "cc",
+			docPrefixParentCc: "cc_encarregado",
+			athleteDocuments: "documentos",
 			docPrefixCriminalRecord: "registo_criminal",
 			docPrefixTptd: "tptd",
 			docPrefixUefa: "uefa",
@@ -1426,7 +1428,7 @@ export const pt = {
 		},
 		dashboard: {
 			title: "Início",
-			seasonLine: "Época {{season}}",
+			titleWithSeason: "Início - Época {{season}}",
 			errorLoading: "Erro ao carregar dados.",
 			numbers: {
 				athletes: "Atletas",
@@ -1631,6 +1633,18 @@ export const pt = {
 			},
 			noSchoolYear: "Sem ano escolar",
 			enroll: "Inscrever",
+			documentsBundle: {
+				open: "Documentos",
+				title: "Documentos de {{name}}",
+				subtitle: "Escolha os documentos e descarregue-os num só ZIP.",
+				photo: "Foto",
+				athleteCc: "Cartão de Cidadão do atleta",
+				parentCc: "Cartão de Cidadão do encarregado de educação",
+				missing: "sem documento",
+				download: "Descarregar ZIP",
+				skipped: "{{count}} documento(s) não puderam ser descarregados.",
+				error: "Não foi possível preparar o ZIP.",
+			},
 			modelo2: "Modelo 2",
 			exameMedico: "Exame médico",
 			processing: "A processar...",
@@ -2962,7 +2976,8 @@ export const pt = {
 			filterAll: "Todos",
 			filterAthletes: "Atletas",
 			filterCoaches: "Treinadores",
-			yearsOld: "{{age}} anos",
+			turns: "faz {{age}} anos",
+			turned: "fez {{age}} anos",
 			imageAriaLabel: "Imagem {{index}}",
 		},
 		financial: {
@@ -3134,7 +3149,6 @@ export const pt = {
 				active: "Ativa",
 				setActive: "Definir como ativa",
 				createTitle: "Criar nova época",
-				nextHint: "Cria-se sempre a época a seguir à última: {{name}}.",
 				birthYearsShift:
 					"Os anos de nascimento das atividades copiadas avançam um ano, para manter as idades.",
 				copyFrom: "Copiar atividades de (opcional)",
@@ -3245,6 +3259,7 @@ export const pt = {
 			sectionLabels: {
 				athlete: "Atleta",
 				parent: "Encarregado de educação",
+				documents: "Documentos",
 			},
 			stagedCc: {
 				athlete: "Cartão de Cidadão do atleta",
@@ -3408,15 +3423,14 @@ export const pt = {
 			age: "{{age}} anos",
 			noActivity: "Sem inscrição nesta época",
 			waitlisted: "{{name}} (lista de espera)",
-			archived: "Saiu do clube",
 		},
 		child: {
 			back: "Os seus atletas",
 			bornOn: "Nasceu a {{date}}",
 			activities: "Atividades em {{season}}",
 			activitiesEmpty: "Sem inscrição em {{season}}.",
-			earlierSeasons: "Épocas anteriores",
-			hideEarlierSeasons: "Esconder épocas anteriores",
+			earlierSeasons: "Outras épocas",
+			hideEarlierSeasons: "Esconder outras épocas",
 			team: "Equipa",
 			teamWithNumber: "{{team}}, n.º {{number}}",
 			teamPending: "A definir pelo clube; o horário vem com a equipa",
@@ -3611,9 +3625,6 @@ export const pt = {
 			waitingSwap: "Fica até haver vaga em {{activity}}",
 		},
 		original: {
-			link: "Ver a inscrição original de {{date}}",
-			title: "Inscrição original de {{date}}",
-			intro: "É o que enviou nesse dia. As alterações feitas depois não mudam este registo.",
 			child: "Dados do atleta",
 			parent: "Dados do encarregado de educação",
 			activities: "Atividades",
@@ -3891,6 +3902,10 @@ export const pt = {
 		},
 		infoTip: {
 			more: "Mais informação: {{name}}",
+		},
+		coachChild: {
+			label: "Filho/a de treinador/a",
+			hint: "Fica ligado ao treinador e o encarregado de educação passa a ter o desconto de filho de treinador.",
 		},
 		formField: {
 			missing: "Preencha este campo.",

@@ -72,7 +72,7 @@ export function GameFunctionsPage() {
 			setDraft(next);
 		});
 
-	const useTeamVersion = () =>
+	const applyTeamVersion = () =>
 		run(async () => {
 			await deleteFunctionOverride(teamId, "game", event.id);
 			const next = await fetchFunctionDoc(teamId, "game", event.id);
@@ -86,7 +86,7 @@ export function GameFunctionsPage() {
 				tone="info"
 				action={
 					saved.override ? (
-						<Button variant="outline" onClick={useTeamVersion} disabled={busy}>
+						<Button variant="outline" onClick={applyTeamVersion} disabled={busy}>
 							{t("coach.games.useTeamFunctions")}
 						</Button>
 					) : undefined

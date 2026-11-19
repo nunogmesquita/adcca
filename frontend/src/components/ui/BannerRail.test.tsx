@@ -30,6 +30,7 @@ describe("BannerRail", () => {
 
 		const second = screen.getAllByRole("listitem")[1];
 		expect(second).toHaveClass("animate-banner-drop");
-		expect(second).toHaveStyle({ animationDelay: "80ms" });
+		// Read from the element itself: jsdom 31 normalises the computed value to "0.08s".
+		expect((second as HTMLElement).style.animationDelay).toBe("80ms");
 	});
 });

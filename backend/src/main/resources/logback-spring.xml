@@ -45,6 +45,9 @@
         <logger name="org.hibernate" level="WARN"/>
         <logger name="org.apache" level="WARN"/>
         <logger name="io.netty" level="WARN"/>
+        <!-- A client that closes the connection mid-response ("Broken pipe") is logged here as a WARN
+             and set off the WARN alarm; it is not a server problem. Real errors still log as ERROR. -->
+        <logger name="org.springframework.boot.webmvc.autoconfigure.ProblemDetailsExceptionHandler" level="ERROR"/>
     </springProfile>
 
 </configuration>

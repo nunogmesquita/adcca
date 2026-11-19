@@ -32,6 +32,8 @@ interface FileFieldProps {
 	readonly error?: string | null;
 	/** Describes the image preview; the label by default. */
 	readonly previewAlt?: string;
+	/** One short row for the empty state; see FileDrop. */
+	readonly compact?: boolean;
 }
 
 /** A temporary address for the held file, so it can be opened or previewed before it is uploaded. */
@@ -66,6 +68,7 @@ export function FileField({
 	hint,
 	error = null,
 	previewAlt,
+	compact = false,
 }: FileFieldProps) {
 	const heldUrl = useFileUrl(file);
 	const url = file ? heldUrl : (current?.url ?? undefined);
@@ -172,6 +175,7 @@ export function FileField({
 					busy={busy}
 					hint={hint}
 					error={error}
+					compact={compact}
 				/>
 			)}
 		</div>

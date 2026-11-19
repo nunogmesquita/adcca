@@ -243,6 +243,9 @@ data class CreateAdminEnrollmentRequest(
 
     /** When set, the enrollment is added to this existing athlete instead of creating a new one. */
     val athleteId: UUID? = null,
+
+    /** The coach this athlete is a son or daughter of. */
+    val coachId: UUID? = null,
 )
 
 data class UpdateAdminEnrollmentRequest(

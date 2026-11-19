@@ -23,6 +23,8 @@ interface FileDropProps {
 	readonly error?: string | null;
 	/** Takes a pasted image; on by default for kinds that take images. */
 	readonly paste?: boolean;
+	/** One short row instead of the tall area, for forms with several files side by side. */
+	readonly compact?: boolean;
 }
 
 /**
@@ -42,11 +44,49 @@ export function FileDrop({
 	hint,
 	error = null,
 	paste = takesImages(kind),
+	compact = false,
 }: FileDropProps) {
 	const drop = useFileDrop({ kind, onFile, onFiles, multiple, disabled: disabled || busy, paste });
 	const message = drop.problem ?? error;
 	const drag = t(multiple ? "components.files.dragManyHint" : "components.files.dragHint");
 	const ways = paste ? `${drag} ${t("components.files.pasteHint")}` : drag;
+
+	if (compact) {
+		return (
+			<div>
+				<div
+					{...drop.rootProps}
+					className={`relative flex flex-wrap items-center gap-x-3 gap-y-1 rounded-lg border-2 border-dashed px-3 py-2.5 transition ${
+						drop.dragging ? "border-primary bg-primary/5" : "border-border bg-bg-light"
+					}`}
+				>
+					<Button
+						type="button"
+						size="sm"
+						variant="outline"
+						disabled={disabled}
+						loading={busy}
+						loadingText={t("components.files.uploading")}
+						onClick={drop.open}
+					>
+						<Icon name={ICONS.upload} size={18} />
+						{buttonLabel ?? t(multiple ? "components.files.chooseMany" : "components.files.choose")}
+					</Button>
+					<p className="min-w-0 flex-1 text-xs text-text-light">
+						{drop.dragging
+							? t(multiple ? "components.files.dropManyHere" : "components.files.dropHere")
+							: `${ways} ${hint ?? fileHint(kind)}`}
+					</p>
+					<input {...drop.inputProps} aria-label={label} />
+				</div>
+				{message && (
+					<p role="alert" className="mt-1.5 text-xs text-status-danger-text">
+						{message}
+					</p>
+				)}
+			</div>
+		);
+	}
 
 	return (
 		<div>

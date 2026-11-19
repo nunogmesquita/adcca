@@ -2,6 +2,7 @@ import { CheckboxField, Field, SelectField } from "@/components/form";
 import { GENDERS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { t } from "@/i18n";
 import {
+	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateCc,
 	validateNif,
@@ -130,7 +131,7 @@ export function AthleteFieldsGrid({
 				value={athleteCc}
 				editing={editing}
 				onChange={onAthleteCc}
-				maxLength={13}
+				maxLength={CC_MAX_LENGTH}
 				validate={validateCc}
 				errorMessage={msg.invalidCc}
 			/>
@@ -146,7 +147,7 @@ export function AthleteFieldsGrid({
 				value={zipCode}
 				editing={editing}
 				onChange={onZipCode}
-				maxLength={8}
+				zipCode
 			/>
 			<Field
 				label={t("admin.shared.fieldLabels.city")}

@@ -29,7 +29,7 @@ describe("ChildCard", () => {
 		expect(screen.getByText(/Voleibol Iniciadas, Xadrez \(lista de espera\)/)).toBeInTheDocument();
 	});
 
-	it("says a child left the club", () => {
+	it("greys out a child who left the club and says nothing more than their age", () => {
 		render(
 			<MemoryRouter>
 				<ChildCard
@@ -45,7 +45,9 @@ describe("ChildCard", () => {
 			</MemoryRouter>,
 		);
 
-		expect(screen.getByText(/Saiu do clube/)).toBeInTheDocument();
+		expect(screen.queryByText(/Saiu do clube/)).toBeNull();
+		expect(screen.getByRole("link")).toHaveClass("opacity-60", "grayscale");
+		expect(screen.getByText(/anos$/)).toBeInTheDocument();
 	});
 
 	it("shows the athlete's photo, or the initials without one", () => {

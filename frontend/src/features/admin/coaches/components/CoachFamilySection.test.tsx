@@ -21,8 +21,22 @@ const coach = { id: "c1", name: "Rui Sá", kind: "COACH", active: true } as Coac
 beforeEach(() => {
 	api.fetchCoachFamily.mockReset().mockResolvedValue({
 		children: [
-			{ athleteId: "a1", name: "Tiago", archived: false, linked: true, guardian: false },
-			{ athleteId: "a2", name: "Rita", archived: true, linked: false, guardian: true },
+			{
+				athleteId: "a1",
+				name: "Tiago Sá",
+				archived: false,
+				linked: true,
+				guardian: false,
+				photoUrl: "https://files/tiago.jpg",
+			},
+			{
+				athleteId: "a2",
+				name: "Rita Costa Sá",
+				archived: true,
+				linked: false,
+				guardian: true,
+				photoUrl: null,
+			},
 		],
 		guardianRecords: [{ parentId: "p1", name: "Rui Sá" }],
 	});
@@ -45,7 +59,7 @@ describe("CoachFamilySection", () => {
 	it("lists the children and the coach's own guardian record", async () => {
 		show();
 
-		expect(await screen.findByRole("link", { name: "Tiago" })).toHaveAttribute(
+		expect(await screen.findByRole("link", { name: "Tiago Sá" })).toHaveAttribute(
 			"href",
 			"/admin/atletas/a1",
 		);
@@ -57,12 +71,21 @@ describe("CoachFamilySection", () => {
 		expect(screen.getByText("Arquivado")).toBeInTheDocument();
 	});
 
+	it("shows each child's photo, or their first and last initials without one", async () => {
+		show();
+
+		await screen.findByRole("link", { name: "Tiago Sá" });
+
+		expect(document.querySelector('img[src="https://files/tiago.jpg"]')).not.toBeNull();
+		expect(screen.getByText("RS")).toBeInTheDocument();
+	});
+
 	it("only removes a link an admin made, after confirming", async () => {
 		show();
 
-		await screen.findByText("Tiago");
-		expect(screen.queryByRole("button", { name: "Remover Rita" })).toBeNull();
-		await userEvent.click(screen.getByRole("button", { name: "Remover Tiago" }));
+		await screen.findByText("Tiago Sá");
+		expect(screen.queryByRole("button", { name: "Remover Rita Costa Sá" })).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Remover Tiago Sá" }));
 		await userEvent.click(screen.getByRole("button", { name: "Remover" }));
 
 		expect(api.unlinkCoachChild).toHaveBeenCalledWith("c1", "a1");
@@ -82,7 +105,7 @@ describe("CoachFamilySection", () => {
 	it("adds nothing to an inactive coach", async () => {
 		show({ ...coach, active: false });
 
-		await screen.findByText("Tiago");
+		await screen.findByText("Tiago Sá");
 		expect(screen.queryByRole("combobox")).toBeNull();
 	});
 });

@@ -185,6 +185,9 @@ data class UpdateAthleteRequest(
     var parent: UpdateAthleteParentRequest? = null,
 
     val siblingIds: List<java.util.UUID>? = null,
+
+    /** On creation only: the coach this athlete is a son or daughter of. */
+    val coachId: java.util.UUID? = null,
 ) : AthleteFieldsRequest
 
 data class UpdateAthleteParentRequest(

@@ -11,7 +11,7 @@ import {
 import { DateInput } from "@/components/form/DateInput";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
-import { validateCc, validateNif } from "@/utils/validation";
+import { formatZipCode, validateCc, validateNif, ZIP_CODE_PLACEHOLDER } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
 
 interface StepAthleteProps {
@@ -231,8 +231,9 @@ export function StepAthlete({
 							type="text"
 							inputMode="numeric"
 							autoComplete="postal-code"
+							placeholder={ZIP_CODE_PLACEHOLDER}
 							value={zipCode}
-							onChange={(e) => setZipCode(e.target.value)}
+							onChange={(e) => setZipCode(formatZipCode(e.target.value))}
 							maxLength={8}
 							className="form-input"
 						/>

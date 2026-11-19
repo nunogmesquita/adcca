@@ -15,6 +15,8 @@ import org.springframework.test.web.servlet.put
 import pt.adcca.IntegrationTestBase
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
+import pt.adcca.model.Coach
+import pt.adcca.model.CoachKind
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
@@ -23,6 +25,8 @@ import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
+import pt.adcca.repository.CoachChildRepository
+import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
@@ -49,6 +53,12 @@ class AthleteControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var objectMapper: ObjectMapper
+
+    @Autowired
+    private lateinit var coachRepository: CoachRepository
+
+    @Autowired
+    private lateinit var coachChildRepository: CoachChildRepository
 
     @BeforeEach
     fun setupSeason() {
@@ -690,6 +700,44 @@ class AthleteControllerIT : IntegrationTestBase() {
             jsonPath("$.selections[0].sport") { value("Futsal") }
             jsonPath("$.selections[0].level") { value("PETIZES") }
         }
+    }
+
+    @Test
+    fun `Should link the athlete to a coach and give the guardian the coach-child discount`() {
+        val coach = coachRepository.saveAndFlush(Coach(name = "Rui Treinador", kind = CoachKind.COACH))
+        val email = "it-coach-pai-${System.nanoTime()}@example.com"
+        val requestBody = mapOf(
+            "athlete" to mapOf(
+                "name" to "IT Filho Treinador",
+                "birthDate" to "2016-05-20",
+                "gender" to "M",
+                "schoolYear" to "ANO_5",
+                "isCaldinhasStudent" to false,
+            ),
+            "parent" to mapOf(
+                "name" to "IT Pai Treinador",
+                "email" to email,
+                "phone" to "912000003",
+                "relation" to "PAI",
+                "whatsAppConsent" to false,
+            ),
+            "selections" to listOf(mapOf("sport" to "Futsal", "level" to "PETIZES")),
+            "isCoachChild" to false,
+            "coachId" to coach.id.toString(),
+        )
+
+        val response = mockMvc.post("/api/v1/admin/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(requestBody)
+        }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
+
+        val athleteId = java.util.UUID.fromString(objectMapper.readTree(response)["athlete"]["id"].asText())
+        org.junit.jupiter.api.Assertions.assertTrue(
+            coachChildRepository.existsByCoachIdAndAthleteId(coach.id!!, athleteId),
+        )
+        org.junit.jupiter.api.Assertions.assertTrue(
+            parentRepository.findByEmail(email).get().coachChildDiscount,
+        )
     }
 
     @Test

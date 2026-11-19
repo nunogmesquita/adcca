@@ -102,6 +102,34 @@ describe("AdminDashboard", () => {
 		expect(within(today).getByText(t("admin.dashboard.today.noCoach"))).toBeInTheDocument();
 	});
 
+	it("counts every athlete, including those without an enrollment", async () => {
+		// Given: two athletes, neither enrolled (the enrollments list is separate)
+		api.athletes.mockResolvedValue([
+			{ id: "a1", name: "Rui Costa", birthDate: "2012-01-01", gender: "M" },
+			{ id: "a2", name: "Ana Costa", birthDate: "2013-01-01", gender: "F" },
+		]);
+
+		// When
+		show();
+
+		// Then
+		expect(
+			await screen.findByText(
+				t("admin.dashboard.numbers.athletesDetail", { boys: "1", girls: "1" }),
+			),
+		).toBeInTheDocument();
+	});
+
+	it("names the active season in the title", async () => {
+		// When
+		show();
+
+		// Then
+		expect(
+			await screen.findByRole("heading", { level: 1, name: "Início - Época 2026/2027" }),
+		).toBeInTheDocument();
+	});
+
 	it("lists what needs attention", async () => {
 		// When
 		show();

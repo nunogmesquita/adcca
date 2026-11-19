@@ -4,6 +4,7 @@ import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/componen
 import { Alert, EditDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import {
+	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateCc,
 	validateNif,
@@ -132,7 +133,7 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 							label={t("parent.fields.cc")}
 							value={form.cc}
 							onChange={set("cc")}
-							maxLength={13}
+							maxLength={CC_MAX_LENGTH}
 							validate={validateCc}
 							errorMessage={msg.invalidCc}
 						/>
@@ -158,10 +159,9 @@ export function ParentEditDialog({ me, onClose, onSaved }: Readonly<ParentEditDi
 					label={t("parent.fields.postalCode")}
 					value={form.postalCode}
 					onChange={set("postalCode")}
-					maxLength={8}
+					zipCode
 					validate={validateZipCode}
 					errorMessage={msg.invalidZipCode}
-					autoComplete="postal-code"
 				/>
 				<Field label={t("parent.fields.city")} value={form.city} onChange={set("city")} />
 			</div>

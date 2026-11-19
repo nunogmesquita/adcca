@@ -175,9 +175,6 @@ export function SeasonsSection() {
 							{t("admin.settings.seasons.createTitle")}
 						</h3>
 						<div className="space-y-4">
-							<p className="text-sm text-text-light">
-								{t("admin.settings.seasons.nextHint", { name: seasonName })}
-							</p>
 							{next.previous && (
 								<div>
 									<label

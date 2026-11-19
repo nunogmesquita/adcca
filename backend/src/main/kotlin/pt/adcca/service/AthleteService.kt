@@ -50,6 +50,7 @@ class AthleteService(
     private val ccExpiryService: CcExpiryService,
     private val measurementService: AthleteMeasurementService,
     private val familyChangeLog: FamilyChangeLogService,
+    private val coachFamilyService: CoachFamilyService,
 ) {
 
     /** Admin typeahead: active athletes whose name contains [query]. Wildcards are matched literally. */
@@ -407,6 +408,8 @@ class AthleteService(
             }
             athleteRepository.save(savedAthlete)
         }
+
+        request.coachId?.let { coachFamilyService.link(it, savedAthlete.id!!, applyDiscount = true) }
 
         return getAthleteById(savedAthlete.id!!)
     }

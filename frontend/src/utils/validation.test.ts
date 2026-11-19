@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 import {
+	CC_MAX_LENGTH,
+	formatZipCode,
 	isValidPtIban,
 	normalizeIban,
 	timesOverlap,
@@ -11,6 +13,16 @@ import {
 } from "./validation";
 
 describe("validateCc", () => {
+	it("should accept the number as printed on the card, with spaces", () => {
+		expect(validateCc("14851222 4 ZX4")).toBe(true);
+		expect(validateCc("148512224ZX4")).toBe(true);
+		expect(validateCc("14851222 4ZX4")).toBe(true);
+	});
+
+	it("should fit the printed format in the fields", () => {
+		expect("14851222 4 ZX4".length).toBeLessThanOrEqual(CC_MAX_LENGTH);
+	});
+
 	it("should accept 8 digits + 4 alphanumeric without space", () => {
 		expect(validateCc("12345678ZZ90")).toBe(true);
 	});
@@ -309,5 +321,22 @@ describe("isValidPtIban", () => {
 		expect(isValidPtIban("ES9121000418450200051332")).toBe(false);
 		expect(isValidPtIban("PT5000020123123456789015")).toBe(false);
 		expect(isValidPtIban("PT51000201231234567890154")).toBe(false);
+	});
+});
+
+describe("formatZipCode", () => {
+	it("puts the dash after the fourth digit", () => {
+		expect(formatZipCode("4700123")).toBe("4700-123");
+		expect(formatZipCode("47001")).toBe("4700-1");
+	});
+
+	it("leaves four digits or fewer without a dash", () => {
+		expect(formatZipCode("4700")).toBe("4700");
+		expect(formatZipCode("")).toBe("");
+	});
+
+	it("drops anything that is not a digit and anything past seven digits", () => {
+		expect(formatZipCode("4700-123")).toBe("4700-123");
+		expect(formatZipCode("47a00 1234567")).toBe("4700-123");
 	});
 });

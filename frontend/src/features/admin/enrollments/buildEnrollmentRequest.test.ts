@@ -36,4 +36,9 @@ describe("buildEnrollmentRequest", () => {
 	it("sends no athlete id for a new athlete", () => {
 		expect(buildEnrollmentRequest(fields).athleteId).toBeUndefined();
 	});
+
+	it("carries the coach the athlete is a son or daughter of", () => {
+		expect(buildEnrollmentRequest({ ...fields, coachId: "c-1" }).coachId).toBe("c-1");
+		expect(buildEnrollmentRequest(fields).coachId).toBeUndefined();
+	});
 });

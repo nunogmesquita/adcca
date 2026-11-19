@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch";
+import type { Gender } from "./coaches";
 import { API_BASE_URL } from "./http";
 
 const BASE = `${API_BASE_URL}/api/v1/admin/coaches`;
@@ -11,6 +12,8 @@ export interface CoachFamilyChild {
 	linked: boolean;
 	/** The coach is the athlete's guardian, so only changing the guardian removes this. */
 	guardian: boolean;
+	/** Signed link to the athlete's photo; null when there is none. */
+	photoUrl: string | null;
 }
 
 export interface CoachGuardianRecord {
@@ -29,6 +32,8 @@ export interface FamilyCoach {
 	active: boolean;
 	linked: boolean;
 	guardian: boolean;
+	/** Decides Treinador or Treinadora; null on older records. */
+	gender: Gender | null;
 }
 
 export interface AthleteCoachFamily {

@@ -86,6 +86,9 @@ class AthleteServiceTest {
     @Mock
     private lateinit var familyChangeLog: pt.adcca.service.familychanges.FamilyChangeLogService
 
+    @Mock
+    private lateinit var coachFamilyService: CoachFamilyService
+
     @BeforeEach
     fun setUp() {
         lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())

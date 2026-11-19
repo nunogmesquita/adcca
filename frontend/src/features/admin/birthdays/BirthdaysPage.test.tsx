@@ -266,4 +266,25 @@ describe("AdminBirthdays", () => {
 			expect(screen.getByText(`${monthNames[nextMonthIdx]} ${nextYear}`)).toBeInTheDocument();
 		});
 	});
+
+	it("states the age each person turns this month, 'fez' once the day has passed", async () => {
+		// Given: 19 Nov 2026, and birthdays on the 16th (past), the 19th (today) and the 23rd (to come)
+		vi.useFakeTimers({ toFake: ["Date"], now: new Date(2026, 10, 19, 10, 0) });
+		mockFetchAthletes.mockResolvedValue([
+			makeAthlete({ id: "a1", name: "Passado Silva", birthDate: "1984-11-16", activeSports: [] }),
+			makeAthlete({ id: "a2", name: "Futuro Costa", birthDate: "2013-11-23", activeSports: [] }),
+		]);
+		mockFetchCoaches.mockResolvedValue([]);
+
+		// When
+		renderPage();
+
+		// Then
+		try {
+			expect(await screen.findByText("fez 42 anos")).toBeInTheDocument();
+			expect(screen.getByText("faz 13 anos")).toBeInTheDocument();
+		} finally {
+			vi.useRealTimers();
+		}
+	});
 });

@@ -39,7 +39,7 @@ export function CoachKindField({
 			<legend className="text-label mb-1 text-on-surface-variant">
 				{t("admin.coaches.form.labelKind")}
 			</legend>
-			<div className="flex flex-wrap gap-4">
+			<div className="flex flex-wrap gap-x-4 gap-y-2">
 				{KINDS.map((kind) => (
 					<label
 						key={kind}

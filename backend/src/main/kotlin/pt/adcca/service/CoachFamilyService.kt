@@ -17,6 +17,7 @@ import pt.adcca.model.Coach
 import pt.adcca.model.CoachChild
 import pt.adcca.model.CoachKind
 import pt.adcca.model.Parent
+import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachChildRepository
 import pt.adcca.repository.CoachRepository
@@ -35,6 +36,7 @@ class CoachFamilyService(
     private val athleteRepository: AthleteRepository,
     private val parentRepository: ParentRepository,
     private val coachChildRule: CoachChildRule,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional(readOnly = true)
@@ -47,14 +49,17 @@ class CoachFamilyService(
         val linked = coachChildRepository.findByCoachId(coachId).map { it.athlete }
         val linkedIds = linked.map { it.id }.toSet()
         val guardianIds = asGuardian.map { it.id }.toSet()
+        val children = (linked + asGuardian).distinctBy { it.id }.sortedBy { it.name }
+        val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, children.map { it.id!! })
         return CoachFamilyResponse(
-            children = (linked + asGuardian).distinctBy { it.id }.sortedBy { it.name }.map {
+            children = children.map {
                 CoachFamilyChildResponse(
                     athleteId = it.id.toString(),
                     name = it.name,
                     archived = it.deletedAt != null,
                     linked = it.id in linkedIds,
                     guardian = it.id in guardianIds,
+                    photoUrl = photoUrls[it.id],
                 )
             },
             guardianRecords = guardianRecords.map { CoachGuardianRecordResponse(it.id.toString(), it.name) },
@@ -140,6 +145,7 @@ class CoachFamilyService(
                 active = it.active,
                 linked = it.id in linkedIds,
                 guardian = it.id in guardianIds,
+                gender = it.gender,
             )
         }
     }

@@ -1,6 +1,9 @@
 // --- Regex patterns ---
 
 const PT_NIF_REGEX = /^[1-9]\d{8}$/;
+/** 12 characters, with room for the two spaces people type: "14851222 4 ZX4". */
+export const CC_MAX_LENGTH = 14;
+
 const PT_CC_REGEX = /^\d{8}\s?[A-Z0-9]\s?[A-Z0-9]{2}\s?[A-Z0-9]$/;
 /** PT50 and 21 digits, with room for the spaces people type. */
 export const IBAN_MAX_LENGTH = 34;
@@ -48,6 +51,15 @@ export function validatePhone(phone: string): boolean {
 export function validateEmail(email: string): boolean {
 	return EMAIL_REGEX.test(email);
 }
+
+/** Shapes what is typed as a Portuguese postal code: digits only, with the dash after the fourth. */
+export function formatZipCode(raw: string): string {
+	const digits = raw.replaceAll(/\D/g, "").slice(0, 7);
+	return digits.length > 4 ? `${digits.slice(0, 4)}-${digits.slice(4)}` : digits;
+}
+
+/** What an empty postal code field shows, so the user sees the shape to fill. */
+export const ZIP_CODE_PLACEHOLDER = "____-___";
 
 export function validateZipCode(zipCode: string): boolean {
 	return PT_ZIP_CODE_REGEX.test(zipCode);
