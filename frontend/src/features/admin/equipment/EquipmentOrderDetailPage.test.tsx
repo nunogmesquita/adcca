@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
 	deleteEquipmentOrder: vi.fn(),
 	overrideEquipmentOrderAmount: vi.fn(),
 	sendEquipmentPickupEmail: vi.fn(),
+	setEquipmentOrderLinesDelivered: vi.fn(),
 	updateEquipmentOrderItems: vi.fn(),
 	updateEquipmentOrderStatus: vi.fn(),
 	fetchEquipmentItemsForAthlete: vi.fn(),
@@ -209,5 +210,67 @@ describe("EquipmentOrderDetailPage sections", () => {
 		expect(await within(dialog).findByText("Kit Futsal - Petizes")).toBeInTheDocument();
 		expect(within(dialog).queryByText("Kit Voleibol - Infantis")).not.toBeInTheDocument();
 		expect(api.fetchEquipmentItemsForAthlete).toHaveBeenCalledWith("ath-1");
+	});
+});
+
+describe("EquipmentOrderDetailPage partial delivery", () => {
+	const line = (name: string, extra: Record<string, unknown> = {}) => ({
+		itemId: name,
+		name,
+		quantity: 1,
+		price: 10,
+		size: null,
+		kitItem: false,
+		kitGroup: null,
+		imageUrl: null,
+		delivered: false,
+		deliveredOn: null,
+		...extra,
+	});
+	const twoLines = { ...order, status: "AWAITING", items: [line("Camisola"), line("Calções")] };
+
+	it("ticks a line as handed over and shows the order the server returns", async () => {
+		api.fetchEquipmentOrderById.mockResolvedValue(twoLines);
+		api.setEquipmentOrderLinesDelivered.mockResolvedValue({
+			...twoLines,
+			status: "PARTIALLY_DELIVERED",
+			items: [line("Camisola"), line("Calções", { delivered: true, deliveredOn: "2026-12-03" })],
+		});
+		show();
+
+		await userEvent.click(await screen.findByRole("checkbox", { name: "Entregue: Calções" }));
+
+		expect(api.setEquipmentOrderLinesDelivered).toHaveBeenCalledWith("ord-1", [1], true);
+		expect(await screen.findByText("a 03/12/2026")).toBeInTheDocument();
+	});
+
+	it("with a delivered line, offers no delete and no going back", async () => {
+		api.fetchEquipmentOrderById.mockResolvedValue({
+			...twoLines,
+			status: "PARTIALLY_DELIVERED",
+			items: [line("Camisola", { delivered: true }), line("Calções")],
+		});
+		show();
+
+		const select = await screen.findByRole("combobox", { name: "Encomenda:" });
+		expect(within(select).getByRole("option", { name: "Registada" })).toBeDisabled();
+		expect(within(select).getByRole("option", { name: "Cancelada" })).toBeDisabled();
+		expect(within(select).getByRole("option", { name: "Concluída" })).toBeEnabled();
+		expect(screen.queryByRole("button", { name: "Eliminar" })).not.toBeInTheDocument();
+	});
+
+	it("lets the admin leave out what hasn't arrived from the pickup email", async () => {
+		api.fetchEquipmentOrderById.mockResolvedValue(twoLines);
+		api.sendEquipmentPickupEmail.mockResolvedValue({ sent: 1, skipped: 0, failed: 0 });
+		show();
+
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Enviar email de levantamento" }),
+		);
+		const dialog = await screen.findByRole("dialog");
+		await userEvent.click(within(dialog).getByRole("checkbox", { name: "Camisola" }));
+		await userEvent.click(within(dialog).getByRole("button", { name: "Enviar email" }));
+
+		expect(api.sendEquipmentPickupEmail).toHaveBeenCalledWith("ord-1", [1]);
 	});
 });

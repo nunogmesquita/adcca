@@ -9,8 +9,10 @@ import {
 	fetchKitGroups,
 	type KitGroupResponse,
 	type OrderItemDto,
+	type OrderItemResponseDto,
 	overrideEquipmentOrderAmount,
 	sendEquipmentPickupEmail,
+	setEquipmentOrderLinesDelivered,
 	updateEquipmentOrderItems,
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
@@ -45,6 +47,8 @@ import {
 	orderedKitLines,
 	toKitDtos,
 } from "./kitLines";
+import { LineDeliveryToggle } from "./LineDeliveryToggle";
+import { type PickupLine, PickupLinesDialog } from "./PickupLinesDialog";
 
 export function EquipmentOrderDetailPage() {
 	const { id } = useParams<{ id: string }>();
@@ -117,6 +121,9 @@ export function EquipmentOrderDetailPage() {
 		);
 	}
 
+	// Once something is handed over, the order can't go back, be cancelled or deleted.
+	const hasDeliveries = order.items.some((i) => i.delivered);
+
 	const recipientName = shortName(
 		order.athleteName ?? order.coachName ?? order.recipientName ?? "—",
 	);
@@ -127,7 +134,7 @@ export function EquipmentOrderDetailPage() {
 			onBack={() => navigate("/admin/equipamentos")}
 			title={t("admin.equipment.orderTitle", { name: recipientName })}
 			subtitle={t("admin.equipment.createdAt", { date: formatDateTime(order.createdAt, "—") })}
-			onDelete={() => setConfirmingDelete(true)}
+			onDelete={hasDeliveries ? undefined : () => setConfirmingDelete(true)}
 			error={deleteError}
 		>
 			<ConfirmDialog
@@ -150,10 +157,17 @@ export function EquipmentOrderDetailPage() {
 							className="rounded border border-border px-2 py-1 text-sm font-medium"
 							aria-label={t("admin.equipment.orderLabel")}
 						>
-							{(["PENDING", "AWAITING", "COMPLETED", "CANCELLED"] as const)
+							{(["PENDING", "AWAITING", "PARTIALLY_DELIVERED", "COMPLETED", "CANCELLED"] as const)
 								.map((value) => [value, statusLabel("equipmentOrder", value)] as const)
 								.map(([value, label]) => (
-									<option key={value} value={value}>
+									<option
+										key={value}
+										value={value}
+										// Partly delivered follows the ticked lines; going back needs unticking first.
+										disabled={
+											value === "PARTIALLY_DELIVERED" || (hasDeliveries && value !== "COMPLETED")
+										}
+									>
 										{label}
 									</option>
 								))}
@@ -166,6 +180,9 @@ export function EquipmentOrderDetailPage() {
 					</div>
 					<PickupEmailControl order={order} onUpdate={setOrder} />
 				</div>
+				{hasDeliveries && order.status !== "COMPLETED" && (
+					<p className="mt-2 text-xs text-text-light">{t("admin.equipment.delivery.lockedHint")}</p>
+				)}
 			</DetailSection>
 
 			{/* Info */}
@@ -242,16 +259,34 @@ function PickupEmailControl({
 }>) {
 	const [sending, setSending] = useState(false);
 	const [note, setNote] = useState<string | null>(null);
+	const [choosing, setChoosing] = useState<PickupLine[] | null>(null);
 
 	// Only athlete orders (with a parent) and coach orders can receive an email.
 	const emailable = Boolean(order.parentId || order.coachId);
 
-	async function handleSend() {
+	// The lines still to hand over; with more than one, the admin picks which have arrived.
+	const pending: PickupLine[] = order.items.flatMap((item, index) =>
+		item.delivered
+			? []
+			: [
+					{
+						index,
+						label: `${item.quantity > 1 ? `${item.quantity}× ` : ""}${item.name}${item.size ? `, ${item.size}` : ""}`,
+					},
+				],
+	);
+
+	function handleClick() {
+		if (pending.length > 1) setChoosing(pending);
+		else void handleSend();
+	}
+
+	async function handleSend(lineIndexes?: number[]) {
 		if (!order.id) return;
 		setSending(true);
 		setNote(null);
 		try {
-			const result = await sendEquipmentPickupEmail(order.id);
+			const result = await sendEquipmentPickupEmail(order.id, lineIndexes);
 			if (result.sent > 0) {
 				const refreshed = await fetchEquipmentOrderById(order.id);
 				onUpdate(refreshed);
@@ -265,13 +300,26 @@ function PickupEmailControl({
 			setNote(apiErrorMessage(err, t("admin.equipment.pickup.failed")));
 		} finally {
 			setSending(false);
+			setChoosing(null);
 		}
 	}
 
 	return (
 		<div className="flex items-center gap-2">
+			<PickupLinesDialog
+				open={choosing !== null}
+				lines={choosing ?? []}
+				loading={sending}
+				onConfirm={(indexes) => void handleSend(indexes)}
+				onCancel={() => setChoosing(null)}
+			/>
 			{emailable ? (
-				<Button size="sm" variant="outline" onClick={handleSend} disabled={sending}>
+				<Button
+					size="sm"
+					variant="outline"
+					onClick={handleClick}
+					disabled={sending || pending.length === 0}
+				>
 					{sending ? t("common.processing") : t("admin.equipment.pickup.send")}
 				</Button>
 			) : (
@@ -421,6 +469,37 @@ function ItemsSection({
 	const kitItems = order.items.filter(isKitLine);
 	const extraItems = order.items.filter((i) => !isKitLine(i));
 	const sectionTitle = t("admin.equipment.sectionItems");
+	const [ticking, setTicking] = useState(false);
+	const [tickError, setTickError] = useState<string | null>(null);
+	const cancelled = order.status === "CANCELLED";
+
+	async function setDelivered(item: OrderItemResponseDto, delivered: boolean) {
+		setTicking(true);
+		setTickError(null);
+		try {
+			onUpdate(
+				await setEquipmentOrderLinesDelivered(order.id, [order.items.indexOf(item)], delivered),
+			);
+		} catch (err) {
+			setTickError(apiErrorMessage(err, t("common.requestError")));
+		} finally {
+			setTicking(false);
+		}
+	}
+
+	function deliveryCell(item: OrderItemResponseDto) {
+		return (
+			<td className="py-2 pl-4">
+				<LineDeliveryToggle
+					name={item.name}
+					delivered={item.delivered}
+					deliveredOn={item.deliveredOn}
+					disabled={ticking || cancelled}
+					onChange={(on) => void setDelivered(item, on)}
+				/>
+			</td>
+		);
+	}
 
 	return (
 		<>
@@ -433,6 +512,7 @@ function ItemsSection({
 								<th className="pb-2 pr-4">{t("admin.equipment.colSize")}</th>
 								<th className="pb-2 pr-4 text-center">{t("admin.equipment.colQty")}</th>
 								<th className="pb-2 text-right">{t("admin.equipment.colPrice")}</th>
+								<th className="pb-2 pl-4">{t("admin.equipment.delivery.column")}</th>
 							</tr>
 						</thead>
 						<tbody>
@@ -451,6 +531,7 @@ function ItemsSection({
 											<td className="pt-3 pb-1 text-right text-xs font-semibold whitespace-nowrap">
 												{money(kit.price * kit.quantity)}
 											</td>
+											<td />
 										</tr>
 										{groupItems.map((item) => (
 											<tr key={`${item.itemId}-${item.size}`} className="border-b border-border/50">
@@ -458,6 +539,7 @@ function ItemsSection({
 												<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
 												<td className="py-2 pr-4 text-center">{item.quantity}</td>
 												<td className="py-2 text-right">—</td>
+												{deliveryCell(item)}
 											</tr>
 										))}
 									</Fragment>
@@ -466,7 +548,7 @@ function ItemsSection({
 							{extraItems.length > 0 && order.kits.length > 0 && (
 								<tr>
 									<td
-										colSpan={4}
+										colSpan={5}
 										className="pt-3 pb-1 text-xs font-semibold text-text-muted uppercase"
 									>
 										{t("admin.equipment.extrasLabel")}
@@ -479,6 +561,7 @@ function ItemsSection({
 									<td className="py-2 pr-4 text-text-light">{item.size ?? "—"}</td>
 									<td className="py-2 pr-4 text-center">{item.quantity}</td>
 									<td className="py-2 text-right">{money(item.price * item.quantity)}</td>
+									{deliveryCell(item)}
 								</tr>
 							))}
 						</tbody>
@@ -488,10 +571,12 @@ function ItemsSection({
 									{t("common.total")}
 								</td>
 								<td className="pt-3 text-right font-semibold">{money(order.totalAmount)}</td>
+								<td />
 							</tr>
 						</tfoot>
 					</table>
 				</div>
+				{tickError && <Alert className="mt-3">{tickError}</Alert>}
 			</DetailSection>
 
 			<EditDialog
