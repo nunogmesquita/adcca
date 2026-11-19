@@ -43,9 +43,8 @@ data class LetterContentDto(
     val showSubject: Boolean? = true,
     val showClosing: Boolean? = true,
     val showSignature: Boolean? = true,
-    @field:Valid
     @field:Size(max = MAX_FIELDS)
-    val fields: List<LetterFieldDto>? = emptyList(),
+    val fields: List<@Valid LetterFieldDto>? = emptyList(),
 )
 
 fun LetterContentDto.toModel() = LetterContent(
