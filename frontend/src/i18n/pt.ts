@@ -1428,7 +1428,7 @@ export const pt = {
 		},
 		dashboard: {
 			title: "Início",
-			seasonLine: "Época {{season}}",
+			titleWithSeason: "Início - Época {{season}}",
 			errorLoading: "Erro ao carregar dados.",
 			numbers: {
 				athletes: "Atletas",

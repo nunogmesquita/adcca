@@ -110,14 +110,10 @@ export function AdminDashboard() {
 	return (
 		<div>
 			<PageHeader
-				title={t("admin.dashboard.title")}
-				titleAside={
-					activeSeason && (
-						// Beside the title, where the other admin pages put their season picker.
-						<span className="rounded-md border border-border bg-surface px-2 py-0.5 text-xs text-text-muted">
-							{t("admin.dashboard.seasonLine", { season: activeSeason })}
-						</span>
-					)
+				title={
+					activeSeason
+						? t("admin.dashboard.titleWithSeason", { season: activeSeason })
+						: t("admin.dashboard.title")
 				}
 				subtitle={longDate(today)}
 			/>

@@ -120,6 +120,16 @@ describe("AdminDashboard", () => {
 		).toBeInTheDocument();
 	});
 
+	it("names the active season in the title", async () => {
+		// When
+		show();
+
+		// Then
+		expect(
+			await screen.findByRole("heading", { level: 1, name: "Início - Época 2026/2027" }),
+		).toBeInTheDocument();
+	});
+
 	it("lists what needs attention", async () => {
 		// When
 		show();
