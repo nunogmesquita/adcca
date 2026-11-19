@@ -9,6 +9,14 @@ interface ParentPortalValue {
 
 const ParentPortalContext = createContext<ParentPortalValue | null>(null);
 
+/**
+ * A guardian counts as archived only while every athlete is: a flag left behind after an athlete
+ * was restored would otherwise say they have no activities, and lock their identity fields.
+ */
+function settled(me: PortalMe): PortalMe {
+	return me.archived && !me.children.every((c) => c.archived) ? { ...me, archived: false } : me;
+}
+
 /** Loads the signed-in parent once for every portal page; pages read it with useParentPortal. */
 export function ParentPortalProvider({
 	loading,
@@ -19,10 +27,10 @@ export function ParentPortalProvider({
 	// After a save the parent's data reloads; the page keeps the last copy meanwhile instead of blanking.
 	const last = useRef<PortalMe | null>(null);
 	if (state.status === "ready") last.current = state.data;
-	const me = state.status === "ready" ? state.data : last.current;
-	if (!me) return <>{state.status === "error" ? error(state.reload) : loading}</>;
+	const loaded = state.status === "ready" ? state.data : last.current;
+	if (!loaded) return <>{state.status === "error" ? error(state.reload) : loading}</>;
 	return (
-		<ParentPortalContext.Provider value={{ me, reload: state.reload }}>
+		<ParentPortalContext.Provider value={{ me: settled(loaded), reload: state.reload }}>
 			{children}
 		</ParentPortalContext.Provider>
 	);
