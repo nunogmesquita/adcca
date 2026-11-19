@@ -21,6 +21,15 @@ interface BirthdayEntry {
 	linkTo: string;
 }
 
+/** "faz 29 anos" for a birthday still to come, "fez 29 anos" once it has passed. */
+function birthdayAge(birthDate: string, year: number, today: Date = new Date()): string {
+	const birth = parseLocalDate(birthDate);
+	const day = new Date(year, birth.getMonth(), birth.getDate());
+	const startOfToday = new Date(today.getFullYear(), today.getMonth(), today.getDate());
+	const key = day < startOfToday ? "admin.birthdays.turned" : "admin.birthdays.turns";
+	return t(key, { age: String(year - birth.getFullYear()) });
+}
+
 const TYPE_LABELS: Record<PersonType, string> = {
 	get A() {
 		return t("data.personTypes.A");
@@ -379,7 +388,7 @@ export function BirthdaysPage() {
 													<span className="min-w-0 flex-1">
 														<span className="font-medium text-on-surface">{e.name}</span>{" "}
 														<span className="whitespace-nowrap text-text-light">
-															{t("admin.birthdays.yearsOld", { age: String(ageAt(e.birthDate)) })}
+															{birthdayAge(e.birthDate, calendarYear)}
 														</span>
 														{e.detail && (
 															<span className="block truncate text-xs text-text-light">

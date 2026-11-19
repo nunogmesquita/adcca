@@ -2976,7 +2976,8 @@ export const pt = {
 			filterAll: "Todos",
 			filterAthletes: "Atletas",
 			filterCoaches: "Treinadores",
-			yearsOld: "{{age}} anos",
+			turns: "faz {{age}} anos",
+			turned: "fez {{age}} anos",
 			imageAriaLabel: "Imagem {{index}}",
 		},
 		financial: {
