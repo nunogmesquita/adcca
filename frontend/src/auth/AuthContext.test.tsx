@@ -117,6 +117,7 @@ describe("AuthProvider logout", () => {
 describe("AuthProvider getToken", () => {
 	let getToken: () => Promise<string | null> = async () => null;
 
+	// biome-ignore lint/correctness/noComponentHookFactories: a probe that captures the hook's value for the test
 	function TokenProbe() {
 		getToken = useAuth().getToken;
 		return null;
@@ -199,6 +200,7 @@ describe("AuthProvider idle clock", () => {
 		cognito.signedIn.value = false;
 		recordActivity(Date.now() - 24 * 3_600_000);
 		let login: (email: string, password: string) => Promise<unknown> = async () => undefined;
+		// biome-ignore lint/correctness/noComponentHookFactories: a probe that captures the hook's value for the test
 		function LoginProbe() {
 			login = useAuth().login;
 			return null;

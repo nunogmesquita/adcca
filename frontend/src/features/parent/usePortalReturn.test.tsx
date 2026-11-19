@@ -5,6 +5,7 @@ import { describe, expect, it } from "vitest";
 import { usePortalReturn } from "./usePortalReturn";
 
 const at = (path: string) =>
+	// biome-ignore lint/correctness/noComponentHookFactories: a test wrapper bound to one starting path
 	function Wrapper({ children }: Readonly<{ children: ReactNode }>) {
 		return <MemoryRouter initialEntries={[path]}>{children}</MemoryRouter>;
 	};

@@ -224,7 +224,7 @@ export function TrainingPlanPage() {
 		}
 	};
 
-	const useTemplate = async (template: TemplateSummary) => {
+	const applyTemplate = async (template: TemplateSummary) => {
 		change(draftFromTemplate(await fetchTemplate(template.id)));
 		setDialog(null);
 	};
@@ -456,7 +456,7 @@ export function TrainingPlanPage() {
 				<TemplatePicker
 					load={loadTemplates}
 					canDelete={(template) => template.authorId === profile?.id}
-					onUse={useTemplate}
+					onUse={applyTemplate}
 					onDelete={(template) => deleteTemplate(template.id)}
 					onClose={closeDialog}
 				/>
