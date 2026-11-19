@@ -1,6 +1,8 @@
 import { Link } from "react-router";
 import { fetchPortalCalendar, fetchPortalInvoices } from "@/api/parentPortal";
+import { FestiveGreeting } from "@/components/festive";
 import { Alert, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { toIsoDate } from "@/utils/dateUtils";
 import { AgendaDays } from "../components/AgendaDays";
@@ -17,6 +19,7 @@ const NEXT_DAYS = 7;
 /** Início: renewal when a season opens, what is due, what to deal with, the next days, the children. */
 export function ParentHomePage() {
 	const { me } = useParentPortal();
+	const festivity = useFestivity();
 	const invoices = usePortalData(() => fetchPortalInvoices(), []);
 	const today = new Date();
 	const until = new Date(today);
@@ -34,6 +37,7 @@ export function ParentHomePage() {
 					me.activeSeason ? t("parent.common.seasonLabel", { season: me.activeSeason }) : undefined
 				}
 			/>
+			<FestiveGreeting festivity={festivity} name={me.name} />
 			{me.archived && <Alert tone="info">{t("parent.common.archivedNotice")}</Alert>}
 			{me.activeSeason && <RenewalBanner season={me.activeSeason} pending={renewable} />}
 

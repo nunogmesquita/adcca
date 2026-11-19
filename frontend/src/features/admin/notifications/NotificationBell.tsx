@@ -9,6 +9,7 @@ import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
+import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { kitLabel } from "@/utils/kitLabel";
@@ -18,6 +19,9 @@ import { ResolvableItems } from "./ResolvableItems";
 /** A section a backend from before it existed does not send. */
 const NO_ITEMS = { total: 0, items: [] } as const;
 
+/** The bell dresses up for the season: a fir tree at Natal, an egg at Páscoa. Same meaning. */
+const BELL_ICON = { natal: "park", pascoa: "egg", none: "notifications" } as const;
+
 /**
  * Admin notification bell. Shows a badge with the number of items needing action and a panel with
  * one section per alert type: suspected duplicate athletes, coach-child discount claims and
@@ -26,6 +30,7 @@ const NO_ITEMS = { total: 0, items: [] } as const;
 export function NotificationBell() {
 	const { notifications, refresh } = useAdminNotifications();
 	const [open, setOpen] = useState(false);
+	const festivity = useFestivity();
 	const {
 		badgeCount,
 		duplicates,
@@ -64,7 +69,7 @@ export function NotificationBell() {
 				className="relative flex h-8 w-8 items-center justify-center rounded-full text-text-light hover:text-primary transition cursor-pointer"
 				aria-label={t("admin.notifications.title")}
 			>
-				<Icon name="notifications" size={24} />
+				<Icon name={BELL_ICON[festivity ?? "none"]} size={24} />
 				{badgeCount > 0 && (
 					<span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white">
 						{badgeCount}
