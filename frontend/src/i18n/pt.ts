@@ -3423,7 +3423,6 @@ export const pt = {
 			age: "{{age}} anos",
 			noActivity: "Sem inscrição nesta época",
 			waitlisted: "{{name}} (lista de espera)",
-			archived: "Saiu do clube",
 		},
 		child: {
 			back: "Os seus atletas",
