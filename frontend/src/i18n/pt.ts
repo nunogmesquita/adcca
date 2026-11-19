@@ -3625,9 +3625,6 @@ export const pt = {
 			waitingSwap: "Fica até haver vaga em {{activity}}",
 		},
 		original: {
-			link: "Ver a inscrição original de {{date}}",
-			title: "Inscrição original de {{date}}",
-			intro: "É o que enviou nesse dia. As alterações feitas depois não mudam este registo.",
 			child: "Dados do atleta",
 			parent: "Dados do encarregado de educação",
 			activities: "Atividades",

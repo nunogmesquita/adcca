@@ -419,9 +419,6 @@ export interface PortalOriginal {
 	observations?: string | null;
 }
 
-export const fetchPortalOriginal = (submissionId: string) =>
-	get<PortalOriginal>(`/submissions/${submissionId}/original`);
-
 /** A team the parent's child is on, as the portal's Galeria lists it. */
 export interface PortalGalleryTeam {
 	teamId: string;
