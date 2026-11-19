@@ -9,6 +9,7 @@ import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
 import java.math.BigDecimal
+import java.time.LocalDate
 import org.hibernate.annotations.JdbcTypeCode
 import org.hibernate.type.SqlTypes
 
@@ -74,6 +75,10 @@ data class OrderItem(
     val size: String? = null,
     val isKitItem: Boolean = false,
     val kitGroup: String? = null,
+    /** Handed over to the athlete or coach. A line is delivered whole: there are no partial counts. */
+    val delivered: Boolean = false,
+    /** The day [delivered] was ticked; null when not delivered, or for orders completed before it was recorded. */
+    val deliveredOn: LocalDate? = null,
 )
 
 /** [quantity] complete kits of [group], each charged [price] (the kit-group price when ordered). */
@@ -83,8 +88,11 @@ data class OrderKit(
     val price: BigDecimal,
 )
 
+/**
+ * [PARTIALLY_DELIVERED] and [COMPLETED] follow the lines' [OrderItem.delivered] ticks: see [EquipmentDelivery].
+ */
 enum class EquipmentOrderStatus {
-    PENDING, AWAITING, COMPLETED, CANCELLED
+    PENDING, AWAITING, PARTIALLY_DELIVERED, COMPLETED, CANCELLED
 }
 
 enum class PaymentStatus {
