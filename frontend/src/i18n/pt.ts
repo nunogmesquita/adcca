@@ -3134,7 +3134,6 @@ export const pt = {
 				active: "Ativa",
 				setActive: "Definir como ativa",
 				createTitle: "Criar nova época",
-				nextHint: "Cria-se sempre a época a seguir à última: {{name}}.",
 				birthYearsShift:
 					"Os anos de nascimento das atividades copiadas avançam um ano, para manter as idades.",
 				copyFrom: "Copiar atividades de (opcional)",
