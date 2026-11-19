@@ -85,6 +85,10 @@ export interface OrderItemResponseDto {
 	kitItem: boolean;
 	kitGroup: string | null;
 	imageUrl: string | null;
+	/** Handed over to the athlete or coach. */
+	delivered: boolean;
+	/** The day it was handed over (yyyy-MM-dd); null when not delivered or not recorded. */
+	deliveredOn: string | null;
 }
 
 /** A kit on offer to an athlete: bought whole, at [price], with the items it holds. */
@@ -209,10 +213,26 @@ export async function bulkDeleteEquipmentOrders(ids: string[]): Promise<{
 }
 
 /** Send a "ready for pickup" email for a single order (admin) */
-export async function sendEquipmentPickupEmail(id: string): Promise<PickupEmailResult> {
+export async function sendEquipmentPickupEmail(
+	id: string,
+	lineIndexes?: number[],
+): Promise<PickupEmailResult> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/pickup-email`,
-		{ method: "POST" },
+		lineIndexes ? { method: "POST", body: JSON.stringify({ lineIndexes }) } : { method: "POST" },
+	);
+	return response.json();
+}
+
+/** Ticks (or unticks) order lines as handed over; the order's status follows (admin). */
+export async function setEquipmentOrderLinesDelivered(
+	id: string,
+	lineIndexes: number[],
+	delivered: boolean,
+): Promise<EquipmentOrderResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/equipment/orders/${id}/lines/delivered`,
+		{ method: "PUT", body: JSON.stringify({ lineIndexes, delivered }) },
 	);
 	return response.json();
 }

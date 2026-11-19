@@ -1,5 +1,9 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { sendEquipmentPickupEmail, sendEquipmentPickupEmailsBulk } from "./equipment";
+import {
+	sendEquipmentPickupEmail,
+	sendEquipmentPickupEmailsBulk,
+	setEquipmentOrderLinesDelivered,
+} from "./equipment";
 
 const ORDERS_BASE = "http://localhost:8080/api/v1/admin/equipment/orders";
 
@@ -40,6 +44,27 @@ describe("equipment pickup email api", () => {
 		expect(fetch).toHaveBeenCalledWith(
 			`${ORDERS_BASE}/pickup-email`,
 			expect.objectContaining({ method: "POST", body: JSON.stringify({ ids: ["a", "b"] }) }),
+		);
+	});
+
+	it("sendEquipmentPickupEmail sends the chosen lines when given", async () => {
+		await sendEquipmentPickupEmail("order-1", [0, 2]);
+
+		expect(fetch).toHaveBeenCalledWith(
+			`${ORDERS_BASE}/order-1/pickup-email`,
+			expect.objectContaining({ method: "POST", body: JSON.stringify({ lineIndexes: [0, 2] }) }),
+		);
+	});
+
+	it("setEquipmentOrderLinesDelivered PUTs the lines and the tick", async () => {
+		await setEquipmentOrderLinesDelivered("order-1", [1], true);
+
+		expect(fetch).toHaveBeenCalledWith(
+			`${ORDERS_BASE}/order-1/lines/delivered`,
+			expect.objectContaining({
+				method: "PUT",
+				body: JSON.stringify({ lineIndexes: [1], delivered: true }),
+			}),
 		);
 	});
 });

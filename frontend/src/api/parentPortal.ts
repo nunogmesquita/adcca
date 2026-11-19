@@ -185,7 +185,14 @@ export interface PortalEquipmentOrder {
 	createdAt: string | null;
 	status: string;
 	paymentStatus: string;
-	lines: { name: string; size: string | null; quantity: number }[];
+	lines: {
+		name: string;
+		size: string | null;
+		quantity: number;
+		/** Handed over (a kit: all its articles). */
+		delivered: boolean;
+		deliveredOn: string | null;
+	}[];
 	total: number;
 }
 

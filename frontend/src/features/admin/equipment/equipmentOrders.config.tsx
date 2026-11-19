@@ -41,6 +41,11 @@ export const equipmentOrdersConfig: AdminListConfig<
 			{ key: "PENDING", label: statusLabel("equipmentOrder", "PENDING"), tone: "warning" },
 			{ key: "AWAITING", label: statusLabel("equipmentOrder", "AWAITING"), tone: "warning" },
 			{
+				key: "PARTIALLY_DELIVERED",
+				label: statusLabel("equipmentOrder", "PARTIALLY_DELIVERED"),
+				tone: "warning",
+			},
+			{
 				key: "COMPLETED",
 				label: statusLabel("equipmentOrder", "COMPLETED"),
 				tone: "success",
@@ -67,6 +72,10 @@ export const equipmentOrdersConfig: AdminListConfig<
 			options: [
 				{ value: "PENDING", label: statusLabel("equipmentOrder", "PENDING") },
 				{ value: "AWAITING", label: statusLabel("equipmentOrder", "AWAITING") },
+				{
+					value: "PARTIALLY_DELIVERED",
+					label: statusLabel("equipmentOrder", "PARTIALLY_DELIVERED"),
+				},
 				{ value: "COMPLETED", label: statusLabel("equipmentOrder", "COMPLETED") },
 				{ value: "CANCELLED", label: statusLabel("equipmentOrder", "CANCELLED") },
 			],
