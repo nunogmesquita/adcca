@@ -292,6 +292,7 @@ export const pt = {
 		equipmentOrder: {
 			PENDING: "Registada",
 			AWAITING: "À espera do fornecedor",
+			PARTIALLY_DELIVERED: "Entregue em parte",
 			COMPLETED: "Concluída",
 			CANCELLED: "Cancelada",
 		},
@@ -2787,6 +2788,16 @@ export const pt = {
 				notifiedOn: "Notificado em {{date}}",
 				summary: "Enviados: {{sent}} · Ignorados: {{skipped}} · Falhas: {{failed}}",
 				bulkFailed: "Não foi possível enviar os emails. Tente novamente.",
+				chooseTitle: "Email de levantamento",
+				chooseMessage: "Escolha os artigos que já chegaram e podem ser levantados.",
+				chooseConfirm: "Enviar email",
+			},
+			delivery: {
+				column: "Entregue",
+				toggle: "Entregue: {{name}}",
+				on: "a {{date}}",
+				lockedHint:
+					"Já há artigos entregues: desmarque-os para voltar atrás, cancelar ou eliminar.",
 			},
 			createLabel: "Nova encomenda",
 			createTitle: "Criar encomenda de equipamento",
@@ -2823,6 +2834,7 @@ export const pt = {
 				recipient: "Destinatário",
 				items: "Artigos",
 				status: "Estado",
+				delivered: "Entregue a",
 				payment: "Pagamento",
 				total: "Total",
 				image: "Imagem",
@@ -3558,6 +3570,8 @@ export const pt = {
 			order: "Encomendar equipamento",
 			orderedOn: "Encomendado a {{date}}",
 			for: "Para {{name}}",
+			deliveredOn: "Entregue a {{date}}",
+			delivered: "Entregue",
 		},
 		camps: {
 			title: "Férias e Colónias",

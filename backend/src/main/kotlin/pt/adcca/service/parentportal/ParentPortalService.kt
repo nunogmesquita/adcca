@@ -36,6 +36,8 @@ import pt.adcca.controller.dto.PortalTeam
 import pt.adcca.controller.dto.ScheduleSlotPublicResponse
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
+import pt.adcca.model.OrderItem
+import pt.adcca.model.OrderKit
 import pt.adcca.model.Parent
 import pt.adcca.model.ParentChangeKind
 import pt.adcca.model.ParentChangeStatus
@@ -242,8 +244,9 @@ class ParentPortalService(
                 createdAt = order.createdAt,
                 status = order.status.name,
                 paymentStatus = order.paymentStatus.name,
-                lines = order.kits.map { PortalOrderLine(it.group, null, it.quantity) } +
-                    order.items.filter { !it.isKitItem }.map { PortalOrderLine(it.name, it.size, it.quantity) },
+                lines = order.kits.map { kit -> kitLine(kit, order.items.filter { it.kitGroup == kit.group }) } +
+                    order.items.filter { !it.isKitItem }
+                        .map { PortalOrderLine(it.name, it.size, it.quantity, it.delivered, it.deliveredOn) },
                 total = order.overrideAmount ?: order.totalAmount,
             )
         }
@@ -358,6 +361,13 @@ class ParentPortalService(
         cancelledAt = cancelledAt,
         submittedAt = submission.createdAt,
     )
+
+    /** A kit counts as delivered once all its articles are, on the day the last one was. */
+    private fun kitLine(kit: OrderKit, articles: List<OrderItem>): PortalOrderLine {
+        val delivered = articles.isNotEmpty() && articles.all { it.delivered }
+        val on = if (delivered) articles.mapNotNull { it.deliveredOn }.maxOrNull() else null
+        return PortalOrderLine(kit.group, null, kit.quantity, delivered, on)
+    }
 
     private fun Enrollment.label() = "${activity.sport} ${activity.level}"
 

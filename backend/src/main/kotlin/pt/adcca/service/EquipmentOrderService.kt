@@ -13,6 +13,7 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.EquipmentOrder
 import pt.adcca.model.EquipmentOrderStatus
+import pt.adcca.model.OrderItem
 import pt.adcca.model.PaymentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
@@ -142,6 +143,7 @@ class EquipmentOrderService(
     @Transactional
     fun deleteOrder(orderId: UUID) {
         val order = findById(orderId)
+        EquipmentDelivery.requireNoDeliveries(order)
         invoiceAdjustmentService.removeChargesBeforeDeletion(
             invoiceLineItemRepository.findByEquipmentOrderId(orderId),
             paidMessage = Messages.EQUIPMENT_ORDER_PAID_CANCEL_FIRST,
@@ -152,7 +154,15 @@ class EquipmentOrderService(
     @Transactional
     fun updateStatus(orderId: UUID, newStatus: EquipmentOrderStatus): EquipmentOrder {
         val order = findById(orderId)
-        order.status = newStatus
+        EquipmentDelivery.applyManualStatus(order, newStatus, LocalDate.now())
+        return equipmentOrderRepository.save(order)
+    }
+
+    /** Ticks (or unticks) the order lines at [lineIndexes] as handed over; the status follows. */
+    @Transactional
+    fun setLinesDelivered(orderId: UUID, lineIndexes: List<Int>, delivered: Boolean): EquipmentOrder {
+        val order = findById(orderId)
+        EquipmentDelivery.setDelivered(order, lineIndexes.toSet(), delivered, LocalDate.now())
         return equipmentOrderRepository.save(order)
     }
 
@@ -168,9 +178,11 @@ class EquipmentOrderService(
     fun updateItems(orderId: UUID, kits: List<OrderKitRequest>, items: List<OrderItemRequest>): EquipmentOrder {
         val order = findById(orderId)
         val built = orderLineBuilder.build(kits, items, order.items, order.kits)
-        order.items = built.items
+        val hadDeliveries = EquipmentDelivery.hasDeliveries(order)
+        order.items = EquipmentDelivery.carryOver(order.items, built.items)
         order.kits = built.kits
         order.totalAmount = built.total
+        if (hadDeliveries) order.status = EquipmentDelivery.statusAfterTicks(order)
         return equipmentOrderRepository.save(order)
     }
 
@@ -181,9 +193,12 @@ class EquipmentOrderService(
      * orders) and skips free-text / email-less recipients. Successfully-emailed orders get their
      * [EquipmentOrder.pickupEmailSentAt] stamped. Returns a per-outcome summary. Sends are throttled
      * to stay within the SES account send rate.
+     *
+     * Each email lists the lines still to hand over, or only [lineIndexes] of them when given (single
+     * order: the admin leaves out what hasn't arrived yet). An order with nothing left is skipped.
      */
     @Transactional
-    fun sendPickupEmails(ids: List<UUID>): PickupEmailResult {
+    fun sendPickupEmails(ids: List<UUID>, lineIndexes: List<Int>? = null): PickupEmailResult {
         val orders = equipmentOrderRepository.findAllById(ids)
         if (orders.size != ids.size) {
             throw NotFoundException(Messages.EQUIPMENT_ORDERS_NOT_FOUND)
@@ -196,7 +211,8 @@ class EquipmentOrderService(
 
         for (order in orders) {
             val recipient = resolveRecipient(order)
-            if (recipient == null) {
+            val lines = pickupLines(order, lineIndexes)
+            if (recipient == null || lines.isEmpty()) {
                 skipped++
                 continue
             }
@@ -206,7 +222,11 @@ class EquipmentOrderService(
             first = false
 
             val dispatched = runCatching {
-                emailService.sendEquipmentPickupReady(recipient.email, recipient.name, EquipmentEmailLines.of(order))
+                emailService.sendEquipmentPickupReady(
+                    recipient.email,
+                    recipient.name,
+                    EquipmentEmailLines.of(order, lines),
+                )
             }.getOrDefault(false)
 
             if (dispatched) {
@@ -219,6 +239,15 @@ class EquipmentOrderService(
         }
 
         return PickupEmailResult(sent = sent, skipped = skipped, failed = failed)
+    }
+
+    private fun pickupLines(order: EquipmentOrder, lineIndexes: List<Int>?): List<OrderItem> {
+        if (lineIndexes != null && lineIndexes.any { it !in order.items.indices }) {
+            throw BadRequestException(Messages.EQUIPMENT_DELIVERY_LINE_INVALID)
+        }
+        return order.items.filterIndexed { i, line ->
+            !line.delivered && (lineIndexes == null || i in lineIndexes)
+        }
     }
 
     private fun resolveRecipient(order: EquipmentOrder): PickupRecipient? {
@@ -245,7 +274,8 @@ class EquipmentOrderService(
         if (orders.size != ids.size) {
             throw NotFoundException(Messages.EQUIPMENT_ORDERS_NOT_FOUND)
         }
-        orders.forEach { it.status = status }
+        val today = LocalDate.now()
+        orders.forEach { EquipmentDelivery.applyManualStatus(it, status, today) }
         return equipmentOrderRepository.saveAll(orders)
     }
 

@@ -707,4 +707,60 @@ class EquipmentOrderServiceTest {
         assertEquals(6, result.items.first { it.name == "Camisola" }.quantity)
         assertEquals(3, result.items.first { it.name == "Calções" }.quantity)
     }
+
+    @Test
+    fun `sendPickupEmails lists only the chosen lines still to hand over`() {
+        val parent = createParent()
+        val order = orderFor(parent = parent)
+        order.items = listOf(
+            OrderItem("a", "Camisola", 1, delivered = true),
+            OrderItem("b", "Calções", 1),
+            OrderItem("c", "Meias", 1),
+        )
+        whenever(equipmentOrderRepository.findAllById(listOf(order.id!!))).thenReturn(listOf(order))
+        whenever(emailService.sendEquipmentPickupReady(any(), any(), any())).thenReturn(true)
+        whenever(equipmentOrderRepository.save(any<EquipmentOrder>())).thenAnswer { it.arguments[0] }
+
+        service.sendPickupEmails(listOf(order.id!!), lineIndexes = listOf(0, 2))
+
+        val lines = org.mockito.kotlin.argumentCaptor<EquipmentEmailLines>()
+        org.mockito.kotlin.verify(emailService).sendEquipmentPickupReady(any(), any(), lines.capture())
+        assertEquals(listOf("Meias"), lines.firstValue.extras.map { it.name })
+    }
+
+    @Test
+    fun `sendPickupEmails skips an order with nothing left to hand over`() {
+        val order = orderFor(parent = createParent())
+        order.items = order.items.map { it.copy(delivered = true) }
+        whenever(equipmentOrderRepository.findAllById(listOf(order.id!!))).thenReturn(listOf(order))
+
+        val result = service.sendPickupEmails(listOf(order.id!!))
+
+        assertEquals(1, result.skipped)
+        org.mockito.kotlin.verifyNoInteractions(emailService)
+    }
+
+    @Test
+    fun `updateItems keeps a delivered line ticked and completes the order when the rest is dropped`() {
+        val shirt = createItem("Camisola", BigDecimal("20.00"))
+        val gone = createItem("Mochila", BigDecimal("15.00"))
+        val order = orderWith(
+            OrderItem(shirt.id.toString(), "Camisola", 1, BigDecimal("20.00"), delivered = true, deliveredOn = LocalDate.of(2026, 12, 3)),
+            OrderItem(gone.id.toString(), "Mochila", 1, BigDecimal("15.00")),
+        )
+        order.status = EquipmentOrderStatus.PARTIALLY_DELIVERED
+        lenient().`when`(equipmentItemRepository.existsById(any())).thenReturn(true)
+        whenever(equipmentItemRepository.findById(shirt.id!!)).thenReturn(Optional.of(shirt))
+
+        val result = service.updateItems(order.id!!, emptyList(), listOf(OrderItemRequest(shirt.id.toString(), 1)))
+
+        assertEquals(EquipmentOrderStatus.COMPLETED, result.status)
+        assertEquals(LocalDate.of(2026, 12, 3), result.items.single().deliveredOn)
+    }
+
+    @Test
+    fun `deleteOrder refuses an order with a delivered line`() {
+        val order = orderWith(OrderItem("a", "Camisola", 1, delivered = true))
+        assertThrows(BadRequestException::class.java) { service.deleteOrder(order.id!!) }
+    }
 }

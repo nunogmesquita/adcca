@@ -9,6 +9,7 @@ import jakarta.validation.constraints.NotEmpty
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
+import java.time.LocalDate
 import java.util.UUID
 import pt.adcca.error.Messages
 import pt.adcca.service.EquipmentOrderLineBuilder
@@ -109,7 +110,19 @@ data class OrderItemResponseDto(
     val isKitItem: Boolean = false,
     val kitGroup: String? = null,
     val imageUrl: String? = null,
+    val delivered: Boolean = false,
+    val deliveredOn: LocalDate? = null,
 )
+
+/** Ticks ([delivered] = true) or unticks the order lines at [lineIndexes] as handed over. */
+data class SetOrderLinesDeliveredRequest(
+    @field:NotEmpty(message = Messages.EQUIPMENT_DELIVERY_LINE_INVALID)
+    val lineIndexes: List<Int>,
+    val delivered: Boolean,
+)
+
+/** The lines a single-order pickup email lists; null means every line still to hand over. */
+data class PickupEmailRequest(val lineIndexes: List<Int>? = null)
 
 data class UpdateEquipmentOrderStatusRequest(
     @field:NotBlank(message = Messages.EQUIPMENT_STATUS_REQUIRED)

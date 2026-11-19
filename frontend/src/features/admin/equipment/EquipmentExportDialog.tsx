@@ -10,7 +10,7 @@ import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
-import { todayIso } from "@/utils/dateUtils";
+import { formatDate, todayIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 
 type ExportMode = "per-order" | "per-item";
@@ -39,6 +39,7 @@ export function EquipmentExportDialog({
 		{ key: "recipient", label: t("admin.equipment.exportColumns.recipient") },
 		{ key: "items", label: t("admin.equipment.exportColumns.items") },
 		{ key: "status", label: t("admin.equipment.exportColumns.status") },
+		{ key: "delivered", label: t("admin.equipment.exportColumns.delivered") },
 		{ key: "paymentStatus", label: t("admin.equipment.exportColumns.payment") },
 		{ key: "total", label: t("admin.equipment.exportColumns.total") },
 	];
@@ -54,6 +55,14 @@ export function EquipmentExportDialog({
 					})
 					.join(", "),
 				status: statusLabel("equipmentOrder", order.status),
+				delivered: order.items
+					.filter((i) => i.delivered)
+					.map((i) => {
+						const size = i.size ? ` (${i.size})` : "";
+						const on = i.deliveredOn ? ` ${formatDate(i.deliveredOn)}` : "";
+						return `${i.name}${size}${on}`;
+					})
+					.join(", "),
 				paymentStatus: statusLabel("equipmentPayment", order.paymentStatus ?? "NOT_INVOICED"),
 				total: money(order.totalAmount),
 			})),
@@ -182,6 +191,9 @@ export function EquipmentExportDialog({
 						<option value="">{t("common.all")}</option>
 						<option value="PENDING">{statusLabel("equipmentOrder", "PENDING")}</option>
 						<option value="AWAITING">{statusLabel("equipmentOrder", "AWAITING")}</option>
+						<option value="PARTIALLY_DELIVERED">
+							{statusLabel("equipmentOrder", "PARTIALLY_DELIVERED")}
+						</option>
 						<option value="COMPLETED">{statusLabel("equipmentOrder", "COMPLETED")}</option>
 						<option value="CANCELLED">{statusLabel("equipmentOrder", "CANCELLED")}</option>
 					</select>

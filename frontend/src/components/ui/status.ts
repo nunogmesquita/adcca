@@ -57,6 +57,7 @@ export const STATUS_TONES = {
 	equipmentOrder: {
 		PENDING: "warning",
 		AWAITING: "warning",
+		PARTIALLY_DELIVERED: "warning",
 		COMPLETED: "success",
 		CANCELLED: "neutral",
 	},

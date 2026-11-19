@@ -48,6 +48,13 @@ class PendingPurchases(
             .map { "Férias Desportivas - ${it.edition.name} (${it.childName})" } +
             colonias.filter { it.status == ColoniasEnrollmentStatus.PENDING }
                 .map { "Colónias - ${it.edition.name} (${it.childName})" } +
-            orders.filter { it.status == EquipmentOrderStatus.PENDING || it.status == EquipmentOrderStatus.AWAITING }
+            orders.filter { it.status in OPEN_ORDER }
                 .map { order -> "Encomenda de equipamento" + (order.recipientName?.let { " ($it)" } ?: "") }
 }
+
+/** Orders the family is still waiting on, wholly or in part. */
+private val OPEN_ORDER = setOf(
+    EquipmentOrderStatus.PENDING,
+    EquipmentOrderStatus.AWAITING,
+    EquipmentOrderStatus.PARTIALLY_DELIVERED,
+)

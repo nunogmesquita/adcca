@@ -260,6 +260,15 @@ object Messages {
     const val EQUIPMENT_SELECT_MINIMUM_QUANTITY = "Deve selecionar pelo menos um artigo"
     const val EQUIPMENT_RECIPIENT_REQUIRED = "Deve indicar um atleta, treinador ou nome do destinatário"
     const val EQUIPMENT_ORDERS_NOT_FOUND = "Algumas encomendas não foram encontradas"
+    const val EQUIPMENT_DELIVERY_CANCELLED = "Uma encomenda cancelada não pode ser entregue"
+    const val EQUIPMENT_DELIVERY_LINE_INVALID = "Linha da encomenda inválida"
+    const val EQUIPMENT_DELIVERY_STATUS_DERIVED =
+        "\"Entregue em parte\" resulta das linhas entregues: marque as linhas em vez de escolher o estado"
+    const val EQUIPMENT_DELIVERY_GO_BACK =
+        "A encomenda já tem artigos entregues: desmarque-os primeiro para mudar o estado"
+    const val EQUIPMENT_DELIVERY_DELETE =
+        "A encomenda já tem artigos entregues: desmarque-os ou retire só os artigos por entregar"
+    const val EQUIPMENT_DELIVERY_LINE_LOCKED = "O artigo \"%s\" já foi entregue e não pode ser retirado nem alterado"
 
     // Document
     const val DOCUMENT_NOT_FOUND = "Documento não encontrado"

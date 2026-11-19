@@ -30,6 +30,8 @@ import pt.adcca.controller.dto.toResponse
 import pt.adcca.controller.dto.KitGroupResponse
 import pt.adcca.controller.dto.OrderItemDto
 import pt.adcca.controller.dto.OrderItemResponseDto
+import pt.adcca.controller.dto.PickupEmailRequest
+import pt.adcca.controller.dto.SetOrderLinesDeliveredRequest
 import pt.adcca.controller.dto.OrderKitDto
 import pt.adcca.controller.dto.OrderKitResponse
 import pt.adcca.controller.dto.OverrideEquipmentOrderAmountRequest
@@ -252,6 +254,14 @@ class EquipmentController(
         return order.toResponseWithImages()
     }
 
+    @PutMapping("/orders/{id}/lines/delivered")
+    @Transactional
+    fun setOrderLinesDelivered(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: SetOrderLinesDeliveredRequest,
+    ): EquipmentOrderResponse =
+        equipmentOrderService.setLinesDelivered(id, request.lineIndexes, request.delivered).toResponseWithImages()
+
     @DeleteMapping("/orders/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @Transactional
@@ -282,8 +292,11 @@ class EquipmentController(
 
     @PostMapping("/orders/{id}/pickup-email")
     @Transactional
-    fun sendPickupEmail(@PathVariable id: UUID): PickupEmailResultResponse {
-        val result = equipmentOrderService.sendPickupEmails(listOf(id))
+    fun sendPickupEmail(
+        @PathVariable id: UUID,
+        @RequestBody(required = false) request: PickupEmailRequest?,
+    ): PickupEmailResultResponse {
+        val result = equipmentOrderService.sendPickupEmails(listOf(id), request?.lineIndexes)
         return PickupEmailResultResponse(result.sent, result.skipped, result.failed)
     }
 
@@ -357,6 +370,8 @@ private fun EquipmentOrder.toResponse(
             it.isKitItem,
             it.kitGroup,
             imageUrlMap[it.itemId],
+            it.delivered,
+            it.deliveredOn,
         )
     },
     totalAmount = totalAmount,
