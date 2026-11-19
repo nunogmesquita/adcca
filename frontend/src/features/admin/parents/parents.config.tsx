@@ -1,8 +1,10 @@
+import type { Gender } from "@/api/coaches";
 import type { ParentListItem } from "@/api/parents";
 import { fetchParents } from "@/api/parents";
 import { ArchivedBadge, Badge } from "@/components/ui";
 import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
+import { coachTitle } from "@/utils/coachTitle";
 import { money } from "@/utils/money";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -70,16 +72,16 @@ export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
 export function renderParentCell(
 	row: ParentListItem,
 	key: ParentSortField,
-	coachParentIds?: ReadonlySet<string>,
+	coachParentGenders?: ReadonlyMap<string, Gender | null>,
 ) {
 	switch (key) {
 		case "name":
 			return (
 				<span className={`font-medium ${row.deletedAt ? "text-text-light" : "text-on-surface"}`}>
 					{shortName(row.name)}
-					{coachParentIds?.has(row.id) && (
+					{coachParentGenders?.has(row.id) && (
 						<Badge variant="gray" className="ml-2">
-							{t("admin.coachFamily.coachTitle")}
+							{coachTitle(coachParentGenders.get(row.id))}
 						</Badge>
 					)}
 					{row.deletedAt && <ArchivedBadge className="ml-2" />}

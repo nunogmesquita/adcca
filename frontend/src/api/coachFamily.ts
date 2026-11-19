@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch";
+import type { Gender } from "./coaches";
 import { API_BASE_URL } from "./http";
 
 const BASE = `${API_BASE_URL}/api/v1/admin/coaches`;
@@ -29,6 +30,8 @@ export interface FamilyCoach {
 	active: boolean;
 	linked: boolean;
 	guardian: boolean;
+	/** Decides Treinador or Treinadora; null on older records. */
+	gender: Gender | null;
 }
 
 export interface AthleteCoachFamily {

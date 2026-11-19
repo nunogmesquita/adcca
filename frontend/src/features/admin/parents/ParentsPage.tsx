@@ -40,8 +40,8 @@ export function ParentsPage() {
 	const panelBase = usePanelBase();
 	const readOnly = useReadOnly();
 	const guardianCoaches = useAsync(fetchGuardianCoaches, [], !readOnly);
-	const coachParentIds = useMemo(
-		() => new Set(guardianCoaches.data?.map((g) => g.parentId)),
+	const coachParentGenders = useMemo(
+		() => new Map(guardianCoaches.data?.map((g) => [g.parentId, g.coaches[0]?.gender ?? null])),
 		[guardianCoaches.data],
 	);
 	const [showCreateForm, setShowCreateForm] = useState(false);
@@ -127,7 +127,7 @@ export function ParentsPage() {
 							: parentsConfig.columns
 					}
 					rows={list.sorted}
-					renderCell={(row, key) => renderParentCell(row, key, coachParentIds)}
+					renderCell={(row, key) => renderParentCell(row, key, coachParentGenders)}
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
