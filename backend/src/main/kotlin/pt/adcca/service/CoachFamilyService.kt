@@ -140,6 +140,7 @@ class CoachFamilyService(
                 active = it.active,
                 linked = it.id in linkedIds,
                 guardian = it.id in guardianIds,
+                gender = it.gender,
             )
         }
     }

@@ -2,6 +2,7 @@ package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.NotNull
 import java.util.UUID
+import pt.adcca.model.enums.Gender
 
 /** An athlete in a coach's family: linked by an admin, the coach is their guardian, or both. */
 data class CoachFamilyChildResponse(
@@ -30,6 +31,8 @@ data class FamilyCoachResponse(
     val active: Boolean,
     val linked: Boolean,
     val guardian: Boolean,
+    /** Decides Treinador or Treinadora; null on older records. */
+    val gender: Gender? = null,
 )
 
 data class AthleteCoachFamilyResponse(
