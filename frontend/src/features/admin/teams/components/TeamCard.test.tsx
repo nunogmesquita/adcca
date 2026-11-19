@@ -88,4 +88,22 @@ describe("TeamCard", () => {
 		expect(actions).toHaveClass("shrink-0");
 		expect(actions.parentElement).not.toHaveClass("flex-wrap");
 	});
+	it("offers the shirt number only in sports that use one", () => {
+		const athlete = {
+			id: "a1",
+			name: "Maria Mesquita",
+			birthDate: "2015-03-01",
+			gender: "F",
+			jerseyNumber: 7,
+			position: null,
+			suspended: false,
+			archived: false,
+		};
+		show({ ...team, athletes: [athlete] });
+		expect(screen.getByTitle("Editar número e posição")).toHaveTextContent("7");
+		cleanup();
+		show({ ...team, sport: "Xadrez", athletes: [athlete] });
+		expect(screen.getByText("Maria Mesquita")).toBeInTheDocument();
+		expect(screen.queryByTitle("Editar número e posição")).not.toBeInTheDocument();
+	});
 });

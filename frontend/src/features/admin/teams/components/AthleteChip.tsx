@@ -6,6 +6,7 @@ import { ArchivedBadge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
+import { hasJerseyNumbers } from "@/utils/sportRules";
 import { RosterEntryDialog } from "./RosterEntryDialog";
 
 interface AthleteChipProps {
@@ -116,15 +117,17 @@ export function AthleteChip({
 			>
 				<Icon name={ICONS.drag} size={14} />
 			</button>
-			{/* Jersey number */}
-			<button
-				type="button"
-				onClick={() => setEditingJersey(true)}
-				className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20"
-				title={t("admin.teams.editNumber")}
-			>
-				{athlete.jerseyNumber ?? "–"}
-			</button>
+			{/* Jersey number: only sports that use shirt numbers, or the dialog would be empty */}
+			{hasJerseyNumbers(sport) && (
+				<button
+					type="button"
+					onClick={() => setEditingJersey(true)}
+					className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20"
+					title={t("admin.teams.editNumber")}
+				>
+					{athlete.jerseyNumber ?? "–"}
+				</button>
+			)}
 			{editingJersey && (
 				<RosterEntryDialog
 					sport={sport}
