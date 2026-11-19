@@ -3891,6 +3891,10 @@ export const pt = {
 		infoTip: {
 			more: "Mais informação: {{name}}",
 		},
+		coachChild: {
+			label: "Filho/a de treinador/a",
+			hint: "Fica ligado ao treinador e o encarregado de educação passa a ter o desconto de filho de treinador.",
+		},
 		formField: {
 			missing: "Preencha este campo.",
 			chooseOne: "Escolha uma opção.",

@@ -2,7 +2,8 @@ import type React from "react";
 import { useEffect, useMemo, useState } from "react";
 import { createAdminEnrollment, fetchLevelsBySport, fetchSports } from "@/api/admin.ts";
 import { fetchAthleteById } from "@/api/athletes";
-import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
+import type { Coach } from "@/api/coaches";
+import { CheckboxField, CoachChildField, Field, FormSection, SelectField } from "@/components/form";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
@@ -72,6 +73,7 @@ export function CreateEnrollmentForm({
 
 	// Submission flags
 	const [isCoachChild, setIsCoachChild] = useState(false);
+	const [coachParent, setCoachParent] = useState<Coach | null>(null);
 	const [observations, setObservations] = useState("");
 
 	const [loading, setLoading] = useState(false);
@@ -178,6 +180,7 @@ export function CreateEnrollmentForm({
 			whatsAppConsent,
 			selections,
 			isCoachChild,
+			coachId: coachParent?.id,
 			observations,
 			athleteId: athletePreselected ? preselectedAthleteId : undefined,
 		});
@@ -345,6 +348,9 @@ export function CreateEnrollmentForm({
 						checked={isCoachChild}
 						onChange={setIsCoachChild}
 					/>
+				</div>
+				<div className="mt-4">
+					<CoachChildField coach={coachParent} onChange={setCoachParent} />
 				</div>
 				<div className="mt-4">
 					<Field label={t("common.observations")} value={observations} onChange={setObservations} />

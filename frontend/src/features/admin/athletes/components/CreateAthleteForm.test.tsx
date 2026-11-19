@@ -3,6 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CreateAthleteForm } from "./CreateAthleteForm";
 
+vi.mock("@/api/coaches", () => ({
+	fetchCoaches: vi.fn(async () => [
+		{ id: "c1", name: "Rui Sá", fullName: "Rui Costa Sá", email: null, active: true },
+	]),
+}));
+
 const api = vi.hoisted(() => ({ createAthlete: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
 vi.mock("@/api/admin.ts", () => api);
@@ -45,6 +51,26 @@ describe("CreateAthleteForm", () => {
 		expect(upload.uploadStagedDocuments).toHaveBeenCalledWith("PARENT", "p1", {
 			CITIZEN_CARD: cc,
 		});
+	});
+
+	it("links the athlete to the coach chosen as their parent", async () => {
+		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
+		await userEvent.type(screen.getByPlaceholderText("Pesquisar treinador por nome..."), "costa");
+		await userEvent.click(await screen.findByText("Rui Sá"));
+
+		await submit();
+
+		await waitFor(() => expect(api.createAthlete).toHaveBeenCalledTimes(1));
+		expect(api.createAthlete.mock.calls[0][0].coachId).toBe("c1");
+	});
+
+	it("sends no coach when none was chosen", async () => {
+		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
+
+		await submit();
+
+		await waitFor(() => expect(api.createAthlete).toHaveBeenCalledTimes(1));
+		expect(api.createAthlete.mock.calls[0][0].coachId).toBeUndefined();
 	});
 
 	it("uploads nothing when no file was chosen", async () => {

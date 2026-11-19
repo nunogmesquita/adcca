@@ -2,10 +2,12 @@ import type React from "react";
 import { useState } from "react";
 import { createAthlete } from "@/api/admin.ts";
 import type { AthleteSearchResult } from "@/api/client";
+import type { Coach } from "@/api/coaches";
 import type { ParentSearchResult } from "@/api/parents";
 import {
 	AthleteTypeahead,
 	CheckboxField,
+	CoachChildField,
 	Field,
 	FileField,
 	FormSection,
@@ -95,6 +97,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 
 	// Siblings
 	const [selectedSiblings, setSelectedSiblings] = useState<SiblingEntry[]>([]);
+	const [coachParent, setCoachParent] = useState<Coach | null>(null);
 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -170,6 +173,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							}
 						: undefined,
 				siblingIds: selectedSiblings.length > 0 ? selectedSiblings.map((s) => s.id) : undefined,
+				coachId: coachParent?.id,
 			});
 			const failed = await uploadCcFiles(athlete.id, athlete.parent.id);
 			if (failed.length === 0) onSave(athlete.id);
@@ -525,6 +529,10 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							)}
 						</div>
 					)}
+				</FormSection>
+
+				<FormSection title={t("components.coachChild.label")}>
+					<CoachChildField coach={coachParent} onChange={setCoachParent} />
 				</FormSection>
 
 				<FormSection title={t("admin.athletes.form.siblingsTitle")}>

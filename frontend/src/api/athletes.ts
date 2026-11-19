@@ -138,6 +138,8 @@ export interface UpdateAthleteRequest {
 		whatsAppConsent: boolean;
 	};
 	siblingIds?: string[];
+	/** On creation only: the coach this athlete is a son or daughter of. */
+	coachId?: string;
 }
 
 // --- API functions ---
