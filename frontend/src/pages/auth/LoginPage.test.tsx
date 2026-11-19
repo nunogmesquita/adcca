@@ -32,7 +32,8 @@ describe("LoginPage", () => {
 
 	it("should render ADCCA logo and title", () => {
 		render(
-			<MemoryRouter>
+			// Without a festivity, so the plain subtitle shows in December and around Easter too.
+			<MemoryRouter initialEntries={["/login?festa=nenhuma"]}>
 				<LoginPage />
 			</MemoryRouter>,
 		);
@@ -135,5 +136,39 @@ describe("LoginPage", () => {
 			screen.getByText(/Não encontramos inscrições feitas com este email/),
 		).toBeInTheDocument();
 		expect(screen.queryByText(/A sessão do portal terminou/)).toBeNull();
+	});
+	it("dresses up for Natal on ?festa=natal, with the bolo-rei after the form", () => {
+		render(
+			<MemoryRouter initialEntries={["/login?festa=natal"]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByText("Boas Festas da família ADCCA")).toBeInTheDocument();
+		const cake = screen.getByRole("button", { name: "Uma fatia de bolo-rei" });
+		const submit = screen.getByRole("button", { name: "Entrar" });
+		expect(submit.compareDocumentPosition(cake) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+	});
+
+	it("hides three eggs on ?festa=pascoa", () => {
+		render(
+			<MemoryRouter initialEntries={["/login?festa=pascoa"]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.getByText("Boa Páscoa da família ADCCA")).toBeInTheDocument();
+		expect(screen.getAllByRole("button", { name: "Ovo escondido" })).toHaveLength(3);
+	});
+
+	it("stays plain on ?festa=nenhuma", () => {
+		render(
+			<MemoryRouter initialEntries={["/login?festa=nenhuma"]}>
+				<LoginPage />
+			</MemoryRouter>,
+		);
+
+		expect(screen.queryByRole("button", { name: "Uma fatia de bolo-rei" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Ovo escondido" })).toBeNull();
 	});
 });

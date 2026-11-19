@@ -4,9 +4,11 @@ import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { recordActivity } from "@/auth/idleSession";
 import { LOGOUT_REASON_PARAM, parseLogoutReason } from "@/auth/logoutReason.ts";
+import { BoloRei, EggHunt, FestiveBackdrop, FestiveCrest, SnowCap } from "@/components/festive";
 import { ChoiceCards } from "@/components/form";
 import { Alert, Button, Crest, ICONS, Icon } from "@/components/ui";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
+import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
 
@@ -38,6 +40,8 @@ export function LoginPage() {
 	const [password, setPassword] = useState("");
 	const [error, setError] = useState<string | null>(null);
 	const [loading, setLoading] = useState(false);
+	const festivity = useFestivity();
+	const night = festivity === "natal";
 
 	if (who === "parent" && getParentVerificationToken())
 		return <Navigate to="/encarregado" replace />;
@@ -67,20 +71,30 @@ export function LoginPage() {
 	}
 
 	return (
-		<div className="flex min-h-screen items-center justify-center bg-surface-dim px-4">
-			<div className="w-full max-w-md">
+		<div
+			className={`relative isolate flex min-h-screen items-center justify-center overflow-hidden px-4 py-12 ${night ? "" : "bg-surface-dim"}`}
+		>
+			{night && <FestiveBackdrop />}
+			<div className="relative w-full max-w-md">
 				<Link
 					to="/"
-					className="mb-2 inline-flex min-h-11 items-center gap-1 text-xs font-medium text-text-muted transition hover:text-primary"
+					className={`mb-2 inline-flex min-h-11 items-center gap-1 text-xs font-medium transition ${night ? "text-white/80 hover:text-white" : "text-text-muted hover:text-primary"}`}
 				>
 					<Icon name={ICONS.back} size={16} />
 					{t("common.back")}
 				</Link>
-				<div className="border border-outline bg-surface p-8">
+				<div className="relative border border-outline bg-surface p-8">
+					{night && (
+						<SnowCap className="pointer-events-none absolute -top-[15px] -left-2 h-[30px] w-[calc(100%+1rem)]" />
+					)}
 					<div className="mb-6 text-center">
-						<Crest className="mx-auto h-16 w-auto" size={64} />
+						<FestiveCrest festivity={festivity} size={64} playful>
+							<Crest className="mx-auto h-16 w-auto" size={64} />
+						</FestiveCrest>
 						<h1 className="text-headline-lg mt-4 text-on-surface">{t("auth.login.title")}</h1>
-						<p className="mt-1 text-xs text-text-muted">{t("auth.login.subtitle")}</p>
+						<p className="mt-1 text-xs text-text-muted">
+							{festivity ? t(`festive.${festivity}.clubLine`) : t("auth.login.subtitle")}
+						</p>
 					</div>
 
 					<ChoiceCards
@@ -193,6 +207,16 @@ export function LoginPage() {
 						</form>
 					)}
 				</div>
+
+				{/* After the form in the page, so Tab reaches the sign-in fields first. */}
+				{night && (
+					<BoloRei
+						className="absolute -right-3 -bottom-8 h-16 w-16 sm:-right-14 sm:-bottom-10 sm:h-24 sm:w-24"
+						statusClassName="mt-4 mr-14 min-h-7 sm:mr-12"
+						messageClassName="bg-navy-panel border border-white/15 px-4 py-3 text-sm text-white"
+					/>
+				)}
+				{festivity === "pascoa" && <EggHunt />}
 			</div>
 		</div>
 	);
