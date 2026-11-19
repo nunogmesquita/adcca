@@ -11,6 +11,8 @@ data class CoachFamilyChildResponse(
     val archived: Boolean,
     val linked: Boolean,
     val guardian: Boolean,
+    /** Signed link to the athlete's photo; null when there is none. */
+    val photoUrl: String? = null,
 )
 
 /** The guardian record of a coach who is also an encarregado de educação. */

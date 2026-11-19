@@ -79,6 +79,7 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
             jsonPath("$.children[0].athleteId") { value(athlete.id.toString()) }
             jsonPath("$.children[0].linked") { value(true) }
             jsonPath("$.children[0].guardian") { value(false) }
+            jsonPath("$.children[0].photoUrl") { value(null) }
         }
         mockMvc.get("/api/v1/admin/coaches/family/athletes/${athlete.id}").andExpect {
             jsonPath("$.coaches[0].coachId") { value(coach.id.toString()) }
