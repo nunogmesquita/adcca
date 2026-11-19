@@ -31,12 +31,23 @@ export function ParentEquipmentPage() {
 						<li key={order.id} className="flex items-start gap-3 px-4 py-3">
 							<span className="min-w-0 flex-1">
 								<span className="block text-sm font-medium text-on-surface">
-									{order.lines
-										.map(
-											(l) =>
-												`${l.quantity > 1 ? `${l.quantity}× ` : ""}${l.name}${l.size ? `, ${l.size}` : ""}`,
-										)
-										.join("; ")}
+									{order.lines.map((l, i) => (
+										<span key={`${l.name}-${l.size}`}>
+											{i > 0 && "; "}
+											{`${l.quantity > 1 ? `${l.quantity}× ` : ""}${l.name}${l.size ? `, ${l.size}` : ""}`}
+											{partly(order.status) && l.delivered && (
+												<span className="font-normal text-status-success-text">
+													{` (${
+														l.deliveredOn
+															? t("parent.equipment.deliveredOn", {
+																	date: formatDate(l.deliveredOn),
+																})
+															: t("parent.equipment.delivered")
+													})`}
+												</span>
+											)}
+										</span>
+									))}
 								</span>
 								<span className="block text-xs text-text-light">
 									{order.athleteName
@@ -55,4 +66,9 @@ export function ParentEquipmentPage() {
 			)}
 		</div>
 	);
+}
+
+/** Per-line delivery only tells something while the order is part-way through. */
+function partly(status: string): boolean {
+	return status === "PARTIALLY_DELIVERED";
 }
