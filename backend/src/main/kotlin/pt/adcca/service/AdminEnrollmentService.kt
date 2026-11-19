@@ -55,6 +55,7 @@ class AdminEnrollmentService(
     private val coachChildRule: CoachChildRule,
     private val cancelledInvoiceNotices: CancelledInvoiceNotices,
     private val familyChangeLog: FamilyChangeLogService,
+    private val coachFamilyService: CoachFamilyService,
 ) {
 
     /**
@@ -176,6 +177,7 @@ class AdminEnrollmentService(
         }
 
         if (request.isCoachChild) parent.coachChildDiscount = true
+        request.coachId?.let { coachFamilyService.link(it, athlete.id!!, applyDiscount = true) }
         val submission = adminSubmission(athlete, parent, season, request, existing?.let { latestSubmission(it) })
 
         val enrollments = request.selections.map { sel ->

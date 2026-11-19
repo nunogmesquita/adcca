@@ -56,6 +56,10 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
             content = """{"athleteId":"${athlete.id}","applyDiscount":$applyDiscount}"""
         }
 
+    private fun parentIdOf(athleteResponse: String): java.util.UUID = java.util.UUID.fromString(
+        com.fasterxml.jackson.databind.ObjectMapper().readTree(athleteResponse)["parent"]["id"].asText(),
+    )
+
     private lateinit var guardedAthlete: Athlete
 
     private fun changeGuardianTo(coach: Coach, relation: String = "PAI") =
@@ -210,5 +214,37 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
         changeGuardianTo(coach(email = "rui@test.com", nif = "123456789")).andExpect { status { isBadRequest() } }
 
         assertEquals(athlete.parent.id, athleteRepository.findById(athlete.id!!).get().parent.id)
+    }
+
+    @Test
+    fun `creating an athlete with a coach links them and turns the guardian's discount on`() {
+        val coach = coach()
+
+        val response = mockMvc.post("/api/v1/admin/athletes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Filho Novo","birthDate":"2015-01-01","gender":"M","isCaldinhasStudent":false,"parent":{"name":"Ana Mae","email":"mae-${System.nanoTime()}@test.com","relation":"MAE","whatsAppConsent":false},"coachId":"${coach.id}"}"""
+        }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
+
+        val athleteId = java.util.UUID.fromString(
+            com.fasterxml.jackson.databind.ObjectMapper().readTree(response)["id"].asText(),
+        )
+        assertTrue(coachChildRepository.existsByCoachIdAndAthleteId(coach.id!!, athleteId))
+        assertTrue(parentRepository.findById(parentIdOf(response)).get().coachChildDiscount)
+    }
+
+    @Test
+    fun `creating an athlete with a staff member links them without a discount`() {
+        val staff = coach(kind = CoachKind.STAFF)
+
+        val response = mockMvc.post("/api/v1/admin/athletes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Filha Nova","birthDate":"2015-01-01","gender":"F","isCaldinhasStudent":false,"parent":{"name":"Ana Mae","email":"mae-${System.nanoTime()}@test.com","relation":"MAE","whatsAppConsent":false},"coachId":"${staff.id}"}"""
+        }.andExpect { status { isCreated() } }.andReturn().response.contentAsString
+
+        val athleteId = java.util.UUID.fromString(
+            com.fasterxml.jackson.databind.ObjectMapper().readTree(response)["id"].asText(),
+        )
+        assertTrue(coachChildRepository.existsByCoachIdAndAthleteId(staff.id!!, athleteId))
+        assertFalse(parentRepository.findById(parentIdOf(response)).get().coachChildDiscount)
     }
 }
