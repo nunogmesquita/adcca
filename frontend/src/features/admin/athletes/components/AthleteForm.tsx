@@ -3,6 +3,7 @@ import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/componen
 import { t } from "@/i18n";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import {
+	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateCc,
 	validateEmail,
@@ -137,7 +138,7 @@ export function AthletePersonalFields({
 						value={form.cc ?? ""}
 						editing={editing}
 						onChange={(v) => set({ cc: v || null })}
-						maxLength={13}
+						maxLength={CC_MAX_LENGTH}
 						validate={validateCc}
 						errorMessage={msg.invalidCc}
 					/>
@@ -256,7 +257,7 @@ export function AthleteGuardianFields({
 						value={parent.cc ?? ""}
 						editing={editing}
 						onChange={(v) => setParent({ cc: v || null })}
-						maxLength={13}
+						maxLength={CC_MAX_LENGTH}
 						validate={validateCc}
 						errorMessage={msg.invalidCc}
 					/>

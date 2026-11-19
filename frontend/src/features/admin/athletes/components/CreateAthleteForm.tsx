@@ -22,6 +22,7 @@ import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import {
+	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateCc,
 	validateEmail,
@@ -322,7 +323,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							label={t("admin.shared.fieldLabels.cc")}
 							value={cc}
 							onChange={setCc}
-							maxLength={13}
+							maxLength={CC_MAX_LENGTH}
 							validate={validateCc}
 							errorMessage={msg.invalidCc}
 						/>
@@ -442,7 +443,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 								label={t("admin.shared.fieldLabels.cc")}
 								value={parentCc}
 								onChange={setParentCc}
-								maxLength={13}
+								maxLength={CC_MAX_LENGTH}
 							/>
 							<Field
 								label={t("admin.shared.fieldLabels.ccValidity")}

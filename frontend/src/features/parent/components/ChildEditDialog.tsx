@@ -5,6 +5,7 @@ import { EditDialog } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import {
+	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateCc,
 	validateNif,
@@ -138,7 +139,7 @@ export function ChildEditDialog({ child, onClose, onSaved }: Readonly<ChildEditD
 					label={t("parent.fields.cc")}
 					value={form.cc}
 					onChange={set("cc")}
-					maxLength={13}
+					maxLength={CC_MAX_LENGTH}
 					validate={validateCc}
 					errorMessage={msg.invalidCc}
 				/>

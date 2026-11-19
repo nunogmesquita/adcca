@@ -13,6 +13,7 @@ import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
 import { t } from "@/i18n";
 import {
+	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateEmail,
 	validateNif,
@@ -152,7 +153,7 @@ export function CreateParentForm({ initial, onSave, onCancel }: Readonly<CreateP
 							label={t("admin.parents.form.ccLabel")}
 							value={cc}
 							onChange={setCc}
-							maxLength={13}
+							maxLength={CC_MAX_LENGTH}
 						/>
 						<Field
 							label={t("admin.parents.form.ccValidityLabel")}

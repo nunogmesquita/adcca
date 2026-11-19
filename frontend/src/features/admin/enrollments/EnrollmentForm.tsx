@@ -17,6 +17,7 @@ import { levelsOpenToAdmin } from "@/utils/activityEligibility";
 import { formatDate, parseLocalDate } from "@/utils/dateUtils";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import {
+	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateCc,
 	validateNif,
@@ -379,7 +380,7 @@ function ParentFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
 				value={f.parentCc}
 				editing={editing}
 				onChange={(parentCc) => set({ parentCc })}
-				maxLength={13}
+				maxLength={CC_MAX_LENGTH}
 				validate={validateCc}
 				errorMessage={msg.invalidCc}
 			/>

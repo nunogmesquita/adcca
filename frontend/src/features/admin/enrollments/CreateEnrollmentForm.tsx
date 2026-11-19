@@ -11,6 +11,7 @@ import { t } from "@/i18n";
 import { levelsOpenToAdmin } from "@/utils/activityEligibility";
 import { parseLocalDate } from "@/utils/dateUtils";
 import {
+	CC_MAX_LENGTH,
 	validationMessages as msg,
 	validateCc,
 	validateNif,
@@ -309,7 +310,7 @@ export function CreateEnrollmentForm({
 						value={parentCc}
 						editing={!athletePreselected}
 						onChange={setParentCc}
-						maxLength={13}
+						maxLength={CC_MAX_LENGTH}
 						validate={validateCc}
 						errorMessage={msg.invalidCc}
 					/>
