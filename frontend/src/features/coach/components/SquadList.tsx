@@ -100,7 +100,7 @@ function SquadRow({
 				)}
 				<span className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1">
 					<AvailabilityBadge injury={athlete.injury} />
-					{showBirthQuarter && <EmdBadge status={athlete.emd} />}
+					<EmdBadge status={athlete.emd} />
 					{showBirthQuarter && (
 						<span
 							className="text-[11px] text-text-light"

@@ -226,7 +226,7 @@ function PlayerList({
 									{birthQuarterLabel(player.birthDate)}
 								</span>
 							)}
-							{showBirthQuarter && <EmdBadge status={player.emd} />}
+							<EmdBadge status={player.emd} />
 							{player.guest && <Badge variant="blue">{t("coach.callUp.guest")}</Badge>}
 							{player.injured && <Badge variant="red">{t("coach.attendance.injured")}</Badge>}
 						</button>
