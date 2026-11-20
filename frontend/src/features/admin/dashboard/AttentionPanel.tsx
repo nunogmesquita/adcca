@@ -9,6 +9,7 @@ const ICONS: Record<AttentionKey, string> = {
 	noCoach: "person_off",
 	ccExpiry: "badge",
 	teamCcExpiry: "badge",
+	guardianCcExpiry: "badge",
 	waitlist: "hourglass_top",
 	cancelledToSettle: "receipt_long",
 	duplicates: "content_copy",

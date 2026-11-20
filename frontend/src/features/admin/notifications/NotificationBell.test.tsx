@@ -83,6 +83,28 @@ function renderBell() {
 }
 
 describe("NotificationBell", () => {
+	it("lists guardians whose CC expired or expires, opening their page", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			badgeCount: 1,
+			guardianCcExpiry: {
+				total: 1,
+				items: [
+					{ parentId: "p1", parentName: "Ana Santos", ccValidity: "2026-10-01", status: "EXPIRED" },
+				],
+			},
+		});
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByText("CC a expirar dos encarregados de educação")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Ana Santos" })).toHaveAttribute(
+			"href",
+			"/admin/encarregados-educacao/p1",
+		);
+		expect(screen.getByText("CC expirado a 01/10/2026")).toBeInTheDocument();
+	});
+
 	it("lists technical-team members whose CC expired or expires, without a renewal request", async () => {
 		vi.mocked(fetchAdminNotifications).mockResolvedValue({
 			...withDuplicates([]),

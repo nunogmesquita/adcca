@@ -5,6 +5,7 @@ import {
 	requestCcRenewal,
 	type TeamCcExpiryNotification,
 } from "@/api/adminNotifications";
+import type { CcExpiryStatus } from "@/api/athletes";
 import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
@@ -36,6 +37,7 @@ export function NotificationBell() {
 		duplicates,
 		ccExpiry,
 		teamCcExpiry = NO_ITEMS,
+		guardianCcExpiry = NO_ITEMS,
 		waitlist,
 		cancelledToSettle,
 		parentArchived,
@@ -50,6 +52,7 @@ export function NotificationBell() {
 		duplicates.total === 0 &&
 		ccExpiry.total === 0 &&
 		teamCcExpiry.total === 0 &&
+		guardianCcExpiry.total === 0 &&
 		waitlist.total === 0 &&
 		cancelledToSettle.total === 0 &&
 		parentArchived.total === 0 &&
@@ -319,6 +322,26 @@ export function NotificationBell() {
 										)}
 									</section>
 								)}
+								{guardianCcExpiry.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.guardianCcExpiryTitle")}
+											total={guardianCcExpiry.total}
+										/>
+										<ul className="divide-y divide-border">
+											{guardianCcExpiry.items.map((item) => (
+												<CcExpiryPersonItem
+													key={item.parentId}
+													name={item.parentName}
+													to={`/admin/encarregados-educacao/${item.parentId}`}
+													ccValidity={item.ccValidity}
+													status={item.status}
+													onNavigate={close}
+												/>
+											))}
+										</ul>
+									</section>
+								)}
 								{teamCcExpiry.total > 0 && (
 									<section>
 										<SectionHeader
@@ -357,22 +380,46 @@ function TeamCcExpiryItem({
 	item: TeamCcExpiryNotification;
 	onNavigate: () => void;
 }) {
-	const expired = item.status === "EXPIRED";
-	const date = formatDate(item.ccValidity);
+	return (
+		<CcExpiryPersonItem
+			name={item.coachName}
+			tag={item.kind === "STAFF" ? t("admin.notifications.teamStaffTag") : undefined}
+			to={`/admin/equipa-tecnica/${item.coachId}`}
+			ccValidity={item.ccValidity}
+			status={item.status}
+			onNavigate={onNavigate}
+		/>
+	);
+}
+
+/** A person whose CC expired or expires soon, opening their page: a coach or a guardian. */
+function CcExpiryPersonItem({
+	name,
+	tag,
+	to,
+	ccValidity,
+	status,
+	onNavigate,
+}: {
+	name: string;
+	tag?: string;
+	to: string;
+	ccValidity: string;
+	status: CcExpiryStatus;
+	onNavigate: () => void;
+}) {
+	const expired = status === "EXPIRED";
+	const date = formatDate(ccValidity);
 	return (
 		<li className="px-4 py-3 space-y-1">
 			<div className="flex items-center justify-between gap-2">
 				<Link
-					to={`/admin/equipa-tecnica/${item.coachId}`}
+					to={to}
 					className="text-sm font-medium text-primary hover:underline"
 					onClick={onNavigate}
 				>
-					{item.coachName}
-					{item.kind === "STAFF" && (
-						<span className="ml-2 text-xs font-normal text-text-light">
-							{t("admin.notifications.teamStaffTag")}
-						</span>
-					)}
+					{name}
+					{tag && <span className="ml-2 text-xs font-normal text-text-light">{tag}</span>}
 				</Link>
 				{expired && (
 					<span className="rounded-full bg-status-danger-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-status-danger-text">

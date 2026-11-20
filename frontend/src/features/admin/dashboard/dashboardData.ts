@@ -221,6 +221,7 @@ export type AttentionKey =
 	| "noCoach"
 	| "ccExpiry"
 	| "teamCcExpiry"
+	| "guardianCcExpiry"
 	| "waitlist"
 	| "cancelledToSettle"
 	| "duplicates"
@@ -290,6 +291,7 @@ export function attentionGroups(
 		const coachChildClaims = n.coachChildClaims ?? empty;
 		const gamesMissingResult = n.gamesMissingResult ?? empty;
 		const parentArchived = n.parentArchived ?? empty;
+		const guardianCcExpiry = n.guardianCcExpiry ?? empty;
 		const claimItems = (claims: typeof siblingClaims) =>
 			claims.items.map((i) => ({
 				id: i.athleteId,
@@ -315,6 +317,15 @@ export function attentionGroups(
 					id: i.coachId,
 					label: i.coachName,
 					to: `/admin/equipa-tecnica/${i.coachId}`,
+				})),
+			},
+			{
+				key: "guardianCcExpiry",
+				total: guardianCcExpiry.total,
+				items: guardianCcExpiry.items.map((i) => ({
+					id: i.parentId,
+					label: i.parentName,
+					to: `/admin/encarregados-educacao/${i.parentId}`,
 				})),
 			},
 			{
