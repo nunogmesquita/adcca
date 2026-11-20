@@ -6,7 +6,9 @@ export type ButtonVariant =
 	| "outline"
 	| "inverse"
 	| "dark"
-	| "ghost";
+	| "ghost"
+	| "link"
+	| "linkMuted";
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const BASE =
@@ -14,6 +16,8 @@ const BASE =
 
 const VARIANTS: Record<ButtonVariant, string> = {
 	primary: "bg-primary text-white hover:bg-primary-dark",
+	// danger is the outlined "remove this" beside other actions; destructive is the filled
+	// confirm button of a dialog that deletes, so the final step stands out.
 	// Navy on orange (6.5:1); white on orange is only 2.2:1.
 	secondary: "bg-secondary text-navy hover:bg-secondary-dark",
 	danger: "border border-status-danger-text/30 text-status-danger-text hover:bg-status-danger-bg",
@@ -24,6 +28,18 @@ const VARIANTS: Record<ButtonVariant, string> = {
 	// Navy, for actions on orange backgrounds.
 	dark: "bg-navy text-white hover:bg-navy-light",
 	ghost: "text-text-muted hover:text-primary hover:bg-surface-dim",
+	// An action that reads as text inside a row or sentence ("Reenviar email", "Ver mais").
+	link: "text-primary underline-offset-2 hover:underline",
+	// The same, for secondary actions that should not draw the eye until hovered.
+	linkMuted: "text-text-light underline-offset-2 hover:text-primary hover:underline",
+};
+
+// A text link keeps its text's place: no padding with a mouse, a 44 px tap area on touch screens.
+const LINK_SIZES: Record<ButtonSize, string> = {
+	sm: "text-xs pointer-coarse:min-h-11 pointer-coarse:px-1",
+	md: "text-sm pointer-coarse:min-h-11 pointer-coarse:px-1",
+	lg: "text-base pointer-coarse:min-h-12 pointer-coarse:px-1",
+	icon: "h-11 w-11 shrink-0 p-0",
 };
 
 // md and lg keep a 44 px minimum height so they are comfortable touch targets; sm stays compact
@@ -42,5 +58,10 @@ export function buttonClasses(
 	size: ButtonSize = "md",
 	className = "",
 ): string {
+	if (variant === "link" || variant === "linkMuted") {
+		// Medium weight, so the link sits in a line of text without shouting.
+		const base = BASE.replace("font-semibold", "font-medium");
+		return `${base} ${VARIANTS[variant]} ${LINK_SIZES[size]} ${className}`.trim();
+	}
 	return `${BASE} ${VARIANTS[variant]} ${SIZES[size]} ${className}`.trim();
 }
