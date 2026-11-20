@@ -14,6 +14,7 @@ import { Field, FormSection } from "@/components/form";
 import { LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { yesterdayIso } from "@/utils/validation";
 
 export function CreateColoniasEnrollmentForm() {
@@ -80,9 +81,8 @@ export function CreateColoniasEnrollmentForm() {
 
 	const searchParentsAsync = useCallback(
 		async (query: string): Promise<TypeaheadItem[]> => {
-			const q = query.toLowerCase();
 			return parents
-				.filter((p) => p.name.toLowerCase().includes(q) || p.email.toLowerCase().includes(q))
+				.filter((p) => matchesWords(query, p.name, p.email))
 				.slice(0, 10)
 				.map((p) => ({ id: p.id, label: p.name, sublabel: p.email }));
 		},

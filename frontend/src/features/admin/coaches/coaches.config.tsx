@@ -7,7 +7,7 @@ import { Badge } from "@/components/ui";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import { foldText } from "@/utils/foldText";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import type { AdminListConfig } from "../shared/useAdminList";
 import {
 	CoachAccountStatusBadge,
@@ -100,8 +100,7 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 		},
 	],
 	// The short name too: "Carlos Fernandes" is not part of "Carlos Duarte Fernandes".
-	matchesSearch: (c, q) =>
-		[c.name, c.fullName, c.email].some((text) => text && foldText(text).includes(foldText(q))),
+	matchesSearch: (c, q) => matchesWords(q, c.name, c.fullName, c.email),
 	matchesFilter: (c, key, value) => {
 		if (key === "sport") return (c.sports ?? []).includes(value);
 		return true;

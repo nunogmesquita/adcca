@@ -8,6 +8,7 @@ import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { inSeason } from "@/utils/seasonBounds";
 
 export type EntrySortField = "date" | "category" | "status" | "description" | "amount";
@@ -110,7 +111,7 @@ export function buildEntriesConfig(
 				],
 			},
 		],
-		matchesSearch: (e, q) => e.description.toLowerCase().includes(q),
+		matchesSearch: (e, q) => matchesWords(q, e.description),
 		matchesFilter: (e, key, value) => {
 			if (key === "type") return e.categoryType === value;
 			if (key === "category") return e.categoryId === value;

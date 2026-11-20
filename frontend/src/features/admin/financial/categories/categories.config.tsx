@@ -2,6 +2,7 @@ import type { FinancialCategory } from "@/api/financial";
 import { fetchCategories } from "@/api/financial";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 
 export type CategorySortField = "name" | "type";
 
@@ -24,7 +25,7 @@ export const categoriesConfig: AdminListConfig<FinancialCategory, CategorySortFi
 			],
 		},
 	],
-	matchesSearch: (c, q) => c.name.toLowerCase().includes(q),
+	matchesSearch: (c, q) => matchesWords(q, c.name),
 	matchesFilter: (c, key, value) => {
 		if (key === "type") return c.type === value;
 		return true;

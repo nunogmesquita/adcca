@@ -6,6 +6,7 @@ import { campStatus, statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type FeriasEnrollmentSortField =
@@ -103,8 +104,7 @@ export function createFeriasEnrollmentsConfig(
 				],
 			},
 		],
-		matchesSearch: (e, q) =>
-			e.childName.toLowerCase().includes(q) || e.parentName.toLowerCase().includes(q),
+		matchesSearch: (e, q) => matchesWords(q, e.childName, e.parentName),
 		matchesFilter: (e, key, value) => {
 			switch (key) {
 				case "status":

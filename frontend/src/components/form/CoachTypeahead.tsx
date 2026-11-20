@@ -2,8 +2,8 @@ import { useCallback, useRef } from "react";
 import { type Coach, fetchCoaches } from "@/api/coaches";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { t } from "@/i18n";
-import { foldText } from "@/utils/foldText";
 import { initials } from "@/utils/initials";
+import { matchesSearch } from "@/utils/nameSearch";
 
 interface CoachTypeaheadProps {
 	onSelect: (coach: Coach) => void;
@@ -27,9 +27,8 @@ export function CoachTypeahead({ onSelect, value, onClear }: Readonly<CoachTypea
 
 	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
 		coaches.current ??= fetchCoaches();
-		const q = foldText(query);
 		return (await coaches.current)
-			.filter((c) => c.active && foldText(c.fullName).includes(q))
+			.filter((c) => c.active && matchesSearch(query, c.fullName, c.name))
 			.map(toItem);
 	}, []);
 
