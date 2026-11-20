@@ -1,6 +1,6 @@
 import { type ReactNode, useMemo, useState } from "react";
 import { type ListTools, ListToolsContext } from "@/components/table/ListTools";
-import { ActionMenu, Button, Icon, type MenuAction, PageHeader } from "@/components/ui";
+import { ActionMenu, CreateButton, type MenuAction, PageHeader } from "@/components/ui";
 import { useIsPhone, useMediaQuery } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 
@@ -52,17 +52,7 @@ export function AdminListPage({
 		const pageActions = readOnly ? [] : (menuActions ?? []);
 		headerActions = (
 			<>
-				{canCreate && (
-					<button
-						type="button"
-						onClick={onCreate}
-						aria-label={createLabel}
-						title={createLabel}
-						className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg bg-primary text-white transition hover:bg-primary-dark focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-					>
-						<Icon name="add" size={24} />
-					</button>
-				)}
+				{canCreate && <CreateButton label={createLabel} onClick={onCreate} />}
 				<ActionMenu
 					label={t("table.moreActions")}
 					actions={() => [...pageActions, ...(listTools?.actions() ?? [])]}
@@ -80,12 +70,7 @@ export function AdminListPage({
 				) : (
 					actions
 				)}
-				{canCreate && (
-					<Button onClick={onCreate}>
-						<Icon name="add" />
-						{createLabel}
-					</Button>
-				)}
+				{canCreate && <CreateButton label={createLabel} onClick={onCreate} />}
 			</>
 		);
 	}
