@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
@@ -298,10 +298,26 @@ describe("NotificationBell", () => {
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
 		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado de educação"));
+		await userEvent.click(await screen.findByRole("button", { name: "Enviar email" }));
 
 		await waitFor(() => expect(requestCcRenewal).toHaveBeenCalledWith("ath-1"));
 		expect(fetchAdminNotifications).toHaveBeenCalledTimes(2);
 		expect(screen.queryByText(/envio de emails está desativado/)).not.toBeInTheDocument();
+	});
+
+	it("asks before emailing the parent, and sends nothing when cancelled", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue(withCc([ccItem()]));
+		renderBell();
+		await waitFor(() => expect(screen.getByText("1")).toBeInTheDocument());
+
+		await userEvent.click(screen.getByLabelText("Notificações"));
+		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado de educação"));
+
+		const dialog = await screen.findByRole("dialog");
+		expect(dialog).toHaveTextContent(/email ao encarregado de educação/);
+		await userEvent.click(within(dialog).getByRole("button", { name: "Cancelar" }));
+
+		expect(requestCcRenewal).not.toHaveBeenCalled();
 	});
 
 	it("shows when the request was sent and offers to resend", async () => {
@@ -328,6 +344,7 @@ describe("NotificationBell", () => {
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
 		await userEvent.click(screen.getByText("Pedir novo CC ao encarregado de educação"));
+		await userEvent.click(await screen.findByRole("button", { name: "Enviar email" }));
 
 		expect(await screen.findByText(/envio de emails está desativado/)).toBeInTheDocument();
 	});

@@ -1370,6 +1370,12 @@ export const pt = {
 			ccExpiredTag: "Expirado",
 			ccRequest: "Pedir novo CC ao encarregado de educação",
 			ccResend: "Reenviar",
+			ccRequestConfirmTitle: "Pedir novo Cartão de Cidadão",
+			ccRequestConfirmMessage:
+				"Vai ser enviado um email ao encarregado de educação de {{name}} a pedir o novo Cartão de Cidadão. Continuar?",
+			ccResendConfirmMessage:
+				"Já foi pedido a {{date}}. Vai ser enviado outro email ao encarregado de educação de {{name}}. Continuar?",
+			ccRequestConfirm: "Enviar email",
 			ccRequestedOn: "Pedido enviado em {{date}}",
 			ccRequestEmailDisabled:
 				"Pedido registado, mas o envio de emails está desativado neste ambiente.",
