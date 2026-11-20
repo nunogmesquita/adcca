@@ -2573,7 +2573,6 @@ export const pt = {
 				createdAt: "Data de inscrição",
 				tierLabel: "Período",
 				tierQty: "Qtd",
-				tierPrice: "Preço unit.",
 				tierSubtotal: "Subtotal",
 				cancelTitle: "Cancelar inscrição",
 				cancelMessage: "Tem a certeza que pretende cancelar esta inscrição?",
