@@ -1,9 +1,11 @@
 import { useState } from "react";
-import { updateMyProfile } from "@/api/coachProfile";
+import { coachDocumentSource, updateMyProfile } from "@/api/coachProfile";
 import { ChangePasswordSection } from "@/components/account/ChangePasswordSection";
+import { PhotoAvatar } from "@/components/PhotoAvatar";
 import { Alert, DetailSection, EditDialog, PageHeader, useSectionEdit } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { initials } from "@/utils/initials";
 import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { useCoachProfile } from "./CoachProfileContext";
@@ -62,7 +64,22 @@ export function CoachProfilePage() {
 	return (
 		<ReadOnlyProvider readOnly={false}>
 			<div className="max-w-3xl">
-				<PageHeader title={t("coach.profile.title")} subtitle={t("coach.profile.subtitle")} />
+				{/* The coach's own photo, changed the same way the admin changes it on the coach's record. */}
+				<div className="flex items-center gap-4">
+					<PhotoAvatar
+						photoUrl={profile.photoUrl}
+						photoDocumentId={profile.documents.find((d) => d.docType === "PHOTO")?.id}
+						initial={initials(profile.fullName)}
+						name={profile.fullName}
+						entityType="COACH"
+						entityId={profile.id}
+						source={coachDocumentSource}
+						onPhotoChange={() => reload()}
+					/>
+					<div className="min-w-0 flex-1">
+						<PageHeader title={t("coach.profile.title")} subtitle={t("coach.profile.subtitle")} />
+					</div>
+				</div>
 
 				<DetailSection title={t("coach.profile.sectionPersonal")} onEdit={personal.open}>
 					<PersonalFields value={saved} onChange={() => {}} email={profile.email} editing={false} />
