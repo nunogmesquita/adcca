@@ -1,7 +1,7 @@
 import { type ReactNode, useState } from "react";
 import { useParams } from "react-router";
+import type { DocumentInfo } from "@/api/documents";
 import {
-	deletePortalDocument,
 	fetchPortalAthlete,
 	fetchPortalAttendance,
 	fetchPortalEquipmentOrders,
@@ -10,12 +10,12 @@ import {
 	type PortalEquipmentOrder,
 	type PortalScheduleSlot,
 } from "@/api/parentPortal";
+import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	Alert,
 	Avatar,
 	BackLink,
 	Button,
-	ConfirmDialog,
 	DocumentList,
 	DocumentRow,
 	EmptyState,
@@ -40,10 +40,10 @@ import { AttendanceSummary } from "../components/AttendanceSummary";
 import { CancelEnrollmentDialog } from "../components/CancelEnrollmentDialog";
 import { ChildEditDialog } from "../components/ChildEditDialog";
 import { ConsentRow } from "../components/ConsentRow";
-import { DocumentReplaceDialog } from "../components/DocumentReplaceDialog";
 import { isMainGuardian } from "../guardianRole";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
+import { portalDocumentSource } from "../portalDocumentSource";
 import { addActivityPath, equipmentOrderPath, renewalPath } from "../portalLinks";
 
 /** A child's page: activities this season, attendance, personal data, documents and orders. */
@@ -352,53 +352,58 @@ function DocumentsSection({
 	child,
 	onChanged,
 }: Readonly<{ child: PortalAthlete; onChanged: () => void }>) {
-	const [replacing, setReplacing] = useState<"PHOTO" | "CITIZEN_CARD" | null>(null);
-	const [removing, setRemoving] = useState<PortalAthlete["documents"][number] | null>(null);
-	const [removeBusy, setRemoveBusy] = useState(false);
-	const [removeError, setRemoveError] = useState<string | null>(null);
-	const documentOf = (type: string) => child.documents.find((d) => d.docType === type);
-	const has = (type: string) => documentOf(type) !== undefined;
+	const source = portalDocumentSource(child.id);
+	const documentOf = (type: "PHOTO" | "CITIZEN_CARD"): DocumentInfo | null => {
+		const doc = child.documents.find((d) => d.docType === type);
+		return doc
+			? {
+					id: doc.id,
+					entityType: "ATHLETE",
+					entityId: child.id,
+					docType: doc.docType,
+					fileName: doc.fileName ?? "",
+					contentType: doc.contentType ?? "",
+					fileSize: null,
+					downloadUrl: doc.downloadUrl,
+					uploadedAt: doc.uploadedAt,
+				}
+			: null;
+	};
 	const emdDate = formatDate(child.emd.expiresOn);
-	const rows = [
-		{
-			docType: "PHOTO" as const,
-			icon: ICONS.photo,
-			label: t("parent.child.photo"),
-			detail: has("PHOTO") ? t("parent.child.submitted") : t("parent.child.missing"),
-		},
-		{
-			docType: "CITIZEN_CARD" as const,
-			icon: ICONS.idCard,
-			label: t("parent.child.ccDocument"),
-			detail: child.ccValidity
-				? t("parent.child.ccExpires", { date: formatDate(child.ccValidity) })
-				: has("CITIZEN_CARD")
-					? t("parent.child.submitted")
-					: t("parent.child.missing"),
-		},
-	];
 	return (
 		<DetailSection title={t("parent.child.documents")}>
 			<DocumentList>
-				{rows.map((row) => (
-					<DocumentRow
-						key={row.label}
-						icon={row.icon}
-						title={row.label}
-						detail={row.detail}
-						hasFile={has(row.docType)}
-						downloadHref={documentOf(row.docType)?.downloadUrl ?? undefined}
-						onUpload={child.archived ? undefined : () => setReplacing(row.docType)}
-						onDelete={
-							child.archived
-								? undefined
-								: () => {
-										setRemoveError(null);
-										setRemoving(documentOf(row.docType) ?? null);
-									}
-						}
-					/>
-				))}
+				{/* The same rows as the admin's athlete record: file name, date, photo preview. */}
+				<DocumentUpload
+					entityType="ATHLETE"
+					entityId={child.id}
+					docType="PHOTO"
+					icon={ICONS.photo}
+					label={t("parent.child.photo")}
+					currentDocument={documentOf("PHOTO")}
+					source={source}
+					disabled={child.archived}
+					onUploadComplete={onChanged}
+					onDelete={onChanged}
+				/>
+				<DocumentUpload
+					entityType="ATHLETE"
+					entityId={child.id}
+					docType="CITIZEN_CARD"
+					icon={ICONS.idCard}
+					label={t("parent.child.ccDocument")}
+					currentDocument={documentOf("CITIZEN_CARD")}
+					extraDetail={
+						child.ccValidity
+							? t("parent.child.ccExpires", { date: formatDate(child.ccValidity) })
+							: undefined
+					}
+					cardValidity="required"
+					source={source}
+					disabled={child.archived}
+					onUploadComplete={onChanged}
+					onDelete={onChanged}
+				/>
 				{child.emd.applies && (
 					<DocumentRow
 						icon={ICONS.medicalExam}
@@ -422,50 +427,6 @@ function DocumentsSection({
 					onChanged={onChanged}
 				/>
 			</DocumentList>
-			{removing && (
-				<ConfirmDialog
-					open
-					title={t("parent.child.removeDocumentTitle")}
-					message={t("parent.child.removeDocumentMessage", {
-						document:
-							removing.docType === "PHOTO" ? t("parent.child.photo") : t("parent.child.ccDocument"),
-						name: child.name,
-					})}
-					confirmLabel={t("common.delete")}
-					loading={removeBusy}
-					onCancel={() => setRemoving(null)}
-					onConfirm={async () => {
-						setRemoveBusy(true);
-						try {
-							await deletePortalDocument(child.id, removing.id);
-							setRemoving(null);
-							onChanged();
-						} catch (err) {
-							setRemoveError(err instanceof Error ? err.message : t("parent.common.loadError"));
-						} finally {
-							setRemoveBusy(false);
-						}
-					}}
-				>
-					{removeError && (
-						<p role="alert" className="mt-2 text-sm text-status-danger-text">
-							{removeError}
-						</p>
-					)}
-				</ConfirmDialog>
-			)}
-			{replacing && (
-				<DocumentReplaceDialog
-					athleteId={child.id}
-					childName={child.name}
-					docType={replacing}
-					onClose={() => setReplacing(null)}
-					onSaved={() => {
-						setReplacing(null);
-						onChanged();
-					}}
-				/>
-			)}
 		</DetailSection>
 	);
 }

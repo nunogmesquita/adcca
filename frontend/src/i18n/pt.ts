@@ -3526,11 +3526,6 @@ export const pt = {
 			photo: "Fotografia",
 			ccDocument: "Cartão de Cidadão",
 			ccExpires: "Expira a {{date}}",
-			submitted: "Entregue",
-			removeDocumentTitle: "Eliminar documento",
-			removeDocumentMessage:
-				"Eliminar {{document}} de {{name}}? O clube deixa de ter este ficheiro. Pode enviar outro quando quiser.",
-			missing: "Em falta",
 			emd: "Exame médico",
 			emdBy: "Entregue ao treinador, que o regista aqui",
 			imageConsent: "Uso de imagem",
@@ -3672,12 +3667,6 @@ export const pt = {
 			giveTitle: "Autorizar {{what}}?",
 			imageText: "O clube pode usar fotografias e vídeos de {{name}} nas suas publicações.",
 			withdrawNote: "Pode voltar a autorizar quando quiser.",
-		},
-		docs: {
-			photoTitle: "Nova fotografia de {{name}}",
-			ccTitle: "Novo Cartão de Cidadão de {{name}}",
-			replaces: "Substitui o ficheiro que o clube tem agora.",
-			error: "Não foi possível enviar o ficheiro. Tente de novo.",
 		},
 		cancel: {
 			cancel: "Cancelar",

@@ -132,6 +132,8 @@ export interface PortalAthlete {
 		uploadedAt: string | null;
 		/** A short-lived link to the file. */
 		downloadUrl: string | null;
+		fileName?: string | null;
+		contentType?: string | null;
 	}[];
 	role?: PortalGuardianRole;
 	/** For the main guardian: who else follows the child in the portal. */
@@ -410,6 +412,30 @@ export async function replacePortalDocument(
 		uploadUrl: string;
 	};
 	await uploadFileToS3(uploadUrl, file);
+	await portalFetch(`/athletes/${athleteId}/documents/${documentId}/confirm`, {
+		method: "POST",
+		...json({ ccValidity: ccValidity ?? null }),
+	});
+}
+
+/** Where to put a new photo or Cartão de Cidadão of the child, before sending it to storage. */
+export async function requestPortalUploadUrl(
+	athleteId: string,
+	file: { docType: string; fileName: string; contentType: string; fileSize: number },
+): Promise<{ documentId: string; uploadUrl: string; expiresInSeconds: number }> {
+	const response = await portalFetch(`/athletes/${athleteId}/documents/upload-url`, {
+		method: "POST",
+		...json(file),
+	});
+	return response.json();
+}
+
+/** Confirms a file sent to storage; a new card comes with its expiry date. */
+export async function confirmPortalUpload(
+	athleteId: string,
+	documentId: string,
+	ccValidity?: string,
+): Promise<void> {
 	await portalFetch(`/athletes/${athleteId}/documents/${documentId}/confirm`, {
 		method: "POST",
 		...json({ ccValidity: ccValidity ?? null }),

@@ -89,7 +89,7 @@ describe("ParentChildPage documents", () => {
 
 		await user.click(within(photo).getByRole("button", { name: /Eliminar/ }));
 		const dialog = await screen.findByRole("dialog");
-		expect(dialog).toHaveTextContent(/Eliminar Fotografia de Tomás Silva/);
+		expect(dialog).toHaveTextContent(/Eliminar documento/);
 		await user.click(within(dialog).getByRole("button", { name: "Eliminar" }));
 
 		await waitFor(() => expect(api.deletePortalDocument).toHaveBeenCalledWith("at1", "d1"));
