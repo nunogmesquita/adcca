@@ -41,6 +41,7 @@ export { ICONS, Icon } from "./Icon";
 export { ImageLightbox } from "./ImageLightbox";
 export { InfoTip } from "./InfoTip";
 export { LinkCard } from "./LinkCard";
+export { ListRow, RowList } from "./ListRow";
 export { LoadError } from "./LoadError";
 export { LoadingState } from "./LoadingState";
 export { MediaGrid } from "./MediaGrid";
