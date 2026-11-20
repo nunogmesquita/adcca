@@ -33,7 +33,7 @@ export { EmptyState } from "./EmptyState";
 export { EntityLink } from "./EntityLink";
 export { ErrorBoundary } from "./ErrorBoundary";
 export { ErrorFallback } from "./ErrorFallback";
-export { ErrorToast } from "./ErrorToast";
+export { ErrorToast, reportRequestFailure } from "./ErrorToast";
 export { HtmlContent } from "./HtmlContent";
 export type { IconConcept } from "./Icon";
 export { ICONS, Icon } from "./Icon";
