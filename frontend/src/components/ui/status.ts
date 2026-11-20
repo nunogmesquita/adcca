@@ -70,6 +70,7 @@ export const STATUS_TONES = {
 		PENDING: "warning",
 		INVOICED: "success",
 		CANCELLED: "neutral",
+		WAITLISTED: "warning",
 	},
 	emd: {
 		VALID: "success",
@@ -83,6 +84,7 @@ export const STATUS_TONES = {
 		LATE: "warning",
 		EXCUSED: "neutral",
 		ABSENT: "danger",
+		INJURED: "warning",
 	},
 	user: {
 		ACTIVE: "success",
@@ -112,6 +114,16 @@ export function statusLabel<K extends StatusKind>(kind: K, status: string): stri
 	if (!(status in STATUS_TONES[kind])) return status;
 	// Every key under status.<kind> is a plain label; the cast only names one of them for t().
 	return t(`status.${kind}.${status}` as "status.enrollment.ACTIVE");
+}
+
+/**
+ * A camp sign-up (colónias or férias) shows "Lista de espera" while it waits for a place,
+ * in admin and in the parent portal alike; a cancelled one still reads as cancelled.
+ */
+export function campStatus(enrollment: Readonly<{ status: string; waitlisted: boolean }>): string {
+	return enrollment.waitlisted && enrollment.status !== "CANCELLED"
+		? "WAITLISTED"
+		: enrollment.status;
 }
 
 /**

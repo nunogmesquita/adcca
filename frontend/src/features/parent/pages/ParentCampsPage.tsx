@@ -1,6 +1,6 @@
 import { Link } from "react-router";
 import { fetchPortalCampOptions, fetchPortalCamps } from "@/api/parentPortal";
-import { Badge, buttonClasses, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { buttonClasses, campStatus, EmptyState, PageHeader, Panel } from "@/components/ui";
 import { EnrollmentStatusBadge } from "@/features/admin/shared/EnrollmentStatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -36,11 +36,7 @@ export function ParentCampsPage() {
 								</span>
 							</span>
 							<span className="flex flex-col items-end gap-1">
-								{camp.waitlisted ? (
-									<Badge variant="amber">{t("parent.camps.waitlisted")}</Badge>
-								) : (
-									<EnrollmentStatusBadge status={camp.status} />
-								)}
+								<EnrollmentStatusBadge status={campStatus(camp)} />
 								<span className="text-sm font-semibold tabular-nums">{money(camp.amount)}</span>
 							</span>
 						</li>

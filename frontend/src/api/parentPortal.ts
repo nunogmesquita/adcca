@@ -138,7 +138,7 @@ export interface PortalAthlete {
 	coGuardians?: string[];
 }
 
-export type PortalAttendanceStatus = "PRESENT" | "LATE" | "EXCUSED" | "ABSENT";
+export type PortalAttendanceStatus = "PRESENT" | "LATE" | "EXCUSED" | "ABSENT" | "INJURED";
 
 export interface PortalAttendanceMonth {
 	month: string;

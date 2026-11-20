@@ -107,6 +107,7 @@ export interface FeriasDesportivasEnrollmentResponse {
 	totalAmount: number;
 	billingMonth: string;
 	status: string;
+	waitlisted: boolean;
 	observations: string | null;
 	createdAt: string | null;
 }

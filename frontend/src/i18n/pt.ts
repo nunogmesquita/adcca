@@ -305,6 +305,7 @@ export const pt = {
 			PENDING: "Por faturar",
 			INVOICED: "Faturada",
 			CANCELLED: "Cancelada",
+			WAITLISTED: "Lista de espera",
 		},
 		emd: {
 			VALID: "EMD válido",
@@ -323,6 +324,7 @@ export const pt = {
 			LATE: "Chegou tarde",
 			EXCUSED: "Falta justificada",
 			ABSENT: "Falta",
+			INJURED: "Lesionado",
 		},
 		user: {
 			ACTIVE: "Ativo",
@@ -3609,7 +3611,6 @@ export const pt = {
 			FERIAS_DESPORTIVAS: "Férias Desportivas",
 			COLONIAS: "Colónias",
 			dates: "{{from}} a {{to}}",
-			waitlisted: "Lista de espera",
 			signUpFerias: "Inscrever nas Férias Desportivas",
 			signUpColonias: "Inscrever nas Colónias",
 		},

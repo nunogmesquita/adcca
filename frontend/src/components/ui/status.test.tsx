@@ -1,7 +1,14 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import { StatusBadge } from "./StatusBadge";
-import { emdStatusLabel, STATUS_TONES, type StatusKind, statusLabel, statusTone } from "./status";
+import {
+	campStatus,
+	emdStatusLabel,
+	STATUS_TONES,
+	type StatusKind,
+	statusLabel,
+	statusTone,
+} from "./status";
 
 afterEach(() => {
 	cleanup();
@@ -36,6 +43,25 @@ describe("status map", () => {
 		expect(emdStatusLabel("EXPIRED", "01/09/2026")).toBe("Caducou a 01/09/2026");
 		expect(emdStatusLabel("MISSING", null)).toBe("EMD em falta");
 		expect(emdStatusLabel("VALID", null)).toBe("EMD válido");
+	});
+});
+
+describe("campStatus", () => {
+	it("shows a waiting sign-up as on the waitlist", () => {
+		expect(campStatus({ status: "PENDING", waitlisted: true })).toBe("WAITLISTED");
+		expect(statusLabel("camp", "WAITLISTED")).toBe("Lista de espera");
+	});
+
+	it("keeps a cancelled or ordinary sign-up's own status", () => {
+		expect(campStatus({ status: "CANCELLED", waitlisted: true })).toBe("CANCELLED");
+		expect(campStatus({ status: "INVOICED", waitlisted: false })).toBe("INVOICED");
+	});
+});
+
+describe("attendance status", () => {
+	it("labels an injured athlete instead of showing the raw value", () => {
+		expect(statusLabel("attendance", "INJURED")).toBe("Lesionado");
+		expect(statusTone("attendance", "INJURED")).toBe("warning");
 	});
 });
 

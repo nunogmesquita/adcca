@@ -1,6 +1,6 @@
 import { fetchFeriasEnrollmentsByEdition } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
-import { statusLabel } from "@/components/ui/status";
+import { campStatus, statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -181,7 +181,7 @@ export function renderFeriasEnrollmentCell(
 		case "totalAmount":
 			return <span className="font-medium">{money(e.totalAmount)}</span>;
 		case "status":
-			return <EnrollmentStatusBadge status={e.status} />;
+			return <EnrollmentStatusBadge status={campStatus(e)} />;
 		case "createdAt":
 			return <span className="text-text-light">{formatDateTime(e.createdAt)}</span>;
 	}

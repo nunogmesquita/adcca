@@ -67,7 +67,7 @@ export { StatCard } from "./StatCard";
 export { StatusBadge } from "./StatusBadge";
 export { SuccessToast, showSuccess } from "./SuccessToast";
 export type { StatusKind, StatusTone } from "./status";
-export { emdStatusLabel, STATUS_TONES, statusLabel, statusTone } from "./status";
+export { campStatus, emdStatusLabel, STATUS_TONES, statusLabel, statusTone } from "./status";
 export type { TabItem } from "./Tabs";
 export { Tabs } from "./Tabs";
 export { ThemeToggle } from "./ThemeToggle";
