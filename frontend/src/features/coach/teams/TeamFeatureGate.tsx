@@ -1,6 +1,8 @@
 import { Navigate, Outlet, useOutletContext } from "react-router";
 import type { TeamFeatures } from "@/api/teams";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
+import { coachIsSimple, coachSports } from "@/utils/sportRules";
+import { useCoachProfile } from "../profile/CoachProfileContext";
 import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** Where a team opens: attendance sits on the calendar, which is all a simple sport has to start from. */
@@ -26,4 +28,15 @@ export function FeatureGate({
 	// The gate has no path of its own, so a relative link lands beside it, under the game.
 	if (inGame) return <Navigate to="convocatoria" replace />;
 	return <Navigate to={`${base}/equipas/${teamId}/planos`} replace />;
+}
+
+/**
+ * Opens the exercise library and the documents only to coaches of a sport that plans trainings;
+ * the menu hides them from the others, and a typed address sends those back to the dashboard.
+ */
+export function FullCoachGate() {
+	const { profile } = useCoachProfile();
+	const base = usePanelBase();
+	if (coachIsSimple(coachSports(profile))) return <Navigate to={base} replace />;
+	return <Outlet />;
 }
