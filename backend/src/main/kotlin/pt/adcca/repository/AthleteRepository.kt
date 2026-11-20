@@ -144,13 +144,6 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     @Query("SELECT a FROM Athlete a WHERE a.id = :id AND a.deletedAt IS NULL")
     fun findActiveById(id: UUID): Optional<Athlete>
 
-    /** [name] must already be LIKE-escaped (backslash as escape character), see AthleteService. */
-    @Query(
-        "SELECT a FROM Athlete a WHERE a.deletedAt IS NULL " +
-            "AND LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%')) ESCAPE '\\'",
-    )
-    fun searchByNameActive(name: String): List<Athlete>
-
     @Query("SELECT DISTINCT a.parent.id FROM Athlete a WHERE a.id IN :ids")
     fun findParentIdsByIdIn(ids: Collection<UUID>): List<UUID>
 }

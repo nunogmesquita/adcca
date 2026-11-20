@@ -82,20 +82,6 @@ class AthleteRepositoryIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `searchByNameActive excludes archived athletes`() {
-        val name = "Zephyr${System.nanoTime()}"
-        val active = createAthlete(name, LocalDate.of(2015, 1, 1))
-        val archived = createAthlete(name, LocalDate.of(2015, 1, 1))
-        archived.deletedAt = Instant.now()
-        athleteRepository.saveAndFlush(archived)
-
-        val ids = athleteRepository.searchByNameActive(name).map { it.id }.toSet()
-
-        assertEquals(true, active.id in ids)
-        assertEquals(false, archived.id in ids)
-    }
-
-    @Test
     fun `findActiveOrWaitlistedByAthleteIdAndSeason returns active and waitlisted only`() {
         val suffix = System.nanoTime()
         val season = "S$suffix"
