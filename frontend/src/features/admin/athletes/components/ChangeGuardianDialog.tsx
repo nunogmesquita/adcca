@@ -2,11 +2,17 @@ import { useEffect, useState } from "react";
 import { changeGuardian, type GuardianTarget } from "@/api/athleteLifecycle";
 import type { Coach } from "@/api/coaches";
 import { fetchParentById, type ParentSearchResult } from "@/api/parents";
-import { CoachTypeahead, Field, ParentTypeahead, SelectField } from "@/components/form";
+import { CoachTypeahead, ParentTypeahead, SelectField } from "@/components/form";
 import { Alert, Button, ChipGroup, Dialog, DialogFooter } from "@/components/ui";
 import { RELATIONS } from "@/data/constants";
+import {
+	EMPTY_NEW_PARENT,
+	isNewParentValid,
+	type NewParentDraft,
+	NewParentFields,
+	toCreateParent,
+} from "@/features/admin/shared/NewParentFields";
 import { t } from "@/i18n";
-import { validationMessages as msg, validateEmail, validatePhone } from "@/utils/validation";
 
 interface ChangeGuardianDialogProps {
 	athleteId: string;
@@ -29,9 +35,8 @@ export function ChangeGuardianDialog({
 	const [mode, setMode] = useState<Mode>("existing");
 	const [picked, setPicked] = useState<ParentSearchResult | null>(null);
 	const [coach, setCoach] = useState<Coach | null>(null);
-	const [name, setName] = useState("");
-	const [email, setEmail] = useState("");
-	const [phone, setPhone] = useState("");
+	const [draft, setDraft] = useState<NewParentDraft>(EMPTY_NEW_PARENT);
+	// The relation of a coach who becomes the guardian.
 	const [relation, setRelation] = useState("");
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -44,29 +49,16 @@ export function ChangeGuardianDialog({
 			.catch(() => {});
 	}, [currentParentId, athleteId]);
 
-	const newParentValid =
-		name.trim() !== "" &&
-		validateEmail(email) &&
-		relation !== "" &&
-		(!phone || validatePhone(phone));
 	const ready = {
 		existing: picked !== null && picked.id !== currentParentId,
-		create: newParentValid,
+		create: isNewParentValid(draft),
 		coach: coach !== null && relation !== "",
 	}[mode];
 
 	function target(): GuardianTarget {
 		if (mode === "existing" && picked) return { parentId: picked.id };
 		if (mode === "coach" && coach) return { coachId: coach.id, relation };
-		return {
-			newParent: {
-				name: name.trim(),
-				email: email.trim(),
-				phone: phone || undefined,
-				relation,
-				whatsAppConsent: false,
-			},
-		};
+		return { newParent: toCreateParent(draft) };
 	}
 
 	async function handleConfirm() {
@@ -114,42 +106,7 @@ export function ChangeGuardianDialog({
 						/>
 					</div>
 				)}
-				{mode === "create" && (
-					<div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-						<Field
-							label={t("admin.parents.form.nameLabel")}
-							value={name}
-							onChange={setName}
-							required
-						/>
-						<Field
-							label={t("admin.parents.form.emailLabel")}
-							value={email}
-							type="email"
-							onChange={setEmail}
-							validate={validateEmail}
-							errorMessage={msg.invalidEmail}
-							required
-						/>
-						<Field
-							label={t("admin.parents.form.phoneLabel")}
-							value={phone}
-							onChange={setPhone}
-							maxLength={9}
-							digitsOnly
-							validate={validatePhone}
-							errorMessage={msg.invalidPhone}
-						/>
-						<SelectField
-							label={t("admin.parents.form.relationLabel")}
-							value={relation}
-							options={RELATIONS.map((r) => ({ value: r.key, label: r.label }))}
-							onChange={setRelation}
-							placeholder={t("admin.parents.form.relationPlaceholder")}
-							required
-						/>
-					</div>
-				)}
+				{mode === "create" && <NewParentFields value={draft} onChange={setDraft} />}
 				<p>{t("admin.athletes.guardian.explain", { from: currentParentName })}</p>
 				{!currentKeepsAthletes && (
 					<Alert tone="info">
