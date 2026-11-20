@@ -38,6 +38,7 @@ export { ErrorToast, reportRequestFailure } from "./ErrorToast";
 export { HtmlContent } from "./HtmlContent";
 export type { IconConcept } from "./Icon";
 export { ICONS, Icon } from "./Icon";
+export { IconButton } from "./IconButton";
 export { ImageLightbox } from "./ImageLightbox";
 export { InfoTip } from "./InfoTip";
 export { LinkCard } from "./LinkCard";
