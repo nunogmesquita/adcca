@@ -151,6 +151,7 @@ export const pt = {
 		units: {
 			cm: "{{value}} cm",
 			kg: "{{value}} kg",
+			years: "{{value}} anos",
 		},
 		entityAthletes: "atletas",
 		entityRecords: "registos",
