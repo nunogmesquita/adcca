@@ -3524,6 +3524,7 @@ export const pt = {
 			weight: "Peso ({{date}})",
 			documents: "Documentos e autorizações",
 			photo: "Fotografia",
+			siblings: "Irmãos",
 			ccDocument: "Cartão de Cidadão",
 			ccExpires: "Expira a {{date}}",
 			emd: "Exame médico",

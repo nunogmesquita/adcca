@@ -139,6 +139,8 @@ export interface PortalAthlete {
 	role?: PortalGuardianRole;
 	/** For the main guardian: who else follows the child in the portal. */
 	coGuardians?: string[];
+	/** The child's brothers and sisters this guardian also follows. */
+	siblings?: { id: string; name: string; photoUrl: string | null }[];
 }
 
 export type PortalAttendanceStatus = "PRESENT" | "LATE" | "EXCUSED" | "ABSENT" | "INJURED";

@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { useParams } from "react-router";
+import { Link, useParams } from "react-router";
 import type { DocumentInfo } from "@/api/documents";
 import {
 	fetchPortalAthlete,
@@ -20,6 +20,7 @@ import {
 	DocumentRow,
 	EmptyState,
 	ICONS,
+	Icon,
 	LinkCard,
 	LoadError,
 	LoadingState,
@@ -44,7 +45,7 @@ import { isMainGuardian } from "../guardianRole";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 import { portalDocumentSource } from "../portalDocumentSource";
-import { addActivityPath, equipmentOrderPath, renewalPath } from "../portalLinks";
+import { addActivityPath, childPath, equipmentOrderPath, renewalPath } from "../portalLinks";
 
 /** A child's page: activities this season, attendance, personal data, documents and orders. */
 export function ParentChildPage() {
@@ -114,6 +115,7 @@ export function ParentChildPage() {
 
 			<PersonalSection child={child} onChanged={refresh} />
 			<DocumentsSection child={child} onChanged={refresh} />
+			{(child.siblings?.length ?? 0) > 0 && <SiblingsSection siblings={child.siblings ?? []} />}
 			{orders.status === "ready" && (
 				<EquipmentSection
 					athleteId={child.id}
@@ -461,6 +463,37 @@ function EquipmentSection({
 					))}
 				</RowList>
 			)}
+		</DetailSection>
+	);
+}
+
+/** The child's brothers and sisters, each opening their own page; the same cards as on the admin record. */
+function SiblingsSection({
+	siblings,
+}: Readonly<{ siblings: NonNullable<PortalAthlete["siblings"]> }>) {
+	return (
+		<DetailSection title={t("parent.child.siblings")} count={siblings.length}>
+			<ul className="grid gap-2 sm:grid-cols-2">
+				{siblings.map((sibling) => (
+					<li key={sibling.id}>
+						<Link
+							to={childPath(sibling.id)}
+							className="flex min-h-14 items-center gap-3 rounded-lg border border-border p-3 transition hover:border-primary/40 hover:bg-bg-light focus-visible:outline-2 focus-visible:outline-primary"
+						>
+							<Avatar
+								initial={initials(sibling.name)}
+								photoUrl={sibling.photoUrl}
+								alt=""
+								size="sm"
+							/>
+							<span className="min-w-0 flex-1 truncate text-sm font-medium text-on-surface">
+								{sibling.name}
+							</span>
+							<Icon name="chevron_right" className="text-text-light" />
+						</Link>
+					</li>
+				))}
+			</ul>
 		</DetailSection>
 	);
 }

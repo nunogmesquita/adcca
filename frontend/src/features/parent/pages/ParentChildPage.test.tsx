@@ -118,3 +118,25 @@ describe("ParentChildPage for a co-guardian", () => {
 		expect(screen.getByText("Também acompanham no portal: Rui Costa.")).toBeInTheDocument();
 	});
 });
+
+describe("ParentChildPage siblings", () => {
+	it("lists the brothers and sisters the guardian follows, each opening their page", async () => {
+		api.fetchPortalAthlete.mockResolvedValue({
+			...child,
+			siblings: [{ id: "at2", name: "Rita Silva", photoUrl: null }],
+		});
+		await show();
+
+		expect(screen.getByRole("heading", { name: /Irmãos/ })).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: /Rita Silva/ })).toHaveAttribute(
+			"href",
+			"/encarregado/filhos/at2",
+		);
+	});
+
+	it("shows no siblings section for an only child", async () => {
+		api.fetchPortalAthlete.mockResolvedValue({ ...child, siblings: [] });
+		await show();
+		expect(screen.queryByRole("heading", { name: /Irmãos/ })).not.toBeInTheDocument();
+	});
+});
