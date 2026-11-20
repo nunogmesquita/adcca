@@ -1,7 +1,10 @@
+import { useState } from "react";
 import { Link } from "react-router";
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { WeekSession } from "@/api/coachPlan";
+import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
 import { EVENT_CLASSES, eventLabel, gameTitle } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
@@ -28,7 +31,12 @@ interface WeekGridProps {
 
 /** The week: J-n across the top, and what each session does part by part. */
 export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGridProps) {
+	const isPhone = useIsPhone();
 	const days = Array.from({ length: 7 }, (_, i) => addDays(monday, i));
+	// On a phone one day shows at a time: today when it is in this week, else the Monday.
+	const [picked, setPicked] = useState<string | null>(null);
+	const shownDay =
+		picked && days.includes(picked) ? picked : days.includes(todayIso()) ? todayIso() : monday;
 	const byDay = eventsByDay(events);
 	const gameDays = new Set(
 		events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
@@ -166,6 +174,129 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 			))}
 		</ul>
 	);
+
+	const weekdayName = (index: number) =>
+		t(`coach.yearPlan.weekday.${WEEKDAYS[index] as (typeof WEEKDAYS)[number]}`);
+
+	if (isPhone) {
+		const index = days.indexOf(shownDay);
+		const main = mainEventOf(shownDay);
+		const plan = main?.type === "TRAINING" ? sessionOf(main.id) : undefined;
+		const emphasis =
+			main?.type === "TRAINING" && suggest
+				? suggestedEmphasis(trainings.length, daysToGame(shownDay, gameDays))
+				: null;
+		return (
+			<div className="space-y-3">
+				<div
+					role="tablist"
+					aria-label={t("coach.yearPlan.session")}
+					className="grid grid-cols-7 gap-0.5"
+				>
+					{days.map((day, i) => {
+						const selected = day === shownDay;
+						return (
+							<button
+								key={day}
+								type="button"
+								role="tab"
+								aria-selected={selected}
+								onClick={() => setPicked(day)}
+								className={`flex min-h-14 cursor-pointer flex-col items-center justify-center rounded px-0.5 py-1 text-[11px] font-bold leading-tight ${
+									selected
+										? "bg-primary text-white"
+										: gameDays.has(day)
+											? "bg-primary/15 text-primary"
+											: "bg-surface-container text-on-surface"
+								}`}
+							>
+								{weekdayName(i).slice(0, 3)}
+								<span className="text-sm tabular-nums">{Number(day.slice(8))}</span>
+								<span className="text-[10px] font-semibold">
+									{matchDayLabel(day, gameDays) ?? " "}
+								</span>
+							</button>
+						);
+					})}
+				</div>
+				<section role="tabpanel" aria-label={weekdayName(index)} className="space-y-2">
+					<h3 className="text-base font-semibold text-on-surface">
+						{weekdayName(index)}, {Number(shownDay.slice(8))}{" "}
+						{monthFormat.format(new Date(`${shownDay}T00:00:00Z`)).replace(".", "")}
+					</h3>
+					{main ? (
+						<Link
+							to={eventHref(teamId, main)}
+							className={`block rounded-lg p-3 text-sm leading-tight ${EVENT_CLASSES[main.type]}`}
+						>
+							<b className="block text-lg font-extrabold">
+								{main.type === "GAME" && main.game
+									? gameTitle(main.game)
+									: main.type === "TRAINING"
+										? eventLabel(main)
+										: t(`coach.calendar.type.${main.type}`)}
+							</b>
+							{lisbonParts(main.startsAt).time.replace(":", "h")}
+							{emphasis && (
+								<small className="mt-1 block text-xs">
+									{t("coach.yearPlan.suggested", {
+										emphasis: t(`coach.yearPlan.emphasis.${emphasis}`),
+									})}
+								</small>
+							)}
+						</Link>
+					) : (
+						<p className="rounded-lg bg-surface-container p-3 text-sm font-semibold text-text-light">
+							{t("coach.yearPlan.rest")}
+						</p>
+					)}
+					{main?.type === "TRAINING" && (
+						<dl className="divide-y divide-border rounded-lg bg-surface-dim text-sm">
+							{PARTS.map((part) => (
+								<div key={part} className="flex gap-3 p-2.5">
+									<dt className="w-24 shrink-0 font-bold text-navy-ink">
+										{t(`coach.library.part.${part}`)}
+									</dt>
+									<dd className="min-w-0 text-on-surface">
+										{plan?.parts[part]?.join(", ") || "—"}
+									</dd>
+								</div>
+							))}
+							<div className="flex gap-3 p-2.5">
+								<dt className="w-24 shrink-0 font-bold text-navy-ink">
+									{t("coach.yearPlan.plannedLoad")}
+								</dt>
+								<dd className="font-bold tabular-nums text-on-surface">
+									{plan?.plannedLoad != null
+										? t("coach.yearPlan.load", { load: String(plan.plannedLoad) })
+										: "—"}
+								</dd>
+							</div>
+						</dl>
+					)}
+					{moreOn(shownDay).length > 0 && (
+						<ul className="space-y-1">
+							{moreOn(shownDay).map((event) => (
+								<li key={event.id}>
+									<Link
+										to={eventHref(teamId, event)}
+										className={`flex min-h-11 items-center justify-between gap-2 rounded px-3 py-2 text-sm ${EVENT_CLASSES[event.type]}`}
+									>
+										<b className="font-semibold">
+											{event.type === "GAME" && event.game
+												? gameTitle(event.game)
+												: eventLabel(event)}
+										</b>
+										{lisbonParts(event.startsAt).time.replace(":", "h")}
+									</Link>
+								</li>
+							))}
+						</ul>
+					)}
+				</section>
+			</div>
+		);
+	}
 
 	return (
 		<div className="overflow-x-auto">
