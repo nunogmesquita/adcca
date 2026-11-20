@@ -1,6 +1,6 @@
-import { Link } from "react-router";
 import { fetchPortalEquipmentOrders } from "@/api/parentPortal";
-import { buttonClasses, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { EmptyState, PageHeader, Panel } from "@/components/ui";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -20,9 +20,9 @@ export function ParentEquipmentPage() {
 				title={t("parent.equipment.title")}
 				actions={
 					buysForFamily(me) ? (
-						<Link to={equipmentOrderPath()} className={buttonClasses("primary", "md")}>
+						<ButtonLink to={equipmentOrderPath()} variant="primary">
 							{t("parent.equipment.order")}
-						</Link>
+						</ButtonLink>
 					) : undefined
 				}
 			/>

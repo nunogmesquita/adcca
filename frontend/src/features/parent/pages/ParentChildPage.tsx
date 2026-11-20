@@ -1,5 +1,5 @@
 import { type ReactNode, useState } from "react";
-import { Link, useParams } from "react-router";
+import { useParams } from "react-router";
 import {
 	deletePortalDocument,
 	fetchPortalAthlete,
@@ -15,7 +15,6 @@ import {
 	Avatar,
 	BackButton,
 	Button,
-	buttonClasses,
 	ConfirmDialog,
 	DocumentList,
 	DocumentRow,
@@ -25,6 +24,7 @@ import {
 	PageHeader,
 	Panel,
 } from "@/components/ui";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
 import { StatusBadge } from "@/components/ui/StatusBadge";
@@ -166,12 +166,9 @@ function ActivitiesSection({
 						actions={
 							main && !child.archived && (e.status === "ACTIVE" || e.status === "WAITLISTED") ? (
 								<div className="mt-3 flex gap-2">
-									<Link
-										to={addActivityPath(child.id)}
-										className={buttonClasses("primary", "md", "flex-1")}
-									>
+									<ButtonLink to={addActivityPath(child.id)} variant="primary" className="flex-1">
 										{t("parent.cancel.change")}
-									</Link>
+									</ButtonLink>
 									<Button variant="destructive" className="flex-1" onClick={() => setCancelling(e)}>
 										{t("parent.cancel.cancel")}
 									</Button>
@@ -187,12 +184,12 @@ function ActivitiesSection({
 					</p>
 				)}
 				{season && main && (
-					<Link
+					<ButtonLink
 						to={current.length === 0 ? renewalPath(child.id) : addActivityPath(child.id)}
-						className={buttonClasses(current.length === 0 ? "primary" : "outline", "md")}
+						variant={current.length === 0 ? "primary" : "outline"}
 					>
 						{current.length === 0 ? t("parent.child.renew") : t("parent.child.addActivity")}
-					</Link>
+					</ButtonLink>
 				)}
 				{showEarlier && earlier.map((e) => <EnrollmentCard key={e.id} enrollment={e} showSeason />)}
 			</div>
@@ -479,12 +476,9 @@ function EquipmentSection({
 			title={t("parent.child.equipment")}
 			action={
 				canOrder ? (
-					<Link
-						to={equipmentOrderPath(athleteId)}
-						className="text-sm font-semibold text-primary hover:underline"
-					>
+					<ButtonLink to={equipmentOrderPath(athleteId)} variant="link">
 						{t("parent.child.orderEquipment")}
-					</Link>
+					</ButtonLink>
 				) : undefined
 			}
 		>

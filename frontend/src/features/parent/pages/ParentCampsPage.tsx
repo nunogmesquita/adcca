@@ -1,6 +1,6 @@
-import { Link } from "react-router";
 import { fetchPortalCampOptions, fetchPortalCamps } from "@/api/parentPortal";
-import { buttonClasses, campStatus, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { campStatus, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -46,14 +46,14 @@ export function ParentCampsPage() {
 			{(signUp?.feriasDesportivas || signUp?.colonias) && (
 				<div className="flex flex-wrap gap-2">
 					{signUp.feriasDesportivas && (
-						<Link to="/inscricoes/ferias-desportivas" className={buttonClasses("outline", "md")}>
+						<ButtonLink to="/inscricoes/ferias-desportivas" variant="outline">
 							{t("parent.camps.signUpFerias")}
-						</Link>
+						</ButtonLink>
 					)}
 					{signUp.colonias && (
-						<Link to="/inscricoes/colonias" className={buttonClasses("outline", "md")}>
+						<ButtonLink to="/inscricoes/colonias" variant="outline">
 							{t("parent.camps.signUpColonias")}
-						</Link>
+						</ButtonLink>
 					)}
 				</div>
 			)}
