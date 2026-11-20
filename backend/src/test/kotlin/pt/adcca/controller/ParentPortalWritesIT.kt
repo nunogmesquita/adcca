@@ -307,6 +307,66 @@ class ParentPortalWritesIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a guardian sends their own new citizen card with its expiry date`() {
+        val parent = parent()
+        val token = tokenService.issue(parent.email)
+
+        mockMvc.post("/api/v1/parent/me/documents/upload-url") {
+            header(HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"fileName":"cc.jpg","contentType":"image/jpeg","fileSize":1000}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.documentId") { exists() }
+        }
+        val document = documentRepository.findByEntityTypeAndEntityIdAndDocType(
+            pt.adcca.model.enums.EntityType.PARENT,
+            parent.id!!,
+            pt.adcca.model.enums.DocumentType.CITIZEN_CARD,
+        )!!
+        // The browser puts the file in storage between the two calls; here it is marked as arrived.
+        documentRepository.saveAndFlush(document.apply { status = pt.adcca.model.enums.DocumentStatus.ACTIVE })
+
+        mockMvc.post("/api/v1/parent/me/documents/${document.id}/confirm") {
+            header(HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = "{}"
+        }.andExpect { status { isBadRequest() } }
+
+        val validity = java.time.LocalDate.now().plusYears(5)
+        mockMvc.post("/api/v1/parent/me/documents/${document.id}/confirm") {
+            header(HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"ccValidity":"$validity"}"""
+        }.andExpect { status { isNoContent() } }
+
+        assertThat(parentRepository.findById(parent.id!!).get().ccValidity).isEqualTo(validity)
+        mockMvc.get("/api/v1/parent/me") { header(HEADER, token) }.andExpect {
+            jsonPath("$.ccDocument.fileName") { value("cc.jpg") }
+        }
+    }
+
+    @Test
+    fun `a guardian cannot confirm another family's card`() {
+        val owner = parent()
+        val card = documentRepository.saveAndFlush(
+            pt.adcca.model.Document(
+                entityType = pt.adcca.model.enums.EntityType.PARENT,
+                entityId = owner.id!!,
+                docType = pt.adcca.model.enums.DocumentType.CITIZEN_CARD,
+                fileName = "cc.jpg",
+                contentType = "image/jpeg",
+                s3Key = "documents/PARENT/${owner.id}/CITIZEN_CARD/x.jpg",
+            ),
+        )
+        mockMvc.post("/api/v1/parent/me/documents/${card.id}/confirm") {
+            header(HEADER, tokenService.issue(parent().email))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"ccValidity":"${java.time.LocalDate.now().plusYears(1)}"}"""
+        }.andExpect { status { isNotFound() } }
+    }
+
+    @Test
     fun `the original submission is served to its family only`() {
         val parent = parent()
         val child = athlete(parent)

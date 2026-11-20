@@ -129,7 +129,19 @@ class ParentPortalService(
                 ParentChangeStatus.PENDING,
             ).firstOrNull()?.requestedEmail,
             alerts = alerts(children.filter { it.deletedAt == null }),
+            ccDocument = ownCard(parent.id!!),
         )
+    }
+
+    /** The guardian's own Cartão de Cidadão file, if the club has one. */
+    private fun ownCard(parentId: UUID): PortalDocument? {
+        val card = documentRepository.findByEntityTypeAndEntityIdAndDocType(
+            EntityType.PARENT,
+            parentId,
+            DocumentType.CITIZEN_CARD,
+        )?.takeIf { it.status == DocumentStatus.ACTIVE } ?: return null
+        val url = documentService.getDownloadUrls(listOf(card.id!!))[card.id]
+        return PortalDocument(card.id!!, card.docType.name, card.uploadedAt, url, card.fileName, card.contentType)
     }
 
     @Transactional(readOnly = true)

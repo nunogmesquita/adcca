@@ -4,6 +4,7 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.PortalConsentUpdate
+import pt.adcca.controller.dto.PortalOwnCardUploadRequest
 import pt.adcca.controller.dto.PortalUploadRequest
 import pt.adcca.controller.dto.UploadUrlResponse
 import pt.adcca.error.BadRequestException
@@ -20,6 +21,7 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.ParentRepository
 import pt.adcca.service.DocumentService
 import pt.adcca.service.familychanges.FamilyChangeLogService
 
@@ -35,8 +37,52 @@ class ParentPortalPaperworkService(
     private val documentService: DocumentService,
     private val documentRepository: DocumentRepository,
     private val athleteRepository: AthleteRepository,
+    private val parentRepository: ParentRepository,
     private val changeLog: FamilyChangeLogService,
 ) {
+
+    /** Where the guardian's own new Cartão de Cidadão goes; it replaces the one the club has. */
+    @Transactional
+    fun requestOwnCardUpload(parent: Parent, request: PortalOwnCardUploadRequest): UploadUrlResponse {
+        val existing = documentRepository.findByEntityTypeAndEntityIdAndDocType(
+            EntityType.PARENT,
+            parent.id!!,
+            DocumentType.CITIZEN_CARD,
+        )
+        return documentService.requestUpload(
+            entityType = EntityType.PARENT,
+            entityId = parent.id!!,
+            docType = DocumentType.CITIZEN_CARD,
+            fileName = request.fileName,
+            contentType = request.contentType,
+            fileSize = request.fileSize!!,
+            publicUpload = true,
+            replaceDocumentId = existing?.takeIf { it.status == DocumentStatus.ACTIVE }?.id,
+        )
+    }
+
+    /** Marks the guardian's new card as theirs and sets its expiry date, which ends the CC alert. */
+    @Transactional
+    fun confirmOwnCard(parent: Parent, documentId: UUID, ccValidity: java.time.LocalDate?) {
+        val document = documentRepository.findById(documentId).orElse(null)
+            ?.takeIf {
+                it.entityType == EntityType.PARENT && it.entityId == parent.id &&
+                    it.docType == DocumentType.CITIZEN_CARD
+            }
+            ?: throw NotFoundException(Messages.DOCUMENT_NOT_FOUND)
+        if (ccValidity == null) throw BadRequestException(Messages.PARENT_PORTAL_CC_VALIDITY_REQUIRED)
+        if (ccValidity.isBefore(java.time.LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID))) {
+            throw BadRequestException(Messages.PARENT_PORTAL_CC_VALIDITY_PAST)
+        }
+        documentService.confirmUpload(document.id!!)
+        val changes = mutableListOf(FieldChange("document", null, document.docType.name))
+        if (ccValidity != parent.ccValidity) {
+            changes += FieldChange("ccValidity", parent.ccValidity?.toString(), ccValidity.toString())
+            parent.ccValidity = ccValidity
+            parentRepository.save(parent)
+        }
+        changeLog.record(parent.id!!, null, ParentChangeKind.DOCUMENT, ParentChangeActor.PARENT, changes)
+    }
 
     @Transactional
     fun updateConsents(parent: Parent, athlete: Athlete, request: PortalConsentUpdate) {

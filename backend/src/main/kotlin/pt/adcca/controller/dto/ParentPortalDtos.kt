@@ -40,6 +40,8 @@ data class PortalMeResponse(
     val activeSeason: String?,
     /** A request to change the sign-in email still waiting for the club. */
     val pendingEmailChange: String?,
+    /** The guardian's own Cartão de Cidadão file, when the club has one. */
+    val ccDocument: PortalDocument? = null,
     val children: List<PortalChildSummary>,
     val alerts: List<PortalAlert>,
 )
@@ -392,6 +394,19 @@ data class PortalUploadRequest(
     val contentType: String,
 
     @field:NotNull
+    val fileSize: Long?,
+)
+
+/** The guardian's own Cartão de Cidadão; nothing else of theirs is uploaded from the portal. */
+data class PortalOwnCardUploadRequest(
+    @field:NotBlank
+    @field:Size(max = 255)
+    val fileName: String,
+
+    @field:NotBlank
+    val contentType: String,
+
+    @field:jakarta.validation.constraints.NotNull
     val fileSize: Long?,
 )
 
