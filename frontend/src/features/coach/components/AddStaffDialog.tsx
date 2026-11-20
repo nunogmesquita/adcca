@@ -15,9 +15,9 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 
-const SEARCH_DELAY_MS = 250;
 const NAME_MAX = 255;
 const PHONE_LENGTH = 9;
 
@@ -51,23 +51,22 @@ export function AddStaffDialog({
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
+	const debouncedQuery = useDebouncedValue(query);
+
 	useEffect(() => {
 		if (mode !== "existing") return;
 		let cancelled = false;
-		const timer = setTimeout(() => {
-			search(query)
-				.then((found) => {
-					if (!cancelled) setCandidates(found);
-				})
-				.catch(() => {
-					if (!cancelled) setCandidates([]);
-				});
-		}, SEARCH_DELAY_MS);
+		search(debouncedQuery)
+			.then((found) => {
+				if (!cancelled) setCandidates(found);
+			})
+			.catch(() => {
+				if (!cancelled) setCandidates([]);
+			});
 		return () => {
 			cancelled = true;
-			clearTimeout(timer);
 		};
-	}, [mode, query, search]);
+	}, [mode, debouncedQuery, search]);
 
 	// A new person is staff, and a STAFF person can only be given their roles.
 	const options: readonly StaffFunction[] = teamStaffFunctions(

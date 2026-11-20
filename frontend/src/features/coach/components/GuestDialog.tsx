@@ -5,10 +5,10 @@ import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
 
-const SEARCH_DELAY_MS = 250;
 const NAME_MAX = 100;
 
 type Mode = "club" | "trial";
@@ -38,27 +38,26 @@ export function GuestDialog({
 	const [trialName, setTrialName] = useState("");
 	const [error, setError] = useState<string | null>(null);
 
+	const debouncedQuery = useDebouncedValue(query);
+
 	useEffect(() => {
 		if (mode !== "club") return;
 		let cancelled = false;
-		const timer = setTimeout(() => {
-			search(query)
-				.then((list) => {
-					if (cancelled) return;
-					setFound(list);
-					setError(null);
-				})
-				.catch((err) => {
-					if (cancelled) return;
-					setFound([]);
-					setError(err instanceof Error ? err.message : t("coach.attendance.errorSearch"));
-				});
-		}, SEARCH_DELAY_MS);
+		search(debouncedQuery)
+			.then((list) => {
+				if (cancelled) return;
+				setFound(list);
+				setError(null);
+			})
+			.catch((err) => {
+				if (cancelled) return;
+				setFound([]);
+				setError(err instanceof Error ? err.message : t("coach.attendance.errorSearch"));
+			});
 		return () => {
 			cancelled = true;
-			clearTimeout(timer);
 		};
-	}, [mode, query, search]);
+	}, [mode, debouncedQuery, search]);
 
 	const canAdd = mode === "club" ? picked !== null : trialName.trim() !== "";
 

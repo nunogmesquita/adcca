@@ -8,11 +8,10 @@ import {
 	LoadingState,
 	PageHeader,
 } from "@/components/ui";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 import { useReferencial } from "../referencial/useReferencial";
 import { MoveTile } from "./components/MoveTile";
-
-const SEARCH_DELAY_MS = 250;
 
 /** The club's tactical moves: find one to open, or draw a new one. */
 export function MovesLibraryPage() {
@@ -23,26 +22,25 @@ export function MovesLibraryPage() {
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
 
+	const debouncedQuery = useDebouncedValue(query);
+
 	useEffect(() => {
 		let cancelled = false;
-		const timer = setTimeout(() => {
-			fetchMoves({ moment: moment || undefined, q: query || undefined })
-				.then((found) => {
-					if (cancelled) return;
-					setItems(found);
-					setError(null);
-				})
-				.catch(
-					(err) =>
-						!cancelled && setError(err instanceof Error ? err.message : t("coach.moves.errorLoad")),
-				)
-				.finally(() => !cancelled && setLoading(false));
-		}, SEARCH_DELAY_MS);
+		fetchMoves({ moment: moment || undefined, q: debouncedQuery || undefined })
+			.then((found) => {
+				if (cancelled) return;
+				setItems(found);
+				setError(null);
+			})
+			.catch(
+				(err) =>
+					!cancelled && setError(err instanceof Error ? err.message : t("coach.moves.errorLoad")),
+			)
+			.finally(() => !cancelled && setLoading(false));
 		return () => {
 			cancelled = true;
-			clearTimeout(timer);
 		};
-	}, [moment, query]);
+	}, [moment, debouncedQuery]);
 
 	const moments = referencial?.moments ?? [];
 	const momentName = (code: string) => moments.find((m) => m.code === code)?.name ?? code;
