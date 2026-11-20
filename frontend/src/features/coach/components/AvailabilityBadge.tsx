@@ -1,4 +1,5 @@
-import { Badge } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
+import { statusLabel, statusTone, TONE_BADGE } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { LAST_STAGE } from "../physical/rtp";
 
@@ -7,20 +8,23 @@ interface AvailabilityBadgeProps {
 	readonly injury: { stage: number | null } | null;
 }
 
+/** Where an injured athlete is: unavailable, recovering at a stage, or back at the last one. */
+function availabilityOf(injury: AvailabilityBadgeProps["injury"]): string {
+	if (!injury) return "AVAILABLE";
+	if (injury.stage === LAST_STAGE) return "AVAILABLE";
+	if (injury.stage !== null && injury.stage > 0) return "RECOVERING";
+	return "UNAVAILABLE";
+}
+
 /** An athlete's availability as a coloured badge; the dot keeps it readable without colour. */
 export function AvailabilityBadge({ injury }: AvailabilityBadgeProps) {
-	let variant: "green" | "red" | "amber" = "green";
-	let label = t("coach.clinicalStatus.available");
-	if (injury) {
-		variant = injury.stage === LAST_STAGE ? "green" : "red";
-		label = t("coach.clinicalStatus.unavailable");
-		if (injury.stage !== null) {
-			if (injury.stage > 0 && injury.stage < LAST_STAGE) variant = "amber";
-			label = t("coach.clinicalStatus.stage", { stage: String(injury.stage) });
-		}
-	}
+	const status = availabilityOf(injury);
+	// With consent, an injury names its return-to-play stage instead of the plain status.
+	let label = statusLabel("availability", injury ? "UNAVAILABLE" : "AVAILABLE");
+	if (injury?.stage != null)
+		label = t("coach.clinicalStatus.stage", { stage: String(injury.stage) });
 	return (
-		<Badge variant={variant}>
+		<Badge variant={TONE_BADGE[statusTone("availability", status)]}>
 			<span
 				className="mr-1.5 inline-block h-1.5 w-1.5 rounded-full bg-current align-middle"
 				aria-hidden="true"

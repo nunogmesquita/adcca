@@ -1,6 +1,7 @@
 import type { PaymentInstrument } from "@/api/invoices";
-import { Badge } from "@/components/ui";
+import { StatusBadge } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 
 interface InvoicePaymentDetailsProps {
@@ -8,17 +9,6 @@ interface InvoicePaymentDetailsProps {
 	paymentNoteNumber: string | null;
 	payments: PaymentInstrument[];
 }
-
-type BadgeVariant = "green" | "amber" | "red" | "gray" | "blue";
-
-const STATUS_VARIANT: Record<string, BadgeVariant> = {
-	PENDING: "amber",
-	PAID: "green",
-	CREDITED: "blue",
-	EXPIRED: "gray",
-	SUPERSEDED: "gray",
-	FAILED: "red",
-};
 
 /** The invoice's due date, payment note number and every Multibanco reference / MB WAY link issued for it. */
 export function InvoicePaymentDetails({
@@ -49,9 +39,7 @@ export function InvoicePaymentDetails({
 							<span className="font-medium text-on-surface">
 								{t(`admin.parents.invoices.method.${payment.method}`)}
 							</span>
-							<Badge variant={STATUS_VARIANT[payment.status] ?? "gray"}>
-								{t(`admin.parents.invoices.instrumentStatus.${payment.status}`)}
-							</Badge>
+							<StatusBadge kind="paymentInstrument" status={payment.status} />
 							<span className="text-text-muted">{money(payment.amount)}</span>
 							{payment.reference && (
 								<span className="text-text-muted">
@@ -94,10 +82,6 @@ export function InvoicePaymentDetails({
 			)}
 		</div>
 	);
-}
-
-function formatDate(value: string): string {
-	return new Date(value).toLocaleDateString("pt-PT", { timeZone: "Europe/Lisbon" });
 }
 
 /** An instrument expires at the start of the day after its last payable day. */

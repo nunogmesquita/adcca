@@ -1,7 +1,7 @@
 import { Link } from "react-router";
 import { fetchPortalCampOptions, fetchPortalCamps } from "@/api/parentPortal";
 import { buttonClasses, campStatus, EmptyState, PageHeader, Panel } from "@/components/ui";
-import { EnrollmentStatusBadge } from "@/features/admin/shared/EnrollmentStatusBadge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -36,7 +36,7 @@ export function ParentCampsPage() {
 								</span>
 							</span>
 							<span className="flex flex-col items-end gap-1">
-								<EnrollmentStatusBadge status={campStatus(camp)} />
+								<StatusBadge kind="camp" status={campStatus(camp)} />
 								<span className="text-sm font-semibold tabular-nums">{money(camp.amount)}</span>
 							</span>
 						</li>

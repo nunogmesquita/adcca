@@ -1,3 +1,5 @@
+import { type StatusTone, TONE_CLASSES } from "@/components/ui/status";
+
 interface ScoreBadgeProps {
 	/** "2 – 4", home side first. */
 	readonly score: string;
@@ -5,11 +7,11 @@ interface ScoreBadgeProps {
 	readonly size?: "md" | "lg";
 }
 
-const RESULT_CLASSES = {
-	win: "bg-status-success-bg text-status-success-text",
-	draw: "bg-status-warning-bg text-status-warning-text",
-	loss: "bg-status-danger-bg text-status-danger-text",
-} as const;
+/** A win reads as good news, a draw as so-so, a loss as bad: the status tones of every portal. */
+const RESULT_TONE = { win: "success", draw: "warning", loss: "danger" } as const satisfies Record<
+	ScoreBadgeProps["result"],
+	StatusTone
+>;
 
 const SIZE_CLASSES = {
 	md: "px-4 py-2 text-4xl sm:text-5xl",
@@ -20,7 +22,7 @@ const SIZE_CLASSES = {
 export function ScoreBadge({ score, result, size = "md" }: Readonly<ScoreBadgeProps>) {
 	return (
 		<span
-			className={`inline-block whitespace-nowrap rounded-lg font-display font-extrabold leading-none tabular-nums ${RESULT_CLASSES[result]} ${SIZE_CLASSES[size]}`}
+			className={`inline-block whitespace-nowrap rounded-lg font-display font-extrabold leading-none tabular-nums ${TONE_CLASSES[RESULT_TONE[result]]} ${SIZE_CLASSES[size]}`}
 		>
 			{score}
 		</span>

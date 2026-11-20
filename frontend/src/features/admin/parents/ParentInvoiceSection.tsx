@@ -9,10 +9,11 @@ import {
 	resendInvoiceEmail,
 } from "@/api/invoices";
 import { ConfirmDialog, EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { InvoiceStatusBadge } from "../shared/InvoiceStatusBadge";
 import { InvoicePaymentDetails } from "./components/InvoicePaymentDetails";
 
 interface ParentInvoiceSectionProps {
@@ -67,8 +68,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 		setDetail((prev) => (prev && prev.id === invoiceId ? updated : prev));
 	}
 
-	const cancellable = (status: string) =>
-		status === "DRAFT" || status === "SENT" || status === "OVERDUE";
+	const cancellable = (status: string) => status === "DRAFT" || isUnpaidInvoice(status);
 
 	const load = useCallback(() => {
 		setLoading(true);
@@ -118,7 +118,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 						<span className="text-sm font-semibold tabular-nums text-on-surface">
 							{money(inv.netAmount)}
 						</span>
-						<InvoiceStatusBadge status={inv.status} />
+						<StatusBadge kind="invoice" status={inv.status} />
 						<Icon
 							name={expandedId === inv.id ? ICONS.collapse : ICONS.expand}
 							className="text-text-light"
@@ -151,7 +151,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								payments={detail.payments}
 							/>
 							<div className="flex items-center gap-2 pt-2">
-								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
+								{isUnpaidInvoice(inv.status) && (
 									<button
 										type="button"
 										onClick={() => void handleResend(inv.id)}
@@ -164,7 +164,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 											: t("admin.parents.invoices.resendEmail")}
 									</button>
 								)}
-								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
+								{isUnpaidInvoice(inv.status) && (
 									<button
 										type="button"
 										onClick={() => void handleRemind(inv.id)}

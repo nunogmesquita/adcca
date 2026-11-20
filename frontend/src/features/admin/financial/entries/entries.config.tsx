@@ -2,8 +2,8 @@ import type { FinancialCategory, FinancialEntry } from "@/api/financial";
 import { fetchEntries } from "@/api/financial";
 import { fetchInvoices, type InvoiceListItem } from "@/api/invoices";
 import { ICONS, Icon } from "@/components/ui";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
-import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
@@ -171,7 +171,7 @@ export function renderEntryCell(e: RegistryRow, field: EntrySortField) {
 			);
 		case "status":
 			return e.invoice ? (
-				<InvoiceStatusBadge status={e.invoice.status} />
+				<StatusBadge kind="invoice" status={e.invoice.status} />
 			) : (
 				<span className="text-text-light">—</span>
 			);

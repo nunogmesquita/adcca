@@ -277,6 +277,19 @@ export const pt = {
 			CANCELLED: "Cancelada",
 			COMPLETED: "Terminada",
 		},
+		paymentInstrument: {
+			PENDING: "Por pagar",
+			PAID: "Pago",
+			CREDITED: "Crédito",
+			EXPIRED: "Expirado",
+			SUPERSEDED: "Substituído",
+			FAILED: "Falhou",
+		},
+		availability: {
+			AVAILABLE: "Disponível",
+			RECOVERING: "Em recuperação",
+			UNAVAILABLE: "Indisponível",
+		},
 		letter: {
 			DRAFT: "Rascunho",
 			ISSUED: "Emitido",
@@ -2074,14 +2087,6 @@ export const pt = {
 				method: {
 					MULTIBANCO: "Multibanco",
 					MBWAY_LINK: "MB WAY",
-				},
-				instrumentStatus: {
-					PENDING: "Por pagar",
-					PAID: "Pago",
-					CREDITED: "Crédito",
-					EXPIRED: "Expirado",
-					SUPERSEDED: "Substituído",
-					FAILED: "Falhou",
 				},
 				resendEmail: "Reenviar email",
 				emailResent: "Email reenviado",
@@ -4404,9 +4409,7 @@ export const pt = {
 			returnDate: "Ret:",
 		},
 		clinicalStatus: {
-			available: "Disponível",
 			injured: "Lesionado",
-			unavailable: "Indisponível",
 			stage: "Etapa {{stage}}",
 		},
 		competition: {

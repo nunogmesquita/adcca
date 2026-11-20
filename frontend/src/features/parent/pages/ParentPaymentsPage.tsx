@@ -8,15 +8,14 @@ import {
 	type PortalInvoiceSummary,
 } from "@/api/parentPortal";
 import { EmptyState, Icon, PageHeader, Panel } from "@/components/ui";
-import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 import { invoicePath } from "../portalLinks";
-
-const UNPAID = new Set(["SENT", "OVERDUE"]);
 
 /** Pagamentos: a season's invoices, unpaid first, with receipts, and the family's credit. */
 export function ParentPaymentsPage() {
@@ -27,9 +26,9 @@ export function ParentPaymentsPage() {
 	const credits = usePortalData(fetchPortalCredits, []);
 
 	const list = invoices.status === "ready" ? invoices.data : [];
-	const unpaid = list.filter((i) => UNPAID.has(i.status));
+	const unpaid = list.filter((i) => isUnpaidInvoice(i.status));
 	const paid = list.filter((i) => i.status === "PAID");
-	const others = list.filter((i) => !UNPAID.has(i.status) && i.status !== "PAID");
+	const others = list.filter((i) => !isUnpaidInvoice(i.status) && i.status !== "PAID");
 
 	return (
 		<div className="max-w-3xl space-y-4 sm:space-y-6">
@@ -123,7 +122,7 @@ function InvoiceRow({ invoice }: Readonly<{ invoice: PortalInvoiceSummary }>) {
 				<span className="block text-xs text-text-light">{detail}</span>
 			</Link>
 			<span className="font-semibold tabular-nums">{money(invoice.netAmount)}</span>
-			<InvoiceStatusBadge status={invoice.status} />
+			<StatusBadge kind="invoice" status={invoice.status} />
 			{invoice.hasReceipt && (
 				<button
 					type="button"

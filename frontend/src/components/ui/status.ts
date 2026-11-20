@@ -42,6 +42,22 @@ export const STATUS_TONES = {
 		CANCELLED: "neutral",
 		COMPLETED: "neutral",
 	},
+	/** One Multibanco reference or MB WAY request issued for an invoice. */
+	paymentInstrument: {
+		PENDING: "warning",
+		PAID: "success",
+		// A duplicate payment that became the family's credit: settled, nothing to do.
+		CREDITED: "neutral",
+		EXPIRED: "neutral",
+		SUPERSEDED: "neutral",
+		FAILED: "danger",
+	},
+	/** Whether a coach can count on an athlete: injured athletes go amber while recovering. */
+	availability: {
+		AVAILABLE: "success",
+		RECOVERING: "warning",
+		UNAVAILABLE: "danger",
+	},
 	letter: {
 		DRAFT: "warning",
 		ISSUED: "success",
@@ -114,6 +130,11 @@ export function statusLabel<K extends StatusKind>(kind: K, status: string): stri
 	if (!(status in STATUS_TONES[kind])) return status;
 	// Every key under status.<kind> is a plain label; the cast only names one of them for t().
 	return t(`status.${kind}.${status}` as "status.enrollment.ACTIVE");
+}
+
+/** An invoice the family still has to pay: sent, or past its due date. */
+export function isUnpaidInvoice(status: string): boolean {
+	return status === "SENT" || status === "OVERDUE";
 }
 
 /**

@@ -4,6 +4,7 @@ import { StatusBadge } from "./StatusBadge";
 import {
 	campStatus,
 	emdStatusLabel,
+	isUnpaidInvoice,
 	STATUS_TONES,
 	type StatusKind,
 	statusLabel,
@@ -55,6 +56,15 @@ describe("campStatus", () => {
 	it("keeps a cancelled or ordinary sign-up's own status", () => {
 		expect(campStatus({ status: "CANCELLED", waitlisted: true })).toBe("CANCELLED");
 		expect(campStatus({ status: "INVOICED", waitlisted: false })).toBe("INVOICED");
+	});
+});
+
+describe("isUnpaidInvoice", () => {
+	it("counts sent and overdue invoices as still to pay, and nothing else", () => {
+		expect(["SENT", "OVERDUE", "PAID", "DRAFT", "CANCELLED"].filter(isUnpaidInvoice)).toEqual([
+			"SENT",
+			"OVERDUE",
+		]);
 	});
 });
 

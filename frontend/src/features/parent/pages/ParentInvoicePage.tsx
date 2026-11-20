@@ -6,7 +6,8 @@ import {
 	type PortalInvoiceDetail,
 } from "@/api/parentPortal";
 import { Alert, BackButton, Button, Icon, PageHeader, Panel } from "@/components/ui";
-import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -36,13 +37,13 @@ function InvoiceBody({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
 		setDownloadError(false);
 		downloadPortalInvoicePdf(summary.id, kind).catch(() => setDownloadError(true));
 	};
-	const open = summary.status === "SENT" || summary.status === "OVERDUE";
+	const open = isUnpaidInvoice(summary.status);
 	return (
 		<>
 			<PageHeader
 				compact
 				title={t("parent.invoice.title", { month: formatMonth(summary.referenceMonth) })}
-				titleAside={<InvoiceStatusBadge status={summary.status} />}
+				titleAside={<StatusBadge kind="invoice" status={summary.status} />}
 				subtitle={
 					open && summary.dueDate
 						? t("parent.payments.payBy", { date: formatDate(summary.dueDate) })
