@@ -1,9 +1,11 @@
 import type { DocumentInfo, DocumentSource } from "@/api/documents";
 import { ApiError } from "@/api/http";
 import {
+	confirmPortalOwnCard,
 	confirmPortalUpload,
 	deletePortalDocument,
 	PORTAL_STALE,
+	requestPortalOwnCardUploadUrl,
 	requestPortalUploadUrl,
 } from "@/api/parentPortal";
 import { t } from "@/i18n";
@@ -34,5 +36,17 @@ export function portalDocumentSource(athleteId: string): DocumentSource {
 			return { id: documentId } as DocumentInfo;
 		},
 		deleteDocument: (documentId) => deletePortalDocument(athleteId, documentId),
+	};
+}
+
+/** The guardian's own Cartão de Cidadão: they can send a new one, never delete the club's copy. */
+export function portalOwnCardSource(): DocumentSource {
+	return {
+		requestUploadUrl: ({ fileName, contentType, fileSize }) =>
+			requestPortalOwnCardUploadUrl({ fileName, contentType, fileSize }),
+		confirmUpload: async (documentId, ccValidity) => {
+			await confirmPortalOwnCard(documentId, ccValidity);
+			return { id: documentId } as DocumentInfo;
+		},
 	};
 }

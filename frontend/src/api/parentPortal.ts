@@ -64,6 +64,8 @@ export interface PortalMe {
 	activeSeason: string | null;
 	/** A request to change the sign-in email still waiting for the club. */
 	pendingEmailChange: string | null;
+	/** The guardian's own Cartão de Cidadão file, when the club has one. */
+	ccDocument?: PortalOwnDocument | null;
 	children: PortalChildSummary[];
 	alerts: PortalAlert[];
 }
@@ -414,6 +416,34 @@ export async function confirmPortalUpload(
 	ccValidity?: string,
 ): Promise<void> {
 	await portalFetch(`/athletes/${athleteId}/documents/${documentId}/confirm`, {
+		method: "POST",
+		...json({ ccValidity: ccValidity ?? null }),
+	});
+}
+
+/** A file of the guardian's own, as the portal lists it. */
+export interface PortalOwnDocument {
+	id: string;
+	docType: string;
+	uploadedAt: string | null;
+	downloadUrl: string | null;
+	fileName?: string | null;
+	contentType?: string | null;
+}
+
+/** Where to put the guardian's own new Cartão de Cidadão. */
+export async function requestPortalOwnCardUploadUrl(file: {
+	fileName: string;
+	contentType: string;
+	fileSize: number;
+}): Promise<{ documentId: string; uploadUrl: string; expiresInSeconds: number }> {
+	const response = await portalFetch("/me/documents/upload-url", { method: "POST", ...json(file) });
+	return response.json();
+}
+
+/** Confirms the guardian's new card with its expiry date. */
+export async function confirmPortalOwnCard(documentId: string, ccValidity?: string): Promise<void> {
+	await portalFetch(`/me/documents/${documentId}/confirm`, {
 		method: "POST",
 		...json({ ccValidity: ccValidity ?? null }),
 	});

@@ -3693,6 +3693,7 @@ export const pt = {
 		profile: {
 			title: "O meu perfil",
 			loginEmail: "Email de acesso",
+			documents: "Documentos",
 			loginEmailHint: "É com este email que entra no portal.",
 			personal: "Dados pessoais",
 			name: "Nome completo",
