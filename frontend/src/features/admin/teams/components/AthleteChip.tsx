@@ -3,6 +3,7 @@ import { useState } from "react";
 import { fetchAthleteById } from "@/api/admin.ts";
 import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
 import { ArchivedBadge, EntityLink, ICONS, Icon } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
@@ -148,12 +149,13 @@ export function AthleteChip({
 
 			{/* Suspended indicator */}
 			{athlete.suspended && (
-				<span
-					className="shrink-0 rounded bg-status-danger-bg px-1 py-0.5 text-[9px] font-medium text-status-danger-text"
+				<Badge
+					variant="red"
+					className="shrink-0 text-[9px]"
 					title={t("admin.shared.statusSuspended")}
 				>
 					{t("admin.shared.statusSuspended")}
-				</span>
+				</Badge>
 			)}
 
 			{/* Archived: only past seasons' teams keep archived athletes */}

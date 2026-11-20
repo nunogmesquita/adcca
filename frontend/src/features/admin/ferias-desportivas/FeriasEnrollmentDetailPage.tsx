@@ -8,6 +8,7 @@ import {
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { CheckboxField, Field } from "@/components/form";
 import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
 import { DetailField } from "@/components/ui/DetailField";
 import { statusLabel } from "@/components/ui/status";
 import {
@@ -142,12 +143,7 @@ export function FeriasEnrollmentDetailPage() {
 						>
 							<div className="flex flex-wrap gap-1.5">
 								{section.enrollment.selectedDays.map((day) => (
-									<span
-										key={day}
-										className="rounded-full bg-primary/10 px-2.5 py-0.5 text-xs font-medium text-primary"
-									>
-										{formatDayShort(day)}
-									</span>
+									<Badge key={day}>{formatDayShort(day)}</Badge>
 								))}
 							</div>
 						</DetailSection>

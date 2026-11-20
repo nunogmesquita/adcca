@@ -8,6 +8,7 @@ import {
 import type { CcExpiryStatus } from "@/api/athletes";
 import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
@@ -422,11 +423,7 @@ function CcExpiryPersonItem({
 					{name}
 					{tag && <span className="ml-2 text-xs font-normal text-text-light">{tag}</span>}
 				</Link>
-				{expired && (
-					<span className="rounded-full bg-status-danger-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-status-danger-text">
-						{t("admin.notifications.ccExpiredTag")}
-					</span>
-				)}
+				{expired && <Badge variant="red">{t("admin.notifications.ccExpiredTag")}</Badge>}
 			</div>
 			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
 				{expired
@@ -474,11 +471,7 @@ function CcExpiryItem({
 				>
 					{item.athleteName}
 				</Link>
-				{expired && (
-					<span className="rounded-full bg-status-danger-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-status-danger-text">
-						{t("admin.notifications.ccExpiredTag")}
-					</span>
-				)}
+				{expired && <Badge variant="red">{t("admin.notifications.ccExpiredTag")}</Badge>}
 			</div>
 			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
 				{expired
