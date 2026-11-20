@@ -13,6 +13,7 @@ import { AthleteTypeahead, CoachTypeahead } from "@/components/form";
 import { BackLink, Button, LoadingState, PageHeader } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { ImageLightbox } from "@/components/ui/ImageLightbox";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { FormError } from "@/features/admin/shared/FormError";
 import { t } from "@/i18n";
 import { kitLabel } from "@/utils/kitLabel";
@@ -162,23 +163,22 @@ export function CreateEquipmentOrderForm({
 					<h3 className="text-sm font-semibold text-on-surface-variant">
 						{t("admin.equipment.createRecipient")}
 					</h3>
-					<div className="flex gap-2">
-						{(["athlete", "coach", "other"] as const).map((type) => (
-							<Button
-								key={type}
-								variant={recipientType === type ? "primary" : "outline"}
-								size="sm"
-								onClick={() => {
-									setRecipientType(type);
-									setAthlete(null);
-									setCoach(null);
-									setRecipientName("");
-								}}
-							>
-								{t(`admin.equipment.recipientType.${type}`)}
-							</Button>
-						))}
-					</div>
+					<SegmentedControl
+						fill={false}
+						legend={t("admin.equipment.createRecipient")}
+						name="recipient-type"
+						options={(["athlete", "coach", "other"] as const).map((type) => ({
+							value: type,
+							label: t(`admin.equipment.recipientType.${type}`),
+						}))}
+						value={recipientType}
+						onChange={(type) => {
+							setRecipientType(type);
+							setAthlete(null);
+							setCoach(null);
+							setRecipientName("");
+						}}
+					/>
 
 					{/* Recipient input */}
 					{recipientType === "athlete" && (
