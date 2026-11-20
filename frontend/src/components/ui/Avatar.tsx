@@ -1,14 +1,18 @@
+export type AvatarSize = "xs" | "sm" | "md" | "lg" | "xl";
+
 interface AvatarProps {
 	initial: string;
 	/** When set, renders the photo instead of the initials circle. */
 	photoUrl?: string | null;
 	/** Alt text for the photo (falls back to the initials). */
 	alt?: string;
-	size?: "sm" | "md" | "lg" | "xl";
+	size?: AvatarSize;
 	className?: string;
 }
 
-const sizeClasses = {
+const sizeClasses: Record<AvatarSize, string> = {
+	// Dense lists: a squad, a call-up, a row of staff.
+	xs: "h-9 w-9 text-xs",
 	sm: "h-10 w-10 text-sm",
 	md: "h-16 w-16 text-xl",
 	// Large avatars shrink on phones so the name beside them keeps room.
