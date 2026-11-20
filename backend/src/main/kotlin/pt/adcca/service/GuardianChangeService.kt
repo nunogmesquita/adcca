@@ -29,6 +29,7 @@ class GuardianChangeService(
     private val athleteArchivingService: AthleteArchivingService,
     private val athleteEventService: AthleteEventService,
     private val emailService: EmailService,
+    private val coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository,
 ) {
 
     @Transactional
@@ -49,6 +50,11 @@ class GuardianChangeService(
 
         athlete.parent = next
         athleteRepository.saveAndFlush(athlete)
+        // A co-guardian who becomes the main guardian is no longer a co-guardian too.
+        coGuardianRepository.findByAthleteIdAndParentId(athleteId, next.id!!)?.let {
+            coGuardianRepository.delete(it)
+            coGuardianRepository.flush()
+        }
 
         athleteArchivingService.syncParent(previous)
         athleteArchivingService.syncParent(next)

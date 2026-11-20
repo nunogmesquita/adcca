@@ -93,6 +93,8 @@ export interface ParentSearchAthlete {
 	id: string;
 	name: string;
 	birthDate: string;
+	/** Signed link to the athlete's photo; null when there is none. */
+	photoUrl?: string | null;
 }
 
 export async function searchParents(query: string): Promise<ParentSearchResult[]> {

@@ -148,6 +148,13 @@ class AthleteMergeService(
             )
         }
         repointSiblings(keepId, otherId)
+        // The guardian chosen for the kept record cannot also be one of its co-guardians.
+        jdbc.update(
+            "DELETE FROM athlete_co_guardians WHERE athlete_id = ? " +
+                "AND parent_id = (SELECT parent_id FROM athletes WHERE id = ?)",
+            keepId,
+            keepId,
+        )
         move("UPDATE documents SET entity_id = ? WHERE entity_type = 'ATHLETE' AND entity_id = ?", keepId, otherId)
         // No FK (the history outlives a deleted athlete), so not in HANDLED_TABLES; the kept athlete
         // inherits the merged one's history.
@@ -282,6 +289,7 @@ class AthleteMergeService(
         private val SLOT_TABLES = mapOf(
             "team_athletes" to listOf("team_id"),
             "coach_children" to listOf("coach_id"),
+            "athlete_co_guardians" to listOf("parent_id"),
             "session_attendance" to listOf("event_id"),
             "call_up_players" to listOf("call_up_id"),
             "game_efforts" to listOf("event_id"),

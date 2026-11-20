@@ -1346,6 +1346,7 @@ export const pt = {
 			},
 			ccExpiryTitle: "CC a expirar",
 			teamCcExpiryTitle: "CC a expirar na equipa técnica",
+			guardianCcExpiryTitle: "CC a expirar dos encarregados de educação",
 			teamStaffTag: "Staff",
 			ccExpired: "CC expirado a {{date}}",
 			ccExpiring: "CC expira a {{date}}",
@@ -1450,6 +1451,7 @@ export const pt = {
 				noCoach: "Atividades sem treinador",
 				ccExpiry: "CC expirados ou a expirar",
 				teamCcExpiry: "CC da equipa técnica expirados ou a expirar",
+				guardianCcExpiry: "CC dos encarregados de educação expirados ou a expirar",
 				waitlist: "Em lista de espera",
 				cancelledToSettle: "Cancelamentos por acertar",
 				duplicates: "Possíveis atletas duplicados",
@@ -1575,6 +1577,29 @@ export const pt = {
 				leftWithout: "{{from}} fica sem atletas ativos e será arquivado/a.",
 				confirm: "Mudar",
 				error: "Não foi possível mudar o encarregado de educação.",
+			},
+			coGuardians: {
+				title: "Co-encarregados",
+				intro:
+					"Outras pessoas que acompanham {{athlete}} no Portal do Encarregado (por exemplo, o outro progenitor). Veem e editam os dados e pagam as faturas, mas só o encarregado principal recebe emails, é faturado e faz inscrições.",
+				empty: "Sem co-encarregados.",
+				add: "Adicionar co-encarregado",
+				addTitle: "Adicionar co-encarregado",
+				existing: "Encarregado existente",
+				create: "Nova pessoa",
+				addExplain:
+					"Recebe um email com o acesso ao portal. Os dados do encarregado principal ficam ocultos.",
+				confirmAdd: "Adicionar",
+				addError: "Não foi possível adicionar o co-encarregado.",
+				promote: "Tornar principal",
+				promoteLabel: "Tornar {{name}} encarregado principal",
+				promoteTitle: "Tornar encarregado principal",
+				promoteMessage:
+					"{{co}} passa a ser o encarregado principal de {{athlete}} e {{main}} fica como co-encarregado. As próximas faturas e os emails passam para {{co}}; ambos recebem um email.",
+				removeTitle: "Remover co-encarregado",
+				removeMessage: "{{name}} deixa de ver {{athlete}} no Portal do Encarregado.",
+				removeBtn: "Remover",
+				error: "Não foi possível guardar a alteração.",
 			},
 			archive: {
 				title: "Arquivar {{name}}",
@@ -3456,6 +3481,9 @@ export const pt = {
 			waitlisted: "{{name}} (lista de espera)",
 		},
 		child: {
+			coGuardians: "Também acompanham no portal: {{names}}.",
+			coGuardianNote:
+				"Acompanha {{name}} como co-encarregado: vê e atualiza os dados e paga as faturas. As inscrições, as encomendas e os emails ficam com o encarregado de educação principal.",
 			back: "Os seus atletas",
 			bornOn: "Nasceu a {{date}}",
 			activities: "Atividades em {{season}}",
@@ -3526,6 +3554,8 @@ export const pt = {
 			receipt: "Descarregar recibo de {{month}}",
 		},
 		invoice: {
+			sharedTotal:
+				"Mostramos apenas as linhas do seu educando. A fatura inclui outras linhas: a referência paga o total de {{total}}.",
 			back: "Pagamentos",
 			title: "Fatura de {{month}}",
 			payWithMbway: "Pagar com MB WAY",

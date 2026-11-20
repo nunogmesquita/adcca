@@ -74,4 +74,25 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
         """,
     )
     fun searchByNameOrEmailIncludingDeleted(query: String): List<Parent>
+
+    /**
+     * Guardians with a CC validity set and earlier than [cutoff] who are the main guardian of an athlete
+     * not archived, enrolled or not. Feeds the guardians' CC-expiry alert.
+     */
+    @org.springframework.data.jpa.repository.Query(
+        """
+        SELECT DISTINCT p FROM Parent p
+        WHERE p.deletedAt IS NULL
+        AND p.anonymizedAt IS NULL
+        AND p.ccValidity IS NOT NULL
+        AND p.ccValidity < :cutoff
+        AND EXISTS (
+            SELECT 1 FROM Athlete a
+            WHERE a.parent = p
+            AND a.deletedAt IS NULL
+            AND a.anonymizedAt IS NULL
+        )
+        """,
+    )
+    fun findGuardiansWithCcValidityBefore(cutoff: java.time.LocalDate): List<Parent>
 }

@@ -9,6 +9,8 @@ data class AdminNotificationsResponse(
     val duplicates: NotificationSection<DuplicateReviewResponse>,
     val ccExpiry: NotificationSection<CcExpiryNotification>,
     val teamCcExpiry: NotificationSection<TeamCcExpiryNotification>,
+    /** Main guardians of enrolled athletes whose CC expired or expires soon. */
+    val guardianCcExpiry: NotificationSection<GuardianCcExpiryNotification>,
     val waitlist: NotificationSection<WaitlistNotification>,
     val cancelledToSettle: NotificationSection<CancelledToSettleNotification>,
     val parentArchived: NotificationSection<ParentArchivedNotification>,
@@ -101,6 +103,13 @@ data class TeamCcExpiryNotification(
     val coachId: String,
     val coachName: String,
     val kind: String,
+    val ccValidity: String,
+    val status: String,
+)
+
+data class GuardianCcExpiryNotification(
+    val parentId: String,
+    val parentName: String,
     val ccValidity: String,
     val status: String,
 )

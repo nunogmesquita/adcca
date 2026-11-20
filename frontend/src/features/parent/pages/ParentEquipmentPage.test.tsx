@@ -5,10 +5,15 @@ import { ParentEquipmentPage } from "./ParentEquipmentPage";
 
 const api = vi.hoisted(() => ({ fetchPortalEquipmentOrders: vi.fn() }));
 vi.mock("@/api/parentPortal", () => api);
+const portal = vi.hoisted(() => ({ children: [{ role: "MAIN" }] as { role: string }[] }));
+vi.mock("../layout/ParentPortalContext", () => ({
+	useParentPortal: () => ({ me: { children: portal.children }, reload: vi.fn() }),
+}));
 
 afterEach(() => {
 	cleanup();
 	vi.clearAllMocks();
+	portal.children = [{ role: "MAIN" }];
 });
 
 const order = (status: string) => ({
@@ -46,5 +51,17 @@ describe("ParentEquipmentPage", () => {
 		show();
 		expect(await screen.findByText("Concluída")).toBeInTheDocument();
 		expect(screen.queryByText(/Entregue a/)).not.toBeInTheDocument();
+	});
+
+	it("offers ordering only to a parent who is the main guardian of a child", async () => {
+		api.fetchPortalEquipmentOrders.mockResolvedValue([]);
+		show();
+		expect(await screen.findByRole("link", { name: "Encomendar equipamento" })).toBeInTheDocument();
+		cleanup();
+
+		portal.children = [{ role: "CO" }];
+		show();
+		await screen.findByText(/Ainda não/);
+		expect(screen.queryByRole("link", { name: "Encomendar equipamento" })).toBeNull();
 	});
 });

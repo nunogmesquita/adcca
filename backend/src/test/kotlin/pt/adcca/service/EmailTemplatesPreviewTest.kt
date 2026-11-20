@@ -104,6 +104,7 @@ class EmailTemplatesPreviewTest {
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva",
             "activity" to "Futsal - Petizes", "season" to "2026/2027",
         ),
+        EmailService.TEMPLATE_CO_GUARDIAN_ADDED to mapOf("parentName" to "Rui Costa", "athleteName" to "Tomás"),
         EmailService.TEMPLATE_GUARDIAN_CHANGED to mapOf(
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva", "isNewGuardian" to true,
         ),

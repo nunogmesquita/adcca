@@ -26,7 +26,11 @@ export interface PortalChildSummary {
 	archived: boolean;
 	activities: PortalActivityLabel[];
 	renewable: boolean;
+	/** MAIN: billed and enrols. CO: a co-guardian, who follows, edits and pays but buys nothing. */
+	role?: PortalGuardianRole;
 }
+
+export type PortalGuardianRole = "MAIN" | "CO";
 
 export type PortalAlertKind =
 	| "CC_EXPIRING"
@@ -129,6 +133,9 @@ export interface PortalAthlete {
 		/** A short-lived link to the file. */
 		downloadUrl: string | null;
 	}[];
+	role?: PortalGuardianRole;
+	/** For the main guardian: who else follows the child in the portal. */
+	coGuardians?: string[];
 }
 
 export type PortalAttendanceStatus = "PRESENT" | "LATE" | "EXCUSED" | "ABSENT";
@@ -156,6 +163,10 @@ export interface PortalInvoiceSummary {
 	dueDate: string | null;
 	paidAt: string | null;
 	hasReceipt: boolean;
+	/** A co-guardian's view: only their child's lines, no payment note or receipt. */
+	sharedView?: boolean;
+	/** In a shared view billing more than the lines shown, the whole amount the reference pays. */
+	invoiceTotal?: number | null;
 }
 
 export interface PortalInvoiceDetail {

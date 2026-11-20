@@ -196,7 +196,12 @@ function SiblingCard({
 				onClick={onNavigate}
 				className="flex items-center gap-3 hover:opacity-75 transition cursor-pointer"
 			>
-				<Avatar initial={initials(sibling.name)} size="sm" />
+				<Avatar
+					initial={initials(sibling.name)}
+					photoUrl={sibling.photoUrl ?? null}
+					alt=""
+					size="sm"
+				/>
 				<div className="text-start">
 					<p className="text-sm font-medium text-on-surface">{sibling.name}</p>
 					<p className="text-xs text-text-light">

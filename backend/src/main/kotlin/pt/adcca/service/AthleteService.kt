@@ -58,9 +58,16 @@ class AthleteService(
     fun searchByName(query: String): List<AthleteSearchResult> {
         val trimmed = query.trim()
         if (trimmed.length < MIN_SEARCH_LENGTH) return emptyList()
-        return athleteRepository.searchByNameActive(escapeLike(trimmed))
-            .take(MAX_SEARCH_RESULTS)
-            .map { AthleteSearchResult(id = it.id.toString(), name = it.name, birthDate = it.birthDate) }
+        val found = athleteRepository.searchByNameActive(escapeLike(trimmed)).take(MAX_SEARCH_RESULTS)
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, found.map { it.id!! })
+        return found.map {
+            AthleteSearchResult(
+                id = it.id.toString(),
+                name = it.name,
+                birthDate = it.birthDate,
+                photoUrl = photos[it.id],
+            )
+        }
     }
 
     private fun escapeLike(value: String): String =
@@ -232,6 +239,7 @@ class AthleteService(
             .filter { it.id != athlete.id!! }
             .map { it.id!! }
         val allSiblingIds = explicit + implicit
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, allSiblingIds)
         return athleteRepository.findAllById(allSiblingIds).map { sibling ->
             AthleteSiblingResponse(
                 id = sibling.id.toString(),
@@ -239,6 +247,7 @@ class AthleteService(
                 birthDate = sibling.birthDate.toString(),
                 gender = sibling.gender.name,
                 schoolYear = sibling.schoolYear,
+                photoUrl = photos[sibling.id],
             )
         }
     }

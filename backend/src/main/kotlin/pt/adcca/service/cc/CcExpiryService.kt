@@ -7,37 +7,38 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.BusinessTime
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
+import pt.adcca.model.Parent
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachRepository
+import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 
 /**
  * Finds athletes whose CC (Cartão de Cidadão) has expired or will expire soon, so an admin can ask
- * the parent for a new one. Only live athletes with an ACTIVE or WAITLISTED enrollment in the
- * active season count; athletes with no CC validity on file are ignored.
+ * the parent for a new one. Every athlete not archived counts, enrolled or not; athletes with no CC
+ * validity on file are ignored. Guardians (encarregados de educação) follow the same rule: the main
+ * guardian of an athlete not archived.
  *
- * Technical-team members (coaches and staff) are covered the same way: active ones on a team of the
- * active season, or heading one of its activities.
+ * Technical-team members (coaches and staff) count when active on a team of the active season, or
+ * heading one of its activities.
  *
- * "Soon" means before the earlier of the active season's end ([seasonEndDate], always [SEASON_END])
- * and [WARNING_DAYS] from today.
+ * "Soon" means before the earlier of the season's end ([seasonEndDate], always [SEASON_END]) and
+ * [WARNING_DAYS] from today.
  */
 @Service
 class CcExpiryService(
     private val athleteRepository: AthleteRepository,
     private val coachRepository: CoachRepository,
     private val seasonRepository: SeasonRepository,
+    private val parentRepository: ParentRepository,
 ) {
 
-    /** Expired first, then soonest expiry. Empty when there is no active season. */
+    /** Expired first, then soonest expiry. */
     @Transactional(readOnly = true)
-    fun findExpiring(today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): List<CcExpiry> {
-        val season = seasonRepository.findByIsActiveTrue().orElse(null) ?: return emptyList()
-        val cutoff = minOf(seasonEndDate(season.name, SEASON_END, today), today.plusDays(WARNING_DAYS))
-        return athleteRepository.findEnrolledWithCcValidityBefore(cutoff, season.name)
+    fun findExpiring(today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): List<CcExpiry> =
+        athleteRepository.findLiveWithCcValidityBefore(cutoff(today))
             .map { CcExpiry(it, statusOf(it.ccValidity!!, today)) }
             .sortedWith(compareBy<CcExpiry> { it.status.ordinal }.thenBy { it.athlete.ccValidity })
-    }
 
     /** Same rule and order as [findExpiring], for the technical team. */
     @Transactional(readOnly = true)
@@ -47,6 +48,21 @@ class CcExpiryService(
         return coachRepository.findOnSeasonWithCcValidityBefore(cutoff, season.name)
             .map { TeamCcExpiry(it, statusOf(it.ccValidity!!, today)) }
             .sortedWith(compareBy<TeamCcExpiry> { it.status.ordinal }.thenBy { it.coach.ccValidity })
+    }
+
+    /** Same rule and order as [findExpiring], for the main guardians of athletes not archived. */
+    @Transactional(readOnly = true)
+    fun findExpiringGuardians(today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): List<GuardianCcExpiry> =
+        parentRepository.findGuardiansWithCcValidityBefore(cutoff(today))
+            .map { GuardianCcExpiry(it, statusOf(it.ccValidity!!, today)) }
+            .sortedWith(compareBy<GuardianCcExpiry> { it.status.ordinal }.thenBy { it.parent.ccValidity })
+
+    /** The active season's end, or the next 31 July without one, capped at [WARNING_DAYS] from [today]. */
+    private fun cutoff(today: LocalDate): LocalDate {
+        val seasonEnd = seasonRepository.findByIsActiveTrue().orElse(null)
+            ?.let { seasonEndDate(it.name, SEASON_END, today) }
+            ?: nextSeasonEnd(today, SEASON_END)
+        return minOf(seasonEnd, today.plusDays(WARNING_DAYS))
     }
 
     companion object {
@@ -79,6 +95,8 @@ class CcExpiryService(
 data class CcExpiry(val athlete: Athlete, val status: CcExpiryStatus)
 
 data class TeamCcExpiry(val coach: Coach, val status: CcExpiryStatus)
+
+data class GuardianCcExpiry(val parent: Parent, val status: CcExpiryStatus)
 
 /** Declaration order is the bell's sort order. */
 enum class CcExpiryStatus {

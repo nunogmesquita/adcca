@@ -96,3 +96,25 @@ describe("ParentChildPage documents", () => {
 		await waitFor(() => expect(api.fetchPortalAthlete).toHaveBeenCalledTimes(2));
 	});
 });
+
+describe("ParentChildPage for a co-guardian", () => {
+	it("explains the role and hides renewing and ordering", async () => {
+		api.fetchPortalAthlete.mockResolvedValue({ ...child, role: "CO" });
+		await show();
+
+		expect(screen.getByText(/Acompanha Tomás Silva como co-encarregado/)).toBeInTheDocument();
+		expect(screen.queryByRole("link", { name: /Renovar/ })).toBeNull();
+		expect(screen.queryByRole("link", { name: /Encomendar/ })).toBeNull();
+	});
+
+	it("tells the main guardian who else follows the child", async () => {
+		api.fetchPortalAthlete.mockResolvedValue({
+			...child,
+			role: "MAIN",
+			coGuardians: ["Rui Costa"],
+		});
+		await show();
+
+		expect(screen.getByText("Também acompanham no portal: Rui Costa.")).toBeInTheDocument();
+	});
+});

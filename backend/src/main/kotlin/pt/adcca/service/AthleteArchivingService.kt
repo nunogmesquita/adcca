@@ -38,6 +38,7 @@ class AthleteArchivingService(
     private val teamAthleteRepository: TeamAthleteRepository,
     private val athleteEventService: AthleteEventService,
     private val duplicateCheck: DuplicateCheck,
+    private val coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository,
     private val duplicateReviewService: DuplicateReviewService,
 ) {
 
@@ -79,6 +80,7 @@ class AthleteArchivingService(
         athlete.archivedReason = null
         athleteRepository.save(athlete)
         restoreParent(athlete)
+        coGuardianRepository.findByAthleteId(athleteId).forEach { syncParent(it.parent) }
         athleteEventService.record(athleteId, AthleteEventType.RESTORED, actor = actor)
         duplicateCheck.afterCommit(athleteId)
     }
@@ -110,15 +112,21 @@ class AthleteArchivingService(
         teamAthleteRepository.deleteAll(seats)
     }
 
-    private fun archiveParentIfNoActiveAthletes(athlete: Athlete) = syncParent(athlete.parent)
+    /** The main guardian and every co-guardian follow the child: each is archived once nothing active is left. */
+    private fun archiveParentIfNoActiveAthletes(athlete: Athlete) {
+        syncParent(athlete.parent)
+        coGuardianRepository.findByAthleteId(athlete.id!!).forEach { syncParent(it.parent) }
+    }
 
     /**
      * Puts [parent] in line with its athletes after an athlete event: archived when none is active
-     * (including when its last athlete moved to another guardian), restored when one is.
+     * (including when its last athlete moved to another guardian), restored when one is. A child they
+     * only co-guard counts too, so a co-guardian is archived and restored with that child.
      */
     @Transactional
     fun syncParent(parent: Parent) {
-        val hasActive = athleteRepository.existsByParentIdAndDeletedAtIsNull(parent.id!!)
+        val hasActive = athleteRepository.existsByParentIdAndDeletedAtIsNull(parent.id!!) ||
+            coGuardianRepository.existsByParentIdAndAthleteDeletedAtIsNull(parent.id!!)
         if (parent.deletedAt == null && !hasActive) {
             parent.deletedAt = Instant.now()
             parentRepository.save(parent)

@@ -54,7 +54,11 @@ data class PortalChildSummary(
     /** True when the child has nothing in the active season, so the portal offers renewal. */
     val renewable: Boolean,
     val photoUrl: String? = null,
+    /** MAIN for the guardian who is billed and enrols; CO for a co-guardian, who only follows the child. */
+    val role: PortalGuardianRole = PortalGuardianRole.MAIN,
 )
+
+enum class PortalGuardianRole { MAIN, CO }
 
 data class PortalActivityLabel(val name: String, val waitlisted: Boolean)
 
@@ -91,6 +95,9 @@ data class PortalAthleteResponse(
     val consents: PortalConsents,
     val measurements: PortalMeasurements,
     val documents: List<PortalDocument>,
+    val role: PortalGuardianRole = PortalGuardianRole.MAIN,
+    /** For the main guardian: the names of the co-guardians who also follow the child. Empty for a co-guardian. */
+    val coGuardians: List<String> = emptyList(),
 )
 
 data class PortalEnrollment(
@@ -162,6 +169,10 @@ data class PortalInvoiceSummary(
     val dueDate: LocalDate?,
     val paidAt: Instant?,
     val hasReceipt: Boolean,
+    /** A co-guardian's view of the main guardian's invoice: only their child's lines, no documents. */
+    val sharedView: Boolean = false,
+    /** Shared view billing more than the lines shown: the whole amount, which the reference pays. */
+    val invoiceTotal: BigDecimal? = null,
 )
 
 data class PortalInvoiceDetail(

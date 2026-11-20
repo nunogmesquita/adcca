@@ -26,6 +26,14 @@ export interface TeamCcExpiryNotification {
 	status: CcExpiryStatus;
 }
 
+/** A main guardian (EE) whose CC expired or expires soon. */
+export interface GuardianCcExpiryNotification {
+	parentId: string;
+	parentName: string;
+	ccValidity: string;
+	status: CcExpiryStatus;
+}
+
 /** emailSent is false when email is disabled in this environment (the request is still recorded). */
 export interface CcRenewalRequestResult {
 	requestedAt: string;
@@ -80,6 +88,8 @@ export interface AdminNotifications {
 	duplicates: NotificationSection<DuplicateReview>;
 	ccExpiry: NotificationSection<CcExpiryNotification>;
 	teamCcExpiry: NotificationSection<TeamCcExpiryNotification>;
+	/** Main guardians of athletes not archived. */
+	guardianCcExpiry?: NotificationSection<GuardianCcExpiryNotification>;
 	waitlist: NotificationSection<WaitlistNotification>;
 	cancelledToSettle: NotificationSection<CancelledToSettleNotification>;
 	/** Informative only: not counted in the badge. */

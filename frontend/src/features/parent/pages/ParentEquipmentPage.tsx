@@ -5,20 +5,25 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { buysForFamily } from "../guardianRole";
 import { usePortalData } from "../hooks/usePortalData";
+import { useParentPortal } from "../layout/ParentPortalContext";
 import { equipmentOrderPath } from "../portalLinks";
 
 /** Equipamentos: the family's orders and their state, and the way to order more. */
 export function ParentEquipmentPage() {
 	const orders = usePortalData(fetchPortalEquipmentOrders, []);
+	const { me } = useParentPortal();
 	return (
 		<div className="max-w-2xl space-y-4">
 			<PageHeader
 				title={t("parent.equipment.title")}
 				actions={
-					<Link to={equipmentOrderPath()} className={buttonClasses("primary", "md")}>
-						{t("parent.equipment.order")}
-					</Link>
+					buysForFamily(me) ? (
+						<Link to={equipmentOrderPath()} className={buttonClasses("primary", "md")}>
+							{t("parent.equipment.order")}
+						</Link>
+					) : undefined
 				}
 			/>
 			{orders.status !== "ready" ? (

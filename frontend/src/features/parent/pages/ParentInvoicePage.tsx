@@ -54,6 +54,11 @@ function InvoiceBody({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
 			<p className="font-display text-5xl font-extrabold leading-none text-on-surface">
 				{money(summary.netAmount)}
 			</p>
+			{summary.sharedView && summary.invoiceTotal != null && (
+				<Alert tone="info">
+					{t("parent.invoice.sharedTotal", { total: money(summary.invoiceTotal) })}
+				</Alert>
+			)}
 			{open && (
 				<section className="rounded-xl border border-border bg-surface p-4">
 					<PaymentInstructions detail={detail} />

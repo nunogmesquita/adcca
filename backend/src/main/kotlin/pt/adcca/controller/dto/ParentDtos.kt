@@ -112,6 +112,8 @@ data class ParentSearchAthleteResponse(
     val id: String,
     val name: String,
     val birthDate: String,
+    /** Signed link to the athlete's photo; null when there is none. */
+    val photoUrl: String? = null,
 )
 
 data class CreateParentRequest(

@@ -71,6 +71,9 @@ class AthleteArchivingServiceTest {
     @Mock
     private lateinit var athleteEventService: AthleteEventService
 
+    @Mock
+    private lateinit var coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository
+
     private val season = "2026/2027"
 
     @Test

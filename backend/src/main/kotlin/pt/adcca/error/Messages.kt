@@ -110,6 +110,10 @@ object Messages {
         "Há vários encarregados de educação com o NIF deste treinador. Escolha o certo em \"Existente\"."
     const val COACH_GUARDIAN_RELATION_REQUIRED = "Indique a relação do treinador com o/a atleta"
     const val ATHLETE_GUARDIAN_REQUIRED = "Indique o novo encarregado de educação (existente ou novo)"
+    const val CO_GUARDIAN_REQUIRED = "Indique o co-encarregado (existente ou novo)"
+    const val CO_GUARDIAN_IS_MAIN = "Este já é o encarregado de educação principal do/a atleta"
+    const val CO_GUARDIAN_EXISTS = "Este encarregado já acompanha o/a atleta"
+    const val CO_GUARDIAN_NOT_FOUND = "Co-encarregado não encontrado"
     const val ATHLETE_ARCHIVE_ENROLLMENT_MISMATCH = "A inscrição %s não é uma inscrição ativa deste/a atleta"
 
     // Parent

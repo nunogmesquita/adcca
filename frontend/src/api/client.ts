@@ -267,6 +267,8 @@ export interface AthleteSearchResult {
 	birthDate: string;
 	/** Archived: listed for renewal (which brings it back), not for other flows. */
 	archived?: boolean;
+	/** Signed link to the photo; only the admin search sets it. */
+	photoUrl?: string | null;
 }
 
 export interface ParentRenewalData {
