@@ -15,6 +15,7 @@ import {
 	SelectField,
 } from "@/components/form";
 import { Alert, Avatar, ICONS, Icon } from "@/components/ui";
+import { IconButton } from "@/components/ui/IconButton";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
@@ -584,14 +585,12 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 												{formatDate(sibling.birthDate)}
 											</span>
 										</div>
-										<button
-											type="button"
+										<IconButton
+											icon={ICONS.remove}
+											label={t("common.remove")}
+											tone="danger"
 											onClick={() => removeSibling(sibling.id)}
-											className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11"
-											aria-label={t("common.remove")}
-										>
-											<Icon name={ICONS.remove} size={18} />
-										</button>
+										/>
 									</div>
 								))}
 							</div>

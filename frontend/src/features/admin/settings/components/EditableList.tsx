@@ -1,5 +1,6 @@
 import { useState } from "react";
-import { AddButton, ConfirmDialog, ICONS, Icon } from "@/components/ui";
+import { AddButton, ConfirmDialog, ICONS } from "@/components/ui";
+import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
 
 interface EditableListProps {
@@ -62,14 +63,12 @@ export function EditableList({
 						className="flex items-center justify-between rounded border border-border px-3 py-1.5"
 					>
 						<span className="text-sm text-on-surface">{item}</span>
-						<button
-							type="button"
+						<IconButton
+							icon={ICONS.delete}
+							label={t("common.delete")}
+							tone="danger"
 							onClick={() => setConfirmDeleteItem(item)}
-							className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11"
-							aria-label={t("common.delete")}
-						>
-							<Icon name={ICONS.delete} size={18} />
-						</button>
+						/>
 					</div>
 				))}
 				{items.length === 0 && (

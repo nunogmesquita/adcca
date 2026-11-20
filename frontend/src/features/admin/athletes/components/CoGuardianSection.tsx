@@ -6,6 +6,7 @@ import {
 	removeCoGuardian,
 } from "@/api/coGuardians";
 import { Alert, Button, ConfirmDialog, ICONS, Icon, LoadingState } from "@/components/ui";
+import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { RELATIONS } from "@/data/constants";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
@@ -78,15 +79,14 @@ export function CoGuardianSection({
 				onRemove={(link) => setRemoving(byId.get(link.id) ?? null)}
 				renderActions={(link) =>
 					editable && (
-						<button
-							type="button"
-							onClick={() => setPromoting(byId.get(link.id) ?? null)}
-							aria-label={t("admin.athletes.coGuardians.promoteLabel", { name: link.name })}
+						<IconButton
+							icon={ICONS.guardian}
+							label={t("admin.athletes.coGuardians.promoteLabel", { name: link.name })}
 							title={t("admin.athletes.coGuardians.promote")}
-							className="ml-1 inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-primary pointer-coarse:h-11 pointer-coarse:w-11"
-						>
-							<Icon name={ICONS.guardian} size={18} />
-						</button>
+							tone="primary"
+							className="ml-1"
+							onClick={() => setPromoting(byId.get(link.id) ?? null)}
+						/>
 					)
 				}
 			/>

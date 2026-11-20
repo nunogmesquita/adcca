@@ -2,8 +2,9 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
-import { Avatar, ConfirmDialog, EmptyState, ICONS, Icon } from "@/components/ui";
+import { Avatar, ConfirmDialog, EmptyState, ICONS } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
+import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -209,15 +210,14 @@ function SiblingCard({
 					</p>
 				</div>
 			</button>
-			<button
-				type="button"
+			<IconButton
+				icon={ICONS.remove}
+				label={t("admin.athletes.siblings.unlinkTitle")}
+				tone="danger"
+				className="ml-auto"
 				onClick={onUnlink}
 				disabled={linkingId === sibling.id}
-				className="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11 disabled:opacity-50"
-				aria-label={t("admin.athletes.siblings.unlinkTitle")}
-			>
-				<Icon name={ICONS.remove} size={18} />
-			</button>
+			/>
 		</div>
 	);
 }
