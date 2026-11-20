@@ -25,12 +25,36 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [detail, setDetail] = useState<InvoiceDetail | null>(null);
 	const [remindedId, setRemindedId] = useState<string | null>(null);
+	const [resentId, setResentId] = useState<string | null>(null);
+	/** The email being sent, so a second click doesn't send it twice. */
+	const [sending, setSending] = useState<string | null>(null);
 	const [cancellingId, setCancellingId] = useState<string | null>(null);
 
-	async function handleRemind(invoiceId: string) {
-		await remindInvoice(invoiceId);
-		setRemindedId(invoiceId);
+	/** Sends one email; a failure reaches the global error toast. */
+	async function send(key: string, action: () => Promise<unknown>, done: () => void) {
+		if (sending) return;
+		setSending(key);
+		try {
+			await action();
+			done();
+		} finally {
+			setSending(null);
+		}
 	}
+
+	const handleRemind = (invoiceId: string) =>
+		send(
+			`remind-${invoiceId}`,
+			() => remindInvoice(invoiceId),
+			() => setRemindedId(invoiceId),
+		);
+
+	const handleResend = (invoiceId: string) =>
+		send(
+			`resend-${invoiceId}`,
+			() => resendInvoiceEmail(invoiceId),
+			() => setResentId(invoiceId),
+		);
 
 	async function handleCancel(invoiceId: string) {
 		setCancellingId(null);
@@ -122,17 +146,23 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
 									<button
 										type="button"
-										onClick={() => void resendInvoiceEmail(inv.id)}
-										className="text-xs text-text-light hover:text-primary cursor-pointer"
+										onClick={() => void handleResend(inv.id)}
+										disabled={sending !== null}
+										aria-busy={sending === `resend-${inv.id}`}
+										className="text-xs text-text-light hover:text-primary cursor-pointer disabled:cursor-wait disabled:opacity-60"
 									>
-										{t("admin.parents.invoices.resendEmail")}
+										{resentId === inv.id
+											? t("admin.parents.invoices.emailResent")
+											: t("admin.parents.invoices.resendEmail")}
 									</button>
 								)}
 								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
 									<button
 										type="button"
 										onClick={() => void handleRemind(inv.id)}
-										className="text-xs text-text-light hover:text-primary cursor-pointer"
+										disabled={sending !== null}
+										aria-busy={sending === `remind-${inv.id}`}
+										className="text-xs text-text-light hover:text-primary cursor-pointer disabled:cursor-wait disabled:opacity-60"
 									>
 										{remindedId === inv.id
 											? t("admin.parents.invoices.reminderSent")

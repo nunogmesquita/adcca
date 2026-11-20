@@ -2084,6 +2084,7 @@ export const pt = {
 					FAILED: "Falhou",
 				},
 				resendEmail: "Reenviar email",
+				emailResent: "Email reenviado",
 				sendReminder: "Enviar lembrete",
 				reminderSent: "Lembrete enviado",
 				cancelInvoice: "Anular fatura",
