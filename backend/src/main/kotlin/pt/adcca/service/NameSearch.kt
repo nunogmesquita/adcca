@@ -3,18 +3,34 @@ package pt.adcca.service
 import pt.adcca.service.identity.IdentityNormalizer
 
 /**
- * Searches by name the way people type them: every word of the query must appear in the text, in
- * any order and with or without accents, so "nuno mesquita" finds "Nuno Henrique Mesquita".
+ * Searches by name the way people type them: every word of the query must start a different word
+ * of the text, in any order and with or without accents, so "nuno mesq" finds
+ * "Nuno Henrique Mesquita". "@" and "." split an email into words. Same rule as the frontend's
+ * utils/nameSearch.
  */
 object NameSearch {
-    /** The words of a query, lower-case and without accents; empty for a blank query. */
-    fun words(query: String): List<String> =
-        IdentityNormalizer.normalizeName(query)?.split(' ')?.filter { it.isNotBlank() }.orEmpty()
+    private val SEPARATORS = Regex("[^\\p{L}\\p{N}]+")
 
-    /** Whether one of [texts] holds every word of [words]. */
-    fun matches(words: List<String>, vararg texts: String?): Boolean =
-        words.isNotEmpty() && texts.any { text ->
-            val folded = IdentityNormalizer.normalizeName(text) ?: return@any false
-            words.all { folded.contains(it) }
+    /** The words of a query or a text, lower-case and without accents; empty for a blank one. */
+    fun words(text: String?): List<String> =
+        IdentityNormalizer.normalizeName(text)?.split(SEPARATORS)?.filter { it.isNotBlank() }.orEmpty()
+
+    /** Whether one of [texts] holds every word of [query]. */
+    fun matches(query: List<String>, vararg texts: String?): Boolean =
+        query.isNotEmpty() && texts.any { fits(query, words(it)) }
+
+    private fun fits(query: List<String>, text: List<String>): Boolean {
+        val used = BooleanArray(text.size)
+        fun place(i: Int): Boolean {
+            if (i == query.size) return true
+            for (j in text.indices) {
+                if (used[j] || !text[j].startsWith(query[i])) continue
+                used[j] = true
+                if (place(i + 1)) return true
+                used[j] = false
+            }
+            return false
         }
+        return place(0)
+    }
 }

@@ -27,4 +27,11 @@ class NameSearchTest {
     fun `any of several fields can hold the words`() {
         assertTrue(NameSearch.matches(NameSearch.words("ana@"), "Rita Costa", "ana@example.com"))
     }
+
+    @Test
+    fun `matches the start of words, each word only once`() {
+        assertTrue(NameSearch.matches(NameSearch.words("nuno mesq"), "Nuno Henrique Mesquita"))
+        assertFalse(NameSearch.matches(NameSearch.words("Atleta A"), "Atleta B"))
+        assertTrue(NameSearch.matches(NameSearch.words("example"), "ana.costa@example.com"))
+    }
 }
