@@ -153,6 +153,7 @@ class ParentService(
             parentRepository.searchByNameOrEmail(query.trim())
         }
         val athletesByParent = athleteRepository.findByParentIdIn(parents.map { it.id!! }).groupBy { it.parent.id }
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, athletesByParent.values.flatten().map { it.id!! })
 
         return parents.map { parent ->
             val parentAthletes = currentAthletes(parent, athletesByParent[parent.id] ?: emptyList())
@@ -168,6 +169,7 @@ class ParentService(
                         id = it.id.toString(),
                         name = it.name,
                         birthDate = it.birthDate.toString(),
+                        photoUrl = photos[it.id],
                     )
                 },
             )

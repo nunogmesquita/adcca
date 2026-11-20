@@ -76,6 +76,8 @@ data class AthleteSiblingResponse(
     val birthDate: String,
     val gender: String,
     val schoolYear: String?,
+    /** Signed link to the sibling's photo; null when there is none. */
+    val photoUrl: String? = null,
 )
 
 data class AthleteParentResponse(
