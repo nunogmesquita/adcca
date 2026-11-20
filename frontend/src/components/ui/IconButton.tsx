@@ -26,6 +26,15 @@ const SIZES = {
 	md: "h-11 w-11",
 } as const;
 
+/** The IconButton look, for a router Link that is an icon too. */
+export function iconButtonClasses(
+	tone: keyof typeof TONES = "neutral",
+	size: keyof typeof SIZES = "sm",
+	bordered = false,
+): string {
+	return `inline-flex shrink-0 cursor-pointer items-center justify-center rounded text-text-light transition hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]} ${SIZES[size]} ${bordered ? "border border-border" : ""}`.trim();
+}
+
 /**
  * An action shown only as an icon inside a row or card (remove, edit, expand), the same in every
  * portal. It always carries a label for screen readers and a tooltip for the mouse.
@@ -45,7 +54,7 @@ export function IconButton({
 			type="button"
 			aria-label={label}
 			title={title ?? label}
-			className={`inline-flex shrink-0 cursor-pointer items-center justify-center rounded text-text-light transition hover:bg-surface-dim focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary disabled:cursor-not-allowed disabled:opacity-50 ${TONES[tone]} ${SIZES[size]} ${bordered ? "border border-border" : ""} ${className}`.trim()}
+			className={`${iconButtonClasses(tone, size, bordered)} ${className}`.trim()}
 			{...props}
 		>
 			<Icon name={icon} size={18} />

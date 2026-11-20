@@ -3,6 +3,7 @@ import { Fragment, useState } from "react";
 import { Link } from "react-router";
 import type { RosterEntryUpdate, Team, TeamAthlete } from "@/api/teams.ts";
 import { EntityLink, ICONS, Icon } from "@/components/ui";
+import { IconButton, iconButtonClasses } from "@/components/ui/IconButton";
 import { pt, t } from "@/i18n";
 import { isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { AthleteChip } from "./AthleteChip";
@@ -69,7 +70,7 @@ export function TeamCard({
 					{(team.sport === "Futsal" || team.sport === "Voleibol") && (
 						<Link
 							to={`/admin/jogos?vista=epoca&team=${team.id}`}
-							className="rounded-md p-1.5 text-text-light hover:bg-bg-light hover:text-primary"
+							className={iconButtonClasses("primary")}
 							aria-label={t("games.admin.teamLink", { team: team.name })}
 							title={t("games.admin.nav")}
 						>
@@ -78,28 +79,24 @@ export function TeamCard({
 					)}
 					<Link
 						to={`/admin/equipas/${team.id}/galeria`}
-						className="rounded-md p-1.5 text-text-light hover:bg-bg-light hover:text-primary"
+						className={iconButtonClasses("primary")}
 						aria-label={t("gallery.admin.teamLink", { team: team.name })}
 						title={t("gallery.title")}
 					>
 						<Icon name="photo_library" size={18} />
 					</Link>
-					<button
-						type="button"
+					<IconButton
+						icon={ICONS.edit}
+						label={t("admin.teams.editTitle")}
+						tone="primary"
 						onClick={() => onEditTeam(team)}
-						className="rounded-md p-1.5 text-text-light hover:bg-bg-light hover:text-primary cursor-pointer"
-						aria-label={t("admin.teams.editTitle")}
-					>
-						<Icon name={ICONS.edit} size={18} />
-					</button>
-					<button
-						type="button"
+					/>
+					<IconButton
+						icon={ICONS.delete}
+						label={t("admin.teams.deleteTitle")}
+						tone="danger"
 						onClick={() => onDeleteTeam(team)}
-						className="rounded-md p-1.5 text-text-light hover:bg-status-danger-bg hover:text-status-danger-text cursor-pointer"
-						aria-label={t("admin.teams.deleteTitle")}
-					>
-						<Icon name={ICONS.delete} size={18} />
-					</button>
+					/>
 				</div>
 			</div>
 
@@ -145,7 +142,7 @@ export function TeamCard({
 				<button
 					type="button"
 					onClick={() => onAddAthleteClick(team.id)}
-					className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-border py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
+					className="flex flex-1 items-center justify-center gap-1 rounded-lg border border-dashed border-border py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer pointer-coarse:min-h-11"
 				>
 					<Icon name={ICONS.add} size={16} />
 					{t("admin.teams.addAthlete")}
@@ -154,7 +151,7 @@ export function TeamCard({
 					<button
 						type="button"
 						onClick={() => setShowModelo2Dialog(true)}
-						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
+						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer pointer-coarse:min-h-11"
 						title={t("admin.teams.generateModelo2")}
 					>
 						<Icon name={ICONS.download} size={16} />
@@ -165,7 +162,7 @@ export function TeamCard({
 					<button
 						type="button"
 						onClick={() => setShowExameMedicoDialog(true)}
-						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer"
+						className="flex items-center gap-1 rounded-lg border border-dashed border-border bg-surface px-3 py-2 text-xs font-medium text-text-light hover:border-primary hover:text-primary transition cursor-pointer pointer-coarse:min-h-11"
 						title={t("admin.teams.generateExameMedico")}
 					>
 						<Icon name={ICONS.download} size={16} />
