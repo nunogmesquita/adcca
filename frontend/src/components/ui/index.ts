@@ -51,6 +51,8 @@ export { MediaTile } from "./MediaTile";
 export { Meter } from "./Meter";
 export { MultiSelectChips } from "./MultiSelectChips";
 export { MultiSelectFilter } from "./MultiSelectFilter";
+export type { NavTab } from "./NavTabs";
+export { NavTabs } from "./NavTabs";
 export type { NextStepAction } from "./NextStep";
 export { NextStep } from "./NextStep";
 export { PageHeader } from "./PageHeader";
