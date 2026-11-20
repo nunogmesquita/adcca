@@ -6,7 +6,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/dateUtils";
+import { formatDate, todayIso } from "@/utils/dateUtils";
 import { injuryInput, kindLabel } from "../physical/rtp";
 import { ClearanceForm } from "./ClearanceForm";
 import { InjuryDialog } from "./InjuryDialog";
@@ -29,8 +29,6 @@ interface InjuryLogProps {
 	/** The athlete's sports, for the injury terms offered. */
 	readonly sports?: readonly string[];
 }
-
-const todayIso = () => new Date().toLocaleDateString("sv-SE");
 
 /** An athlete's injuries, newest first: register one, end it, correct it or remove it. */
 export function InjuryLog({
