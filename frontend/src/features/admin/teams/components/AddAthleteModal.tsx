@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { EmptyState } from "@/components/ui/EmptyState";
 import { t } from "@/i18n";
 
 interface AvailableAthlete {
@@ -52,11 +53,7 @@ export function AddAthleteModal({
 				className="form-input w-full"
 			/>
 			<div className="mt-3 max-h-64 overflow-y-auto space-y-1">
-				{filtered.length === 0 && (
-					<p className="py-4 text-center text-xs text-text-light italic">
-						{t("admin.teams.noAvailableAthletes")}
-					</p>
-				)}
+				{filtered.length === 0 && <EmptyState message={t("admin.teams.noAvailableAthletes")} />}
 				{filtered.map((athlete) => (
 					<label
 						key={athlete.id}
