@@ -101,13 +101,9 @@ export function PlaybookPage() {
 						/>
 					) : (
 						<PlaybookIndex chapters={chapters} current={chapter?.id ?? null} onPick={pick}>
-							<button
-								type="button"
-								onClick={() => setOrganising(true)}
-								className="min-h-11 px-2.5 text-sm font-semibold text-primary"
-							>
+							<Button onClick={() => setOrganising(true)} variant="link">
 								{t("coach.playbook.organise")}
-							</button>
+							</Button>
 						</PlaybookIndex>
 					)}
 				</div>

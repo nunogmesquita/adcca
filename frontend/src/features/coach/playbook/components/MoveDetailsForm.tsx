@@ -4,6 +4,7 @@ import type { MoveInput } from "@/api/coachMoves";
 import type { Referencial } from "@/api/coachReferencial";
 import { BulletListField } from "@/components/form/BulletListField";
 import { ICONS, Icon } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
@@ -137,13 +138,9 @@ export function MoveDetailsForm({
 					</ul>
 				) : null}
 				{value.exerciseIds.length < 6 ? (
-					<button
-						type="button"
-						onClick={() => setPicking(true)}
-						className="self-start min-h-10 text-sm font-semibold text-primary"
-					>
+					<Button onClick={() => setPicking(true)} variant="link" className="self-start">
 						{t("coach.moves.fields.addExercise")}
-					</button>
+					</Button>
 				) : null}
 			</section>
 

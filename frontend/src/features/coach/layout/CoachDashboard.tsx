@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
-import { Link } from "react-router";
 import { type CoachTodo, fetchCoachTodos } from "@/api/coachPhysical";
 import { useAuth } from "@/auth/AuthContext";
 import { FestiveGreeting } from "@/components/festive";
 import { Alert, EmptyState, LoadingState, PageHeader, StatCard } from "@/components/ui";
+import { ButtonLink } from "@/components/ui/ButtonLink";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { coachIsSimple, coachSports, FUTSAL } from "@/utils/sportRules";
@@ -90,12 +90,9 @@ export function CoachDashboard() {
 							<h2 id="coach-teams-heading" className="text-lg font-semibold text-on-surface">
 								{t("coach.myTeams.title")}
 							</h2>
-							<Link
-								to="/treinador/equipas"
-								className="text-sm font-medium text-primary hover:underline"
-							>
+							<ButtonLink to="/treinador/equipas" variant="link">
 								{t("coach.dashboard.allTeams")}
-							</Link>
+							</ButtonLink>
 						</div>
 						{teams.length === 0 ? (
 							<EmptyState variant="card" message={t("coach.myTeams.noTeams")} />
