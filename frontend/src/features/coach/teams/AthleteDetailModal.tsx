@@ -1,7 +1,8 @@
-import { Link } from "react-router";
 import type { SquadAthlete } from "@/api/coachTeams";
 import { Avatar } from "@/components/ui/Avatar";
 import { Button } from "@/components/ui/Button";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { DetailField } from "@/components/ui/DetailField";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -46,7 +47,6 @@ export function AthleteDetailModal({
 					photoUrl={athlete.photoUrl}
 					alt={athlete.name}
 					size="md"
-					className="h-14 w-14 text-lg"
 				/>
 				<p className="text-sm text-text-light">
 					{athlete.jerseyNumber != null && `#${athlete.jerseyNumber} · `}
@@ -57,12 +57,15 @@ export function AthleteDetailModal({
 
 			{/* Basic info */}
 			<div className="mt-5 grid grid-cols-2 gap-3 rounded-lg bg-surface-dim p-4 text-sm">
-				<InfoItem label={t("coach.athleteModal.birthDate")} value={formatDate(athlete.birthDate)} />
-				<InfoItem
+				<DetailField
+					label={t("coach.athleteModal.birthDate")}
+					value={formatDate(athlete.birthDate, "—")}
+				/>
+				<DetailField
 					label={t("coach.athleteModal.height")}
 					value={athlete.height ? t("common.units.cm", { value: String(athlete.height) }) : "—"}
 				/>
-				<InfoItem
+				<DetailField
 					label={t("coach.athleteModal.weight")}
 					value={athlete.weight ? t("common.units.kg", { value: String(athlete.weight) }) : "—"}
 				/>
@@ -92,31 +95,20 @@ export function AthleteDetailModal({
 				{athlete.injury?.description && (
 					<p className="text-sm text-text-light">{athlete.injury.description}</p>
 				)}
-				<Link
-					to={`/treinador/atletas/${athlete.athleteId}/fisico`}
-					className="inline-flex min-h-11 items-center text-sm font-medium text-primary hover:underline"
-				>
+				<ButtonLink to={`/treinador/atletas/${athlete.athleteId}/fisico`} variant="link">
 					{t("coach.athleteModal.availabilityManage")}
-				</Link>
+				</ButtonLink>
 			</div>
 
 			<DialogFooter>
+				<ButtonLink to={`/treinador/atletas/${athlete.athleteId}`} variant="outline">
+					{t("coach.athleteModal.openRecord")}
+				</ButtonLink>
 				<Button type="button" variant="outline" onClick={onClose}>
 					{t("coach.athleteModal.close")}
 				</Button>
 			</DialogFooter>
 		</Dialog>
-	);
-}
-
-// --- Helpers ---
-
-function InfoItem({ label, value }: Readonly<{ label: string; value: string }>) {
-	return (
-		<div>
-			<p className="text-xs text-text-light">{label}</p>
-			<p className="font-medium text-on-surface">{value}</p>
-		</div>
 	);
 }
 

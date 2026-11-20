@@ -5137,6 +5137,7 @@ export const pt = {
 			saveError: "Não foi possível guardar o número e a posição.",
 		},
 		athleteModal: {
+			openRecord: "Ver ficha completa",
 			birthDate: "Data de nascimento",
 			height: "Altura",
 			weight: "Peso",
