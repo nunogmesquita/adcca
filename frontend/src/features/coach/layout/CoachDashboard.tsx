@@ -24,7 +24,7 @@ export function CoachDashboard() {
 	// A coach of sports without games and physical data starts from today's trainings.
 	const simple = coachIsSimple(coachSports(profile));
 	const upcoming = useUpcomingSessions(simple && !notACoach);
-	const athletes = teams.reduce((total, team) => total + team.athleteCount, 0);
+	const athletes = distinctAthletes(teams);
 	const [todos, setTodos] = useState<CoachTodo[] | null>(null);
 	const [todoError, setTodoError] = useState<string | null>(null);
 
@@ -78,7 +78,7 @@ export function CoachDashboard() {
 						<StatCard
 							label={t("coach.dashboard.athletesStat")}
 							value={String(athletes)}
-							// The Atletas page lists everyone in the coach's activities; this counts team rosters.
+							// The Atletas page lists everyone in the coach's activities; this counts each rostered athlete once.
 							to="/treinador/equipas"
 						/>
 					</div>
@@ -108,4 +108,14 @@ export function CoachDashboard() {
 			)}
 		</div>
 	);
+}
+
+/** Athletes across the coach's teams, each counted once even when they play on two teams. */
+export function distinctAthletes(
+	teams: readonly { athleteCount: number; athleteIds?: readonly string[] }[],
+): number {
+	if (teams.some((team) => team.athleteIds === undefined)) {
+		return teams.reduce((total, team) => total + team.athleteCount, 0);
+	}
+	return new Set(teams.flatMap((team) => team.athleteIds ?? [])).size;
 }
