@@ -97,7 +97,7 @@ describe("NotificationBell", () => {
 		renderBell();
 		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
 
-		expect(screen.getByText("CC a expirar dos encarregados de educação")).toBeInTheDocument();
+		expect(screen.getByText("CC de encarregados de educação a expirar")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Ana Santos" })).toHaveAttribute(
 			"href",
 			"/admin/encarregados-educacao/p1",
@@ -132,7 +132,7 @@ describe("NotificationBell", () => {
 		renderBell();
 		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
 
-		expect(screen.getByText("CC a expirar na equipa técnica")).toBeInTheDocument();
+		expect(screen.getByText("CC da equipa técnica a expirar")).toBeInTheDocument();
 		expect(screen.getByRole("link", { name: "Rui Lopes" })).toHaveAttribute(
 			"href",
 			"/admin/equipa-tecnica/c1",
@@ -270,7 +270,7 @@ describe("NotificationBell", () => {
 
 		await userEvent.click(screen.getByLabelText("Notificações"));
 
-		expect(screen.getByText("CC a expirar")).toBeInTheDocument();
+		expect(screen.getByText("CC de atletas a expirar")).toBeInTheDocument();
 		expect(screen.getByText("Rui Expirado").getAttribute("href")).toBe("/admin/atletas/ath-old");
 		expect(screen.getByText("CC expirado a 01/10/2026")).toBeInTheDocument();
 		expect(screen.getByText("CC expira a 20/11/2026")).toBeInTheDocument();
