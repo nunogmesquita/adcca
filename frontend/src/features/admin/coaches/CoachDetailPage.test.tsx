@@ -36,6 +36,11 @@ vi.mock("@/api/equipment", () => ({
 	fetchAllEquipmentOrders: vi.fn().mockResolvedValue([]),
 }));
 
+vi.mock("@/api/seasons", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/api/seasons")>()),
+	fetchSeasons: vi.fn().mockResolvedValue([]),
+}));
+
 vi.mock("@/api/coachPayments", () => ({
 	fetchCoachPayments: vi.fn().mockResolvedValue([]),
 	createCoachPayment: vi.fn(),

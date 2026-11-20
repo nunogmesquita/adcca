@@ -12,6 +12,7 @@ import { apiErrorMessage } from "@/api/http";
 import { uploadAttachment } from "@/api/paymentAttachments";
 import { DataTable } from "@/components/table/DataTable";
 import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
@@ -35,7 +36,7 @@ export function FinancialEntriesPage() {
 	useEffect(() => {
 		fetchCategories()
 			.then(setCategories)
-			.catch(() => setCategories([]))
+			.catch(reportRequestFailure)
 			.finally(() => setCategoriesLoading(false));
 	}, []);
 

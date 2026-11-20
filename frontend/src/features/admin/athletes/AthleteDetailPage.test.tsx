@@ -126,6 +126,17 @@ vi.mock("@/api/athletes", async () => {
 	return await vi.importMock<typeof import("@/api/admin")>("@/api/admin");
 });
 
+vi.mock("@/api/athleteLifecycle", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/api/athleteLifecycle")>()),
+	fetchAthleteHistory: vi.fn().mockResolvedValue([]),
+}));
+
+vi.mock("@/api/suspensions", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/api/suspensions")>()),
+	fetchSuspensionsByAthlete: vi.fn().mockResolvedValue([]),
+	fetchSuspensionsByParent: vi.fn().mockResolvedValue([]),
+}));
+
 describe("AthleteDetailPage", () => {
 	afterEach(() => cleanup());
 

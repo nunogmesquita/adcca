@@ -9,6 +9,7 @@ import {
 } from "@/api/suspensions";
 import { DateInput } from "@/components/form/DateInput";
 import { Badge, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 
@@ -44,7 +45,7 @@ export function SuspensionSection({
 		const fetchFn = targetType === "parent" ? fetchSuspensionsByParent : fetchSuspensionsByAthlete;
 		fetchFn(targetId)
 			.then(setSuspensions)
-			.catch(() => setSuspensions([]))
+			.catch(reportRequestFailure)
 			.finally(() => setLoading(false));
 	}
 

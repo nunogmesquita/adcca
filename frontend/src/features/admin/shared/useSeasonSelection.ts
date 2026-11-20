@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { fetchSeasons, type Season } from "@/api/seasons";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 
 export interface SeasonSelection {
 	seasons: Season[];
@@ -23,7 +24,7 @@ export function useSeasonSelection(): SeasonSelection {
 				const active = data.find((s) => s.active);
 				if (active) setSelectedSeason(active.name);
 			})
-			.catch(() => setSeasons([]));
+			.catch(reportRequestFailure);
 	}, []);
 
 	return { seasons, selectedSeason, setSelectedSeason };

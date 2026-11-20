@@ -4,6 +4,7 @@ import { createAdminEnrollment, fetchLevelsBySport, fetchSports } from "@/api/ad
 import { fetchAthleteById } from "@/api/athletes";
 import type { Coach } from "@/api/coaches";
 import { CheckboxField, CoachChildField, Field, FormSection, SelectField } from "@/components/form";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
@@ -66,9 +67,9 @@ export function CreateEnrollmentForm({
 	function handleSelectionUpdate(index: number, field: keyof SelectionEntry, value: string) {
 		updateSelection(index, field, value);
 		if (field === "sport" && value && !levelsBySport[value]) {
-			fetchLevelsBySport(value).then((levels) =>
-				setLevelsBySport((prev) => ({ ...prev, [value]: levels })),
-			);
+			fetchLevelsBySport(value)
+				.then((levels) => setLevelsBySport((prev) => ({ ...prev, [value]: levels })))
+				.catch(reportRequestFailure);
 		}
 	}
 
@@ -97,7 +98,7 @@ export function CreateEnrollmentForm({
 	}, [levelsBySport, activities, birthDate, schoolYear]);
 
 	useEffect(() => {
-		fetchSports().then(setSports);
+		fetchSports().then(setSports).catch(reportRequestFailure);
 	}, []);
 
 	// Pre-fill from athlete if preselectedAthleteId is provided

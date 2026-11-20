@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { fetchPlaybookSources, type PlaybookSource } from "@/api/coachPlaybook";
 import { Button } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { t } from "@/i18n";
 
 interface PlaybookStartProps {
@@ -21,7 +22,7 @@ export function PlaybookStart({ teamId, busy, onTemplate, onCopy }: PlaybookStar
 				setSources(found);
 				setSource(found[0]?.teamId ?? "");
 			})
-			.catch(() => setSources([]));
+			.catch(reportRequestFailure);
 	}, [teamId]);
 
 	return (

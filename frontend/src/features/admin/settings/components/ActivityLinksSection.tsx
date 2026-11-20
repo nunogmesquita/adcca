@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Button, EmptyState, LoadingState } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
 
@@ -40,7 +41,7 @@ export function ActivityLinksSection({
 	useEffect(() => {
 		load()
 			.then(setRows)
-			.catch(() => setRows([]))
+			.catch(reportRequestFailure)
 			.finally(() => setLoading(false));
 	}, [load]);
 

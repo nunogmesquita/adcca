@@ -15,6 +15,7 @@ import {
 } from "@/api/feriasDesportivas";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
@@ -44,7 +45,7 @@ export function FeriasDesportivasAdminPage() {
 		setLoadingEditions(true);
 		fetchAdminFeriasEditions(selectedSeason)
 			.then(setEditions)
-			.catch(() => setEditions([]))
+			.catch(reportRequestFailure)
 			.finally(() => setLoadingEditions(false));
 	}, [selectedSeason]);
 

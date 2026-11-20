@@ -34,6 +34,7 @@ import {
 	showSuccess,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
 import { CoachFamilySection } from "@/features/admin/coaches/components/CoachFamilySection";
@@ -110,9 +111,9 @@ export function CoachDetailPage() {
 	const [showPayment, setShowPayment] = useState(false);
 
 	useEffect(() => {
-		fetchSports().then((sports) =>
-			setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))),
-		);
+		fetchSports()
+			.then((sports) => setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))))
+			.catch(reportRequestFailure);
 	}, []);
 
 	const availableToAdd = useMemo(
@@ -141,7 +142,7 @@ export function CoachDetailPage() {
 	/** Reloads the documents and photo. The form is left alone so edits in progress survive an upload. */
 	function refreshCoach() {
 		if (!id) return;
-		fetchCoachById(id).then(setCoach);
+		fetchCoachById(id).then(setCoach).catch(reportRequestFailure);
 	}
 
 	function hasValidationErrors(): boolean {

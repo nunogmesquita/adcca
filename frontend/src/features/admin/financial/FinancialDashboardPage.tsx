@@ -9,6 +9,7 @@ import {
 import { apiErrorMessage } from "@/api/http";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button, LoadError, LoadingState, PageHeader } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { pt, t } from "@/i18n";
 import { money } from "@/utils/money";
 import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
@@ -32,11 +33,13 @@ export function FinancialDashboardPage() {
 	const [reportBusy, setReportBusy] = useState<"download" | "print" | null>(null);
 
 	useEffect(() => {
-		fetchSeasons().then((list) => {
-			const names = list.map((s) => s.name);
-			setSeasons(names);
-			setSeason((current) => current || names[0] || "");
-		});
+		fetchSeasons()
+			.then((list) => {
+				const names = list.map((s) => s.name);
+				setSeasons(names);
+				setSeason((current) => current || names[0] || "");
+			})
+			.catch(reportRequestFailure);
 	}, []);
 
 	const loadData = useCallback(() => {

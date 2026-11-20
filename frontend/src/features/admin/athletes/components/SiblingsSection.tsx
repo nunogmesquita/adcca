@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
 import { Avatar, ConfirmDialog, EmptyState, ICONS, Icon } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -87,7 +88,7 @@ export function SiblingsSection({
 				type="button"
 				onClick={() => {
 					if (!showLinkSibling) {
-						fetchAthletes().then(setAllAthletes);
+						fetchAthletes().then(setAllAthletes).catch(reportRequestFailure);
 					}
 					setShowLinkSibling((v) => !v);
 					setSiblingSearch("");

@@ -1,6 +1,7 @@
 import { useEffect, useState } from "react";
 import { type AthleteEvent, fetchAthleteHistory } from "@/api/athleteLifecycle";
 import { LoadingState, Timeline, type TimelineItem } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { t } from "@/i18n";
 
 /** "admin:<email>" → "Secretaria (email)", "parent:<email>" → "Encarregado (email)". */
@@ -35,9 +36,7 @@ export function AthleteHistorySection({
 
 	useEffect(() => {
 		void refreshKey;
-		fetchAthleteHistory(athleteId)
-			.then(setEvents)
-			.catch(() => setEvents([]));
+		fetchAthleteHistory(athleteId).then(setEvents).catch(reportRequestFailure);
 	}, [athleteId, refreshKey]);
 
 	if (events === null) return <LoadingState />;

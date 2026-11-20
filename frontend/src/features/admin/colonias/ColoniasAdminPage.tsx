@@ -9,6 +9,7 @@ import {
 import type { ColoniasEdition, ColoniasEnrollmentResponse } from "@/api/colonias";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState, LoadingState } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
@@ -35,7 +36,7 @@ export function ColoniasAdminPage() {
 		setLoadingEditions(true);
 		fetchAdminColoniasEditions(selectedSeason)
 			.then(setEditions)
-			.catch(() => setEditions([]))
+			.catch(reportRequestFailure)
 			.finally(() => setLoadingEditions(false));
 	}, [selectedSeason]);
 
