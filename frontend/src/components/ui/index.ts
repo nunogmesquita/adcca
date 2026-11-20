@@ -66,6 +66,8 @@ export { PhotoGrid } from "./PhotoGrid";
 export { PrintSheet } from "./PrintSheet";
 export { largestVariant, ResponsiveImage } from "./ResponsiveImage";
 export { Section, SectionHeader } from "./Section";
+export type { SegmentOption } from "./SegmentedControl";
+export { SegmentedControl } from "./SegmentedControl";
 export { StatCard } from "./StatCard";
 export { StatusBadge } from "./StatusBadge";
 export { SuccessToast, showSuccess } from "./SuccessToast";
