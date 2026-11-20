@@ -345,7 +345,7 @@ export function BirthdaysPage() {
 													birthdays.map((b) => (
 														<span
 															key={b.id}
-															className="inline-block h-1.5 w-1.5 rounded-full bg-status-warning-bg0"
+															className="inline-block h-1.5 w-1.5 rounded-full bg-status-warning-text"
 														/>
 													))
 												) : (
