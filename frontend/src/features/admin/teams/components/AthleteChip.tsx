@@ -123,8 +123,9 @@ export function AthleteChip({
 				<button
 					type="button"
 					onClick={() => setEditingJersey(true)}
-					className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20"
+					className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20 pointer-coarse:h-11 pointer-coarse:w-11"
 					title={t("admin.teams.editNumber")}
+					aria-label={t("admin.teams.editNumber")}
 				>
 					{athlete.jerseyNumber ?? "–"}
 				</button>

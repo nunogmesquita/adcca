@@ -284,7 +284,7 @@ export function BirthdaysPage() {
 							<button
 								type="button"
 								onClick={prevMonth}
-								className="rounded p-1.5 text-text-light hover:bg-bg-light cursor-pointer"
+								className="flex h-11 w-11 cursor-pointer items-center justify-center rounded text-text-light hover:bg-bg-light md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
 								aria-label={t("admin.birthdays.prevMonth")}
 							>
 								<Icon name={ICONS.previous} />
@@ -297,7 +297,7 @@ export function BirthdaysPage() {
 									<button
 										type="button"
 										onClick={goToToday}
-										className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer"
+										className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:px-3"
 									>
 										{t("admin.birthdays.todayBtn")}
 									</button>
@@ -306,7 +306,7 @@ export function BirthdaysPage() {
 							<button
 								type="button"
 								onClick={nextMonth}
-								className="rounded p-1.5 text-text-light hover:bg-bg-light cursor-pointer"
+								className="flex h-11 w-11 cursor-pointer items-center justify-center rounded text-text-light hover:bg-bg-light md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
 								aria-label={t("admin.birthdays.nextMonth")}
 							>
 								<Icon name={ICONS.next} />
