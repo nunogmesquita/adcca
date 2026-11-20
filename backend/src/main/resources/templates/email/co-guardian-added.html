@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:text="|ADCCA - Acesso ao Portal do Encarregado de ${athleteName}|">ADCCA - Acesso ao Portal do Encarregado</title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentGreetingName}">Rui</span>,</h2>
+    <p>O clube deu-lhe acesso aos dados de <strong th:text="${athleteName}">Tomás</strong> no Portal do Encarregado.</p>
+    <p>Pode acompanhar as atividades, a agenda, as presenças e as faturas, atualizar os dados e os documentos
+        e pagar as mensalidades. As faturas e os avisos continuam a ser enviados ao encarregado de educação principal.</p>
+    <p>
+        Entre no
+        <a th:href="|${assetBaseUrl}/login?perfil=encarregado|" href="#" style="color:#b30909;">Portal do Encarregado</a>
+        com o email onde recebeu esta mensagem.
+    </p>
+    <p>Se não reconhece este pedido, contacte o clube.</p>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

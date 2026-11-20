@@ -470,6 +470,20 @@ class EmailService(
         log.info("Guardian change email sent to {}", maskEmail(parent.email))
     }
 
+    /** Tells a new co-guardian they can follow [athleteName] in the portal: the only email a co-guardian gets. */
+    fun sendCoGuardianAdded(parent: Parent, athleteName: String) {
+        if (!enabled) {
+            log.debug("Email disabled, skipping co-guardian access for {}", maskEmail(parent.email))
+            return
+        }
+        val email = emailRenderer.render(
+            TEMPLATE_CO_GUARDIAN_ADDED,
+            mapOf("parentName" to parent.name, "athleteName" to athleteName),
+        ) ?: return
+        sendEmail(parent.email, email.subject, email.html)
+        log.info("Co-guardian access email sent to {}", maskEmail(parent.email))
+    }
+
     /**
      * Notifies a parent that a spot opened in an activity and their child was promoted from the
      * waiting list to a confirmed enrollment.
@@ -795,6 +809,7 @@ class EmailService(
         const val TEMPLATE_WAITLIST_OPENING = "waitlist-opening"
         const val TEMPLATE_EMAIL_CHANGE_RESULT = "email-change-result"
         const val TEMPLATE_GUARDIAN_CHANGED = "guardian-changed"
+        const val TEMPLATE_CO_GUARDIAN_ADDED = "co-guardian-added"
         const val TEMPLATE_WAITLIST_RECEIVED = "waitlist-received"
         const val TEMPLATE_CC_RENEWAL_REQUEST = "cc-renewal-request"
 

@@ -9,4 +9,7 @@ interface AthleteCoGuardianRepository : JpaRepository<AthleteCoGuardian, UUID> {
     fun findByAthleteId(athleteId: UUID): List<AthleteCoGuardian>
     fun findByAthleteIdAndParentId(athleteId: UUID, parentId: UUID): AthleteCoGuardian?
     fun existsByAthleteIdAndParentId(athleteId: UUID, parentId: UUID): Boolean
+
+    /** Whether [parentId] co-guards a child who is not archived. */
+    fun existsByParentIdAndAthleteDeletedAtIsNull(parentId: UUID): Boolean
 }
