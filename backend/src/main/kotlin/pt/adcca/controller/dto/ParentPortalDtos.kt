@@ -139,6 +139,9 @@ data class PortalDocument(
     val docType: String,
     val uploadedAt: Instant?,
     val downloadUrl: String? = null,
+    /** Shown on the row and used to preview a photo, the same as on the admin's record. */
+    val fileName: String? = null,
+    val contentType: String? = null,
 )
 
 data class PortalAttendanceResponse(

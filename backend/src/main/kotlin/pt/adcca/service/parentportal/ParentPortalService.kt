@@ -342,7 +342,9 @@ class ParentPortalService(
         val docs = documentRepository.findByEntityTypeAndEntityId(EntityType.ATHLETE, athleteId)
             .filter { it.status == DocumentStatus.ACTIVE && it.docType in PARENT_DOCUMENTS }
         val urls = documentService.getDownloadUrls(docs.map { it.id!! })
-        return docs.map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt, urls[it.id]) }
+        return docs.map {
+            PortalDocument(it.id!!, it.docType.name, it.uploadedAt, urls[it.id], it.fileName, it.contentType)
+        }
     }
 
     private fun role(main: Boolean) = if (main) PortalGuardianRole.MAIN else PortalGuardianRole.CO

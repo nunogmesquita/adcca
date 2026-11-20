@@ -274,6 +274,8 @@ class ParentPortalIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }.andExpect {
             jsonPath("$.documents[0].docType") { value("PHOTO") }
             jsonPath("$.documents[0].downloadUrl") { value(org.hamcrest.Matchers.containsString("PHOTO/tomas.jpg")) }
+            jsonPath("$.documents[0].fileName") { value("tomas.jpg") }
+            jsonPath("$.documents[0].contentType") { value("image/jpeg") }
         }
 
         val other = parent()
