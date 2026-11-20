@@ -7,6 +7,7 @@ import {
 } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
 import { CheckboxField, Field } from "@/components/form";
+import { ResponsiveTable } from "@/components/table/ResponsiveTable";
 import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { DetailField } from "@/components/ui/DetailField";
@@ -106,30 +107,36 @@ export function FeriasEnrollmentDetailPage() {
 						count={section.enrollment.selectedTiers.length}
 					>
 						{section.enrollment.selectedTiers.length > 0 ? (
-							<div className="overflow-x-auto">
-								<table className="w-full text-sm">
-									<thead>
-										<tr className="border-b border-border text-start text-xs text-text-light">
-											<th className="pb-2 pr-4">{t("admin.feriasDesportivas.detail.tierLabel")}</th>
-											<th className="pb-2 pr-4">{t("admin.feriasDesportivas.detail.tierQty")}</th>
-											<th className="pb-2 pr-4">{t("admin.feriasDesportivas.detail.tierPrice")}</th>
-											<th className="pb-2">{t("admin.feriasDesportivas.detail.tierSubtotal")}</th>
-										</tr>
-									</thead>
-									<tbody>
-										{section.enrollment.selectedTiers.map((tier) => (
-											<tr key={tier.tierId} className="border-b border-border/50">
-												<td className="py-2 pr-4 text-on-surface">{tier.label}</td>
-												<td className="py-2 pr-4">{tier.quantity}</td>
-												<td className="py-2 pr-4">{money(tier.unitPrice)}</td>
-												<td className="py-2 font-medium">
-													{money(tier.unitPrice * tier.quantity)}
-												</td>
-											</tr>
-										))}
-									</tbody>
-								</table>
-							</div>
+							<ResponsiveTable
+								rows={section.enrollment.selectedTiers}
+								rowKey={(tier) => tier.tierId}
+								columns={[
+									{
+										key: "tier",
+										label: t("admin.feriasDesportivas.detail.tierLabel"),
+										card: "title",
+										render: (tier) => tier.label,
+									},
+									{
+										key: "qty",
+										label: t("admin.feriasDesportivas.detail.tierQty"),
+										card: "subtitle",
+										align: "end",
+										render: (tier) => `${tier.quantity} × ${money(tier.unitPrice)}`,
+									},
+									{
+										key: "subtotal",
+										label: t("admin.feriasDesportivas.detail.tierSubtotal"),
+										card: "amount",
+										align: "end",
+										render: (tier) => (
+											<span className="font-medium tabular-nums">
+												{money(tier.unitPrice * tier.quantity)}
+											</span>
+										),
+									},
+								]}
+							/>
 						) : (
 							<p className="text-sm text-text-light">—</p>
 						)}
