@@ -17,6 +17,10 @@ import pt.adcca.model.AthleteCoGuardian
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceLineItem
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
 import pt.adcca.model.enums.Gender
@@ -26,6 +30,7 @@ import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentChangeLogRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
@@ -44,6 +49,7 @@ class ParentPortalCoGuardianIT : IntegrationTestBase() {
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var changeLogRepository: ParentChangeLogRepository
+    @Autowired private lateinit var invoiceRepository: InvoiceRepository
 
     private val season = "2026/2027"
 
@@ -140,6 +146,81 @@ class ParentPortalCoGuardianIT : IntegrationTestBase() {
             .andExpect { jsonPath("$.length()") { value(0) } }
     }
 
+    @Test
+    fun `a co-guardian sees only their child's lines, can pay, and gets no documents`() {
+        val main = parent("Ana Ferreira")
+        val shared = athlete(main, "Tomás")
+        val sibling = athlete(main, "Inês")
+        val co = parent("Rui Costa")
+        link(shared, co)
+        val invoice = invoice(main, enroll(main, shared), enroll(main, sibling))
+        val token = tokenService.issue(co.email)
+
+        mockMvc.get("/api/v1/parent/invoices") { header(HEADER, token) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].sharedView") { value(true) }
+            jsonPath("$[0].netAmount") { value(30.0) }
+            jsonPath("$[0].invoiceTotal") { value(50.0) }
+        }
+        mockMvc.get("/api/v1/parent/invoices/${invoice.id}") { header(HEADER, token) }.andExpect {
+            status { isOk() }
+            jsonPath("$.lineItems.length()") { value(1) }
+            jsonPath("$.lineItems[0].description") { value("Futsal (Tomás)") }
+            jsonPath("$.creditApplied") { value(0) }
+            jsonPath("$.hasPaymentNote") { value(false) }
+            jsonPath("$.summary.hasReceipt") { value(false) }
+        }
+        mockMvc.get("/api/v1/parent/invoices/${invoice.id}/payment-note.pdf") { header(HEADER, token) }
+            .andExpect { status { isNotFound() } }
+        mockMvc.get("/api/v1/parent/invoices/${invoice.id}/receipt.pdf") { header(HEADER, token) }
+            .andExpect { status { isNotFound() } }
+        mockMvc.get("/api/v1/parent/credits") { header(HEADER, token) }
+            .andExpect { jsonPath("$.credits.length()") { value(0) } }
+
+        mockMvc.get("/api/v1/parent/invoices/${invoice.id}") { header(HEADER, tokenService.issue(main.email)) }
+            .andExpect {
+                jsonPath("$.lineItems.length()") { value(3) }
+                jsonPath("$.summary.sharedView") { value(false) }
+            }
+    }
+
+    @Test
+    fun `an invoice billing only another child of the main guardian stays hidden from the co-guardian`() {
+        val main = parent("Ana Ferreira")
+        val shared = athlete(main, "Tomás")
+        val co = parent("Rui Costa")
+        link(shared, co)
+        invoice(main, enroll(main, athlete(main, "Inês")))
+
+        mockMvc.get("/api/v1/parent/invoices") { header(HEADER, tokenService.issue(co.email)) }
+            .andExpect { jsonPath("$.length()") { value(0) } }
+    }
+
+    private fun invoice(parent: Parent, vararg enrollments: Enrollment): Invoice {
+        val invoice = Invoice(
+            parent = parent,
+            referenceMonth = "2026-11",
+            grossAmount = BigDecimal("60.00"),
+            netAmount = BigDecimal("50.00"),
+            status = InvoiceStatus.SENT,
+        )
+        enrollments.forEach {
+            invoice.lineItems.add(
+                InvoiceLineItem(
+                    invoice = invoice,
+                    enrollment = it,
+                    description = "Futsal (${it.athlete.name})",
+                    amount = BigDecimal("30.00"),
+                    type = LineItemType.MONTHLY_FEE,
+                ),
+            )
+        }
+        invoice.lineItems.add(
+            InvoiceLineItem(invoice = invoice, description = "Crédito", amount = BigDecimal("-10.00"), type = LineItemType.CREDIT),
+        )
+        return invoiceRepository.saveAndFlush(invoice)
+    }
+
     private fun parent(name: String): Parent = parentRepository.saveAndFlush(
         Parent(name = name, email = "co-${System.nanoTime()}@test.com", relation = ParentRelation.PAI),
     )
@@ -152,14 +233,14 @@ class ParentPortalCoGuardianIT : IntegrationTestBase() {
         coGuardianRepository.saveAndFlush(AthleteCoGuardian(athlete = athlete, parent = parent))
     }
 
-    private fun enroll(parent: Parent, athlete: Athlete) {
+    private fun enroll(parent: Parent, athlete: Athlete): Enrollment {
         val activity = activityRepository.saveAndFlush(
             Activity(sport = "Futsal", level = "Sub-11", season = season, price = BigDecimal("30.00"), location = "P"),
         )
         val submission = submissionRepository.saveAndFlush(
             EnrollmentSubmission(athlete = athlete, parent = parent, season = season, consentCancel = true, consentData = true),
         )
-        enrollmentRepository.saveAndFlush(
+        return enrollmentRepository.saveAndFlush(
             Enrollment(submission = submission, athlete = athlete, activity = activity, status = EnrollmentStatus.ACTIVE),
         )
     }

@@ -169,6 +169,10 @@ data class PortalInvoiceSummary(
     val dueDate: LocalDate?,
     val paidAt: Instant?,
     val hasReceipt: Boolean,
+    /** A co-guardian's view of the main guardian's invoice: only their child's lines, no documents. */
+    val sharedView: Boolean = false,
+    /** Shared view billing more than the lines shown: the whole amount, which the reference pays. */
+    val invoiceTotal: BigDecimal? = null,
 )
 
 data class PortalInvoiceDetail(
