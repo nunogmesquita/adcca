@@ -46,6 +46,7 @@ class CcExpiryServiceIT : IntegrationTestBase() {
     @Autowired private lateinit var athleteService: AthleteService
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var teamRepository: TeamRepository
+    @Autowired private lateinit var parentRepository: pt.adcca.repository.ParentRepository
 
     // Payment day 31 keeps the after-commit catch-up billing from generating invoices (see
     // DuplicateReviewRecordingIT).
@@ -124,7 +125,7 @@ class CcExpiryServiceIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `ignores archived athletes and athletes with only cancelled enrollments`() {
+    fun `ignores archived athletes but flags those with no live enrollment`() {
         val archived = enroll(today.plusDays(5))
         athleteRepository.findById(archived).get().let {
             it.deletedAt = java.time.Instant.now()
@@ -136,7 +137,7 @@ class CcExpiryServiceIT : IntegrationTestBase() {
             enrollmentRepository.saveAndFlush(it)
         }
 
-        assertEquals(emptyMap<UUID, CcExpiryStatus>(), statusesFor(archived, cancelled))
+        assertEquals(mapOf(cancelled to CcExpiryStatus.EXPIRING), statusesFor(archived, cancelled))
     }
 
     @Test
@@ -245,6 +246,65 @@ class CcExpiryServiceIT : IntegrationTestBase() {
         assertEquals(
             "EXPIRED",
             notifications.teamCcExpiry.items.first { it.coachId == member.id.toString() }.status,
+        )
+    }
+
+    /** The main guardian of the athlete [athleteId], with [ccValidity] set. */
+    private fun guardianOf(athleteId: UUID, ccValidity: LocalDate?): UUID {
+        val parentId = athleteRepository.findById(athleteId).get().parent.id!!
+        val parent = parentRepository.findById(parentId).get()
+        parent.ccValidity = ccValidity
+        return parentRepository.saveAndFlush(parent).id!!
+    }
+
+    private fun guardianStatuses(vararg ids: UUID): Map<UUID, CcExpiryStatus> =
+        ccExpiryService.findExpiringGuardians(today).filter { it.parent.id in ids }
+            .associate { it.parent.id!! to it.status }
+
+    @Test
+    fun `flags guardians of enrolled athletes, expired first, and ignores the rest`() {
+        val expired = guardianOf(enroll(null), today.minusDays(3))
+        val soon = guardianOf(enroll(null), today.plusDays(30))
+        val later = guardianOf(enroll(null), today.plusDays(120))
+        val none = guardianOf(enroll(null), null)
+
+        assertEquals(
+            mapOf(expired to CcExpiryStatus.EXPIRED, soon to CcExpiryStatus.EXPIRING),
+            guardianStatuses(expired, soon, later, none),
+        )
+        val order = ccExpiryService.findExpiringGuardians(today).map { it.parent.id }.filter { it in setOf(expired, soon) }
+        assertEquals(listOf(expired, soon), order)
+    }
+
+    @Test
+    fun `ignores guardians whose athletes are all archived, flags those with no live enrollment`() {
+        val archivedAthlete = enroll(null)
+        val archived = guardianOf(archivedAthlete, today.plusDays(5))
+        athleteRepository.findById(archivedAthlete).get().let {
+            it.deletedAt = java.time.Instant.now()
+            athleteRepository.saveAndFlush(it)
+        }
+        val cancelledAthlete = enroll(null)
+        val cancelled = guardianOf(cancelledAthlete, today.plusDays(5))
+        enrollmentRepository.findAll().filter { it.athlete.id == cancelledAthlete }.forEach {
+            it.status = EnrollmentStatus.CANCELLED
+            enrollmentRepository.saveAndFlush(it)
+        }
+
+        assertEquals(mapOf(cancelled to CcExpiryStatus.EXPIRING), guardianStatuses(archived, cancelled))
+    }
+
+    @Test
+    fun `guardian CCs count in the badge and appear in their own section`() {
+        val before = adminNotificationService.getNotifications().badgeCount
+        val guardian = guardianOf(enroll(null), LocalDate.now().minusDays(1))
+
+        val notifications = adminNotificationService.getNotifications()
+
+        assertEquals(before + 1, notifications.badgeCount)
+        assertEquals(
+            "EXPIRED",
+            notifications.guardianCcExpiry.items.first { it.parentId == guardian.toString() }.status,
         )
     }
 }

@@ -14,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.controller.dto.AdminNotificationsResponse
 import pt.adcca.controller.dto.CancelledToSettleNotification
 import pt.adcca.controller.dto.CcExpiryNotification
+import pt.adcca.controller.dto.GuardianCcExpiryNotification
 import pt.adcca.controller.dto.DiscountClaimNotification
 import pt.adcca.controller.dto.KitAbovePriceNotification
 import pt.adcca.controller.dto.NotificationSection
@@ -29,7 +30,10 @@ import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.AdminGamesService
 import pt.adcca.service.CancelledEnrollmentSettlementService
+import pt.adcca.service.cc.CcExpiry
 import pt.adcca.service.cc.CcExpiryService
+import pt.adcca.service.cc.GuardianCcExpiry
+import pt.adcca.service.cc.TeamCcExpiry
 import pt.adcca.service.discounts.DiscountClaimKind
 import pt.adcca.service.discounts.DiscountClaimService
 import pt.adcca.service.identity.DuplicateReviewService
@@ -66,6 +70,7 @@ class AdminNotificationService(
         val ccNeedingAction = ccExpiry.count { it.athlete.ccRenewalRequestedAt?.isAfter(awaitingParent) != true }
 
         val teamCcExpiry = ccExpiryService.findExpiringTeam()
+        val guardianCcExpiry = ccExpiryService.findExpiringGuardians()
 
         val waitlist = waitlistItems()
         val cancelledToSettle = cancelledToSettleItems()
@@ -79,9 +84,9 @@ class AdminNotificationService(
         val gamesMissingResult = adminGamesService.missingResults()
 
         return AdminNotificationsResponse(
-            badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + waitlist.size +
-                cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size + emailChangeRequests.size +
-                siblingClaims.size + coachChildClaims.size + gamesMissingResult.size,
+            badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + guardianCcExpiry.size +
+                waitlist.size + cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size +
+                emailChangeRequests.size + siblingClaims.size + coachChildClaims.size + gamesMissingResult.size,
             siblingClaims = NotificationSection(siblingClaims.size, siblingClaims),
             coachChildClaims = NotificationSection(coachChildClaims.size, coachChildClaims),
             gamesMissingResult = NotificationSection(gamesMissingResult.size, gamesMissingResult.take(MAX_MISSING)),
@@ -93,32 +98,49 @@ class AdminNotificationService(
             emailChangeRequests = NotificationSection(emailChangeRequests.size, emailChangeRequests),
             waitlist = NotificationSection(total = waitlist.size, items = waitlist.take(MAX_WAITLIST_ITEMS)),
             duplicates = NotificationSection(total = duplicates.size, items = duplicates),
-            teamCcExpiry = NotificationSection(
-                total = teamCcExpiry.size,
-                items = teamCcExpiry.map {
-                    TeamCcExpiryNotification(
-                        coachId = it.coach.id.toString(),
-                        coachName = it.coach.name,
-                        kind = it.coach.kind.name,
-                        ccValidity = it.coach.ccValidity.toString(),
-                        status = it.status.name,
-                    )
-                },
-            ),
-            ccExpiry = NotificationSection(
-                total = ccExpiry.size,
-                items = ccExpiry.take(MAX_CC_ITEMS).map {
-                    CcExpiryNotification(
-                        athleteId = it.athlete.id.toString(),
-                        athleteName = it.athlete.name,
-                        ccValidity = it.athlete.ccValidity.toString(),
-                        status = it.status.name,
-                        renewalRequestedAt = it.athlete.ccRenewalRequestedAt?.toString(),
-                    )
-                },
-            ),
+            teamCcExpiry = teamCcSection(teamCcExpiry),
+            guardianCcExpiry = guardianCcSection(guardianCcExpiry),
+            ccExpiry = athleteCcSection(ccExpiry),
         )
     }
+
+    private fun teamCcSection(expiring: List<TeamCcExpiry>) = NotificationSection(
+        total = expiring.size,
+        items = expiring.map {
+            TeamCcExpiryNotification(
+                coachId = it.coach.id.toString(),
+                coachName = it.coach.name,
+                kind = it.coach.kind.name,
+                ccValidity = it.coach.ccValidity.toString(),
+                status = it.status.name,
+            )
+        },
+    )
+
+    private fun guardianCcSection(expiring: List<GuardianCcExpiry>) = NotificationSection(
+        total = expiring.size,
+        items = expiring.map {
+            GuardianCcExpiryNotification(
+                parentId = it.parent.id.toString(),
+                parentName = it.parent.name,
+                ccValidity = it.parent.ccValidity.toString(),
+                status = it.status.name,
+            )
+        },
+    )
+
+    private fun athleteCcSection(expiring: List<CcExpiry>) = NotificationSection(
+        total = expiring.size,
+        items = expiring.take(MAX_CC_ITEMS).map {
+            CcExpiryNotification(
+                athleteId = it.athlete.id.toString(),
+                athleteName = it.athlete.name,
+                ccValidity = it.athlete.ccValidity.toString(),
+                status = it.status.name,
+                renewalRequestedAt = it.athlete.ccRenewalRequestedAt?.toString(),
+            )
+        },
+    )
 
     private fun claimItems(kind: DiscountClaimKind): List<DiscountClaimNotification> =
         discountClaimService.pending(kind).map {
