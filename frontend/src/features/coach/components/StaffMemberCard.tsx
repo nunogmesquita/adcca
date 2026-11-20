@@ -2,6 +2,8 @@ import type { TeamStaffMember } from "@/api/coachTeams";
 import { Icon } from "@/components/ui";
 import { Avatar } from "@/components/ui/Avatar";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
 import { initials } from "@/utils/initials";
 import { staffFunctionLabel } from "../functions/staffFunctionLabel";
@@ -51,23 +53,20 @@ export function StaffMemberCard({
 				</div>
 			</div>
 			<div className="flex gap-2 sm:shrink-0">
-				<button
-					type="button"
-					onClick={onEditFunctions}
-					className="inline-flex min-h-11 flex-1 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-on-surface transition hover:bg-surface-dim sm:flex-none"
-				>
+				<Button variant="outline" onClick={onEditFunctions} className="flex-1 sm:flex-none">
 					<Icon name="edit" size={18} />
 					{t("coach.staff.editFunctions")}
-				</button>
+				</Button>
 				{!isSelf && (
-					<button
-						type="button"
+					<IconButton
+						icon="person_remove"
+						label={`${t("coach.staff.remove")}: ${member.name}`}
+						tone="danger"
+						size="md"
+						bordered
+						className="rounded-lg"
 						onClick={onRemove}
-						aria-label={`${t("coach.staff.remove")}: ${member.name}`}
-						className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center rounded-lg border border-border text-text-muted transition hover:border-status-danger-text/40 hover:text-status-danger-text"
-					>
-						<Icon name="person_remove" />
-					</button>
+					/>
 				)}
 			</div>
 		</li>
