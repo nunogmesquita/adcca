@@ -70,7 +70,7 @@ export function MovesLibraryPage() {
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					placeholder={t("coach.moves.searchPlaceholder")}
-					className="min-h-11 w-full max-w-xs rounded-lg border border-outline bg-surface px-3 text-base"
+					className="form-input w-full max-w-xs"
 				/>
 				<fieldset className="flex flex-wrap gap-1.5">
 					<legend className="sr-only">{t("coach.moves.fields.moment")}</legend>

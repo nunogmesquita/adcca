@@ -52,7 +52,7 @@ export function MovePickerDialog({ exclude, onAdd, onClose }: MovePickerDialogPr
 					value={query}
 					onChange={(e) => setQuery(e.target.value)}
 					placeholder={t("coach.moves.searchPlaceholder")}
-					className="min-h-11 w-full rounded-lg border border-outline bg-surface px-3 text-base"
+					className="form-input w-full"
 				/>
 				{error && <Alert>{error}</Alert>}
 				{items.length === 0 && !error ? (

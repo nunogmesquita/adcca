@@ -165,7 +165,7 @@ export function EntryFormDialog({
 						id="entry-category"
 						value={categoryId}
 						onChange={(e) => setCategoryId(e.target.value)}
-						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
+						className="form-input mt-1 w-full"
 						required
 					>
 						{selectable.map((c) => (
@@ -192,7 +192,7 @@ export function EntryFormDialog({
 						type="text"
 						value={description}
 						onChange={(e) => setDescription(e.target.value)}
-						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
+						className="form-input mt-1 w-full"
 						autoFocus
 						required
 					/>
@@ -213,7 +213,7 @@ export function EntryFormDialog({
 							min="0.01"
 							value={amount}
 							onChange={(e) => setAmount(e.target.value)}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
+							className="form-input mt-1 w-full"
 							required
 						/>
 					</div>

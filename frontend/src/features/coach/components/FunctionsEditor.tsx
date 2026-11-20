@@ -143,7 +143,7 @@ function ColumnLabel({
 							maxLength={LABEL_MAX}
 							onChange={(e) => onChange(renameVacantColumn(doc, column.id, e.target.value))}
 							aria-label={t("coach.functions.vacantName")}
-							className="min-h-10 min-w-[9rem] flex-1 rounded border border-border bg-surface px-2 text-sm font-medium text-on-surface focus:border-on-surface focus:outline-none"
+							className="min-h-10 min-w-[9rem] flex-1 rounded border border-border bg-surface px-2 font-medium text-on-surface focus:border-on-surface focus:outline-none text-base md:text-sm"
 						/>
 						<IconButton
 							icon="close"

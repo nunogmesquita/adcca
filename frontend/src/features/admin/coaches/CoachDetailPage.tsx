@@ -514,7 +514,7 @@ export function CoachDetailPage() {
 								type="number"
 								step="0.01"
 								min="0"
-								className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-on-surface focus:outline-none"
+								className="form-input mt-1 block w-full"
 								value={f.monthlyPayment ?? ""}
 								onChange={(e) =>
 									setForm({

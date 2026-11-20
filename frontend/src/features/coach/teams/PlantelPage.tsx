@@ -80,7 +80,7 @@ export function PlantelPage() {
 						<select
 							value={sortBy}
 							onChange={(e) => setSortBy(e.target.value as SortField)}
-							className="min-h-8 rounded-md border border-border bg-surface px-2 py-1 text-xs text-text-muted pointer-coarse:min-h-11"
+							className="min-h-8 rounded-md border border-border bg-surface px-2 py-1 text-text-muted pointer-coarse:min-h-11 text-base md:text-xs"
 							aria-label={t("coach.plantel.sortLabel")}
 						>
 							{showJersey && <option value="jersey">{t("coach.plantel.sortJersey")}</option>}

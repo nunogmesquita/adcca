@@ -153,7 +153,7 @@ export function CreateTeamDialog({
 											return new Set([...prev].filter((id) => allowed.has(id)));
 										});
 									}}
-									className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
+									className="form-input mt-1 w-full"
 									aria-label={t("admin.teams.sport")}
 								>
 									{sports.map((s) => (
@@ -203,7 +203,7 @@ export function CreateTeamDialog({
 							value={name}
 							onChange={(e) => setName(e.target.value)}
 							placeholder={t("admin.teams.teamNamePlaceholder")}
-							className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
+							className="form-input mt-1 w-full"
 							autoFocus
 							required
 						/>

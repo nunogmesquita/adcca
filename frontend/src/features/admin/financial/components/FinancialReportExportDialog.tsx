@@ -97,7 +97,7 @@ export function FinancialReportExportDialog({
 						id="report-type"
 						value={reportType}
 						onChange={(e) => setReportType(e.target.value as ReportType)}
-						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
+						className="form-input mt-1 w-full"
 					>
 						<option value="ALL">{t("admin.financial.export.all")}</option>
 						<option value="REVENUE">{t("admin.financial.export.revenue")}</option>

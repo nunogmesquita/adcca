@@ -207,7 +207,7 @@ export function CreateEquipmentOrderForm({
 								value={recipientName}
 								onChange={(e) => setRecipientName(e.target.value)}
 								placeholder={t("admin.equipment.recipientNamePlaceholder")}
-								className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
+								className="form-input w-full"
 							/>
 						</div>
 					)}

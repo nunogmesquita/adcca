@@ -111,7 +111,7 @@ export function SiblingsSection({
 						placeholder={t("admin.athletes.siblings.searchPlaceholder")}
 						value={siblingSearch}
 						onChange={(e) => setSiblingSearch(e.target.value)}
-						className="w-full rounded border border-border px-3 py-1.5 text-sm focus:border-on-surface focus:outline-none"
+						className="form-input w-full"
 					/>
 					<div className="mt-2 max-h-48 overflow-y-auto space-y-1">
 						{allAthletes

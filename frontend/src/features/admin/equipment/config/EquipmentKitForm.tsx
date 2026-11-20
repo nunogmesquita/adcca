@@ -89,7 +89,7 @@ export function EquipmentKitForm({
 					type="text"
 					value={name}
 					onChange={(e) => setName(e.target.value)}
-					className="mt-1 w-full rounded border border-border bg-surface px-3 py-2 text-sm"
+					className="form-input mt-1 w-full"
 					placeholder={t("admin.equipment.config.kitNamePlaceholder")}
 				/>
 			</div>
@@ -163,7 +163,7 @@ export function EquipmentKitForm({
 						min="0"
 						value={price}
 						onChange={(e) => setTypedPrice(e.target.value)}
-						className="w-28 rounded border border-border bg-surface px-3 py-2 text-sm"
+						className="form-input w-28"
 						placeholder="0.00"
 					/>
 					<span className="text-xs text-text-light">EUR</span>

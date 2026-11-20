@@ -194,7 +194,7 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 						{t("admin.coaches.payments.descriptionLabel")}
 						<input
 							type="text"
-							className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none"
+							className="form-input mt-1 block w-full"
 							value={form.description}
 							onChange={(e) => setForm({ ...form, description: e.target.value })}
 							placeholder={t("admin.coaches.payments.descriptionPlaceholder")}

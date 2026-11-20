@@ -146,7 +146,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 							onChange={(event) => setTitle(event.target.value)}
 							required
 							maxLength={200}
-							className="w-full rounded border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface focus:border-on-surface focus:outline-none"
+							className="form-input w-full"
 						/>
 					</label>
 
@@ -160,7 +160,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 							required
 							maxLength={500}
 							rows={3}
-							className="w-full rounded border border-outline bg-surface px-3 py-2.5 text-sm text-on-surface focus:border-on-surface focus:outline-none"
+							className="form-input w-full"
 						/>
 					</label>
 

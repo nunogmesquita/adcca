@@ -181,7 +181,7 @@ export function EquipmentExportDialog({
 						id="export-status-filter"
 						value={statusFilter}
 						onChange={(e) => setStatusFilter(e.target.value)}
-						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
+						className="form-input w-full"
 					>
 						<option value="">{t("common.all")}</option>
 						<option value="PENDING">{statusLabel("equipmentOrder", "PENDING")}</option>

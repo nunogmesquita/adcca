@@ -52,7 +52,7 @@ export function FeeOverrideDialog({
 							setAmount(e.target.value);
 							setError(null);
 						}}
-						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
+						className="form-input w-full"
 						placeholder={t("admin.shared.feeOverride.amountPlaceholder")}
 					/>
 					{error && (
@@ -72,7 +72,7 @@ export function FeeOverrideDialog({
 						id="override-note"
 						value={note}
 						onChange={(e) => setNote(e.target.value)}
-						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm focus:border-on-surface focus:outline-none resize-none"
+						className="form-input w-full resize-none"
 						rows={3}
 						placeholder={t("admin.shared.feeOverride.notePlaceholder")}
 						maxLength={500}
