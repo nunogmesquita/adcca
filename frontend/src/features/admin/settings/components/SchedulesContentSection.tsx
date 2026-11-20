@@ -2,9 +2,9 @@ import type React from "react";
 import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
 import { Button, ConfirmDialog, EmptyState, Icon } from "@/components/ui";
+import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
-import { Feedback } from "./Feedback";
 
 interface SchedulesContentSectionProps {
 	form: AssociationSettings;
@@ -116,7 +116,7 @@ export function SchedulesContentSection({
 					</Button>
 				</div>
 
-				{message && <Feedback ok={message.ok} text={message.text} />}
+				{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
 
 				<div className="flex justify-end border-t border-border pt-4">
 					<Button type="submit" loading={loading} loadingText={t("common.saving")}>

@@ -3,8 +3,8 @@ import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
 import { NumberInput } from "@/components/form/NumberInput";
 import { Button, Dialog, DialogFooter, InfoTip } from "@/components/ui";
+import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
-import { Feedback } from "./Feedback";
 
 const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	{ key: "siblingMultiActivityCumulative", label: t("admin.settings.discounts.pairSiblingMulti") },
@@ -111,7 +111,7 @@ export function DiscountsSection({
 						)}
 					</div>
 
-					{message && <Feedback ok={message.ok} text={message.text} />}
+					{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
 				</div>
 
 				<div className="mt-auto pt-4">

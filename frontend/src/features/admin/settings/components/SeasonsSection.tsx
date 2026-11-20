@@ -9,10 +9,10 @@ import {
 	type Season,
 } from "@/api/admin";
 import { Badge, Button, ConfirmDialog } from "@/components/ui";
+import { Alert } from "@/components/ui/Alert";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { t } from "@/i18n";
 import { nextSeason } from "../nextSeason";
-import { Feedback } from "./Feedback";
 
 export function SeasonsSection() {
 	const [seasons, setSeasons] = useState<Season[]>([]);
@@ -128,7 +128,7 @@ export function SeasonsSection() {
 			</h2>
 			{msg && (
 				<div className="mb-4">
-					<Feedback ok={msg.ok} text={msg.text} />
+					<Alert tone={msg.ok ? "success" : "danger"}>{msg.text}</Alert>
 				</div>
 			)}
 

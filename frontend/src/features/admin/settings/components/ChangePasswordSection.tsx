@@ -3,8 +3,8 @@ import { useState } from "react";
 import { useAuth } from "@/auth/AuthContext";
 import { PASSWORD_MIN_LENGTH } from "@/auth/config";
 import { Button } from "@/components/ui";
+import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
-import { Feedback } from "./Feedback";
 
 /** Change the signed-in user's password: current one, new one, confirmed. */
 export function ChangePasswordSection() {
@@ -99,7 +99,9 @@ export function ChangePasswordSection() {
 						className="mt-1 w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-on-surface focus:outline-none"
 					/>
 				</div>
-				{passwordMsg && <Feedback ok={passwordMsg.ok} text={passwordMsg.text} />}
+				{passwordMsg && (
+					<Alert tone={passwordMsg.ok ? "success" : "danger"}>{passwordMsg.text}</Alert>
+				)}
 				<Button type="submit" loading={passwordLoading} loadingText={t("common.saving")}>
 					{t("admin.settings.profile.changeBtn")}
 				</Button>
