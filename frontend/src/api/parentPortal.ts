@@ -1,4 +1,3 @@
-import { uploadFileToS3 } from "./documents";
 import type { GalleryAlbumDetail } from "./gallery";
 import { API_BASE_URL, ApiError, throwIfNotOk } from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
@@ -394,28 +393,6 @@ export async function requestEmailChange(email: string, note: string): Promise<v
 
 export async function updatePortalConsents(id: string, consents: { image?: boolean }) {
 	await portalFetch(`/athletes/${id}/consents`, { method: "PUT", ...json(consents) });
-}
-
-/** Replaces the child's photo or Cartão de Cidadão; a new card needs its expiry date. */
-export async function replacePortalDocument(
-	athleteId: string,
-	docType: "PHOTO" | "CITIZEN_CARD",
-	file: File,
-	ccValidity?: string,
-): Promise<void> {
-	const response = await portalFetch(`/athletes/${athleteId}/documents/upload-url`, {
-		method: "POST",
-		...json({ docType, fileName: file.name, contentType: file.type, fileSize: file.size }),
-	});
-	const { documentId, uploadUrl } = (await response.json()) as {
-		documentId: string;
-		uploadUrl: string;
-	};
-	await uploadFileToS3(uploadUrl, file);
-	await portalFetch(`/athletes/${athleteId}/documents/${documentId}/confirm`, {
-		method: "POST",
-		...json({ ccValidity: ccValidity ?? null }),
-	});
 }
 
 /** Where to put a new photo or Cartão de Cidadão of the child, before sending it to storage. */
