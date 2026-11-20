@@ -1,5 +1,6 @@
 import { useState } from "react";
 import { Button, Icon, type MenuAction } from "@/components/ui";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { t } from "@/i18n";
 
 export interface DocumentsDropdownItem {
@@ -32,6 +33,7 @@ interface DocumentsDropdownProps {
  */
 export function DocumentsDropdown({ items }: Readonly<DocumentsDropdownProps>) {
 	const [open, setOpen] = useState(false);
+	useEscapeKey(open, () => setOpen(false));
 
 	const visibleItems = items.filter((item) => item.count > 0);
 	if (visibleItems.length === 0) return null;

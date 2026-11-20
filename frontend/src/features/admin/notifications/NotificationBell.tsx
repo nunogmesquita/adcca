@@ -12,6 +12,7 @@ import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -65,14 +66,16 @@ export function NotificationBell() {
 		coachChildClaims.total === 0 &&
 		gamesMissingResult.total === 0;
 	const close = () => setOpen(false);
+	useEscapeKey(open, close);
 
 	return (
 		<div className="relative">
 			<button
 				type="button"
 				onClick={() => setOpen((o) => !o)}
-				className="relative flex h-8 w-8 items-center justify-center rounded-full text-text-light hover:text-primary transition cursor-pointer"
+				className="relative flex h-11 w-11 items-center justify-center rounded-full text-text-light hover:text-primary transition cursor-pointer md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
 				aria-label={t("admin.notifications.title")}
+				aria-expanded={open}
 			>
 				<Icon name={BELL_ICON[festivity ?? "none"]} size={24} />
 				{badgeCount > 0 && (
