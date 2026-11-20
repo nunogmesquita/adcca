@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { TrainingBlock } from "@/api/coachPlan";
+import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
 import { lisbonParts, monthGrid, startOfWeek } from "../calendar/calendarDates";
 import { EVENT_CLASSES, eventLabel, gameTitle, PAUSE_CLASSES } from "../calendar/eventStyle";
@@ -28,6 +29,7 @@ export function MonthGrid({
 	blackouts,
 	blocks,
 }: MonthGridProps) {
+	const isPhone = useIsPhone();
 	const byDay = eventsByDay(events);
 	const gameDays = new Set(
 		events.filter((e) => e.type === "GAME").map((e) => lisbonParts(e.startsAt).date),
@@ -56,6 +58,57 @@ export function MonthGrid({
 			</Link>
 		);
 	};
+
+	if (isPhone) {
+		// A phone lists the weeks down the page; each shows only its days with something on.
+		return (
+			<div className="space-y-3">
+				{monthGrid(month).map((days) => {
+					const monday = startOfWeek(days[0] as string);
+					const busy = days.filter(
+						(day) => day.startsWith(month) && (isPause(blackouts, day) || byDay.has(day)),
+					);
+					return (
+						<section key={monday} className="rounded-lg border border-border bg-surface">
+							<h3 className="flex flex-wrap items-baseline justify-between gap-x-2 bg-surface-container-high px-3 py-2 text-sm font-bold text-navy-ink">
+								{t("coach.yearPlan.weekLabel", { number: String(weekNumber(seasonStart, monday)) })}
+								<small className="text-xs font-medium text-text-light">
+									{days.map((d) => blockOn(blocks, d)).find(Boolean)?.name}
+								</small>
+							</h3>
+							{busy.length === 0 ? (
+								<p className="px-3 py-2 text-sm text-text-light">{t("coach.yearPlan.rest")}</p>
+							) : (
+								<ul className="divide-y divide-border">
+									{busy.map((day) => (
+										<li key={day} className="flex items-stretch gap-2 p-2">
+											<span className="flex w-12 shrink-0 flex-col items-center justify-center text-xs font-bold text-text-light">
+												{t(
+													`coach.yearPlan.weekday.${WEEKDAYS[days.indexOf(day)] as (typeof WEEKDAYS)[number]}`,
+												).slice(0, 3)}
+												<span className="text-base tabular-nums text-on-surface">
+													{Number(day.slice(8))}
+												</span>
+											</span>
+											<div className="flex min-w-0 flex-1 flex-col gap-0.5">
+												{isPause(blackouts, day) ? (
+													<span className={`p-2 text-center text-[13px] ${PAUSE_CLASSES}`}>
+														{t("coach.yearPlan.pause")}
+													</span>
+												) : (
+													byDay.get(day)?.map(slot)
+												)}
+											</div>
+										</li>
+									))}
+								</ul>
+							)}
+						</section>
+					);
+				})}
+			</div>
+		);
+	}
 
 	return (
 		<div className="overflow-x-auto">
