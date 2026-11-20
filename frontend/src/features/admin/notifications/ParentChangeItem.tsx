@@ -1,5 +1,6 @@
 import type { ParentChangeNotification } from "@/api/adminNotifications";
 import { EntityLink } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 
@@ -44,13 +45,9 @@ export function ParentChangeItem({ change, onNavigate, onSeen }: Readonly<Parent
 				<span className="text-xs text-text-light">
 					{change.createdAt ? formatDate(change.createdAt.slice(0, 10)) : ""}
 				</span>
-				<button
-					type="button"
-					onClick={onSeen}
-					className="cursor-pointer text-xs font-medium text-primary hover:underline"
-				>
+				<Button onClick={onSeen} variant="link" size="sm">
 					{t("admin.notifications.markSeen")}
-				</button>
+				</Button>
 			</div>
 		</li>
 	);

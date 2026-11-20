@@ -8,6 +8,7 @@ import {
 	rejectEmailChange,
 } from "@/api/adminNotifications";
 import { type DuplicateReview, dismissDuplicateReview } from "@/api/duplicateReviews";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { DiscountClaimItem } from "./DiscountClaimItem";
@@ -83,13 +84,9 @@ export function ResolvableItems({
 						<p className="text-xs text-text-light">
 							{t("admin.notifications.settleInvoices", { count: item.invoiceCount })}
 						</p>
-						<button
-							type="button"
-							onClick={() => setSettling(item)}
-							className="cursor-pointer text-xs font-medium text-primary transition hover:underline"
-						>
+						<Button onClick={() => setSettling(item)} variant="link" size="sm">
 							{t("admin.notifications.settleAction")}
-						</button>
+						</Button>
 					</li>
 				))}
 			{kind === "emailChangeRequests" &&
@@ -188,20 +185,12 @@ function DuplicateItem({
 				</Link>
 			</div>
 			<div className="flex gap-4">
-				<button
-					type="button"
-					onClick={onMerge}
-					className="cursor-pointer text-xs font-medium text-primary transition hover:underline"
-				>
+				<Button onClick={onMerge} variant="link" size="sm">
 					{t("admin.notifications.merge")}
-				</button>
-				<button
-					type="button"
-					onClick={onDismiss}
-					className="cursor-pointer text-xs font-medium text-text-light transition hover:text-primary"
-				>
+				</Button>
+				<Button onClick={onDismiss} variant="linkMuted" size="sm">
 					{t("admin.notifications.dismiss")}
-				</button>
+				</Button>
 			</div>
 		</li>
 	);

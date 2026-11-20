@@ -4,6 +4,7 @@ import { createAdminEnrollment, fetchLevelsBySport, fetchSports } from "@/api/ad
 import { fetchAthleteById } from "@/api/athletes";
 import type { Coach } from "@/api/coaches";
 import { CheckboxField, CoachChildField, Field, FormSection, SelectField } from "@/components/form";
+import { Button } from "@/components/ui/Button";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -217,13 +218,9 @@ export function CreateEnrollmentForm({
 						<p className="text-xs text-text-light">
 							{t("admin.enrollments.form.athletePreselected")}
 						</p>
-						<button
-							type="button"
-							onClick={() => setAthletePreselected(false)}
-							className="text-xs text-primary hover:underline cursor-pointer"
-						>
+						<Button onClick={() => setAthletePreselected(false)} variant="link" size="sm">
 							{t("admin.enrollments.form.athleteChange")}
-						</button>
+						</Button>
 					</div>
 				)}
 				<AthleteFieldsGrid

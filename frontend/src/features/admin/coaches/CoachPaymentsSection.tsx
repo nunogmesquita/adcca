@@ -170,20 +170,12 @@ export function CoachPaymentsSection({ coachId }: Readonly<CoachPaymentsSectionP
 								<span className="mr-auto text-sm font-semibold text-on-surface sm:mr-0">
 									{money(p.amount)}
 								</span>
-								<button
-									type="button"
-									onClick={() => openEdit(p)}
-									className="text-xs font-medium text-primary hover:underline cursor-pointer"
-								>
+								<Button onClick={() => openEdit(p)} variant="link" size="sm">
 									{t("admin.coaches.payments.edit")}
-								</button>
-								<button
-									type="button"
-									onClick={() => setToDelete(p)}
-									className="text-xs font-medium text-status-danger-text hover:underline cursor-pointer"
-								>
+								</Button>
+								<Button onClick={() => setToDelete(p)} variant="linkDanger" size="sm">
 									{t("admin.coaches.payments.delete")}
-								</button>
+								</Button>
 							</div>
 						</div>
 					))}

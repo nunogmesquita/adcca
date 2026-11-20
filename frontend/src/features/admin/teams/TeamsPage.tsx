@@ -24,6 +24,7 @@ import {
 	updateTeam,
 } from "@/api/teams.ts";
 import { ConfirmDialog, EmptyState, LoadingState, PageHeader } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -371,13 +372,14 @@ export function TeamsPage() {
 						{teams.length === 0 ? (
 							<div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
 								<EmptyState variant="section" message={t("admin.teams.emptyState")} />
-								<button
-									type="button"
+								<Button
 									onClick={() => setShowCreateDialog(true)}
-									className="mt-3 text-sm font-medium text-primary hover:underline cursor-pointer"
+									variant="link"
+									size="md"
+									className="mt-3"
 								>
 									{t("admin.teams.createFirst")}
-								</button>
+								</Button>
 							</div>
 						) : (
 							<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

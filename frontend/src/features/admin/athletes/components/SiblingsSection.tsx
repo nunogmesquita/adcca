@@ -3,6 +3,7 @@ import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
 import { Avatar, ConfirmDialog, EmptyState, ICONS } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
@@ -85,8 +86,7 @@ export function SiblingsSection({
 				</div>
 			)}
 
-			<button
-				type="button"
+			<Button
 				onClick={() => {
 					if (!showLinkSibling) {
 						fetchAthletes().then(setAllAthletes).catch(reportRequestFailure);
@@ -95,12 +95,13 @@ export function SiblingsSection({
 					setSiblingSearch("");
 					setTimeout(() => siblingSearchRef.current?.focus(), 50);
 				}}
-				className="text-sm text-primary hover:underline cursor-pointer"
+				variant="link"
+				size="md"
 			>
 				{showLinkSibling
 					? t("admin.athletes.siblings.cancelLink")
 					: t("admin.athletes.siblings.linkSibling")}
-			</button>
+			</Button>
 
 			{showLinkSibling && (
 				<div className="mt-2 rounded-lg border border-border p-3">

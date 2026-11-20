@@ -1,4 +1,5 @@
 import { Icon } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { WEEKDAYS, weekdayShortLabel } from "@/data/constants";
 import { t } from "@/i18n";
 import { newScheduleEntry, type ScheduleEntry } from "../scheduleEntries";
@@ -33,13 +34,9 @@ export function ScheduleSlotEditor({ schedule, onChange }: Readonly<ScheduleSlot
 				<span className="text-sm font-medium text-on-surface">
 					{t("admin.activities.form.scheduleLabel")}
 				</span>
-				<button
-					type="button"
-					onClick={add}
-					className="text-xs font-medium text-primary hover:underline cursor-pointer"
-				>
+				<Button onClick={add} variant="link" size="sm">
 					{t("admin.activities.form.scheduleAdd")}
-				</button>
+				</Button>
 			</div>
 			{schedule.length === 0 && (
 				<p

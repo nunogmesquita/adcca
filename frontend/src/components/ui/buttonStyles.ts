@@ -8,7 +8,8 @@ export type ButtonVariant =
 	| "dark"
 	| "ghost"
 	| "link"
-	| "linkMuted";
+	| "linkMuted"
+	| "linkDanger";
 export type ButtonSize = "sm" | "md" | "lg" | "icon";
 
 const BASE =
@@ -32,6 +33,8 @@ const VARIANTS: Record<ButtonVariant, string> = {
 	link: "text-primary underline-offset-2 hover:underline",
 	// The same, for secondary actions that should not draw the eye until hovered.
 	linkMuted: "text-text-light underline-offset-2 hover:text-primary hover:underline",
+	// A text link that removes or cancels something.
+	linkDanger: "text-status-danger-text underline-offset-2 hover:underline",
 };
 
 // A text link keeps its text's place: no padding with a mouse, a 44 px tap area on touch screens.
@@ -58,7 +61,7 @@ export function buttonClasses(
 	size: ButtonSize = "md",
 	className = "",
 ): string {
-	if (variant === "link" || variant === "linkMuted") {
+	if (variant === "link" || variant === "linkMuted" || variant === "linkDanger") {
 		// Medium weight, so the link sits in a line of text without shouting.
 		const base = BASE.replace("font-semibold", "font-medium");
 		return `${base} ${VARIANTS[variant]} ${LINK_SIZES[size]} ${className}`.trim();

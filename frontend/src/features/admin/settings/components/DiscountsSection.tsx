@@ -101,13 +101,9 @@ export function DiscountsSection({
 						</div>
 
 						{anyPairActive() && (
-							<button
-								type="button"
-								onClick={() => setShowCumulativeDialog(true)}
-								className="cursor-pointer text-xs text-primary hover:underline"
-							>
+							<Button onClick={() => setShowCumulativeDialog(true)} variant="link" size="sm">
 								{t("admin.settings.discounts.cumulativeConfig")}
-							</button>
+							</Button>
 						)}
 					</div>
 

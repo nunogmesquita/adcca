@@ -206,20 +206,20 @@ export function SeasonsSection() {
 											{t("admin.settings.seasons.activitiesToCopy")}
 										</span>
 										<div className="flex gap-2">
-											<button
-												type="button"
+											<Button
 												onClick={() => setSelectedIds(new Set(activities.map((a) => a.id)))}
-												className="text-xs text-primary hover:underline"
+												variant="link"
+												size="sm"
 											>
 												{t("admin.settings.seasons.selectAll")}
-											</button>
-											<button
-												type="button"
+											</Button>
+											<Button
 												onClick={() => setSelectedIds(new Set())}
-												className="text-xs text-text-light hover:underline"
+												variant="linkMuted"
+												size="sm"
 											>
 												{t("admin.settings.seasons.selectNone")}
-											</button>
+											</Button>
 										</div>
 									</div>
 									<div className="max-h-48 overflow-y-auto rounded border border-border p-2">

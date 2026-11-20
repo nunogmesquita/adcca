@@ -3,6 +3,7 @@ import type { EmailChangeRequestNotification } from "@/api/adminNotifications";
 import { apiErrorMessage } from "@/api/http";
 import { FormField } from "@/components/form";
 import { Alert, ConfirmDialog, EntityLink } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 
 interface EmailChangeRequestItemProps {
@@ -55,21 +56,12 @@ export function EmailChangeRequestItem({
 			{request.note && <p className="text-xs italic text-text-light">{request.note}</p>}
 			{error && !rejecting && <p className="text-xs text-status-danger-text">{error}</p>}
 			<div className="flex gap-3">
-				<button
-					type="button"
-					disabled={busy}
-					onClick={() => void act(onApply)}
-					className="cursor-pointer text-xs font-medium text-primary hover:underline disabled:opacity-50"
-				>
+				<Button disabled={busy} onClick={() => void act(onApply)} variant="link" size="sm">
 					{t("admin.notifications.apply")}
-				</button>
-				<button
-					type="button"
-					onClick={() => setRejecting(true)}
-					className="cursor-pointer text-xs font-medium text-text-light transition hover:text-primary"
-				>
+				</Button>
+				<Button onClick={() => setRejecting(true)} variant="linkMuted" size="sm">
 					{t("admin.notifications.reject")}
-				</button>
+				</Button>
 			</div>
 			<ConfirmDialog
 				open={rejecting}

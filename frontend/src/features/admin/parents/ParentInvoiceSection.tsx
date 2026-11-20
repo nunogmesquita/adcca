@@ -9,6 +9,7 @@ import {
 	resendInvoiceEmail,
 } from "@/api/invoices";
 import { ConfirmDialog, EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
@@ -152,39 +153,37 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 							/>
 							<div className="flex items-center gap-2 pt-2">
 								{isUnpaidInvoice(inv.status) && (
-									<button
-										type="button"
+									<Button
 										onClick={() => void handleResend(inv.id)}
 										disabled={sending !== null}
 										aria-busy={sending === `resend-${inv.id}`}
-										className="text-xs text-text-light hover:text-primary cursor-pointer disabled:cursor-wait disabled:opacity-60"
+										variant="linkMuted"
+										size="sm"
+										className="disabled:cursor-wait"
 									>
 										{resentId === inv.id
 											? t("admin.parents.invoices.emailResent")
 											: t("admin.parents.invoices.resendEmail")}
-									</button>
+									</Button>
 								)}
 								{isUnpaidInvoice(inv.status) && (
-									<button
-										type="button"
+									<Button
 										onClick={() => void handleRemind(inv.id)}
 										disabled={sending !== null}
 										aria-busy={sending === `remind-${inv.id}`}
-										className="text-xs text-text-light hover:text-primary cursor-pointer disabled:cursor-wait disabled:opacity-60"
+										variant="linkMuted"
+										size="sm"
+										className="disabled:cursor-wait"
 									>
 										{remindedId === inv.id
 											? t("admin.parents.invoices.reminderSent")
 											: t("admin.parents.invoices.sendReminder")}
-									</button>
+									</Button>
 								)}
 								{cancellable(inv.status) && (
-									<button
-										type="button"
-										onClick={() => setCancellingId(inv.id)}
-										className="text-xs text-primary hover:underline cursor-pointer"
-									>
+									<Button onClick={() => setCancellingId(inv.id)} variant="link" size="sm">
 										{t("admin.parents.invoices.cancelInvoice")}
-									</button>
+									</Button>
 								)}
 								{inv.paidAt && (
 									<span className="text-xs text-text-light">

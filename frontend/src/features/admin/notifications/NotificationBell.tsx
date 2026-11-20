@@ -8,6 +8,7 @@ import {
 import type { CcExpiryStatus } from "@/api/athletes";
 import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { useFestivity } from "@/hooks/useFestivity";
@@ -492,16 +493,11 @@ function CcExpiryItem({
 						})}
 					</span>
 				)}
-				<button
-					type="button"
-					onClick={handleRequest}
-					disabled={sending}
-					className="text-xs font-medium text-primary hover:underline transition cursor-pointer disabled:opacity-50"
-				>
+				<Button onClick={handleRequest} disabled={sending} variant="link" size="sm">
 					{item.renewalRequestedAt
 						? t("admin.notifications.ccResend")
 						: t("admin.notifications.ccRequest")}
-				</button>
+				</Button>
 			</div>
 			{notice && <p className="text-xs text-text-light">{notice}</p>}
 		</li>

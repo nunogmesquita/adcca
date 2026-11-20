@@ -143,14 +143,14 @@ function ActivitiesSection({
 			}
 			action={
 				earlier.length > 0 ? (
-					<button
-						type="button"
+					<Button
 						aria-expanded={showEarlier}
 						onClick={() => setShowEarlier((v) => !v)}
-						className="cursor-pointer text-sm font-medium text-primary hover:underline"
+						variant="link"
+						size="md"
 					>
 						{showEarlier ? t("parent.child.hideEarlierSeasons") : t("parent.child.earlierSeasons")}
-					</button>
+					</Button>
 				) : undefined
 			}
 		>
