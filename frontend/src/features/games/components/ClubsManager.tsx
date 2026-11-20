@@ -21,7 +21,7 @@ import {
 } from "@/components/ui";
 import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
-import { ListViewToggle } from "@/features/admin/shared/ListViewToggle";
+import { ListViewToggle } from "@/components/ui/ListViewToggle";
 import { useAsync } from "@/hooks/useAsync";
 import { useListView } from "@/hooks/useListView";
 import { t } from "@/i18n";

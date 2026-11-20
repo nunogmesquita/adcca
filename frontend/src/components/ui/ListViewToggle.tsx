@@ -9,7 +9,7 @@ interface ListViewToggleProps {
 	readonly onChange: (view: ListView) => void;
 }
 
-/** The switch between the table and the photo grid on the admin lists of people. */
+/** The switch between the table and the photo grid on the lists of people, in admin and coach. */
 export function ListViewToggle({ name, value, onChange }: ListViewToggleProps) {
 	return (
 		<ViewToggle

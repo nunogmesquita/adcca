@@ -2,7 +2,7 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import type { ReactNode } from "react";
 import { MemoryRouter, useLocation } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { useRememberedSeasonSelection } from "./useRememberedSeasonSelection";
+import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([

@@ -1,7 +1,7 @@
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchSeasons, type Season } from "@/api/seasons";
-import { useSeasonSelection } from "./useSeasonSelection";
+import { useSeasonSelection } from "@/hooks/useSeasonSelection";
 
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn(),

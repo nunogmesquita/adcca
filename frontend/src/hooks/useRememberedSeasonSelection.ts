@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useSearchParams } from "react-router";
 import { fetchSeasons, type Season } from "@/api/seasons";
-import type { SeasonSelection } from "./useSeasonSelection";
+import type { SeasonSelection } from "@/hooks/useSeasonSelection";
 
 const STORAGE_PREFIX = "adcca.season.";
 

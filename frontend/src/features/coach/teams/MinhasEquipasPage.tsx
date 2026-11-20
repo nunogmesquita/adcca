@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
 import { fetchMyTeams, type MyTeam } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
-import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
-import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
+import { SeasonSelector } from "@/components/ui/SeasonSelector";
+import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { NotACoachNotice } from "../components/NotACoachNotice";
 import { TeamCard } from "../components/TeamCard";

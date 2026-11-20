@@ -1,11 +1,11 @@
 import type React from "react";
 import { useState } from "react";
 import { useAuth } from "@/auth/AuthContext";
+import { ChangePasswordSection } from "@/components/account/ChangePasswordSection";
 import { Field } from "@/components/form";
 import { Button, PageHeader } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
-import { ChangePasswordSection } from "./components/ChangePasswordSection";
 
 export function ProfilePage() {
 	const { user, updateProfile } = useAuth();

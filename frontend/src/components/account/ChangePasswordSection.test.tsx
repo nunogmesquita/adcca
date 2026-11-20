@@ -1,7 +1,7 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ChangePasswordSection } from "./ChangePasswordSection";
+import { ChangePasswordSection } from "@/components/account/ChangePasswordSection";
 
 const auth = vi.hoisted(() => ({ changePassword: vi.fn() }));
 

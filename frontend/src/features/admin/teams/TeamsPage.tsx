@@ -24,11 +24,11 @@ import {
 	updateTeam,
 } from "@/api/teams.ts";
 import { ConfirmDialog, EmptyState, LoadingState, PageHeader } from "@/components/ui";
+import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
-import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
-import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
+import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 

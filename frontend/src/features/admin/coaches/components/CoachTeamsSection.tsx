@@ -1,9 +1,9 @@
 import { useEffect, useState } from "react";
 import { type CoachTeam, fetchCoachTeams } from "@/api/coaches";
 import { EmptyState, LoadError, LoadingState } from "@/components/ui";
-import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
-import { useSeasonSelection } from "@/features/admin/shared/useSeasonSelection";
+import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { staffFunctionLabel } from "@/features/coach/functions/staffFunctionLabel";
+import { useSeasonSelection } from "@/hooks/useSeasonSelection";
 import { t } from "@/i18n";
 
 interface CoachTeamsSectionProps {
