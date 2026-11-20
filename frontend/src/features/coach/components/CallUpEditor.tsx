@@ -4,6 +4,7 @@ import { Field } from "@/components/form/Field";
 import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { t } from "@/i18n";
 import { birthQuarterLabel } from "@/utils/birthQuarter";
@@ -94,14 +95,10 @@ export function CallUpEditor({
 					visible={tab === "available"}
 					onToggle={(id) => onChange(toggle(draft, id))}
 					footer={
-						<button
-							type="button"
-							onClick={() => setAdding(true)}
-							className="mt-2 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-on-surface transition hover:bg-surface-dim"
-						>
+						<Button onClick={() => setAdding(true)} variant="outline" className="mt-2">
 							<Icon name="person_add" size={18} />
 							{t("coach.callUp.addGuest")}
-						</button>
+						</Button>
 					}
 				/>
 			</div>
