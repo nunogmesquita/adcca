@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { Navigate, NavLink, Outlet, useLocation, useOutletContext } from "react-router";
+import { Navigate, Outlet, useLocation, useOutletContext } from "react-router";
 import {
 	addTeamBlackout,
 	createEvent,
@@ -15,7 +15,7 @@ import {
 } from "@/api/coachCalendar";
 import { type SeasonPlan, saveSeasonPlan } from "@/api/coachPlan";
 import { saveCompetitionDetails } from "@/api/coachTeams";
-import { Alert, Button, CreateButton, LoadingState } from "@/components/ui";
+import { Alert, Button, CreateButton, LoadingState, NavTabs } from "@/components/ui";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
@@ -164,21 +164,11 @@ export function PlansLayout() {
 	return (
 		<div className="space-y-4">
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<nav aria-label={t("coach.plans.views")} className="inline-flex border border-border">
-					{views.map((view) => (
-						<NavLink
-							key={view.path}
-							to={view.path}
-							className={({ isActive }) =>
-								`inline-flex min-h-11 items-center px-4 text-sm font-semibold ${
-									isActive ? "bg-navy-fill text-on-navy-fill" : "bg-surface text-on-surface"
-								}`
-							}
-						>
-							{t(`coach.plans.view.${view.key}`)}
-						</NavLink>
-					))}
-				</nav>
+				<NavTabs
+					variant="segmented"
+					label={t("coach.plans.views")}
+					tabs={views.map((view) => ({ to: view.path, label: t(`coach.plans.view.${view.key}`) }))}
+				/>
 				<div className="flex flex-wrap items-center gap-2">
 					{plans && onMacro && !readOnly && (
 						<Button variant="outline" onClick={() => setSeasonOpen(true)}>

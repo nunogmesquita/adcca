@@ -1,8 +1,8 @@
 import { useEffect, useState } from "react";
-import { Link, NavLink, Outlet, useParams } from "react-router";
+import { Link, Outlet, useParams } from "react-router";
 import { type TeamEvent, type TeamEventInput, updateEvent } from "@/api/coachCalendar";
 import type { TeamFeatures } from "@/api/teams";
-import { Alert, Badge, Button, Icon, LoadingState } from "@/components/ui";
+import { Alert, Badge, Button, Icon, LoadingState, NavTabs } from "@/components/ui";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
@@ -196,22 +196,13 @@ export function GameLayout() {
 				/>
 			)}
 
-			<nav
-				aria-label={t("coach.games.sections")}
-				className="flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
-			>
-				{TABS.filter((tab) => tab.shows(features)).map((tab) => (
-					<NavLink
-						key={tab.to}
-						to={tab.to}
-						className={({ isActive }) =>
-							`inline-flex min-h-11 items-center px-4 text-sm font-medium transition ${isActive ? "border-b-2 border-primary text-primary" : "text-text-light hover:text-on-surface"}`
-						}
-					>
-						{t(tab.label)}
-					</NavLink>
-				))}
-			</nav>
+			<NavTabs
+				label={t("coach.games.sections")}
+				tabs={TABS.filter((tab) => tab.shows(features)).map((tab) => ({
+					to: tab.to,
+					label: t(tab.label),
+				}))}
+			/>
 
 			<Outlet context={context} />
 		</div>
