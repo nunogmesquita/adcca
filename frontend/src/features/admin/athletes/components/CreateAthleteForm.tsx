@@ -14,13 +14,14 @@ import {
 	ParentTypeahead,
 	SelectField,
 } from "@/components/form";
-import { Alert, ICONS, Icon } from "@/components/ui";
+import { Alert, Avatar, ICONS, Icon } from "@/components/ui";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { initials } from "@/utils/initials";
 import {
 	CC_MAX_LENGTH,
 	validationMessages as msg,
@@ -38,6 +39,7 @@ interface SiblingEntry {
 	id: string;
 	name: string;
 	birthDate: string;
+	photoUrl?: string | null;
 }
 
 interface CreateAthleteFormProps {
@@ -223,7 +225,12 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		// Auto-suggest parent's athletes as siblings
 		if (parent.athletes.length > 0) {
 			setSelectedSiblings(
-				parent.athletes.map((a) => ({ id: a.id, name: a.name, birthDate: a.birthDate })),
+				parent.athletes.map((a) => ({
+					id: a.id,
+					name: a.name,
+					birthDate: a.birthDate,
+					photoUrl: a.photoUrl,
+				})),
 			);
 		}
 	}
@@ -244,7 +251,12 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 	}
 
 	function handleSiblingSelect(athlete: AthleteSearchResult) {
-		addSibling({ id: athlete.id, name: athlete.name, birthDate: athlete.birthDate });
+		addSibling({
+			id: athlete.id,
+			name: athlete.name,
+			birthDate: athlete.birthDate,
+			photoUrl: athlete.photoUrl,
+		});
 	}
 
 	const relationLabel = RELATIONS.find((r) => r.key === selectedParent?.relation)?.label ?? "";
@@ -560,6 +572,12 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 										key={sibling.id}
 										className="flex items-center gap-2 rounded-lg border border-border bg-surface px-3 py-2"
 									>
+										<Avatar
+											initial={initials(sibling.name)}
+											photoUrl={sibling.photoUrl ?? null}
+											alt=""
+											size="sm"
+										/>
 										<div>
 											<span className="text-sm font-medium">{sibling.name}</span>
 											<span className="ml-2 text-xs text-text-light">

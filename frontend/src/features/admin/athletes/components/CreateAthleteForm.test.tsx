@@ -12,7 +12,8 @@ vi.mock("@/api/coaches", () => ({
 const api = vi.hoisted(() => ({ createAthlete: vi.fn() }));
 const upload = vi.hoisted(() => ({ uploadStagedDocuments: vi.fn() }));
 vi.mock("@/api/admin.ts", () => api);
-vi.mock("@/api/athletes", () => ({ searchAthletesAdmin: vi.fn() }));
+const athletes = vi.hoisted(() => ({ searchAthletesAdmin: vi.fn() }));
+vi.mock("@/api/athletes", () => athletes);
 vi.mock("@/features/admin/shared/uploadStagedDocuments", () => upload);
 
 const cc = new File(["x"], "cc.pdf", { type: "application/pdf" });
@@ -36,6 +37,24 @@ function submit() {
 }
 
 describe("CreateAthleteForm", () => {
+	it("shows the photo of a sibling picked from the search", async () => {
+		athletes.searchAthletesAdmin.mockResolvedValue([
+			{
+				id: "s1",
+				name: "Vicente Ramos",
+				birthDate: "2020-07-19",
+				photoUrl: "https://files.test/vicente.jpg",
+			},
+		]);
+		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
+
+		await userEvent.type(screen.getByPlaceholderText("Pesquisar atleta por nome..."), "vice");
+		await userEvent.click(await screen.findByText("Vicente Ramos"));
+
+		const chip = screen.getByText("Vicente Ramos").closest("div")?.parentElement as HTMLElement;
+		expect(chip.querySelector("img")).toHaveAttribute("src", "https://files.test/vicente.jpg");
+	});
+
 	it("uploads each CC to the record it belongs to", async () => {
 		const onSave = vi.fn();
 		render(<CreateAthleteForm onSave={onSave} onCancel={vi.fn()} />);

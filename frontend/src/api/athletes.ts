@@ -78,6 +78,8 @@ export interface AthleteSibling {
 	birthDate: string;
 	gender: string;
 	schoolYear: string | null;
+	/** Signed link to the sibling's photo; null when there is none. */
+	photoUrl?: string | null;
 }
 
 export interface AthleteDetail {
