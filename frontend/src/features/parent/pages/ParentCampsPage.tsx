@@ -14,7 +14,7 @@ export function ParentCampsPage() {
 	const options = usePortalData(fetchPortalCampOptions, []);
 	const signUp = options.status === "ready" ? options.data : null;
 	return (
-		<div className="max-w-2xl space-y-4">
+		<div className="max-w-3xl space-y-4">
 			<PageHeader title={t("parent.camps.title")} />
 			{camps.status !== "ready" ? (
 				<Panel title={t("parent.camps.title")} status={camps.status} onRetry={camps.reload} />

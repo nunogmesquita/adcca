@@ -37,7 +37,7 @@ export function ParentAgendaPage() {
 	const active = me.children.filter((c) => !c.archived);
 
 	return (
-		<div className="max-w-2xl space-y-4">
+		<div className="max-w-3xl space-y-4">
 			<PageHeader title={t("parent.agenda.title")} />
 			{active.length > 1 && (
 				<ChipGroup

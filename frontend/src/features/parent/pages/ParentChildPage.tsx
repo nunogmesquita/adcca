@@ -13,7 +13,7 @@ import {
 import {
 	Alert,
 	Avatar,
-	BackButton,
+	BackLink,
 	Button,
 	ConfirmDialog,
 	DocumentList,
@@ -21,8 +21,9 @@ import {
 	EmptyState,
 	ICONS,
 	LinkCard,
+	LoadError,
+	LoadingState,
 	PageHeader,
-	Panel,
 } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DetailField } from "@/components/ui/DetailField";
@@ -56,8 +57,8 @@ export function ParentChildPage() {
 	if (athlete.status !== "ready") {
 		return (
 			<div className="space-y-4">
-				<BackButton to="/encarregado/filhos" label={t("parent.child.back")} />
-				<Panel title="" status={athlete.status} onRetry={athlete.reload} />
+				<BackLink to="/encarregado/filhos">{t("parent.child.back")}</BackLink>
+				{athlete.status === "loading" ? <LoadingState /> : <LoadError onRetry={athlete.reload} />}
 			</div>
 		);
 	}
@@ -68,7 +69,7 @@ export function ParentChildPage() {
 	};
 	return (
 		<div className="max-w-3xl space-y-4">
-			<BackButton to="/encarregado/filhos" label={t("parent.child.back")} />
+			<BackLink to="/encarregado/filhos">{t("parent.child.back")}</BackLink>
 			<div className="flex items-center gap-4">
 				<Avatar initial={initials(child.name)} photoUrl={child.photoUrl} alt="" size="md" />
 				<PageHeader
@@ -104,8 +105,10 @@ export function ParentChildPage() {
 			<DetailSection title={t("parent.child.attendance")}>
 				{attendance.status === "ready" ? (
 					<AttendanceSummary attendance={attendance.data} />
+				) : attendance.status === "loading" ? (
+					<LoadingState />
 				) : (
-					<Panel title="" status={attendance.status} onRetry={attendance.reload} />
+					<LoadError onRetry={attendance.reload} />
 				)}
 			</DetailSection>
 

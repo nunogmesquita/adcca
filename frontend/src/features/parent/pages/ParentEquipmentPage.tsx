@@ -16,7 +16,7 @@ export function ParentEquipmentPage() {
 	const orders = usePortalData(fetchPortalEquipmentOrders, []);
 	const { me } = useParentPortal();
 	return (
-		<div className="max-w-2xl space-y-4">
+		<div className="max-w-3xl space-y-4">
 			<PageHeader
 				title={t("parent.equipment.title")}
 				actions={

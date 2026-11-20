@@ -5,7 +5,7 @@ import {
 	fetchPortalInvoice,
 	type PortalInvoiceDetail,
 } from "@/api/parentPortal";
-import { Alert, BackButton, Button, Icon, PageHeader, Panel } from "@/components/ui";
+import { Alert, BackLink, Button, Icon, PageHeader, Panel } from "@/components/ui";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
@@ -19,8 +19,8 @@ export function ParentInvoicePage() {
 	const { id = "" } = useParams();
 	const invoice = usePortalData(() => fetchPortalInvoice(id), [id]);
 	return (
-		<div className="max-w-2xl space-y-4">
-			<BackButton to="/encarregado/pagamentos" label={t("parent.invoice.back")} />
+		<div className="max-w-3xl space-y-4">
+			<BackLink to="/encarregado/pagamentos">{t("parent.invoice.back")}</BackLink>
 			{invoice.status === "ready" ? (
 				<InvoiceBody detail={invoice.data} />
 			) : (

@@ -12,7 +12,7 @@ export function ParentChildrenPage() {
 			{me.children.length === 0 ? (
 				<EmptyState message={t("parent.children.empty")} variant="card" />
 			) : (
-				<div className="max-w-2xl space-y-2">
+				<div className="max-w-3xl space-y-2">
 					{me.children.map((child) => (
 						<ChildCard key={child.id} child={child} />
 					))}
