@@ -36,27 +36,23 @@ export function ParentEquipmentPage() {
 					{orders.data.map((order) => (
 						<ListRow
 							key={order.id}
-							title={
-								<>
-									{order.lines.map((l, i) => (
-										<span key={`${l.name}-${l.size}`}>
-											{i > 0 && "; "}
-											{`${l.quantity > 1 ? `${l.quantity}× ` : ""}${l.name}${l.size ? `, ${l.size}` : ""}`}
-											{partly(order.status) && l.delivered && (
-												<span className="font-normal text-status-success-text">
-													{` (${
-														l.deliveredOn
-															? t("parent.equipment.deliveredOn", {
-																	date: formatDate(l.deliveredOn),
-																})
-															: t("parent.equipment.delivered")
-													})`}
-												</span>
-											)}
+							title={order.lines.map((l, i) => (
+								<span key={`${l.name}-${l.size}`}>
+									{i > 0 && "; "}
+									{`${l.quantity > 1 ? `${l.quantity}× ` : ""}${l.name}${l.size ? `, ${l.size}` : ""}`}
+									{partly(order.status) && l.delivered && (
+										<span className="font-normal text-status-success-text">
+											{` (${
+												l.deliveredOn
+													? t("parent.equipment.deliveredOn", {
+															date: formatDate(l.deliveredOn),
+														})
+													: t("parent.equipment.delivered")
+											})`}
 										</span>
-									))}
-								</>
-							}
+									)}
+								</span>
+							))}
 							subtitle={
 								<>
 									{order.athleteName
