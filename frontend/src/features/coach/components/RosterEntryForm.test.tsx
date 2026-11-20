@@ -79,6 +79,24 @@ describe("RosterEntryForm", () => {
 		expect(screen.getByRole("button", { name: "Guardar número e posição" })).toBeDisabled();
 	});
 
+	it("refuses a number a teammate already wears, as admin does", async () => {
+		const rui = { ...athlete, athleteId: "a2", name: "Rui", jerseyNumber: 10 };
+		render(
+			<RosterEntryForm
+				sport="Futsal"
+				athlete={athlete}
+				teammates={[athlete, rui]}
+				teamId="t1"
+				onSaved={vi.fn()}
+			/>,
+		);
+		const number = screen.getByRole("spinbutton");
+		await userEvent.clear(number);
+		await userEvent.type(number, "10");
+		expect(screen.getByText(/Rui/)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Guardar número e posição" })).toBeDisabled();
+	});
+
 	it("renders nothing for a sport without numbered shirts or positions", () => {
 		const { container } = render(
 			<RosterEntryForm sport="Xadrez" athlete={athlete} teamId="t1" onSaved={vi.fn()} />,

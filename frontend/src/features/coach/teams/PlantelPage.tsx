@@ -118,6 +118,7 @@ export function PlantelPage() {
 					level={level}
 					showPositions={showPositions}
 					athlete={selectedAthlete}
+					teammates={squad}
 					teamId={teamId}
 					onClose={() => setSelectedAthlete(null)}
 					onRosterEntrySaved={(updated) => {

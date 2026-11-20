@@ -19,6 +19,8 @@ interface AthleteDetailModalProps {
 	/** False below the age where positions matter. */
 	showPositions?: boolean;
 	athlete: SquadAthlete;
+	/** The rest of the squad, for the shirt-number check. */
+	teammates?: readonly SquadAthlete[];
 	teamId: string;
 	onClose: () => void;
 	/** The number or position changed; the dialog stays open on the updated player. */
@@ -30,6 +32,7 @@ export function AthleteDetailModal({
 	level,
 	showPositions = true,
 	athlete,
+	teammates,
 	teamId,
 	onClose,
 	onRosterEntrySaved,
@@ -72,6 +75,7 @@ export function AthleteDetailModal({
 					showPositions={showPositions}
 					key={`${athlete.jerseyNumber}-${athlete.position}`}
 					athlete={athlete}
+					teammates={teammates}
 					teamId={teamId}
 					onSaved={onRosterEntrySaved}
 				/>
