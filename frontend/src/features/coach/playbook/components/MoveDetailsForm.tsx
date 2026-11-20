@@ -3,8 +3,9 @@ import { type ExerciseSummary, fetchExercises, uploadDiagram } from "@/api/coach
 import type { MoveInput } from "@/api/coachMoves";
 import type { Referencial } from "@/api/coachReferencial";
 import { BulletListField } from "@/components/form/BulletListField";
-import { ICONS, Icon } from "@/components/ui";
+import { ICONS } from "@/components/ui";
 import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
@@ -124,14 +125,12 @@ export function MoveDetailsForm({
 									className="flex items-center justify-between gap-2 rounded-lg bg-surface-container px-3 py-1.5 text-sm"
 								>
 									<span>{name}</span>
-									<button
-										type="button"
-										aria-label={t("coach.moves.fields.removeExercise", { name })}
+									<IconButton
+										icon={ICONS.close}
+										label={t("coach.moves.fields.removeExercise", { name })}
+										tone="danger"
 										onClick={() => set({ exerciseIds: value.exerciseIds.filter((e) => e !== id) })}
-										className="inline-flex size-9 items-center justify-center rounded-md text-on-surface-variant hover:bg-surface-container-high"
-									>
-										<Icon name={ICONS.close} size={16} />
-									</button>
+									/>
 								</li>
 							);
 						})}

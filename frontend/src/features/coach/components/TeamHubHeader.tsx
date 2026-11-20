@@ -59,8 +59,8 @@ export function TeamHubHeader({ name, subtitle, staff }: TeamHubHeaderProps) {
 										initial={initials(member.name)}
 										photoUrl={member.photoUrl}
 										alt={member.name}
-										size="sm"
-										className="h-9 w-9 border-2 border-navy text-xs"
+										size="xs"
+										className="border-2 border-navy"
 									/>
 								</li>
 							))}

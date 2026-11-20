@@ -108,7 +108,7 @@ function OrganiserButton({
 			title={label}
 			disabled={disabled}
 			onClick={onClick}
-			className="inline-flex size-10 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container disabled:opacity-30"
+			className="inline-flex size-10 pointer-coarse:size-11 items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-container disabled:opacity-30"
 		>
 			<Icon name={icon} />
 		</button>

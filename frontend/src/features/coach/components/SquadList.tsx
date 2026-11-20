@@ -82,13 +82,7 @@ function SquadRow({
 					{athlete.jerseyNumber ?? ""}
 				</span>
 			)}
-			<Avatar
-				initial={initials(athlete.name)}
-				photoUrl={athlete.photoUrl}
-				alt=""
-				size="sm"
-				className="h-9 w-9 shrink-0 text-xs"
-			/>
+			<Avatar initial={initials(athlete.name)} photoUrl={athlete.photoUrl} alt="" size="xs" />
 			<span className="min-w-0 flex-1">
 				<span className="block truncate text-sm font-medium text-on-surface">
 					{shortName(athlete.name)}

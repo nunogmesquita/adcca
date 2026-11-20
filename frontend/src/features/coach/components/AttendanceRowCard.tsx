@@ -82,7 +82,7 @@ export function AttendanceRowCard({
 						type="button"
 						onClick={onRemove}
 						aria-label={t("coach.attendance.removeRow", { name: row.name })}
-						className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-status-danger-text"
+						className="flex h-10 w-10 shrink-0 cursor-pointer pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded text-text-muted transition hover:text-status-danger-text"
 					>
 						<Icon name="close" />
 					</button>
