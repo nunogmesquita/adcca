@@ -149,7 +149,7 @@ describe("AttendancePage", () => {
 	it("adds a trial child and lets the coach take them off again", async () => {
 		show();
 		await userEvent.click(await screen.findByRole("button", { name: "Adicionar convidado" }));
-		await userEvent.click(screen.getByRole("tab", { name: "Em experiência" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Em experiência" }));
 		await userEvent.type(screen.getByLabelText(/Nome de quem experimenta/), "Miguel");
 		await userEvent.click(screen.getByRole("button", { name: "Adicionar" }));
 		expect(screen.getByText("Miguel")).toBeInTheDocument();

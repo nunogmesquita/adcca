@@ -113,6 +113,6 @@ describe("CallUpEditor", () => {
 		render(<Harness initial={base([])} />);
 		await userEvent.click(screen.getByRole("button", { name: "Adicionar convidado" }));
 		expect(screen.getByText("Adicionar à presença")).toBeInTheDocument();
-		expect(screen.queryByRole("tab", { name: "Em experiência" })).not.toBeInTheDocument();
+		expect(screen.queryByRole("radio", { name: "Em experiência" })).not.toBeInTheDocument();
 	});
 });

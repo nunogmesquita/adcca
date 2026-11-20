@@ -63,10 +63,7 @@ describe("FunctionsPage", () => {
 		show();
 		expect(await screen.findByRole("region", { name: "Pré-jogo" })).toBeInTheDocument();
 		expect(api.fetchFunctionDoc).toHaveBeenCalledWith("t1", "game");
-		expect(screen.getByRole("tab", { name: "Funções de jogo" })).toHaveAttribute(
-			"aria-selected",
-			"true",
-		);
+		expect(screen.getByRole("radio", { name: "Funções de jogo" })).toBeChecked();
 	});
 
 	it("only offers to save once something changed, then saves with the version", async () => {
@@ -106,14 +103,14 @@ describe("FunctionsPage", () => {
 	it("switches to the training document", async () => {
 		show();
 		await screen.findByRole("region", { name: "Pré-jogo" });
-		await userEvent.click(screen.getByRole("tab", { name: "Funções de treino" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Funções de treino" }));
 		await waitFor(() => expect(api.fetchFunctionDoc).toHaveBeenCalledWith("t1", "training"));
 	});
 
 	it("asks before dropping unsaved changes when switching documents", async () => {
 		show();
 		await addTask("Bolas");
-		await userEvent.click(screen.getByRole("tab", { name: "Funções de treino" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Funções de treino" }));
 		expect(screen.getByText("Descartar alterações?")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Continuar a editar" }));
 		expect(api.fetchFunctionDoc).toHaveBeenCalledTimes(1);

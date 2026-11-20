@@ -4,6 +4,7 @@ import { Field } from "@/components/form/Field";
 import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { t } from "@/i18n";
 import { birthQuarterLabel } from "@/utils/birthQuarter";
 import { positionLabel } from "@/utils/playerPosition";
@@ -63,20 +64,17 @@ export function CallUpEditor({
 				<Alert tone="info">{t("coach.callUp.tooFew")}</Alert>
 			)}
 
-			<div role="tablist" className="flex gap-1 rounded-lg bg-surface-container p-1 md:hidden">
-				{(["called", "available"] as const).map((v) => (
-					<button
-						key={v}
-						type="button"
-						role="tab"
-						aria-selected={tab === v}
-						onClick={() => setTab(v)}
-						className={`min-h-11 flex-1 cursor-pointer rounded-md px-3 text-sm font-medium transition ${tab === v ? "bg-surface text-primary shadow-sm" : "text-text-light"}`}
-					>
-						{v === "called" ? t("coach.callUp.called") : t("coach.callUp.available")}
-					</button>
-				))}
-			</div>
+			<SegmentedControl
+				className="md:hidden"
+				legend={t("coach.callUp.title")}
+				name="call-up-list"
+				options={[
+					{ value: "called", label: t("coach.callUp.called") },
+					{ value: "available", label: t("coach.callUp.available") },
+				]}
+				value={tab}
+				onChange={setTab}
+			/>
 
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				<PlayerList

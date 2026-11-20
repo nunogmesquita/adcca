@@ -54,7 +54,7 @@ describe("AddStaffDialog", () => {
 
 	it("creates a new person without a login", async () => {
 		const { onCreate } = show();
-		await userEvent.click(screen.getByRole("tab", { name: "Nova pessoa" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Nova pessoa" }));
 		await userEvent.type(screen.getByLabelText(/Nome completo/), "Rita Gomes");
 		await userEvent.type(screen.getByLabelText("Telemóvel"), "912345678");
 		await userEvent.click(screen.getByLabelText("Fisioterapeuta"));
@@ -69,7 +69,7 @@ describe("AddStaffDialog", () => {
 
 	it("offers a new person only the staff roles", async () => {
 		show();
-		await userEvent.click(screen.getByRole("tab", { name: "Nova pessoa" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Nova pessoa" }));
 
 		for (const label of [
 			"Delegado",
