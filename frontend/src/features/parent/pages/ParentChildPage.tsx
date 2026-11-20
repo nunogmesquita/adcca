@@ -11,6 +11,7 @@ import {
 	type PortalScheduleSlot,
 } from "@/api/parentPortal";
 import {
+	Alert,
 	Avatar,
 	BackButton,
 	Button,
@@ -38,6 +39,7 @@ import { CancelEnrollmentDialog } from "../components/CancelEnrollmentDialog";
 import { ChildEditDialog } from "../components/ChildEditDialog";
 import { ConsentRow } from "../components/ConsentRow";
 import { DocumentReplaceDialog } from "../components/DocumentReplaceDialog";
+import { isMainGuardian } from "../guardianRole";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 import { addActivityPath, equipmentOrderPath, renewalPath } from "../portalLinks";
@@ -76,6 +78,15 @@ export function ParentChildPage() {
 				/>
 			</div>
 
+			{isMainGuardian(child) ? (
+				(child.coGuardians?.length ?? 0) > 0 && (
+					<p className="text-sm text-text-light">
+						{t("parent.child.coGuardians", { names: child.coGuardians?.join(", ") ?? "" })}
+					</p>
+				)
+			) : (
+				<Alert tone="info">{t("parent.child.coGuardianNote", { name: child.name })}</Alert>
+			)}
 			<ActivitiesSection child={child} onChanged={refresh} />
 			{child.teams.length > 0 && (
 				<LinkCard
@@ -102,6 +113,7 @@ export function ParentChildPage() {
 			{orders.status === "ready" && (
 				<EquipmentSection
 					athleteId={child.id}
+					canOrder={isMainGuardian(child)}
 					orders={orders.data.filter((o) => o.athleteId === child.id)}
 				/>
 			)}
@@ -120,6 +132,8 @@ function ActivitiesSection({
 	const current = child.enrollments.filter((e) => e.season === season);
 	const earlier = child.enrollments.filter((e) => e.season !== season);
 	const live = current.filter((e) => e.status === "ACTIVE" || e.status === "WAITLISTED");
+	// Changing, cancelling and renewing bill the main guardian: a co-guardian only follows.
+	const main = isMainGuardian(child);
 	return (
 		<DetailSection
 			title={
@@ -150,7 +164,7 @@ function ActivitiesSection({
 						enrollment={e}
 						team={child.teams.find((tm) => e.activity === tm.activity)}
 						actions={
-							!child.archived && (e.status === "ACTIVE" || e.status === "WAITLISTED") ? (
+							main && !child.archived && (e.status === "ACTIVE" || e.status === "WAITLISTED") ? (
 								<div className="mt-3 flex gap-2">
 									<Link
 										to={addActivityPath(child.id)}
@@ -172,7 +186,7 @@ function ActivitiesSection({
 						<span className="font-semibold text-on-surface">{money(child.monthlyTotal)}</span>
 					</p>
 				)}
-				{season && (
+				{season && main && (
 					<Link
 						to={current.length === 0 ? renewalPath(child.id) : addActivityPath(child.id)}
 						className={buttonClasses(current.length === 0 ? "primary" : "outline", "md")}
@@ -457,18 +471,21 @@ function DocumentsSection({
 
 function EquipmentSection({
 	athleteId,
+	canOrder,
 	orders,
-}: Readonly<{ athleteId: string; orders: readonly PortalEquipmentOrder[] }>) {
+}: Readonly<{ athleteId: string; canOrder: boolean; orders: readonly PortalEquipmentOrder[] }>) {
 	return (
 		<DetailSection
 			title={t("parent.child.equipment")}
 			action={
-				<Link
-					to={equipmentOrderPath(athleteId)}
-					className="text-sm font-semibold text-primary hover:underline"
-				>
-					{t("parent.child.orderEquipment")}
-				</Link>
+				canOrder ? (
+					<Link
+						to={equipmentOrderPath(athleteId)}
+						className="text-sm font-semibold text-primary hover:underline"
+					>
+						{t("parent.child.orderEquipment")}
+					</Link>
+				) : undefined
 			}
 		>
 			{orders.length === 0 ? (

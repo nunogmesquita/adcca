@@ -3479,6 +3479,9 @@ export const pt = {
 			waitlisted: "{{name}} (lista de espera)",
 		},
 		child: {
+			coGuardians: "Também acompanham no portal: {{names}}.",
+			coGuardianNote:
+				"Acompanha {{name}} como co-encarregado: vê e atualiza os dados e paga as faturas. As inscrições, as encomendas e os emails ficam com o encarregado de educação principal.",
 			back: "Os seus atletas",
 			bornOn: "Nasceu a {{date}}",
 			activities: "Atividades em {{season}}",
@@ -3549,6 +3552,8 @@ export const pt = {
 			receipt: "Descarregar recibo de {{month}}",
 		},
 		invoice: {
+			sharedTotal:
+				"Mostramos apenas as linhas do seu educando. A fatura inclui outras linhas: a referência paga o total de {{total}}.",
 			back: "Pagamentos",
 			title: "Fatura de {{month}}",
 			payWithMbway: "Pagar com MB WAY",
