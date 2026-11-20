@@ -74,6 +74,8 @@ function CoachShell() {
 				userName={user?.name}
 				nav={nav}
 				tabs={[home, teams, athletes, profile]}
+				// The library, documents, activities, schedules and guardians sit behind Mais on a phone.
+				moreTab={{ label: t("common.panel.more") }}
 				footerLinks={[{ to: "/treinador/perfil", label: t("common.panel.profile") }]}
 				onLogout={() => {
 					// Signing out on a shared tablet leaves no names behind; lines still to send stay.

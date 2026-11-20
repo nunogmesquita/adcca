@@ -202,6 +202,7 @@ export const pt = {
 			retry: "Tentar de novo",
 			orgName: "Associação Desportiva do Colégio das Caldinhas",
 			home: "Início",
+			more: "Mais",
 			athletes: "Atletas",
 			guardians: "EE",
 			activities: "Atividades",
@@ -1426,7 +1427,6 @@ export const pt = {
 		},
 		layout: {
 			roleLabel: "Admin",
-			moreTab: "Mais",
 			equipment: "Equipamentos",
 			teams: "Equipas",
 			enrollments: "Inscrições",
@@ -3446,7 +3446,6 @@ export const pt = {
 		},
 		common: {
 			loadError: "Não foi possível carregar. Tente de novo.",
-			retry: "Tentar de novo",
 			season: "Época",
 			seasonLabel: "Época {{season}}",
 			noSeason: "O clube ainda não abriu a época.",

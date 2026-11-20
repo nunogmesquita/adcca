@@ -65,7 +65,7 @@ export function AdminLayout() {
 					userName={user?.name}
 					nav={nav}
 					tabs={tabs}
-					moreTab={{ label: t("admin.layout.moreTab") }}
+					moreTab={{ label: t("common.panel.more") }}
 					footerLinks={[
 						{ to: "/admin/configuracoes", label: t("admin.layout.settings") },
 						{ to: "/admin/utilizadores", label: t("admin.layout.users") },
