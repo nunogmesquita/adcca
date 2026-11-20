@@ -32,13 +32,11 @@ export function FinancialDashboardPage() {
 	const [reportBusy, setReportBusy] = useState<"download" | "print" | null>(null);
 
 	useEffect(() => {
-		fetchSeasons()
-			.then((list) => {
-				const names = list.map((s) => s.name);
-				setSeasons(names);
-				setSeason((current) => current || names[0] || "");
-			})
-			.catch(() => {});
+		fetchSeasons().then((list) => {
+			const names = list.map((s) => s.name);
+			setSeasons(names);
+			setSeason((current) => current || names[0] || "");
+		});
 	}, []);
 
 	const loadData = useCallback(() => {

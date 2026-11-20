@@ -121,6 +121,16 @@ describe("AdminBirthdays", () => {
 		vi.clearAllMocks();
 	});
 
+	it("says the load failed and retries, instead of an empty calendar", async () => {
+		mockFetchAthletes.mockRejectedValueOnce(new Error("down")).mockResolvedValue(defaultAthletes);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
+		renderPage();
+
+		await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+		expect(await screen.findAllByText("João Hoje")).not.toHaveLength(0);
+	});
+
 	it("should render page title and subtitle", async () => {
 		mockFetchAthletes.mockResolvedValue(defaultAthletes);
 		mockFetchCoaches.mockResolvedValue(defaultCoaches);

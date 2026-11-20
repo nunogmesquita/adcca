@@ -110,9 +110,9 @@ export function CoachDetailPage() {
 	const [showPayment, setShowPayment] = useState(false);
 
 	useEffect(() => {
-		fetchSports()
-			.then((sports) => setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))))
-			.catch(() => {});
+		fetchSports().then((sports) =>
+			setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))),
+		);
 	}, []);
 
 	const availableToAdd = useMemo(
@@ -141,9 +141,7 @@ export function CoachDetailPage() {
 	/** Reloads the documents and photo. The form is left alone so edits in progress survive an upload. */
 	function refreshCoach() {
 		if (!id) return;
-		fetchCoachById(id)
-			.then(setCoach)
-			.catch(() => {});
+		fetchCoachById(id).then(setCoach);
 	}
 
 	function hasValidationErrors(): boolean {

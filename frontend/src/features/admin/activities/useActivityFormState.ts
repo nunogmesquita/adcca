@@ -78,23 +78,13 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [kits, setKits] = useState<KitGroupResponse[]>([]);
 
-	/** Load the sports, locations, programs, coaches and kits lists. Failures are ignored. */
+	/** Load the sports, locations, programs, coaches and kits lists; a failure shows the global error toast. */
 	const loadReferenceData = useCallback(() => {
-		fetchSports()
-			.then(setSports)
-			.catch(() => {});
-		fetchLocations()
-			.then(setLocations)
-			.catch(() => {});
-		fetchPrograms()
-			.then(setPrograms)
-			.catch(() => {});
-		fetchCoaches()
-			.then(setCoaches)
-			.catch(() => {});
-		fetchKitGroups()
-			.then(setKits)
-			.catch(() => {});
+		fetchSports().then(setSports);
+		fetchLocations().then(setLocations);
+		fetchPrograms().then(setPrograms);
+		fetchCoaches().then(setCoaches);
+		fetchKitGroups().then(setKits);
 	}, []);
 
 	/** Replace all form field values at once (e.g. when loading an activity to edit). */

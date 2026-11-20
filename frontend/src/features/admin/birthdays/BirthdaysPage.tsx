@@ -1,8 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
-import { Button, ICONS, Icon, LoadingState, PageHeader } from "@/components/ui";
+import { Button, ICONS, Icon, LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { coachTitle } from "@/utils/coachTitle";
 import { ageAt, parseLocalDate } from "@/utils/dateUtils";
@@ -89,18 +89,23 @@ export function BirthdaysPage() {
 	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [loadFailed, setLoadFailed] = useState(false);
 	const [calendarDate, setCalendarDate] = useState(new Date());
 	const [typeFilter, setTypeFilter] = useState<PersonType | "ALL">("ALL");
 
-	useEffect(() => {
+	const load = useCallback(() => {
+		setLoading(true);
+		setLoadFailed(false);
 		Promise.all([fetchAthletes(), fetchCoaches()])
 			.then(([a, c]) => {
 				setAthletes(a);
 				setCoaches(c);
 			})
-			.catch(() => {})
+			.catch(() => setLoadFailed(true))
 			.finally(() => setLoading(false));
 	}, []);
+
+	useEffect(load, [load]);
 
 	// Build unified birthday entries
 	const allEntries: BirthdayEntry[] = useMemo(() => {
@@ -210,6 +215,15 @@ export function BirthdaysPage() {
 			<div>
 				<PageHeader title={t("admin.birthdays.title")} />
 				<LoadingState className="mt-4" />
+			</div>
+		);
+	}
+
+	if (loadFailed) {
+		return (
+			<div>
+				<PageHeader title={t("admin.birthdays.title")} />
+				<LoadError className="mt-4" onRetry={load} />
 			</div>
 		);
 	}

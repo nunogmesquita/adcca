@@ -15,9 +15,7 @@ export function ClubViewPage() {
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		fetchSeasons()
-			.then(setSeasons)
-			.catch(() => undefined);
+		fetchSeasons().then(setSeasons);
 	}, []);
 
 	useEffect(() => {

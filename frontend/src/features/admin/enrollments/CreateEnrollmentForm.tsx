@@ -66,9 +66,9 @@ export function CreateEnrollmentForm({
 	function handleSelectionUpdate(index: number, field: keyof SelectionEntry, value: string) {
 		updateSelection(index, field, value);
 		if (field === "sport" && value && !levelsBySport[value]) {
-			fetchLevelsBySport(value)
-				.then((levels) => setLevelsBySport((prev) => ({ ...prev, [value]: levels })))
-				.catch(() => {});
+			fetchLevelsBySport(value).then((levels) =>
+				setLevelsBySport((prev) => ({ ...prev, [value]: levels })),
+			);
 		}
 	}
 
@@ -97,9 +97,7 @@ export function CreateEnrollmentForm({
 	}, [levelsBySport, activities, birthDate, schoolYear]);
 
 	useEffect(() => {
-		fetchSports()
-			.then(setSports)
-			.catch(() => {});
+		fetchSports().then(setSports);
 	}, []);
 
 	// Pre-fill from athlete if preselectedAthleteId is provided
