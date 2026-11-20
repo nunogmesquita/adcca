@@ -1,22 +1,11 @@
 import { useState } from "react";
-import {
-	confirmUpload,
-	type DocumentInfo,
-	type DocumentSource,
-	type DocumentType,
-	deleteDocument,
-	type EntityType,
-	requestUploadUrl,
-	uploadFileToS3,
-} from "@/api/documents";
+import type { DocumentInfo, DocumentSource, DocumentType, EntityType } from "@/api/documents";
+import { adminDocumentSource, uploadDocument } from "@/api/uploadDocument";
 import { Button, ConfirmDialog, Dialog, DialogFooter, DocumentRow } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { fileHint } from "@/utils/documentFile";
 import { FileUploadDialog } from "./FileUploadDialog";
-
-/** The admin routes, which work for any entity. */
-const ADMIN_SOURCE: DocumentSource = { requestUploadUrl, confirmUpload, deleteDocument };
 
 interface DocumentUploadProps {
 	entityType: EntityType;
@@ -44,7 +33,7 @@ export function DocumentUpload({
 	onUploadComplete,
 	onDelete,
 	disabled = false,
-	source = ADMIN_SOURCE,
+	source = adminDocumentSource,
 }: Readonly<DocumentUploadProps>) {
 	const [error, setError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
@@ -54,16 +43,12 @@ export function DocumentUpload({
 	const kind = docType === "PHOTO" ? "photo" : "document";
 
 	async function send(file: File, cardValidity?: string) {
-		const { documentId, uploadUrl } = await source.requestUploadUrl({
-			entityType,
-			entityId,
-			docType,
-			fileName: file.name,
-			contentType: file.type,
-			fileSize: file.size,
-		});
-		await uploadFileToS3(uploadUrl, file);
-		const confirmed = await source.confirmUpload(documentId, cardValidity);
+		const confirmed = await uploadDocument(
+			source,
+			{ entityType, entityId, docType },
+			file,
+			cardValidity,
+		);
 		setError(null);
 		onUploadComplete?.(confirmed);
 	}
