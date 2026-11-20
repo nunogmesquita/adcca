@@ -172,11 +172,11 @@ describe("AdminBirthdays", () => {
 		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getByRole("button", { name: "Treinadores" })).toBeInTheDocument();
+			expect(screen.getByRole("radio", { name: "Treinadores" })).toBeInTheDocument();
 		});
 
 		// Filter to coaches only
-		await user.click(screen.getByRole("button", { name: "Treinadores" }));
+		await user.click(screen.getByRole("radio", { name: "Treinadores" }));
 
 		await waitFor(() => {
 			// Coach should be visible, athlete should not be in the calendar list
@@ -186,7 +186,7 @@ describe("AdminBirthdays", () => {
 		});
 
 		// Filter to athletes only
-		await user.click(screen.getByRole("button", { name: "Atletas" }));
+		await user.click(screen.getByRole("radio", { name: "Atletas" }));
 
 		await waitFor(() => {
 			const allText = document.body.textContent ?? "";

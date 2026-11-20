@@ -3050,6 +3050,7 @@ export const pt = {
 			totalRevenue: "Receita total",
 			// Periods
 			periods: {
+				legend: "Período",
 				thisMonth: "Este mês",
 				thisQuarter: "Este trimestre",
 				thisYear: "Este ano",

@@ -106,10 +106,10 @@ describe("CreateAthleteForm", () => {
 		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
 		await userEvent.upload(screen.getByLabelText(PARENT_CC), cc);
 
-		await userEvent.click(screen.getByRole("button", { name: "Associar existente" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Associar existente" }));
 		expect(screen.queryByLabelText(PARENT_CC)).toBeNull();
 
-		await userEvent.click(screen.getByRole("button", { name: "Criar novo" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Criar novo" }));
 		expect(screen.queryByText("cc.pdf")).toBeNull();
 	});
 

@@ -2,6 +2,7 @@ import { useState } from "react";
 import type { FinancialPeriod } from "@/api/dashboard";
 import { DateInput } from "@/components/form/DateInput";
 import { Button } from "@/components/ui/Button";
+import { ChipGroup } from "@/components/ui/ChipGroup";
 import { t } from "@/i18n";
 
 interface PeriodFilterProps {
@@ -51,24 +52,15 @@ export function PeriodFilter({
 
 	return (
 		<div className="flex flex-wrap items-center gap-2">
-			{/* Phones: the periods scroll sideways in one row instead of stacking into six. */}
-			<div className="-mx-4 flex w-[calc(100%+2rem)] gap-2 overflow-x-auto px-4 pb-1 [scrollbar-width:thin] sm:mx-0 sm:w-auto sm:flex-wrap sm:overflow-visible sm:px-0 sm:pb-0">
-				{PERIODS.map((p) => (
-					<button
-						key={p.value}
-						type="button"
-						onClick={() => handlePeriodClick(p.value)}
-						aria-pressed={period === p.value}
-						className={`min-h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-lg px-3 py-1.5 text-xs font-medium transition ${
-							period === p.value
-								? "bg-primary text-white"
-								: "border border-border bg-surface text-on-surface-variant hover:bg-bg-light"
-						}`}
-					>
-						{p.label}
-					</button>
-				))}
-			</div>
+			{/* ChipGroup keeps the six periods in one sideways-scrolling row on a phone. */}
+			<ChipGroup
+				legend={t("admin.financial.periods.legend")}
+				hideLegend
+				name="financial-period"
+				options={PERIODS}
+				value={period}
+				onChange={handlePeriodClick}
+			/>
 
 			{period === "BY_SEASON" && (
 				<select

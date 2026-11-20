@@ -2,7 +2,8 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
-import { Button, ICONS, Icon, LoadError, LoadingState, PageHeader } from "@/components/ui";
+import { ICONS, Icon, LoadError, LoadingState, PageHeader } from "@/components/ui";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { t } from "@/i18n";
 import { coachTitle } from "@/utils/coachTitle";
 import { ageAt, parseLocalDate } from "@/utils/dateUtils";
@@ -235,30 +236,19 @@ export function BirthdaysPage() {
 		<div>
 			<PageHeader title={t("admin.birthdays.title")} subtitle={t("admin.birthdays.subtitle")} />
 
-			{/* Type filter */}
-			<div className="mt-4 flex gap-2">
-				<Button
-					variant={typeFilter === "ALL" ? "primary" : "ghost"}
-					size="sm"
-					onClick={() => setTypeFilter("ALL")}
-				>
-					{t("admin.birthdays.filterAll")}
-				</Button>
-				<Button
-					variant={typeFilter === "A" ? "primary" : "ghost"}
-					size="sm"
-					onClick={() => setTypeFilter("A")}
-				>
-					{t("admin.birthdays.filterAthletes")}
-				</Button>
-				<Button
-					variant={typeFilter === "T" ? "primary" : "ghost"}
-					size="sm"
-					onClick={() => setTypeFilter("T")}
-				>
-					{t("admin.birthdays.filterCoaches")}
-				</Button>
-			</div>
+			<SegmentedControl
+				className="mt-4"
+				fill={false}
+				legend={t("admin.birthdays.title")}
+				name="birthday-type"
+				options={[
+					{ value: "ALL", label: t("admin.birthdays.filterAll") },
+					{ value: "A", label: t("admin.birthdays.filterAthletes") },
+					{ value: "T", label: t("admin.birthdays.filterCoaches") },
+				]}
+				value={typeFilter}
+				onChange={setTypeFilter}
+			/>
 
 			{/* Today's birthdays banner */}
 			{todayBirthdays.length > 0 && (
