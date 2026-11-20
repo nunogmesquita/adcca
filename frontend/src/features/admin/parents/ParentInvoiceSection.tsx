@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
 	cancelInvoice,
 	fetchInvoiceDetail,
@@ -8,7 +8,7 @@ import {
 	remindInvoice,
 	resendInvoiceEmail,
 } from "@/api/invoices";
-import { ConfirmDialog, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
+import { ConfirmDialog, EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -22,6 +22,8 @@ interface ParentInvoiceSectionProps {
 export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSectionProps>) {
 	const [invoices, setInvoices] = useState<InvoiceListItem[]>([]);
 	const [loading, setLoading] = useState(true);
+	// A failed load is not "no invoices": the admin might act on a family that does owe.
+	const [loadFailed, setLoadFailed] = useState(false);
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [detail, setDetail] = useState<InvoiceDetail | null>(null);
 	const [remindedId, setRemindedId] = useState<string | null>(null);
@@ -68,12 +70,16 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	const cancellable = (status: string) =>
 		status === "DRAFT" || status === "SENT" || status === "OVERDUE";
 
-	useEffect(() => {
+	const load = useCallback(() => {
+		setLoading(true);
+		setLoadFailed(false);
 		fetchInvoicesByParent(parentId)
 			.then(setInvoices)
-			.catch(() => setInvoices([]))
+			.catch(() => setLoadFailed(true))
 			.finally(() => setLoading(false));
 	}, [parentId]);
+
+	useEffect(load, [load]);
 
 	async function handleExpand(invoiceId: string) {
 		if (expandedId === invoiceId) {
@@ -89,6 +95,8 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	if (loading) {
 		return <LoadingState />;
 	}
+
+	if (loadFailed) return <LoadError onRetry={load} />;
 
 	if (invoices.length === 0) {
 		return <EmptyState variant="section" message={t("admin.parents.invoices.noInvoices")} />;

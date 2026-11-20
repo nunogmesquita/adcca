@@ -47,6 +47,16 @@ async function openInvoice() {
 }
 
 describe("ParentInvoiceSection", () => {
+	it("says the invoices failed to load rather than that there are none", async () => {
+		api.fetchInvoicesByParent.mockRejectedValueOnce(new Error("down")).mockResolvedValue([invoice]);
+		render(<ParentInvoiceSection parentId="p1" />);
+
+		await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+		expect(await screen.findByRole("button", { expanded: false })).toBeInTheDocument();
+		expect(screen.queryByText(/Sem faturas|Ainda não/)).not.toBeInTheDocument();
+	});
+
 	it("resends the invoice email once and says so", async () => {
 		let finish: () => void = () => {};
 		api.resendInvoiceEmail.mockReturnValue(new Promise<void>((r) => (finish = r)));
