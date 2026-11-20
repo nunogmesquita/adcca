@@ -97,7 +97,7 @@ class ParentPortalController(
         @PathVariable id: UUID,
     ): PortalAthleteResponse {
         val parent = auth.parent(token)
-        return portalService.athlete(auth.ownAthlete(parent, id))
+        return portalService.athlete(parent, auth.ownAthlete(parent, id))
     }
 
     @GetMapping("/athletes/{id}/attendance")

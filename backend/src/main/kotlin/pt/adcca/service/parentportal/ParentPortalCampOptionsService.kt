@@ -24,7 +24,7 @@ class ParentPortalCampOptionsService(
 
     @Transactional(readOnly = true)
     fun options(parent: Parent): PortalCampOptions {
-        val children = portalService.children(parent).filter { it.deletedAt == null }
+        val children = portalService.mainChildren(parent).filter { it.deletedAt == null }
         val ferias = feriasEditionRepository.findByIsOpenTrue()
             .any { edition -> children.any { CampEligibility.feriasAge(it, edition.startDate) } }
         val colonias = coloniasEditionRepository.findByIsOpenTrue().isNotEmpty() &&

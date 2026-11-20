@@ -27,6 +27,7 @@ import pt.adcca.controller.dto.PortalDocument
 import pt.adcca.controller.dto.PortalEmd
 import pt.adcca.controller.dto.PortalEnrollment
 import pt.adcca.controller.dto.PortalEquipmentOrder
+import pt.adcca.controller.dto.PortalGuardianRole
 import pt.adcca.controller.dto.PortalMeResponse
 import pt.adcca.controller.dto.PortalMeasurement
 import pt.adcca.controller.dto.PortalMeasurements
@@ -50,7 +51,6 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.MeasurementKind
 import pt.adcca.repository.AthleteEmdRepository
 import pt.adcca.repository.AthleteMeasurementRepository
-import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ColoniasEnrollmentRepository
 import pt.adcca.repository.DocumentRepository
 import pt.adcca.repository.EnrollmentRepository
@@ -72,7 +72,6 @@ import pt.adcca.service.cc.CcExpiryService
 @Service
 @Suppress("LongParameterList", "TooManyFunctions")
 class ParentPortalService(
-    private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val submissionRepository: EnrollmentSubmissionRepository,
     private val teamAthleteRepository: TeamAthleteRepository,
@@ -91,6 +90,8 @@ class ParentPortalService(
     private val teamRepository: pt.adcca.repository.TeamRepository,
     private val feeCalculationService: pt.adcca.service.FeeCalculationService,
     private val documentService: DocumentService,
+    private val auth: ParentPortalAuth,
+    private val coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -102,14 +103,17 @@ class ParentPortalService(
         val summaries = children.map { child ->
             val current = enrollments[child.id].orEmpty()
                 .filter { it.activity.season == season && it.status in LIVE }
+            val main = auth.isMain(parent, child)
             PortalChildSummary(
                 id = child.id!!,
                 name = child.name,
                 birthDate = child.birthDate,
                 archived = child.deletedAt != null,
                 activities = current.map { PortalActivityLabel(it.label(), it.status == EnrollmentStatus.WAITLISTED) },
-                renewable = season != null && current.isEmpty(),
+                // Renewing bills the main guardian, so only they are offered it.
+                renewable = main && season != null && current.isEmpty(),
                 photoUrl = photos[child.id],
+                role = role(main),
             )
         }
         return PortalMeResponse(
@@ -129,11 +133,11 @@ class ParentPortalService(
     }
 
     @Transactional(readOnly = true)
-    fun athlete(athlete: Athlete): PortalAthleteResponse {
+    fun athlete(parent: Parent, athlete: Athlete): PortalAthleteResponse {
         val id = athlete.id!!
+        val main = auth.isMain(parent, athlete)
         val season = activeSeason()
-        val submissions = submissionRepository.findByAthleteId(id)
-        val latest = submissions.maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }
+        val latest = submissionRepository.findByAthleteId(id).maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }
         val emd = emdRepository.findByAthleteId(id)
         // A team may train on its own days; the activity's timetable then lists every team's slots.
         val memberships = teamAthleteRepository.findByIdAthleteId(id)
@@ -162,7 +166,7 @@ class ParentPortalService(
                 .sortedWith(compareByDescending<Enrollment> { it.activity.season }.thenBy { it.activity.sport })
                 .map { e ->
                     val pending = e.activity.id in withTeams && e.activity.id !in placed
-                    e.toPortal(teamSchedules[e.activity.id], pending, fees[e.id])
+                    e.toPortal(teamSchedules[e.activity.id], pending, fees[e.id], main)
                 },
             teams = season?.let { s ->
                 teamAthleteRepository.findByAthleteIdAndSeason(id, s).map {
@@ -182,12 +186,9 @@ class ParentPortalService(
                 givenAt = latest?.createdAt,
             ),
             measurements = measurements(id),
-            documents = documentRepository.findByEntityTypeAndEntityId(EntityType.ATHLETE, id)
-                .filter { it.status == DocumentStatus.ACTIVE && it.docType in PARENT_DOCUMENTS }
-                .let { docs ->
-                    val urls = documentService.getDownloadUrls(docs.map { it.id!! })
-                    docs.map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt, urls[it.id]) }
-                },
+            documents = documents(id),
+            role = role(main),
+            coGuardians = if (main) coGuardianNames(id) else emptyList(),
         )
     }
 
@@ -254,7 +255,10 @@ class ParentPortalService(
 
     @Transactional(readOnly = true)
     fun camps(parent: Parent): List<PortalCamp> {
-        val ferias = feriasRepository.findByParentId(parent.id!!).map {
+        val coIds = auth.coChildIds(parent)
+        val ferias = (
+            feriasRepository.findByParentId(parent.id!!) + coIds.flatMap { feriasRepository.findByAthleteId(it) }
+            ).distinctBy { it.id }.map {
             PortalCamp(
                 id = it.id!!, kind = PortalCampKind.FERIAS_DESPORTIVAS, edition = it.edition.name,
                 startDate = it.edition.startDate, endDate = it.edition.endDate,
@@ -262,7 +266,9 @@ class ParentPortalService(
                 status = it.status.name, waitlisted = it.waitlisted, amount = it.totalAmount,
             )
         }
-        val colonias = coloniasRepository.findByParentId(parent.id!!).map {
+        val colonias = (
+            coloniasRepository.findByParentId(parent.id!!) + coIds.flatMap { coloniasRepository.findByAthleteId(it) }
+            ).distinctBy { it.id }.map {
             PortalCamp(
                 id = it.id!!, kind = PortalCampKind.COLONIAS, edition = it.edition.name,
                 startDate = it.edition.startDate, endDate = it.edition.endDate,
@@ -291,10 +297,13 @@ class ParentPortalService(
         return submission.snapshot ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
     }
 
+    /** Every child [parent] may see, co-guarded ones included: live ones first, then by name. */
     fun children(parent: Parent): List<Athlete> =
-        athleteRepository.findByParentId(parent.id!!)
-            .filter { it.anonymizedAt == null }
+        auth.children(parent)
             .sortedWith(compareBy<Athlete> { it.deletedAt != null }.thenBy { it.name })
+
+    /** The children [parent] is the main guardian of: the only ones they can buy something for. */
+    fun mainChildren(parent: Parent): List<Athlete> = children(parent).filter { auth.isMain(parent, it) }
 
     fun activeSeason(): String? = seasonRepository.findByIsActiveTrue().map { it.name }.orElse(null)
 
@@ -329,6 +338,19 @@ class ParentPortalService(
         }
     }
 
+    private fun documents(athleteId: UUID): List<PortalDocument> {
+        val docs = documentRepository.findByEntityTypeAndEntityId(EntityType.ATHLETE, athleteId)
+            .filter { it.status == DocumentStatus.ACTIVE && it.docType in PARENT_DOCUMENTS }
+        val urls = documentService.getDownloadUrls(docs.map { it.id!! })
+        return docs.map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt, urls[it.id]) }
+    }
+
+    private fun role(main: Boolean) = if (main) PortalGuardianRole.MAIN else PortalGuardianRole.CO
+
+    /** Shown to the main guardian only: a co-guardian never sees who else follows the child. */
+    private fun coGuardianNames(athleteId: UUID): List<String> =
+        coGuardianRepository.findByAthleteId(athleteId).map { it.parent.name }.sorted()
+
     private fun measurements(athleteId: UUID): PortalMeasurements {
         fun latest(kind: MeasurementKind) = measurementRepository
             .findByAthleteIdAndKindOrderByMeasuredOnDescCreatedAtDesc(athleteId, kind)
@@ -340,10 +362,12 @@ class ParentPortalService(
         teamSchedule: List<pt.adcca.model.ScheduleSlot>?,
         teamPending: Boolean,
         billedFee: java.math.BigDecimal?,
+        main: Boolean,
     ) = PortalEnrollment(
         id = id!!,
         submissionId = submission.id!!,
-        hasOriginal = submission.snapshot != null,
+        // The original form holds the main guardian's own details: theirs to see only.
+        hasOriginal = main && submission.snapshot != null,
         season = activity.season,
         activity = label(),
         status = status.name,
