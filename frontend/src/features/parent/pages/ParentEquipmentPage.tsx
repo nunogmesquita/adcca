@@ -1,6 +1,7 @@
 import { fetchPortalEquipmentOrders } from "@/api/parentPortal";
 import { EmptyState, PageHeader, Panel } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/ButtonLink";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -31,11 +32,12 @@ export function ParentEquipmentPage() {
 			) : orders.data.length === 0 ? (
 				<EmptyState message={t("parent.equipment.empty")} variant="card" />
 			) : (
-				<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+				<RowList>
 					{orders.data.map((order) => (
-						<li key={order.id} className="flex items-start gap-3 px-4 py-3">
-							<span className="min-w-0 flex-1">
-								<span className="block text-sm font-medium text-on-surface">
+						<ListRow
+							key={order.id}
+							title={
+								<>
 									{order.lines.map((l, i) => (
 										<span key={`${l.name}-${l.size}`}>
 											{i > 0 && "; "}
@@ -53,21 +55,25 @@ export function ParentEquipmentPage() {
 											)}
 										</span>
 									))}
-								</span>
-								<span className="block text-xs text-text-light">
+								</>
+							}
+							subtitle={
+								<>
 									{order.athleteName
 										? `${t("parent.equipment.for", { name: order.athleteName })}. `
 										: ""}
 									{t("parent.equipment.orderedOn", { date: formatDate(order.createdAt) })}
-								</span>
-							</span>
-							<span className="flex flex-col items-end gap-1">
-								<StatusBadge kind="equipmentOrder" status={order.status} />
-								<span className="text-sm font-semibold tabular-nums">{money(order.total)}</span>
-							</span>
-						</li>
+								</>
+							}
+							end={
+								<>
+									<StatusBadge kind="equipmentOrder" status={order.status} />
+									<span className="text-sm font-semibold tabular-nums">{money(order.total)}</span>
+								</>
+							}
+						/>
 					))}
-				</ul>
+				</RowList>
 			)}
 		</div>
 	);

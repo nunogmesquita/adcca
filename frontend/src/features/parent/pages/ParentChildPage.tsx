@@ -27,6 +27,7 @@ import {
 import { ButtonLink } from "@/components/ui/ButtonLink";
 import { DetailField } from "@/components/ui/DetailField";
 import { DetailSection } from "@/components/ui/DetailSection";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { emdStatusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
@@ -485,21 +486,16 @@ function EquipmentSection({
 			{orders.length === 0 ? (
 				<EmptyState variant="section" message={t("parent.equipment.empty")} />
 			) : (
-				<ul className="divide-y divide-border">
+				<RowList variant="plain">
 					{orders.map((order) => (
-						<li key={order.id} className="flex items-center gap-3 py-2.5">
-							<span className="flex-1">
-								<span className="block text-sm text-on-surface">
-									{order.lines.map((l) => (l.size ? `${l.name}, ${l.size}` : l.name)).join("; ")}
-								</span>
-								<span className="block text-xs text-text-light">
-									{t("parent.equipment.orderedOn", { date: formatDate(order.createdAt) })}
-								</span>
-							</span>
-							<StatusBadge kind="equipmentOrder" status={order.status} />
-						</li>
+						<ListRow
+							key={order.id}
+							title={order.lines.map((l) => (l.size ? `${l.name}, ${l.size}` : l.name)).join("; ")}
+							subtitle={t("parent.equipment.orderedOn", { date: formatDate(order.createdAt) })}
+							end={<StatusBadge kind="equipmentOrder" status={order.status} />}
+						/>
 					))}
-				</ul>
+				</RowList>
 			)}
 		</DetailSection>
 	);

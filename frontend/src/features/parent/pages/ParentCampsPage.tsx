@@ -1,6 +1,7 @@
 import { fetchPortalCampOptions, fetchPortalCamps } from "@/api/parentPortal";
 import { campStatus, EmptyState, PageHeader, Panel } from "@/components/ui";
 import { ButtonLink } from "@/components/ui/ButtonLink";
+import { ListRow, RowList } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -20,28 +21,24 @@ export function ParentCampsPage() {
 			) : camps.data.length === 0 ? (
 				<EmptyState message={t("parent.camps.empty")} variant="card" />
 			) : (
-				<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+				<RowList>
 					{camps.data.map((camp) => (
-						<li key={camp.id} className="flex items-start gap-3 px-4 py-3">
-							<span className="min-w-0 flex-1">
-								<span className="block text-sm font-medium text-on-surface">
-									{t(`parent.camps.${camp.kind}`)}, {camp.edition}
-								</span>
-								<span className="block text-xs text-text-light">
-									{camp.childName}.{" "}
-									{t("parent.camps.dates", {
-										from: formatDate(camp.startDate),
-										to: formatDate(camp.endDate),
-									})}
-								</span>
-							</span>
-							<span className="flex flex-col items-end gap-1">
-								<StatusBadge kind="camp" status={campStatus(camp)} />
-								<span className="text-sm font-semibold tabular-nums">{money(camp.amount)}</span>
-							</span>
-						</li>
+						<ListRow
+							key={camp.id}
+							title={`${t(`parent.camps.${camp.kind}`)}, ${camp.edition}`}
+							subtitle={`${camp.childName}. ${t("parent.camps.dates", {
+								from: formatDate(camp.startDate),
+								to: formatDate(camp.endDate),
+							})}`}
+							end={
+								<>
+									<StatusBadge kind="camp" status={campStatus(camp)} />
+									<span className="text-sm font-semibold tabular-nums">{money(camp.amount)}</span>
+								</>
+							}
+						/>
 					))}
-				</ul>
+				</RowList>
 			)}
 			{(signUp?.feriasDesportivas || signUp?.colonias) && (
 				<div className="flex flex-wrap gap-2">

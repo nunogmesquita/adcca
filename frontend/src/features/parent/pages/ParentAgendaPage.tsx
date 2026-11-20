@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { fetchPortalCalendar } from "@/api/parentPortal";
 import { ChipGroup, Icon, PageHeader, Panel } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { toIsoDate } from "@/utils/dateUtils";
 import { AgendaDays } from "../components/AgendaDays";
@@ -66,13 +67,9 @@ export function ParentAgendaPage() {
 					</span>
 					{/* Back to the week we are in, like the club's other agendas. */}
 					{toIsoDate(monday) !== toIsoDate(mondayOf(new Date())) && (
-						<button
-							type="button"
-							onClick={() => setMonday(mondayOf(new Date()))}
-							className="min-h-11 cursor-pointer rounded-lg border border-outline px-3 text-sm font-semibold text-navy-ink hover:bg-surface-dim"
-						>
+						<Button variant="outline" onClick={() => setMonday(mondayOf(new Date()))}>
 							{t("parent.agenda.thisWeek")}
-						</button>
+						</Button>
 					)}
 				</span>
 				<button
