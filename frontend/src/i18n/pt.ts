@@ -1576,6 +1576,29 @@ export const pt = {
 				confirm: "Mudar",
 				error: "Não foi possível mudar o encarregado de educação.",
 			},
+			coGuardians: {
+				title: "Co-encarregados",
+				intro:
+					"Outras pessoas que acompanham {{athlete}} no Portal do Encarregado (por exemplo, o outro progenitor). Veem e editam os dados e pagam as faturas, mas só o encarregado principal recebe emails, é faturado e faz inscrições.",
+				empty: "Sem co-encarregados.",
+				add: "Adicionar co-encarregado",
+				addTitle: "Adicionar co-encarregado",
+				existing: "Encarregado existente",
+				create: "Nova pessoa",
+				addExplain:
+					"Recebe um email com o acesso ao portal. Os dados do encarregado principal ficam ocultos.",
+				confirmAdd: "Adicionar",
+				addError: "Não foi possível adicionar o co-encarregado.",
+				promote: "Tornar principal",
+				promoteLabel: "Tornar {{name}} encarregado principal",
+				promoteTitle: "Tornar encarregado principal",
+				promoteMessage:
+					"{{co}} passa a ser o encarregado principal de {{athlete}} e {{main}} fica como co-encarregado. As próximas faturas e os emails passam para {{co}}; ambos recebem um email.",
+				removeTitle: "Remover co-encarregado",
+				removeMessage: "{{name}} deixa de ver {{athlete}} no Portal do Encarregado.",
+				removeBtn: "Remover",
+				error: "Não foi possível guardar a alteração.",
+			},
 			archive: {
 				title: "Arquivar {{name}}",
 				intro:

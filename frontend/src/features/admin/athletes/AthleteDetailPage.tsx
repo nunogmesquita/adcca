@@ -58,6 +58,7 @@ import { AthleteGuardianFields, AthletePersonalFields } from "./components/Athle
 import { AthleteHistorySection } from "./components/AthleteHistorySection";
 import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
+import { CoGuardianSection } from "./components/CoGuardianSection";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
 import { PdfPickerDialog } from "./components/PdfActions";
 import { SiblingsSection } from "./components/SiblingsSection";
@@ -633,6 +634,19 @@ export function AthleteDetailPage() {
 					/>
 				)}
 			</EditDialog>
+
+			{!readOnly && (
+				<DetailSection title={t("admin.athletes.coGuardians.title")}>
+					<CoGuardianSection
+						athleteId={athleteId}
+						athleteName={athlete.name}
+						mainParentId={athlete.parent.id}
+						mainParentName={athlete.parent.name}
+						editable={!isArchived}
+						onGuardianChanged={refreshAthlete}
+					/>
+				</DetailSection>
+			)}
 
 			{!readOnly && (
 				<DetailSection title={t("admin.coachFamily.coachTitle")}>

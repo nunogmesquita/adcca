@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Avatar, Badge, EntityLink, ICONS, Icon } from "@/components/ui";
 import { t } from "@/i18n";
 import { initials } from "@/utils/initials";
@@ -17,10 +18,17 @@ interface FamilyLinkListProps {
 	links: FamilyLink[];
 	emptyText: string;
 	onRemove?: (link: FamilyLink) => void;
+	/** Extra controls shown before the remove button of each link. */
+	renderActions?: (link: FamilyLink) => ReactNode;
 }
 
 /** The people linked to a record as family, each opening their own page. */
-export function FamilyLinkList({ links, emptyText, onRemove }: Readonly<FamilyLinkListProps>) {
+export function FamilyLinkList({
+	links,
+	emptyText,
+	onRemove,
+	renderActions,
+}: Readonly<FamilyLinkListProps>) {
 	if (links.length === 0) return <p className="text-sm text-text-light">{emptyText}</p>;
 
 	return (
@@ -46,6 +54,7 @@ export function FamilyLinkList({ links, emptyText, onRemove }: Readonly<FamilyLi
 							{tag}
 						</Badge>
 					))}
+					{renderActions?.(link)}
 					{link.removable && onRemove && (
 						<button
 							type="button"
