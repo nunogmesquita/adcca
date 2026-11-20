@@ -12,6 +12,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.controller.dto.PortalActivityLabel
 import pt.adcca.controller.dto.PortalAlert
 import pt.adcca.controller.dto.PortalAlertKind
+import pt.adcca.controller.dto.PortalSibling
 import pt.adcca.controller.dto.PortalAthleteResponse
 import pt.adcca.controller.dto.PortalAttendanceMonth
 import pt.adcca.controller.dto.PortalAttendanceResponse
@@ -80,6 +81,7 @@ class ParentPortalService(
     private val emdRepository: AthleteEmdRepository,
     private val measurementRepository: AthleteMeasurementRepository,
     private val documentRepository: DocumentRepository,
+    private val athleteRepository: pt.adcca.repository.AthleteRepository,
     private val attendanceRepository: SessionAttendanceRepository,
     private val eventRepository: TeamEventRepository,
     private val creditRepository: ParentCreditRepository,
@@ -131,6 +133,18 @@ class ParentPortalService(
             alerts = alerts(children.filter { it.deletedAt == null }),
             ccDocument = ownCard(parent.id!!),
         )
+    }
+
+    /**
+     * The child's siblings, as the admin links them (same main guardian, or linked by hand), kept to
+     * the children this guardian already sees in the portal.
+     */
+    private fun siblings(parent: Parent, athlete: Athlete): List<PortalSibling> {
+        val visible = children(parent).filter { it.id != athlete.id && it.deletedAt == null }
+        val linked = athleteRepository.findLinkedSiblingIds(athlete.id!!).toSet()
+        val siblings = visible.filter { it.id in linked || it.parent.id == athlete.parent.id }
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, siblings.mapNotNull { it.id })
+        return siblings.map { PortalSibling(it.id!!, it.name, photos[it.id]) }
     }
 
     /** The guardian's own Cartão de Cidadão file, if the club has one. */
@@ -201,6 +215,7 @@ class ParentPortalService(
             documents = documents(id),
             role = role(main),
             coGuardians = if (main) coGuardianNames(id) else emptyList(),
+            siblings = siblings(parent, athlete),
         )
     }
 

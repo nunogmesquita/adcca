@@ -100,6 +100,14 @@ data class PortalAthleteResponse(
     val role: PortalGuardianRole = PortalGuardianRole.MAIN,
     /** For the main guardian: the names of the co-guardians who also follow the child. Empty for a co-guardian. */
     val coGuardians: List<String> = emptyList(),
+    /** The child's brothers and sisters this guardian also follows; never another family's children. */
+    val siblings: List<PortalSibling> = emptyList(),
+)
+
+data class PortalSibling(
+    val id: UUID,
+    val name: String,
+    val photoUrl: String? = null,
 )
 
 data class PortalEnrollment(

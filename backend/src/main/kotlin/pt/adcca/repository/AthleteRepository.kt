@@ -40,6 +40,13 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
     )
     fun findBirthdayAthletesWithActiveEnrollment(month: Int, day: Int, season: String): List<Athlete>
 
+    /** The athletes linked by hand as [athleteId]'s siblings, in either direction. */
+    @Query(
+        "SELECT s.id FROM Athlete a JOIN a.siblings s WHERE a.id = :athleteId " +
+            "UNION SELECT a.id FROM Athlete a JOIN a.siblings s WHERE s.id = :athleteId",
+    )
+    fun findLinkedSiblingIds(athleteId: UUID): List<UUID>
+
     @Query("SELECT a FROM Athlete a WHERE LOWER(a.name) LIKE LOWER(CONCAT('%', :name, '%'))")
     fun searchByName(name: String): List<Athlete>
 

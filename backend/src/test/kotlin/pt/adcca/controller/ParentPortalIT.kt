@@ -254,6 +254,25 @@ class ParentPortalIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a child's page lists the brothers and sisters the guardian follows, never another family's`() {
+        val parent = parent()
+        val tomas = athlete(parent, "Tomás")
+        val rita = athlete(parent, "Rita")
+        val otherFamilyChild = athlete(parent(), "Outro")
+        tomas.siblings.add(otherFamilyChild)
+        athleteRepository.saveAndFlush(tomas)
+        enroll(parent, tomas, activity())
+        val token = tokenService.issue(parent.email)
+
+        mockMvc.get("/api/v1/parent/athletes/${tomas.id}") { header(HEADER, token) }.andExpect {
+            status { isOk() }
+            jsonPath("$.siblings.length()") { value(1) }
+            jsonPath("$.siblings[0].id") { value(rita.id.toString()) }
+            jsonPath("$.siblings[0].name") { value("Rita") }
+        }
+    }
+
+    @Test
     fun `a parent sees the photo handed in, and another family cannot remove it`() {
         val parent = parent()
         val child = athlete(parent, "Tomás")
