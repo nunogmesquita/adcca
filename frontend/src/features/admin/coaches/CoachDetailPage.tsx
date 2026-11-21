@@ -34,6 +34,7 @@ import {
 	showSuccess,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { CoachPaymentsSection } from "@/features/admin/coaches/CoachPaymentsSection";
 import { CoachAccountSection } from "@/features/admin/coaches/components/CoachAccountSection";
 import { CoachFamilySection } from "@/features/admin/coaches/components/CoachFamilySection";
@@ -112,7 +113,7 @@ export function CoachDetailPage() {
 	useEffect(() => {
 		fetchSports()
 			.then((sports) => setAllSports(sports.toSorted((a, b) => a.localeCompare(b, "pt"))))
-			.catch(() => {});
+			.catch(reportRequestFailure);
 	}, []);
 
 	const availableToAdd = useMemo(
@@ -141,9 +142,7 @@ export function CoachDetailPage() {
 	/** Reloads the documents and photo. The form is left alone so edits in progress survive an upload. */
 	function refreshCoach() {
 		if (!id) return;
-		fetchCoachById(id)
-			.then(setCoach)
-			.catch(() => {});
+		fetchCoachById(id).then(setCoach).catch(reportRequestFailure);
 	}
 
 	function hasValidationErrors(): boolean {
@@ -515,7 +514,7 @@ export function CoachDetailPage() {
 								type="number"
 								step="0.01"
 								min="0"
-								className="mt-1 block w-full rounded border border-border bg-surface px-3 py-1.5 text-sm font-normal text-on-surface focus:border-on-surface focus:outline-none"
+								className="form-input mt-1 block w-full"
 								value={f.monthlyPayment ?? ""}
 								onChange={(e) =>
 									setForm({

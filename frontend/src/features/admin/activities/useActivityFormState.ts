@@ -1,6 +1,7 @@
 import { useCallback, useState } from "react";
 import { type Coach, fetchCoaches, fetchLocations, fetchPrograms, fetchSports } from "@/api/admin";
 import { fetchKitGroups, type KitGroupResponse } from "@/api/equipment";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import type { ScheduleEntry } from "./scheduleEntries";
 
 /** The editable form field values, without the reference-data lists. */
@@ -78,23 +79,13 @@ export function useActivityFormState(options: UseActivityFormStateOptions = {}) 
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [kits, setKits] = useState<KitGroupResponse[]>([]);
 
-	/** Load the sports, locations, programs, coaches and kits lists. Failures are ignored. */
+	/** Load the sports, locations, programs, coaches and kits lists; a failure shows the global error toast. */
 	const loadReferenceData = useCallback(() => {
-		fetchSports()
-			.then(setSports)
-			.catch(() => {});
-		fetchLocations()
-			.then(setLocations)
-			.catch(() => {});
-		fetchPrograms()
-			.then(setPrograms)
-			.catch(() => {});
-		fetchCoaches()
-			.then(setCoaches)
-			.catch(() => {});
-		fetchKitGroups()
-			.then(setKits)
-			.catch(() => {});
+		fetchSports().then(setSports).catch(reportRequestFailure);
+		fetchLocations().then(setLocations).catch(reportRequestFailure);
+		fetchPrograms().then(setPrograms).catch(reportRequestFailure);
+		fetchCoaches().then(setCoaches).catch(reportRequestFailure);
+		fetchKitGroups().then(setKits).catch(reportRequestFailure);
 	}, []);
 
 	/** Replace all form field values at once (e.g. when loading an activity to edit). */

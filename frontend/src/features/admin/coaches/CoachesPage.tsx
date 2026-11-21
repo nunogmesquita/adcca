@@ -7,6 +7,7 @@ import { DataTable } from "@/components/table/DataTable";
 import type { ExportSubset } from "@/components/table/ExportDialog";
 import { resultCountLabel } from "@/components/table/resultCountLabel";
 import { EmptyState, LoadingState, PersonGrid } from "@/components/ui";
+import { ListViewToggle } from "@/components/ui/ListViewToggle";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { BulkDocumentDownloadDialog } from "@/features/admin/shared/BulkDocumentDownloadDialog";
@@ -15,7 +16,6 @@ import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
-import { ListViewToggle } from "@/features/admin/shared/ListViewToggle";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useListView } from "@/hooks/useListView";

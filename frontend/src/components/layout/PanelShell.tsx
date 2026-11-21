@@ -55,7 +55,7 @@ const linkClasses = (isActive: boolean) =>
 	`flex items-center gap-3 rounded-lg px-3 py-2 text-sm font-medium transition ${isActive ? "bg-primary/10 text-primary" : "text-text hover:bg-bg-light"}`;
 
 /**
- * Frame shared by the admin and coach panels.
+ * Frame shared by the three signed-in portals: admin, coach (treinador) and parent (encarregado).
  *
  * - Laptop: a sidebar with labels that collapses to an icon rail; tablets start collapsed.
  * - Phone: a top bar with a menu button that opens the full navigation, plus an optional bottom
@@ -133,7 +133,7 @@ export function PanelShell({
 						type="button"
 						onClick={() => setMenuOpen(true)}
 						aria-label={t("common.panel.menuOpen")}
-						className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-text hover:bg-bg-light md:hidden"
+						className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-text hover:bg-bg-light md:hidden"
 					>
 						<Icon name="menu" size={24} />
 					</button>
@@ -198,7 +198,7 @@ export function PanelShell({
 							<Brand orgName={orgName} roleLabel={roleLabel} userName={userName} />
 							<DialogPrimitive.Close
 								aria-label={t("common.panel.menuClose")}
-								className="-mr-2 flex h-9 w-9 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-light hover:bg-bg-light"
+								className="-mr-2 flex h-11 w-11 shrink-0 cursor-pointer items-center justify-center rounded-lg text-text-light hover:bg-bg-light"
 							>
 								<Icon name="close" size={24} />
 							</DialogPrimitive.Close>

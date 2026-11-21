@@ -26,6 +26,7 @@ import {
 	useSectionEdit,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
@@ -99,7 +100,7 @@ export function ParentDetailPage() {
 				setDetail(data);
 				setForm(buildFormFromParent(data));
 			})
-			.catch(() => {});
+			.catch(reportRequestFailure);
 	}
 
 	function hasValidationErrors(draft: UpdateParentRequest): boolean {

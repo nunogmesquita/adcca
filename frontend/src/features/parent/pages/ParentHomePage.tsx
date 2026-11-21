@@ -2,6 +2,7 @@ import { Link } from "react-router";
 import { fetchPortalCalendar, fetchPortalInvoices } from "@/api/parentPortal";
 import { FestiveGreeting } from "@/components/festive";
 import { Alert, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { isUnpaidInvoice } from "@/components/ui/status";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { toIsoDate } from "@/utils/dateUtils";
@@ -13,7 +14,6 @@ import { RenewalBanner } from "../components/RenewalBanner";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 
-const UNPAID = new Set(["SENT", "OVERDUE"]);
 const NEXT_DAYS = 7;
 
 /** Início: renewal when a season opens, what is due, what to deal with, the next days, the children. */
@@ -44,7 +44,7 @@ export function ParentHomePage() {
 			<div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">
 				<div className="min-w-0 space-y-4 sm:space-y-6">
 					{invoices.status === "ready" && (
-						<AmountDueCard unpaid={invoices.data.filter((i) => UNPAID.has(i.status))} />
+						<AmountDueCard unpaid={invoices.data.filter((i) => isUnpaidInvoice(i.status))} />
 					)}
 					<PortalAlertList alerts={me.alerts} />
 				</div>

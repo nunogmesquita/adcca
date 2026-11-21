@@ -32,3 +32,28 @@ export function parseJerseyNumber(text: string): number | null | undefined {
 	if (!Number.isInteger(number) || number < 0 || number > MAX_JERSEY_NUMBER) return undefined;
 	return number;
 }
+
+/** A teammate as far as shirt numbers go. */
+export interface JerseyHolder {
+	readonly id: string;
+	readonly name: string;
+	readonly jerseyNumber: number | null;
+}
+
+/**
+ * Why a typed shirt number can't be saved: not 0–99, or another player on the team wears it.
+ * Null when it can. Admin and coach refuse the same numbers before the backend does.
+ */
+export function jerseyNumberError(
+	text: string,
+	selfId: string,
+	teammates: readonly JerseyHolder[],
+): string | null {
+	const number = parseJerseyNumber(text);
+	if (number === undefined) return t("common.rosterEntry.numberInvalid");
+	if (number === null) return null;
+	const owner = teammates.find((m) => m.id !== selfId && m.jerseyNumber === number);
+	return owner
+		? t("common.rosterEntry.numberTaken", { number: text.trim(), owner: owner.name })
+		: null;
+}

@@ -121,6 +121,16 @@ describe("AdminBirthdays", () => {
 		vi.clearAllMocks();
 	});
 
+	it("says the load failed and retries, instead of an empty calendar", async () => {
+		mockFetchAthletes.mockRejectedValueOnce(new Error("down")).mockResolvedValue(defaultAthletes);
+		mockFetchCoaches.mockResolvedValue(defaultCoaches);
+		renderPage();
+
+		await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+		expect(await screen.findAllByText("João Hoje")).not.toHaveLength(0);
+	});
+
 	it("should render page title and subtitle", async () => {
 		mockFetchAthletes.mockResolvedValue(defaultAthletes);
 		mockFetchCoaches.mockResolvedValue(defaultCoaches);
@@ -162,11 +172,11 @@ describe("AdminBirthdays", () => {
 		renderPage();
 
 		await waitFor(() => {
-			expect(screen.getByRole("button", { name: "Treinadores" })).toBeInTheDocument();
+			expect(screen.getByRole("radio", { name: "Treinadores" })).toBeInTheDocument();
 		});
 
 		// Filter to coaches only
-		await user.click(screen.getByRole("button", { name: "Treinadores" }));
+		await user.click(screen.getByRole("radio", { name: "Treinadores" }));
 
 		await waitFor(() => {
 			// Coach should be visible, athlete should not be in the calendar list
@@ -176,7 +186,7 @@ describe("AdminBirthdays", () => {
 		});
 
 		// Filter to athletes only
-		await user.click(screen.getByRole("button", { name: "Atletas" }));
+		await user.click(screen.getByRole("radio", { name: "Atletas" }));
 
 		await waitFor(() => {
 			const allText = document.body.textContent ?? "";

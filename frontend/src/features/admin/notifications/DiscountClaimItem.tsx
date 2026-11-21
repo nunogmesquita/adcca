@@ -72,22 +72,13 @@ export function DiscountClaimItem({
 						{t("admin.notifications.linkSibling")}
 					</EntityLink>
 				) : (
-					<button
-						type="button"
-						onClick={() => setPicking(true)}
-						className="cursor-pointer text-xs font-medium text-primary hover:underline"
-					>
+					<Button onClick={() => setPicking(true)} variant="link" size="sm">
 						{t("admin.notifications.linkCoach")}
-					</button>
+					</Button>
 				)}
-				<button
-					type="button"
-					onClick={reject}
-					disabled={busy}
-					className="cursor-pointer text-xs font-medium text-text-light hover:underline disabled:opacity-50"
-				>
+				<Button onClick={reject} disabled={busy} variant="linkMuted" size="sm">
 					{sibling ? t("admin.notifications.noSibling") : t("admin.notifications.notCoachChild")}
-				</button>
+				</Button>
 			</div>
 
 			<Dialog

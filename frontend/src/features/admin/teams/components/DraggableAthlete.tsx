@@ -54,7 +54,9 @@ export function DraggableAthlete({ athlete }: Readonly<DraggableAthleteProps>) {
 			>
 				{athlete.name}
 			</EntityLink>
-			<span className="text-[10px] text-text-light">{`${ageAt(athlete.birthDate)} anos`}</span>
+			<span className="text-[10px] text-text-light">
+				{t("common.units.years", { value: String(ageAt(athlete.birthDate)) })}
+			</span>
 		</div>
 	);
 }

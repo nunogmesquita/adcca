@@ -14,9 +14,10 @@ import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 
-const SEARCH_DELAY_MS = 250;
 const NAME_MAX = 255;
 const PHONE_LENGTH = 9;
 
@@ -50,23 +51,22 @@ export function AddStaffDialog({
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
+	const debouncedQuery = useDebouncedValue(query);
+
 	useEffect(() => {
 		if (mode !== "existing") return;
 		let cancelled = false;
-		const timer = setTimeout(() => {
-			search(query)
-				.then((found) => {
-					if (!cancelled) setCandidates(found);
-				})
-				.catch(() => {
-					if (!cancelled) setCandidates([]);
-				});
-		}, SEARCH_DELAY_MS);
+		search(debouncedQuery)
+			.then((found) => {
+				if (!cancelled) setCandidates(found);
+			})
+			.catch(() => {
+				if (!cancelled) setCandidates([]);
+			});
 		return () => {
 			cancelled = true;
-			clearTimeout(timer);
 		};
-	}, [mode, query, search]);
+	}, [mode, debouncedQuery, search]);
 
 	// A new person is staff, and a STAFF person can only be given their roles.
 	const options: readonly StaffFunction[] = teamStaffFunctions(
@@ -108,27 +108,19 @@ export function AddStaffDialog({
 	return (
 		<Dialog open onClose={onClose} title={t("coach.staff.addTitle")} maxWidth="max-w-xl">
 			<form onSubmit={submit} className="space-y-5">
-				<div role="tablist" className="flex gap-1 rounded-lg bg-surface-container p-1">
-					{(["existing", "new"] as const).map((m) => (
-						<button
-							key={m}
-							type="button"
-							role="tab"
-							aria-selected={mode === m}
-							onClick={() => {
-								setMode(m);
-								keepOnly(m === "new" ? STAFF_ROLES : undefined);
-							}}
-							className={`min-h-11 flex-1 cursor-pointer rounded-md px-3 text-sm font-medium transition ${
-								mode === m
-									? "bg-surface text-primary shadow-sm"
-									: "text-text-light hover:text-on-surface"
-							}`}
-						>
-							{t(m === "existing" ? "coach.staff.existingTab" : "coach.staff.newTab")}
-						</button>
-					))}
-				</div>
+				<SegmentedControl
+					legend={t("coach.staff.addTitle")}
+					name="staff-mode"
+					options={[
+						{ value: "existing", label: t("coach.staff.existingTab") },
+						{ value: "new", label: t("coach.staff.newTab") },
+					]}
+					value={mode}
+					onChange={(m) => {
+						setMode(m);
+						keepOnly(m === "new" ? STAFF_ROLES : undefined);
+					}}
+				/>
 
 				{error && <Alert>{error}</Alert>}
 

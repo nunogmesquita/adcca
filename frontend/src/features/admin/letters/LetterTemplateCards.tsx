@@ -1,5 +1,6 @@
 import type { LetterTemplate } from "@/api/letters";
 import { Button, ButtonLink, EmptyState } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 
 interface LetterTemplateCardsProps {
@@ -33,11 +34,8 @@ export function LetterTemplateCards({ templates, onUse }: Readonly<LetterTemplat
 								<li className="text-xs text-text-light">{t("admin.letters.templates.noFields")}</li>
 							) : (
 								template.content.fields.map((field) => (
-									<li
-										key={field.key}
-										className="rounded-full bg-status-info-bg px-2 py-0.5 text-xs text-status-info-text"
-									>
-										{field.label}
+									<li key={field.key}>
+										<Badge variant="navy">{field.label}</Badge>
 									</li>
 								))
 							)}

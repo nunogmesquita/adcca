@@ -21,6 +21,7 @@ import {
 	PageHeader,
 } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 import { coachSports, FUTSAL } from "@/utils/sportRules";
 import { ExerciseCard } from "../components/ExerciseCard";
@@ -28,8 +29,6 @@ import { ExerciseDialog } from "../components/ExerciseDialog";
 import { ExerciseFilters } from "../components/ExerciseFilters";
 import { useCoachProfile } from "../profile/CoachProfileContext";
 import { librarySports } from "./teamFeatures";
-
-const SEARCH_DELAY_MS = 250;
 
 /** The club's exercise library: find, create and improve exercises that any training can use. */
 export function ExerciseLibraryPage() {
@@ -60,10 +59,11 @@ export function ExerciseLibraryPage() {
 		}
 	}, []);
 
+	const debouncedFilters = useDebouncedValue(filters);
+
 	useEffect(() => {
-		const timer = setTimeout(() => void load({ ...filters, sport: shown }), SEARCH_DELAY_MS);
-		return () => clearTimeout(timer);
-	}, [filters, shown, load]);
+		void load({ ...debouncedFilters, sport: shown });
+	}, [debouncedFilters, shown, load]);
 
 	const open = async (summary: ExerciseSummary) => {
 		try {

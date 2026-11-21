@@ -2,7 +2,7 @@ import { Navigate, Outlet, useNavigate } from "react-router";
 import { fetchPortalCampOptions } from "@/api/parentPortal";
 import { clearParentVerificationToken, getParentVerificationToken } from "@/api/parentVerification";
 import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
-import { Button, ICONS, LoadingState } from "@/components/ui";
+import { ICONS, LoadError, LoadingState } from "@/components/ui";
 import { ThemeProvider } from "@/contexts/ThemeContext";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
@@ -59,12 +59,7 @@ export function ParentLayout() {
 			<ParentPortalProvider
 				loading={<LoadingState />}
 				error={(retry) => (
-					<div className="space-y-3 p-6 text-sm text-text-light">
-						<p>{t("parent.common.loadError")}</p>
-						<Button variant="outline" onClick={retry}>
-							{t("parent.common.retry")}
-						</Button>
-					</div>
+					<LoadError className="m-6" message={t("parent.common.loadError")} onRetry={retry} />
 				)}
 			>
 				<ParentShell />
@@ -94,6 +89,8 @@ function ParentShell() {
 					: [home, children, payments, agenda, gallery, equipment]
 			}
 			tabs={[home, children, payments, agenda]}
+			// Gallery, equipment, camps and the family's data sit behind Mais on a phone.
+			moreTab={{ label: t("common.panel.more") }}
 			footerLinks={[{ to: `${PARENT_BASE}/dados`, label: t("common.panel.profile") }]}
 			onLogout={() => {
 				clearParentVerificationToken();

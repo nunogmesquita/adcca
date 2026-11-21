@@ -101,14 +101,13 @@ export function CalendarSettings({
 											{formatDate(b.startDate)} – {formatDate(b.endDate)}
 										</span>
 									</span>
-									<button
-										type="button"
+									<Button
 										onClick={() => run(() => onRemoveBlackout(b.id))}
 										disabled={busy}
-										className="min-h-11 cursor-pointer px-2 text-sm font-medium text-primary hover:underline disabled:opacity-50"
+										variant="link"
 									>
 										{t("coach.calendar.blackoutRemove")}
-									</button>
+									</Button>
 								</li>
 							))}
 						</ul>

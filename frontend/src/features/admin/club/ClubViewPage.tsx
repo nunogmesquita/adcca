@@ -3,6 +3,7 @@ import { type ClubView, fetchClubView } from "@/api/clubView";
 import { fetchSeasons, type Season } from "@/api/seasons";
 import { SelectField } from "@/components/form/SelectField";
 import { Alert, EmptyState, LoadingState, PageHeader } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { formatNumber } from "@/features/coach/physical/physical";
 import { t } from "@/i18n";
 import { QuarterShare } from "./QuarterShare";
@@ -15,9 +16,7 @@ export function ClubViewPage() {
 	const [error, setError] = useState<string | null>(null);
 
 	useEffect(() => {
-		fetchSeasons()
-			.then(setSeasons)
-			.catch(() => undefined);
+		fetchSeasons().then(setSeasons).catch(reportRequestFailure);
 	}, []);
 
 	useEffect(() => {

@@ -78,7 +78,7 @@ export function CategoryFormDialog({
 						type="text"
 						value={name}
 						onChange={(e) => setName(e.target.value)}
-						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none"
+						className="form-input mt-1 w-full"
 						autoFocus
 						required
 					/>
@@ -96,7 +96,7 @@ export function CategoryFormDialog({
 						value={type}
 						onChange={(e) => setType(e.target.value as "REVENUE" | "COST")}
 						disabled={typeLocked}
-						className="mt-1 w-full rounded-lg border border-border px-3 py-2 text-sm focus:border-on-surface focus:outline-none disabled:opacity-60"
+						className="form-input mt-1 w-full disabled:opacity-60"
 					>
 						<option value="REVENUE">{t("admin.financial.categories.revenue")}</option>
 						<option value="COST">{t("admin.financial.categories.cost")}</option>

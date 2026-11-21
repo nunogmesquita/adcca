@@ -40,7 +40,11 @@ import { MacrocicloPage, MesocicloPage, MicrocicloPage } from "@/features/coach/
 import { SeasonStatsPage } from "@/features/coach/teams/SeasonStatsPage";
 import { StaffPage } from "@/features/coach/teams/StaffPage";
 import { TeamDetailLayout } from "@/features/coach/teams/TeamDetailLayout";
-import { FeatureGate, TeamHomeRedirect } from "@/features/coach/teams/TeamFeatureGate";
+import {
+	FeatureGate,
+	FullCoachGate,
+	TeamHomeRedirect,
+} from "@/features/coach/teams/TeamFeatureGate";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
 import { TrainingUnitsPage } from "@/features/coach/teams/TrainingUnitsPage";
 import { VideoCodingPage } from "@/features/coach/teams/VideoCodingPage";
@@ -125,11 +129,13 @@ export function CoachApp() {
 						</Route>
 					</Route>
 					<Route path="clubes" element={<ClubsManager />} />
-					<Route path="biblioteca" element={<ExerciseLibraryPage />} />
-					<Route path="biblioteca/referencial" element={<ReferencialPage />} />
-					<Route path="biblioteca/jogadas" element={<MovesLibraryPage />} />
-					<Route path="biblioteca/jogadas/:moveId" element={<MoveEditorPage />} />
-					<Route path="documentacao" element={<CoachResourcesPage />} />
+					<Route element={<FullCoachGate />}>
+						<Route path="biblioteca" element={<ExerciseLibraryPage />} />
+						<Route path="biblioteca/referencial" element={<ReferencialPage />} />
+						<Route path="biblioteca/jogadas" element={<MovesLibraryPage />} />
+						<Route path="biblioteca/jogadas/:moveId" element={<MoveEditorPage />} />
+						<Route path="documentacao" element={<CoachResourcesPage />} />
+					</Route>
 					<Route path="horarios" element={<AdminSchedulesPage />} />
 					<Route path="perfil" element={<CoachProfilePage />} />
 					<Route path="boas-vindas" element={<WelcomePage />} />

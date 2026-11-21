@@ -47,7 +47,7 @@ describe("GuestDialog", () => {
 
 	it("adds a child on trial by name only", async () => {
 		const { onAddTrial } = show();
-		await userEvent.click(screen.getByRole("tab", { name: "Em experiência" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Em experiência" }));
 		const add = screen.getByRole("button", { name: "Adicionar" });
 		expect(add).toBeDisabled();
 		await userEvent.type(screen.getByLabelText(/Nome de quem experimenta/), "Miguel");

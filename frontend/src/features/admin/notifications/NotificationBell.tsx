@@ -8,8 +8,11 @@ import {
 import type { CcExpiryStatus } from "@/api/athletes";
 import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useFestivity } from "@/hooks/useFestivity";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -63,14 +66,16 @@ export function NotificationBell() {
 		coachChildClaims.total === 0 &&
 		gamesMissingResult.total === 0;
 	const close = () => setOpen(false);
+	useEscapeKey(open, close);
 
 	return (
 		<div className="relative">
 			<button
 				type="button"
 				onClick={() => setOpen((o) => !o)}
-				className="relative flex h-8 w-8 items-center justify-center rounded-full text-text-light hover:text-primary transition cursor-pointer"
+				className="relative flex h-11 w-11 items-center justify-center rounded-full text-text-light hover:text-primary transition cursor-pointer md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
 				aria-label={t("admin.notifications.title")}
+				aria-expanded={open}
 			>
 				<Icon name={BELL_ICON[festivity ?? "none"]} size={24} />
 				{badgeCount > 0 && (
@@ -421,11 +426,7 @@ function CcExpiryPersonItem({
 					{name}
 					{tag && <span className="ml-2 text-xs font-normal text-text-light">{tag}</span>}
 				</Link>
-				{expired && (
-					<span className="rounded-full bg-status-danger-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-status-danger-text">
-						{t("admin.notifications.ccExpiredTag")}
-					</span>
-				)}
+				{expired && <Badge variant="red">{t("admin.notifications.ccExpiredTag")}</Badge>}
 			</div>
 			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
 				{expired
@@ -473,11 +474,7 @@ function CcExpiryItem({
 				>
 					{item.athleteName}
 				</Link>
-				{expired && (
-					<span className="rounded-full bg-status-danger-bg px-2 py-0.5 text-[10px] font-semibold uppercase text-status-danger-text">
-						{t("admin.notifications.ccExpiredTag")}
-					</span>
-				)}
+				{expired && <Badge variant="red">{t("admin.notifications.ccExpiredTag")}</Badge>}
 			</div>
 			<p className={`text-xs ${expired ? "text-status-danger-text" : "text-text-light"}`}>
 				{expired
@@ -492,16 +489,11 @@ function CcExpiryItem({
 						})}
 					</span>
 				)}
-				<button
-					type="button"
-					onClick={handleRequest}
-					disabled={sending}
-					className="text-xs font-medium text-primary hover:underline transition cursor-pointer disabled:opacity-50"
-				>
+				<Button onClick={handleRequest} disabled={sending} variant="link" size="sm">
 					{item.renewalRequestedAt
 						? t("admin.notifications.ccResend")
 						: t("admin.notifications.ccRequest")}
-				</button>
+				</Button>
 			</div>
 			{notice && <p className="text-xs text-text-light">{notice}</p>}
 		</li>

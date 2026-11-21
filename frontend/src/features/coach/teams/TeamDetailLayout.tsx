@@ -1,10 +1,10 @@
-import { useEffect, useRef, useState } from "react";
-import { NavLink, Outlet, useLocation, useParams } from "react-router";
+import { useEffect, useState } from "react";
+import { Outlet, useParams } from "react-router";
 import { fetchCompetition, fetchStaff, type TeamCompetition } from "@/api/coachTeams";
 import { isConnectionFailure, withinConnectionTime } from "@/api/http";
 import type { TeamFeatures } from "@/api/teams";
 import { fetchTeamById } from "@/api/teams";
-import { Alert, LoadingState } from "@/components/ui";
+import { Alert, LoadingState, NavTabs } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { type HeaderPerson, TeamHubHeader } from "../components/TeamHubHeader";
@@ -144,24 +144,14 @@ export function TeamDetailLayout() {
 					staff={staff}
 				/>
 
-				{/* Tab navigation */}
-				<TabStrip>
-					{TABS.filter((tab) => tab.shows(features)).map((tab) => (
-						<NavLink
-							key={tab.path}
-							to={tab.path}
-							className={({ isActive }) =>
-								`inline-flex min-h-11 items-center px-4 text-sm font-medium transition ${
-									isActive
-										? "border-b-2 border-primary text-primary"
-										: "text-text-light hover:text-on-surface"
-								}`
-							}
-						>
-							{t(`coach.team.${tab.key}`)}
-						</NavLink>
-					))}
-				</TabStrip>
+				<NavTabs
+					label={t("coach.team.sections")}
+					className="mt-4"
+					tabs={TABS.filter((tab) => tab.shows(features)).map((tab) => ({
+						to: tab.path,
+						label: t(`coach.team.${tab.key}`),
+					}))}
+				/>
 
 				{/* Content — override ReadOnly to false for coach-owned team pages */}
 				<div className="mt-6">
@@ -171,46 +161,5 @@ export function TeamDetailLayout() {
 				</div>
 			</div>
 		</TeamProvider>
-	);
-}
-
-/**
- * The team's sections in one row. On a phone most of them sit off to the right, so the open one is
- * scrolled into view and a fade on the edge says there is more.
- */
-function TabStrip({ children }: Readonly<{ children: React.ReactNode }>) {
-	const ref = useRef<HTMLElement>(null);
-	const { pathname } = useLocation();
-	const [moreRight, setMoreRight] = useState(false);
-
-	const measure = () => {
-		const nav = ref.current;
-		if (nav) setMoreRight(nav.scrollLeft + nav.clientWidth < nav.scrollWidth - 1);
-	};
-
-	// biome-ignore lint/correctness/useExhaustiveDependencies: re-run when the open section changes
-	useEffect(() => {
-		const active = ref.current?.querySelector<HTMLElement>('[aria-current="page"]');
-		active?.scrollIntoView?.({ inline: "center", block: "nearest" });
-		measure();
-	}, [pathname]);
-
-	return (
-		<div className="relative mt-4">
-			<nav
-				ref={ref}
-				aria-label={t("coach.team.sections")}
-				onScroll={measure}
-				className="flex gap-1 overflow-x-auto whitespace-nowrap border-b border-border"
-			>
-				{children}
-			</nav>
-			{moreRight && (
-				<span
-					aria-hidden="true"
-					className="pointer-events-none absolute inset-y-0 right-0 w-10 bg-gradient-to-l from-surface-dim to-transparent"
-				/>
-			)}
-		</div>
 	);
 }

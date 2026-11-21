@@ -1,8 +1,9 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link } from "react-router";
 import { type AthleteListItem, fetchAthletes } from "@/api/athletes";
 import { type Coach, fetchCoaches } from "@/api/coaches";
-import { Button, ICONS, Icon, LoadingState, PageHeader } from "@/components/ui";
+import { ICONS, Icon, LoadError, LoadingState, PageHeader } from "@/components/ui";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { t } from "@/i18n";
 import { coachTitle } from "@/utils/coachTitle";
 import { ageAt, parseLocalDate } from "@/utils/dateUtils";
@@ -89,18 +90,23 @@ export function BirthdaysPage() {
 	const [athletes, setAthletes] = useState<AthleteListItem[]>([]);
 	const [coaches, setCoaches] = useState<Coach[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [loadFailed, setLoadFailed] = useState(false);
 	const [calendarDate, setCalendarDate] = useState(new Date());
 	const [typeFilter, setTypeFilter] = useState<PersonType | "ALL">("ALL");
 
-	useEffect(() => {
+	const load = useCallback(() => {
+		setLoading(true);
+		setLoadFailed(false);
 		Promise.all([fetchAthletes(), fetchCoaches()])
 			.then(([a, c]) => {
 				setAthletes(a);
 				setCoaches(c);
 			})
-			.catch(() => {})
+			.catch(() => setLoadFailed(true))
 			.finally(() => setLoading(false));
 	}, []);
+
+	useEffect(load, [load]);
 
 	// Build unified birthday entries
 	const allEntries: BirthdayEntry[] = useMemo(() => {
@@ -214,6 +220,15 @@ export function BirthdaysPage() {
 		);
 	}
 
+	if (loadFailed) {
+		return (
+			<div>
+				<PageHeader title={t("admin.birthdays.title")} />
+				<LoadError className="mt-4" onRetry={load} />
+			</div>
+		);
+	}
+
 	const today = new Date();
 	const isCurrentMonth = calendarMonth === today.getMonth() && calendarYear === today.getFullYear();
 
@@ -221,30 +236,19 @@ export function BirthdaysPage() {
 		<div>
 			<PageHeader title={t("admin.birthdays.title")} subtitle={t("admin.birthdays.subtitle")} />
 
-			{/* Type filter */}
-			<div className="mt-4 flex gap-2">
-				<Button
-					variant={typeFilter === "ALL" ? "primary" : "ghost"}
-					size="sm"
-					onClick={() => setTypeFilter("ALL")}
-				>
-					{t("admin.birthdays.filterAll")}
-				</Button>
-				<Button
-					variant={typeFilter === "A" ? "primary" : "ghost"}
-					size="sm"
-					onClick={() => setTypeFilter("A")}
-				>
-					{t("admin.birthdays.filterAthletes")}
-				</Button>
-				<Button
-					variant={typeFilter === "T" ? "primary" : "ghost"}
-					size="sm"
-					onClick={() => setTypeFilter("T")}
-				>
-					{t("admin.birthdays.filterCoaches")}
-				</Button>
-			</div>
+			<SegmentedControl
+				className="mt-4"
+				fill={false}
+				legend={t("admin.birthdays.title")}
+				name="birthday-type"
+				options={[
+					{ value: "ALL", label: t("admin.birthdays.filterAll") },
+					{ value: "A", label: t("admin.birthdays.filterAthletes") },
+					{ value: "T", label: t("admin.birthdays.filterCoaches") },
+				]}
+				value={typeFilter}
+				onChange={setTypeFilter}
+			/>
 
 			{/* Today's birthdays banner */}
 			{todayBirthdays.length > 0 && (
@@ -280,7 +284,7 @@ export function BirthdaysPage() {
 							<button
 								type="button"
 								onClick={prevMonth}
-								className="rounded p-1.5 text-text-light hover:bg-bg-light cursor-pointer"
+								className="flex h-11 w-11 cursor-pointer items-center justify-center rounded text-text-light hover:bg-bg-light md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
 								aria-label={t("admin.birthdays.prevMonth")}
 							>
 								<Icon name={ICONS.previous} />
@@ -293,7 +297,7 @@ export function BirthdaysPage() {
 									<button
 										type="button"
 										onClick={goToToday}
-										className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer"
+										className="rounded bg-primary/10 px-2 py-0.5 text-xs font-medium text-primary hover:bg-primary/20 cursor-pointer pointer-coarse:min-h-11 pointer-coarse:px-3"
 									>
 										{t("admin.birthdays.todayBtn")}
 									</button>
@@ -302,7 +306,7 @@ export function BirthdaysPage() {
 							<button
 								type="button"
 								onClick={nextMonth}
-								className="rounded p-1.5 text-text-light hover:bg-bg-light cursor-pointer"
+								className="flex h-11 w-11 cursor-pointer items-center justify-center rounded text-text-light hover:bg-bg-light md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11"
 								aria-label={t("admin.birthdays.nextMonth")}
 							>
 								<Icon name={ICONS.next} />
@@ -345,7 +349,7 @@ export function BirthdaysPage() {
 													birthdays.map((b) => (
 														<span
 															key={b.id}
-															className="inline-block h-1.5 w-1.5 rounded-full bg-status-warning-bg0"
+															className="inline-block h-1.5 w-1.5 rounded-full bg-status-warning-text"
 														/>
 													))
 												) : (

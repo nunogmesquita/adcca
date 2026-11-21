@@ -51,7 +51,7 @@ export function OrderItemRow({
 					<select
 						value={size}
 						onChange={(e) => onSizeChange(e.target.value)}
-						className="w-full rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
+						className="w-full rounded border border-border bg-surface px-2 py-1 pointer-coarse:min-h-11 text-base md:text-xs"
 						aria-label={t("equipment.stepItems.sizeAriaLabel", { name: item.name })}
 					>
 						<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>

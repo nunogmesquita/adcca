@@ -10,3 +10,10 @@ export function inSeason(date: string, season: string): boolean {
 	const bounds = seasonBounds(season);
 	return !bounds || (date >= bounds.from && date <= bounds.to);
 }
+
+/** The season a yyyy-mm-dd date falls in ("2026/2027"); it turns over on 1 August. */
+export function seasonOfDate(date: string): string {
+	const [year, month] = date.split("-").map(Number) as [number, number];
+	const start = month >= 8 ? year : year - 1;
+	return `${start}/${start + 1}`;
+}

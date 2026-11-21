@@ -9,8 +9,8 @@ import {
 	revokeAdmin,
 } from "@/api/users";
 import { Button, ConfirmDialog, Dialog, DialogFooter } from "@/components/ui";
+import { Alert } from "@/components/ui/Alert";
 import { DetailField } from "@/components/ui/DetailField";
-import { Feedback } from "@/features/admin/settings/components/Feedback";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { UserStatusBadge, UserTypeBadges } from "./users.config";
@@ -127,7 +127,7 @@ export function UserDialog({
 				{hint && <p className="mt-4 text-xs text-text-light">{hint}</p>}
 				{msg && (
 					<div className="mt-4">
-						<Feedback ok={msg.ok} text={msg.text} />
+						<Alert tone={msg.ok ? "success" : "danger"}>{msg.text}</Alert>
 					</div>
 				)}
 

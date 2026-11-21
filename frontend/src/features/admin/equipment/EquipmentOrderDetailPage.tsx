@@ -154,7 +154,7 @@ export function EquipmentOrderDetailPage() {
 							value={order.status}
 							onChange={(e) => handleStatusChange(e.target.value)}
 							disabled={updating}
-							className="rounded border border-border px-2 py-1 text-sm font-medium"
+							className="rounded border border-border px-2 py-1 font-medium text-base md:text-sm"
 							aria-label={t("admin.equipment.orderLabel")}
 						>
 							{(["PENDING", "AWAITING", "PARTIALLY_DELIVERED", "COMPLETED", "CANCELLED"] as const)
@@ -632,7 +632,7 @@ function ItemsSection({
 															)
 														}
 														aria-label={t("admin.equipment.colSize")}
-														className="min-h-8 rounded border border-border bg-surface px-2 py-1 text-xs pointer-coarse:min-h-11"
+														className="min-h-8 rounded border border-border bg-surface px-2 py-1 pointer-coarse:min-h-11 text-base md:text-xs"
 													>
 														<option value="">{t("equipment.stepItems.sizePlaceholder")}</option>
 														{sizes.map((s) => (

@@ -21,6 +21,17 @@ export function failedRequestMessage(reason: unknown): string | null {
 	return null;
 }
 
+const REPORTED = "adcca:request-failed";
+
+/**
+ * Shows a failed request in the global toast. For loads with no error spot of their own (the
+ * options of a dropdown, a refresh after saving), so the failure is said rather than swallowed:
+ * `fetchSports().then(setSports).catch(reportRequestFailure)`.
+ */
+export function reportRequestFailure(reason: unknown): void {
+	window.dispatchEvent(new CustomEvent(REPORTED, { detail: reason }));
+}
+
 /**
  * The last line of defence: a request that fails with nothing handling it would otherwise be lost
  * without a word. Screens that show their own error catch it, so they never reach this toast.
@@ -29,12 +40,18 @@ export function ErrorToast() {
 	const [failure, setFailure] = useState<{ message: string } | null>(null);
 
 	useEffect(() => {
-		const onRejection = (event: PromiseRejectionEvent) => {
-			const message = failedRequestMessage(event.reason);
+		const show = (reason: unknown) => {
+			const message = failedRequestMessage(reason);
 			if (message) setFailure({ message });
 		};
+		const onRejection = (event: PromiseRejectionEvent) => show(event.reason);
+		const onReported = (event: Event) => show((event as CustomEvent).detail);
 		window.addEventListener("unhandledrejection", onRejection);
-		return () => window.removeEventListener("unhandledrejection", onRejection);
+		window.addEventListener(REPORTED, onReported);
+		return () => {
+			window.removeEventListener("unhandledrejection", onRejection);
+			window.removeEventListener(REPORTED, onReported);
+		};
 	}, []);
 
 	useEffect(() => {

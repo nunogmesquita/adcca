@@ -42,6 +42,22 @@ export const STATUS_TONES = {
 		CANCELLED: "neutral",
 		COMPLETED: "neutral",
 	},
+	/** One Multibanco reference or MB WAY request issued for an invoice. */
+	paymentInstrument: {
+		PENDING: "warning",
+		PAID: "success",
+		// A duplicate payment that became the family's credit: settled, nothing to do.
+		CREDITED: "neutral",
+		EXPIRED: "neutral",
+		SUPERSEDED: "neutral",
+		FAILED: "danger",
+	},
+	/** Whether a coach can count on an athlete: injured athletes go amber while recovering. */
+	availability: {
+		AVAILABLE: "success",
+		RECOVERING: "warning",
+		UNAVAILABLE: "danger",
+	},
 	letter: {
 		DRAFT: "warning",
 		ISSUED: "success",
@@ -70,6 +86,7 @@ export const STATUS_TONES = {
 		PENDING: "warning",
 		INVOICED: "success",
 		CANCELLED: "neutral",
+		WAITLISTED: "warning",
 	},
 	emd: {
 		VALID: "success",
@@ -83,6 +100,7 @@ export const STATUS_TONES = {
 		LATE: "warning",
 		EXCUSED: "neutral",
 		ABSENT: "danger",
+		INJURED: "warning",
 	},
 	user: {
 		ACTIVE: "success",
@@ -112,6 +130,21 @@ export function statusLabel<K extends StatusKind>(kind: K, status: string): stri
 	if (!(status in STATUS_TONES[kind])) return status;
 	// Every key under status.<kind> is a plain label; the cast only names one of them for t().
 	return t(`status.${kind}.${status}` as "status.enrollment.ACTIVE");
+}
+
+/** An invoice the family still has to pay: sent, or past its due date. */
+export function isUnpaidInvoice(status: string): boolean {
+	return status === "SENT" || status === "OVERDUE";
+}
+
+/**
+ * A camp sign-up (colónias or férias) shows "Lista de espera" while it waits for a place,
+ * in admin and in the parent portal alike; a cancelled one still reads as cancelled.
+ */
+export function campStatus(enrollment: Readonly<{ status: string; waitlisted: boolean }>): string {
+	return enrollment.waitlisted && enrollment.status !== "CANCELLED"
+		? "WAITLISTED"
+		: enrollment.status;
 }
 
 /**

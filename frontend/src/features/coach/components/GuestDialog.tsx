@@ -4,10 +4,11 @@ import { Field } from "@/components/form/Field";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
+import { useDebouncedValue } from "@/hooks/useDebouncedValue";
 import { t } from "@/i18n";
 import { shortName } from "@/utils/shortName";
 
-const SEARCH_DELAY_MS = 250;
 const NAME_MAX = 100;
 
 type Mode = "club" | "trial";
@@ -37,27 +38,26 @@ export function GuestDialog({
 	const [trialName, setTrialName] = useState("");
 	const [error, setError] = useState<string | null>(null);
 
+	const debouncedQuery = useDebouncedValue(query);
+
 	useEffect(() => {
 		if (mode !== "club") return;
 		let cancelled = false;
-		const timer = setTimeout(() => {
-			search(query)
-				.then((list) => {
-					if (cancelled) return;
-					setFound(list);
-					setError(null);
-				})
-				.catch((err) => {
-					if (cancelled) return;
-					setFound([]);
-					setError(err instanceof Error ? err.message : t("coach.attendance.errorSearch"));
-				});
-		}, SEARCH_DELAY_MS);
+		search(debouncedQuery)
+			.then((list) => {
+				if (cancelled) return;
+				setFound(list);
+				setError(null);
+			})
+			.catch((err) => {
+				if (cancelled) return;
+				setFound([]);
+				setError(err instanceof Error ? err.message : t("coach.attendance.errorSearch"));
+			});
 		return () => {
 			cancelled = true;
-			clearTimeout(timer);
 		};
-	}, [mode, query, search]);
+	}, [mode, debouncedQuery, search]);
 
 	const canAdd = mode === "club" ? picked !== null : trialName.trim() !== "";
 
@@ -73,24 +73,16 @@ export function GuestDialog({
 		<Dialog open onClose={onClose} title={t("coach.attendance.guestTitle")} maxWidth="max-w-lg">
 			<form onSubmit={submit} className="space-y-4">
 				{allowTrial && (
-					<div role="tablist" className="flex gap-1 rounded-lg bg-surface-container p-1">
-						{(["club", "trial"] as const).map((m) => (
-							<button
-								key={m}
-								type="button"
-								role="tab"
-								aria-selected={mode === m}
-								onClick={() => setMode(m)}
-								className={`min-h-11 flex-1 cursor-pointer rounded-md px-3 text-sm font-medium transition ${
-									mode === m
-										? "bg-surface text-primary shadow-sm"
-										: "text-text-light hover:text-on-surface"
-								}`}
-							>
-								{t(m === "club" ? "coach.attendance.guestTab" : "coach.attendance.trialTab")}
-							</button>
-						))}
-					</div>
+					<SegmentedControl
+						legend={t("coach.attendance.guestTitle")}
+						name="guest-mode"
+						options={[
+							{ value: "club", label: t("coach.attendance.guestTab") },
+							{ value: "trial", label: t("coach.attendance.trialTab") },
+						]}
+						value={mode}
+						onChange={setMode}
+					/>
 				)}
 
 				{error && <Alert>{error}</Alert>}

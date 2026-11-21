@@ -1,8 +1,8 @@
 import { useState } from "react";
 import { updateMyProfile } from "@/api/coachProfile";
+import { ChangePasswordSection } from "@/components/account/ChangePasswordSection";
 import { Alert, DetailSection, EditDialog, PageHeader, useSectionEdit } from "@/components/ui";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
-import { ChangePasswordSection } from "@/features/admin/settings/components/ChangePasswordSection";
 import { t } from "@/i18n";
 import { hasLicences, needsCriminalRecord } from "@/utils/sportRules";
 import { NotACoachNotice } from "../components/NotACoachNotice";

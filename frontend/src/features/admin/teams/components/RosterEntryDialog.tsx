@@ -3,7 +3,7 @@ import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
 import { RosterEntryFields } from "@/components/form/RosterEntryFields";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
-import { parseJerseyNumber } from "@/utils/playerPosition";
+import { jerseyNumberError, parseJerseyNumber } from "@/utils/playerPosition";
 
 interface RosterEntryDialogProps {
 	sport: string;
@@ -27,14 +27,7 @@ export function RosterEntryDialog({
 	const [jersey, setJersey] = useState(athlete.jerseyNumber?.toString() ?? "");
 
 	const number = parseJerseyNumber(jersey);
-	const owner =
-		number == null
-			? undefined
-			: teammates.find((m) => m.id !== athlete.id && m.jerseyNumber === number);
-	let numberError: string | null = null;
-	if (number === undefined) numberError = t("common.rosterEntry.numberInvalid");
-	else if (owner)
-		numberError = t("common.rosterEntry.numberTaken", { number: jersey, owner: owner.name });
+	const numberError = jerseyNumberError(jersey, athlete.id, teammates);
 
 	const submit = () => {
 		if (numberError || number === undefined) return;

@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "@/api/http";
-import { ErrorToast, failedRequestMessage } from "./ErrorToast";
+import { ErrorToast, failedRequestMessage, reportRequestFailure } from "./ErrorToast";
 
 function reject(reason: unknown) {
 	const event = new Event("unhandledrejection") as PromiseRejectionEvent;
@@ -47,6 +47,12 @@ describe("ErrorToast", () => {
 
 		fireEvent.click(screen.getByRole("button", { name: "Fechar" }));
 		expect(screen.queryByRole("alert")).not.toBeInTheDocument();
+	});
+
+	it("shows a failure a screen reports on purpose", () => {
+		render(<ErrorToast />);
+		act(() => reportRequestFailure(new ApiError("Sem ligação ao servidor", 503)));
+		expect(screen.getByRole("alert")).toHaveTextContent("Sem ligação ao servidor");
 	});
 
 	it("replaces the previous failure", () => {

@@ -1,3 +1,4 @@
+import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import type { DiagramEditor } from "../useDiagramEditor";
 import { CourtDiagram } from "./CourtDiagram";
@@ -65,13 +66,9 @@ export function StepStrip({
 					/>
 				</label>
 				{steps.length > 1 ? (
-					<button
-						type="button"
-						onClick={editor.removeCurrent}
-						className="min-h-11 rounded-lg px-3 text-sm font-semibold text-primary hover:bg-surface-container"
-					>
+					<Button onClick={editor.removeCurrent} variant="link">
 						{t("coach.moves.editor.removeStep")}
-					</button>
+					</Button>
 				) : null}
 			</div>
 		</section>

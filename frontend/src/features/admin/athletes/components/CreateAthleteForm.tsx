@@ -15,6 +15,8 @@ import {
 	SelectField,
 } from "@/components/form";
 import { Alert, Avatar, ICONS, Icon } from "@/components/ui";
+import { ChipGroup } from "@/components/ui/ChipGroup";
+import { IconButton } from "@/components/ui/IconButton";
 import { RELATIONS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocuments";
@@ -383,31 +385,19 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				</FormSection>
 
 				<FormSection title={t("admin.shared.sectionLabels.parent")}>
-					{/* Mode toggle */}
-					<div className="mb-4 flex gap-2">
-						<button
-							type="button"
-							onClick={() => handleParentModeChange("create")}
-							className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-								parentMode === "create"
-									? "bg-primary text-white"
-									: "bg-bg-light text-text-light hover:bg-surface-container-high"
-							}`}
-						>
-							{t("admin.athletes.form.parentCreate")}
-						</button>
-						<button
-							type="button"
-							onClick={() => handleParentModeChange("link")}
-							className={`rounded-lg px-3 py-1.5 text-sm font-medium transition cursor-pointer ${
-								parentMode === "link"
-									? "bg-primary text-white"
-									: "bg-bg-light text-text-light hover:bg-surface-container-high"
-							}`}
-						>
-							{t("admin.athletes.form.parentLink")}
-						</button>
-					</div>
+					<ChipGroup
+						legend={t("admin.shared.sectionLabels.parent")}
+						hideLegend
+						name="parent-mode"
+						fill
+						className="mb-4"
+						options={[
+							{ value: "create", label: t("admin.athletes.form.parentCreate") },
+							{ value: "link", label: t("admin.athletes.form.parentLink") },
+						]}
+						value={parentMode}
+						onChange={handleParentModeChange}
+					/>
 
 					{parentMode === "create" && (
 						<div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -584,14 +574,12 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 												{formatDate(sibling.birthDate)}
 											</span>
 										</div>
-										<button
-											type="button"
+										<IconButton
+											icon={ICONS.remove}
+											label={t("common.remove")}
+											tone="danger"
 											onClick={() => removeSibling(sibling.id)}
-											className="inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11"
-											aria-label={t("common.remove")}
-										>
-											<Icon name={ICONS.remove} size={18} />
-										</button>
+										/>
 									</div>
 								))}
 							</div>

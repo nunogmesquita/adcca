@@ -1,5 +1,4 @@
 import { useState } from "react";
-import { Link } from "react-router";
 import {
 	downloadPortalInvoicePdf,
 	fetchPortalCredits,
@@ -7,16 +6,17 @@ import {
 	fetchPortalSeasons,
 	type PortalInvoiceSummary,
 } from "@/api/parentPortal";
-import { EmptyState, Icon, PageHeader, Panel } from "@/components/ui";
-import { InvoiceStatusBadge } from "@/features/admin/shared/InvoiceStatusBadge";
+import { EmptyState, PageHeader, Panel } from "@/components/ui";
+import { IconButton } from "@/components/ui/IconButton";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
 import { invoicePath } from "../portalLinks";
-
-const UNPAID = new Set(["SENT", "OVERDUE"]);
 
 /** Pagamentos: a season's invoices, unpaid first, with receipts, and the family's credit. */
 export function ParentPaymentsPage() {
@@ -27,9 +27,9 @@ export function ParentPaymentsPage() {
 	const credits = usePortalData(fetchPortalCredits, []);
 
 	const list = invoices.status === "ready" ? invoices.data : [];
-	const unpaid = list.filter((i) => UNPAID.has(i.status));
+	const unpaid = list.filter((i) => isUnpaidInvoice(i.status));
 	const paid = list.filter((i) => i.status === "PAID");
-	const others = list.filter((i) => !UNPAID.has(i.status) && i.status !== "PAID");
+	const others = list.filter((i) => !isUnpaidInvoice(i.status) && i.status !== "PAID");
 
 	return (
 		<div className="max-w-3xl space-y-4 sm:space-y-6">
@@ -92,11 +92,11 @@ function InvoiceGroup({
 	return (
 		<section className="space-y-2">
 			<h2 className="text-base font-semibold text-on-surface">{title}</h2>
-			<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+			<RowList>
 				{invoices.map((invoice) => (
 					<InvoiceRow key={invoice.id} invoice={invoice} />
 				))}
-			</ul>
+			</RowList>
 		</section>
 	);
 }
@@ -110,9 +110,10 @@ function InvoiceRow({ invoice }: Readonly<{ invoice: PortalInvoiceSummary }>) {
 				? t("parent.payments.payBy", { date: formatDate(invoice.dueDate) })
 				: "";
 	return (
-		<li className="flex flex-wrap items-center gap-x-3 gap-y-1 px-4 py-3">
-			<Link to={invoicePath(invoice.id)} className="min-w-0 flex-1 hover:underline">
-				<span className="flex items-center gap-2 font-medium text-on-surface">
+		<ListRow
+			to={invoicePath(invoice.id)}
+			title={
+				<span className="flex items-center gap-2">
 					{month}
 					{invoice.offCycle && (
 						<span className="text-xs font-normal text-text-light">
@@ -120,20 +121,24 @@ function InvoiceRow({ invoice }: Readonly<{ invoice: PortalInvoiceSummary }>) {
 						</span>
 					)}
 				</span>
-				<span className="block text-xs text-text-light">{detail}</span>
-			</Link>
-			<span className="font-semibold tabular-nums">{money(invoice.netAmount)}</span>
-			<InvoiceStatusBadge status={invoice.status} />
-			{invoice.hasReceipt && (
-				<button
-					type="button"
-					aria-label={t("parent.payments.receipt", { month })}
-					onClick={() => void downloadPortalInvoicePdf(invoice.id, "receipt")}
-					className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-dim"
-				>
-					<Icon name="receipt" size={22} />
-				</button>
-			)}
-		</li>
+			}
+			subtitle={detail}
+			end={
+				<>
+					<span className="text-sm font-semibold tabular-nums">{money(invoice.netAmount)}</span>
+					<StatusBadge kind="invoice" status={invoice.status} />
+				</>
+			}
+			action={
+				invoice.hasReceipt && (
+					<IconButton
+						icon="receipt"
+						label={t("parent.payments.receipt", { month })}
+						size="md"
+						onClick={() => void downloadPortalInvoicePdf(invoice.id, "receipt")}
+					/>
+				)
+			}
+		/>
 	);
 }

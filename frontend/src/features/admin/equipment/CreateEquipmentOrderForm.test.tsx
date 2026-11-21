@@ -28,7 +28,7 @@ describe("CreateEquipmentOrderForm recipient", () => {
 		await userEvent.click(await screen.findByText("Tomás Silva"));
 		expect(screen.getByRole("button", { name: "Alterar" })).toBeInTheDocument();
 
-		await userEvent.click(screen.getByRole("button", { name: "Treinador" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Treinador" }));
 		expect(screen.queryByText("Tomás Silva")).not.toBeInTheDocument();
 		await userEvent.type(screen.getByRole("combobox"), "costa");
 		await userEvent.click(await screen.findByText("Rui Sá"));
@@ -38,7 +38,7 @@ describe("CreateEquipmentOrderForm recipient", () => {
 	it("keeps a plain text field for another recipient", async () => {
 		show();
 
-		await userEvent.click(screen.getByRole("button", { name: "Outro" }));
+		await userEvent.click(screen.getByRole("radio", { name: "Outro" }));
 
 		expect(screen.queryByRole("combobox")).not.toBeInTheDocument();
 		expect(screen.getByLabelText("Nome do destinatário")).toBeInTheDocument();

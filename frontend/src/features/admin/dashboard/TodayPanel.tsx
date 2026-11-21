@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import { EmptyState, Panel, type PanelStatus } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import type { Session } from "./dashboardData";
 
@@ -42,9 +43,9 @@ export function TodayPanel({ sessions, status, onRetry }: Readonly<TodayPanelPro
 									</span>
 								</span>
 								{!s.coach && (
-									<span className="shrink-0 rounded-full bg-status-warning-bg px-2 py-0.5 text-xs font-semibold text-status-warning-text">
+									<Badge variant="amber" className="shrink-0">
 										{t("admin.dashboard.today.noCoach")}
-									</span>
+									</Badge>
 								)}
 							</Link>
 						</li>

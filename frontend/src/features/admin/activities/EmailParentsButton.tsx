@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { ActivityEnrolledAthlete } from "@/api/activities.ts";
-import { Button } from "@/components/ui";
+import { Button, ButtonLink } from "@/components/ui";
 import { t } from "@/i18n";
 import { buildMailtoBcc, parentEmailRecipients } from "./emailParents.ts";
 
@@ -27,6 +27,9 @@ export function EmailParentsButton({
 
 	const subject = t("admin.activities.detail.emailParentsSubject", { sport, level });
 	const mailto = buildMailtoBcc(recipients, subject);
+	const label = t("admin.activities.detail.emailParentsCount", {
+		count: String(recipients.length),
+	});
 
 	async function handleCopy() {
 		try {
@@ -40,11 +43,11 @@ export function EmailParentsButton({
 
 	return (
 		<div className="flex flex-wrap items-center gap-3">
-			<a href={mailto ?? undefined}>
-				<Button variant="primary" size="sm">
-					{t("admin.activities.detail.emailParentsCount", { count: String(recipients.length) })}
-				</Button>
-			</a>
+			{mailto && (
+				<ButtonLink to={mailto} size="sm">
+					{label}
+				</ButtonLink>
+			)}
 			<Button variant="outline" size="sm" onClick={handleCopy}>
 				{copied
 					? t("admin.activities.detail.copiedEmails")

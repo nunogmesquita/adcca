@@ -1,10 +1,10 @@
 import { fetchColoniasEnrollmentsByEdition } from "@/api/adminColonias";
 import type { ColoniasEnrollmentResponse } from "@/api/colonias";
-import { statusLabel } from "@/components/ui/status";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { campStatus, statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type ColoniasEnrollmentSortField =
@@ -139,7 +139,7 @@ export function renderColoniasEnrollmentCell(
 		case "amount":
 			return <span className="font-medium">{money(e.amount)}</span>;
 		case "status":
-			return <EnrollmentStatusBadge status={e.status} />;
+			return <StatusBadge kind="camp" status={campStatus(e)} />;
 		case "createdAt":
 			return <span className="text-text-light">{formatDateTime(e.createdAt)}</span>;
 	}

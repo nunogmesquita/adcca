@@ -4,7 +4,12 @@ import { RosterEntryFields } from "@/components/form/RosterEntryFields";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
-import { type PlayerPosition, parseJerseyNumber, positionsOf } from "@/utils/playerPosition";
+import {
+	jerseyNumberError,
+	type PlayerPosition,
+	parseJerseyNumber,
+	positionsOf,
+} from "@/utils/playerPosition";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 
 interface RosterEntryFormProps {
@@ -14,6 +19,8 @@ interface RosterEntryFormProps {
 	/** False below the age where positions matter. */
 	readonly showPositions?: boolean;
 	readonly athlete: SquadAthlete;
+	/** The rest of the squad, so a number another player wears is refused before saving. */
+	readonly teammates?: readonly SquadAthlete[];
 	readonly teamId: string;
 	readonly onSaved: (updated: SquadAthlete) => void;
 }
@@ -24,6 +31,7 @@ export function RosterEntryForm({
 	level,
 	showPositions = true,
 	athlete,
+	teammates = [],
 	teamId,
 	onSaved,
 }: RosterEntryFormProps) {
@@ -33,7 +41,12 @@ export function RosterEntryForm({
 	const [error, setError] = useState<string | null>(null);
 
 	const number = parseJerseyNumber(jersey);
-	const invalid = number === undefined;
+	const numberError = jerseyNumberError(
+		jersey,
+		athlete.athleteId,
+		teammates.map((m) => ({ id: m.athleteId, name: m.name, jerseyNumber: m.jerseyNumber })),
+	);
+	const invalid = numberError !== null;
 	const unchanged = number === athlete.jerseyNumber && position === athlete.position;
 
 	const submit = async (e: React.SyntheticEvent) => {
@@ -68,7 +81,7 @@ export function RosterEntryForm({
 					position={position}
 					onJerseyNumberChange={setJersey}
 					onPositionChange={setPosition}
-					numberError={invalid ? t("common.rosterEntry.numberInvalid") : null}
+					numberError={numberError}
 				/>
 			</div>
 			<div className="mt-3 flex justify-end">

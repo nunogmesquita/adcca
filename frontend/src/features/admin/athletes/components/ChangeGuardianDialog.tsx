@@ -4,6 +4,7 @@ import type { Coach } from "@/api/coaches";
 import { fetchParentById, type ParentSearchResult } from "@/api/parents";
 import { CoachTypeahead, ParentTypeahead, SelectField } from "@/components/form";
 import { Alert, Button, ChipGroup, Dialog, DialogFooter } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATIONS } from "@/data/constants";
 import {
 	EMPTY_NEW_PARENT,
@@ -46,7 +47,7 @@ export function ChangeGuardianDialog({
 	useEffect(() => {
 		fetchParentById(currentParentId, true)
 			.then((p) => setCurrentKeepsAthletes(p.athletes.some((a) => a.id !== athleteId)))
-			.catch(() => {});
+			.catch(reportRequestFailure);
 	}, [currentParentId, athleteId]);
 
 	const ready = {

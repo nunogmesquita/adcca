@@ -185,7 +185,7 @@ export function CourtBoardEditor({ editor }: CourtBoardEditorProps) {
 									type="button"
 									aria-pressed={frame.view === view}
 									onClick={() => editor.setView(view)}
-									className={`min-h-10 rounded-md px-3 text-sm ${
+									className={`min-h-10 pointer-coarse:min-h-11 rounded-md px-3 text-sm ${
 										frame.view === view
 											? "bg-surface font-semibold text-on-surface"
 											: "text-on-surface-variant"

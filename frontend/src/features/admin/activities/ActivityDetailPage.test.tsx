@@ -19,6 +19,10 @@ const api = vi.hoisted(() => ({
 
 vi.mock("@/api/admin.ts", () => api);
 vi.mock("@/api/admin", () => api);
+vi.mock("@/api/equipment", async (importOriginal) => ({
+	...(await importOriginal<typeof import("@/api/equipment")>()),
+	fetchKitGroups: vi.fn().mockResolvedValue([]),
+}));
 
 // An activity of a season that is not the active one.
 const futureActivity = {

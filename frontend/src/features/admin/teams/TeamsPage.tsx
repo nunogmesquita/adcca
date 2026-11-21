@@ -24,11 +24,12 @@ import {
 	updateTeam,
 } from "@/api/teams.ts";
 import { ConfirmDialog, EmptyState, LoadingState, PageHeader } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
+import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
-import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
-import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
+import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { AddAthleteModal, CreateTeamDialog, DraggableAthlete, TeamCard } from "./components";
 
@@ -317,7 +318,7 @@ export function TeamsPage() {
 							setSport(e.target.value);
 							setLevelFilter("all");
 						}}
-						className="mt-1 w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-on-surface focus:border-on-surface focus:outline-none sm:w-auto"
+						className="form-input mt-1 w-full sm:w-auto sm:min-w-40"
 					>
 						{sports.map((s) => (
 							<option key={s} value={s}>
@@ -335,7 +336,7 @@ export function TeamsPage() {
 						id="level-filter"
 						value={levelFilter}
 						onChange={(e) => setLevelFilter(e.target.value)}
-						className="mt-1 w-full rounded-lg sm:w-auto sm:min-w-[180px] border border-border bg-surface px-3 py-2 text-sm text-on-surface focus:border-on-surface focus:outline-none"
+						className="mt-1 min-h-11 w-full rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none sm:w-auto sm:min-w-40 md:h-9 md:min-h-0"
 					>
 						<option value="all">{t("admin.teams.filterLevelAll")}</option>
 						{sportLevels.map((level) => (
@@ -371,13 +372,14 @@ export function TeamsPage() {
 						{teams.length === 0 ? (
 							<div className="rounded-xl border border-dashed border-border bg-surface p-8 text-center">
 								<EmptyState variant="section" message={t("admin.teams.emptyState")} />
-								<button
-									type="button"
+								<Button
 									onClick={() => setShowCreateDialog(true)}
-									className="mt-3 text-sm font-medium text-primary hover:underline cursor-pointer"
+									variant="link"
+									size="md"
+									className="mt-3"
 								>
 									{t("admin.teams.createFirst")}
-								</button>
+								</Button>
 							</div>
 						) : (
 							<div className="grid grid-cols-1 gap-4 md:grid-cols-2 xl:grid-cols-3">

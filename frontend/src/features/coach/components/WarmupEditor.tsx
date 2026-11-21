@@ -12,6 +12,8 @@ import { Alert, Button, LoadingState } from "@/components/ui";
 import { TrackTimeline } from "@/components/ui/TrackTimeline";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
+import { todayIso, toIsoDate } from "@/utils/dateUtils";
+import { seasonOfDate } from "@/utils/seasonBounds";
 import { moveBlock, removeBlock, setBlock, TRACKS } from "../plan/warmup";
 import { warmupChoice } from "../print/planSheets";
 import { useTeamContext } from "../teams/TeamContext";
@@ -28,12 +30,9 @@ interface WarmupEditorProps {
 
 type Open = { track: WarmupTrack; index: number | null };
 
-/** The season a day falls in: it turns over in August. */
-function seasonOf(instant = new Date().toISOString()): string {
-	const year = Number(instant.slice(0, 4));
-	const month = Number(instant.slice(5, 7));
-	const start = month >= 8 ? year : year - 1;
-	return `${start}/${start + 1}`;
+/** The season of the game, or of today, read on the local calendar (a UTC instant can be a day early). */
+function seasonOf(startsAt?: string): string {
+	return seasonOfDate(startsAt ? toIsoDate(new Date(startsAt)) : todayIso());
 }
 
 /** The warm-up as two parallel timelines, block by block. */

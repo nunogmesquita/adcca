@@ -4,6 +4,8 @@ import { createAdminEnrollment, fetchLevelsBySport, fetchSports } from "@/api/ad
 import { fetchAthleteById } from "@/api/athletes";
 import type { Coach } from "@/api/coaches";
 import { CheckboxField, CoachChildField, Field, FormSection, SelectField } from "@/components/form";
+import { Button } from "@/components/ui/Button";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useActivityGroups } from "@/hooks/useActivityGroups";
@@ -68,7 +70,7 @@ export function CreateEnrollmentForm({
 		if (field === "sport" && value && !levelsBySport[value]) {
 			fetchLevelsBySport(value)
 				.then((levels) => setLevelsBySport((prev) => ({ ...prev, [value]: levels })))
-				.catch(() => {});
+				.catch(reportRequestFailure);
 		}
 	}
 
@@ -97,9 +99,7 @@ export function CreateEnrollmentForm({
 	}, [levelsBySport, activities, birthDate, schoolYear]);
 
 	useEffect(() => {
-		fetchSports()
-			.then(setSports)
-			.catch(() => {});
+		fetchSports().then(setSports).catch(reportRequestFailure);
 	}, []);
 
 	// Pre-fill from athlete if preselectedAthleteId is provided
@@ -218,13 +218,9 @@ export function CreateEnrollmentForm({
 						<p className="text-xs text-text-light">
 							{t("admin.enrollments.form.athletePreselected")}
 						</p>
-						<button
-							type="button"
-							onClick={() => setAthletePreselected(false)}
-							className="text-xs text-primary hover:underline cursor-pointer"
-						>
+						<Button onClick={() => setAthletePreselected(false)} variant="link" size="sm">
 							{t("admin.enrollments.form.athleteChange")}
-						</button>
+						</Button>
 					</div>
 				)}
 				<AthleteFieldsGrid

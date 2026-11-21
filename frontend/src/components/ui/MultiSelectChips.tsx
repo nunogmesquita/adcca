@@ -38,7 +38,7 @@ export function MultiSelectChips({
 							onClick={() => toggle(option)}
 							disabled={disabled}
 							aria-pressed={isSelected}
-							className={`rounded-full border px-2.5 py-1 text-xs font-medium transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-50 ${
+							className={`rounded-full border px-2.5 py-1 text-xs font-medium transition cursor-pointer pointer-coarse:min-h-11 pointer-coarse:px-3.5 disabled:cursor-not-allowed disabled:opacity-50 ${
 								isSelected
 									? "border-primary bg-primary/10 text-primary"
 									: "border-border bg-surface text-text-muted hover:border-primary/50"

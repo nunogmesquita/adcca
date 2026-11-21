@@ -6,6 +6,7 @@ import type { KitGroupResponse } from "@/api/equipment";
 import { CheckboxField, Field, SelectField } from "@/components/form";
 import { GenderField } from "@/components/form/GenderField";
 import { AddButton, Button, InfoTip } from "@/components/ui";
+import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { parseBirthYears } from "../birthYears";
@@ -136,12 +137,6 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 		setShowCreateCoach(false);
 		setNewCoachName("");
 		setNewCoachGender("");
-	}
-
-	function toggleSchoolYear(key: string) {
-		const n = new Set(selectedSchoolYears);
-		n.has(key) ? n.delete(key) : n.add(key);
-		setSelectedSchoolYears(n);
 	}
 
 	return (
@@ -314,23 +309,13 @@ export function ActivityFormFields(props: Readonly<ActivityFormFieldsProps>) {
 			</div>
 
 			{/* School years */}
-			<div>
-				<span className="text-label mb-2 block text-on-surface-variant">
-					{t("admin.activities.form.schoolYearsLabel")}
-				</span>
-				<div className="flex flex-wrap gap-2 rounded border border-outline bg-surface p-3">
-					{SCHOOL_YEARS.map((sy) => (
-						<button
-							key={sy.key}
-							type="button"
-							onClick={() => toggleSchoolYear(sy.key)}
-							className={`cursor-pointer rounded px-2 py-1 text-xs font-medium transition ${selectedSchoolYears.has(sy.key) ? "bg-primary text-white" : "bg-surface-variant text-on-surface-variant hover:bg-outline"}`}
-						>
-							{sy.label}
-						</button>
-					))}
-				</div>
-			</div>
+			<MultiSelectChips
+				label={t("admin.activities.form.schoolYearsLabel")}
+				options={SCHOOL_YEARS.map((sy) => sy.key)}
+				labelOf={(key) => SCHOOL_YEARS.find((sy) => sy.key === key)?.label ?? key}
+				selected={[...selectedSchoolYears]}
+				onChange={(keys) => setSelectedSchoolYears(new Set(keys))}
+			/>
 
 			{/* Start date + Note */}
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">

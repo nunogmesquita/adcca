@@ -8,6 +8,7 @@ import {
 } from "@/components/table/ExportDialog";
 import { Button } from "@/components/ui";
 import { Dialog, DialogFooter } from "@/components/ui/Dialog";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, todayIso } from "@/utils/dateUtils";
@@ -156,22 +157,16 @@ export function EquipmentExportDialog({
 					<span className="text-sm font-medium text-on-surface-variant">
 						{t("admin.equipment.exportMode")}
 					</span>
-					<div className="flex gap-2">
-						<Button
-							size="sm"
-							variant={mode === "per-order" ? "primary" : "outline"}
-							onClick={() => setMode("per-order")}
-						>
-							{t("admin.equipment.exportPerOrder")}
-						</Button>
-						<Button
-							size="sm"
-							variant={mode === "per-item" ? "primary" : "outline"}
-							onClick={() => setMode("per-item")}
-						>
-							{t("admin.equipment.exportPerItem")}
-						</Button>
-					</div>
+					<SegmentedControl
+						legend={t("admin.equipment.exportMode")}
+						name="export-mode"
+						options={[
+							{ value: "per-order", label: t("admin.equipment.exportPerOrder") },
+							{ value: "per-item", label: t("admin.equipment.exportPerItem") },
+						]}
+						value={mode}
+						onChange={setMode}
+					/>
 				</div>
 
 				{/* Status filter */}
@@ -186,7 +181,7 @@ export function EquipmentExportDialog({
 						id="export-status-filter"
 						value={statusFilter}
 						onChange={(e) => setStatusFilter(e.target.value)}
-						className="w-full rounded border border-border bg-surface px-3 py-2 text-sm"
+						className="form-input w-full"
 					>
 						<option value="">{t("common.all")}</option>
 						<option value="PENDING">{statusLabel("equipmentOrder", "PENDING")}</option>

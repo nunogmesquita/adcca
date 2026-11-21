@@ -81,7 +81,7 @@ export function TeamsSection({
 									onChange={(e) =>
 										handleTeamChange(sel.enrollmentId, currentTeamId, e.target.value)
 									}
-									className="w-full rounded border border-border bg-surface px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none disabled:opacity-50"
+									className="form-input w-full disabled:opacity-50"
 								>
 									<option value="">{t("admin.athletes.teams.noTeam")}</option>
 									{/* The athlete's own escalão first; the rest stay possible for playing up. */}

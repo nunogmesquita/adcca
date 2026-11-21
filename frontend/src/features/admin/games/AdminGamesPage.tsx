@@ -1,9 +1,9 @@
 import { useSearchParams } from "react-router";
+import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { Tabs } from "@/components/ui/Tabs";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
-import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
-import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { ClubsManager } from "@/features/games/components/ClubsManager";
+import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { SeasonGames } from "./components/SeasonGames";
 import { WeekGames } from "./components/WeekGames";

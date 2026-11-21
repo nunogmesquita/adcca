@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { type AdminGame, fetchGamesBetween, updateGame } from "@/api/adminGames";
 import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
 import { addDays, lisbonParts, startOfWeek } from "@/features/coach/calendar/calendarDates";
 import { scoreLine } from "@/features/coach/calendar/gameForm";
 import { dayTitle } from "@/features/coach/components/CalendarAgenda";
@@ -216,15 +217,9 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 				/>
 				{homeName} vs {awayName}
 				{details.status !== "SCHEDULED" && (
-					<span className="text-xs font-bold text-status-warning-text">
-						{t(`games.status.${details.status}`)}
-					</span>
+					<Badge variant="amber">{t(`games.status.${details.status}`)}</Badge>
 				)}
-				{missing && (
-					<span className="text-xs font-bold text-status-warning-text">
-						{t("games.admin.week.missingResult")}
-					</span>
-				)}
+				{missing && <Badge variant="amber">{t("games.admin.week.missingResult")}</Badge>}
 			</span>
 			<span className="flex items-center gap-2">
 				{volleyball ? (

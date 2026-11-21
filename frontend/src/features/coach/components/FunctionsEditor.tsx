@@ -3,6 +3,8 @@ import type { FunctionColumn, FunctionDoc } from "@/api/coachTeams";
 import { BulletListField } from "@/components/form/BulletListField";
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
+import { Button } from "@/components/ui/Button";
+import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
 import {
 	addMoment,
@@ -56,19 +58,23 @@ export function FunctionsEditor({ doc, onChange }: FunctionsEditorProps) {
 							className="min-h-10 min-w-0 flex-1 rounded border border-transparent bg-transparent px-2 text-base font-semibold text-on-surface hover:border-border focus:border-on-surface focus:outline-none"
 						/>
 						<IconButton
+							size="md"
 							icon="arrow_upward"
 							label={`${t("coach.functions.moveUp")}: ${moment.name}`}
 							disabled={index === 0}
 							onClick={() => onChange(moveMoment(doc, moment.id, -1))}
 						/>
 						<IconButton
+							size="md"
 							icon="arrow_downward"
 							label={`${t("coach.functions.moveDown")}: ${moment.name}`}
 							disabled={index === doc.moments.length - 1}
 							onClick={() => onChange(moveMoment(doc, moment.id, 1))}
 						/>
 						<IconButton
+							size="md"
 							icon="delete"
+							tone="danger"
 							label={`${t("coach.functions.removeMoment")}: ${moment.name}`}
 							disabled={doc.moments.length === 1}
 							onClick={() => onChange(removeMoment(doc, moment.id))}
@@ -143,9 +149,10 @@ function ColumnLabel({
 							maxLength={LABEL_MAX}
 							onChange={(e) => onChange(renameVacantColumn(doc, column.id, e.target.value))}
 							aria-label={t("coach.functions.vacantName")}
-							className="min-h-10 min-w-[9rem] flex-1 rounded border border-border bg-surface px-2 text-sm font-medium text-on-surface focus:border-on-surface focus:outline-none"
+							className="min-h-10 min-w-[9rem] flex-1 rounded border border-border bg-surface px-2 font-medium text-on-surface focus:border-on-surface focus:outline-none text-base md:text-sm"
 						/>
 						<IconButton
+							size="md"
 							icon="close"
 							label={`${t("coach.functions.removeColumn")}: ${column.name}`}
 							onClick={() => onChange(removeVacantColumn(doc, column.id))}
@@ -167,26 +174,6 @@ function ColumnLabel({
 				{column.functions.map((f) => staffFunctionLabel(f)).join(" · ")}
 			</p>
 		</div>
-	);
-}
-
-function IconButton({
-	icon,
-	label,
-	onClick,
-	disabled = false,
-}: Readonly<{ icon: string; label: string; onClick: () => void; disabled?: boolean }>) {
-	return (
-		<button
-			type="button"
-			onClick={onClick}
-			disabled={disabled}
-			aria-label={label}
-			title={label}
-			className="flex h-10 w-10 shrink-0 cursor-pointer items-center justify-center rounded text-text-muted transition hover:text-primary disabled:cursor-not-allowed disabled:opacity-30"
-		>
-			<Icon name={icon} />
-		</button>
 	);
 }
 
@@ -215,14 +202,10 @@ function AddByName({
 
 	if (!open) {
 		return (
-			<button
-				type="button"
-				onClick={() => setOpen(true)}
-				className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-on-surface transition hover:bg-surface-dim"
-			>
+			<Button variant="outline" onClick={() => setOpen(true)}>
 				<Icon name="add" size={18} />
 				{buttonLabel}
-			</button>
+			</Button>
 		);
 	}
 	return (
@@ -243,16 +226,11 @@ function AddByName({
 				placeholder={inputLabel}
 				// biome-ignore lint/a11y/noAutofocus: the field appears because the user asked for it
 				autoFocus
-				className="min-h-11 rounded-lg border border-border bg-surface px-3 text-sm text-on-surface focus:border-on-surface focus:outline-none"
+				className="form-input min-w-0"
 			/>
-			<button
-				type="button"
-				onClick={submit}
-				disabled={name.trim() === ""}
-				className="min-h-11 cursor-pointer rounded-lg bg-primary px-3 text-sm font-medium text-white transition hover:bg-primary-hover disabled:cursor-not-allowed disabled:opacity-50"
-			>
+			<Button onClick={submit} disabled={name.trim() === ""}>
 				{buttonLabel}
-			</button>
+			</Button>
 		</div>
 	);
 }

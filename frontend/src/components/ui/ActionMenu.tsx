@@ -1,4 +1,5 @@
 import { useId, useState } from "react";
+import { useEscapeKey } from "@/hooks/useEscapeKey";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { Dialog } from "./Dialog";
 import { Icon } from "./Icon";
@@ -47,6 +48,8 @@ export function ActionMenu({
 }: Readonly<ActionMenuProps>) {
 	const [open, setOpen] = useState(false);
 	const isPhone = useIsPhone();
+	// The phone sheet is a Dialog, which already closes on Escape; the desktop dropdown needs it here.
+	useEscapeKey(open && !isPhone, () => setOpen(false));
 	const menuId = useId();
 	const actions = typeof actionsProp === "function" ? actionsProp() : actionsProp;
 	if (actions.length === 0) return null;

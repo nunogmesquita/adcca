@@ -1,5 +1,6 @@
 import { Link } from "react-router";
 import type { Debtor } from "@/api/dashboard";
+import { ResponsiveTable } from "@/components/table/ResponsiveTable";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 
@@ -17,33 +18,34 @@ export function TopDebtors({ debtors }: Readonly<TopDebtorsProps>) {
 			<h3 className="text-sm font-semibold text-on-surface-variant mb-3">
 				{t("admin.financial.topDebtors")}
 			</h3>
-			<div className="overflow-x-auto">
-				<table className="w-full text-sm">
-					<thead>
-						<tr className="border-b border-border text-start text-xs text-text-light uppercase tracking-wide">
-							<th className="pb-2 pr-4">{t("admin.financial.colParent")}</th>
-							<th className="pb-2 text-right">{t("admin.financial.colAmountOwed")}</th>
-						</tr>
-					</thead>
-					<tbody>
-						{debtors.map((debtor) => (
-							<tr key={debtor.parentId} className="border-b border-border/50">
-								<td className="py-2 pr-4">
-									<Link
-										to={`/admin/encarregados-educacao/${debtor.parentId}`}
-										className="text-primary hover:underline"
-									>
-										{debtor.parentName}
-									</Link>
-								</td>
-								<td className="py-2 text-right font-medium text-primary">
-									{money(debtor.amountOwed)}
-								</td>
-							</tr>
-						))}
-					</tbody>
-				</table>
-			</div>
+			<ResponsiveTable
+				rows={debtors}
+				rowKey={(d) => d.parentId}
+				columns={[
+					{
+						key: "parent",
+						label: t("admin.financial.colParent"),
+						card: "title",
+						render: (d) => (
+							<Link
+								to={`/admin/encarregados-educacao/${d.parentId}`}
+								className="text-primary hover:underline"
+							>
+								{d.parentName}
+							</Link>
+						),
+					},
+					{
+						key: "owed",
+						label: t("admin.financial.colAmountOwed"),
+						card: "amount",
+						align: "end",
+						render: (d) => (
+							<span className="font-medium text-primary tabular-nums">{money(d.amountOwed)}</span>
+						),
+					},
+				]}
+			/>
 		</div>
 	);
 }

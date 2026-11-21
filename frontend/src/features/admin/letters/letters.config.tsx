@@ -1,14 +1,13 @@
 import { fetchLetters, type LetterSummary } from "@/api/letters";
 import { StatusBadge, statusLabel } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type LetterSortField = "subject" | "recipient" | "date" | "templateName" | "status";
 
 export function formatLetterDate(date: string) {
-	return new Intl.DateTimeFormat("pt-PT", { dateStyle: "medium" }).format(
-		new Date(`${date}T12:00:00`),
-	);
+	return formatDate(date);
 }
 
 const subjectOf = (letter: LetterSummary) => letter.subject || t("admin.letters.noSubject");

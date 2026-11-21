@@ -2,9 +2,9 @@ import type React from "react";
 import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
 import { Button, ConfirmDialog, EmptyState, Icon } from "@/components/ui";
+import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
-import { Feedback } from "./Feedback";
 
 interface SchedulesContentSectionProps {
 	form: AssociationSettings;
@@ -84,7 +84,7 @@ export function SchedulesContentSection({
 									onClick={() => moveItem(index, -1)}
 									disabled={index === 0}
 									aria-label={t("admin.settings.schedulesContent.moveUp")}
-									className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+									className="flex h-11 w-11 cursor-pointer md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
 								>
 									<Icon name="arrow_upward" size={18} />
 								</button>
@@ -93,7 +93,7 @@ export function SchedulesContentSection({
 									onClick={() => moveItem(index, 1)}
 									disabled={index === items.length - 1}
 									aria-label={t("admin.settings.schedulesContent.moveDown")}
-									className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
+									className="flex h-11 w-11 cursor-pointer md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-on-surface-variant transition hover:bg-surface-dim hover:text-on-surface disabled:cursor-not-allowed disabled:opacity-30 disabled:hover:bg-transparent"
 								>
 									<Icon name="arrow_downward" size={18} />
 								</button>
@@ -101,7 +101,7 @@ export function SchedulesContentSection({
 									type="button"
 									onClick={() => setDeleteIndex(index)}
 									aria-label={t("admin.settings.schedulesContent.remove")}
-									className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-lg text-status-danger-text transition hover:bg-status-danger-bg"
+									className="flex h-11 w-11 cursor-pointer md:h-9 md:w-9 pointer-coarse:h-11 pointer-coarse:w-11 items-center justify-center rounded-lg text-status-danger-text transition hover:bg-status-danger-bg"
 								>
 									<Icon name="delete" size={18} />
 								</button>
@@ -116,7 +116,7 @@ export function SchedulesContentSection({
 					</Button>
 				</div>
 
-				{message && <Feedback ok={message.ok} text={message.text} />}
+				{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
 
 				<div className="flex justify-end border-t border-border pt-4">
 					<Button type="submit" loading={loading} loadingText={t("common.saving")}>

@@ -108,7 +108,7 @@ export function GameEffortPanel({ players, efforts, onSave, typedMinutes }: Game
 													setSaved(false);
 													setTyped({ ...typed, [player.id]: e.target.value.replace(/\D/g, "") });
 												}}
-												className="min-h-10 w-16 rounded border border-border bg-surface px-2 text-center text-sm"
+												className="min-h-10 w-16 rounded border border-border bg-surface px-2 text-center text-base md:text-sm"
 											/>
 										) : (
 											minutes || ""
@@ -125,7 +125,7 @@ export function GameEffortPanel({ players, efforts, onSave, typedMinutes }: Game
 													[player.id]: e.target.value === "" ? null : Number(e.target.value),
 												});
 											}}
-											className="min-h-10 rounded border border-border bg-surface px-2 text-sm"
+											className="min-h-10 rounded border border-border bg-surface px-2 text-base md:text-sm"
 										>
 											<option value="">—</option>
 											{SCALE.map((n) => (

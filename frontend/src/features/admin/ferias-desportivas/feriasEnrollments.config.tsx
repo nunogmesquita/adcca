@@ -1,10 +1,11 @@
 import { fetchFeriasEnrollmentsByEdition } from "@/api/adminFeriasDesportivas";
 import type { FeriasDesportivasEnrollmentResponse } from "@/api/feriasDesportivas";
-import { statusLabel } from "@/components/ui/status";
+import { Badge } from "@/components/ui/Badge";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { campStatus, statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { EnrollmentStatusBadge } from "../shared/EnrollmentStatusBadge";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type FeriasEnrollmentSortField =
@@ -170,18 +171,14 @@ export function renderFeriasEnrollmentCell(
 			);
 		case "isAdccaAthlete":
 			return e.isAdccaAthlete ? (
-				<span className="rounded px-1.5 py-0.5 text-xs font-medium bg-status-success-bg text-status-success-text">
-					{t("common.yes")}
-				</span>
+				<Badge variant="green">{t("common.yes")}</Badge>
 			) : (
-				<span className="rounded px-1.5 py-0.5 text-xs font-medium bg-status-neutral-bg text-status-neutral-text">
-					{t("common.no")}
-				</span>
+				<Badge variant="gray">{t("common.no")}</Badge>
 			);
 		case "totalAmount":
 			return <span className="font-medium">{money(e.totalAmount)}</span>;
 		case "status":
-			return <EnrollmentStatusBadge status={e.status} />;
+			return <StatusBadge kind="camp" status={campStatus(e)} />;
 		case "createdAt":
 			return <span className="text-text-light">{formatDateTime(e.createdAt)}</span>;
 	}

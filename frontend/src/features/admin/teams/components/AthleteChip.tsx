@@ -3,6 +3,7 @@ import { useState } from "react";
 import { fetchAthleteById } from "@/api/admin.ts";
 import type { RosterEntryUpdate, TeamAthlete } from "@/api/teams.ts";
 import { ArchivedBadge, EntityLink, ICONS, Icon } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
@@ -122,8 +123,9 @@ export function AthleteChip({
 				<button
 					type="button"
 					onClick={() => setEditingJersey(true)}
-					className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20"
+					className="flex h-6 w-6 shrink-0 items-center justify-center rounded bg-primary/10 text-xs font-bold text-primary cursor-pointer hover:bg-primary/20 pointer-coarse:h-11 pointer-coarse:w-11"
 					title={t("admin.teams.editNumber")}
+					aria-label={t("admin.teams.editNumber")}
 				>
 					{athlete.jerseyNumber ?? "–"}
 				</button>
@@ -148,12 +150,13 @@ export function AthleteChip({
 
 			{/* Suspended indicator */}
 			{athlete.suspended && (
-				<span
-					className="shrink-0 rounded bg-status-danger-bg px-1 py-0.5 text-[9px] font-medium text-status-danger-text"
+				<Badge
+					variant="red"
+					className="shrink-0 text-[9px]"
 					title={t("admin.shared.statusSuspended")}
 				>
 					{t("admin.shared.statusSuspended")}
-				</span>
+				</Badge>
 			)}
 
 			{/* Archived: only past seasons' teams keep archived athletes */}
@@ -165,7 +168,7 @@ export function AthleteChip({
 					type="button"
 					onClick={handleDownloadModelo2}
 					disabled={downloadingPdf}
-					className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer disabled:opacity-50"
+					className="rounded p-0.5 text-text-light opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:p-2 pointer-coarse:opacity-100 cursor-pointer disabled:opacity-50"
 					aria-label={t("admin.teams.downloadModelo2")}
 					title={t("admin.teams.downloadModelo2")}
 				>
@@ -179,7 +182,7 @@ export function AthleteChip({
 					type="button"
 					onClick={handleDownloadExameMedicoClick}
 					disabled={downloadingExameMedico}
-					className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer disabled:opacity-50"
+					className="rounded p-0.5 text-text-light opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:p-2 pointer-coarse:opacity-100 cursor-pointer disabled:opacity-50"
 					aria-label={t("admin.teams.downloadExameMedico")}
 					title={t("admin.teams.downloadExameMedico")}
 				>
@@ -191,7 +194,7 @@ export function AthleteChip({
 			<button
 				type="button"
 				onClick={() => onRemove(teamId, athlete.id)}
-				className="invisible rounded p-0.5 text-text-light hover:text-primary group-hover:visible cursor-pointer"
+				className="rounded p-0.5 text-text-light opacity-0 transition-opacity hover:text-primary focus-visible:opacity-100 group-hover:opacity-100 group-focus-within:opacity-100 pointer-coarse:p-2 pointer-coarse:opacity-100 cursor-pointer"
 				aria-label={t("admin.teams.removeFromTeam")}
 				title={t("admin.teams.removeFromTeam")}
 			>

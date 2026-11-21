@@ -1,6 +1,6 @@
 import { useState } from "react";
 import type { PortalInvoiceDetail } from "@/api/parentPortal";
-import { buttonClasses, EmptyState, Icon } from "@/components/ui";
+import { ButtonLink, EmptyState, Icon, IconButton } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -14,15 +14,10 @@ export function PaymentInstructions({ detail }: Readonly<{ detail: PortalInvoice
 	return (
 		<div className="space-y-3">
 			{mbway && (
-				<a
-					href={mbway.payLinkUrl}
-					target="_blank"
-					rel="noopener noreferrer"
-					className={buttonClasses("primary", "lg", "w-full")}
-				>
+				<ButtonLink to={mbway.payLinkUrl} size="lg" className="w-full">
 					<Icon name="smartphone" />
 					{t("parent.invoice.payWithMbway")}
-				</a>
+				</ButtonLink>
 			)}
 			{multibanco && (
 				<div className="rounded-lg border border-border p-3">
@@ -57,18 +52,16 @@ function CopyRow({ label, value }: Readonly<{ label: string; value: string | nul
 			<dt className="text-sm text-text-light">{label}</dt>
 			<dd className="text-base font-semibold tabular-nums">{value}</dd>
 			<dd>
-				<button
-					type="button"
-					aria-label={t("parent.invoice.copy", { what: label.toLowerCase() })}
+				<IconButton
+					icon={copied ? "check" : "content_copy"}
+					label={t("parent.invoice.copy", { what: label.toLowerCase() })}
+					size="md"
 					onClick={() => {
 						void navigator.clipboard
 							?.writeText(value.replace(/\s/g, ""))
 							.then(() => setCopied(true));
 					}}
-					className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-on-surface-variant hover:bg-surface-dim"
-				>
-					<Icon name={copied ? "check" : "content_copy"} />
-				</button>
+				/>
 			</dd>
 		</>
 	);

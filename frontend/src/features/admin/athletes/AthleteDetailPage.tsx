@@ -26,6 +26,7 @@ import {
 	useSectionEdit,
 } from "@/components/ui";
 import { DetailSection } from "@/components/ui/DetailSection";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { EquipmentOrdersSection } from "@/features/admin/equipment/EquipmentOrdersSection";
@@ -181,7 +182,7 @@ export function AthleteDetailPage() {
 				setAthlete(data);
 				setForm(buildFormFromAthlete(data));
 			})
-			.catch(() => {});
+			.catch(reportRequestFailure);
 	}
 
 	// --- Fetch teams ---
@@ -189,9 +190,7 @@ export function AthleteDetailPage() {
 	// they are enrolled in.
 	const refreshAthleteTeams = useCallback(() => {
 		if (!id || seasonStatus === "loading" || seasonStatus === "none") return;
-		fetchAthleteTeams(id)
-			.then(setAthleteTeams)
-			.catch(() => setAthleteTeams([]));
+		fetchAthleteTeams(id).then(setAthleteTeams).catch(reportRequestFailure);
 	}, [id, seasonStatus]);
 
 	useEffect(() => {

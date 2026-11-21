@@ -20,7 +20,7 @@ export function ParentProfilePage() {
 	const refresh = reload;
 
 	return (
-		<div className="max-w-2xl space-y-4">
+		<div className="max-w-3xl space-y-4">
 			<PageHeader title={t("parent.profile.title")} />
 			<DetailSection title={t("parent.profile.loginEmail")}>
 				<p className="text-sm text-on-surface">{me.email}</p>

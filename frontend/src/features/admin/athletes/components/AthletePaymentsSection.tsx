@@ -9,6 +9,7 @@ import {
 	setEnrollmentFeeOverride,
 } from "@/api/admin.ts";
 import { Badge, EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
+import { buttonClasses } from "@/components/ui/buttonStyles";
 import { FeeOverrideDialog } from "@/features/admin/shared/FeeOverrideDialog";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
@@ -129,7 +130,7 @@ export function AthletePaymentsSection({ athleteId }: Readonly<AthletePaymentsSe
 								currentNote: data.athleteFeeOverride?.note ?? null,
 							})
 						}
-						className="rounded border border-border px-2 py-1 text-xs font-medium text-text-light hover:bg-surface cursor-pointer"
+						className={buttonClasses("outline", "sm")}
 					>
 						{data.athleteFeeOverride
 							? t("admin.athletes.payments.editFixBtn")
@@ -275,11 +276,7 @@ function EnrollmentPaymentCard({
 
 					{/* Override button */}
 					<div className="flex justify-end">
-						<button
-							type="button"
-							onClick={onOverride}
-							className="rounded border border-border px-3 py-1.5 text-xs font-medium text-text-light hover:bg-bg-light cursor-pointer"
-						>
+						<button type="button" onClick={onOverride} className={buttonClasses("outline", "sm")}>
 							{feeBreakdown.isOverridden
 								? t("admin.athletes.payments.editFixed")
 								: t("admin.athletes.payments.fixValue")}

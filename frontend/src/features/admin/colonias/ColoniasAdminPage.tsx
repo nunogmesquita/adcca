@@ -9,13 +9,14 @@ import {
 import type { ColoniasEdition, ColoniasEnrollmentResponse } from "@/api/colonias";
 import { DataTable } from "@/components/table/DataTable";
 import { Button, EmptyState, LoadingState } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
+import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
-import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
+import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import {
 	type ColoniasEnrollmentSortField,
@@ -35,7 +36,7 @@ export function ColoniasAdminPage() {
 		setLoadingEditions(true);
 		fetchAdminColoniasEditions(selectedSeason)
 			.then(setEditions)
-			.catch(() => setEditions([]))
+			.catch(reportRequestFailure)
 			.finally(() => setLoadingEditions(false));
 	}, [selectedSeason]);
 

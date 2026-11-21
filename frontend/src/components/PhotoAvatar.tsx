@@ -1,21 +1,17 @@
 import { useState } from "react";
+import type { DocumentInfo, DocumentSource, EntityType } from "@/api/documents";
+import { adminDocumentSource, uploadDocument } from "@/api/uploadDocument";
 import {
-	confirmUpload,
-	type DocumentInfo,
-	deleteDocument,
-	type EntityType,
-	requestUploadUrl,
-	uploadFileToS3,
-} from "@/api/documents";
-import { Button, ConfirmDialog, Dialog, DialogFooter, Icon } from "@/components/ui";
+	Avatar,
+	type AvatarSize,
+	Button,
+	ConfirmDialog,
+	Dialog,
+	DialogFooter,
+	Icon,
+} from "@/components/ui";
 import { t } from "@/i18n";
 import { FileUploadDialog } from "./FileUploadDialog";
-
-const sizeClasses = {
-	sm: "h-10 w-10 text-sm",
-	md: "h-16 w-16 text-xl",
-	lg: "h-24 w-24 text-2xl",
-};
 
 interface PhotoAvatarProps {
 	photoUrl?: string | null;
@@ -25,9 +21,17 @@ interface PhotoAvatarProps {
 	entityType: EntityType;
 	entityId: string;
 	onPhotoChange?: (doc: DocumentInfo | null) => void;
-	size?: "sm" | "md" | "lg";
+	/** The same sizes as Avatar, so a photo looks the same whether it can be changed or not. */
+	size?: AvatarSize;
 	disabled?: boolean;
+	/** Where the photo is sent; the admin routes unless a page says otherwise. */
+	source?: DocumentSource;
 }
+
+/**
+ * The record's photo, which opens larger on click with Descarregar · Substituir · Eliminar, or the
+ * initials with an "add photo" camera when there is none. Read-only pages show a plain Avatar.
+ */
 
 export function PhotoAvatar({
 	photoUrl,
@@ -39,6 +43,7 @@ export function PhotoAvatar({
 	onPhotoChange,
 	size = "lg",
 	disabled = false,
+	source = adminDocumentSource,
 }: Readonly<PhotoAvatarProps>) {
 	const [deleting, setDeleting] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -47,25 +52,20 @@ export function PhotoAvatar({
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
 
 	async function send(file: File) {
-		const { documentId, uploadUrl } = await requestUploadUrl({
-			entityType,
-			entityId,
-			docType: "PHOTO",
-			fileName: file.name,
-			contentType: file.type,
-			fileSize: file.size,
-		});
-		await uploadFileToS3(uploadUrl, file);
-		const confirmed = await confirmUpload(documentId);
+		const confirmed = await uploadDocument(
+			source,
+			{ entityType, entityId, docType: "PHOTO" },
+			file,
+		);
 		setError(null);
 		onPhotoChange?.(confirmed);
 	}
 
 	async function handleDelete() {
-		if (!photoDocumentId) return;
+		if (!photoDocumentId || !source.deleteDocument) return;
 		setDeleting(true);
 		try {
-			await deleteDocument(photoDocumentId);
+			await source.deleteDocument(photoDocumentId);
 			setShowDeleteDialog(false);
 			setShowPreview(false);
 			onPhotoChange?.(null);
@@ -85,12 +85,12 @@ export function PhotoAvatar({
 	}
 
 	return (
-		<div className="relative group">
+		<div className="relative">
 			<button
 				type="button"
 				onClick={handleAvatarClick}
 				disabled={disabled}
-				className="relative rounded-full overflow-hidden cursor-pointer disabled:cursor-not-allowed focus:outline-none focus:ring-2 focus:ring-primary focus:ring-offset-2"
+				className="group relative block cursor-pointer overflow-hidden rounded-full focus:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2 disabled:cursor-default"
 				title={
 					photoUrl ? t("components.photoAvatar.viewPhoto") : t("components.photoAvatar.addPhoto")
 				}
@@ -98,25 +98,15 @@ export function PhotoAvatar({
 					photoUrl ? t("components.photoAvatar.viewPhoto") : t("components.photoAvatar.addPhoto")
 				}
 			>
-				{photoUrl ? (
-					<img
-						src={photoUrl}
-						alt={initial}
-						className={`${sizeClasses[size]} rounded-full object-cover`}
-					/>
-				) : (
-					<div
-						className={`shrink-0 rounded-full bg-surface-container-high flex items-center justify-center font-semibold text-text-muted ${sizeClasses[size]}`}
-					>
-						{initial}
-					</div>
+				<Avatar initial={initial} photoUrl={photoUrl} alt={initial} size={size} />
+				{!disabled && (
+					<span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/0 transition group-hover:bg-black/30 group-focus-visible:bg-black/30">
+						<Icon
+							name="photo_camera"
+							className="text-white opacity-0 transition group-hover:opacity-100 group-focus-visible:opacity-100"
+						/>
+					</span>
 				)}
-				<div className="absolute inset-0 bg-black/0 group-hover:bg-black/30 transition rounded-full flex items-center justify-center">
-					<Icon
-						name="photo_camera"
-						className="text-white opacity-0 transition group-hover:opacity-100"
-					/>
-				</div>
 			</button>
 
 			{error && (
@@ -184,7 +174,7 @@ export function PhotoAvatar({
 						>
 							{t("common.replace")}
 						</Button>
-						{photoDocumentId && (
+						{photoDocumentId && source.deleteDocument && (
 							<Button
 								variant="danger"
 								size="sm"

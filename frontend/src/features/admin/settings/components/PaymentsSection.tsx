@@ -2,8 +2,8 @@ import type React from "react";
 import type { AssociationSettings } from "@/api/settings";
 import { NumberInput } from "@/components/form/NumberInput";
 import { Button } from "@/components/ui";
+import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
-import { Feedback } from "./Feedback";
 import { PaymentTermsFields } from "./PaymentTermsFields";
 
 interface PaymentsSectionProps {
@@ -57,7 +57,7 @@ export function PaymentsSection({
 				</div>
 
 				<div className="mt-auto space-y-3 pt-4">
-					{message && <Feedback ok={message.ok} text={message.text} />}
+					{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
 					<Button type="submit" loading={loading} loadingText={t("common.saving")}>
 						{t("common.save")}
 					</Button>

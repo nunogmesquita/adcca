@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
 	cancelInvoice,
 	fetchInvoiceDetail,
@@ -8,11 +8,13 @@ import {
 	remindInvoice,
 	resendInvoiceEmail,
 } from "@/api/invoices";
-import { ConfirmDialog, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
+import { ConfirmDialog, EmptyState, ICONS, Icon, LoadError, LoadingState } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
+import { StatusBadge } from "@/components/ui/StatusBadge";
+import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { InvoiceStatusBadge } from "../shared/InvoiceStatusBadge";
 import { InvoicePaymentDetails } from "./components/InvoicePaymentDetails";
 
 interface ParentInvoiceSectionProps {
@@ -22,15 +24,41 @@ interface ParentInvoiceSectionProps {
 export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSectionProps>) {
 	const [invoices, setInvoices] = useState<InvoiceListItem[]>([]);
 	const [loading, setLoading] = useState(true);
+	// A failed load is not "no invoices": the admin might act on a family that does owe.
+	const [loadFailed, setLoadFailed] = useState(false);
 	const [expandedId, setExpandedId] = useState<string | null>(null);
 	const [detail, setDetail] = useState<InvoiceDetail | null>(null);
 	const [remindedId, setRemindedId] = useState<string | null>(null);
+	const [resentId, setResentId] = useState<string | null>(null);
+	/** The email being sent, so a second click doesn't send it twice. */
+	const [sending, setSending] = useState<string | null>(null);
 	const [cancellingId, setCancellingId] = useState<string | null>(null);
 
-	async function handleRemind(invoiceId: string) {
-		await remindInvoice(invoiceId);
-		setRemindedId(invoiceId);
+	/** Sends one email; a failure reaches the global error toast. */
+	async function send(key: string, action: () => Promise<unknown>, done: () => void) {
+		if (sending) return;
+		setSending(key);
+		try {
+			await action();
+			done();
+		} finally {
+			setSending(null);
+		}
 	}
+
+	const handleRemind = (invoiceId: string) =>
+		send(
+			`remind-${invoiceId}`,
+			() => remindInvoice(invoiceId),
+			() => setRemindedId(invoiceId),
+		);
+
+	const handleResend = (invoiceId: string) =>
+		send(
+			`resend-${invoiceId}`,
+			() => resendInvoiceEmail(invoiceId),
+			() => setResentId(invoiceId),
+		);
 
 	async function handleCancel(invoiceId: string) {
 		setCancellingId(null);
@@ -41,15 +69,18 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 		setDetail((prev) => (prev && prev.id === invoiceId ? updated : prev));
 	}
 
-	const cancellable = (status: string) =>
-		status === "DRAFT" || status === "SENT" || status === "OVERDUE";
+	const cancellable = (status: string) => status === "DRAFT" || isUnpaidInvoice(status);
 
-	useEffect(() => {
+	const load = useCallback(() => {
+		setLoading(true);
+		setLoadFailed(false);
 		fetchInvoicesByParent(parentId)
 			.then(setInvoices)
-			.catch(() => setInvoices([]))
+			.catch(() => setLoadFailed(true))
 			.finally(() => setLoading(false));
 	}, [parentId]);
+
+	useEffect(load, [load]);
 
 	async function handleExpand(invoiceId: string) {
 		if (expandedId === invoiceId) {
@@ -65,6 +96,8 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 	if (loading) {
 		return <LoadingState />;
 	}
+
+	if (loadFailed) return <LoadError onRetry={load} />;
 
 	if (invoices.length === 0) {
 		return <EmptyState variant="section" message={t("admin.parents.invoices.noInvoices")} />;
@@ -86,7 +119,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 						<span className="text-sm font-semibold tabular-nums text-on-surface">
 							{money(inv.netAmount)}
 						</span>
-						<InvoiceStatusBadge status={inv.status} />
+						<StatusBadge kind="invoice" status={inv.status} />
 						<Icon
 							name={expandedId === inv.id ? ICONS.collapse : ICONS.expand}
 							className="text-text-light"
@@ -119,34 +152,38 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 								payments={detail.payments}
 							/>
 							<div className="flex items-center gap-2 pt-2">
-								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
-									<button
-										type="button"
-										onClick={() => void resendInvoiceEmail(inv.id)}
-										className="text-xs text-text-light hover:text-primary cursor-pointer"
+								{isUnpaidInvoice(inv.status) && (
+									<Button
+										onClick={() => void handleResend(inv.id)}
+										disabled={sending !== null}
+										aria-busy={sending === `resend-${inv.id}`}
+										variant="linkMuted"
+										size="sm"
+										className="disabled:cursor-wait"
 									>
-										{t("admin.parents.invoices.resendEmail")}
-									</button>
+										{resentId === inv.id
+											? t("admin.parents.invoices.emailResent")
+											: t("admin.parents.invoices.resendEmail")}
+									</Button>
 								)}
-								{(inv.status === "SENT" || inv.status === "OVERDUE") && (
-									<button
-										type="button"
+								{isUnpaidInvoice(inv.status) && (
+									<Button
 										onClick={() => void handleRemind(inv.id)}
-										className="text-xs text-text-light hover:text-primary cursor-pointer"
+										disabled={sending !== null}
+										aria-busy={sending === `remind-${inv.id}`}
+										variant="linkMuted"
+										size="sm"
+										className="disabled:cursor-wait"
 									>
 										{remindedId === inv.id
 											? t("admin.parents.invoices.reminderSent")
 											: t("admin.parents.invoices.sendReminder")}
-									</button>
+									</Button>
 								)}
 								{cancellable(inv.status) && (
-									<button
-										type="button"
-										onClick={() => setCancellingId(inv.id)}
-										className="text-xs text-primary hover:underline cursor-pointer"
-									>
+									<Button onClick={() => setCancellingId(inv.id)} variant="link" size="sm">
 										{t("admin.parents.invoices.cancelInvoice")}
-									</button>
+									</Button>
 								)}
 								{inv.paidAt && (
 									<span className="text-xs text-text-light">

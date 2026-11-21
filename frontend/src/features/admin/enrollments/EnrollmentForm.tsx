@@ -8,6 +8,7 @@ import {
 } from "@/api/admin.ts";
 import { CheckboxField, Field, SelectField } from "@/components/form";
 import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { RELATIONS } from "@/data/constants.ts";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { OriginalSubmissionView } from "@/features/parent/components/OriginalSubmissionView";
@@ -123,16 +124,14 @@ export function EnrollmentForm({ season, enrollment, onClose }: Readonly<Enrollm
 	}, [levelsBySport, activityGroups, current]);
 
 	useEffect(() => {
-		fetchSports()
-			.then(setSports)
-			.catch(() => {});
+		fetchSports().then(setSports).catch(reportRequestFailure);
 	}, []);
 
 	function loadLevels(sport: string) {
 		if (!sport || levelsBySport[sport]) return;
 		fetchLevelsBySport(sport)
 			.then((levels) => setLevelsBySport((prev) => ({ ...prev, [sport]: levels })))
-			.catch(() => {});
+			.catch(reportRequestFailure);
 	}
 
 	// Pre-load levels for sports already present in the enrollment

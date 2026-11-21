@@ -3,6 +3,7 @@ export { ActionMenu } from "./ActionMenu";
 export { AddButton } from "./AddButton";
 export { Alert } from "./Alert";
 export { ArchivedBadge } from "./ArchivedBadge";
+export type { AvatarSize } from "./Avatar";
 export { Avatar } from "./Avatar";
 export { BackButton } from "./BackButton";
 export { BackLink } from "./BackLink";
@@ -33,13 +34,15 @@ export { EmptyState } from "./EmptyState";
 export { EntityLink } from "./EntityLink";
 export { ErrorBoundary } from "./ErrorBoundary";
 export { ErrorFallback } from "./ErrorFallback";
-export { ErrorToast } from "./ErrorToast";
+export { ErrorToast, reportRequestFailure } from "./ErrorToast";
 export { HtmlContent } from "./HtmlContent";
 export type { IconConcept } from "./Icon";
 export { ICONS, Icon } from "./Icon";
+export { IconButton, iconButtonClasses } from "./IconButton";
 export { ImageLightbox } from "./ImageLightbox";
 export { InfoTip } from "./InfoTip";
 export { LinkCard } from "./LinkCard";
+export { ListRow, RowList } from "./ListRow";
 export { LoadError } from "./LoadError";
 export { LoadingState } from "./LoadingState";
 export { MediaGrid } from "./MediaGrid";
@@ -50,6 +53,8 @@ export { MediaTile } from "./MediaTile";
 export { Meter } from "./Meter";
 export { MultiSelectChips } from "./MultiSelectChips";
 export { MultiSelectFilter } from "./MultiSelectFilter";
+export type { NavTab } from "./NavTabs";
+export { NavTabs } from "./NavTabs";
 export type { NextStepAction } from "./NextStep";
 export { NextStep } from "./NextStep";
 export { PageHeader } from "./PageHeader";
@@ -63,11 +68,20 @@ export { PhotoGrid } from "./PhotoGrid";
 export { PrintSheet } from "./PrintSheet";
 export { largestVariant, ResponsiveImage } from "./ResponsiveImage";
 export { Section, SectionHeader } from "./Section";
+export type { SegmentOption } from "./SegmentedControl";
+export { SegmentedControl } from "./SegmentedControl";
 export { StatCard } from "./StatCard";
 export { StatusBadge } from "./StatusBadge";
 export { SuccessToast, showSuccess } from "./SuccessToast";
 export type { StatusKind, StatusTone } from "./status";
-export { emdStatusLabel, STATUS_TONES, statusLabel, statusTone } from "./status";
+export {
+	campStatus,
+	emdStatusLabel,
+	isUnpaidInvoice,
+	STATUS_TONES,
+	statusLabel,
+	statusTone,
+} from "./status";
 export type { TabItem } from "./Tabs";
 export { Tabs } from "./Tabs";
 export { ThemeToggle } from "./ThemeToggle";

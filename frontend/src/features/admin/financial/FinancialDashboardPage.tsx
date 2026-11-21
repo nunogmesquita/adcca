@@ -9,6 +9,7 @@ import {
 import { apiErrorMessage } from "@/api/http";
 import { BarChartCard, LineChartCard, PieChartCard } from "@/components/charts";
 import { Button, LoadError, LoadingState, PageHeader } from "@/components/ui";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { pt, t } from "@/i18n";
 import { money } from "@/utils/money";
 import { downloadBlob, printPdfBlob } from "@/utils/pdfUtils";
@@ -38,7 +39,7 @@ export function FinancialDashboardPage() {
 				setSeasons(names);
 				setSeason((current) => current || names[0] || "");
 			})
-			.catch(() => {});
+			.catch(reportRequestFailure);
 	}, []);
 
 	const loadData = useCallback(() => {

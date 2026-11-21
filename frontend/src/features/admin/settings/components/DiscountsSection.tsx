@@ -3,8 +3,8 @@ import { useState } from "react";
 import type { AssociationSettings } from "@/api/settings";
 import { NumberInput } from "@/components/form/NumberInput";
 import { Button, Dialog, DialogFooter, InfoTip } from "@/components/ui";
+import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
-import { Feedback } from "./Feedback";
 
 const PAIRS: { key: keyof AssociationSettings; label: string }[] = [
 	{ key: "siblingMultiActivityCumulative", label: t("admin.settings.discounts.pairSiblingMulti") },
@@ -101,17 +101,13 @@ export function DiscountsSection({
 						</div>
 
 						{anyPairActive() && (
-							<button
-								type="button"
-								onClick={() => setShowCumulativeDialog(true)}
-								className="cursor-pointer text-xs text-primary hover:underline"
-							>
+							<Button onClick={() => setShowCumulativeDialog(true)} variant="link" size="sm">
 								{t("admin.settings.discounts.cumulativeConfig")}
-							</button>
+							</Button>
 						)}
 					</div>
 
-					{message && <Feedback ok={message.ok} text={message.text} />}
+					{message && <Alert tone={message.ok ? "success" : "danger"}>{message.text}</Alert>}
 				</div>
 
 				<div className="mt-auto pt-4">

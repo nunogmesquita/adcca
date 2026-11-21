@@ -58,7 +58,7 @@ export function ChapterPanel({ chapter, number, onSave, disabled }: ChapterPanel
 				<label className="flex flex-col gap-1.5 text-sm font-semibold">
 					{t("coach.playbook.body")}
 					<textarea
-						className="min-h-28 w-full rounded-lg border border-outline bg-surface px-3 py-2 text-base font-normal"
+						className="form-input min-h-28 w-full"
 						maxLength={4000}
 						value={draft.body ?? ""}
 						onChange={(e) => setDraft({ ...draft, body: e.target.value || null })}

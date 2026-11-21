@@ -151,6 +151,7 @@ export const pt = {
 		units: {
 			cm: "{{value}} cm",
 			kg: "{{value}} kg",
+			years: "{{value}} anos",
 		},
 		entityAthletes: "atletas",
 		entityRecords: "registos",
@@ -202,6 +203,7 @@ export const pt = {
 			retry: "Tentar de novo",
 			orgName: "Associação Desportiva do Colégio das Caldinhas",
 			home: "Início",
+			more: "Mais",
 			athletes: "Atletas",
 			guardians: "EE",
 			activities: "Atividades",
@@ -277,6 +279,19 @@ export const pt = {
 			CANCELLED: "Cancelada",
 			COMPLETED: "Terminada",
 		},
+		paymentInstrument: {
+			PENDING: "Por pagar",
+			PAID: "Pago",
+			CREDITED: "Crédito",
+			EXPIRED: "Expirado",
+			SUPERSEDED: "Substituído",
+			FAILED: "Falhou",
+		},
+		availability: {
+			AVAILABLE: "Disponível",
+			RECOVERING: "Em recuperação",
+			UNAVAILABLE: "Indisponível",
+		},
 		letter: {
 			DRAFT: "Rascunho",
 			ISSUED: "Emitido",
@@ -305,6 +320,7 @@ export const pt = {
 			PENDING: "Por faturar",
 			INVOICED: "Faturada",
 			CANCELLED: "Cancelada",
+			WAITLISTED: "Lista de espera",
 		},
 		emd: {
 			VALID: "EMD válido",
@@ -323,6 +339,7 @@ export const pt = {
 			LATE: "Chegou tarde",
 			EXCUSED: "Falta justificada",
 			ABSENT: "Falta",
+			INJURED: "Lesionado",
 		},
 		user: {
 			ACTIVE: "Ativo",
@@ -1411,7 +1428,6 @@ export const pt = {
 		},
 		layout: {
 			roleLabel: "Admin",
-			moreTab: "Mais",
 			equipment: "Equipamentos",
 			teams: "Equipas",
 			enrollments: "Inscrições",
@@ -2073,15 +2089,8 @@ export const pt = {
 					MULTIBANCO: "Multibanco",
 					MBWAY_LINK: "MB WAY",
 				},
-				instrumentStatus: {
-					PENDING: "Por pagar",
-					PAID: "Pago",
-					CREDITED: "Crédito",
-					EXPIRED: "Expirado",
-					SUPERSEDED: "Substituído",
-					FAILED: "Falhou",
-				},
 				resendEmail: "Reenviar email",
+				emailResent: "Email reenviado",
 				sendReminder: "Enviar lembrete",
 				reminderSent: "Lembrete enviado",
 				cancelInvoice: "Anular fatura",
@@ -2564,7 +2573,6 @@ export const pt = {
 				createdAt: "Data de inscrição",
 				tierLabel: "Período",
 				tierQty: "Qtd",
-				tierPrice: "Preço unit.",
 				tierSubtotal: "Subtotal",
 				cancelTitle: "Cancelar inscrição",
 				cancelMessage: "Tem a certeza que pretende cancelar esta inscrição?",
@@ -3042,6 +3050,7 @@ export const pt = {
 			totalRevenue: "Receita total",
 			// Periods
 			periods: {
+				legend: "Período",
 				thisMonth: "Este mês",
 				thisQuarter: "Este trimestre",
 				thisYear: "Este ano",
@@ -3438,7 +3447,6 @@ export const pt = {
 		},
 		common: {
 			loadError: "Não foi possível carregar. Tente de novo.",
-			retry: "Tentar de novo",
 			season: "Época",
 			seasonLabel: "Época {{season}}",
 			noSeason: "O clube ainda não abriu a época.",
@@ -3609,7 +3617,6 @@ export const pt = {
 			FERIAS_DESPORTIVAS: "Férias Desportivas",
 			COLONIAS: "Colónias",
 			dates: "{{from}} a {{to}}",
-			waitlisted: "Lista de espera",
 			signUpFerias: "Inscrever nas Férias Desportivas",
 			signUpColonias: "Inscrever nas Colónias",
 		},
@@ -4402,9 +4409,7 @@ export const pt = {
 			returnDate: "Ret:",
 		},
 		clinicalStatus: {
-			available: "Disponível",
 			injured: "Lesionado",
-			unavailable: "Indisponível",
 			stage: "Etapa {{stage}}",
 		},
 		competition: {
@@ -5132,6 +5137,7 @@ export const pt = {
 			saveError: "Não foi possível guardar o número e a posição.",
 		},
 		athleteModal: {
+			openRecord: "Ver ficha completa",
 			birthDate: "Data de nascimento",
 			height: "Altura",
 			weight: "Peso",

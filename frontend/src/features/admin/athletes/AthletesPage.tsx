@@ -13,6 +13,8 @@ import {
 	type MenuAction,
 	PersonGrid,
 } from "@/components/ui";
+import { ListViewToggle } from "@/components/ui/ListViewToggle";
+import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { usePanelBase, useReadOnly } from "@/contexts/ReadOnlyContext";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
@@ -27,13 +29,11 @@ import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
-import { ListViewToggle } from "@/features/admin/shared/ListViewToggle";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
-import { SeasonSelector } from "@/features/admin/shared/SeasonSelector";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
-import { useRememberedSeasonSelection } from "@/features/admin/shared/useRememberedSeasonSelection";
 import { useListView } from "@/hooks/useListView";
+import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import type { ExameMedicoData } from "@/utils/fillExameMedico";
 import {

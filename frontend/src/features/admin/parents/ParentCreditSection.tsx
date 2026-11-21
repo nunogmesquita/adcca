@@ -99,7 +99,7 @@ function AddCreditDialog({
 						min="0.01"
 						value={amount}
 						onChange={(e) => setAmount(e.target.value)}
-						className="mt-1 w-full rounded border border-border px-3 py-1.5 text-sm"
+						className="form-input mt-1 w-full"
 					/>
 				</label>
 				<label className="block text-xs font-medium text-text-light">

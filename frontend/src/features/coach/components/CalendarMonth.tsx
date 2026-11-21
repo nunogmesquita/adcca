@@ -1,6 +1,7 @@
 import { useState } from "react";
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import { Icon } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
 import { lisbonParts, monthGrid } from "../calendar/calendarDates";
 import { EVENT_CLASSES, eventLabel } from "../calendar/eventStyle";
@@ -106,14 +107,10 @@ export function CalendarMonth({
 						alwaysShow={[selected]}
 						onSelectEvent={onSelectEvent}
 					/>
-					<button
-						type="button"
-						onClick={() => onAddEvent(selected)}
-						className="mt-3 inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-border px-3 text-sm font-medium text-on-surface transition hover:bg-surface-dim"
-					>
+					<Button onClick={() => onAddEvent(selected)} variant="outline" className="mt-3">
 						<Icon name="add" size={18} />
 						{t("coach.calendar.addEvent")}
-					</button>
+					</Button>
 				</section>
 			)}
 		</div>

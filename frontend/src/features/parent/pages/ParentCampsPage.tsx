@@ -1,7 +1,8 @@
-import { Link } from "react-router";
 import { fetchPortalCampOptions, fetchPortalCamps } from "@/api/parentPortal";
-import { Badge, buttonClasses, EmptyState, PageHeader, Panel } from "@/components/ui";
-import { EnrollmentStatusBadge } from "@/features/admin/shared/EnrollmentStatusBadge";
+import { campStatus, EmptyState, PageHeader, Panel } from "@/components/ui";
+import { ButtonLink } from "@/components/ui/ButtonLink";
+import { ListRow, RowList } from "@/components/ui/ListRow";
+import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -13,51 +14,43 @@ export function ParentCampsPage() {
 	const options = usePortalData(fetchPortalCampOptions, []);
 	const signUp = options.status === "ready" ? options.data : null;
 	return (
-		<div className="max-w-2xl space-y-4">
+		<div className="max-w-3xl space-y-4">
 			<PageHeader title={t("parent.camps.title")} />
 			{camps.status !== "ready" ? (
 				<Panel title={t("parent.camps.title")} status={camps.status} onRetry={camps.reload} />
 			) : camps.data.length === 0 ? (
 				<EmptyState message={t("parent.camps.empty")} variant="card" />
 			) : (
-				<ul className="divide-y divide-border rounded-xl border border-border bg-surface">
+				<RowList>
 					{camps.data.map((camp) => (
-						<li key={camp.id} className="flex items-start gap-3 px-4 py-3">
-							<span className="min-w-0 flex-1">
-								<span className="block text-sm font-medium text-on-surface">
-									{t(`parent.camps.${camp.kind}`)}, {camp.edition}
-								</span>
-								<span className="block text-xs text-text-light">
-									{camp.childName}.{" "}
-									{t("parent.camps.dates", {
-										from: formatDate(camp.startDate),
-										to: formatDate(camp.endDate),
-									})}
-								</span>
-							</span>
-							<span className="flex flex-col items-end gap-1">
-								{camp.waitlisted ? (
-									<Badge variant="amber">{t("parent.camps.waitlisted")}</Badge>
-								) : (
-									<EnrollmentStatusBadge status={camp.status} />
-								)}
-								<span className="text-sm font-semibold tabular-nums">{money(camp.amount)}</span>
-							</span>
-						</li>
+						<ListRow
+							key={camp.id}
+							title={`${t(`parent.camps.${camp.kind}`)}, ${camp.edition}`}
+							subtitle={`${camp.childName}. ${t("parent.camps.dates", {
+								from: formatDate(camp.startDate),
+								to: formatDate(camp.endDate),
+							})}`}
+							end={
+								<>
+									<StatusBadge kind="camp" status={campStatus(camp)} />
+									<span className="text-sm font-semibold tabular-nums">{money(camp.amount)}</span>
+								</>
+							}
+						/>
 					))}
-				</ul>
+				</RowList>
 			)}
 			{(signUp?.feriasDesportivas || signUp?.colonias) && (
 				<div className="flex flex-wrap gap-2">
 					{signUp.feriasDesportivas && (
-						<Link to="/inscricoes/ferias-desportivas" className={buttonClasses("outline", "md")}>
+						<ButtonLink to="/inscricoes/ferias-desportivas" variant="outline">
 							{t("parent.camps.signUpFerias")}
-						</Link>
+						</ButtonLink>
 					)}
 					{signUp.colonias && (
-						<Link to="/inscricoes/colonias" className={buttonClasses("outline", "md")}>
+						<ButtonLink to="/inscricoes/colonias" variant="outline">
 							{t("parent.camps.signUpColonias")}
-						</Link>
+						</ButtonLink>
 					)}
 				</div>
 			)}

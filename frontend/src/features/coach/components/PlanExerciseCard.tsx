@@ -79,7 +79,7 @@ export function PlanExerciseCard({
 						type="button"
 						aria-pressed={exercise.notDone ?? false}
 						onClick={onToggleNotDone}
-						className="mt-1 inline-flex min-h-8 cursor-pointer items-center gap-1.5 text-xs font-medium text-text-light hover:text-on-surface"
+						className="mt-1 inline-flex min-h-8 pointer-coarse:min-h-11 cursor-pointer items-center gap-1.5 text-xs font-medium text-text-light hover:text-on-surface"
 					>
 						<Icon name={exercise.notDone ? "check_box" : "check_box_outline_blank"} size={18} />
 						{t("coach.plan.notDone")}

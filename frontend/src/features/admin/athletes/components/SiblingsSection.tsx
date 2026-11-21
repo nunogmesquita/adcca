@@ -2,7 +2,10 @@ import { useRef, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteDetail, AthleteListItem, AthleteSibling } from "@/api/athletes";
 import { fetchAthletes, linkSibling, unlinkSibling } from "@/api/athletes";
-import { Avatar, ConfirmDialog, EmptyState, ICONS, Icon } from "@/components/ui";
+import { Avatar, ConfirmDialog, EmptyState, ICONS } from "@/components/ui";
+import { Button } from "@/components/ui/Button";
+import { reportRequestFailure } from "@/components/ui/ErrorToast";
+import { IconButton } from "@/components/ui/IconButton";
 import { usePanelBase } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
@@ -83,24 +86,22 @@ export function SiblingsSection({
 				</div>
 			)}
 
-			<button
-				type="button"
+			<Button
 				onClick={() => {
 					if (!showLinkSibling) {
-						fetchAthletes()
-							.then(setAllAthletes)
-							.catch(() => {});
+						fetchAthletes().then(setAllAthletes).catch(reportRequestFailure);
 					}
 					setShowLinkSibling((v) => !v);
 					setSiblingSearch("");
 					setTimeout(() => siblingSearchRef.current?.focus(), 50);
 				}}
-				className="text-sm text-primary hover:underline cursor-pointer"
+				variant="link"
+				size="md"
 			>
 				{showLinkSibling
 					? t("admin.athletes.siblings.cancelLink")
 					: t("admin.athletes.siblings.linkSibling")}
-			</button>
+			</Button>
 
 			{showLinkSibling && (
 				<div className="mt-2 rounded-lg border border-border p-3">
@@ -110,7 +111,7 @@ export function SiblingsSection({
 						placeholder={t("admin.athletes.siblings.searchPlaceholder")}
 						value={siblingSearch}
 						onChange={(e) => setSiblingSearch(e.target.value)}
-						className="w-full rounded border border-border px-3 py-1.5 text-sm focus:border-on-surface focus:outline-none"
+						className="form-input w-full"
 					/>
 					<div className="mt-2 max-h-48 overflow-y-auto space-y-1">
 						{allAthletes
@@ -210,15 +211,14 @@ function SiblingCard({
 					</p>
 				</div>
 			</button>
-			<button
-				type="button"
+			<IconButton
+				icon={ICONS.remove}
+				label={t("admin.athletes.siblings.unlinkTitle")}
+				tone="danger"
+				className="ml-auto"
 				onClick={onUnlink}
 				disabled={linkingId === sibling.id}
-				className="ml-auto inline-flex h-8 w-8 shrink-0 cursor-pointer items-center justify-center rounded text-text-light hover:bg-surface-dim hover:text-status-danger-text pointer-coarse:h-11 pointer-coarse:w-11 disabled:opacity-50"
-				aria-label={t("admin.athletes.siblings.unlinkTitle")}
-			>
-				<Icon name={ICONS.remove} size={18} />
-			</button>
+			/>
 		</div>
 	);
 }

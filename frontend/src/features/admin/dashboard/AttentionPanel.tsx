@@ -1,6 +1,7 @@
 import { Link } from "react-router";
 import type { AdminNotifications } from "@/api/adminNotifications";
 import { Icon, Panel, type PanelStatus } from "@/components/ui";
+import { Badge } from "@/components/ui/Badge";
 import { ResolvableItems } from "@/features/admin/notifications/ResolvableItems";
 import { t } from "@/i18n";
 import type { AttentionGroup, AttentionKey } from "./dashboardData";
@@ -87,9 +88,7 @@ function AttentionRow({
 			<summary className="flex min-h-11 cursor-pointer list-none items-center gap-3 rounded-lg px-2 py-2 text-sm text-on-surface hover:bg-bg-light [&::-webkit-details-marker]:hidden">
 				<Icon name={ICONS[group.key]} className="text-text-light" />
 				<span className="flex-1">{t(`admin.dashboard.attention.${group.key}`)}</span>
-				<span className="rounded-full bg-status-warning-bg px-2 py-0.5 text-xs font-semibold text-status-warning-text">
-					{group.total}
-				</span>
+				<Badge variant="amber">{group.total}</Badge>
 				<Icon
 					name="expand_more"
 					className="text-text-light transition-transform group-open:rotate-180"

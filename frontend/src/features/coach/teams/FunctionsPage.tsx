@@ -8,6 +8,7 @@ import {
 	saveFunctionDoc,
 } from "@/api/coachTeams";
 import { Alert, Button, ConfirmDialog, LoadingState } from "@/components/ui";
+import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { t } from "@/i18n";
 import { CopyFunctionDocDialog } from "../components/CopyFunctionDocDialog";
 import { FunctionsEditor } from "../components/FunctionsEditor";
@@ -90,26 +91,18 @@ export function FunctionsPage() {
 			</div>
 
 			<div className="flex flex-wrap items-center justify-between gap-3">
-				<div role="tablist" className="inline-flex gap-1 rounded-lg bg-surface-container p-1">
-					{KINDS.map((option) => (
-						<button
-							key={option}
-							type="button"
-							role="tab"
-							aria-selected={kind === option}
-							onClick={() => switchKind(option)}
-							className={`min-h-11 cursor-pointer rounded-md px-4 text-sm font-medium transition ${
-								kind === option
-									? "bg-surface text-primary shadow-sm"
-									: "text-text-light hover:text-on-surface"
-							}`}
-						>
-							{option === "game"
-								? t("coach.functions.kindGame")
-								: t("coach.functions.kindTraining")}
-						</button>
-					))}
-				</div>
+				<SegmentedControl
+					fill={false}
+					legend={t("coach.functions.title")}
+					name="functions-kind"
+					options={KINDS.map((option) => ({
+						value: option,
+						label:
+							option === "game" ? t("coach.functions.kindGame") : t("coach.functions.kindTraining"),
+					}))}
+					value={kind}
+					onChange={switchKind}
+				/>
 				<div className="flex flex-wrap gap-2">
 					<Button variant="outline" onClick={() => setCopying(true)}>
 						{t("coach.functions.copyFrom")}
