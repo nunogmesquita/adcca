@@ -550,7 +550,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				</FormSection>
 
 				<FormSection title={t("components.coachChild.label")}>
-					<CoachChildField coach={coachParent} onChange={setCoachParent} />
+					<CoachChildField coach={coachParent} onChange={setCoachParent} hideLabel />
 				</FormSection>
 
 				<FormSection title={t("admin.athletes.form.siblingsTitle")}>

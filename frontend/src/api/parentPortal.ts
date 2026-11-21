@@ -1,4 +1,3 @@
-import { uploadFileToS3 } from "./documents";
 import type { GalleryAlbumDetail } from "./gallery";
 import { API_BASE_URL, ApiError, throwIfNotOk } from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
@@ -65,6 +64,8 @@ export interface PortalMe {
 	activeSeason: string | null;
 	/** A request to change the sign-in email still waiting for the club. */
 	pendingEmailChange: string | null;
+	/** The guardian's own Cartão de Cidadão file, when the club has one. */
+	ccDocument?: PortalOwnDocument | null;
 	children: PortalChildSummary[];
 	alerts: PortalAlert[];
 }
@@ -132,10 +133,14 @@ export interface PortalAthlete {
 		uploadedAt: string | null;
 		/** A short-lived link to the file. */
 		downloadUrl: string | null;
+		fileName?: string | null;
+		contentType?: string | null;
 	}[];
 	role?: PortalGuardianRole;
 	/** For the main guardian: who else follows the child in the portal. */
 	coGuardians?: string[];
+	/** The child's brothers and sisters this guardian also follows. */
+	siblings?: { id: string; name: string; photoUrl: string | null }[];
 }
 
 export type PortalAttendanceStatus = "PRESENT" | "LATE" | "EXCUSED" | "ABSENT" | "INJURED";
@@ -394,23 +399,53 @@ export async function updatePortalConsents(id: string, consents: { image?: boole
 	await portalFetch(`/athletes/${id}/consents`, { method: "PUT", ...json(consents) });
 }
 
-/** Replaces the child's photo or Cartão de Cidadão; a new card needs its expiry date. */
-export async function replacePortalDocument(
+/** Where to put a new photo or Cartão de Cidadão of the child, before sending it to storage. */
+export async function requestPortalUploadUrl(
 	athleteId: string,
-	docType: "PHOTO" | "CITIZEN_CARD",
-	file: File,
-	ccValidity?: string,
-): Promise<void> {
+	file: { docType: string; fileName: string; contentType: string; fileSize: number },
+): Promise<{ documentId: string; uploadUrl: string; expiresInSeconds: number }> {
 	const response = await portalFetch(`/athletes/${athleteId}/documents/upload-url`, {
 		method: "POST",
-		...json({ docType, fileName: file.name, contentType: file.type, fileSize: file.size }),
+		...json(file),
 	});
-	const { documentId, uploadUrl } = (await response.json()) as {
-		documentId: string;
-		uploadUrl: string;
-	};
-	await uploadFileToS3(uploadUrl, file);
+	return response.json();
+}
+
+/** Confirms a file sent to storage; a new card comes with its expiry date. */
+export async function confirmPortalUpload(
+	athleteId: string,
+	documentId: string,
+	ccValidity?: string,
+): Promise<void> {
 	await portalFetch(`/athletes/${athleteId}/documents/${documentId}/confirm`, {
+		method: "POST",
+		...json({ ccValidity: ccValidity ?? null }),
+	});
+}
+
+/** A file of the guardian's own, as the portal lists it. */
+export interface PortalOwnDocument {
+	id: string;
+	docType: string;
+	uploadedAt: string | null;
+	downloadUrl: string | null;
+	fileName?: string | null;
+	contentType?: string | null;
+}
+
+/** Where to put the guardian's own new Cartão de Cidadão. */
+export async function requestPortalOwnCardUploadUrl(file: {
+	fileName: string;
+	contentType: string;
+	fileSize: number;
+}): Promise<{ documentId: string; uploadUrl: string; expiresInSeconds: number }> {
+	const response = await portalFetch("/me/documents/upload-url", { method: "POST", ...json(file) });
+	return response.json();
+}
+
+/** Confirms the guardian's new card with its expiry date. */
+export async function confirmPortalOwnCard(documentId: string, ccValidity?: string): Promise<void> {
+	await portalFetch(`/me/documents/${documentId}/confirm`, {
 		method: "POST",
 		...json({ ccValidity: ccValidity ?? null }),
 	});

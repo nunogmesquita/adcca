@@ -6,6 +6,7 @@ import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { coachTitle } from "@/utils/coachTitle";
 import { money } from "@/utils/money";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -36,10 +37,7 @@ export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
 	columns: PARENTS_COLUMNS,
 	defaultSortField: "name",
 	searchPlaceholder: t("admin.parents.searchPlaceholder"),
-	matchesSearch: (p, q) =>
-		p.name.toLowerCase().includes(q) ||
-		p.email.toLowerCase().includes(q) ||
-		p.athleteNames.some((n) => n.toLowerCase().includes(q)),
+	matchesSearch: (p, q) => matchesWords(q, p.name, p.email, ...p.athleteNames),
 	getSortValue: (item, field) => {
 		switch (field) {
 			case "name":

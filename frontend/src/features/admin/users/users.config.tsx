@@ -5,6 +5,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type UserSortField = "email" | "name" | "type" | "status" | "createdAt";
@@ -78,7 +79,7 @@ export const usersConfig: AdminListConfig<AppUser, UserSortField> = {
 			defaultValue: "ACTIVE",
 		},
 	],
-	matchesSearch: (u, q) => u.email.includes(q) || (u.name ?? "").toLowerCase().includes(q),
+	matchesSearch: (u, q) => matchesWords(q, u.email, u.name),
 	matchesFilter: (u, key, value) => {
 		if (key === "type") return u.groups.includes(value as UserGroup);
 		if (key === "status") return u.status === value;

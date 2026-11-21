@@ -23,6 +23,8 @@ export interface MyTeam {
 	sport: string;
 	level: string;
 	athleteCount: number;
+	/** Who the count is made of; an older server leaves it out. */
+	athleteIds?: string[];
 	schedule: TeamScheduleSlot[];
 	competitionSummary: CompetitionSummary | null;
 }

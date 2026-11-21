@@ -12,6 +12,8 @@ data class MyTeamResponse(
     val sport: String,
     val level: String,
     val athleteCount: Int,
+    /** The athletes the count is made of, so a coach's total counts someone on two teams once. */
+    val athleteIds: List<UUID> = emptyList(),
     val schedule: List<TeamScheduleSlotResponse>,
     val competitionSummary: CompetitionSummaryResponse? = null,
 )
@@ -26,7 +28,8 @@ data class CompetitionSummaryResponse(
 
 fun Team.toMyTeamResponse(
     competition: TeamCompetition? = null,
-    athleteCount: Int = this.teamAthletes.size,
+    athleteIds: List<UUID> = this.teamAthletes.mapNotNull { it.athlete.id },
+    athleteCount: Int = athleteIds.size,
 ): MyTeamResponse {
     val effectiveSchedule = this.schedule ?: this.activity.schedule
 
@@ -36,6 +39,7 @@ fun Team.toMyTeamResponse(
         sport = this.activity.sport,
         level = this.activity.level,
         athleteCount = athleteCount,
+        athleteIds = athleteIds,
         schedule = effectiveSchedule
             .sortedWith(compareBy({ it.weekday.ordinal }, { it.startTime }))
             .map { it.toScheduleResponse() },

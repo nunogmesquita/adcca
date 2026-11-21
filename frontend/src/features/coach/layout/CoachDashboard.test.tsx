@@ -2,7 +2,7 @@ import { cleanup, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { MyTeam } from "@/api/coachTeams";
-import { CoachDashboard } from "./CoachDashboard";
+import { CoachDashboard, distinctAthletes } from "./CoachDashboard";
 
 const teams = vi.hoisted(() => ({
 	state: { teams: [], loading: false, error: null, notACoach: false } as {
@@ -181,5 +181,20 @@ describe("CoachDashboard for a simple sport", () => {
 
 		expect(sessionApi.fetchMySessions).not.toHaveBeenCalled();
 		expect(screen.queryByRole("heading", { name: "Treinos" })).toBeNull();
+	});
+});
+
+describe("distinctAthletes", () => {
+	it("counts an athlete on two teams once", () => {
+		expect(
+			distinctAthletes([
+				{ athleteCount: 2, athleteIds: ["a", "b"] },
+				{ athleteCount: 2, athleteIds: ["b", "c"] },
+			]),
+		).toBe(3);
+	});
+
+	it("falls back to adding the counts when the server sends no ids", () => {
+		expect(distinctAthletes([{ athleteCount: 2 }, { athleteCount: 3 }])).toBe(5);
 	});
 });

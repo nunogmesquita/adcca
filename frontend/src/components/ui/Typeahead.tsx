@@ -1,11 +1,14 @@
 import type React from "react";
 import { type ReactNode, useCallback, useEffect, useRef, useState } from "react";
 import { t } from "@/i18n";
+import { Avatar } from "./Avatar";
 
 export interface TypeaheadItem {
 	id: string;
 	label: string;
 	sublabel?: string;
+	/** Shows the person's photo, or their initials, before the name. */
+	avatar?: { initial: string; photoUrl?: string | null };
 	data?: unknown;
 }
 
@@ -193,8 +196,16 @@ export function Typeahead({
 							tabIndex={-1}
 							aria-selected={i === activeIdx}
 							onMouseDown={() => selectItem(item)}
-							className={`cursor-pointer px-3 py-2 text-sm ${i === activeIdx ? "bg-primary/10 text-primary" : "text-on-surface hover:bg-bg-light"}`}
+							className={`cursor-pointer px-3 py-2 text-sm ${item.avatar ? "flex items-center gap-3" : ""} ${i === activeIdx ? "bg-primary/10 text-primary" : "text-on-surface hover:bg-bg-light"}`}
 						>
+							{item.avatar && (
+								<Avatar
+									initial={item.avatar.initial}
+									photoUrl={item.avatar.photoUrl}
+									alt=""
+									size="xs"
+								/>
+							)}
 							<span className="font-medium">{item.label}</span>
 							{item.sublabel && (
 								<span className="ml-2 text-xs text-text-light">{item.sublabel}</span>

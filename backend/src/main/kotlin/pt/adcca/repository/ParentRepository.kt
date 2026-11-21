@@ -11,17 +11,6 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
     @Query("SELECT p FROM Parent p WHERE LOWER(p.email) = LOWER(:email) AND p.deletedAt IS NULL")
     fun findByEmail(email: String): Optional<Parent>
 
-    @Query(
-        """
-        SELECT p FROM Parent p
-        WHERE p.deletedAt IS NULL
-          AND (LOWER(p.name) LIKE LOWER(CONCAT('%', :query, '%'))
-           OR LOWER(p.email) LIKE LOWER(CONCAT('%', :query, '%')))
-        ORDER BY p.name
-        """,
-    )
-    fun searchByNameOrEmail(query: String): List<Parent>
-
     @Query("SELECT p FROM Parent p WHERE p.deletedAt IS NULL ORDER BY p.name")
     fun findAllActive(): List<Parent>
 
@@ -64,16 +53,6 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
 
     @Query("SELECT p FROM Parent p ORDER BY p.name")
     fun findAllIncludingDeleted(): List<Parent>
-
-    @Query(
-        """
-        SELECT p FROM Parent p
-        WHERE LOWER(p.name) LIKE LOWER(CONCAT('%', :query, '%'))
-           OR LOWER(p.email) LIKE LOWER(CONCAT('%', :query, '%'))
-        ORDER BY p.name
-        """,
-    )
-    fun searchByNameOrEmailIncludingDeleted(query: String): List<Parent>
 
     /**
      * Guardians with a CC validity set and earlier than [cutoff] who are the main guardian of an athlete

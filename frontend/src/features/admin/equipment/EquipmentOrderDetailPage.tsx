@@ -147,14 +147,17 @@ export function EquipmentOrderDetailPage() {
 			/>
 			{/* Status section with free dropdowns */}
 			<DetailSection title={t("admin.equipment.sectionStatus")}>
-				<div className="flex flex-wrap items-center gap-4">
-					<div className="flex items-center gap-2">
-						<span className="text-sm text-text-light">{t("admin.equipment.orderLabel")}</span>
+				{/* Phones stack the three rows; from tablet up they share one line. */}
+				<div className="flex flex-col gap-3 sm:flex-row sm:flex-wrap sm:items-center sm:gap-4">
+					<div className="flex min-w-0 items-center gap-2">
+						<span className="shrink-0 text-sm text-text-light">
+							{t("admin.equipment.orderLabel")}
+						</span>
 						<select
 							value={order.status}
 							onChange={(e) => handleStatusChange(e.target.value)}
 							disabled={updating}
-							className="rounded border border-border px-2 py-1 font-medium text-base md:text-sm"
+							className="min-h-11 min-w-0 flex-1 rounded border border-border bg-surface px-2 py-1 font-medium text-base sm:flex-none md:min-h-9 md:text-sm"
 							aria-label={t("admin.equipment.orderLabel")}
 						>
 							{(["PENDING", "AWAITING", "PARTIALLY_DELIVERED", "COMPLETED", "CANCELLED"] as const)
@@ -172,7 +175,10 @@ export function EquipmentOrderDetailPage() {
 									</option>
 								))}
 						</select>
-						<StatusBadge kind="equipmentOrder" status={order.status} />
+						{/* The select already says it on a phone, where there is no room for both. */}
+						<span className="hidden shrink-0 sm:inline">
+							<StatusBadge kind="equipmentOrder" status={order.status} />
+						</span>
 					</div>
 					<div className="flex items-center gap-2">
 						<span className="text-sm text-text-light">{t("admin.equipment.paymentLabel")}</span>
@@ -305,7 +311,7 @@ function PickupEmailControl({
 	}
 
 	return (
-		<div className="flex items-center gap-2">
+		<div className="flex flex-wrap items-center gap-x-3 gap-y-1">
 			<PickupLinesDialog
 				open={choosing !== null}
 				lines={choosing ?? []}

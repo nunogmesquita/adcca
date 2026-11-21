@@ -18,6 +18,12 @@ interface DocumentUploadProps {
 	disabled?: boolean;
 	/** Where the file is uploaded; the admin routes unless a page says otherwise. */
 	source?: DocumentSource;
+	/** Icon at the start of the row. */
+	icon?: string;
+	/** Said after the file name and date, e.g. the card's expiry ("Válido até 12/03/2029"). */
+	extraDetail?: string;
+	/** Whether a new Cartão de Cidadão must come with its expiry date; the parent portal needs it. */
+	cardValidity?: "optional" | "required";
 }
 
 /**
@@ -34,6 +40,9 @@ export function DocumentUpload({
 	onDelete,
 	disabled = false,
 	source = adminDocumentSource,
+	icon,
+	extraDetail,
+	cardValidity = "optional",
 }: Readonly<DocumentUploadProps>) {
 	const [error, setError] = useState<string | null>(null);
 	const [deleting, setDeleting] = useState(false);
@@ -74,12 +83,14 @@ export function DocumentUpload({
 	return (
 		<li className="py-2.5">
 			<DocumentRow
+				icon={icon}
 				title={label}
 				detail={
 					currentDocument
 						? [
 								currentDocument.fileName,
 								currentDocument.uploadedAt ? formatDate(currentDocument.uploadedAt) : null,
+								extraDetail,
 							]
 								.filter(Boolean)
 								.join(" · ")
@@ -122,7 +133,7 @@ export function DocumentUpload({
 						docType === "CITIZEN_CARD" ? t("components.documentUpload.ccValidityHint") : undefined
 					}
 					kind={kind}
-					cardValidity={docType === "CITIZEN_CARD" ? "optional" : undefined}
+					cardValidity={docType === "CITIZEN_CARD" ? cardValidity : undefined}
 					onSend={send}
 					onSent={() => setShowUpload(false)}
 					onClose={() => setShowUpload(false)}

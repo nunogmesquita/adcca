@@ -2,6 +2,7 @@ import { fetchLetters, type LetterSummary } from "@/api/letters";
 import { StatusBadge, statusLabel } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type LetterSortField = "subject" | "recipient" | "date" | "templateName" | "status";
@@ -43,8 +44,7 @@ export const lettersConfig: AdminListConfig<LetterSummary, LetterSortField> = {
 			],
 		},
 	],
-	matchesSearch: (letter, query) =>
-		[letter.subject, letter.recipient].some((v) => v?.toLowerCase().includes(query)),
+	matchesSearch: (letter, query) => matchesWords(query, letter.subject, letter.recipient),
 	matchesFilter: (letter, key, value) => key !== "status" || letter.status === value,
 	getSortValue: (letter, field) => {
 		switch (field) {

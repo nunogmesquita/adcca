@@ -4,6 +4,7 @@ import type { AthleteSearchResult } from "@/api/client";
 import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { initials } from "@/utils/initials";
 
 interface AthleteTypeaheadProps {
 	onSelect: (athlete: AthleteSearchResult) => void;
@@ -20,6 +21,7 @@ function toItem(athlete: AthleteSearchResult): TypeaheadItem {
 		id: athlete.id,
 		label: athlete.name,
 		sublabel: formatDate(athlete.birthDate),
+		avatar: { initial: initials(athlete.name), photoUrl: athlete.photoUrl },
 		data: athlete,
 	};
 }

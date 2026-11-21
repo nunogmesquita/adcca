@@ -53,12 +53,16 @@ class AthleteService(
     private val coachFamilyService: CoachFamilyService,
 ) {
 
-    /** Admin typeahead: active athletes whose name contains [query]. Wildcards are matched literally. */
+    /** Admin typeahead: active athletes whose name holds every word of [query], in any order. */
     @Transactional(readOnly = true)
     fun searchByName(query: String): List<AthleteSearchResult> {
         val trimmed = query.trim()
         if (trimmed.length < MIN_SEARCH_LENGTH) return emptyList()
-        val found = athleteRepository.searchByNameActive(escapeLike(trimmed)).take(MAX_SEARCH_RESULTS)
+        val words = NameSearch.words(trimmed)
+        val found = athleteRepository.findAllActive()
+            .filter { NameSearch.matches(words, it.name) }
+            .sortedBy { it.name }
+            .take(MAX_SEARCH_RESULTS)
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, found.map { it.id!! })
         return found.map {
             AthleteSearchResult(
@@ -69,9 +73,6 @@ class AthleteService(
             )
         }
     }
-
-    private fun escapeLike(value: String): String =
-        value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
     /**
      * The athletes of [season] (every athlete when null). The active season also lists current

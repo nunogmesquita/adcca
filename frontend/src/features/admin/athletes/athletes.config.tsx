@@ -5,6 +5,7 @@ import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -107,10 +108,7 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 			options: [{ value: CC_ALERT_FILTER, label: t("admin.athletes.filterCcAlert") }],
 		},
 	],
-	matchesSearch: (a, q) =>
-		a.name.toLowerCase().includes(q) ||
-		a.parentName.toLowerCase().includes(q) ||
-		a.parentEmail.toLowerCase().includes(q),
+	matchesSearch: (a, q) => matchesWords(q, a.name, a.parentName, a.parentEmail),
 	matchesFilter: (a, key, value) => {
 		switch (key) {
 			case "sport":

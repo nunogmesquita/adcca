@@ -40,6 +40,8 @@ data class PortalMeResponse(
     val activeSeason: String?,
     /** A request to change the sign-in email still waiting for the club. */
     val pendingEmailChange: String?,
+    /** The guardian's own Cartão de Cidadão file, when the club has one. */
+    val ccDocument: PortalDocument? = null,
     val children: List<PortalChildSummary>,
     val alerts: List<PortalAlert>,
 )
@@ -98,6 +100,14 @@ data class PortalAthleteResponse(
     val role: PortalGuardianRole = PortalGuardianRole.MAIN,
     /** For the main guardian: the names of the co-guardians who also follow the child. Empty for a co-guardian. */
     val coGuardians: List<String> = emptyList(),
+    /** The child's brothers and sisters this guardian also follows; never another family's children. */
+    val siblings: List<PortalSibling> = emptyList(),
+)
+
+data class PortalSibling(
+    val id: UUID,
+    val name: String,
+    val photoUrl: String? = null,
 )
 
 data class PortalEnrollment(
@@ -139,6 +149,9 @@ data class PortalDocument(
     val docType: String,
     val uploadedAt: Instant?,
     val downloadUrl: String? = null,
+    /** Shown on the row and used to preview a photo, the same as on the admin's record. */
+    val fileName: String? = null,
+    val contentType: String? = null,
 )
 
 data class PortalAttendanceResponse(
@@ -389,6 +402,19 @@ data class PortalUploadRequest(
     val contentType: String,
 
     @field:NotNull
+    val fileSize: Long?,
+)
+
+/** The guardian's own Cartão de Cidadão; nothing else of theirs is uploaded from the portal. */
+data class PortalOwnCardUploadRequest(
+    @field:NotBlank
+    @field:Size(max = 255)
+    val fileName: String,
+
+    @field:NotBlank
+    val contentType: String,
+
+    @field:jakarta.validation.constraints.NotNull
     val fileSize: Long?,
 )
 

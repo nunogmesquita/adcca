@@ -65,6 +65,32 @@ describe("Typeahead", () => {
 		expect(onSearch).toHaveBeenCalledWith("Joã");
 	});
 
+	it("shows a person's photo beside their name when the result has one", async () => {
+		const user = userEvent.setup({ advanceTimers: vi.advanceTimersByTime });
+		render(
+			<Typeahead
+				onSearch={vi.fn().mockResolvedValue([
+					{
+						id: "1",
+						label: "Rita Pereira",
+						avatar: { initial: "RP", photoUrl: "https://s3/rita.jpg" },
+					},
+					{ id: "2", label: "Rui Pereira", avatar: { initial: "RP2", photoUrl: null } },
+				])}
+				onSelect={vi.fn()}
+				minChars={3}
+				debounceMs={300}
+			/>,
+		);
+
+		await user.type(screen.getByRole("combobox"), "Per");
+		vi.advanceTimersByTime(300);
+
+		const rita = await screen.findByRole("option", { name: /Rita Pereira/ });
+		expect(rita.querySelector("img")).toHaveAttribute("src", "https://s3/rita.jpg");
+		expect(screen.getByText("RP2")).toBeInTheDocument();
+	});
+
 	it("should display results after search", async () => {
 		// Given
 		const { user } = setup();

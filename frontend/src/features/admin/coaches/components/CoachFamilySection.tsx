@@ -7,6 +7,7 @@ import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { LinkCoachChildDialog } from "./LinkCoachChildDialog";
 
 function toLinks(family: CoachFamily): FamilyLink[] {
@@ -33,9 +34,8 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 
 	const handleSearch = useCallback(async (query: string): Promise<TypeaheadItem[]> => {
 		athletes.current ??= fetchAthletes();
-		const q = query.toLowerCase();
 		return (await athletes.current)
-			.filter((a) => a.name.toLowerCase().includes(q))
+			.filter((a) => matchesWords(query, a.name))
 			.slice(0, 10)
 			.map((a) => ({ id: a.id, label: a.name, sublabel: a.parentName, data: a }));
 	}, []);

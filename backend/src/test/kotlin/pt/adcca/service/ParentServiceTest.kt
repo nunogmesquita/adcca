@@ -630,7 +630,7 @@ class ParentServiceTest {
     @Test
     fun `Should search parents by query`() {
         val parent = createParent("Maria Silva", "maria@example.com")
-        whenever(parentRepository.searchByNameOrEmail("maria")).thenReturn(listOf(parent))
+        whenever(parentRepository.findAllActive()).thenReturn(listOf(parent, createParent("Rui Costa", "rui@example.com")))
         whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
         val result = parentService.searchParents("maria", false)
@@ -643,12 +643,22 @@ class ParentServiceTest {
     fun `Should search parents including deleted`() {
         val parent = createParent("Maria", "maria@example.com")
         parent.deletedAt = Instant.now()
-        whenever(parentRepository.searchByNameOrEmailIncludingDeleted("maria")).thenReturn(listOf(parent))
+        whenever(parentRepository.findAllIncludingDeleted()).thenReturn(listOf(parent))
         whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
 
         val result = parentService.searchParents("maria", true)
 
         assertEquals(1, result.size)
+    }
+
+    @Test
+    fun `finds a guardian by first and last name with middle names and accents left out`() {
+        val parent = createParent("Nuno Henrique Mesquita", "nuno@example.com")
+        whenever(parentRepository.findAllActive()).thenReturn(listOf(parent, createParent("Nuno Silva", "n@example.com")))
+        whenever(athleteRepository.findByParentIdIn(any())).thenReturn(emptyList())
+
+        assertEquals(listOf("Nuno Henrique Mesquita"), parentService.searchParents("nuno mesquita", false).map { it.name })
+        assertEquals(listOf("Nuno Henrique Mesquita"), parentService.searchParents("mesquíta NUNO", false).map { it.name })
     }
 
     @Test

@@ -12,6 +12,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.controller.dto.PortalActivityLabel
 import pt.adcca.controller.dto.PortalAlert
 import pt.adcca.controller.dto.PortalAlertKind
+import pt.adcca.controller.dto.PortalSibling
 import pt.adcca.controller.dto.PortalAthleteResponse
 import pt.adcca.controller.dto.PortalAttendanceMonth
 import pt.adcca.controller.dto.PortalAttendanceResponse
@@ -80,6 +81,7 @@ class ParentPortalService(
     private val emdRepository: AthleteEmdRepository,
     private val measurementRepository: AthleteMeasurementRepository,
     private val documentRepository: DocumentRepository,
+    private val athleteRepository: pt.adcca.repository.AthleteRepository,
     private val attendanceRepository: SessionAttendanceRepository,
     private val eventRepository: TeamEventRepository,
     private val creditRepository: ParentCreditRepository,
@@ -129,7 +131,31 @@ class ParentPortalService(
                 ParentChangeStatus.PENDING,
             ).firstOrNull()?.requestedEmail,
             alerts = alerts(children.filter { it.deletedAt == null }),
+            ccDocument = ownCard(parent.id!!),
         )
+    }
+
+    /**
+     * The child's siblings, as the admin links them (same main guardian, or linked by hand), kept to
+     * the children this guardian already sees in the portal.
+     */
+    private fun siblings(parent: Parent, athlete: Athlete): List<PortalSibling> {
+        val visible = children(parent).filter { it.id != athlete.id && it.deletedAt == null }
+        val linked = athleteRepository.findLinkedSiblingIds(athlete.id!!).toSet()
+        val siblings = visible.filter { it.id in linked || it.parent.id == athlete.parent.id }
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, siblings.mapNotNull { it.id })
+        return siblings.map { PortalSibling(it.id!!, it.name, photos[it.id]) }
+    }
+
+    /** The guardian's own Cartão de Cidadão file, if the club has one. */
+    private fun ownCard(parentId: UUID): PortalDocument? {
+        val card = documentRepository.findByEntityTypeAndEntityIdAndDocType(
+            EntityType.PARENT,
+            parentId,
+            DocumentType.CITIZEN_CARD,
+        )?.takeIf { it.status == DocumentStatus.ACTIVE } ?: return null
+        val url = documentService.getDownloadUrls(listOf(card.id!!))[card.id]
+        return PortalDocument(card.id!!, card.docType.name, card.uploadedAt, url, card.fileName, card.contentType)
     }
 
     @Transactional(readOnly = true)
@@ -189,6 +215,7 @@ class ParentPortalService(
             documents = documents(id),
             role = role(main),
             coGuardians = if (main) coGuardianNames(id) else emptyList(),
+            siblings = siblings(parent, athlete),
         )
     }
 
@@ -342,7 +369,9 @@ class ParentPortalService(
         val docs = documentRepository.findByEntityTypeAndEntityId(EntityType.ATHLETE, athleteId)
             .filter { it.status == DocumentStatus.ACTIVE && it.docType in PARENT_DOCUMENTS }
         val urls = documentService.getDownloadUrls(docs.map { it.id!! })
-        return docs.map { PortalDocument(it.id!!, it.docType.name, it.uploadedAt, urls[it.id]) }
+        return docs.map {
+            PortalDocument(it.id!!, it.docType.name, it.uploadedAt, urls[it.id], it.fileName, it.contentType)
+        }
     }
 
     private fun role(main: Boolean) = if (main) PortalGuardianRole.MAIN else PortalGuardianRole.CO

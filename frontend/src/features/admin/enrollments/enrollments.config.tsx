@@ -4,6 +4,7 @@ import { Badge, Tooltip } from "@/components/ui";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
@@ -106,8 +107,7 @@ export const enrollmentsConfig: AdminListConfig<EnrollmentSubmissionAdmin, Enrol
 			],
 		},
 	],
-	matchesSearch: (e, q) =>
-		e.athlete.name.toLowerCase().includes(q) || e.parentName.toLowerCase().includes(q),
+	matchesSearch: (e, q) => matchesWords(q, e.athlete.name, e.parentName),
 	matchesFilter: (e, key, value) => {
 		switch (key) {
 			case "sport":

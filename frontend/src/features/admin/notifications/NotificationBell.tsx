@@ -10,6 +10,7 @@ import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { Button } from "@/components/ui/Button";
+import { ConfirmDialog } from "@/components/ui/ConfirmDialog";
 import { CC_ALERT_FILTER } from "@/features/admin/athletes/athletes.config";
 import { useAdminNotifications } from "@/hooks/useAdminNotifications";
 import { useEscapeKey } from "@/hooks/useEscapeKey";
@@ -447,11 +448,13 @@ function CcExpiryItem({
 	onRequested: () => Promise<void>;
 }) {
 	const [sending, setSending] = useState(false);
+	const [confirming, setConfirming] = useState(false);
 	const [notice, setNotice] = useState<string | null>(null);
 	const expired = item.status === "EXPIRED";
 	const date = formatDate(item.ccValidity);
 
 	async function handleRequest() {
+		setConfirming(false);
 		setSending(true);
 		setNotice(null);
 		try {
@@ -489,13 +492,30 @@ function CcExpiryItem({
 						})}
 					</span>
 				)}
-				<Button onClick={handleRequest} disabled={sending} variant="link" size="sm">
+				<Button onClick={() => setConfirming(true)} disabled={sending} variant="link" size="sm">
 					{item.renewalRequestedAt
 						? t("admin.notifications.ccResend")
 						: t("admin.notifications.ccRequest")}
 				</Button>
 			</div>
 			{notice && <p className="text-xs text-text-light">{notice}</p>}
+			{/* An email goes to the family, so the admin confirms before it is sent. */}
+			<ConfirmDialog
+				open={confirming}
+				variant="primary"
+				title={t("admin.notifications.ccRequestConfirmTitle")}
+				message={
+					item.renewalRequestedAt
+						? t("admin.notifications.ccResendConfirmMessage", {
+								name: item.athleteName,
+								date: formatDate(item.renewalRequestedAt),
+							})
+						: t("admin.notifications.ccRequestConfirmMessage", { name: item.athleteName })
+				}
+				confirmLabel={t("admin.notifications.ccRequestConfirm")}
+				onConfirm={() => void handleRequest()}
+				onCancel={() => setConfirming(false)}
+			/>
 		</li>
 	);
 }

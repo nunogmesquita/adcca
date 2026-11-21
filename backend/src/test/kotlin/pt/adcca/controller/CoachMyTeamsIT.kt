@@ -85,6 +85,8 @@ class CoachMyTeamsIT : IntegrationTestBase() {
             jsonPath("$.length()") { value(1) }
             jsonPath("$[0].name") { value("Iniciados A") }
             jsonPath("$[0].athleteCount") { value(1) }
+            jsonPath("$[0].athleteIds.length()") { value(1) }
+            jsonPath("$[0].athleteIds[0]") { value(enrolled.id.toString()) }
         }
     }
 

@@ -147,11 +147,10 @@ class ParentService(
     @Transactional(readOnly = true)
     fun searchParents(query: String, includeDeleted: Boolean = false): List<ParentSearchResponse> {
         if (query.isBlank() || query.length < 2) return emptyList()
-        val parents = if (includeDeleted) {
-            parentRepository.searchByNameOrEmailIncludingDeleted(query.trim())
-        } else {
-            parentRepository.searchByNameOrEmail(query.trim())
-        }
+        // Every word of the query, in any order and without accents, in the name or the email.
+        val words = NameSearch.words(query)
+        val pool = if (includeDeleted) parentRepository.findAllIncludingDeleted() else parentRepository.findAllActive()
+        val parents = pool.filter { NameSearch.matches(words, it.name, it.email) }.sortedBy { it.name }
         val athletesByParent = athleteRepository.findByParentIdIn(parents.map { it.id!! }).groupBy { it.parent.id }
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, athletesByParent.values.flatten().map { it.id!! })
 

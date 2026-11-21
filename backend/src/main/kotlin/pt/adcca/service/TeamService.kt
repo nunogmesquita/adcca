@@ -393,10 +393,8 @@ class TeamService(
 
         return teams.map { team ->
             val active = activeAthletes[team.activity.sport].orEmpty()
-            team.toMyTeamResponse(
-                competition = competitions[team.id],
-                athleteCount = team.teamAthletes.count { it.athlete.id in active },
-            )
+            val ids = team.teamAthletes.mapNotNull { it.athlete.id }.filter { it in active }
+            team.toMyTeamResponse(competition = competitions[team.id], athleteIds = ids)
         }
     }
 

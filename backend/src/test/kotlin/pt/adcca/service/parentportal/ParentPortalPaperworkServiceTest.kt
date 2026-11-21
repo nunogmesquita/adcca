@@ -41,6 +41,7 @@ class ParentPortalPaperworkServiceTest {
     @Mock private lateinit var documentService: DocumentService
     @Mock private lateinit var documentRepository: DocumentRepository
     @Mock private lateinit var athleteRepository: AthleteRepository
+    @Mock private lateinit var parentRepository: pt.adcca.repository.ParentRepository
     @Mock private lateinit var changeLog: FamilyChangeLogService
 
     private val parent = Parent(name = "Ana", email = "ana@test.com", relation = ParentRelation.MAE)

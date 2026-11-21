@@ -5,6 +5,7 @@ import { statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -91,9 +92,7 @@ export const equipmentOrdersConfig: AdminListConfig<
 			],
 		},
 	],
-	matchesSearch: (order, q) =>
-		getRecipientName(order).toLowerCase().includes(q) ||
-		(order.parentName ?? "").toLowerCase().includes(q),
+	matchesSearch: (order, q) => matchesWords(q, getRecipientName(order), order.parentName),
 	matchesFilter: (order, key, value) => {
 		switch (key) {
 			case "status":

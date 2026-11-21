@@ -71,6 +71,11 @@ afterEach(() => {
 });
 
 describe("CoachProfilePage", () => {
+	it("lets the coach add their own photo, as the admin can on their record", () => {
+		show();
+		expect(screen.getByRole("button", { name: "Adicionar fotografia" })).toBeInTheDocument();
+	});
+
 	it("shows the coach's data, qualifications, documents and password change", () => {
 		show();
 

@@ -38,6 +38,7 @@ import pt.adcca.controller.dto.PortalInvoiceSummary
 import pt.adcca.controller.dto.PortalMeResponse
 import pt.adcca.controller.dto.PortalSeasonsResponse
 import pt.adcca.controller.dto.PortalSessionResponse
+import pt.adcca.controller.dto.PortalOwnCardUploadRequest
 import pt.adcca.controller.dto.PortalUploadConfirm
 import pt.adcca.controller.dto.PortalUploadRequest
 import pt.adcca.controller.dto.UploadUrlResponse
@@ -203,6 +204,22 @@ class ParentPortalController(
     ) {
         val parent = auth.parent(token)
         paperworkService.updateConsents(parent, auth.ownAthlete(parent, id), request)
+    }
+
+    @PostMapping("/me/documents/upload-url")
+    fun requestOwnCardUpload(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @Valid @RequestBody request: PortalOwnCardUploadRequest,
+    ): UploadUrlResponse = paperworkService.requestOwnCardUpload(auth.parent(token), request)
+
+    @PostMapping("/me/documents/{documentId}/confirm")
+    @ResponseStatus(HttpStatus.NO_CONTENT)
+    fun confirmOwnCard(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @PathVariable documentId: UUID,
+        @RequestBody request: PortalUploadConfirm,
+    ) {
+        paperworkService.confirmOwnCard(auth.parent(token), documentId, request.ccValidity)
     }
 
     @PostMapping("/athletes/{id}/documents/upload-url")
