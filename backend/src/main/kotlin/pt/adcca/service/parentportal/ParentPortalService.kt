@@ -102,6 +102,11 @@ class ParentPortalService(
         val children = children(parent)
         val enrollments = enrollmentRepository.findByAthleteIdIn(children.map { it.id!! }).groupBy { it.athlete.id }
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, children.mapNotNull { it.id })
+        val pendingConsents = children.filter { child ->
+            child.deletedAt == null &&
+                submissionRepository.findByAthleteId(child.id!!)
+                    .maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }?.consentsPending == true
+        }.mapNotNull { it.id }.toSet()
         val summaries = children.map { child ->
             val current = enrollments[child.id].orEmpty()
                 .filter { it.activity.season == season && it.status in LIVE }
@@ -116,6 +121,7 @@ class ParentPortalService(
                 renewable = main && season != null && current.isEmpty(),
                 photoUrl = photos[child.id],
                 role = role(main),
+                consentsPending = child.id in pendingConsents,
             )
         }
         return PortalMeResponse(
@@ -209,7 +215,8 @@ class ParentPortalService(
             ),
             consents = PortalConsents(
                 image = latest?.consentImage == true,
-                givenAt = latest?.createdAt,
+                givenAt = latest?.consentedAt ?: latest?.createdAt,
+                pending = latest?.consentsPending == true,
             ),
             measurements = measurements(id),
             documents = documents(id),

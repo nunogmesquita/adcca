@@ -11,6 +11,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
+import pt.adcca.model.ConsentSource
 import pt.adcca.model.FieldChange
 import pt.adcca.model.Parent
 import pt.adcca.model.ParentChangeActor
@@ -89,6 +90,18 @@ class ParentPortalPaperworkService(
         val latest = submissionRepository.findByAthleteId(athlete.id!!).maxByOrNull { it.createdAt!! }
             ?: throw BadRequestException(Messages.CONSENT_NO_ENROLLMENT)
         val changes = mutableListOf<FieldChange>()
+        if (request.cancel != null || request.data != null) {
+            // Answering consents the club never asked (an enrolment it made): both are required.
+            if (request.cancel != true || request.data != true) {
+                throw BadRequestException(Messages.ENROLLMENT_CONSENTS_REQUIRED)
+            }
+            if (latest.consentsPending) {
+                val image = request.image ?: latest.consentImage
+                latest.recordConsents(cancel = true, data = true, image = image, source = ConsentSource.PORTAL)
+                submissionRepository.save(latest)
+                changes += FieldChange("consents", null, ConsentSource.PORTAL.name)
+            }
+        }
         request.image?.takeIf { it != (latest.consentImage == true) }?.let { granted ->
             changes += FieldChange("consentImage", (!granted).toString(), granted.toString())
             latest.consentImage = granted

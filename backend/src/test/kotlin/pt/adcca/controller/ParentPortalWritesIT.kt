@@ -282,6 +282,39 @@ class ParentPortalWritesIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `consents the club never asked are pending until the parent accepts them`() {
+        val parent = parent()
+        val child = athlete(parent)
+        enroll(parent, child, activity(birthYears = emptyList()))
+        submissionRepository.findByAthleteId(child.id!!).forEach {
+            it.consentCancel = null
+            it.consentData = null
+            submissionRepository.saveAndFlush(it)
+        }
+        val token = tokenService.issue(parent.email)
+
+        mockMvc.get("/api/v1/parent/me") { header(HEADER, token) }.andExpect {
+            jsonPath("$.children[0].consentsPending") { value(true) }
+        }
+        mockMvc.put("/api/v1/parent/athletes/${child.id}/consents") {
+            header(HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"cancel":true,"data":false}"""
+        }.andExpect { status { isBadRequest() } }
+        mockMvc.put("/api/v1/parent/athletes/${child.id}/consents") {
+            header(HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"cancel":true,"data":true,"image":false}"""
+        }.andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }.andExpect {
+            jsonPath("$.consents.pending") { value(false) }
+        }
+        val latest = submissionRepository.findByAthleteId(child.id!!).single()
+        assertThat(latest.consentSource).isEqualTo(pt.adcca.model.ConsentSource.PORTAL)
+    }
+
+    @Test
     fun `a new citizen card needs its expiry date`() {
         val parent = parent()
         val child = athlete(parent)

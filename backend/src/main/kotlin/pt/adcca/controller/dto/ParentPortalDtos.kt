@@ -58,6 +58,8 @@ data class PortalChildSummary(
     val photoUrl: String? = null,
     /** MAIN for the guardian who is billed and enrols; CO for a co-guardian, who only follows the child. */
     val role: PortalGuardianRole = PortalGuardianRole.MAIN,
+    /** The required consents were never answered (an enrolment made by the club): ask them now. */
+    val consentsPending: Boolean = false,
 )
 
 enum class PortalGuardianRole { MAIN, CO }
@@ -137,6 +139,8 @@ data class PortalEmd(val status: EmdStatus, val expiresOn: LocalDate?, val appli
 data class PortalConsents(
     val image: Boolean,
     val givenAt: Instant?,
+    /** The required consents were never answered and must be accepted. */
+    val pending: Boolean = false,
 )
 
 data class PortalMeasurements(val height: PortalMeasurement?, val weight: PortalMeasurement?)
@@ -388,6 +392,9 @@ data class PortalEmailChangeRequest(
 
 data class PortalConsentUpdate(
     val image: Boolean? = null,
+    /** Answering pending consents: both must be true. */
+    val cancel: Boolean? = null,
+    val data: Boolean? = null,
 )
 
 data class PortalUploadRequest(
