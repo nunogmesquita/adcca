@@ -3112,6 +3112,13 @@ export const pt = {
 				deleteConfirmCoachFee:
 					'Eliminar "{{description}}"? Esta é a mensalidade de um treinador. Para a parar, limpe o valor mensal na página do treinador. Se eliminar aqui, volta a ser criada ao guardar esse treinador e o mês pode ficar em duplicado.',
 				generated: "{{count}} registo(s) gerado(s)",
+				runBatch: "Emitir faturas em falta",
+				runBatchHint:
+					"Emite e envia as faturas deste mês que ainda não saíram. Isto já acontece sozinho todos os dias às 08:00, a partir do dia de pagamento: use só se faltar alguma.",
+				batchDone: "{{count}} fatura(s) emitida(s)",
+				batchErrors:
+					"{{count}} fatura(s) emitida(s), {{errors}} com erro. O erro foi enviado por email ao responsável técnico.",
+				batchNotYet: "Ainda não chegou o dia de pagamento deste mês: nada foi emitido.",
 			},
 			// Export
 			export: {

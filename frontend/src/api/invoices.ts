@@ -99,3 +99,18 @@ export async function cancelInvoice(invoiceId: string): Promise<InvoiceDetail> {
 	});
 	return response.json();
 }
+
+export interface BatchRunResult {
+	/** False before the month's payment day: nothing was run. */
+	ran: boolean;
+	generated: number;
+	errors: number;
+}
+
+/** Issues the month's invoices still missing (from the payment day on), as the daily 08:00 job does. */
+export async function runInvoiceBatch(): Promise<BatchRunResult> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices/run-batch`, {
+		method: "POST",
+	});
+	return response.json();
+}
