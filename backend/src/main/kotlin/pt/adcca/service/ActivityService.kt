@@ -38,6 +38,7 @@ class ActivityService(
     private val teamService: TeamService,
     private val waitlistPromotionService: WaitlistPromotionService,
     private val feeSuspensionService: FeeSuspensionService,
+    private val deletionImpact: ActivityDeletionImpactService,
 ) {
 
     /**
@@ -287,20 +288,23 @@ class ActivityService(
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
 
-        val enrollmentCount = enrollmentRepository.findByActivityId(id).size
-
-        if (enrollmentCount > 0) {
-            return DeleteActivityResult.HasEnrollments(enrollmentCount)
-        }
+        // Teams, sessions and attendance cascade with the activity, so they count as history too.
+        val impact = deletionImpact.of(listOf(id))
+        if (impact.hasHistory) return DeleteActivityResult.HasHistory(impact)
 
         activityRepository.delete(activity)
         return DeleteActivityResult.Deleted
     }
 
+    /**
+     * Deletes the activity with everything that hangs off it, once the admin typed [confirmation]
+     * (its "sport level"). Invoices stay: their lines lose the enrollment and keep athlete and season.
+     */
     @Transactional
-    fun forceDeleteActivity(id: UUID) {
+    fun forceDeleteActivity(id: UUID, confirmation: String?) {
         val activity = activityRepository.findByIdWithLevel(id)
             ?: throw NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id))
+        deletionImpact.requireConfirmation(confirmation, ActivityDeletionImpactService.confirmationName(activity))
 
         val enrollments = enrollmentRepository.findByActivityId(id)
         detachEnrollmentReferences(enrollments.mapNotNull { it.id })
@@ -331,9 +335,13 @@ class ActivityService(
         feeSuspensionRepository.flush()
     }
 
+    /** Deletes every activity of [sport]; when they carry history the admin must have typed its name. */
     @Transactional
-    fun deleteActivitiesBySport(sport: String) {
+    fun deleteActivitiesBySport(sport: String, confirmation: String?) {
         val activities = activityRepository.findAll().filter { it.sport == sport }
+        if (deletionImpact.of(activities.mapNotNull { it.id }).hasHistory) {
+            deletionImpact.requireConfirmation(confirmation, sport)
+        }
         for (activity in activities) {
             val enrollments = enrollmentRepository.findByActivityId(activity.id!!)
             detachEnrollmentReferences(enrollments.mapNotNull { it.id })
@@ -345,7 +353,7 @@ class ActivityService(
 
 sealed class DeleteActivityResult {
     data object Deleted : DeleteActivityResult()
-    data class HasEnrollments(val count: Int) : DeleteActivityResult()
+    data class HasHistory(val impact: DeletionImpact) : DeleteActivityResult()
 }
 
 /**

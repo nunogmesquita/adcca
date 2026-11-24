@@ -30,6 +30,9 @@ class AdminActivityControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var objectMapper: ObjectMapper
 
+    @Autowired
+    private lateinit var teamRepository: pt.adcca.repository.TeamRepository
+
     @BeforeEach
     fun setupSeason() {
         seasonRepository.findAll().filter { it.isActive }.forEach { it.isActive = false; seasonRepository.saveAndFlush(it) }
@@ -251,5 +254,32 @@ class AdminActivityControllerIT : IntegrationTestBase() {
 
         mockMvc.delete("/api/v1/admin/programs/Intensivo")
             .andExpect { status { isNoContent() } }
+    }
+
+    @Test
+    fun `an activity with a team is only deleted with the explicit force and its typed name`() {
+        val level = "L${System.nanoTime()}"
+        val activity = activityRepository.save(
+            Activity(sport = "Futsal", level = level, season = "2026/2027", price = BigDecimal("30.00"), location = "Pavilhão"),
+        )
+        teamRepository.saveAndFlush(pt.adcca.model.Team(name = "$level A", activity = activity))
+
+        mockMvc.get("/api/v1/admin/activities/${activity.id}/deletion-impact").andExpect {
+            status { isOk() }
+            jsonPath("$.teams") { value(1) }
+            jsonPath("$.hasHistory") { value(true) }
+            jsonPath("$.confirmationName") { value("Futsal $level") }
+        }
+        mockMvc.delete("/api/v1/admin/activities/${activity.id}").andExpect {
+            jsonPath("$.deleted") { value(false) }
+        }
+        mockMvc.delete("/api/v1/admin/activities/${activity.id}?force=true&confirm=Futsal").andExpect {
+            status { isBadRequest() }
+        }
+        org.junit.jupiter.api.Assertions.assertTrue(activityRepository.existsById(activity.id!!))
+
+        mockMvc.delete("/api/v1/admin/activities/${activity.id}?force=true&confirm=futsal ${level.lowercase()}")
+            .andExpect { status { isOk() } }
+        org.junit.jupiter.api.Assertions.assertFalse(activityRepository.existsById(activity.id!!))
     }
 }

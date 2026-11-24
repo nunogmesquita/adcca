@@ -24,7 +24,9 @@ object Messages {
     const val CONTACT_EMAIL_INVALID = "Email inválido"
     const val REASON_REQUIRED = "Motivo é obrigatório"
     const val DELETED_ACTIVITY = "Atividade eliminada com sucesso"
-    const val DELETE_ACTIVITY_CONFIRMATION = "Esta atividade tem '%s' inscrição(ões). Pretende eliminar mesmo assim?"
+    const val DELETE_ACTIVITY_HAS_HISTORY =
+        "Esta atividade tem histórico (inscrições, equipas, treinos ou faturas). Abra-a para ver o que seria eliminado."
+    const val DELETE_CONFIRMATION_MISMATCH = "Para confirmar, escreva exatamente \"%s\"."
     const val DELETED_ENROLLMENT = "Inscrição eliminada com sucesso"
     const val MISSING_ID_ERROR = "Deve especificar parentId, athleteId ou enrollmentI"
     const val ENROLLMENTS_CLOSED = "Inscrições encerradas"

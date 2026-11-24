@@ -19,6 +19,7 @@ import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
 import pt.adcca.controller.dto.ActivityResponse
 import pt.adcca.controller.dto.CreateActivityRequest
 import pt.adcca.controller.dto.DeleteActivityResponse
+import pt.adcca.controller.dto.DeletionImpactResponse
 import pt.adcca.controller.dto.UpdateActivityRequest
 import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.error.BadRequestException
@@ -49,6 +50,7 @@ import pt.adcca.service.SeasonService
 class AdminActivityController(
     private val coachScopeService: CoachScopeService,
     private val activityService: ActivityService,
+    private val deletionImpactService: pt.adcca.service.ActivityDeletionImpactService,
     private val seasonService: SeasonService,
     private val enrollmentRepository: EnrollmentRepository,
     private val feeSuspensionService: FeeSuspensionService,
@@ -159,14 +161,26 @@ class AdminActivityController(
         return activity.toAdminResponse(enrolledAthleteCount = count, waitlistedAthleteCount = waitlistCount)
     }
 
+    /** What deleting the activity would also remove, and the name to type when that is history. */
+    @GetMapping("/activities/{id}/deletion-impact")
+    @PreAuthorize("hasRole('ADMIN')")
+    @Transactional(readOnly = true)
+    fun activityDeletionImpact(@PathVariable id: UUID): DeletionImpactResponse {
+        val activity = activityRepository.findById(id)
+            .orElseThrow { NotFoundException(Messages.ACTIVITY_NOT_FOUND.format(id)) }
+        val name = pt.adcca.service.ActivityDeletionImpactService.confirmationName(activity)
+        return DeletionImpactResponse.of(name, deletionImpactService.of(listOf(id)))
+    }
+
     @DeleteMapping("/activities/{id}")
     @PreAuthorize("hasRole('ADMIN')")
     fun deleteActivity(
         @PathVariable id: UUID,
         @RequestParam(defaultValue = "false") force: Boolean,
+        @RequestParam(required = false) confirm: String?,
     ): DeleteActivityResponse {
         if (force) {
-            activityService.forceDeleteActivity(id)
+            activityService.forceDeleteActivity(id, confirm)
             return DeleteActivityResponse(
                 deleted = true,
                 enrollmentCount = 0,
@@ -180,10 +194,10 @@ class AdminActivityController(
                 enrollmentCount = 0,
                 message = Messages.DELETED_ACTIVITY,
             )
-            is DeleteActivityResult.HasEnrollments -> DeleteActivityResponse(
+            is DeleteActivityResult.HasHistory -> DeleteActivityResponse(
                 deleted = false,
-                enrollmentCount = result.count,
-                message = Messages.DELETE_ACTIVITY_CONFIRMATION.format(result.count),
+                enrollmentCount = result.impact.enrollments,
+                message = Messages.DELETE_ACTIVITY_HAS_HISTORY,
             )
         }
     }
@@ -243,12 +257,21 @@ class AdminActivityController(
         return sportRepository.save(SportEntity(sport = name))
     }
 
+    /** What deleting the sport would remove across every season. */
+    @GetMapping("/sports/{name}/deletion-impact")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun sportDeletionImpact(@PathVariable name: String): DeletionImpactResponse {
+        if (!sportRepository.existsById(name)) throw NotFoundException(Messages.SPORT_NOT_FOUND.format(name))
+        return DeletionImpactResponse.of(name, deletionImpactService.ofSport(name))
+    }
+
     @DeleteMapping("/sports/{name}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     @PreAuthorize("hasRole('ADMIN')")
-    fun deleteSport(@PathVariable name: String) {
+    @Transactional
+    fun deleteSport(@PathVariable name: String, @RequestParam(required = false) confirm: String?) {
         if (!sportRepository.existsById(name)) throw NotFoundException(Messages.SPORT_NOT_FOUND.format(name))
-        activityService.deleteActivitiesBySport(name)
+        activityService.deleteActivitiesBySport(name, confirm)
         sportRepository.deleteById(name)
     }
 

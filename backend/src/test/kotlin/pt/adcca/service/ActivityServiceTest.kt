@@ -16,6 +16,7 @@ import org.mockito.Mockito.mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.context.ApplicationEventPublisher
@@ -58,6 +59,11 @@ class ActivityServiceTest {
 
     @Mock
     private lateinit var measurementService: AthleteMeasurementService
+
+    @Mock
+    private lateinit var deletionImpact: ActivityDeletionImpactService
+
+    private val noHistory = DeletionImpact(0, 0, 0, 0, 0)
 
     @InjectMocks
     private lateinit var activityService: ActivityService
@@ -1213,11 +1219,11 @@ class ActivityServiceTest {
     // --- Activity Delete / Force Delete / Delete by Sport ---
 
     @Test
-    fun `Should delete activity when no enrollments exist`() {
+    fun `Should delete activity when it has no history`() {
         val id = UUID.randomUUID()
         val activity = createActivity(id, "Futsal", "Petizes")
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
-        whenever(enrollmentRepository.findByActivityId(id)).thenReturn(emptyList())
+        whenever(deletionImpact.of(listOf(id))).thenReturn(noHistory)
 
         val result = activityService.deleteActivity(id)
 
@@ -1226,17 +1232,17 @@ class ActivityServiceTest {
     }
 
     @Test
-    fun `Should return HasEnrollments when activity has enrollments`() {
+    fun `Should not delete an activity with teams or enrollments without the explicit force`() {
         val id = UUID.randomUUID()
         val activity = createActivity(id, "Futsal", "Petizes")
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
-        val enrollment = mock(Enrollment::class.java)
-        whenever(enrollmentRepository.findByActivityId(id)).thenReturn(listOf(enrollment))
+        // No enrollments, but a team that trained: still history.
+        whenever(deletionImpact.of(listOf(id))).thenReturn(DeletionImpact(0, 1, 12, 80, 0))
 
         val result = activityService.deleteActivity(id)
 
-        assert(result is DeleteActivityResult.HasEnrollments)
-        assertEquals(1, (result as DeleteActivityResult.HasEnrollments).count)
+        assertEquals(12, (result as DeleteActivityResult.HasHistory).impact.events)
+        verify(activityRepository, never()).delete(any())
     }
 
     @Test
@@ -1250,17 +1256,28 @@ class ActivityServiceTest {
     }
 
     @Test
-    fun `Should force delete activity and its enrollments`() {
+    fun `Should force delete activity and its enrollments once its name is typed`() {
         val id = UUID.randomUUID()
         val activity = createActivity(id, "Futsal", "Petizes")
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
         val enrollment = mock(Enrollment::class.java)
         whenever(enrollmentRepository.findByActivityId(id)).thenReturn(listOf(enrollment))
 
-        activityService.forceDeleteActivity(id)
+        activityService.forceDeleteActivity(id, "futsal petizes")
 
+        verify(deletionImpact).requireConfirmation("futsal petizes", "Futsal Petizes")
         verify(enrollmentRepository).deleteAll(listOf(enrollment))
         verify(activityRepository).delete(activity)
+    }
+
+    @Test
+    fun `Should not force delete when the typed name is wrong`() {
+        val id = UUID.randomUUID()
+        whenever(activityRepository.findByIdWithLevel(id)).thenReturn(createActivity(id, "Futsal", "Petizes"))
+        whenever(deletionImpact.requireConfirmation("x", "Futsal Petizes")).thenThrow(BadRequestException("no"))
+
+        assertThrows(BadRequestException::class.java) { activityService.forceDeleteActivity(id, "x") }
+        verify(activityRepository, never()).delete(any())
     }
 
     @Test
@@ -1269,23 +1286,25 @@ class ActivityServiceTest {
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
-            activityService.forceDeleteActivity(id)
+            activityService.forceDeleteActivity(id, null)
         }
     }
 
     @Test
-    fun `Should delete all activities by sport`() {
+    fun `Should delete all activities of a sport with no history`() {
         val id1 = UUID.randomUUID()
         val id2 = UUID.randomUUID()
         val a1 = createActivity(id1, "Futsal", "Petizes")
         val a2 = createActivity(id2, "Futsal", "Benjamins")
         val other = createActivity(UUID.randomUUID(), "Voleibol", "Minis")
         whenever(activityRepository.findAll()).thenReturn(listOf(a1, a2, other))
+        whenever(deletionImpact.of(listOf(id1, id2))).thenReturn(noHistory)
         whenever(enrollmentRepository.findByActivityId(id1)).thenReturn(emptyList())
         whenever(enrollmentRepository.findByActivityId(id2)).thenReturn(emptyList())
 
-        activityService.deleteActivitiesBySport("Futsal")
+        activityService.deleteActivitiesBySport("Futsal", null)
 
+        verify(deletionImpact, never()).requireConfirmation(any(), any())
         verify(activityRepository).deleteAll(listOf(a1, a2))
     }
 
