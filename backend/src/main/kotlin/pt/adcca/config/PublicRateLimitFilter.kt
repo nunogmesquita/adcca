@@ -87,7 +87,9 @@ class PublicRateLimitFilter(
         const val EVICTION_THRESHOLD = 10_000
         val LONGEST_WINDOW: Duration = Duration.ofHours(1)
         val RULES = mapOf(
-            "/api/v1/enrollments/verify/request" to Rule(5, Duration.ofMinutes(10)),
+            // Generous per address: parents enrolling on one Wi-Fi or behind a carrier's NAT share it.
+            // Each email still waits 60 s between codes and locks after 10 wrong ones.
+            "/api/v1/enrollments/verify/request" to Rule(30, Duration.ofMinutes(10)),
             "/api/v1/enrollments/verify/confirm" to Rule(20, Duration.ofMinutes(10)),
             "/api/v1/enrollments/athletes/match" to Rule(20, Duration.ofMinutes(10)),
             "/api/v1/contact" to Rule(5, LONGEST_WINDOW),
