@@ -196,9 +196,19 @@ class ParentSelfServiceSecurityIT : IntegrationTestBase() {
     @Test
     fun `an email nobody registered locks the same way, so a lock reveals nothing`() {
         val email = "unknown-${System.nanoTime()}@test.com"
-        // No code was ever issued: every attempt is wrong and counts.
-        repeat(MAX_FAILURES - 1) { confirm(email, WRONG_CODE).andExpect { status { isBadRequest() } } }
+        // A code is issued for any email, registered or not, and wrong guesses lock it the same way.
+        seedChallenge(email)
+        repeat(MAX_ATTEMPTS) { confirm(email, WRONG_CODE).andExpect { status { isBadRequest() } } }
+        otpChallengeRepository.deleteAll(otpChallengeRepository.findAll().filter { it.email == email })
+        seedChallenge(email)
+        repeat(MAX_FAILURES - MAX_ATTEMPTS - 1) { confirm(email, WRONG_CODE).andExpect { status { isBadRequest() } } }
         confirm(email, WRONG_CODE).andExpect { status { isTooManyRequests() } }
+    }
+
+    @Test
+    fun `confirms for an email that was never sent a code do not lock it`() {
+        val email = "never-asked-${System.nanoTime()}@test.com"
+        repeat(MAX_FAILURES + 2) { confirm(email, WRONG_CODE).andExpect { status { isBadRequest() } } }
     }
 
     private fun seedChallenge(email: String) {

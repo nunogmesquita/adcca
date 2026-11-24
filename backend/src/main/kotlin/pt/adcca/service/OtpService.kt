@@ -101,8 +101,10 @@ class OtpService(
     fun confirmCode(rawEmail: String, rawCode: String): String {
         val email = normalize(rawEmail)
         otpLockout.requireNotLocked(email)
+        // No code was ever sent: nothing to guess, so it must not count towards locking the email,
+        // or anyone could lock a parent out by typing their address.
         val challenge = otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc(email)
-            ?: rejectCode(email)
+            ?: throw BadRequestException(Messages.OTP_INVALID_OR_EXPIRED)
 
         if (challenge.expiresAt.isBefore(Instant.now())) {
             rejectCode(email)

@@ -188,14 +188,15 @@ class OtpServiceTest {
     }
 
     @Test
-    fun `confirmCode throws when no challenge exists`() {
+    fun `confirmCode throws when no challenge exists, without counting towards the lock`() {
         whenever(otpChallengeRepository.findFirstForUpdateByEmailAndConsumedFalseOrderByCreatedAtDesc(any()))
             .thenReturn(null)
 
         assertThrows(BadRequestException::class.java) {
             service.confirmCode("maria@test.com", "123456")
         }
-        verify(otpLockout).recordFailure("maria@test.com")
+        // Otherwise anyone could lock a parent out by typing their email ten times.
+        verify(otpLockout, org.mockito.kotlin.never()).recordFailure(any())
     }
 
     @Test
