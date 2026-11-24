@@ -18,7 +18,7 @@ const UUID = /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/gi;
  * "Script error." the browser gives for other origins (extensions, injected scripts).
  */
 const NOISE =
-	/^(script error\.?|resizeobserver loop|failed to fetch|load failed|networkerror when attempting to fetch|the operation was aborted)/i;
+	/^(script error\.?|resizeobserver loop|failed to fetch|load failed|networkerror when attempting to fetch|the operation was aborted|sem ligação ao servidor)/i;
 
 /** The current route without query string, hash or ids, so reports group by page and carry no identifiers. */
 export function routeOf(pathname: string): string {

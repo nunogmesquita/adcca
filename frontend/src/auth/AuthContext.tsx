@@ -15,6 +15,7 @@ import {
 	useState,
 } from "react";
 import { t } from "@/i18n";
+import { cognitoMessage } from "./cognitoErrors";
 import { cognitoConfig } from "./config";
 import { clearGameHold, idleRemainingMs, recordActivity } from "./idleSession";
 import { forgetUser, readLastUser, rememberUser } from "./lastUser";
@@ -113,7 +114,7 @@ function performUpdateAttributes(user: CognitoUser, name: string): Promise<void>
 	return new Promise((resolve, reject) => {
 		user.updateAttributes([{ Name: "name", Value: name }], (err) => {
 			if (err) {
-				reject(new Error(err.message));
+				reject(new Error(cognitoMessage(err, t("common.requestError"))));
 				return;
 			}
 			resolve();
@@ -129,7 +130,7 @@ function performChangePassword(
 	return new Promise((resolve, reject) => {
 		user.changePassword(oldPassword, newPassword, (err) => {
 			if (err) {
-				reject(new Error(err.message));
+				reject(new Error(cognitoMessage(err, t("auth.changePassword.errorChange"))));
 				return;
 			}
 			resolve();
@@ -376,7 +377,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 						resolve({ status: "SUCCESS" });
 					},
 					onFailure: (err) => {
-						resolve({ status: "ERROR", message: err.message || t("auth.login.errorLogin") });
+						resolve({ status: "ERROR", message: cognitoMessage(err, t("auth.login.errorLogin")) });
 					},
 					newPasswordRequired: (userAttributes, requiredAttributes) => {
 						setCognitoUser(authUser);
@@ -396,7 +397,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		(newPassword: string, attributes: Record<string, string> = {}): Promise<void> => {
 			return new Promise((resolve, reject) => {
 				if (!cognitoUser) {
-					reject(new Error("No active session"));
+					reject(new Error(t("common.sessionExpired")));
 					return;
 				}
 				cognitoUser.completeNewPasswordChallenge(newPassword, attributes, {
@@ -408,7 +409,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 						resolve();
 					},
 					onFailure: (err) => {
-						reject(new Error(err.message || t("auth.changePassword.errorChange")));
+						reject(new Error(cognitoMessage(err, t("auth.changePassword.errorChange"))));
 					},
 				});
 			});
@@ -418,7 +419,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
 	const updateProfile = useCallback(async ({ name }: { name: string }): Promise<void> => {
 		const currentUser = userPool.getCurrentUser();
-		if (!currentUser) throw new Error("No active session");
+		if (!currentUser) throw new Error(t("common.sessionExpired"));
 		await getValidSession(currentUser);
 		await performUpdateAttributes(currentUser, name);
 		setUser((prev) => (prev ? { ...prev, name } : prev));
@@ -427,7 +428,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const changePassword = useCallback(
 		async (oldPassword: string, newPassword: string): Promise<void> => {
 			const currentUser = userPool.getCurrentUser();
-			if (!currentUser) throw new Error("No active session");
+			if (!currentUser) throw new Error(t("common.sessionExpired"));
 			await getValidSession(currentUser);
 			await performChangePassword(currentUser, oldPassword, newPassword);
 		},

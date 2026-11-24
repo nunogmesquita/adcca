@@ -1,5 +1,5 @@
 import type { GalleryAlbumDetail } from "./gallery";
-import { API_BASE_URL, ApiError, throwIfNotOk } from "./http";
+import { API_BASE_URL, ApiError, networkFetch, throwIfNotOk } from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
 
 /**
@@ -266,7 +266,7 @@ function token(): string {
 }
 
 async function portalFetch(path: string, init?: RequestInit): Promise<Response> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/parent${path}`, {
+	const response = await networkFetch(`${API_BASE_URL}/api/v1/parent${path}`, {
 		...init,
 		headers: {
 			"Content-Type": "application/json",

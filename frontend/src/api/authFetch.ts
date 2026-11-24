@@ -1,7 +1,7 @@
 import { t } from "@/i18n";
 import { type LogoutReason, loginUrl } from "../auth/logoutReason";
 import { SessionExpiredError } from "../auth/sessionExpired";
-import { ApiError, throwIfNotOk } from "./http";
+import { ApiError, networkFetch, throwIfNotOk } from "./http";
 
 type GetToken = () => Promise<string | null>;
 
@@ -49,7 +49,7 @@ export async function authFetch(url: string, options?: RequestInit): Promise<Res
 	// Tells the server which panel is asking: an admin who is also a coach is held to their own
 	// teams in the coach panel, and sees everything in the admin one.
 	if (window.location.pathname.startsWith(COACH_PANEL_PATH)) headers["X-Panel"] = "coach";
-	const response = await fetch(url, { ...options, headers });
+	const response = await networkFetch(url, { ...options, headers });
 	if (response.status === 401) endExpiredSession();
 	await throwIfNotOk(response);
 	return response;

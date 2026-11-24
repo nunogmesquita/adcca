@@ -1,6 +1,6 @@
 import { t } from "@/i18n";
 import { authFetch } from "./authFetch";
-import { API_BASE_URL, publicFetch, throwIfNotOk } from "./http";
+import { API_BASE_URL, networkFetch, publicFetch, throwIfNotOk } from "./http";
 
 export type EntityType = "ATHLETE" | "PARENT" | "COACH" | "NEWS" | "EQUIPMENT_ITEM";
 export type DocumentType =
@@ -102,7 +102,7 @@ export async function requestPublicUploadUrl(
 
 export async function uploadFileToS3(uploadUrl: string, file: File): Promise<void> {
 	// Straight to S3 with the presigned URL: its signature covers this exact Content-Type.
-	const response = await fetch(uploadUrl, {
+	const response = await networkFetch(uploadUrl, {
 		method: "PUT",
 		headers: { "Content-Type": file.type },
 		body: file,

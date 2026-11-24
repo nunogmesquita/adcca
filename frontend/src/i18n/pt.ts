@@ -3368,6 +3368,16 @@ export const pt = {
 	},
 
 	auth: {
+		errors: {
+			wrongCredentials: "Email ou palavra-passe incorretos.",
+			tooManyAttempts: "Demasiadas tentativas. Aguarde alguns minutos e tente de novo.",
+			notConfirmed: "A conta ainda não foi ativada. Use o convite que recebeu por email.",
+			resetRequired: "Tem de definir uma nova palavra-passe. Use «Esqueci-me da palavra-passe».",
+			passwordPolicy:
+				"A palavra-passe tem de ter pelo menos 12 caracteres, com maiúsculas, minúsculas e números.",
+			codeInvalid: "O código não está correto.",
+			codeExpired: "O código expirou. Peça um novo.",
+		},
 		login: {
 			title: "Iniciar sessão",
 			subtitle: "Área reservada ADCCA",
