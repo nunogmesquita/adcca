@@ -125,7 +125,13 @@ class GlobalExceptionHandler {
     /** A database constraint (unique, foreign key) refused the change: a conflict, not a crash. */
     @ExceptionHandler(DataIntegrityViolationException::class)
     fun handleDataIntegrityViolation(ex: DataIntegrityViolationException): ProblemDetail {
-        log.warn("Data integrity violation: {}", ex.mostSpecificCause.message)
+        // Only the constraint: Postgres' message repeats the value (an email, a NIF), and ERROR and
+        // WARN lines are emailed by the log notifier.
+        val constraint = generateSequence<Throwable>(ex) { it.cause }
+            .filterIsInstance<org.hibernate.exception.ConstraintViolationException>()
+            .firstNotNullOfOrNull { it.constraintName }
+            ?: ex.mostSpecificCause.javaClass.simpleName
+        log.warn("Data integrity violation on {}", constraint)
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, Messages.DATA_CONFLICT)
     }
 
