@@ -328,7 +328,16 @@ class ParentPortalService(
         val submission = submissionRepository.findById(submissionId).orElse(null)
             ?.takeIf { it.athlete.parent.id == parent.id || it.parent.id == parent.id }
             ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
-        return submission.snapshot ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
+        val snapshot = submission.snapshot
+            ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
+        // Sent by another guardian (before a change of guardian): their own identity stays theirs.
+        return if (submission.parent.id == parent.id) snapshot else withoutGuardianIdentity(snapshot)
+    }
+
+    private fun withoutGuardianIdentity(snapshot: Map<String, Any?>): Map<String, Any?> {
+        val guardian = snapshot["parent"] as? Map<*, *> ?: return snapshot
+        val kept = guardian.filterKeys { it in SHAREABLE_GUARDIAN_FIELDS }
+        return snapshot + ("parent" to kept)
     }
 
     /** Every child [parent] may see, co-guarded ones included: live ones first, then by name. */
@@ -440,6 +449,9 @@ class ParentPortalService(
 
     private companion object {
         val LIVE = setOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.WAITLISTED)
+
+        /** What another guardian's part of a snapshot keeps: who they are, not their ids or contacts. */
+        val SHAREABLE_GUARDIAN_FIELDS = setOf("name", "relation")
         val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
         val LISBON: ZoneId = ZoneId.of("Europe/Lisbon")
         const val MONTH_KEY_LENGTH = 7
