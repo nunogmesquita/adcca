@@ -53,8 +53,11 @@ describe("MediaLightbox", () => {
 	it("follows a swipe", () => {
 		render(<Harness />);
 		const dialog = screen.getByRole("dialog");
-		fireEvent.touchStart(dialog, { touches: [{ clientX: 300 }] });
-		fireEvent.touchEnd(dialog, { changedTouches: [{ clientX: 100 }] });
+		// Both lists on each event, as a browser sends them: the scroll lock reads changedTouches too.
+		const start = [{ clientX: 300, clientY: 200 }];
+		const end = [{ clientX: 100, clientY: 200 }];
+		fireEvent.touchStart(dialog, { touches: start, changedTouches: start });
+		fireEvent.touchEnd(dialog, { touches: [], changedTouches: end });
 		expect(screen.getByText("2 / 3")).toBeInTheDocument();
 	});
 
