@@ -3,7 +3,12 @@ import { useState } from "react";
 import { Link, Navigate, useNavigate, useSearchParams } from "react-router";
 import { getParentVerificationToken } from "@/api/parentVerification";
 import { recordActivity } from "@/auth/idleSession";
-import { LOGOUT_REASON_PARAM, parseLogoutReason } from "@/auth/logoutReason.ts";
+import {
+	LOGOUT_REASON_PARAM,
+	parseLogoutReason,
+	RETURN_TO_PARAM,
+	safeReturnPath,
+} from "@/auth/logoutReason.ts";
 import { BoloRei, EggHunt, FestiveBackdrop, FestiveCrest, SnowCap } from "@/components/festive";
 import { ChoiceCards } from "@/components/form";
 import { Alert, Button, Crest, ICONS, Icon } from "@/components/ui";
@@ -47,6 +52,9 @@ export function LoginPage() {
 		return <Navigate to="/encarregado" replace />;
 
 	if (user) {
+		const back = safeReturnPath(searchParams.get(RETURN_TO_PARAM));
+		const allowed = back && (user.isAdmin || back.startsWith("/treinador"));
+		if (allowed) return <Navigate to={back} replace />;
 		if (user.isAdmin) return <Navigate to="/admin" replace />;
 		if (user.isCoach) return <Navigate to="/treinador" replace />;
 		return <Navigate to="/" replace />;

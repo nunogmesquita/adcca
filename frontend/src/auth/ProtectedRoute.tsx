@@ -1,7 +1,8 @@
 import type React from "react";
-import { Navigate } from "react-router";
+import { Navigate, useLocation } from "react-router";
 import { PageLoading } from "@/components/ui/PageLoading";
 import { useAuth } from "./AuthContext";
+import { loginUrl } from "./logoutReason";
 
 interface ProtectedRouteProps {
 	children: React.ReactNode;
@@ -10,6 +11,7 @@ interface ProtectedRouteProps {
 
 export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRouteProps>) {
 	const { user, loading } = useAuth();
+	const location = useLocation();
 
 	// Explicit local-dev bypass. Must be opted into via VITE_SKIP_AUTH=true and is
 	// never enabled by default, so it cannot leak into a deployed build. Never set
@@ -21,7 +23,8 @@ export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRou
 	if (loading) return <PageLoading />;
 
 	if (!user) {
-		return <Navigate to="/login" replace />;
+		// A link from an email to a panel page lands there after signing in.
+		return <Navigate to={loginUrl(undefined, location.pathname + location.search)} replace />;
 	}
 
 	if (requiredRole === "ADMIN" && !user.isAdmin) {

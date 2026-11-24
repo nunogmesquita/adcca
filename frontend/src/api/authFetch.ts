@@ -26,7 +26,8 @@ export function setUnauthorizedHandler(handler: (reason: LogoutReason) => void) 
 
 function endExpiredSession(): never {
 	unauthorizedHandler?.("expirada");
-	window.location.href = loginUrl("expirada");
+	// Back to the same page once signed in again.
+	window.location.href = loginUrl("expirada", window.location.pathname + window.location.search);
 	throw new ApiError(t("common.sessionExpired"), 401);
 }
 
