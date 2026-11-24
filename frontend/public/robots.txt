@@ -4,3 +4,5 @@ Disallow: /treinador
 Disallow: /login
 Disallow: /alterar-password
 Disallow: /pagamento/
+Disallow: /encarregado
+Disallow: /recuperar-password

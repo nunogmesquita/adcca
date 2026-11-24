@@ -203,6 +203,9 @@ jobs:
           # The API origin is configuration, not a stack output: one value in cdk.json.
           API_URL=$(jq -er .context.apiUrl infrastructure/cdk.json)
           echo "api_url=$API_URL" >> "$GITHUB_OUTPUT"
+          # The site's own address, for the absolute links of the share previews (og:url, og:image).
+          SITE_URL=$(jq -er .context.frontendUrl infrastructure/cdk.json)
+          echo "site_url=$SITE_URL" >> "$GITHUB_OUTPUT"
 
       # ── 3. Build & push backend image ───────────
       - name: Login to ECR
@@ -362,6 +365,7 @@ jobs:
           VITE_COGNITO_USER_POOL_ID: ${{ steps.outputs.outputs.user_pool_id }}
           VITE_COGNITO_CLIENT_ID: ${{ steps.outputs.outputs.client_id }}
           VITE_COGNITO_REGION: ${{ env.AWS_REGION }}
+          VITE_SITE_URL: ${{ steps.outputs.outputs.site_url }}
         run: npm run build:prod
 
       # Order matters: a tab still running the previous release lazy-loads its own hashed
