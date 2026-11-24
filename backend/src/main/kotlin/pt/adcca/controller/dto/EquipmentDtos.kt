@@ -138,7 +138,9 @@ data class BulkUpdateEquipmentOrdersRequest(
 )
 
 data class OverrideEquipmentOrderAmountRequest(
+    @field:DecimalMin(value = "0", message = Messages.VALUE_NOT_NEGATIVE)
     val amount: BigDecimal?,
+    @field:Size(max = 255)
     val reason: String? = null,
 )
 
