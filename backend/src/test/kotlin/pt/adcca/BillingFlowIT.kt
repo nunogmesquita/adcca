@@ -221,4 +221,35 @@ class BillingFlowIT : IntegrationTestBase() {
         // The regular monthly run still finds the regular invoice, not the off-cycle one.
         assertEquals(regular!!.id, invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!.id)
     }
+
+    @Test
+    fun `initial fees on a cancelled invoice are billed again`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 9, 1))
+        val enrollment = enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 1))
+        val september = invoiceGenerationService.generateForParent(parent.id!!, "2026-09")!!
+        september.status = pt.adcca.model.InvoiceStatus.CANCELLED
+        invoiceRepository.saveAndFlush(september)
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").single()
+
+        assertEquals(1, catchUp.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, catchUp.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+    }
+
+    @Test
+    fun `initial fees still count once the enrollment they were billed through is gone`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 9, 1))
+        val first = enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 1))
+        val september = invoiceGenerationService.generateForParent(parent.id!!, "2026-09")!!
+        september.lineItems.forEach { it.enrollment = null }
+        invoiceRepository.saveAndFlush(september)
+        enrollmentRepository.delete(first)
+        val second = enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 10, 1))
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(second.id!!), "2026-10").single()
+
+        assertEquals(0, catchUp.lineItems.count { it.type == LineItemType.INSURANCE })
+    }
 }

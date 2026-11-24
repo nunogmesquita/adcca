@@ -400,6 +400,8 @@ class InvoiceGenerationService(
                 description = "$label - ${highest.activity.sport} (${athlete.name})",
                 amount = owed,
                 type = type,
+                athleteId = athlete.id,
+                season = season,
             ),
         )
     }

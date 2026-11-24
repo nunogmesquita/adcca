@@ -29,15 +29,16 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     /**
      * Total of the once-per-season charges (insurance / annual enrollment fee) of [type] already
      * billed to [athleteId] for [season], across all of the athlete's activities: an athlete pays
-     * one of each per season, whatever the number of activities.
+     * one of each per season, whatever the number of activities. Cancelled invoices charged nothing.
      */
     @Query(
         """
-        SELECT COALESCE(SUM(li.amount), 0)
+        SELECT COALESCE(SUM(li.amount - li.discount), 0)
         FROM InvoiceLineItem li
         WHERE li.type = :type
-          AND li.enrollment.athlete.id = :athleteId
-          AND li.enrollment.activity.season = :season
+          AND li.athleteId = :athleteId
+          AND li.season = :season
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
         """,
     )
     fun sumSeasonCharge(
