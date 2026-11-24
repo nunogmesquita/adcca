@@ -61,6 +61,17 @@ class CoachAuthServiceTest {
     }
 
     @Test
+    fun `a deactivated coach is refused even with a token that has not expired`() {
+        val service = createService(cognitoEnabled = true)
+        val coach = createCoach("Ricardo", "sub-off").apply { active = false }
+        whenever(coachRepository.findByCognitoSub("sub-off")).thenReturn(coach)
+
+        val ex = assertThrows<ForbiddenException> { service.resolveCoach(createJwt("sub-off")) }
+
+        assertEquals(CoachAuthService.COACH_INACTIVE, ex.code)
+    }
+
+    @Test
     fun `Should refuse with NOT_A_COACH when the account is not linked to a coach`() {
         val service = createService(cognitoEnabled = true)
         whenever(coachRepository.findByCognitoSub("unknown-sub")).thenReturn(null)

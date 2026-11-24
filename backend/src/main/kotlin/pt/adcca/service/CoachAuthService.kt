@@ -5,6 +5,7 @@ import org.springframework.beans.factory.annotation.Value
 import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.stereotype.Service
 import pt.adcca.error.ForbiddenException
+import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.error.UnauthorizedException
 import pt.adcca.model.Coach
@@ -37,8 +38,12 @@ class CoachAuthService(
         val sub = jwt?.subject
             ?: throw UnauthorizedException("Sessão inválida")
 
-        return coachRepository.findByCognitoSub(sub)
+        val coach = coachRepository.findByCognitoSub(sub)
             ?: throw ForbiddenException("Nenhum treinador associado a esta conta", NOT_A_COACH)
+        // Deactivating removes the Cognito group, but a token issued before stays valid for up to an
+        // hour: refuse it here so access ends at once.
+        if (!coach.active) throw ForbiddenException(Messages.COACH_INACTIVE, COACH_INACTIVE)
+        return coach
     }
 
     /** The coach behind the JWT, or null for an account without one, such as an admin who doesn't coach. */
@@ -65,5 +70,6 @@ class CoachAuthService(
 
     companion object {
         const val NOT_A_COACH = "NOT_A_COACH"
+        const val COACH_INACTIVE = "COACH_INACTIVE"
     }
 }
