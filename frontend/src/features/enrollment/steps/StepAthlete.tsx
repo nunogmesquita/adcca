@@ -11,7 +11,13 @@ import {
 import { DateInput } from "@/components/form/DateInput";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
-import { formatZipCode, validateCc, validateNif, ZIP_CODE_PLACEHOLDER } from "@/utils/validation";
+import {
+	formatZipCode,
+	normalizePhone,
+	validateCc,
+	validateNif,
+	ZIP_CODE_PLACEHOLDER,
+} from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
 
 interface StepAthleteProps {
@@ -265,8 +271,8 @@ export function StepAthlete({
 							inputMode="tel"
 							autoComplete="off"
 							value={athletePhone}
-							onChange={(e) => setAthletePhone(e.target.value.replace(/\D/g, ""))}
-							maxLength={9}
+							onChange={(e) => setAthletePhone(normalizePhone(e.target.value))}
+							maxLength={17}
 							className="form-input"
 						/>
 					)}

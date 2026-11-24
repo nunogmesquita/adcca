@@ -1,7 +1,7 @@
 import { FieldGroup, FormField, FormStep, NavButtons, YesNoField } from "@/components/form";
 import { DateInput } from "@/components/form/DateInput";
 import { t } from "@/i18n";
-import { validateCc, validateNif } from "@/utils/validation";
+import { normalizePhone, validateCc, validateNif } from "@/utils/validation";
 
 interface StepParentProps {
 	name: string;
@@ -107,8 +107,8 @@ export function StepParent({
 							inputMode="tel"
 							autoComplete="tel-national"
 							value={phone}
-							onChange={(e) => setPhone(e.target.value.replace(/\D/g, ""))}
-							maxLength={9}
+							onChange={(e) => setPhone(normalizePhone(e.target.value))}
+							maxLength={17}
 							className="form-input"
 						/>
 					)}

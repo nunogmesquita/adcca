@@ -340,3 +340,12 @@ describe("formatZipCode", () => {
 		expect(formatZipCode("47a00 1234567")).toBe("4700-123");
 	});
 });
+
+describe("normalizePhone", () => {
+	it("keeps the nine national digits of a typed or autofilled number", async () => {
+		const { normalizePhone } = await import("./validation");
+		expect(normalizePhone("+351 912 345 678")).toBe("912345678");
+		expect(normalizePhone("00351912345678")).toBe("912345678");
+		expect(normalizePhone("912 345 678")).toBe("912345678");
+	});
+});
