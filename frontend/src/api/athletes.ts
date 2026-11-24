@@ -111,6 +111,8 @@ export interface AthleteDetail {
 	consentsGivenBy?: string | null;
 	/** Set once the athlete was erased (terminal). */
 	anonymizedAt?: string | null;
+	/** The guardian's image answer on the latest enrolment; null when never answered. */
+	imageConsent?: boolean | null;
 }
 
 export interface UpdateAthleteRequest {
@@ -270,4 +272,12 @@ export function filterAthletesBySearch(
 	return athletes
 		.filter((a) => a.name.toLowerCase().includes(q) || a.parentName.toLowerCase().includes(q))
 		.slice(0, limit);
+}
+
+/** This season's athletes whose guardian did not authorise images, with their activities. */
+export async function fetchAthletesWithoutImageConsent(): Promise<
+	{ id: string; name: string; activities: string[] }[]
+> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/athletes/no-image-consent`);
+	return response.json();
 }

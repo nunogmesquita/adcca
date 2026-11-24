@@ -25,6 +25,7 @@ import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
 import { validationMessages as msg } from "@/utils/validation";
+import { NewsImageConsentNotice } from "./NewsImageConsentNotice";
 
 import { formatNewsDate, VisibilityBadge } from "./news.config";
 
@@ -422,6 +423,7 @@ function ImageSection({
 					onRemove={remove}
 					previewAlt={t("admin.news.form.imagePreview")}
 				/>
+				<NewsImageConsentNotice />
 			</EditDialog>
 		</>
 	);

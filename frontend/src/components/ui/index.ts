@@ -57,6 +57,7 @@ export type { NavTab } from "./NavTabs";
 export { NavTabs } from "./NavTabs";
 export type { NextStepAction } from "./NextStep";
 export { NextStep } from "./NextStep";
+export { NoImageConsentNotice, type NoImageConsentPerson } from "./NoImageConsentNotice";
 export { PageHeader } from "./PageHeader";
 export { PageHero } from "./PageHero";
 export type { PanelStatus } from "./Panel";

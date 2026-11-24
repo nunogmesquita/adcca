@@ -3851,6 +3851,14 @@ export const pt = {
 		clear: "Alterar",
 	},
 
+	imageConsent: {
+		title: "{{count}} atleta(s) sem autorização de imagem",
+		text: "Não publique fotografias ou vídeos em que apareçam:",
+		athleteRefused:
+			"Sem autorização de imagem: o encarregado recusou. Não publique fotografias em que apareça.",
+		athleteUnanswered:
+			"Sem autorização de imagem: o encarregado ainda não respondeu. Não publique fotografias em que apareça.",
+	},
 	confirmDialog: {
 		cancel: "Cancelar",
 		delete: "Eliminar",

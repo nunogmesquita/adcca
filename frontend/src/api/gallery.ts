@@ -56,6 +56,12 @@ interface UploadTarget {
 
 const base = (teamId: string) => `${API_BASE_URL}/api/v1/coach/teams/${teamId}/gallery`;
 
+/** The team's players whose guardian did not authorise images. */
+export async function fetchNoImageConsent(teamId: string): Promise<{ id: string; name: string }[]> {
+	const response = await authFetch(`${base(teamId)}/no-image-consent`);
+	return response.json();
+}
+
 async function json<T>(response: Promise<Response>): Promise<T> {
 	return (await response).json() as Promise<T>;
 }

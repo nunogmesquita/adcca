@@ -1,7 +1,15 @@
 import { useState } from "react";
 import type { GalleryTeamRef } from "@/api/gallery";
 import { FileDrop } from "@/components/form";
-import { Alert, Button, Dialog, DialogFooter, Icon } from "@/components/ui";
+import {
+	Alert,
+	Button,
+	Dialog,
+	DialogFooter,
+	Icon,
+	NoImageConsentNotice,
+	type NoImageConsentPerson,
+} from "@/components/ui";
 import { t } from "@/i18n";
 import type { PreparedMedia } from "@/utils/media/prepareMedia";
 import { MAX_FILES_PER_BATCH, type UploadEntry, useUploadQueue } from "../useUploadQueue";
@@ -25,6 +33,8 @@ interface MediaUploadDialogProps {
 	) => Promise<void>;
 	/** Called once every file is done or the dialog closes with some sent, to show them. */
 	readonly onUploaded: (albumId: string) => void;
+	/** Players who must not appear in the photos (no image authorisation). */
+	readonly noImageConsent?: readonly NoImageConsentPerson[];
 }
 
 function statusText(entry: UploadEntry): string {
@@ -61,6 +71,7 @@ export function MediaUploadDialog({
 	newAlbum,
 	send,
 	onUploaded,
+	noImageConsent,
 }: MediaUploadDialogProps) {
 	const [fields, setFields] = useState<AlbumFieldsValue | null>(newAlbum?.initial ?? null);
 	const [target, setTarget] = useState<string | null>(albumId ?? null);
@@ -112,6 +123,7 @@ export function MediaUploadDialog({
 			maxWidth="max-w-xl"
 		>
 			<div className="space-y-4">
+				<NoImageConsentNotice people={noImageConsent ?? []} />
 				{newAlbum && fields && !target && (
 					<AlbumFields value={fields} onChange={setFields} teams={newAlbum.teams} />
 				)}
