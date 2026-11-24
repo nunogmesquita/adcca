@@ -1,3 +1,4 @@
+import { csvCell } from "@/components/table/csv";
 import { t } from "@/i18n";
 import { downloadBlob, safeName } from "@/utils/pdfUtils";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -5,7 +6,9 @@ import type { LiveEvent } from "./liveGame";
 import type { LivePlayer } from "./livePlayers";
 import type { ArchivedLog } from "./liveQueue";
 
-const cell = (value: string) => `"${value.replaceAll('"', '""')}"`;
+// The shared encoder: athlete and opponent names are typed by parents and coaches, and a name
+// starting with "=" must not run as a formula in Excel.
+const cell = csvCell;
 
 /** A log as CSV, one line per row, with players by name where the call-up still knows them. */
 export function logCsv(
