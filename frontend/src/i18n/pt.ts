@@ -2168,7 +2168,6 @@ export const pt = {
 			createTitle: "Criar atividade",
 			deleteDialogTitle: "Eliminar atividade",
 			deleteConfirm: "Tem a certeza que pretende eliminar a atividade",
-			deleteForce: "Eliminar mesmo assim",
 			coachTbd: "A definir",
 			priceEurMonth: "{{price}}/mês",
 			priceEur: "{{price}}",
@@ -3236,7 +3235,7 @@ export const pt = {
 				sportPlaceholder: "Ex: Futsal",
 				locationPlaceholder: "Ex: Pavilhão",
 				programPlaceholder: "Ex: Regular",
-				deleteWarningSport: "Todas as atividades e inscrições associadas serão eliminadas.",
+				deleteSportTitle: "Eliminar modalidade",
 				noItems: "Nenhum item registado.",
 			},
 			whatsapp: {
@@ -3344,6 +3343,18 @@ export const pt = {
 			goToSeasons: "Gerir épocas nas Configurações",
 			statusActive: "Ativo",
 			statusSuspended: "Suspenso",
+			historyDelete: {
+				intro: "Eliminar «{{name}}» apaga também:",
+				enrollments: "{{count}} inscrição(ões)",
+				teams: "{{count}} equipa(s)",
+				events: "{{count}} treino(s) e jogo(s) do calendário",
+				attendance: "{{count}} registo(s) de presença",
+				invoiceLines: "{{count}} linha(s) de fatura deixam de apontar para a inscrição",
+				invoicesStay:
+					"As faturas e os pagamentos ficam. Esta ação não pode ser desfeita: para deixar de usar uma atividade, prefira fechá-la.",
+				plain: "Eliminar «{{name}}»? Não tem inscrições, equipas nem faturas.",
+				confirm: "Eliminar com o histórico",
+			},
 			editableList: {
 				addConfirmTitle: "Adicionar {{item}}",
 				addConfirmMsg: 'Tem a certeza que pretende adicionar "{{name}}"?',

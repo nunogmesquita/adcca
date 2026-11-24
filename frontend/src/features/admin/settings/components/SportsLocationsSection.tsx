@@ -1,4 +1,5 @@
 import { useEffect, useState } from "react";
+import { fetchSportDeletionImpact } from "@/api/activities";
 import {
 	createLocation,
 	createProgram,
@@ -10,6 +11,7 @@ import {
 	fetchPrograms,
 	fetchSports,
 } from "@/api/admin";
+import { HistoryDeleteDialog } from "@/features/admin/shared/HistoryDeleteDialog";
 import { t } from "@/i18n";
 import { CollapsibleSection } from "./CollapsibleSection";
 import { EditableList } from "./EditableList";
@@ -40,7 +42,19 @@ export function SportsLocationsSection() {
 						setSports(await fetchSports());
 					}}
 					placeholder={t("admin.settings.sportsLocations.sportPlaceholder")}
-					deleteWarning={t("admin.settings.sportsLocations.deleteWarningSport")}
+					renderDeleteDialog={(name, close) => (
+						<HistoryDeleteDialog
+							title={t("admin.settings.sportsLocations.deleteSportTitle")}
+							label={name}
+							loadImpact={() => fetchSportDeletionImpact(name)}
+							onDelete={async (confirm) => {
+								await deleteSport(name, confirm ?? undefined);
+								setSports(await fetchSports());
+								close();
+							}}
+							onCancel={close}
+						/>
+					)}
 				/>
 				<EditableList
 					title={t("admin.settings.sportsLocations.locations")}
