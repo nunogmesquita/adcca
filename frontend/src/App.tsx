@@ -4,35 +4,95 @@ import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/layout";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { PageLoading } from "./components/ui/PageLoading";
-import { ColoniasEnrollmentPage } from "./features/colonias/ColoniasEnrollmentPage";
-import { AddActivityPage } from "./features/enrollment/AddActivityPage";
-import { AddActivitySearchPage } from "./features/enrollment/AddActivitySearchPage";
-import { EnrollmentPage } from "./features/enrollment/EnrollmentPage";
-import { EnrollmentTypePage } from "./features/enrollment/EnrollmentTypePage";
-import { RenewalPage } from "./features/enrollment/RenewalPage";
-import { RenewalSearchPage } from "./features/enrollment/RenewalSearchPage";
-import { EquipmentOrderPage } from "./features/equipment/EquipmentOrderPage";
-import { FeriasDesportivasEnrollmentPage } from "./features/ferias-desportivas/FeriasDesportivasEnrollmentPage";
-import { PaymentResultPage } from "./features/payment/PaymentResultPage";
-import { AboutPage } from "./pages/AboutPage";
-import { AgendaPage } from "./pages/AgendaPage";
 import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
 import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
 import { LoginPage } from "./pages/auth/LoginPage";
-import { ContactsPage } from "./pages/ContactsPage";
 import { HomePage } from "./pages/HomePage";
-import { ModalidadesPage } from "./pages/ModalidadesPage";
 import { NotFoundPage } from "./pages/NotFoundPage";
-import { PalmaresPage, PalmaresRedirect } from "./pages/PalmaresPage";
-import { RecruitmentPage } from "./pages/RecruitmentPage";
-import { SchedulesPage } from "./pages/SchedulesPage";
-import { BirthdaysPage } from "./pages/sports/BirthdaysPage";
-import { ColoniasPage } from "./pages/sports/ColoniasPage";
-import { ExtensionPage } from "./pages/sports/ExtensionPage";
-import { FeriasDesportivasPage } from "./pages/sports/FeriasDesportivasPage.tsx";
-import { HoopiPage } from "./pages/sports/HoopiPage";
-import { RentalPage } from "./pages/sports/RentalPage";
 
+// Public pages beyond the home page load on first visit, so a parent opening the site gets a small first bundle.
+const ColoniasEnrollmentPage = lazy(() =>
+	import("./features/colonias/ColoniasEnrollmentPage").then((m) => ({
+		default: m.ColoniasEnrollmentPage,
+	})),
+);
+const AddActivityPage = lazy(() =>
+	import("./features/enrollment/AddActivityPage").then((m) => ({ default: m.AddActivityPage })),
+);
+const AddActivitySearchPage = lazy(() =>
+	import("./features/enrollment/AddActivitySearchPage").then((m) => ({
+		default: m.AddActivitySearchPage,
+	})),
+);
+const EnrollmentPage = lazy(() =>
+	import("./features/enrollment/EnrollmentPage").then((m) => ({ default: m.EnrollmentPage })),
+);
+const EnrollmentTypePage = lazy(() =>
+	import("./features/enrollment/EnrollmentTypePage").then((m) => ({
+		default: m.EnrollmentTypePage,
+	})),
+);
+const RenewalPage = lazy(() =>
+	import("./features/enrollment/RenewalPage").then((m) => ({ default: m.RenewalPage })),
+);
+const RenewalSearchPage = lazy(() =>
+	import("./features/enrollment/RenewalSearchPage").then((m) => ({ default: m.RenewalSearchPage })),
+);
+const EquipmentOrderPage = lazy(() =>
+	import("./features/equipment/EquipmentOrderPage").then((m) => ({
+		default: m.EquipmentOrderPage,
+	})),
+);
+const FeriasDesportivasEnrollmentPage = lazy(() =>
+	import("./features/ferias-desportivas/FeriasDesportivasEnrollmentPage").then((m) => ({
+		default: m.FeriasDesportivasEnrollmentPage,
+	})),
+);
+const PaymentResultPage = lazy(() =>
+	import("./features/payment/PaymentResultPage").then((m) => ({ default: m.PaymentResultPage })),
+);
+const AboutPage = lazy(() => import("./pages/AboutPage").then((m) => ({ default: m.AboutPage })));
+const AgendaPage = lazy(() =>
+	import("./pages/AgendaPage").then((m) => ({ default: m.AgendaPage })),
+);
+const ContactsPage = lazy(() =>
+	import("./pages/ContactsPage").then((m) => ({ default: m.ContactsPage })),
+);
+const ModalidadesPage = lazy(() =>
+	import("./pages/ModalidadesPage").then((m) => ({ default: m.ModalidadesPage })),
+);
+const PalmaresPage = lazy(() =>
+	import("./pages/PalmaresPage").then((m) => ({ default: m.PalmaresPage })),
+);
+const PalmaresRedirect = lazy(() =>
+	import("./pages/PalmaresPage").then((m) => ({ default: m.PalmaresRedirect })),
+);
+const RecruitmentPage = lazy(() =>
+	import("./pages/RecruitmentPage").then((m) => ({ default: m.RecruitmentPage })),
+);
+const SchedulesPage = lazy(() =>
+	import("./pages/SchedulesPage").then((m) => ({ default: m.SchedulesPage })),
+);
+const BirthdaysPage = lazy(() =>
+	import("./pages/sports/BirthdaysPage").then((m) => ({ default: m.BirthdaysPage })),
+);
+const ColoniasPage = lazy(() =>
+	import("./pages/sports/ColoniasPage").then((m) => ({ default: m.ColoniasPage })),
+);
+const ExtensionPage = lazy(() =>
+	import("./pages/sports/ExtensionPage").then((m) => ({ default: m.ExtensionPage })),
+);
+const FeriasDesportivasPage = lazy(() =>
+	import("./pages/sports/FeriasDesportivasPage.tsx").then((m) => ({
+		default: m.FeriasDesportivasPage,
+	})),
+);
+const HoopiPage = lazy(() =>
+	import("./pages/sports/HoopiPage").then((m) => ({ default: m.HoopiPage })),
+);
+const RentalPage = lazy(() =>
+	import("./pages/sports/RentalPage").then((m) => ({ default: m.RentalPage })),
+);
 const AdminApp = lazy(() =>
 	import("./features/admin/AdminApp").then((m) => ({ default: m.AdminApp })),
 );
