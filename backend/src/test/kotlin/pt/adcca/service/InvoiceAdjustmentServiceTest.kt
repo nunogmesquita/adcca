@@ -280,8 +280,6 @@ class InvoiceAdjustmentServiceTest {
         invoice.netAmount = BigDecimal("10.00")
         whenever(invoiceLineItemRepository.findInvoicesForEnrollment(enr.id!!)).thenReturn(listOf(invoice))
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
-        whenever(parentCreditService.addCredit(eq(parent.id!!), eq(BigDecimal("15.00")), any()))
-            .thenReturn(ParentCredit(parent = parent, amount = BigDecimal("15.00"), remaining = BigDecimal("15.00"), reason = "x"))
 
         service.applyForCancelledEnrollment(
             enr, listOf(InvoiceAdjustment(invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal("5.00"))),
@@ -290,7 +288,7 @@ class InvoiceAdjustmentServiceTest {
         // Gross 5.00 can absorb only 5.00 of the 20.00 credit; the other 15.00 goes back to the parent.
         assertEquals(0, BigDecimal("5.00").compareTo(invoice.creditApplied))
         assertEquals(0, BigDecimal.ZERO.compareTo(invoice.netAmount))
-        verify(parentCreditService).addCredit(eq(parent.id!!), eq(BigDecimal("15.00")), any())
+        verify(parentCreditService).releaseFromInvoice(eq(invoice), eq(BigDecimal("15.00")), any())
     }
 
     @Test
@@ -367,11 +365,11 @@ class InvoiceAdjustmentServiceTest {
         invoice.creditApplied = BigDecimal("5.00")
         invoice.netAmount = BigDecimal("25.00")
         whenever(invoiceRepository.saveAndFlush(any<Invoice>())).thenAnswer { it.arguments[0] }
-        whenever(parentCreditService.addCredit(any(), any(), any())).thenReturn(ParentCredit(parent = parent, amount = BigDecimal("5.00"), remaining = BigDecimal("5.00"), reason = "x"))
 
         service.removeChargesBeforeDeletion(invoice.lineItems.toList())
 
-        verify(parentCreditService).addCredit(eq(parent.id!!), eq(BigDecimal("5.00")), any())
+        verify(parentCreditService).releaseFromInvoice(eq(invoice), eq(BigDecimal("5.00")), any())
+        verify(parentCreditService, never()).addCredit(any(), any(), any())
     }
 
     @Test

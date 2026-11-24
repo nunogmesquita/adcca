@@ -207,10 +207,11 @@ class InvoiceAdjustmentService(
         val gross = invoice.lineItems.sumOf { it.netAmount }
         val excessCredit = invoice.creditApplied.subtract(gross)
         if (excessCredit > BigDecimal.ZERO) {
-            parentCreditService.addCredit(
-                parentId = invoice.parent.id!!,
-                amount = excessCredit,
-                reason = "Crédito devolvido após ajuste da fatura ${invoice.referenceMonth}",
+            // Back to the credits that paid it, so a later cancel of this invoice cannot restore them again.
+            parentCreditService.releaseFromInvoice(
+                invoice,
+                excessCredit,
+                "Crédito devolvido após ajuste da fatura ${invoice.referenceMonth}",
             )
             invoice.creditApplied = gross
         }
