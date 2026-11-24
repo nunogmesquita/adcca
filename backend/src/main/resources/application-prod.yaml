@@ -72,6 +72,11 @@ web:
     allowed-origins: ${APP_CORS_ALLOWED_ORIGINS:https://adcca.pt,https://www.adcca.pt}
 
 app:
+  # The site's one address. Emails, gallery media and payment return pages all follow it. It comes
+  # from the CORS origin the refresh script already passes (cdk.json frontendUrl), so moving the site
+  # to adcca.pt is that one change plus a certificate; APP_FRONTEND_URL overrides it. ProdSecretsGuard
+  # refuses a value that is not one https origin.
+  frontend-url: ${APP_FRONTEND_URL:${APP_CORS_ALLOWED_ORIGINS:https://adcca.pt}}
   otp:
     # Generated in Secrets Manager (adcca/app-secrets) and injected by the refresh script.
     # No default on purpose: an unset value fails startup instead of signing with a known key.
@@ -84,10 +89,8 @@ app:
     # does not exist and cannot be verified in SES).
     sender: ${APP_EMAIL_SENDER:info@adcca.pt}
     contact-recipient: ${APP_EMAIL_CONTACT_RECIPIENT:info@adcca.pt}
-    # Public origin serving email images (logo). Lives here rather than in the refresh
-    # script because changing that script's env vars replaces the EC2 instance.
-    # Update when the frontend moves to adcca.pt.
-    asset-base-url: https://d202ndkvgr2ql2.cloudfront.net
+    # Public origin serving email images (logo): the site's address, below.
+    asset-base-url: ${app.frontend-url}
   # Keys and the enabled switch come from SSM /adcca/ifthenpay/* as APP_IFTHENPAY_* (refresh
   # script). Without them the integration stays disabled. The redirect URLs follow the
   # frontend origin above, so moving the site to adcca.pt changes them too.
