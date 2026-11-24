@@ -62,6 +62,19 @@ class BirthdaySchedulerTest {
     }
 
     @Test
+    fun `greets a 29 February birthday on 28 February in a common year`() {
+        val leapling = createAthlete("Rita")
+        settingsWithBirthdayEmail(enabled = true)
+        whenever(seasonService.getActiveSeason()).thenReturn(Season(name = SEASON, isActive = true))
+        whenever(athleteRepository.findBirthdayAthletesWithActiveEnrollment(2, 28, SEASON)).thenReturn(emptyList())
+        whenever(athleteRepository.findBirthdayAthletesWithActiveEnrollment(2, 29, SEASON)).thenReturn(listOf(leapling))
+
+        scheduler.runForDate(LocalDate.of(2027, 2, 28))
+
+        verify(emailService).sendBirthdayEmail(leapling, LocalDate.of(2027, 2, 28))
+    }
+
+    @Test
     fun `skips when there is no active season`() {
         settingsWithBirthdayEmail(enabled = true)
         whenever(seasonService.getActiveSeason()).thenThrow(NotFoundException("No active season"))
