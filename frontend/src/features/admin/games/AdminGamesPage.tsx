@@ -60,7 +60,7 @@ export function AdminGamesPage() {
 							onTeam={(team) => go({ vista: "epoca", team })}
 						/>
 					)}
-					{view === "clubes" && <ClubsManager />}
+					{view === "clubes" && <ClubsManager canMergeAndDelete />}
 				</div>
 			</Tabs>
 		</AdminListPage>

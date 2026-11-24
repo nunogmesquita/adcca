@@ -35,7 +35,12 @@ import { ClubGrid } from "./ClubGrid";
  * The opponent clubs registry, the same for admins and coaches: add a club, search, fix a name or
  * pavilion, set a crest, merge a club typed twice into the other, or delete a club nobody has played.
  */
-export function ClubsManager() {
+interface ClubsManagerProps {
+	/** Merging and deleting rewrite every team's games, so only admins get them. */
+	readonly canMergeAndDelete?: boolean;
+}
+
+export function ClubsManager({ canMergeAndDelete = false }: ClubsManagerProps = {}) {
 	const clubs = useAsync(fetchClubs, []);
 	const [query, setQuery] = useState("");
 	const [editing, setEditing] = useState<OpponentClub | null>(null);
@@ -90,13 +95,15 @@ export function ClubsManager() {
 					className="flex flex-wrap items-center justify-between gap-3 rounded-lg border border-status-warning-text/30 bg-status-warning-bg p-3 text-sm text-status-warning-text"
 				>
 					<span>{t("games.clubs.duplicateHint", { a: kept.name, b: dup.name })}</span>
-					<Button
-						size="sm"
-						variant="outline"
-						onClick={() => setMerging({ club: dup, intoId: kept.id })}
-					>
-						{t("games.clubs.mergeInto")}
-					</Button>
+					{canMergeAndDelete && (
+						<Button
+							size="sm"
+							variant="outline"
+							onClick={() => setMerging({ club: dup, intoId: kept.id })}
+						>
+							{t("games.clubs.mergeInto")}
+						</Button>
+					)}
 				</div>
 			))}
 			{all.length === 0 ? (
@@ -194,6 +201,7 @@ export function ClubsManager() {
 						setEditing(null);
 					}}
 					onDelete={() => run(() => deleteClub(editing.id))}
+					canMergeAndDelete={canMergeAndDelete}
 				/>
 			)}
 
@@ -248,6 +256,7 @@ interface ClubDialogProps {
 	readonly onRemoveCrest: () => Promise<void>;
 	readonly onMerge: () => void;
 	readonly onDelete: () => Promise<boolean>;
+	readonly canMergeAndDelete: boolean;
 }
 
 /** One club: its details, its crest, and merging or deleting it. */
@@ -259,6 +268,7 @@ function ClubDialog({
 	onRemoveCrest,
 	onMerge,
 	onDelete,
+	canMergeAndDelete,
 }: ClubDialogProps) {
 	const [busy, setBusy] = useState(false);
 	const [crestError, setCrestError] = useState<string | null>(null);
@@ -306,14 +316,16 @@ function ClubDialog({
 						{t("games.editedBy", { name: club.updatedByName })}
 					</p>
 				)}
-				<div className="flex flex-wrap gap-2 border-t border-border pt-3">
-					<Button variant="outline" onClick={onMerge}>
-						{t("games.clubs.merge")}
-					</Button>
-					<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
-						{t("games.clubs.delete")}
-					</Button>
-				</div>
+				{canMergeAndDelete && (
+					<div className="flex flex-wrap gap-2 border-t border-border pt-3">
+						<Button variant="outline" onClick={onMerge}>
+							{t("games.clubs.merge")}
+						</Button>
+						<Button variant="danger" onClick={() => setConfirmingDelete(true)}>
+							{t("games.clubs.delete")}
+						</Button>
+					</div>
+				)}
 			</div>
 			<ConfirmDialog
 				open={confirmingDelete}
