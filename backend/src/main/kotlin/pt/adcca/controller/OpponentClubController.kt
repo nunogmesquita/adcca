@@ -52,11 +52,14 @@ class OpponentClubController(
         @Valid @RequestBody request: OpponentClubRequest,
     ): OpponentClubResponse = service.update(id, request, who(jwt))
 
+    // Clubs are shared by every team's games: removing or merging one is the direção's call.
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @PreAuthorize("hasRole('ADMIN')")
     fun delete(@PathVariable id: UUID) = service.delete(id)
 
     @PostMapping("/{id}/merge")
+    @PreAuthorize("hasRole('ADMIN')")
     fun merge(
         @AuthenticationPrincipal jwt: Jwt?,
         @PathVariable id: UUID,
