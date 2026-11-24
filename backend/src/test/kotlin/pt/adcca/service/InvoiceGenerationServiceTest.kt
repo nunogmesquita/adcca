@@ -505,6 +505,24 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
+    fun `a fixed fee of zero bills no monthly fee`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        athlete.feeOverrideAmount = BigDecimal.ZERO
+        val enrollment = createEnrollment(athlete, parent, createActivity())
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertEquals(0, result?.lineItems?.count { it.type == LineItemType.MONTHLY_FEE } ?: 0)
+        verify(feeCalculationService, never()).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
+    }
+
+    @Test
     fun `charges annual enrollment fee again in a new season`() {
         val parent = createParent()
         val athlete = createAthlete(parent)

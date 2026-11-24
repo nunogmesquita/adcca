@@ -268,7 +268,8 @@ class InvoiceGenerationService(
 
         if (enrollments.isEmpty()) return
 
-        if (athlete.feeOverrideAmount != null && athlete.feeOverrideAmount!! > BigDecimal.ZERO) {
+        // A fixed fee of 0 means a free athlete: no monthly fee, not the full one.
+        if (athlete.feeOverrideAmount != null) {
             addAthleteOverrideFee(athlete, enrollments, invoice, lineItems)
             return
         }
@@ -303,7 +304,7 @@ class InvoiceGenerationService(
     ) {
         // Only charge the fixed monthly fee when at least one enrollment's season window covers this
         // month, so the override does not keep billing off-season (July/August).
-        if (enrollments.any { isWithinBillingWindow(it, invoice) }) {
+        if (athlete.feeOverrideAmount!!.signum() > 0 && enrollments.any { isWithinBillingWindow(it, invoice) }) {
             lineItems.add(
                 InvoiceLineItem(
                     invoice = invoice,

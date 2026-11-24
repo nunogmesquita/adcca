@@ -33,6 +33,7 @@ object Messages {
     const val MAX_SIZE_DOCUMENT = "Ficheiro excede o tamanho máximo de '%s' MB"
     const val ACTIVE_ENROLLMENTS_NOT_FOUND = "Atleta não tem inscrições ativas na ADCCA"
     const val VALUE_POSITIVE = "Valor deve ser positivo"
+    const val VALUE_NOT_NEGATIVE = "O valor não pode ser negativo"
     const val DELETING_SEASON_ERROR = "Não é possível eliminar a época ativa"
 
     // Auth
