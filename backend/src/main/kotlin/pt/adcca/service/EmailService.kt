@@ -670,7 +670,7 @@ class EmailService(
     /**
      * Runs [send] once the current read-write transaction commits, and never if it rolls back, so
      * a parent is not told about an enrollment, payment or cancellation that was undone. Outside a
-     * transaction, or in a read-only one (e.g. the throttled bulk reminders), it runs immediately.
+     * transaction, or in a read-only one, it runs immediately.
      */
     private fun afterCommit(send: () -> Unit) {
         val deferrable = TransactionSynchronizationManager.isSynchronizationActive() &&
