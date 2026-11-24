@@ -269,6 +269,9 @@ data class CreateAdminEnrollmentRequest(
 
     /** The coach this athlete is a son or daughter of. */
     val coachId: UUID? = null,
+
+    /** The guardian signed the consents on paper; otherwise they are asked in the portal. */
+    val paperConsent: Boolean = false,
 )
 
 data class UpdateAdminEnrollmentRequest(

@@ -21,6 +21,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.ConsentSource
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
@@ -141,11 +142,21 @@ class AdminEnrollmentService(
         athlete = athlete,
         parent = parent,
         season = season,
-        consentCancel = true,
-        consentData = true,
-        consentImage = latest?.consentImage,
         observations = request.observations?.trim()?.ifBlank { null },
-    )
+    ).also { submission ->
+        // Never assumed: a consent form signed on paper, or what the guardian answered before.
+        // Otherwise the guardian is asked on their next portal visit.
+        if (request.paperConsent) {
+            submission.recordConsents(
+                cancel = true,
+                data = true,
+                image = latest?.consentImage,
+                source = ConsentSource.PAPER,
+            )
+        } else {
+            submission.carryConsentsFrom(latest)
+        }
+    }
 
     @Transactional
     fun createAdminEnrollment(

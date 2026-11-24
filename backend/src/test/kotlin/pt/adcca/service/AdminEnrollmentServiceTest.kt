@@ -257,6 +257,48 @@ class AdminEnrollmentServiceTest {
     }
 
     @Test
+    fun `an admin enrolment of an athlete never asked leaves the consents pending`() {
+        val season = "2025/2026"
+        val athlete = existingAthlete()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, season)).thenReturn(emptyList())
+        whenever(sportRepository.existsById("Futsal")).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
+            .thenReturn(listOf(createActivity(season)))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
+        stubSubmissionSave()
+
+        service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id))
+
+        val saved = argumentCaptor<EnrollmentSubmission>()
+        verify(enrollmentSubmissionRepository).save(saved.capture())
+        assertEquals(null, saved.firstValue.consentData)
+        assertEquals(true, saved.firstValue.consentsPending)
+    }
+
+    @Test
+    fun `an admin enrolment with the paper form records the consents as given on paper`() {
+        val season = "2025/2026"
+        val athlete = existingAthlete()
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
+        whenever(enrollmentRepository.findActiveByAthleteIdAndSeason(athlete.id!!, season)).thenReturn(emptyList())
+        whenever(sportRepository.existsById("Futsal")).thenReturn(true)
+        whenever(activityRepository.findBySeasonAndSportAndLevel(season, "Futsal", "PETIZES"))
+            .thenReturn(listOf(createActivity(season)))
+        whenever(enrollmentStatusResolver.resolve(any())).thenReturn(EnrollmentStatus.ACTIVE)
+        stubSubmissionSave()
+
+        service.createAdminEnrollment(season, createCreateRequest().copy(athleteId = athlete.id, paperConsent = true))
+
+        val saved = argumentCaptor<EnrollmentSubmission>()
+        verify(enrollmentSubmissionRepository).save(saved.capture())
+        assertEquals(pt.adcca.model.ConsentSource.PAPER, saved.firstValue.consentSource)
+        assertEquals(false, saved.firstValue.consentsPending)
+    }
+
+    @Test
     fun `createAdminEnrollment with an athleteId refuses an activity they are already in`() {
         val season = "2025/2026"
         val athlete = existingAthlete()

@@ -3,6 +3,8 @@ package pt.adcca.model
 import jakarta.persistence.CascadeType
 import jakarta.persistence.Column
 import jakarta.persistence.Entity
+import jakarta.persistence.EnumType
+import jakarta.persistence.Enumerated
 import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
@@ -24,14 +26,27 @@ class EnrollmentSubmission(
     @Column(nullable = false, length = 20)
     var season: String,
 
-    @Column(name = "consent_cancel", nullable = false)
-    var consentCancel: Boolean,
+    /** Null until the guardian answered: never assumed. */
+    @Column(name = "consent_cancel")
+    var consentCancel: Boolean? = null,
 
-    @Column(name = "consent_data", nullable = false)
-    var consentData: Boolean,
+    /** Null until the guardian answered: never assumed. */
+    @Column(name = "consent_data")
+    var consentData: Boolean? = null,
 
     @Column(name = "consent_image")
     var consentImage: Boolean? = null,
+
+    /** When and how the consents above were given, and which wording they were given to. */
+    @Column(name = "consented_at")
+    var consentedAt: java.time.Instant? = null,
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "consent_source", length = 20)
+    var consentSource: ConsentSource? = null,
+
+    @Column(name = "consent_policy_version", length = 20)
+    var consentPolicyVersion: String? = null,
 
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
@@ -51,4 +66,37 @@ class EnrollmentSubmission(
     @OneToMany(mappedBy = "submission", cascade = [CascadeType.ALL], orphanRemoval = true)
     var enrollments: MutableList<Enrollment> = mutableListOf(),
 
-) : BaseEntity()
+) : BaseEntity() {
+
+    /** True while the guardian has not answered the required consents. */
+    val consentsPending: Boolean get() = consentData != true || consentCancel != true
+
+    /** Records the guardian's answers, now, from [source]. */
+    fun recordConsents(cancel: Boolean, data: Boolean, image: Boolean?, source: ConsentSource) {
+        consentCancel = cancel
+        consentData = data
+        consentImage = image
+        consentedAt = java.time.Instant.now()
+        consentSource = source
+        consentPolicyVersion = CONSENT_POLICY_VERSION
+    }
+
+    /** Keeps what the guardian answered on [latest] (a new activity, an enrolment by the club). */
+    fun carryConsentsFrom(latest: EnrollmentSubmission?) {
+        if (latest == null) return
+        consentCancel = latest.consentCancel
+        consentData = latest.consentData
+        consentImage = latest.consentImage
+        consentedAt = latest.consentedAt
+        consentSource = latest.consentSource
+        consentPolicyVersion = latest.consentPolicyVersion
+    }
+
+    companion object {
+        /** The wording the consents on the forms refer to; bump it when that text changes. */
+        const val CONSENT_POLICY_VERSION = "2026-11"
+    }
+}
+
+/** Where a guardian's consents were given. */
+enum class ConsentSource { FORM, PAPER, PORTAL }

@@ -29,6 +29,7 @@ import pt.adcca.model.ArchivedReason
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.ConsentSource
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
@@ -225,11 +226,9 @@ class EnrollmentService(
             athlete = athlete,
             parent = parent,
             season = season,
-            consentCancel = request.consentCancel,
-            consentData = request.consentData,
-            consentImage = request.consentImage,
             observations = withDiscountClaims(request),
         )
+        submission.recordConsents(request.consentCancel, request.consentData, request.consentImage, ConsentSource.FORM)
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, request.selections))
         return submission
@@ -458,10 +457,9 @@ class EnrollmentService(
             athlete = athlete,
             parent = parent,
             season = season,
-            consentCancel = latestSubmission?.consentCancel ?: true,
-            consentData = latestSubmission?.consentData ?: true,
-            consentImage = latestSubmission?.consentImage,
         )
+        // The guardian's earlier answers carry over; with none, they stay to be asked in the portal.
+        submission.carryConsentsFrom(latestSubmission)
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, selections))
         return submission
