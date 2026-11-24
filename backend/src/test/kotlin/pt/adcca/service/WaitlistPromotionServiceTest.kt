@@ -204,6 +204,50 @@ class WaitlistPromotionServiceTest {
     }
 
     @Test
+    fun `a cancelled waitlisted colonias place is skipped, not promoted`() {
+        val editionId = UUID.randomUUID()
+        val edition = pt.adcca.model.ColoniasEdition(
+            name = "Colónias",
+            startDate = LocalDate.of(2026, 7, 1),
+            endDate = LocalDate.of(2026, 7, 5),
+            season = "2026/2027",
+            price = BigDecimal("100.00"),
+            maxCapacity = 10,
+            waitlistEnabled = true,
+        ).also { it.id = editionId }
+        whenever(coloniasEditionRepository.findByIdForUpdate(editionId)).thenReturn(edition)
+        whenever(
+            coloniasEnrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
+                editionId,
+                ColoniasEnrollmentStatus.CANCELLED,
+            ),
+        ).thenReturn(9L)
+        val parent = Parent(name = "P", email = "p@x.com", relation = ParentRelation.MAE)
+            .also { it.id = UUID.randomUUID() }
+        val w1 = ColoniasEnrollment(
+            edition = edition, parent = parent, childName = "Ana", childBirthDate = LocalDate.of(2016, 1, 1),
+            amount = BigDecimal("100.00"), billingMonth = "2026-07",
+            status = ColoniasEnrollmentStatus.CANCELLED, waitlisted = true,
+        ).also { it.id = UUID.randomUUID() }
+        val w2 = ColoniasEnrollment(
+            edition = edition, parent = parent, childName = "Bruno", childBirthDate = LocalDate.of(2016, 1, 1),
+            amount = BigDecimal("100.00"), billingMonth = "2026-07",
+            status = ColoniasEnrollmentStatus.PENDING, waitlisted = true,
+        ).also { it.id = UUID.randomUUID() }
+        whenever(coloniasEnrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId))
+            .thenReturn(listOf(w1, w2))
+        whenever(coloniasEnrollmentRepository.save(any<ColoniasEnrollment>())).thenAnswer { it.arguments[0] }
+
+        val promoted = service.promoteForColoniasEdition(editionId)
+
+        assertEquals(1, promoted)
+        // The cancelled family is not told a place opened; the next real one gets it.
+        assertEquals(true, w1.waitlisted)
+        assertFalse(w2.waitlisted)
+        verify(emailService).sendEditionWaitlistOpening(any(), any(), org.mockito.kotlin.eq("Bruno"), any())
+    }
+
+    @Test
     fun `promotes oldest waitlisted ferias enrollments that fit`() {
         val editionId = UUID.randomUUID()
         val edition = FeriasDesportivasEdition(

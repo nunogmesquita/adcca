@@ -106,6 +106,8 @@ class WaitlistPromotionService(
 
         val toPromote = coloniasEnrollmentRepository
             .findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
+            // A cancelled place keeps its waitlisted flag; it must not take the free spot.
+            .filter { it.status != ColoniasEnrollmentStatus.CANCELLED }
             .take(free)
         toPromote.forEach { promoteColonias(it, edition) }
         return toPromote.size
@@ -142,6 +144,7 @@ class WaitlistPromotionService(
 
         val toPromote = feriasEnrollmentRepository
             .findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
+            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
             .take(free)
         toPromote.forEach { promoteFerias(it, edition) }
         return toPromote.size
