@@ -47,6 +47,37 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
         type: LineItemType,
     ): BigDecimal
 
+    /** Enrollments whose monthly fee for [referenceMonth] is already on one of the parent's live invoices. */
+    @Query(
+        """
+        SELECT li.enrollment.id FROM InvoiceLineItem li
+        WHERE li.invoice.parent.id = :parentId AND li.invoice.referenceMonth = :referenceMonth
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+          AND li.type = pt.adcca.model.LineItemType.MONTHLY_FEE AND li.enrollment IS NOT NULL
+        """,
+    )
+    fun enrollmentsBilledFor(parentId: UUID, referenceMonth: String): List<UUID>
+
+    /** Colónias places already on one of the parent's live invoices. */
+    @Query(
+        """
+        SELECT li.coloniasEnrollment.id FROM InvoiceLineItem li
+        WHERE li.invoice.parent.id = :parentId AND li.coloniasEnrollment IS NOT NULL
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+        """,
+    )
+    fun coloniasBilledFor(parentId: UUID): List<UUID>
+
+    /** Férias places already on one of the parent's live invoices. */
+    @Query(
+        """
+        SELECT li.feriasDesportivasEnrollment.id FROM InvoiceLineItem li
+        WHERE li.invoice.parent.id = :parentId AND li.feriasDesportivasEnrollment IS NOT NULL
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+        """,
+    )
+    fun feriasBilledFor(parentId: UUID): List<UUID>
+
     @Query(
         """
         SELECT li.enrollment.activity.sport, SUM(li.amount - li.discount)

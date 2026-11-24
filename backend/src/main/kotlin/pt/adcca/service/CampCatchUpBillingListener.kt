@@ -57,6 +57,6 @@ class CampCatchUpBillingListener(
     private fun monthAlreadyBilled(month: YearMonth, today: LocalDate): Boolean {
         val current = YearMonth.from(today)
         val paymentDay = settingsService.getSettings().paymentDayOfMonth
-        return month < current || (month == current && today.dayOfMonth > paymentDay)
+        return month < current || (month == current && today.dayOfMonth >= paymentDay)
     }
 }

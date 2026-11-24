@@ -64,8 +64,32 @@ class InvoiceGenerationService(
             netAmount = BigDecimal.ZERO,
         )
 
-        val lineItems = collectLineItems(parentId, referenceMonth, invoice, includeActivityFees = !feesSuspended)
+        val lineItems = withoutAlreadyBilled(
+            parentId,
+            referenceMonth,
+            collectLineItems(parentId, referenceMonth, invoice, includeActivityFees = !feesSuspended),
+        )
         return if (lineItems.isEmpty()) null else finalizeInvoice(invoice, lineItems, parentId)
+    }
+
+    /**
+     * Drops what a live invoice of the parent already bills: a month's fee or a camp place billed on
+     * an off-cycle catch-up invoice, or by an invoice that replaced a cancelled one. Initial fees are
+     * already netted by [InvoiceLineItemRepository.sumSeasonCharge].
+     */
+    private fun withoutAlreadyBilled(
+        parentId: UUID,
+        referenceMonth: String,
+        lineItems: List<InvoiceLineItem>,
+    ): List<InvoiceLineItem> {
+        val fees = invoiceLineItemRepository.enrollmentsBilledFor(parentId, referenceMonth).toSet()
+        val colonias = invoiceLineItemRepository.coloniasBilledFor(parentId).toSet()
+        val ferias = invoiceLineItemRepository.feriasBilledFor(parentId).toSet()
+        return lineItems.filterNot { line ->
+            (line.type == LineItemType.MONTHLY_FEE && line.enrollment?.id in fees) ||
+                line.coloniasEnrollment?.id in colonias ||
+                line.feriasDesportivasEnrollment?.id in ferias
+        }
     }
 
     /**

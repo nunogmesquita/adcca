@@ -61,7 +61,7 @@ class CampCatchUpBillingListenerTest {
 
     @Test
     fun `a place confirmed before this month's run waits for it`() {
-        listener.handle(event("2026-07"), LocalDate.of(2026, 7, paymentDay))
+        listener.handle(event("2026-07"), LocalDate.of(2026, 7, paymentDay - 1))
 
         verify(invoiceGenerationService, never()).generateCatchUpForCamp(any())
     }

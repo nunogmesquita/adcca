@@ -281,4 +281,16 @@ class BillingFlowIT : IntegrationTestBase() {
         assertTrue(reissued.id != wrong.id)
         assertEquals(pt.adcca.model.InvoiceStatus.DRAFT, reissued.status)
     }
+
+    @Test
+    fun `the regular invoice leaves out a fee already billed by a catch-up invoice of the month`() {
+        val (parent, athlete) = parentWithAthlete()
+        val enrollment = enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 9, 1))
+        invoiceGenerationService.generateForParent(parent.id!!, "2026-09")
+        invoiceGenerationService.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").single()
+
+        val regular = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")
+
+        assertEquals(null, regular)
+    }
 }

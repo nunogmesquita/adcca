@@ -56,10 +56,10 @@ class EnrollmentCatchUpBillingListenerTest {
     }
 
     @Test
-    fun `does nothing when enrollments activate on or before the payment day`() {
+    fun `does nothing when enrollments activate before the payment day`() {
         settingsWithDay(8)
 
-        listener.handle(EnrollmentsActivatedEvent(listOf(UUID.randomUUID())), LocalDate.of(2026, 10, 8))
+        listener.handle(EnrollmentsActivatedEvent(listOf(UUID.randomUUID())), LocalDate.of(2026, 10, 7))
 
         verify(invoiceGenerationService, never()).generateCatchUpForEnrollments(any(), any())
         verify(invoiceDeliveryService, never()).deliver(any())
@@ -100,5 +100,15 @@ class EnrollmentCatchUpBillingListenerTest {
         listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
 
         verify(invoiceDeliveryService, never()).deliver(any())
+    }
+
+    @Test
+    fun `bills on the payment day itself, since the 08h00 run may be over`() {
+        settingsWithDay(8)
+        val ids = listOf(UUID.randomUUID())
+
+        listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 8))
+
+        verify(invoiceGenerationService).generateCatchUpForEnrollments(ids, "2026-10")
     }
 }

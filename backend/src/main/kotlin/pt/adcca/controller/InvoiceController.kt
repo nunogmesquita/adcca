@@ -13,6 +13,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.controller.dto.BatchRunResponse
 import pt.adcca.controller.dto.GenerateInvoiceRequest
 import pt.adcca.controller.dto.InvoiceDetailResponse
 import pt.adcca.controller.dto.InvoiceLineItemResponse
@@ -45,6 +46,7 @@ class InvoiceController(
     private val paymentNoticeService: PaymentNoticeService,
     private val transactionRepository: IfthenpayTransactionRepository,
     private val attachments: PaymentAttachmentService,
+    private val invoiceScheduler: pt.adcca.service.InvoiceScheduler,
 ) {
 
     @GetMapping
@@ -96,6 +98,17 @@ class InvoiceController(
     @Transactional // the class default is read-only, which silently dropped the cancellation
     fun cancelInvoice(@PathVariable id: UUID): InvoiceDetailResponse =
         invoiceCancellationService.cancel(id).toDetailResponse()
+
+    /**
+     * Runs the month's invoice pass now, as the 08:00 job does: from the payment day on it issues the
+     * invoices still missing and delivers any left in DRAFT. Nothing happens before the payment day.
+     */
+    @PostMapping("/run-batch")
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
+    fun runBatch(): BatchRunResponse {
+        val result = invoiceScheduler.runForDate(java.time.LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID))
+        return BatchRunResponse(ran = result != null, generated = result?.generated ?: 0, errors = result?.errors ?: 0)
+    }
 
     @PostMapping("/generate")
     @ResponseStatus(HttpStatus.CREATED)
