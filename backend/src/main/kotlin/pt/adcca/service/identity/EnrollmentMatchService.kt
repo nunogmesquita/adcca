@@ -34,8 +34,11 @@ class EnrollmentMatchService(
             name = request.name,
             birthDate = request.birthDate,
         ).firstOrNull {
-            it.tier == MatchTier.CONFIDENT ||
-                (fullName != null && IdentityNormalizer.normalizeName(it.athlete.name) == fullName)
+            // A public endpoint: a NIF or CC alone must not tell a stranger that a child trains here.
+            // The family knows the birth date, so it is asked to match too.
+            val sameBirthDate = request.birthDate != null && it.athlete.birthDate == request.birthDate
+            val sameName = fullName != null && IdentityNormalizer.normalizeName(it.athlete.name) == fullName
+            sameBirthDate && (it.tier == MatchTier.CONFIDENT || sameName)
         } ?: return AthleteMatchResponse.none()
 
         val athleteId = best.athlete.id!!
