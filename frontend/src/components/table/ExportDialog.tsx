@@ -321,7 +321,7 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 		<html lang="pt">
 		<head>
 			<meta charset="UTF-8" />
-			<title>${title}</title>
+			<title>${escapeHtml(title)}</title>
 			<style>
 				body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
 				.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
@@ -341,7 +341,7 @@ export function printTable(title: string, columns: ExportColumn[], data: Record<
 		<body>
 			<div class="header">
 				<div class="header-left">
-					<h1>${title}</h1>
+					<h1>${escapeHtml(title)}</h1>
 					<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
 				</div>
 				<img src="/images/logo-adcca.png" class="header-logo" alt="ADCCA" />
@@ -393,7 +393,7 @@ export function printTableWithImages(
 		<html lang="pt">
 		<head>
 			<meta charset="UTF-8" />
-			<title>${title}</title>
+			<title>${escapeHtml(title)}</title>
 			<style>
 				body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; padding: 20px; }
 				.header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 16px; }
@@ -414,7 +414,7 @@ export function printTableWithImages(
 		<body>
 			<div class="header">
 				<div class="header-left">
-					<h1>${title}</h1>
+					<h1>${escapeHtml(title)}</h1>
 					<p class="subtitle">${t("table.exportPrintedAt", { date: printDate, count: String(data.length) })}</p>
 				</div>
 				<img src="/images/logo-adcca.png" class="header-logo" alt="ADCCA" />
