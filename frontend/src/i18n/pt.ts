@@ -3480,6 +3480,13 @@ export const pt = {
 			archivedNotice:
 				"Os seus atletas já não têm atividades no clube. Pode consultar o histórico e renovar a inscrição quando quiser.",
 		},
+		consents: {
+			pendingTitle: "Declarações por aceitar: {{name}}",
+			pendingText:
+				"A inscrição foi feita pelo clube e ainda não temos as suas declarações. Leia e aceite as obrigatórias para continuarmos a tratar os dados do seu educando.",
+			pendingSave: "Aceitar declarações",
+			pendingError: "Não foi possível guardar. Tente de novo.",
+		},
 		home: {
 			title: "Início",
 			renewalTitle: "Inscrições para {{season}} abertas",
