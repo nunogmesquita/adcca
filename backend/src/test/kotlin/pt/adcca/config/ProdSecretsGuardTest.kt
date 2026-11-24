@@ -77,4 +77,12 @@ class ProdSecretsGuardTest {
         }
         assertDoesNotThrow { guard(OtpProperties(jwtSecret = strongSecret), frontendUrl = "https://adcca.pt").afterPropertiesSet() }
     }
+
+    @Test
+    fun `refuses to start without the SPA's app client id`() {
+        assertThrows(IllegalStateException::class.java) {
+            ProdSecretsGuard(OtpProperties(jwtSecret = strongSecret), IfthenpayProperties(), "https://adcca.pt", "")
+                .afterPropertiesSet()
+        }
+    }
 }
