@@ -47,7 +47,7 @@ class InvoiceGenerationService(
      */
     @Transactional
     fun generateForParent(parentId: UUID, referenceMonth: String): Invoice? {
-        val existing = invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parentId, referenceMonth)
+        val existing = invoiceRepository.findLiveRegular(parentId, referenceMonth)
         if (existing != null) return existing
 
         val parent = parentRepository.findById(parentId)

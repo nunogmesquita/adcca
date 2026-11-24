@@ -116,7 +116,7 @@ class InvoiceGenerationServiceTest {
     }
 
     private fun stubCommon(parent: Parent, athletes: List<Athlete>, month: String = "2026-10") {
-        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, month)).thenReturn(null)
+        whenever(invoiceRepository.findLiveRegular(parent.id!!, month)).thenReturn(null)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(false)
         whenever(athleteRepository.findByParentIdAndDeletedAtIsNull(parent.id!!)).thenReturn(athletes)
@@ -138,7 +138,7 @@ class InvoiceGenerationServiceTest {
         val existing = Invoice(parent = parent, referenceMonth = "2026-10",
             grossAmount = BigDecimal("30.00"), netAmount = BigDecimal("30.00"))
         existing.id = UUID.randomUUID()
-        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, "2026-10")).thenReturn(existing)
+        whenever(invoiceRepository.findLiveRegular(parent.id!!, "2026-10")).thenReturn(existing)
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 

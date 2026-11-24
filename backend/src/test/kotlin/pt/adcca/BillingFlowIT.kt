@@ -267,4 +267,18 @@ class BillingFlowIT : IntegrationTestBase() {
         assertEquals(1, november.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
         assertEquals(0, december.lineItems.count { it.type == LineItemType.INSURANCE || it.type == LineItemType.ENROLLMENT_FEE })
     }
+
+    @Test
+    fun `a cancelled regular invoice can be issued again for the same month`() {
+        val (parent, athlete) = parentWithAthlete()
+        enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 9, 1))
+        val wrong = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!
+        wrong.status = pt.adcca.model.InvoiceStatus.CANCELLED
+        invoiceRepository.saveAndFlush(wrong)
+
+        val reissued = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!
+
+        assertTrue(reissued.id != wrong.id)
+        assertEquals(pt.adcca.model.InvoiceStatus.DRAFT, reissued.status)
+    }
 }
