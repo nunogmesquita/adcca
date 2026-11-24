@@ -28,6 +28,8 @@ class EnrollmentCatchUpBillingListener(
     private val log = LoggerFactory.getLogger(EnrollmentCatchUpBillingListener::class.java)
     private val monthFormat = DateTimeFormatter.ofPattern("yyyy-MM")
 
+    // On its own thread, so the request's connection is released before ifthenpay and the PDFs.
+    @org.springframework.scheduling.annotation.Async(pt.adcca.config.AsyncConfiguration.AFTER_COMMIT_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun onEnrollmentsActivated(event: EnrollmentsActivatedEvent) {
