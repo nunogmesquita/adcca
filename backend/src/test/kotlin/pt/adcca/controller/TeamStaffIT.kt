@@ -73,6 +73,9 @@ class TeamStaffIT : IntegrationTestBase() {
 
     private val coachJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"))
 
+    /** Coach accounts on a team are the direção's call: these requests run as an admin who coaches. */
+    private val adminJwt = jwt().authorities(SimpleGrantedAuthority("ROLE_COACH"), SimpleGrantedAuthority("ROLE_ADMIN"))
+
     @BeforeEach
     fun seed() {
         mvc = MockMvcBuilders.webAppContextSetup(context).apply<DefaultMockMvcBuilder>(springSecurity()).build()
@@ -88,7 +91,7 @@ class TeamStaffIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a coach adds an existing coach with two functions and sees them listed`() {
+    fun `an admin adds an existing coach with two functions and sees them listed`() {
         post(
             staff(),
             """{"coachId":"${colleague.id}","functions":[{"function":"TREINADOR_ADJUNTO"},{"function":"OUTRO","label":"Scout"}]}""",
@@ -236,7 +239,7 @@ class TeamStaffIT : IntegrationTestBase() {
 
     @Test
     fun `candidates exclude people already on the team`() {
-        mvc.get("${staff()}/candidates?q=staff") { with(coachJwt) }.andExpect {
+        mvc.get("${staff()}/candidates?q=staff") { with(adminJwt) }.andExpect {
             status { isOk() }
             jsonPath("$[?(@.name=='Staff Me')]") { isEmpty() }
             jsonPath("$[?(@.name=='Staff Outsider')]") { isNotEmpty() }
@@ -244,14 +247,32 @@ class TeamStaffIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a coach removes a colleague but never themselves`() {
+    fun `an admin removes a colleague but never themselves`() {
         post(staff(), """{"coachId":"${colleague.id}","functions":[{"function":"DELEGADO"}]}""")
-        mvc.delete("${staff()}/${colleague.id}") { with(coachJwt) }.andExpect {
+        mvc.delete("${staff()}/${colleague.id}") { with(adminJwt) }.andExpect {
             status { isOk() }
             jsonPath("$[?(@.name=='Staff Colleague')]") { isEmpty() }
         }
         mvc.delete("${staff()}/${me.id}") { with(coachJwt) }.andExpect { status { isBadRequest() } }
         assertEquals(0, functionRepository.findByIdTeamIdAndIdCoachId(team.id!!, colleague.id!!).size)
+    }
+
+    @Test
+    fun `only an admin adds or removes a coach account on a team`() {
+        val account = coachRepository.save(Coach(name = "Staff Login Account"))
+        val body = """{"coachId":"${account.id}","functions":[{"function":"TREINADOR_ADJUNTO"}]}"""
+
+        mvc.post(staff()) {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = body
+        }.andExpect { status { isForbidden() } }
+        mvc.get("${staff()}/candidates?q=login") { with(coachJwt) }.andExpect {
+            jsonPath("$[?(@.name=='Staff Login Account')]") { isEmpty() }
+        }
+
+        post(staff(), body).andExpect { status { isOk() } }
+        mvc.delete("${staff()}/${account.id}") { with(coachJwt) }.andExpect { status { isForbidden() } }
     }
 
     @Test
@@ -319,7 +340,7 @@ class TeamStaffIT : IntegrationTestBase() {
     private fun staff() = "/api/v1/admin/coaches/my-teams/${team.id}/staff"
 
     private fun post(path: String, body: String) = mvc.post(path) {
-        with(coachJwt)
+        with(adminJwt)
         contentType = MediaType.APPLICATION_JSON
         content = body
     }

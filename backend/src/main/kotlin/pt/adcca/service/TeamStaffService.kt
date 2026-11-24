@@ -13,6 +13,7 @@ import pt.adcca.controller.dto.TeamStaffMemberResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
+import pt.adcca.error.ForbiddenException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Coach
 import pt.adcca.model.CoachKind
@@ -40,12 +41,18 @@ class TeamStaffService(
         toResponses(accessibleTeam(teamId, coachId))
 
     @Transactional(readOnly = true)
-    fun candidates(teamId: UUID, coachId: UUID, query: String?): List<StaffCandidateResponse> {
+    fun candidates(
+        teamId: UUID,
+        coachId: UUID,
+        query: String?,
+        isAdmin: Boolean = false,
+    ): List<StaffCandidateResponse> {
         val team = accessibleTeam(teamId, coachId)
         val onTeam = team.coaches.mapNotNull { it.id }.toSet()
         val q = query?.trim().orEmpty().lowercase()
         val matches = coachRepository.findAll(PageRequest.of(0, MAX_CANDIDATES_SCAN)).content
             .filter { it.active && it.id !in onTeam && (q.isEmpty() || it.name.lowercase().contains(q)) }
+            .filter { isAdmin || it.kind == CoachKind.STAFF }
             .sortedBy { it.name.lowercase() }
             .take(MAX_CANDIDATES)
         val roles = staffRoleService.rolesOf(matches.mapNotNull { it.id })
@@ -53,11 +60,17 @@ class TeamStaffService(
     }
 
     @Transactional
-    fun add(teamId: UUID, coachId: UUID, request: AddStaffMemberRequest): List<TeamStaffMemberResponse> {
+    fun add(
+        teamId: UUID,
+        coachId: UUID,
+        request: AddStaffMemberRequest,
+        isAdmin: Boolean = false,
+    ): List<TeamStaffMemberResponse> {
         val team = accessibleTeam(teamId, coachId)
         val personId = request.coachId ?: throw BadRequestException(Messages.COACH_NOT_FOUND.format("null"))
         val person = coachRepository.findById(personId)
             .orElseThrow { NotFoundException(Messages.COACH_NOT_FOUND.format(personId)) }
+        requireMayManage(person, isAdmin)
         if (team.coaches.any { it.id == personId }) throw ConflictException(Messages.STAFF_ALREADY_ON_TEAM)
         val functions = validated(request.functions)
         staffRoleService.requireRoles(person, functions)
@@ -98,14 +111,23 @@ class TeamStaffService(
     }
 
     @Transactional
-    fun remove(teamId: UUID, coachId: UUID, personId: UUID): List<TeamStaffMemberResponse> {
+    fun remove(teamId: UUID, coachId: UUID, personId: UUID, isAdmin: Boolean = false): List<TeamStaffMemberResponse> {
         val team = accessibleTeam(teamId, coachId)
         if (personId == coachId) throw BadRequestException(Messages.STAFF_CANNOT_REMOVE_SELF)
+        team.coaches.firstOrNull { it.id == personId }?.let { requireMayManage(it, isAdmin) }
         if (!team.coaches.removeIf { it.id == personId }) {
             throw NotFoundException(Messages.STAFF_MEMBER_NOT_ON_TEAM)
         }
         teamRepository.saveAndFlush(team)
         return toResponses(team)
+    }
+
+    /**
+     * A coach account can log in and see the team's athletes, so only the direção gives or takes
+     * that access. Coaches manage the staff people who never log in.
+     */
+    private fun requireMayManage(person: Coach, isAdmin: Boolean) {
+        if (!isAdmin && person.kind == CoachKind.COACH) throw ForbiddenException(Messages.STAFF_COACHES_ADMIN_ONLY)
     }
 
     private fun accessibleTeam(teamId: UUID, coachId: UUID): Team {

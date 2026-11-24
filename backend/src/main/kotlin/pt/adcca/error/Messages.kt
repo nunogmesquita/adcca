@@ -416,6 +416,7 @@ object Messages {
             "Veja as inscrições no portal do encarregado."
     const val ENROLLMENT_CHILD_ALREADY_ENROLLED =
         "Esta criança já está inscrita nesta época. Para juntar uma atividade, use «Adicionar atividade»."
+    const val STAFF_COACHES_ADMIN_ONLY = "Só a direção pode juntar ou retirar treinadores da equipa."
     const val ENROLLMENT_ALREADY_SETTLED = "As faturas desta inscrição já foram acertadas"
     const val INVOICE_ADJUSTMENT_DUPLICATE = "Cada fatura só pode ter uma decisão"
 
