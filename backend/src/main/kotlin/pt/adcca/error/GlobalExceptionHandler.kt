@@ -8,10 +8,14 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.HandlerMethodValidationException
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.multipart.MaxUploadSizeExceededException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AliasExistsException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UsernameExistsException
 
@@ -64,6 +68,33 @@ class GlobalExceptionHandler {
         )
         detail.setProperty("errors", errors)
         return detail
+    }
+
+    /** A body that is not valid JSON, or a value of the wrong type (text where a number goes). */
+    @ExceptionHandler(HttpMessageNotReadableException::class)
+    fun handleUnreadable(ex: HttpMessageNotReadableException): ProblemDetail {
+        log.warn("Unreadable request body: {}", ex.mostSpecificCause.javaClass.simpleName)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, Messages.VALIDATION_INVALID_INPUT)
+    }
+
+    /** A path or query value of the wrong type, such as a malformed id. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun handleTypeMismatch(ex: MethodArgumentTypeMismatchException): ProblemDetail {
+        log.warn("Rejected parameter {}: wrong type", ex.name)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, Messages.VALIDATION_INVALID_INPUT)
+    }
+
+    /** A constraint on a method parameter (a @RequestParam or @PathVariable) failed. */
+    @ExceptionHandler(HandlerMethodValidationException::class)
+    fun handleMethodValidation(ex: HandlerMethodValidationException): ProblemDetail {
+        val first = ex.allErrors.firstNotNullOfOrNull { it.defaultMessage }
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, first ?: Messages.VALIDATION_INVALID_INPUT)
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException::class)
+    fun handleUploadTooLarge(ex: MaxUploadSizeExceededException): ProblemDetail {
+        log.warn("Upload too large: {}", ex.maxUploadSize)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, Messages.UPLOAD_TOO_LARGE)
     }
 
     @ExceptionHandler(TooManyRequestsException::class)

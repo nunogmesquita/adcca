@@ -332,6 +332,7 @@ object Messages {
     // Validation fallbacks
     const val VALIDATION_INVALID_VALUE = "Valor inválido"
     const val VALIDATION_INVALID_INPUT = "Dados de entrada inválidos"
+    const val UPLOAD_TOO_LARGE = "O ficheiro é demasiado grande."
 
     // DTO validation — athlete
     const val ATHLETE_GENDER_INVALID = "Género deve ser M ou F"

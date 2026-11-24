@@ -680,4 +680,20 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         submit(request.copy(athlete = request.athlete.copy(name = "  verified   CHILD ")), null)
             .andExpect { status { isConflict() } }
     }
+
+    @Test
+    fun `validation and malformed bodies answer in Portuguese`() {
+        val request = newChildRequest("pt-${System.nanoTime()}@example.com").copy(observations = "x".repeat(2001))
+        submit(request, null).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.errors.observations") { value(org.hamcrest.Matchers.containsString("caracteres")) }
+        }
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = "{not json"
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("Dados de entrada inválidos") }
+        }
+    }
 }
