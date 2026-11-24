@@ -188,6 +188,7 @@ class SecurityConfiguration(
             ParentVerificationTokenService.HEADER,
             UploadGrantService.HEADER,
             CoachScopeService.PANEL_HEADER,
+            pt.adcca.controller.EnrollmentController.IDEMPOTENCY_HEADER,
         )
         // Content-Disposition carries a PDF's file name; the portal downloads PDFs through fetch.
         configuration.exposedHeaders = listOf(FlowIdFilter.FLOW_ID_HEADER, HttpHeaders.CONTENT_DISPOSITION)

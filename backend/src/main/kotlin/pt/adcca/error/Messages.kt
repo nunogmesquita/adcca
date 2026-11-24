@@ -406,6 +406,13 @@ object Messages {
             "Desative o treinador ou corrija o email/NIF do encarregado."
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
     const val ENROLLMENT_NOT_CANCELLED = "A inscrição não está cancelada"
+    const val COLONIAS_CHILD_ALREADY_ENROLLED =
+        "Esta criança já tem inscrição nesta edição das Colónias. Veja as inscrições no portal do encarregado."
+    const val CAMP_CHILD_ALREADY_ENROLLED =
+        "Esta criança já tem inscrição nesta edição para os dias escolhidos. " +
+            "Veja as inscrições no portal do encarregado."
+    const val ENROLLMENT_CHILD_ALREADY_ENROLLED =
+        "Esta criança já está inscrita nesta época. Para juntar uma atividade, use «Adicionar atividade»."
     const val ENROLLMENT_ALREADY_SETTLED = "As faturas desta inscrição já foram acertadas"
     const val INVOICE_ADJUSTMENT_DUPLICATE = "Cada fatura só pode ter uma decisão"
 

@@ -11,6 +11,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
@@ -45,6 +46,21 @@ class FeriasDesportivasEnrollmentService(
         val athlete: Athlete?,
         val waitlisted: Boolean,
     )
+
+    /**
+     * Refuses a booking for a child who already has a live booking of this edition on any of [days]
+     * (any booking at all when [days] is null, the legacy tier form). The edition row is locked by
+     * [resolveEnrollmentContext], so a form sent twice sees the first booking. Other days may be added.
+     */
+    private fun refuseRepeatedDays(editionId: UUID, parentId: UUID, child: ChildIdentity.Child, days: List<String>?) {
+        val repeated = enrollmentRepository.findByEditionIdAndParentId(editionId, parentId).any { booking ->
+            val booked = ChildIdentity.Child(booking.athlete?.id, booking.childName, booking.childBirthDate)
+            booking.status != FeriasDesportivasEnrollmentStatus.CANCELLED &&
+                ChildIdentity.same(booked, child) &&
+                (days == null || booking.selectedDays.isEmpty() || booking.selectedDays.any { it in days })
+        }
+        if (repeated) throw ConflictException(Messages.CAMP_CHILD_ALREADY_ENROLLED)
+    }
 
     private fun resolveEnrollmentContext(editionId: UUID, parentId: UUID, athleteId: UUID?): EnrollmentContext {
         val edition = editionRepository.findById(editionId)
@@ -116,6 +132,8 @@ class FeriasDesportivasEnrollmentService(
 
         // Validate days are within edition range and are weekdays
         validateSelectedDays(selectedDays, edition)
+        val child = ChildIdentity.Child(athleteId, childName, childBirthDate)
+        refuseRepeatedDays(editionId, parentId, child, selectedDays.map { it.toString() })
 
         // Calculate pricing
         val pricing = calculateDayBasedPricing(edition, selectedDays, isAdccaAthlete)
@@ -162,6 +180,7 @@ class FeriasDesportivasEnrollmentService(
         if (selectedTiers.isEmpty()) {
             throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
         }
+        refuseRepeatedDays(editionId, parentId, ChildIdentity.Child(athleteId, childName, childBirthDate), days = null)
 
         val resolvedTiers = resolveTiers(edition, selectedTiers, isAdccaAthlete)
         val totalAmount = resolvedTiers.sumOf { it.unitPrice.multiply(BigDecimal(it.quantity)) }

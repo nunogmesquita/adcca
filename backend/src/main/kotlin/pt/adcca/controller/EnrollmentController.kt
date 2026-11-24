@@ -104,10 +104,11 @@ class EnrollmentController(
     @ResponseStatus(HttpStatus.CREATED)
     fun createEnrollment(
         @RequestHeader(ParentVerificationTokenService.HEADER, required = false) token: String?,
+        @RequestHeader(IDEMPOTENCY_HEADER, required = false) idempotencyKey: String?,
         @Valid @RequestBody request: CreateEnrollmentRequest,
     ): EnrollmentSubmissionResponse {
         val verifiedEmail = parentEnrollmentGuard.requireVerifiedFormEmail(token, request.parent.email)
-        return enrollmentService.createEnrollment(request, verifiedEmail)
+        return enrollmentService.createEnrollment(request, verifiedEmail, idempotencyKey)
     }
 
     @PostMapping("/renew")
@@ -159,5 +160,10 @@ class EnrollmentController(
     ): List<ActiveSportResponse> {
         parentEnrollmentGuard.requireAthleteOwnership(token, id)
         return enrollmentService.getAthleteActiveSports(id)
+    }
+
+    companion object {
+        /** One key per filled-in form; a resend with the same key gets the first result back. */
+        const val IDEMPOTENCY_HEADER = "Idempotency-Key"
     }
 }

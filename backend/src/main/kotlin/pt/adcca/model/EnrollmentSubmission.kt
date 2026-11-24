@@ -36,6 +36,10 @@ class EnrollmentSubmission(
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 
+    /** The form's key for this sign-up: a resend with the same key gets the first result back. */
+    @Column(name = "idempotency_key", length = 64)
+    var idempotencyKey: String? = null,
+
     /**
      * What the parent sent, frozen at submission: child and parent data as typed, activities with
      * their prices, consents with their wording. Null for submissions made before it existed.

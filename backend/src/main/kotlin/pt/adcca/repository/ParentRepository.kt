@@ -8,6 +8,11 @@ import pt.adcca.model.Parent
 
 interface ParentRepository : JpaRepository<Parent, UUID> {
 
+    /** Locks the parent row so two sign-ups of the same family run one after the other. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT p FROM Parent p WHERE p.id = :id")
+    fun lockById(id: UUID): Parent?
+
     @Query("SELECT p FROM Parent p WHERE LOWER(p.email) = LOWER(:email) AND p.deletedAt IS NULL")
     fun findByEmail(email: String): Optional<Parent>
 
