@@ -44,6 +44,7 @@ import pt.adcca.service.SeasonService
 @RestController
 @RequestMapping("/api/v1/admin")
 class AthleteController(
+    private val imageConsentService: pt.adcca.service.ImageConsentService,
     private val coachScopeService: CoachScopeService,
     private val athleteService: AthleteService,
     private val feeCalculationService: FeeCalculationService,
@@ -71,6 +72,12 @@ class AthleteController(
         val scope = coachScopeService.currentScope() ?: return athletes
         return athletes.filter { UUID.fromString(it.id) in scope.athleteIds }.map { it.forCoach() }
     }
+
+    /** This season's athletes whose guardian did not authorise images, shown where news photos are added. */
+    @GetMapping("/athletes/no-image-consent")
+    @PreAuthorize("hasRole('ADMIN')")
+    fun withoutImageConsent(): List<pt.adcca.service.NoImageConsentAthlete> =
+        imageConsentService.withoutInActiveSeason()
 
     @GetMapping("/athletes/search")
     @PreAuthorize("hasRole('ADMIN')")

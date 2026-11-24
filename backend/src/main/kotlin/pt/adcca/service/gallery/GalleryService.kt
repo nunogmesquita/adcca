@@ -27,6 +27,7 @@ import pt.adcca.repository.GalleryAlbumRepository
 import pt.adcca.repository.GalleryItemRepository
 import pt.adcca.repository.TeamRepository
 import pt.adcca.service.CoachTeamAccess
+import pt.adcca.service.NoImageConsentAthlete
 import pt.adcca.service.DocumentService
 
 /** Who works on a gallery: a coach (by the team access rule) or an admin, who may have no coach record. */
@@ -47,11 +48,20 @@ class GalleryService(
     private val itemRepository: GalleryItemRepository,
     private val documentService: DocumentService,
     private val mediaUrls: GalleryMediaUrls,
+    private val imageConsentService: pt.adcca.service.ImageConsentService,
+    private val teamAthleteRepository: pt.adcca.repository.TeamAthleteRepository,
 ) {
 
     @Transactional(readOnly = true)
     fun teamOptions(teamId: UUID, viewer: GalleryViewer): List<GalleryTeamRef> =
         reachableSiblings(requireTeam(teamId, viewer), viewer).map { GalleryTeamRef(it.id!!, it.name) }
+
+    /** The team's players whose images may not be shown, to warn whoever uploads photos. */
+    @Transactional(readOnly = true)
+    fun withoutImageConsent(teamId: UUID, viewer: GalleryViewer): List<NoImageConsentAthlete> {
+        requireTeam(teamId, viewer)
+        return imageConsentService.without(teamAthleteRepository.findActiveAthleteIdsByTeamIdIn(listOf(teamId)))
+    }
 
     @Transactional(readOnly = true)
     fun albums(teamId: UUID, viewer: GalleryViewer): List<GalleryAlbumResponse> {

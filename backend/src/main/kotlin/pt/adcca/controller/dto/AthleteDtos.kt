@@ -68,6 +68,8 @@ data class AthleteDetailResponse(
     val consentsGivenBy: String? = null,
     /** Set once the athlete was erased (terminal). */
     val anonymizedAt: String? = null,
+    /** The guardian's image answer on the latest enrollment; null when never answered. */
+    val imageConsent: Boolean? = null,
 )
 
 data class AthleteSiblingResponse(

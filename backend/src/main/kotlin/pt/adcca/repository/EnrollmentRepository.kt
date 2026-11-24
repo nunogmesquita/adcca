@@ -8,6 +8,16 @@ import pt.adcca.model.EnrollmentStatus
 
 interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
 
+    /** ACTIVE or WAITLISTED enrollments of [season], with athlete and activity. */
+    @Query(
+        """
+        SELECT e FROM Enrollment e JOIN FETCH e.activity act JOIN FETCH e.athlete
+        WHERE act.season = :season
+          AND e.status IN (pt.adcca.model.EnrollmentStatus.ACTIVE, pt.adcca.model.EnrollmentStatus.WAITLISTED)
+        """,
+    )
+    fun findLiveBySeason(season: String): List<Enrollment>
+
     /** Locks the enrollment row so two settlements of the same cancelled enrollment serialize. */
     @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
     @Query("SELECT e FROM Enrollment e WHERE e.id = :id")
