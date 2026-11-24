@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import pt.adcca.controller.dto.validation.PtNif
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
@@ -32,7 +33,7 @@ data class CreateCoachRequest(
     @field:Size(max = 255)
     override val email: String? = null,
 
-    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = Messages.NIF_INVALID)
+    @field:PtNif
     override val nif: String? = null,
 
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)
@@ -95,7 +96,7 @@ data class UpdateCoachRequest(
     @field:Size(max = 255)
     override val email: String? = null,
 
-    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = Messages.NIF_INVALID)
+    @field:PtNif
     override val nif: String? = null,
 
     @field:Pattern(regexp = "^$|^\\d{8}\\s?[A-Z0-9]\\s?[A-Z0-9]{2}\\s?[A-Z0-9]$", message = Messages.CC_INVALID)

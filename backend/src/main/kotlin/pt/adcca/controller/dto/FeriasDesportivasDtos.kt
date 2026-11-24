@@ -29,6 +29,7 @@ data class CreateFeriasDesportivasEditionRequest(
     @field:NotBlank(message = Messages.SEASON_REQUIRED)
     val season: String,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
@@ -62,6 +63,7 @@ data class UpdateFeriasDesportivasEditionRequest(
     @field:NotBlank(message = Messages.SEASON_REQUIRED)
     val season: String,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 
     @field:Min(value = 1, message = Messages.CAPACITY_MIN)
@@ -110,6 +112,7 @@ data class FeriasDesportivasEditionResponse(
     val startDate: String,
     val endDate: String,
     val season: String,
+    @field:Size(max = 2000)
     val observations: String?,
     val maxCapacity: Int?,
     @get:JsonProperty("waitlistEnabled")
@@ -163,6 +166,7 @@ data class CreateFeriasDesportivasEnrollmentRequest(
 
     val selectedDays: List<LocalDate>? = null,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 
     val parentName: String? = null,
@@ -187,6 +191,7 @@ data class PublicFeriasDesportivasEnrollmentRequest(
 
     val selectedDays: List<LocalDate>? = null,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 
     val parentName: String? = null,
@@ -223,6 +228,7 @@ data class FeriasDesportivasEnrollmentResponse(
     val status: String,
     @get:JsonProperty("waitlisted")
     val waitlisted: Boolean,
+    @field:Size(max = 2000)
     val observations: String?,
     val createdAt: String?,
 )
@@ -237,6 +243,7 @@ data class UpdateFeriasDesportivasEnrollmentRequest(
 
     val isAdccaAthlete: Boolean = false,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 )
 

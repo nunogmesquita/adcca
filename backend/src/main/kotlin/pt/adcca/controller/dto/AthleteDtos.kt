@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import pt.adcca.controller.dto.validation.PtNif
 import com.fasterxml.jackson.annotation.JsonProperty
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -151,7 +152,7 @@ data class UpdateAthleteRequest(
     override val schoolYear: String? = null,
 
     @field:Size(max = 9)
-    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = Messages.NIF_INVALID)
+    @field:PtNif
     override val nif: String? = null,
 
     @field:Size(max = 14)
