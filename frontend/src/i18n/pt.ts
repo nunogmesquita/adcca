@@ -2486,6 +2486,9 @@ export const pt = {
 				levelPlaceholder: "Ex: Benjamins",
 				addActivity: "+ Adicionar atividade",
 				isCoachChild: "Filho de treinador",
+				paperConsent: "Consentimentos assinados em papel",
+				paperConsentHint:
+					"Sem esta opção, o encarregado tem de aceitar os consentimentos na próxima vez que entrar no portal.",
 				observationsLabel: "Observações",
 				athletePreselected: "Atleta pré-selecionado. Dados preenchidos automaticamente.",
 				athleteChange: "Alterar atleta",
