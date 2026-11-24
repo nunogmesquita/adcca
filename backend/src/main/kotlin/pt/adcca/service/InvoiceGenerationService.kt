@@ -346,10 +346,10 @@ class InvoiceGenerationService(
      * activities' fees differ, the highest one applies. What earlier invoices already charged for
      * the season counts towards it, so a later, dearer activity only adds the difference.
      *
-     * These target the season's September invoice. On the regular monthly batch they are only added
-     * when [invoice]'s reference month is that September. [forceInitialFees] is the escape hatch for
-     * the off-cycle catch-up invoice (see the catch-up path): an athlete who joins after September's
-     * run gets their initial fees on that first catch-up invoice instead.
+     * They go on the athlete's first invoice of the season, whatever the month: September for most,
+     * the joining month for a mid-season joiner. What was already charged (not cancelled) is
+     * subtracted, so later invoices add nothing. Regular invoices only add them inside the season's
+     * billing window; [forceInitialFees] lets the off-cycle catch-up invoice add them as well.
      */
     private fun addInitialFees(
         athlete: Athlete,
@@ -359,7 +359,7 @@ class InvoiceGenerationService(
         forceInitialFees: Boolean = false,
     ) {
         enrollments
-            .filter { forceInitialFees || isSeptemberInvoice(it, invoice) }
+            .filter { forceInitialFees || isWithinBillingWindow(it, invoice) }
             .groupBy { it.activity.season }
             .forEach { (season, inSeason) ->
                 addInitialFee(athlete, season, inSeason, invoice, lineItems, LineItemType.INSURANCE, "Seguro") {
@@ -405,10 +405,6 @@ class InvoiceGenerationService(
             ),
         )
     }
-
-    /** True when [invoice]'s reference month is the September of the enrollment's season. */
-    private fun isSeptemberInvoice(enrollment: Enrollment, invoice: Invoice): Boolean =
-        BillingCalendar.septemberOf(enrollment.activity.season) == YearMonth.parse(invoice.referenceMonth)
 
     /** True when [invoice]'s reference month falls within the enrollment season's Sept-June window. */
     private fun isWithinBillingWindow(enrollment: Enrollment, invoice: Invoice): Boolean =

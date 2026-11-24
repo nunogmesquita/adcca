@@ -288,7 +288,7 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
-    fun `does not add initial fees on a non-September invoice`() {
+    fun `adds initial fees on the first invoice of a mid-season joiner`() {
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity()
@@ -305,13 +305,15 @@ class InvoiceGenerationServiceTest {
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
             ))
 
+        whenever(invoiceLineItemRepository.sumSeasonCharge(any(), any(), any())).thenReturn(BigDecimal.ZERO)
+
         val result = service.generateForParent(parent.id!!, "2026-10")
 
         assertNotNull(result)
-        // Only the monthly fee, no INSURANCE / ENROLLMENT_FEE outside September.
-        assertEquals(0, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
-        assertEquals(0, result.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
-        assertEquals(0, BigDecimal("30.00").compareTo(result.grossAmount))
+        // Joined in October and never charged: the October invoice carries the season's initial fees.
+        assertEquals(1, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+        assertEquals(0, BigDecimal("55.00").compareTo(result.grossAmount))
     }
 
     @Test

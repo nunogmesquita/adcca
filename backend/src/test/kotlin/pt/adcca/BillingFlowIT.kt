@@ -174,6 +174,8 @@ class BillingFlowIT : IntegrationTestBase() {
         val (parent, athlete) = parentWithAthlete()
         val act = activity(startDate = LocalDate.of(2026, 9, 1))
         enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 1))
+        // September carries the season's initial fees, so June is the monthly fee alone.
+        invoiceGenerationService.generateForParent(parent.id!!, "2026-09")
 
         val june = invoiceGenerationService.generateForParent(parent.id!!, "2027-06")
 
@@ -251,5 +253,18 @@ class BillingFlowIT : IntegrationTestBase() {
         val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(second.id!!), "2026-10").single()
 
         assertEquals(0, catchUp.lineItems.count { it.type == LineItemType.INSURANCE })
+    }
+
+    @Test
+    fun `a mid-season joiner pays the initial fees on their first regular invoice`() {
+        val (parent, athlete) = parentWithAthlete()
+        enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 11, 3))
+
+        val november = invoiceGenerationService.generateForParent(parent.id!!, "2026-11")!!
+        val december = invoiceGenerationService.generateForParent(parent.id!!, "2026-12")!!
+
+        assertEquals(1, november.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, november.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+        assertEquals(0, december.lineItems.count { it.type == LineItemType.INSURANCE || it.type == LineItemType.ENROLLMENT_FEE })
     }
 }
