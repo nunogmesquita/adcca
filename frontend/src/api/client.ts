@@ -181,14 +181,21 @@ function verifiedHeaders(token?: string): Record<string, string> {
 	return headers;
 }
 
-/** A new athlete's sign-up; [token] must verify the request's parent email. */
+/**
+ * A new athlete's sign-up; [token] must verify the request's parent email. [idempotencyKey] is one
+ * per filled-in form, so a resend after a dropped connection gets the first result back instead of
+ * enrolling the child twice.
+ */
 export async function submitEnrollment(
 	request: CreateEnrollmentRequest,
 	token?: string,
+	idempotencyKey?: string,
 ): Promise<EnrollmentSubmissionResponse> {
+	const headers = verifiedHeaders(token);
+	if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
 	const response = await publicFetch(`${API_BASE_URL}/api/v1/enrollments`, {
 		method: "POST",
-		headers: verifiedHeaders(token),
+		headers,
 		body: JSON.stringify(request),
 	});
 	return response.json();
