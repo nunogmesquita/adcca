@@ -58,7 +58,11 @@ class AttendanceService(
         val squadIds = squadService.activeSquad(team).map { it.athlete.id!! }.toSet()
         val athleteIds = rows.mapNotNull { it.athleteId }
         if (athleteIds.size != athleteIds.toSet().size) throw BadRequestException(Messages.ATTENDANCE_DUPLICATE)
-        val known = athleteRepository.findAllById(athleteIds).mapNotNull { it.id }.toSet()
+        // A guest is a player of the same sport this season (a younger one training up, say), never
+        // any athlete id a coach happens to send: the sheet shows names and birth years.
+        val known = athleteRepository.findAllById(athleteIds).mapNotNull { it.id }
+            .filter { it in squadIds || playsSportThisSeason(it, team) }
+            .toSet()
         val wellnessOn = seasonRepository.findByTeamId(teamId)?.wellnessEnabled ?: false
 
         val sessionMinutes = Duration.between(event.startsAt, event.endsAt).toMinutes().toInt()
@@ -146,6 +150,10 @@ class AttendanceService(
         if (athleteId !in known) throw NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId))
         if (row.guest != true && athleteId !in squadIds) throw BadRequestException(Messages.ATTENDANCE_NOT_IN_SQUAD)
     }
+
+    private fun playsSportThisSeason(athleteId: UUID, team: pt.adcca.model.Team): Boolean =
+        enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athleteId, team.activity.season)
+            .any { it.activity.sport == team.activity.sport }
 
     private fun validateWellness(w: WellnessDto?) {
         if (w == null) return
