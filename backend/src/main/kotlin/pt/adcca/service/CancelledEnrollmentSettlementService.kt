@@ -10,6 +10,7 @@ import pt.adcca.controller.dto.InvoiceAdjustmentAction
 import pt.adcca.controller.dto.InvoiceAdjustmentResult
 import pt.adcca.controller.dto.InvoiceToSettle
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Enrollment
@@ -77,7 +78,15 @@ class CancelledEnrollmentSettlementService(
     /** Applies [adjustments] (invoices not named stay as they are) and closes the settlement. */
     @Transactional
     fun settle(enrollmentId: UUID, adjustments: List<InvoiceAdjustment>): List<InvoiceAdjustmentResult> {
-        val enrollment = cancelledEnrollment(enrollmentId)
+        // Locked, and refused once settled: a second click or tab would otherwise credit a paid invoice again.
+        val enrollment = enrollmentRepository.findByIdForUpdate(enrollmentId)
+            ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId))
+        if (enrollment.status != EnrollmentStatus.CANCELLED) {
+            throw BadRequestException(
+                Messages.ENROLLMENT_NOT_CANCELLED,
+            )
+        }
+        if (enrollment.billingSettledAt != null) throw ConflictException(Messages.ENROLLMENT_ALREADY_SETTLED)
         val results = invoiceAdjustmentService.applyForCancelledEnrollment(enrollment, adjustments)
         enrollment.billingSettledAt = Instant.now()
         enrollmentRepository.save(enrollment)

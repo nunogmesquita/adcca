@@ -405,6 +405,8 @@ object Messages {
             "Desative o treinador ou corrija o email/NIF do encarregado."
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
     const val ENROLLMENT_NOT_CANCELLED = "A inscrição não está cancelada"
+    const val ENROLLMENT_ALREADY_SETTLED = "As faturas desta inscrição já foram acertadas"
+    const val INVOICE_ADJUSTMENT_DUPLICATE = "Cada fatura só pode ter uma decisão"
 
     // Enrollment reassignment (duplicate resolution)
     const val ENROLLMENT_REASSIGN_SAME_ATHLETE = "A inscrição já pertence a este atleta"

@@ -7,6 +7,12 @@ import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 
 interface EnrollmentRepository : JpaRepository<Enrollment, UUID> {
+
+    /** Locks the enrollment row so two settlements of the same cancelled enrollment serialize. */
+    @org.springframework.data.jpa.repository.Lock(jakarta.persistence.LockModeType.PESSIMISTIC_WRITE)
+    @Query("SELECT e FROM Enrollment e WHERE e.id = :id")
+    fun findByIdForUpdate(id: UUID): Enrollment?
+
     fun findByAthleteId(athleteId: UUID): List<Enrollment>
 
     fun findByReplacedByEnrollmentId(enrollmentId: UUID): List<Enrollment>

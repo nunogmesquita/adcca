@@ -52,6 +52,10 @@ class InvoiceAdjustmentService(
         adjustments: List<InvoiceAdjustment>,
     ): List<InvoiceAdjustmentResult> {
         if (adjustments.isEmpty()) return emptyList()
+        // One decision per invoice: the same invoice twice would credit or change it twice.
+        if (adjustments.map { it.invoiceId }.toSet().size != adjustments.size) {
+            throw BadRequestException(Messages.INVOICE_ADJUSTMENT_DUPLICATE)
+        }
 
         val invoicesById = invoiceLineItemRepository.findInvoicesForEnrollment(enrollment.id!!)
             .associateBy { it.id }
