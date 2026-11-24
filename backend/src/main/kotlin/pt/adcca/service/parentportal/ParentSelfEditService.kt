@@ -72,6 +72,11 @@ class ParentSelfEditService(
         checkChanged(athlete.nif, request.nif, PtNifs::isValid, Messages.NIF_INVALID)
         checkChanged(athlete.cc, request.cc, CC, Messages.CC_INVALID)
         checkChanged(athlete.zipCode, request.zipCode, ZIP_CODE, Messages.ATHLETE_ZIP_CODE_INVALID)
+        // A birth date that takes the child out of an activity's age group changes their escalão and
+        // eligibility: that goes through the club, not a portal edit.
+        if (request.birthDate != athlete.birthDate && outOfAgeGroup(athlete, request.birthDate)) {
+            throw BadRequestException(Messages.PARENT_PORTAL_BIRTH_DATE_AGE_GROUP)
+        }
         val before = FamilyFields.of(athlete)
         athlete.name = request.name.trim()
         athlete.birthDate = request.birthDate
@@ -87,23 +92,15 @@ class ParentSelfEditService(
         athlete.city = request.city.clean()
         athlete.phone = request.phone.clean()
         athleteRepository.saveAndFlush(athlete)
-        val outOfAgeGroup = before["birthDate"] != athlete.birthDate.toString() && outOfAgeGroup(athlete)
-        changeLog.recordEdit(
-            parent.id!!,
-            athlete.id,
-            ParentChangeActor.PARENT,
-            before,
-            FamilyFields.of(athlete),
-            outOfAgeGroup,
-        )
+        changeLog.recordEdit(parent.id!!, athlete.id, ParentChangeActor.PARENT, before, FamilyFields.of(athlete), false)
     }
 
     /** Whether the child's birth year no longer fits one of their activities in the active season. */
-    private fun outOfAgeGroup(athlete: Athlete): Boolean {
+    private fun outOfAgeGroup(athlete: Athlete, birthDate: java.time.LocalDate): Boolean {
         val season = portalService.activeSeason() ?: return false
         return enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(athlete.id!!, season)
             .filter { it.status == EnrollmentStatus.ACTIVE || it.status == EnrollmentStatus.WAITLISTED }
-            .any { it.activity.birthYears.isNotEmpty() && athlete.birthDate.year !in it.activity.birthYears }
+            .any { it.activity.birthYears.isNotEmpty() && birthDate.year !in it.activity.birthYears }
     }
 
     private fun identityChanged(parent: Parent, request: PortalParentUpdate): Boolean =

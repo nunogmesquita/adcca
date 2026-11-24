@@ -138,7 +138,7 @@ class ParentPortalWritesIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a new birth date outside the child's age group is flagged for the club`() {
+    fun `a new birth date outside the child's age group is left to the club`() {
         val parent = parent()
         val child = athlete(parent)
         enroll(parent, child, activity(birthYears = listOf(2016)))
@@ -147,13 +147,12 @@ class ParentPortalWritesIT : IntegrationTestBase() {
             header(HEADER, tokenService.issue(parent.email))
             contentType = MediaType.APPLICATION_JSON
             content = athleteJson(child, birthDate = "2014-03-03")
-        }.andExpect { status { isNoContent() } }
-
-        assertThat(athleteRepository.findById(child.id!!).get().birthDate).isEqualTo(LocalDate.of(2014, 3, 3))
-        mockMvc.get("/api/v1/admin/notifications") { with(adminJwt) }.andExpect {
-            jsonPath("$.parentChanges.items[0].outOfAgeGroup") { value(true) }
-            jsonPath("$.parentChanges.items[0].athleteName") { value("Tomás") }
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("escalão")) }
         }
+
+        assertThat(athleteRepository.findById(child.id!!).get().birthDate).isNotEqualTo(LocalDate.of(2014, 3, 3))
     }
 
     @Test
