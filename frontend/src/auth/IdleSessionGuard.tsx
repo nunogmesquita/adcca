@@ -10,7 +10,8 @@ import { useIdleLogout } from "./useIdleLogout";
  */
 export function IdleSessionGuard() {
 	const { user, logout } = useAuth();
-	const enabled = user !== null && import.meta.env.VITE_SKIP_AUTH !== "true";
+	const enabled =
+		user !== null && !(import.meta.env.DEV && import.meta.env.VITE_SKIP_AUTH === "true");
 
 	const onExpire = useCallback(() => {
 		logout("inatividade");

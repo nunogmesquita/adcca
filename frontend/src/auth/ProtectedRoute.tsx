@@ -16,7 +16,7 @@ export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRou
 	// Explicit local-dev bypass. Must be opted into via VITE_SKIP_AUTH=true and is
 	// never enabled by default, so it cannot leak into a deployed build. Never set
 	// this in any deployed artifact.
-	if (import.meta.env.VITE_SKIP_AUTH === "true" && !import.meta.env.VITEST) {
+	if (import.meta.env.DEV && import.meta.env.VITE_SKIP_AUTH === "true" && !import.meta.env.VITEST) {
 		return <>{children}</>;
 	}
 
