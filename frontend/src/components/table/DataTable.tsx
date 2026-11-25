@@ -554,7 +554,11 @@ export function DataTable<K extends string, R extends { id: string }>({
 										<td
 											key={col.key}
 											className={`max-w-80 truncate px-4 py-3 text-on-surface lg:max-w-none ${
-												i === 0 ? `${stickyFirst} ${stickyBg(selectedIds.has(row.id))}` : "relative"
+												// The first cell is only sticky below lg; above it must still be positioned,
+												// or its RowLink would stretch over the whole table and capture every row's clicks.
+												i === 0
+													? `${stickyFirst} lg:relative ${stickyBg(selectedIds.has(row.id))}`
+													: "relative"
 											}`}
 										>
 											{rowHref?.(row) ? (
