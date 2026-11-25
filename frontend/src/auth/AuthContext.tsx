@@ -271,6 +271,17 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	);
 	// Latest session seen, kept so sign-out can revoke its refresh token after local storage is cleared.
 	const sessionRef = useRef<CognitoUserSession | null>(null);
+	// Settles once the stored session was checked on load. Checking a dead one makes the library
+	// retry the refresh for some 6 s and then wipe the stored tokens: a sign-in made meanwhile would
+	// be wiped with them, so login() waits for it.
+	const sessionCheck = useRef<{ done: Promise<void>; settle: () => void } | null>(null);
+	if (sessionCheck.current === null) {
+		let settle = () => {};
+		const done = new Promise<void>((resolve) => {
+			settle = resolve;
+		});
+		sessionCheck.current = { done, settle };
+	}
 
 	const extractUser = useCallback((session: CognitoUserSession): AuthUser => {
 		const idToken = session.getIdToken();
@@ -350,14 +361,19 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 					}
 				}
 				setLoading(false);
+				sessionCheck.current?.settle();
 			});
 		} else {
 			setLoading(false);
+			sessionCheck.current?.settle();
 		}
 	}, [extractUser, logout]);
 
 	const login = useCallback(
-		(email: string, password: string): Promise<LoginResult> => {
+		async (email: string, password: string): Promise<LoginResult> => {
+			await sessionCheck.current?.done;
+			// A stored session the check found dead: drop it so nothing of it can touch the new one.
+			if (sessionRef.current === null) userPool.getCurrentUser()?.signOut();
 			return new Promise((resolve) => {
 				const authUser = new CognitoUser({
 					Username: email.trim().toLowerCase(),

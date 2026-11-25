@@ -218,6 +218,53 @@ describe("AuthProvider idle clock", () => {
 	});
 });
 
+describe("AuthProvider sign-in over a dead stored session", () => {
+	afterEach(() => {
+		cognito.currentUser.getSession.mockImplementation((cb) => cb(null, cognito.session));
+		cognito.currentUser.signOut.mockClear();
+		cognito.signedIn.value = true;
+		cleanup();
+		localStorage.clear();
+	});
+
+	it("signs in only after the stored session was checked and dropped, so the check cannot wipe it", async () => {
+		cognito.signedIn.value = true;
+		// The library retries refreshing a dead session for seconds, then clears the stored tokens.
+		let finishCheck: () => void = () => {};
+		cognito.currentUser.getSession.mockImplementation((cb) => {
+			finishCheck = () =>
+				cb(Object.assign(new Error("expired"), { code: "NotAuthorizedException" }), null);
+		});
+		let login: (email: string, password: string) => Promise<unknown> = async () => undefined;
+		// biome-ignore lint/correctness/noComponentHookFactories: a probe that captures the hook's value for the test
+		function LoginProbe() {
+			login = useAuth().login;
+			return <Probe />;
+		}
+		render(
+			<AuthProvider>
+				<LoginProbe />
+			</AuthProvider>,
+		);
+
+		let signedIn = false;
+		const attempt = login("admin@adcca.pt", "password").then(() => {
+			signedIn = true;
+		});
+		await Promise.resolve();
+		expect(signedIn).toBe(false);
+
+		await act(async () => {
+			finishCheck();
+			await attempt;
+		});
+
+		expect(signedIn).toBe(true);
+		expect(cognito.currentUser.signOut).toHaveBeenCalled();
+		expect(screen.getByText("signed in as admin@adcca.pt")).toBeInTheDocument();
+	});
+});
+
 describe("AuthProvider across tabs", () => {
 	beforeEach(() => {
 		cognito.signedIn.value = true;
