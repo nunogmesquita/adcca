@@ -52,6 +52,8 @@ export interface ParentAthlete {
 	totalMonthlyFee: number | null;
 	hasAthleteOverride: boolean;
 	enrollmentFees: ParentAthleteEnrollmentFee[];
+	/** Signed link to the athlete's photo; null when there is none. */
+	photoUrl?: string | null;
 }
 
 export interface ParentAthleteEnrollmentFee {
