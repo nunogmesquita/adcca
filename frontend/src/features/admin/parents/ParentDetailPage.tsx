@@ -20,6 +20,7 @@ import {
 	ConfirmDialog,
 	EditDialog,
 	EmptyState,
+	EntityLink,
 	ICONS,
 	Icon,
 	LoadingState,
@@ -328,13 +329,12 @@ export function ParentDetailPage() {
 								<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 hover:bg-bg-light">
 									<div className="flex min-w-0 items-center gap-3">
 										<Avatar initial={initials(a.name)} photoUrl={a.photoUrl} alt="" size="sm" />
-										<button
-											type="button"
-											onClick={() => navigate(`${panelBase}/atletas/${a.id}`)}
-											className="min-w-0 cursor-pointer text-start text-sm font-medium text-primary hover:underline"
+										<EntityLink
+											to={`${panelBase}/atletas/${a.id}`}
+											className="min-w-0 text-sm font-medium text-primary"
 										>
 											{a.name}
-										</button>
+										</EntityLink>
 									</div>
 									<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
 										<span className="text-xs text-text-light">
@@ -449,7 +449,7 @@ export function ParentDetailPage() {
 				)}
 				<ArchivedAthletesList
 					athletes={detail.archivedAthletes ?? []}
-					onOpen={(athleteId) => navigate(`${panelBase}/atletas/${athleteId}`)}
+					hrefOf={(athleteId) => `${panelBase}/atletas/${athleteId}`}
 				/>
 			</DetailSection>
 
