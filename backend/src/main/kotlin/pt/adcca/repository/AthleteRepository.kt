@@ -34,8 +34,9 @@ interface AthleteRepository : JpaRepository<Athlete, UUID> {
         JOIN e.activity act
         WHERE MONTH(a.birthDate) = :month
         AND DAY(a.birthDate) = :day
-        AND e.status = pt.adcca.model.EnrollmentStatus.ACTIVE
+        AND e.status IN (pt.adcca.model.EnrollmentStatus.ACTIVE, pt.adcca.model.EnrollmentStatus.WAITLISTED)
         AND act.season = :season
+        AND a.deletedAt IS NULL
         """,
     )
     fun findBirthdayAthletesWithActiveEnrollment(month: Int, day: Int, season: String): List<Athlete>

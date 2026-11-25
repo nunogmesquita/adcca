@@ -3190,7 +3190,7 @@ export const pt = {
 				title: "Email de aniversário",
 				toggle: "Enviar email de felicitações de aniversário",
 				description:
-					"É enviado no dia de aniversário a encarregados de educação de atletas com inscrição ativa.",
+					"É enviado no dia de aniversário aos encarregados de educação de atletas inscritos na época ativa, em lista de espera incluídos.",
 			},
 			schedulesContent: {
 				title: "Página de Horários — Informações",
