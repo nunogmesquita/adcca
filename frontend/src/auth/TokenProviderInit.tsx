@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { setTokenProvider, setUnauthorizedHandler } from "../api/authFetch";
+import { setLiveTokenReader, setTokenProvider, setUnauthorizedHandler } from "../api/authFetch";
 import { useAuth } from "./AuthContext";
 
 /**
@@ -7,12 +7,13 @@ import { useAuth } from "./AuthContext";
  * local sign-out when the API answers 401. Rendered once at app root — no UI output.
  */
 export function TokenProviderInit() {
-	const { getToken, logout } = useAuth();
+	const { getToken, logout, readLiveToken } = useAuth();
 
 	useEffect(() => {
 		setTokenProvider(getToken);
 		setUnauthorizedHandler(logout);
-	}, [getToken, logout]);
+		setLiveTokenReader(readLiveToken);
+	}, [getToken, logout, readLiveToken]);
 
 	return null;
 }

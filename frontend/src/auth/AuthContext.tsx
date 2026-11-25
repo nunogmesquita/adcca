@@ -78,6 +78,8 @@ interface AuthContextValue {
 	 * when the session can no longer be refreshed (12h cap reached, token revoked, user disabled).
 	 */
 	getToken: () => Promise<string | null>;
+	/** The stored ID token if it is valid as it is, read synchronously; null otherwise. */
+	readLiveToken: () => string | null;
 }
 
 export type LoginResult =
@@ -453,6 +455,17 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		[],
 	);
 
+	/** The stored ID token when it is valid as it is (no refresh): read synchronously from storage. */
+	const readLiveToken = useCallback((): string | null => {
+		let token: string | null = null;
+		userPool
+			.getCurrentUser()
+			?.getSession((err: Error | null, session: CognitoUserSession | null) => {
+				if (!err && session?.isValid()) token = session.getIdToken().getJwtToken();
+			});
+		return token;
+	}, []);
+
 	const getToken = useCallback(async (): Promise<string | null> => {
 		const currentUser = userPool.getCurrentUser();
 		if (!currentUser) return null;
@@ -474,6 +487,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			confirmPasswordReset,
 			logout,
 			getToken,
+			readLiveToken,
 		}),
 		[
 			user,
@@ -487,6 +501,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			confirmPasswordReset,
 			logout,
 			getToken,
+			readLiveToken,
 		],
 	);
 
