@@ -1,4 +1,5 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { fetchAllEquipmentOrders } from "@/api/equipment";
 import { EquipmentOrdersPage } from "./EquipmentOrdersPage";
@@ -6,7 +7,8 @@ import { EquipmentOrdersPage } from "./EquipmentOrdersPage";
 const mockNavigate = vi.fn();
 
 let mockSearch = "";
-vi.mock("react-router", () => ({
+vi.mock("react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("react-router")>()),
 	useNavigate: () => mockNavigate,
 	useSearchParams: () => [new URLSearchParams(mockSearch), vi.fn()],
 }));
@@ -58,7 +60,7 @@ describe("EquipmentOrdersPage", () => {
 	});
 
 	it("renders orders for the active season by default", async () => {
-		render(<EquipmentOrdersPage />);
+		render(<EquipmentOrdersPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getByText("Tomás Ferreira")).toBeInTheDocument();
@@ -71,13 +73,13 @@ describe("EquipmentOrdersPage", () => {
 
 	it("opens the equipment config on the Kits tab when the bell links there", async () => {
 		mockSearch = "config=kits";
-		render(<EquipmentOrdersPage />);
+		render(<EquipmentOrdersPage />, { wrapper: MemoryRouter });
 
 		expect(await screen.findByText("config:kits")).toBeInTheDocument();
 	});
 
 	it("leaves the equipment config closed by default", async () => {
-		render(<EquipmentOrdersPage />);
+		render(<EquipmentOrdersPage />, { wrapper: MemoryRouter });
 
 		await screen.findByText("Tomás Ferreira");
 		expect(screen.queryByText(/^config:/)).not.toBeInTheDocument();

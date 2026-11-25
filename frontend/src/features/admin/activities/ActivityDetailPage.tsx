@@ -553,7 +553,7 @@ export function ActivityDetailPage() {
 								]}
 								rows={athletes}
 								rowKey={(a) => a.athleteId}
-								onRowClick={(a) => navigate(`${panelBase}/atletas/${a.athleteId}`)}
+								rowHref={(a) => `${panelBase}/atletas/${a.athleteId}`}
 								rowClassName={(a) => (a.suspended ? "opacity-60" : "")}
 							/>
 						</div>

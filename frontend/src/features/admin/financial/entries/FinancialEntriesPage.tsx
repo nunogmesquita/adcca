@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
 import {
 	createEntry,
 	deleteEntry,
@@ -49,7 +48,6 @@ export function FinancialEntriesPage() {
 	useEffect(() => {
 		if (season.selectedSeason) list.setSelectedSeason(season.selectedSeason);
 	}, [season.selectedSeason, list.setSelectedSeason]);
-	const navigate = useNavigate();
 
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<RegistryRow | null>(null);
@@ -219,11 +217,10 @@ export function FinancialEntriesPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(e) =>
-						e.invoice
-							? navigate(`/admin/encarregados-educacao/${e.invoice.parentId}`)
-							: setEditingEntry(e)
+					rowHref={(e) =>
+						e.invoice ? `/admin/encarregados-educacao/${e.invoice.parentId}` : undefined
 					}
+					onRowClick={(e) => setEditingEntry(e)}
 					exportTitle={t("admin.financial.entries.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

@@ -95,7 +95,7 @@ export function ActivitiesPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(a) => navigate(`${panelBase}/atividades/${a.id}`)}
+					rowHref={(a) => `${panelBase}/atividades/${a.id}`}
 					exportTitle={`Atividades - ${list.selectedSeason}`}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CoachTeamsSection } from "./CoachTeamsSection";
 
@@ -34,7 +35,7 @@ afterEach(cleanup);
 
 describe("CoachTeamsSection", () => {
 	it("shows the teams of the active season with level and role", async () => {
-		render(<CoachTeamsSection coachId="c1" />);
+		render(<CoachTeamsSection coachId="c1" />, { wrapper: MemoryRouter });
 
 		expect(await screen.findByText("Iniciados A")).toBeInTheDocument();
 		expect(screen.getByText("INICIADOS")).toBeInTheDocument();
@@ -43,7 +44,7 @@ describe("CoachTeamsSection", () => {
 	});
 
 	it("loads another season when it is picked", async () => {
-		render(<CoachTeamsSection coachId="c1" />);
+		render(<CoachTeamsSection coachId="c1" />, { wrapper: MemoryRouter });
 		await screen.findByText("Iniciados A");
 
 		await userEvent.selectOptions(screen.getByRole("combobox"), "2025/2026");
@@ -53,14 +54,14 @@ describe("CoachTeamsSection", () => {
 
 	it("says so when the person is on no team that season", async () => {
 		api.fetchCoachTeams.mockResolvedValue([]);
-		render(<CoachTeamsSection coachId="c1" />);
+		render(<CoachTeamsSection coachId="c1" />, { wrapper: MemoryRouter });
 
 		expect(await screen.findByText("Sem equipas nesta época.")).toBeInTheDocument();
 	});
 
 	it("shows an error when the teams cannot be loaded", async () => {
 		api.fetchCoachTeams.mockRejectedValue(new Error("x"));
-		render(<CoachTeamsSection coachId="c1" />);
+		render(<CoachTeamsSection coachId="c1" />, { wrapper: MemoryRouter });
 
 		expect(await screen.findByText("Não foi possível carregar as equipas.")).toBeInTheDocument();
 	});

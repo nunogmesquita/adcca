@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PHONE_QUERY } from "@/hooks/useMediaQuery";
 import { type ResponsiveColumn, ResponsiveTable } from "./ResponsiveTable";
@@ -33,6 +34,7 @@ function renderTable(onRowClick?: (i: Item) => void) {
 			onRowClick={onRowClick}
 			footer={{ label: "Total", value: "65,00 EUR" }}
 		/>,
+		{ wrapper: MemoryRouter },
 	);
 }
 

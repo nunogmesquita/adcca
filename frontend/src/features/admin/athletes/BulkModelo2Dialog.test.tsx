@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AthletesPage } from "./AthletesPage";
 import {
@@ -15,7 +16,8 @@ import {
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({
+vi.mock("react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("react-router")>()),
 	useNavigate: () => mockNavigate,
 	useSearchParams: () => [new URLSearchParams()],
 }));
@@ -79,7 +81,7 @@ const NO_LEVEL = makeListItem({
 
 async function openDialog(athletes = [PETIZ, BENJAMIM]) {
 	mockFetchAthletes.mockResolvedValue(athletes);
-	render(<AthletesPage />);
+	render(<AthletesPage />, { wrapper: MemoryRouter });
 	expect(await screen.findByText("Documentos")).toBeInTheDocument();
 	await openDocumentsMenuItem("Modelo 2 Futsal");
 	expect(await screen.findByText("Modelo 2 — Atletas Futsal")).toBeInTheDocument();
@@ -390,7 +392,7 @@ describe("BulkModelo2Dialog", () => {
 			activeSports: ["Xadrez"],
 		});
 		mockFetchAthletes.mockResolvedValue([nonFutsal]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Xadrez Atleta")).toBeInTheDocument();
 		await userEvent.click(screen.getByText("Documentos"));
 		expect(screen.queryByText(/Modelo 2 Futsal/)).not.toBeInTheDocument();
@@ -398,7 +400,7 @@ describe("BulkModelo2Dialog", () => {
 
 	it("shows 'Modelo 2 Futsal' menu item with correct count", async () => {
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, INICIADO]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Documentos")).toBeInTheDocument();
 		expect(await modelo2MenuCount()).toBe("(3)");
 	});
@@ -412,7 +414,7 @@ describe("BulkModelo2Dialog", () => {
 			activeSports: ["Voleibol"],
 		});
 		mockFetchAthletes.mockResolvedValue([PETIZ, BENJAMIM, voleibol]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Documentos")).toBeInTheDocument();
 		expect(await modelo2MenuCount()).toBe("(2)");
 		// Filter by Voleibol — no Futsal athletes in filtered view

@@ -1,12 +1,14 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AthletesPage } from "./AthletesPage";
 
 const mockNavigate = vi.fn();
 let mockSearchParams = new URLSearchParams();
 
-vi.mock("react-router", () => ({
+vi.mock("react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("react-router")>()),
 	useNavigate: () => mockNavigate,
 	useSearchParams: () => [mockSearchParams],
 }));
@@ -118,7 +120,7 @@ describe("AdminAthletes", () => {
 				},
 			]);
 		const user = userEvent.setup();
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await user.click(await screen.findByRole("button", { name: "Mostrar arquivados" }));
 
@@ -128,7 +130,7 @@ describe("AdminAthletes", () => {
 	});
 
 	it("should render athlete names and parent names", async () => {
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getByText("Tomás Ferreira")).toBeInTheDocument();
@@ -142,7 +144,7 @@ describe("AdminAthletes", () => {
 	});
 
 	it("should display active sports as badges", async () => {
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getByText("Tomás Ferreira")).toBeInTheDocument();
@@ -156,7 +158,7 @@ describe("AdminAthletes", () => {
 
 	it("should filter athletes by search text", async () => {
 		const user = userEvent.setup();
-		const { container } = render(<AthletesPage />);
+		const { container } = render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
@@ -176,7 +178,7 @@ describe("AdminAthletes", () => {
 
 	it("should filter athletes by gender", async () => {
 		const user = userEvent.setup();
-		const { container } = render(<AthletesPage />);
+		const { container } = render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
@@ -195,7 +197,7 @@ describe("AdminAthletes", () => {
 
 	it("pre-selects the CC filter from ?cc=alert", async () => {
 		mockSearchParams = new URLSearchParams("cc=alert");
-		const { container } = render(<AthletesPage />);
+		const { container } = render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			const firstTable = container.querySelectorAll("table")[0] as HTMLTableElement;
@@ -206,7 +208,7 @@ describe("AdminAthletes", () => {
 
 	it("should show empty message when no athletes match filters", async () => {
 		const user = userEvent.setup();
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
@@ -222,21 +224,23 @@ describe("AdminAthletes", () => {
 		});
 	});
 
-	it("should navigate to athlete detail on row click", async () => {
-		const user = userEvent.setup();
-		render(<AthletesPage />);
+	it("links each row to the athlete's page", async () => {
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
 		});
 
-		await user.click(screen.getByText("Tomás Ferreira"));
-		expect(mockNavigate).toHaveBeenCalledWith("/admin/atletas/ath-1?epoca=2026%2F2027");
+		const cell = screen.getByText("Tomás Ferreira").closest("td") as HTMLElement;
+		expect(cell.querySelector("a")).toHaveAttribute(
+			"href",
+			"/admin/atletas/ath-1?epoca=2026%2F2027",
+		);
 	});
 
 	it("shows the athletes as photos and opens the one that is chosen", async () => {
 		const user = userEvent.setup();
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
 		});
@@ -250,7 +254,7 @@ describe("AdminAthletes", () => {
 
 	it("opens on the photos when that was the last view chosen", async () => {
 		localStorage.setItem("adcca.listView.athletes", "photos");
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		expect(await screen.findByRole("button", { name: /Tomás Ferreira/ })).toBeInTheDocument();
 		expect(screen.getByRole("radio", { name: "Vista em fotos" })).toBeChecked();
@@ -258,7 +262,7 @@ describe("AdminAthletes", () => {
 
 	it("should show create form when Novo atleta is clicked", async () => {
 		const user = userEvent.setup();
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getAllByText("Tomás Ferreira").length).toBeGreaterThanOrEqual(1);
@@ -270,7 +274,7 @@ describe("AdminAthletes", () => {
 	});
 
 	it("should default the season selector to the active season", async () => {
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getByText("Tomás Ferreira")).toBeInTheDocument();

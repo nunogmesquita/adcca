@@ -134,7 +134,7 @@ export function FeriasDesportivasAdminPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(e) => navigate(`/admin/ferias-desportivas/${e.id}`)}
+					rowHref={(e) => `/admin/ferias-desportivas/${e.id}`}
 					exportTitle={`${t("admin.feriasDesportivas.title")} - ${FERIAS_TYPE_LABELS[activeTab]} - ${selectedSeason}`}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

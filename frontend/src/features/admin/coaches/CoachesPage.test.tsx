@@ -1,11 +1,13 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { CoachesPage } from "./CoachesPage";
 
 const mockNavigate = vi.fn();
 
-vi.mock("react-router", () => ({
+vi.mock("react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("react-router")>()),
 	useNavigate: () => mockNavigate,
 }));
 
@@ -118,7 +120,7 @@ afterEach(() => {
 });
 
 async function renderAndWait() {
-	render(<CoachesPage />);
+	render(<CoachesPage />, { wrapper: MemoryRouter });
 	await waitFor(() => {
 		expect(screen.getAllByText("Ricardo Pinto").length).toBeGreaterThanOrEqual(1);
 	});
@@ -226,12 +228,14 @@ describe("AdminCoaches", () => {
 		expect(screen.queryByRole("table")).not.toBeInTheDocument();
 	});
 
-	it("should navigate to coach detail on row click", async () => {
-		const user = userEvent.setup();
+	it("links each row to the coach's page", async () => {
 		await renderAndWait();
 
-		await user.click(screen.getAllByText("Ricardo Pinto")[0] as HTMLElement);
-		expect(mockNavigate).toHaveBeenCalledWith(
+		const cell = (screen.getAllByText("Ricardo Pinto")[0] as HTMLElement).closest(
+			"td",
+		) as HTMLElement;
+		expect(cell.querySelector("a")).toHaveAttribute(
+			"href",
 			"/admin/equipa-tecnica/cc000001-0000-0000-0000-000000000001",
 		);
 	});

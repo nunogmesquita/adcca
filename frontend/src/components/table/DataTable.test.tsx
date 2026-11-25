@@ -1,5 +1,6 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { PHONE_QUERY } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
@@ -50,6 +51,7 @@ function renderTable() {
 			entityLabel="linhas"
 			onBulkDelete={vi.fn()}
 		/>,
+		{ wrapper: MemoryRouter },
 	);
 }
 
@@ -119,7 +121,9 @@ describe("DataTable selection", () => {
 			entityLabel: "linhas",
 			onBulkDelete: vi.fn(),
 		};
-		const { rerender } = render(<DataTable {...props} rows={rows} exportData={exportData} />);
+		const { rerender } = render(<DataTable {...props} rows={rows} exportData={exportData} />, {
+			wrapper: MemoryRouter,
+		});
 
 		const [, ana, bruno] = screen.getAllByRole("checkbox");
 		await user.click(ana as HTMLElement);
@@ -152,7 +156,7 @@ describe("DataTable without bulk handlers", () => {
 
 	it("shows neither checkboxes nor the row delete button", async () => {
 		const user = userEvent.setup();
-		render(<DataTable {...props} />);
+		render(<DataTable {...props} />, { wrapper: MemoryRouter });
 
 		await user.hover(screen.getByText("Ana"));
 
@@ -164,6 +168,7 @@ describe("DataTable without bulk handlers", () => {
 		const user = userEvent.setup();
 		render(
 			<DataTable {...props} bulkActions={() => [{ key: "a", label: "acao", onSelect: vi.fn() }]} />,
+			{ wrapper: MemoryRouter },
 		);
 
 		await user.hover(screen.getByText("Ana"));
@@ -174,7 +179,7 @@ describe("DataTable without bulk handlers", () => {
 
 	it("offers a row delete button on every row with onBulkDelete, shown on hover", async () => {
 		const user = userEvent.setup();
-		render(<DataTable {...props} onBulkDelete={vi.fn()} />);
+		render(<DataTable {...props} onBulkDelete={vi.fn()} />, { wrapper: MemoryRouter });
 
 		const buttons = screen.getAllByTitle("Eliminar");
 		expect(buttons).toHaveLength(3);
@@ -188,7 +193,7 @@ describe("DataTable without bulk handlers", () => {
 	});
 
 	it("keeps the row delete button visible on touch screens, where there is no hover", () => {
-		render(<DataTable {...props} onBulkDelete={vi.fn()} />);
+		render(<DataTable {...props} onBulkDelete={vi.fn()} />, { wrapper: MemoryRouter });
 
 		for (const button of screen.getAllByTitle("Eliminar")) {
 			expect(button.className).toContain("[@media(hover:none)]:opacity-80");
@@ -220,6 +225,7 @@ describe("DataTable results bar", () => {
 				entityLabel="linhas"
 				totalCount={5}
 			/>,
+			{ wrapper: MemoryRouter },
 		);
 
 		// Then
@@ -246,6 +252,7 @@ describe("DataTable results bar", () => {
 				onBulkDelete={vi.fn()}
 				bulkActions={(ids) => [{ key: "x", label: "Estado", onSelect: () => onSelect(ids) }]}
 			/>,
+			{ wrapper: MemoryRouter },
 		);
 		expect(screen.queryByRole("region", { name: t("table.selectionActions") })).toBeNull();
 
@@ -341,6 +348,7 @@ describe("DataTable on a phone", () => {
 					exportData={exportData}
 					entityLabel="linhas"
 				/>,
+				{ wrapper: MemoryRouter },
 			);
 		}
 
@@ -395,6 +403,7 @@ describe("DataTable on a phone", () => {
 				exportData={exportData}
 				entityLabel="linhas"
 			/>,
+			{ wrapper: MemoryRouter },
 		);
 
 		// When
@@ -446,6 +455,7 @@ describe("DataTable on a tablet", () => {
 				exportData={exportData}
 				entityLabel="linhas"
 			/>,
+			{ wrapper: MemoryRouter },
 		);
 
 		// Then
@@ -474,5 +484,29 @@ describe("DataTable column button", () => {
 
 		// Then
 		expect(button).toHaveAttribute("aria-expanded", "true");
+	});
+});
+
+describe("DataTable row links", () => {
+	it("makes every cell of a row a real link to its page, so it opens in a new tab like any link", () => {
+		render(
+			<DataTable
+				columns={columns}
+				rows={rows}
+				renderCell={(row, key) => row[key]}
+				sortField="name"
+				sortDir="asc"
+				onSort={vi.fn()}
+				rowHref={(r) => `/admin/x/${r.id}`}
+				exportTitle="Test"
+				exportColumns={[{ key: "name", label: "Nome" }]}
+				exportData={exportData}
+				entityLabel="linhas"
+			/>,
+			{ wrapper: MemoryRouter },
+		);
+
+		const cell = screen.getByText("Ana").closest("td") as HTMLElement;
+		expect(cell.querySelector("a")).toHaveAttribute("href", "/admin/x/a");
 	});
 });

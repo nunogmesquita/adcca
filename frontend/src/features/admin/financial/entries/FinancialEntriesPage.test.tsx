@@ -146,7 +146,8 @@ describe("FinancialEntriesPage", () => {
 		const user = userEvent.setup();
 		renderPage();
 
-		await user.click(await screen.findByText("Mensalidade Nov 2026 · Maria Silva"));
+		const text = await screen.findByText("Mensalidade Nov 2026 · Maria Silva");
+		await user.click((text.closest("td") as HTMLElement).querySelector("a") as HTMLElement);
 
 		expect(await screen.findByText("Ficha do encarregado")).toBeInTheDocument();
 	});

@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	expectZipDownload,
@@ -8,7 +9,10 @@ import {
 } from "../shared/documentsDialog.test-utils";
 import { CoachesPage } from "./CoachesPage";
 
-vi.mock("react-router", () => ({ useNavigate: () => mockNavigate }));
+vi.mock("react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("react-router")>()),
+	useNavigate: () => mockNavigate,
+}));
 
 const mockFetchCoaches = vi.fn();
 const mockFetchCoachById = vi.fn();
@@ -90,14 +94,14 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 	});
 
 	it("shows the Documentos dropdown with Fotos and Cartão de Cidadão", async () => {
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Fotos")).toBeInTheDocument();
 		expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
 	});
 
 	it("shows coaches sorted alphabetically in the Fotos dialog", async () => {
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Fotos"));
 		await waitFor(() => expect(screen.getAllByText("Bruno").length).toBeGreaterThan(0));
@@ -110,21 +114,21 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 	});
 
 	it("marks coaches without a photo as 'sem documento'", async () => {
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Fotos"));
 		expect(await screen.findByText("sem documento")).toBeInTheDocument();
 	});
 
 	it("downloads the CC selection as a ZIP with the correct filename", async () => {
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
 		await expectZipDownload("cc_equipa_tecnica.zip", ["cc_Bruno.jpg"]);
 	});
 
 	it("offers the criminal record, TPTD and UEFA documents too", async () => {
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Registo criminal")).toBeInTheDocument();
 		expect(screen.getByText("Cédula de treinador (TPTD)")).toBeInTheDocument();
@@ -132,7 +136,7 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 	});
 
 	it("lists only coaches with licences for the licence documents", async () => {
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		// TPTD counts the futsal coach only; the criminal record counts both.
 		expect(screen.getByText("Cédula de treinador (TPTD)").parentElement).toHaveTextContent("(1)");
@@ -141,7 +145,7 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 
 	it("counts only Gestores de Segurança for the security documents", async () => {
 		mockFetchCoaches.mockResolvedValue([COACH_A, { ...COACH_B, securityManager: true }]);
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Diploma SBV").parentElement).toHaveTextContent("(1)");
 		expect(screen.getByText("Curso de Gestor de Segurança").parentElement).toHaveTextContent("(1)");
@@ -153,13 +157,13 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 			COACH_A,
 			{ ...COACH_B, kind: "STAFF", sports: ["Futsal"] },
 		]);
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Cédula de treinador (TPTD)").parentElement).toHaveTextContent("(1)");
 	});
 
 	it("downloads the TPTD documents as a ZIP", async () => {
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cédula de treinador (TPTD)"));
 		// Only one coach has licences, so the dialog offers a single download.
@@ -175,7 +179,7 @@ describe("CoachesPage — Fotos / CC bulk download", () => {
 	});
 
 	it("marks coaches without the criminal record as 'sem documento'", async () => {
-		render(<CoachesPage />);
+		render(<CoachesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Registo criminal"));
 		await waitFor(() => expect(screen.getAllByText("sem documento")).toHaveLength(2));

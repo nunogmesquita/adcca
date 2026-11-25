@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AthletesPage } from "./AthletesPage";
 import {
@@ -13,7 +14,8 @@ import {
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({
+vi.mock("react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("react-router")>()),
 	useNavigate: () => mockNavigate,
 	useSearchParams: () => [new URLSearchParams()],
 }));
@@ -98,7 +100,7 @@ describe("AthletesPage — Fotos / CC bulk download", () => {
 
 	it("shows Fotos and Cartão de Cidadão menu items with total count", async () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A, ANDEBOL_B]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Fotos")).toBeInTheDocument();
 		expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
@@ -106,7 +108,7 @@ describe("AthletesPage — Fotos / CC bulk download", () => {
 
 	it("opens the Fotos dialog grouped by sport", async () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A, ANDEBOL_B]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Documentos")).toBeInTheDocument();
 		await openDocumentsMenuItem("Fotos");
 		expect(await screen.findByText("Andebol (1)")).toBeInTheDocument();
@@ -115,7 +117,7 @@ describe("AthletesPage — Fotos / CC bulk download", () => {
 
 	it("marks athletes without a photo as 'sem documento' in the Fotos dialog", async () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A, ANDEBOL_B]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Documentos")).toBeInTheDocument();
 		await openDocumentsMenuItem("Fotos");
 		expect(await screen.findByText("sem documento")).toBeInTheDocument();
@@ -123,7 +125,7 @@ describe("AthletesPage — Fotos / CC bulk download", () => {
 
 	it("downloads the CC selection as a ZIP", async () => {
 		mockFetchAthletes.mockResolvedValue([FUTSAL_A]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Documentos");
 		await openDocumentsMenuItem("Cartão de Cidadão");
 		await waitFor(() => expect(screen.getByRole("button", { name: "Descarregar" })).toBeEnabled());

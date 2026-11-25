@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
 	expectZipDownload,
@@ -8,7 +9,8 @@ import {
 } from "../shared/documentsDialog.test-utils";
 import { ParentsPage } from "./ParentsPage";
 
-vi.mock("react-router", () => ({
+vi.mock("react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("react-router")>()),
 	useNavigate: () => mockNavigate,
 	useSearchParams: () => [new URLSearchParams(), vi.fn()],
 }));
@@ -92,14 +94,14 @@ describe("ParentsPage — CC bulk download", () => {
 	});
 
 	it("shows the Documentos dropdown with only Cartão de Cidadão", async () => {
-		render(<ParentsPage />);
+		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		expect(screen.getByText("Cartão de Cidadão")).toBeInTheDocument();
 		expect(screen.queryByText("Fotos")).not.toBeInTheDocument();
 	});
 
 	it("shows parents sorted alphabetically in the CC dialog", async () => {
-		render(<ParentsPage />);
+		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
 		await waitFor(() => expect(screen.getAllByText(/EE$/).length).toBeGreaterThan(0));
@@ -112,14 +114,14 @@ describe("ParentsPage — CC bulk download", () => {
 	});
 
 	it("marks parents without a CC as 'sem documento'", async () => {
-		render(<ParentsPage />);
+		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
 		expect(await screen.findByText("sem documento")).toBeInTheDocument();
 	});
 
 	it("downloads the CC selection as a ZIP with the correct filename", async () => {
-		render(<ParentsPage />);
+		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await userEvent.click(await screen.findByText("Documentos"));
 		await userEvent.click(screen.getByText("Cartão de Cidadão"));
 		await expectZipDownload("cc_encarregados_educacao.zip", ["cc_Bruno_EE.jpg"]);

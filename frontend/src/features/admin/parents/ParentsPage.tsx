@@ -131,7 +131,7 @@ export function ParentsPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(row) => navigate(`${panelBase}/encarregados-educacao/${row.id}`)}
+					rowHref={(row) => `${panelBase}/encarregados-educacao/${row.id}`}
 					exportTitle={t("admin.parents.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

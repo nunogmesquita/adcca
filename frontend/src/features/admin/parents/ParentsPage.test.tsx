@@ -1,12 +1,14 @@
 import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { deleteParent, fetchParents } from "@/api/parents";
 import { ParentsPage } from "./ParentsPage";
 
 const mockNavigate = vi.fn();
 
-vi.mock("react-router", () => ({
+vi.mock("react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("react-router")>()),
 	useNavigate: () => mockNavigate,
 	useSearchParams: () => [new URLSearchParams(), vi.fn()],
 }));
@@ -47,7 +49,7 @@ describe("ParentsPage", () => {
 	});
 
 	it("renders parents for the active season by default", async () => {
-		render(<ParentsPage />);
+		render(<ParentsPage />, { wrapper: MemoryRouter });
 
 		await waitFor(() => {
 			expect(screen.getByText("Ana Ferreira")).toBeInTheDocument();
@@ -61,7 +63,7 @@ describe("ParentsPage", () => {
 
 	it("archives the selected parents and reports the ones that could not be archived", async () => {
 		vi.mocked(deleteParent).mockRejectedValue(new Error("Tem atletas associados"));
-		render(<ParentsPage />);
+		render(<ParentsPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Ana Ferreira");
 
 		await userEvent.click(screen.getAllByRole("checkbox")[1] as HTMLElement);

@@ -1,5 +1,6 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { DataTable } from "@/components/table/DataTable";
 import { PHONE_QUERY } from "@/hooks/useMediaQuery";
@@ -31,6 +32,7 @@ function renderPage(onCreate = vi.fn(), onConfig = vi.fn()) {
 		>
 			<p>lista</p>
 		</AdminListPage>,
+		{ wrapper: MemoryRouter },
 	);
 	return { onCreate, onConfig };
 }
@@ -73,6 +75,7 @@ describe("AdminListPage", () => {
 			<AdminListPage title="Atletas" subtitle="" createLabel="Novo" onCreate={vi.fn()} readOnly>
 				<p>lista</p>
 			</AdminListPage>,
+			{ wrapper: MemoryRouter },
 		);
 
 		// Then
@@ -99,6 +102,7 @@ describe("AdminListPage", () => {
 					entityLabel="encomendas"
 				/>
 			</AdminListPage>,
+			{ wrapper: MemoryRouter },
 		);
 		expect(screen.getByText(t("table.resultCountOne"))).toBeInTheDocument();
 		expect(screen.queryByText("Encomendas")).toBeNull();
