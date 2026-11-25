@@ -86,6 +86,8 @@ data class ParentAthleteResponse(
     val totalMonthlyFee: Double?,
     val hasAthleteOverride: Boolean = false,
     val enrollmentFees: List<ParentAthleteEnrollmentFeeResponse> = emptyList(),
+    /** Signed link to the athlete's photo; null when there is none. */
+    val photoUrl: String? = null,
 )
 
 data class ParentAthleteEnrollmentFeeResponse(

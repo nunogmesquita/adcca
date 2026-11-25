@@ -364,8 +364,9 @@ class ParentService(
 
         val settings = settingsService.getSettings()
 
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, (active + archived).mapNotNull { it.id })
         val athleteResponses = active.map { athlete ->
-            mapAthleteToDetailResponse(athlete = athlete, settings = settings)
+            mapAthleteToDetailResponse(athlete = athlete, settings = settings).copy(photoUrl = photos[athlete.id])
         }
 
         return ParentDetailResponse(
@@ -384,7 +385,9 @@ class ParentService(
             coachChildDiscount = parent.coachChildDiscount,
             isCoachChild = coachChildRule.applies(parent),
             athletes = athleteResponses,
-            archivedAthletes = archived.map { mapAthleteToDetailResponse(athlete = it, settings = settings) },
+            archivedAthletes = archived.map {
+                mapAthleteToDetailResponse(athlete = it, settings = settings).copy(photoUrl = photos[it.id])
+            },
             documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),
             deletedAt = parent.deletedAt?.toString(),

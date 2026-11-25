@@ -138,7 +138,9 @@ class CoachFamilyService(
     private fun familyCoaches(linked: List<Coach>, guardians: List<Coach>): List<FamilyCoachResponse> {
         val linkedIds = linked.map { it.id }.toSet()
         val guardianIds = guardians.map { it.id }.toSet()
-        return (linked + guardians).distinctBy { it.id }.sortedBy { it.name }.map {
+        val all = (linked + guardians).distinctBy { it.id }
+        val photos = documentService.getPhotoUrls(EntityType.COACH, all.mapNotNull { it.id })
+        return all.sortedBy { it.name }.map {
             FamilyCoachResponse(
                 coachId = it.id.toString(),
                 name = it.name,
@@ -146,6 +148,7 @@ class CoachFamilyService(
                 linked = it.id in linkedIds,
                 guardian = it.id in guardianIds,
                 gender = it.gender,
+                photoUrl = photos[it.id],
             )
         }
     }

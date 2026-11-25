@@ -35,6 +35,8 @@ data class FamilyCoachResponse(
     val guardian: Boolean,
     /** Decides Treinador or Treinadora; null on older records. */
     val gender: Gender? = null,
+    /** Signed link to the coach's photo; null when there is none. */
+    val photoUrl: String? = null,
 )
 
 data class AthleteCoachFamilyResponse(
