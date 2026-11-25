@@ -11,6 +11,7 @@ import {
 	Icon,
 } from "@/components/ui";
 import { t } from "@/i18n";
+import { downloadDocument } from "@/utils/documentDownload";
 import { FileUploadDialog } from "./FileUploadDialog";
 
 interface PhotoAvatarProps {
@@ -147,20 +148,7 @@ export function PhotoAvatar({
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={async () => {
-								try {
-									const response = await fetch(photoUrl);
-									const blob = await response.blob();
-									const url = URL.createObjectURL(blob);
-									const a = document.createElement("a");
-									a.href = url;
-									a.download = name || "fotografia";
-									a.click();
-									URL.revokeObjectURL(url);
-								} catch {
-									window.open(photoUrl, "_blank");
-								}
-							}}
+							onClick={() => downloadDocument(photoUrl, name || "fotografia")}
 						>
 							{t("common.download")}
 						</Button>
