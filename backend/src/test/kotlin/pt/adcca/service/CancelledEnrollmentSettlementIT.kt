@@ -182,6 +182,35 @@ class CancelledEnrollmentSettlementIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a settled enrollment cannot be settled again`() {
+        val fixture = cancelledEnrollment()
+        service.settle(fixture.enrollment.id!!, emptyList())
+
+        org.junit.jupiter.api.Assertions.assertThrows(pt.adcca.error.ConflictException::class.java) {
+            service.settle(
+                fixture.enrollment.id!!,
+                listOf(InvoiceAdjustment(fixture.invoice.id!!, InvoiceAdjustmentAction.DISABLE)),
+            )
+        }
+        assertEquals(BigDecimal("30.00"), invoiceRepository.findById(fixture.invoice.id!!).get().netAmount)
+    }
+
+    @Test
+    fun `the same invoice cannot get two decisions in one settlement`() {
+        val fixture = cancelledEnrollment()
+
+        org.junit.jupiter.api.Assertions.assertThrows(BadRequestException::class.java) {
+            service.settle(
+                fixture.enrollment.id!!,
+                listOf(
+                    InvoiceAdjustment(fixture.invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal("10.00")),
+                    InvoiceAdjustment(fixture.invoice.id!!, InvoiceAdjustmentAction.CHANGE_VALUE, BigDecimal("5.00")),
+                ),
+            )
+        }
+    }
+
+    @Test
     fun `an enrollment that was not cancelled has nothing to settle`() {
         val fixture = cancelledEnrollment()
         fixture.enrollment.status = EnrollmentStatus.ACTIVE

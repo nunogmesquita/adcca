@@ -24,7 +24,9 @@ object Messages {
     const val CONTACT_EMAIL_INVALID = "Email inválido"
     const val REASON_REQUIRED = "Motivo é obrigatório"
     const val DELETED_ACTIVITY = "Atividade eliminada com sucesso"
-    const val DELETE_ACTIVITY_CONFIRMATION = "Esta atividade tem '%s' inscrição(ões). Pretende eliminar mesmo assim?"
+    const val DELETE_ACTIVITY_HAS_HISTORY =
+        "Esta atividade tem histórico (inscrições, equipas, treinos ou faturas). Abra-a para ver o que seria eliminado."
+    const val DELETE_CONFIRMATION_MISMATCH = "Para confirmar, escreva exatamente \"%s\"."
     const val DELETED_ENROLLMENT = "Inscrição eliminada com sucesso"
     const val MISSING_ID_ERROR = "Deve especificar parentId, athleteId ou enrollmentI"
     const val ENROLLMENTS_CLOSED = "Inscrições encerradas"
@@ -33,6 +35,7 @@ object Messages {
     const val MAX_SIZE_DOCUMENT = "Ficheiro excede o tamanho máximo de '%s' MB"
     const val ACTIVE_ENROLLMENTS_NOT_FOUND = "Atleta não tem inscrições ativas na ADCCA"
     const val VALUE_POSITIVE = "Valor deve ser positivo"
+    const val VALUE_NOT_NEGATIVE = "O valor não pode ser negativo"
     const val DELETING_SEASON_ERROR = "Não é possível eliminar a época ativa"
 
     // Auth
@@ -329,6 +332,7 @@ object Messages {
     // Validation fallbacks
     const val VALIDATION_INVALID_VALUE = "Valor inválido"
     const val VALIDATION_INVALID_INPUT = "Dados de entrada inválidos"
+    const val UPLOAD_TOO_LARGE = "O ficheiro é demasiado grande."
 
     // DTO validation — athlete
     const val ATHLETE_GENDER_INVALID = "Género deve ser M ou F"
@@ -405,6 +409,20 @@ object Messages {
             "Desative o treinador ou corrija o email/NIF do encarregado."
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
     const val ENROLLMENT_NOT_CANCELLED = "A inscrição não está cancelada"
+    const val COLONIAS_CHILD_ALREADY_ENROLLED =
+        "Esta criança já tem inscrição nesta edição das Colónias. Veja as inscrições no portal do encarregado."
+    const val CAMP_CHILD_ALREADY_ENROLLED =
+        "Esta criança já tem inscrição nesta edição para os dias escolhidos. " +
+            "Veja as inscrições no portal do encarregado."
+    const val ENROLLMENT_CHILD_ALREADY_ENROLLED =
+        "Esta criança já está inscrita nesta época. Para juntar uma atividade, use «Adicionar atividade»."
+    const val STAFF_COACHES_ADMIN_ONLY = "Só a direção pode juntar ou retirar treinadores da equipa."
+    const val EQUIPMENT_OVERRIDE_INVOICED =
+        "Esta encomenda já está faturada. Para mudar o valor, anule a fatura e volte a emiti-la."
+    const val PARENT_PORTAL_BIRTH_DATE_AGE_GROUP =
+        "Com esta data de nascimento a criança muda de escalão. Fale com o clube (info@adcca.pt) para a corrigir."
+    const val ENROLLMENT_ALREADY_SETTLED = "As faturas desta inscrição já foram acertadas"
+    const val INVOICE_ADJUSTMENT_DUPLICATE = "Cada fatura só pode ter uma decisão"
 
     // Enrollment reassignment (duplicate resolution)
     const val ENROLLMENT_REASSIGN_SAME_ATHLETE = "A inscrição já pertence a este atleta"

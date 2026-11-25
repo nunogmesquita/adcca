@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteEntry, fetchCategories, fetchEntries, generateRecurring } from "@/api/financial";
-import { fetchInvoices } from "@/api/invoices";
+import { fetchInvoices, runInvoiceBatch } from "@/api/invoices";
 import { FinancialEntriesPage } from "./FinancialEntriesPage";
 
 vi.mock("@/api/financial", () => ({
@@ -15,7 +15,7 @@ vi.mock("@/api/financial", () => ({
 	generateRecurring: vi.fn(),
 }));
 
-vi.mock("@/api/invoices", () => ({ fetchInvoices: vi.fn() }));
+vi.mock("@/api/invoices", () => ({ fetchInvoices: vi.fn(), runInvoiceBatch: vi.fn() }));
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([
 		{ id: "s1", name: "2025/2026", active: false },
@@ -27,6 +27,7 @@ const mockFetchInvoices = fetchInvoices as ReturnType<typeof vi.fn>;
 const mockFetchCategories = fetchCategories as ReturnType<typeof vi.fn>;
 const mockFetchEntries = fetchEntries as ReturnType<typeof vi.fn>;
 const mockGenerateRecurring = generateRecurring as ReturnType<typeof vi.fn>;
+const mockRunInvoiceBatch = runInvoiceBatch as ReturnType<typeof vi.fn>;
 
 const mockCategories = [
 	{
@@ -145,7 +146,8 @@ describe("FinancialEntriesPage", () => {
 		const user = userEvent.setup();
 		renderPage();
 
-		await user.click(await screen.findByText("Mensalidade Nov 2026 · Maria Silva"));
+		const text = await screen.findByText("Mensalidade Nov 2026 · Maria Silva");
+		await user.click((text.closest("td") as HTMLElement).querySelector("a") as HTMLElement);
 
 		expect(await screen.findByText("Ficha do encarregado")).toBeInTheDocument();
 	});
@@ -224,6 +226,26 @@ describe("FinancialEntriesPage", () => {
 		await waitFor(() => {
 			expect(screen.getByText("3 registo(s) gerado(s)")).toBeInTheDocument();
 		});
+	});
+
+	it("issues the month's missing invoices on request", async () => {
+		const user = userEvent.setup();
+		mockRunInvoiceBatch.mockResolvedValue({ ran: true, generated: 2, errors: 0 });
+		renderPage();
+
+		await user.click(await screen.findByRole("button", { name: "Emitir faturas em falta" }));
+
+		expect(await screen.findByText("2 fatura(s) emitida(s)")).toBeInTheDocument();
+	});
+
+	it("says nothing was issued before the payment day", async () => {
+		const user = userEvent.setup();
+		mockRunInvoiceBatch.mockResolvedValue({ ran: false, generated: 0, errors: 0 });
+		renderPage();
+
+		await user.click(await screen.findByRole("button", { name: "Emitir faturas em falta" }));
+
+		expect(await screen.findByText(/Ainda não chegou o dia de pagamento/)).toBeInTheDocument();
 	});
 
 	it("explains what generating recurring entries does", async () => {

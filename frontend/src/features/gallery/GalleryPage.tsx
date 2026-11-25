@@ -1,6 +1,12 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
-import { createAlbum, fetchAlbums, fetchGalleryTeams, uploadGalleryItem } from "@/api/gallery";
+import {
+	createAlbum,
+	fetchAlbums,
+	fetchGalleryTeams,
+	fetchNoImageConsent,
+	uploadGalleryItem,
+} from "@/api/gallery";
 import { CreateButton, EmptyState, Panel } from "@/components/ui";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
@@ -23,6 +29,7 @@ export function GalleryPage({ teamId, titled = true }: GalleryPageProps) {
 	const navigate = useNavigate();
 	const albums = useAsync(() => fetchAlbums(teamId), [teamId]);
 	const teams = useAsync(() => fetchGalleryTeams(teamId), [teamId]);
+	const noImageConsent = useAsync(() => fetchNoImageConsent(teamId), [teamId]);
 	const [creating, setCreating] = useState(false);
 
 	return (
@@ -75,6 +82,7 @@ export function GalleryPage({ teamId, titled = true }: GalleryPageProps) {
 					send={(albumId, prepared, onProgress, signal) =>
 						uploadGalleryItem(teamId, albumId, prepared, onProgress, signal).then(() => undefined)
 					}
+					noImageConsent={noImageConsent.data ?? []}
 					onUploaded={(albumId) => navigate(albumId)}
 				/>
 			)}

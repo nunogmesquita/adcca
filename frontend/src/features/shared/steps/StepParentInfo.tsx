@@ -1,5 +1,6 @@
 import { Field, FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
+import { normalizePhone, validateEmail, validatePhone } from "@/utils/validation";
 
 interface StepParentInfoProps {
 	title: string;
@@ -24,8 +25,8 @@ export function StepParentInfo({
 	onBack,
 	onNext,
 }: Readonly<StepParentInfoProps>) {
-	const emailValid = email === "" || /^[^\s@]+@[^\s@.]+(?:\.[^\s@.]+)+$/.test(email);
-	const phoneValid = phone === "" || /^9\d{8}$/.test(phone);
+	const emailValid = email === "" || validateEmail(email);
+	const phoneValid = phone === "" || validatePhone(phone);
 	const canProceed =
 		name.trim().length > 0 && emailValid && email.length > 0 && phoneValid && phone.length > 0;
 
@@ -54,11 +55,10 @@ export function StepParentInfo({
 				<Field
 					label={t("shared.parentForm.phoneLabel")}
 					value={phone}
-					onChange={setPhone}
+					onChange={(value) => setPhone(normalizePhone(value))}
 					required
-					digitsOnly
-					maxLength={9}
-					validate={(v) => /^9\d{8}$/.test(v)}
+					maxLength={17}
+					validate={validatePhone}
 					errorMessage={t("shared.parentForm.phoneError")}
 					hint={t("enrollment.hints.mobile")}
 					autoComplete="tel-national"

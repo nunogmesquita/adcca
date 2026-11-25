@@ -1,6 +1,11 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { SessionExpiredError } from "../auth/sessionExpired";
-import { authFetch, setTokenProvider, setUnauthorizedHandler } from "./authFetch";
+import {
+	authFetch,
+	setLiveTokenReader,
+	setTokenProvider,
+	setUnauthorizedHandler,
+} from "./authFetch";
 
 describe("authFetch", () => {
 	afterEach(() => {
@@ -78,5 +83,23 @@ describe("authFetch", () => {
 		expect(fetchMock).not.toHaveBeenCalled();
 		expect(signOut).not.toHaveBeenCalled();
 		expect(location.href).toBe("/admin");
+	});
+
+	it("leaves a session signed in again in another tab alone, and reloads to use it", async () => {
+		setTokenProvider(async () => "old-token");
+		const reload = vi.fn();
+		const location = { href: "/admin", pathname: "/admin", search: "", reload };
+		vi.stubGlobal("location", location);
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(null, { status: 401 })));
+		const signOut = vi.fn();
+		setUnauthorizedHandler(signOut);
+		setLiveTokenReader(() => "new-token");
+
+		await expect(authFetch("/api/x")).rejects.toThrow();
+
+		expect(signOut).not.toHaveBeenCalled();
+		expect(reload).toHaveBeenCalled();
+		expect(location.href).toBe("/admin");
+		setLiveTokenReader(() => null);
 	});
 });

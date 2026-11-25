@@ -9,6 +9,7 @@ const api = vi.hoisted(() => ({
 	fetchGalleryTeams: vi.fn(),
 	createAlbum: vi.fn(),
 	uploadGalleryItem: vi.fn(),
+	fetchNoImageConsent: vi.fn().mockResolvedValue([]),
 }));
 vi.mock("@/api/gallery", () => api);
 

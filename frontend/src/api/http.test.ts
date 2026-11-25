@@ -127,3 +127,15 @@ describe("apiErrorMessage", () => {
 		expect(apiErrorMessage(new TypeError("x is not a function"), "Falhou")).toBe("Falhou");
 	});
 });
+
+describe("networkFetch", () => {
+	it("turns the browser's English network failure into a Portuguese TypeError", async () => {
+		const { networkFetch, NetworkError } = await import("./http");
+		vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new TypeError("Failed to fetch")));
+		const failure = await networkFetch("https://api.example").catch((e: unknown) => e);
+		expect(failure).toBeInstanceOf(NetworkError);
+		expect(failure).toBeInstanceOf(TypeError);
+		expect((failure as Error).message).toMatch(/Sem ligação ao servidor/);
+		vi.unstubAllGlobals();
+	});
+});

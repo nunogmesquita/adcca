@@ -2,8 +2,10 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { downloadDocumentsZip } from "./documentDownload";
 
 const mockTriggerDownload = vi.fn();
+const mockDownloadBlob = vi.fn();
 vi.mock("./pdfUtils", () => ({
 	triggerDownload: (...args: unknown[]) => mockTriggerDownload(...args),
+	downloadBlob: (...args: unknown[]) => mockDownloadBlob(...args),
 }));
 
 describe("downloadDocumentsZip", () => {
@@ -69,5 +71,22 @@ describe("downloadDocumentsZip", () => {
 
 		expect(result).toEqual({ downloaded: 0, skipped: 1 });
 		expect(mockTriggerDownload).not.toHaveBeenCalled();
+	});
+});
+
+describe("downloadDocument", () => {
+	it("fetches past the image cache and saves the file with its extension", async () => {
+		const { downloadDocument } = await import("./documentDownload");
+		const fetchMock = vi.fn().mockResolvedValue(new Response(new Blob(["x"]), { status: 200 }));
+		vi.stubGlobal("fetch", fetchMock);
+
+		await downloadDocument(
+			"https://bucket.example/documents/COACH/1/PHOTO/a.png?X-Amz-Signature=s",
+			"Rui Sá",
+		);
+
+		expect(fetchMock).toHaveBeenCalledWith(expect.stringContaining("a.png"), { cache: "no-store" });
+		expect(mockDownloadBlob).toHaveBeenCalledWith(expect.any(Blob), "Rui Sá.png");
+		vi.unstubAllGlobals();
 	});
 });

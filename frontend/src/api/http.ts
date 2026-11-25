@@ -65,13 +65,40 @@ function parseFieldErrors(body: unknown): Record<string, string> | undefined {
 	return entries.length > 0 ? Object.fromEntries(entries) : undefined;
 }
 
+/**
+ * The request never reached the server (no signal, server down, CORS refusal). A TypeError like the
+ * browser's own, so offline handling keeps working, but with a message a parent can read.
+ */
+export class NetworkError extends TypeError {
+	constructor(readonly original?: unknown) {
+		super(t("common.networkError"));
+		this.name = "NetworkError";
+	}
+}
+
+/**
+ * fetch, with the browser's English "Failed to fetch" / "Load failed" turned into [NetworkError].
+ * A cancelled request (AbortError) is passed on untouched.
+ */
+export async function networkFetch(
+	input: RequestInfo | URL,
+	init?: RequestInit,
+): Promise<Response> {
+	try {
+		return await fetch(input, init);
+	} catch (err) {
+		if (err instanceof TypeError) throw new NetworkError(err);
+		throw err;
+	}
+}
+
 /** How long a read waits before the connection counts as gone: a venue's weak signal can hang forever. */
 export const CONNECTION_TIMEOUT_MS = 12_000;
 
 /** Rejects when [work] takes longer than [ms], for code that can carry on without the answer. */
 export function withinConnectionTime<T>(work: Promise<T>, ms = CONNECTION_TIMEOUT_MS): Promise<T> {
 	return new Promise((resolve, reject) => {
-		const timer = setTimeout(() => reject(new Error("Connection timed out")), ms);
+		const timer = setTimeout(() => reject(new NetworkError()), ms);
 		work.then(resolve, reject).finally(() => clearTimeout(timer));
 	});
 }
@@ -87,7 +114,7 @@ export async function publicFetch(
 	init?: RequestInit,
 	fallback?: string,
 ): Promise<Response> {
-	const response = await fetch(url, {
+	const response = await networkFetch(url, {
 		...init,
 		headers: { "Content-Type": "application/json", ...(init?.headers as Record<string, string>) },
 	});

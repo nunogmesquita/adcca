@@ -8,8 +8,11 @@ class ProdSecretsGuardTest {
 
     private val strongSecret = "x".repeat(OtpProperties.MIN_SECRET_BYTES)
 
-    private fun guard(otp: OtpProperties, ifthenpay: IfthenpayProperties = IfthenpayProperties()) =
-        ProdSecretsGuard(otp, ifthenpay)
+    private fun guard(
+        otp: OtpProperties,
+        ifthenpay: IfthenpayProperties = IfthenpayProperties(),
+        frontendUrl: String = "https://d202ndkvgr2ql2.cloudfront.net",
+    ) = ProdSecretsGuard(otp, ifthenpay, frontendUrl)
 
     @Test
     fun `refuses the source-controlled OTP secret`() {
@@ -63,5 +66,23 @@ class ProdSecretsGuardTest {
     @Test
     fun `accepts a real OTP secret with ifthenpay disabled`() {
         assertDoesNotThrow { guard(OtpProperties(jwtSecret = strongSecret)).afterPropertiesSet() }
+    }
+
+    @Test
+    fun `refuses a site address that is not one https origin`() {
+        listOf("https://adcca.pt,https://www.adcca.pt", "http://adcca.pt", "", "https://adcca.pt/").forEach { url ->
+            assertThrows(IllegalStateException::class.java) {
+                guard(OtpProperties(jwtSecret = strongSecret), frontendUrl = url).afterPropertiesSet()
+            }
+        }
+        assertDoesNotThrow { guard(OtpProperties(jwtSecret = strongSecret), frontendUrl = "https://adcca.pt").afterPropertiesSet() }
+    }
+
+    @Test
+    fun `refuses to start without the SPA's app client id`() {
+        assertThrows(IllegalStateException::class.java) {
+            ProdSecretsGuard(OtpProperties(jwtSecret = strongSecret), IfthenpayProperties(), "https://adcca.pt", "")
+                .afterPropertiesSet()
+        }
     }
 }

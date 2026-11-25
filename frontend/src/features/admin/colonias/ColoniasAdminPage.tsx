@@ -116,7 +116,7 @@ export function ColoniasAdminPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(e) => navigate(`/admin/colonias/${e.id}`)}
+					rowHref={(e) => `/admin/colonias/${e.id}`}
 					exportTitle={`${t("admin.colonias.title")} - ${currentEdition.name} - ${selectedSeason}`}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

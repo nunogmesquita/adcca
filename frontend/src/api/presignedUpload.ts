@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import { throwIfNotOk } from "./http";
+import { networkFetch, throwIfNotOk } from "./http";
 
 export interface UploadedFile {
 	documentId: string;
@@ -21,7 +21,7 @@ export async function uploadThroughPresignedUrl(
 		uploadUrl: string;
 	};
 	// Straight to S3 with the presigned URL: its signature covers this exact Content-Type.
-	const put = await fetch(uploadUrl, {
+	const put = await networkFetch(uploadUrl, {
 		method: "PUT",
 		headers: { "Content-Type": file.type },
 		body: file,

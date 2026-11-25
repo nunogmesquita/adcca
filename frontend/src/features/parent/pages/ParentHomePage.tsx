@@ -9,6 +9,7 @@ import { toIsoDate } from "@/utils/dateUtils";
 import { AgendaDays } from "../components/AgendaDays";
 import { AmountDueCard } from "../components/AmountDueCard";
 import { ChildCard } from "../components/ChildCard";
+import { PendingConsentsCard } from "../components/PendingConsentsCard";
 import { PortalAlertList } from "../components/PortalAlertList";
 import { RenewalBanner } from "../components/RenewalBanner";
 import { usePortalData } from "../hooks/usePortalData";
@@ -18,7 +19,7 @@ const NEXT_DAYS = 7;
 
 /** Início: renewal when a season opens, what is due, what to deal with, the next days, the children. */
 export function ParentHomePage() {
-	const { me } = useParentPortal();
+	const { me, reload } = useParentPortal();
 	const festivity = useFestivity();
 	const invoices = usePortalData(() => fetchPortalInvoices(), []);
 	const today = new Date();
@@ -39,6 +40,11 @@ export function ParentHomePage() {
 			/>
 			<FestiveGreeting festivity={festivity} name={me.name} />
 			{me.archived && <Alert tone="info">{t("parent.common.archivedNotice")}</Alert>}
+			{me.children
+				.filter((c) => c.consentsPending)
+				.map((child) => (
+					<PendingConsentsCard key={child.id} child={child} onAnswered={reload} />
+				))}
 			{me.activeSeason && <RenewalBanner season={me.activeSeason} pending={renewable} />}
 
 			<div className="grid grid-cols-1 gap-4 sm:gap-6 lg:grid-cols-2 lg:items-start">

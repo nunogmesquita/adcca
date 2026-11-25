@@ -22,12 +22,14 @@ import pt.adcca.controller.dto.ParentRenewalResponse
 import pt.adcca.controller.dto.RenewEnrollmentRequest
 import pt.adcca.controller.dto.WhatsAppGroupLinkDto
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ArchivedReason
 import pt.adcca.model.Athlete
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.ConsentSource
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
@@ -60,6 +62,7 @@ class EnrollmentService(
     private val uploadGrantService: UploadGrantService,
     private val measurementService: AthleteMeasurementService,
     private val discountClaimService: pt.adcca.service.discounts.DiscountClaimService,
+    private val parentRepository: pt.adcca.repository.ParentRepository,
 ) {
 
     /**
@@ -67,9 +70,19 @@ class EnrollmentService(
      * email OTP (the controller checks the form's email is that one).
      */
     @Transactional
-    fun createEnrollment(request: CreateEnrollmentRequest, verifiedEmail: String): EnrollmentSubmissionResponse {
+    fun createEnrollment(
+        request: CreateEnrollmentRequest,
+        verifiedEmail: String,
+        idempotencyKey: String? = null,
+    ): EnrollmentSubmissionResponse {
         if (!request.consentCancel || !request.consentData) {
             throw BadRequestException(Messages.ENROLLMENT_CONSENTS_REQUIRED)
+        }
+        val key = idempotencyKey?.trim()?.take(IDEMPOTENCY_KEY_LENGTH)?.ifBlank { null }
+        key?.let { enrollmentSubmissionRepository.findByIdempotencyKey(it) }?.let { prior ->
+            // The same form sent again (retry, double tap): answer as the first time.
+            if (prior.parent.email != verifiedEmail) throw ConflictException(Messages.ENROLLMENT_CHILD_ALREADY_ENROLLED)
+            return buildResponse(prior, prior.athlete, prior.parent, setOfNotNull(prior.athlete.id))
         }
 
         // An existing parent with this email is reused but never overwritten.
@@ -83,6 +96,10 @@ class EnrollmentService(
             relation = ParentRelation.valueOf(request.parent.relation),
             whatsAppConsent = request.parent.whatsAppConsent,
         )
+
+        // One family's sign-ups run one after the other, so a form sent twice finds the first child.
+        parentRepository.lockById(parent.id!!)
+        refuseChildAlreadyEnrolled(parent, request)
 
         parentService.fillBlankAddress(
             parent,
@@ -101,6 +118,7 @@ class EnrollmentService(
             .orElseThrow { BadRequestException(Messages.SEASON_NO_ACTIVE) }
 
         val submission = buildSubmission(request, athlete, parent, activeSeason.name)
+        submission.idempotencyKey = key
         submission.snapshot = SubmissionSnapshot.of(submission)
         val savedSubmission = enrollmentSubmissionRepository.save(submission)
 
@@ -112,6 +130,19 @@ class EnrollmentService(
         // Uploads after a sign-up may only target what it created: the new athlete. The parent's
         // own documents stay with admins and the gated renewal flow.
         return buildResponse(savedSubmission, athlete, parent, setOfNotNull(athlete.id))
+    }
+
+    /**
+     * A new sign-up for a child of [parent] (same name and birth date) who already has a live
+     * enrollment this season is a form sent twice, or should have been "Adicionar atividade".
+     */
+    private fun refuseChildAlreadyEnrolled(parent: Parent, request: CreateEnrollmentRequest) {
+        val season = seasonRepository.findByIsActiveTrue().orElse(null)?.name ?: return
+        val child = ChildIdentity.Child(null, request.athlete.name, request.athlete.birthDate)
+        val enrolled = athleteRepository.findByParentIdAndDeletedAtIsNull(parent.id!!)
+            .filter { ChildIdentity.same(ChildIdentity.Child(null, it.name, it.birthDate), child) }
+            .any { enrollmentRepository.findActiveOrWaitlistedByAthleteIdAndSeason(it.id!!, season).isNotEmpty() }
+        if (enrolled) throw ConflictException(Messages.ENROLLMENT_CHILD_ALREADY_ENROLLED)
     }
 
     /**
@@ -195,11 +226,9 @@ class EnrollmentService(
             athlete = athlete,
             parent = parent,
             season = season,
-            consentCancel = request.consentCancel,
-            consentData = request.consentData,
-            consentImage = request.consentImage,
             observations = withDiscountClaims(request),
         )
+        submission.recordConsents(request.consentCancel, request.consentData, request.consentImage, ConsentSource.FORM)
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, request.selections))
         return submission
@@ -428,10 +457,9 @@ class EnrollmentService(
             athlete = athlete,
             parent = parent,
             season = season,
-            consentCancel = latestSubmission?.consentCancel ?: true,
-            consentData = latestSubmission?.consentData ?: true,
-            consentImage = latestSubmission?.consentImage,
         )
+        // The guardian's earlier answers carry over; with none, they stay to be asked in the portal.
+        submission.carryConsentsFrom(latestSubmission)
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, selections))
         return submission
@@ -639,5 +667,10 @@ class EnrollmentService(
         )
         val index = waitlist.indexOfFirst { it.id == enrollment.id }
         return if (index >= 0) index + 1 else null
+    }
+
+    private companion object {
+        /** Matches enrollment_submissions.idempotency_key. */
+        const val IDEMPOTENCY_KEY_LENGTH = 64
     }
 }

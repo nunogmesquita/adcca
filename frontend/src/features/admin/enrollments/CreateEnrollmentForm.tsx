@@ -76,6 +76,7 @@ export function CreateEnrollmentForm({
 
 	// Submission flags
 	const [isCoachChild, setIsCoachChild] = useState(false);
+	const [paperConsent, setPaperConsent] = useState(false);
 	const [coachParent, setCoachParent] = useState<Coach | null>(null);
 	const [observations, setObservations] = useState("");
 
@@ -182,6 +183,7 @@ export function CreateEnrollmentForm({
 			selections,
 			isCoachChild,
 			coachId: coachParent?.id,
+			paperConsent,
 			observations,
 			athleteId: athletePreselected ? preselectedAthleteId : undefined,
 		});
@@ -345,7 +347,15 @@ export function CreateEnrollmentForm({
 						checked={isCoachChild}
 						onChange={setIsCoachChild}
 					/>
+					<CheckboxField
+						label={t("admin.enrollments.form.paperConsent")}
+						checked={paperConsent}
+						onChange={setPaperConsent}
+					/>
 				</div>
+				<p className="mt-2 text-xs text-text-light">
+					{t("admin.enrollments.form.paperConsentHint")}
+				</p>
 				<div className="mt-4">
 					<CoachChildField coach={coachParent} onChange={setCoachParent} />
 				</div>

@@ -59,6 +59,7 @@ export function StepColoniasSummary({
 				<label className="text-xs font-medium text-text-muted block mb-1">
 					<span>{t("colonias.stepSummary.observationsLabel")}</span>
 					<textarea
+						maxLength={2000}
 						value={observations}
 						onChange={(e) => setObservations(e.target.value)}
 						rows={3}

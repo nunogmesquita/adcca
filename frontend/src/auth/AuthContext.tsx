@@ -15,6 +15,7 @@ import {
 	useState,
 } from "react";
 import { t } from "@/i18n";
+import { cognitoMessage } from "./cognitoErrors";
 import { cognitoConfig } from "./config";
 import { clearGameHold, idleRemainingMs, recordActivity } from "./idleSession";
 import { forgetUser, readLastUser, rememberUser } from "./lastUser";
@@ -77,6 +78,8 @@ interface AuthContextValue {
 	 * when the session can no longer be refreshed (12h cap reached, token revoked, user disabled).
 	 */
 	getToken: () => Promise<string | null>;
+	/** The stored ID token if it is valid as it is, read synchronously; null otherwise. */
+	readLiveToken: () => string | null;
 }
 
 export type LoginResult =
@@ -113,7 +116,7 @@ function performUpdateAttributes(user: CognitoUser, name: string): Promise<void>
 	return new Promise((resolve, reject) => {
 		user.updateAttributes([{ Name: "name", Value: name }], (err) => {
 			if (err) {
-				reject(new Error(err.message));
+				reject(new Error(cognitoMessage(err, t("common.requestError"))));
 				return;
 			}
 			resolve();
@@ -129,7 +132,7 @@ function performChangePassword(
 	return new Promise((resolve, reject) => {
 		user.changePassword(oldPassword, newPassword, (err) => {
 			if (err) {
-				reject(new Error(err.message));
+				reject(new Error(cognitoMessage(err, t("auth.changePassword.errorChange"))));
 				return;
 			}
 			resolve();
@@ -268,6 +271,17 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	);
 	// Latest session seen, kept so sign-out can revoke its refresh token after local storage is cleared.
 	const sessionRef = useRef<CognitoUserSession | null>(null);
+	// Settles once the stored session was checked on load. Checking a dead one makes the library
+	// retry the refresh for some 6 s and then wipe the stored tokens: a sign-in made meanwhile would
+	// be wiped with them, so login() waits for it.
+	const sessionCheck = useRef<{ done: Promise<void>; settle: () => void } | null>(null);
+	if (sessionCheck.current === null) {
+		let settle = () => {};
+		const done = new Promise<void>((resolve) => {
+			settle = resolve;
+		});
+		sessionCheck.current = { done, settle };
+	}
 
 	const extractUser = useCallback((session: CognitoUserSession): AuthUser => {
 		const idToken = session.getIdToken();
@@ -347,14 +361,19 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 					}
 				}
 				setLoading(false);
+				sessionCheck.current?.settle();
 			});
 		} else {
 			setLoading(false);
+			sessionCheck.current?.settle();
 		}
 	}, [extractUser, logout]);
 
 	const login = useCallback(
-		(email: string, password: string): Promise<LoginResult> => {
+		async (email: string, password: string): Promise<LoginResult> => {
+			await sessionCheck.current?.done;
+			// A stored session the check found dead: drop it so nothing of it can touch the new one.
+			if (sessionRef.current === null) userPool.getCurrentUser()?.signOut();
 			return new Promise((resolve) => {
 				const authUser = new CognitoUser({
 					Username: email.trim().toLowerCase(),
@@ -376,7 +395,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 						resolve({ status: "SUCCESS" });
 					},
 					onFailure: (err) => {
-						resolve({ status: "ERROR", message: err.message || t("auth.login.errorLogin") });
+						resolve({ status: "ERROR", message: cognitoMessage(err, t("auth.login.errorLogin")) });
 					},
 					newPasswordRequired: (userAttributes, requiredAttributes) => {
 						setCognitoUser(authUser);
@@ -396,7 +415,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		(newPassword: string, attributes: Record<string, string> = {}): Promise<void> => {
 			return new Promise((resolve, reject) => {
 				if (!cognitoUser) {
-					reject(new Error("No active session"));
+					reject(new Error(t("common.sessionExpired")));
 					return;
 				}
 				cognitoUser.completeNewPasswordChallenge(newPassword, attributes, {
@@ -408,7 +427,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 						resolve();
 					},
 					onFailure: (err) => {
-						reject(new Error(err.message || t("auth.changePassword.errorChange")));
+						reject(new Error(cognitoMessage(err, t("auth.changePassword.errorChange"))));
 					},
 				});
 			});
@@ -418,7 +437,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
 	const updateProfile = useCallback(async ({ name }: { name: string }): Promise<void> => {
 		const currentUser = userPool.getCurrentUser();
-		if (!currentUser) throw new Error("No active session");
+		if (!currentUser) throw new Error(t("common.sessionExpired"));
 		await getValidSession(currentUser);
 		await performUpdateAttributes(currentUser, name);
 		setUser((prev) => (prev ? { ...prev, name } : prev));
@@ -427,7 +446,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 	const changePassword = useCallback(
 		async (oldPassword: string, newPassword: string): Promise<void> => {
 			const currentUser = userPool.getCurrentUser();
-			if (!currentUser) throw new Error("No active session");
+			if (!currentUser) throw new Error(t("common.sessionExpired"));
 			await getValidSession(currentUser);
 			await performChangePassword(currentUser, oldPassword, newPassword);
 		},
@@ -452,6 +471,17 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 		[],
 	);
 
+	/** The stored ID token when it is valid as it is (no refresh): read synchronously from storage. */
+	const readLiveToken = useCallback((): string | null => {
+		let token: string | null = null;
+		userPool
+			.getCurrentUser()
+			?.getSession((err: Error | null, session: CognitoUserSession | null) => {
+				if (!err && session?.isValid()) token = session.getIdToken().getJwtToken();
+			});
+		return token;
+	}, []);
+
 	const getToken = useCallback(async (): Promise<string | null> => {
 		const currentUser = userPool.getCurrentUser();
 		if (!currentUser) return null;
@@ -473,6 +503,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			confirmPasswordReset,
 			logout,
 			getToken,
+			readLiveToken,
 		}),
 		[
 			user,
@@ -486,6 +517,7 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 			confirmPasswordReset,
 			logout,
 			getToken,
+			readLiveToken,
 		],
 	);
 

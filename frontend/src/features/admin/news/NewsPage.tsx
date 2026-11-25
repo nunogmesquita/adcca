@@ -87,7 +87,7 @@ export function NewsPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(article) => navigate(`/admin/noticias/${article.id}`)}
+					rowHref={(article) => `/admin/noticias/${article.id}`}
 					exportTitle={t("admin.news.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

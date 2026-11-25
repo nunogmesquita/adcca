@@ -70,8 +70,10 @@ class AwsConfiguration {
     @Bean
     @Profile("prod")
     fun sesClient(@Value($$"${cognito.region}") region: String): SesV2Client {
+        // Bounded, so a slow SES never holds a sending thread for the SDK's open-ended default.
         return SesV2Client.builder()
             .region(Region.of(region))
+            .overrideConfiguration { it.apiCallTimeout(SES_CALL_TIMEOUT).apiCallAttemptTimeout(SES_ATTEMPT_TIMEOUT) }
             .build()
     }
 
@@ -87,5 +89,10 @@ class AwsConfiguration {
         }
 
         return builder.build()
+    }
+
+    private companion object {
+        val SES_CALL_TIMEOUT: java.time.Duration = java.time.Duration.ofSeconds(20)
+        val SES_ATTEMPT_TIMEOUT: java.time.Duration = java.time.Duration.ofSeconds(8)
     }
 }

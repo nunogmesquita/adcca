@@ -36,7 +36,7 @@ describe("ClubsManager", () => {
 	it("spots a club typed twice and merges it into the one with more games", async () => {
 		api.fetchClubs.mockResolvedValue([club("a", "GD Fontelo", 4), club("b", "G.D. Fontelo", 1)]);
 		api.mergeClub.mockResolvedValue(club("a", "GD Fontelo", 5));
-		render(<ClubsManager />);
+		render(<ClubsManager canMergeAndDelete />);
 		expect(
 			await screen.findByText("Possível duplicado: “GD Fontelo” e “G.D. Fontelo”."),
 		).toBeInTheDocument();
@@ -47,7 +47,7 @@ describe("ClubsManager", () => {
 
 	it("will not delete a club with games and offers to merge it instead", async () => {
 		api.fetchClubs.mockResolvedValue([club("a", "CF Lamaçães", 2), club("c", "AA Gualtar")]);
-		render(<ClubsManager />);
+		render(<ClubsManager canMergeAndDelete />);
 		await userEvent.click(await screen.findByRole("button", { name: "Editar CF Lamaçães" }));
 		await userEvent.click(screen.getByRole("button", { name: "Apagar clube" }));
 		const dialog = screen.getByRole("dialog", { name: "Apagar “CF Lamaçães”?" });
@@ -62,7 +62,7 @@ describe("ClubsManager", () => {
 	it("deletes a club nobody has played", async () => {
 		api.fetchClubs.mockResolvedValue([club("c", "AA Gualtar")]);
 		api.deleteClub.mockResolvedValue(undefined);
-		render(<ClubsManager />);
+		render(<ClubsManager canMergeAndDelete />);
 		await userEvent.click(await screen.findByRole("button", { name: "Editar AA Gualtar" }));
 		await userEvent.click(screen.getByRole("button", { name: "Apagar clube" }));
 		const dialog = screen.getByRole("dialog", { name: "Apagar “AA Gualtar”?" });
@@ -77,7 +77,7 @@ describe("ClubsManager", () => {
 			...club("n", "AD Esposende"),
 			crestUrl: "https://x/c.png",
 		});
-		render(<ClubsManager />);
+		render(<ClubsManager canMergeAndDelete />);
 		await userEvent.click(await screen.findByRole("button", { name: "Novo clube" }));
 		const dialog = screen.getByRole("dialog", { name: "Novo clube" });
 		const crest = new File(["x"], "esposende.png", { type: "image/png" });
@@ -96,7 +96,7 @@ describe("ClubsManager", () => {
 		api.fetchClubs.mockResolvedValue([]);
 		api.createClub.mockResolvedValue(club("n", "AD Esposende"));
 		api.uploadCrest.mockRejectedValue(new Error("S3"));
-		render(<ClubsManager />);
+		render(<ClubsManager canMergeAndDelete />);
 		await userEvent.click(await screen.findByRole("button", { name: "Novo clube" }));
 		const dialog = screen.getByRole("dialog", { name: "Novo clube" });
 		await userEvent.upload(
@@ -116,7 +116,7 @@ describe("ClubsManager", () => {
 			{ ...club("a", "SC Braga"), crestUrl: "https://x/braga.png" },
 			club("b", "AA Gualtar"),
 		]);
-		render(<ClubsManager />);
+		render(<ClubsManager canMergeAndDelete />);
 		await userEvent.click(await screen.findByRole("button", { name: "Ver o emblema de SC Braga" }));
 		expect(screen.getByRole("dialog", { name: "Emblema de SC Braga" })).toBeInTheDocument();
 		expect(screen.queryByRole("button", { name: "Ver o emblema de AA Gualtar" })).toBeNull();
@@ -124,7 +124,7 @@ describe("ClubsManager", () => {
 
 	it("shows the clubs as a grid of crests, and a crest there opens the club", async () => {
 		api.fetchClubs.mockResolvedValue([club("a", "SC Braga")]);
-		render(<ClubsManager />);
+		render(<ClubsManager canMergeAndDelete />);
 		await userEvent.click(await screen.findByRole("radio", { name: "Vista em fotos" }));
 		await userEvent.click(screen.getByRole("button", { name: "SC Braga" }));
 		expect(screen.getByRole("dialog", { name: "Editar clube" })).toBeInTheDocument();
@@ -132,11 +132,19 @@ describe("ClubsManager", () => {
 
 	it("searches with the same bar as the other admin lists, and clears it", async () => {
 		api.fetchClubs.mockResolvedValue([club("a", "SC Braga"), club("b", "AA Gualtar")]);
-		render(<ClubsManager />);
+		render(<ClubsManager canMergeAndDelete />);
 		await userEvent.type(await screen.findByLabelText("Pesquisa"), "gualtar");
 		expect(screen.queryByText("SC Braga")).toBeNull();
 		expect(screen.getByText("AA Gualtar")).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
 		expect(screen.getByText("SC Braga")).toBeInTheDocument();
+	});
+});
+
+describe("ClubsManager in the coach portal", () => {
+	it("offers no merge or delete, which rewrite every team's games", async () => {
+		render(<ClubsManager />);
+		await screen.findAllByText(/./);
+		expect(screen.queryByRole("button", { name: /Juntar/ })).toBeNull();
 	});
 });

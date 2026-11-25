@@ -552,6 +552,16 @@ export function AthleteDetailPage() {
 				</Alert>
 			)}
 
+			{athlete.imageConsent !== true && !athlete.anonymizedAt && (
+				<Alert tone="warning" className="mb-6">
+					{t(
+						athlete.imageConsent === false
+							? "imageConsent.athleteRefused"
+							: "imageConsent.athleteUnanswered",
+					)}
+				</Alert>
+			)}
+
 			{athlete.consentsGivenBy && (
 				<Alert tone="info" className="mb-6">
 					{t("admin.athletes.consentsGivenBy", { name: athlete.consentsGivenBy })}

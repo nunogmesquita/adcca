@@ -80,7 +80,7 @@ export function LettersPage() {
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
 					grouping={lettersConfig.grouping}
-					onRowClick={(letter) => navigate(`/admin/oficios/${letter.id}`)}
+					rowHref={(letter) => `/admin/oficios/${letter.id}`}
 					exportTitle={t("admin.letters.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

@@ -36,26 +36,33 @@ class AthleteRepositoryIT : IntegrationTestBase() {
     private lateinit var parentRepository: ParentRepository
 
     @Test
-    fun `findBirthdayAthletesWithActiveEnrollment returns only active athletes in the season`() {
+    fun `findBirthdayAthletesWithActiveEnrollment returns active and waitlisted athletes of the season`() {
         val suffix = System.nanoTime()
         val season = "BD$suffix"
         val birthday = LocalDate.of(2014, 8, 4)
         val targetActivity = createActivity(season)
         val otherSeasonActivity = createActivity("OD$suffix")
         val activeAthlete = createAthlete("Active", birthday)
+        val waitlistedAthlete = createAthlete("Waitlisted", birthday)
+        val archivedAthlete = createAthlete("Archived", birthday).also {
+            it.deletedAt = Instant.now()
+            athleteRepository.saveAndFlush(it)
+        }
         val cancelledAthlete = createAthlete("Cancelled", birthday)
         val otherSeasonAthlete = createAthlete("Other season", birthday)
         val differentBirthdayAthlete = createAthlete("Different birthday", LocalDate.of(2014, 8, 5))
 
         createEnrollment(activeAthlete, targetActivity, EnrollmentStatus.ACTIVE)
+        createEnrollment(waitlistedAthlete, targetActivity, EnrollmentStatus.WAITLISTED)
+        createEnrollment(archivedAthlete, targetActivity, EnrollmentStatus.ACTIVE)
         createEnrollment(cancelledAthlete, targetActivity, EnrollmentStatus.CANCELLED)
         createEnrollment(otherSeasonAthlete, otherSeasonActivity, EnrollmentStatus.ACTIVE)
         createEnrollment(differentBirthdayAthlete, targetActivity, EnrollmentStatus.ACTIVE)
 
         val result = athleteRepository.findBirthdayAthletesWithActiveEnrollment(8, 4, season)
 
-        assertEquals(setOf(activeAthlete.id), result.map { it.id }.toSet())
-        assertEquals(activeAthlete.parent.email, result.single().parent.email)
+        assertEquals(setOf(activeAthlete.id, waitlistedAthlete.id), result.map { it.id }.toSet())
+        assertEquals(activeAthlete.parent.email, result.first { it.id == activeAthlete.id }.parent.email)
     }
 
     @Test

@@ -13,12 +13,14 @@ import type { DocumentInfo } from "@/api/documents";
 import { DocumentUpload } from "@/components/DocumentUpload";
 import {
 	Alert,
+	Avatar,
 	BackLink,
 	Badge,
 	Button,
 	ConfirmDialog,
 	EditDialog,
 	EmptyState,
+	EntityLink,
 	ICONS,
 	Icon,
 	LoadingState,
@@ -325,13 +327,15 @@ export function ParentDetailPage() {
 								className="rounded-lg border border-border bg-surface overflow-hidden"
 							>
 								<div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1 px-4 py-3 hover:bg-bg-light">
-									<button
-										type="button"
-										onClick={() => navigate(`${panelBase}/atletas/${a.id}`)}
-										className="min-w-0 cursor-pointer text-start text-sm font-medium text-primary hover:underline"
-									>
-										{a.name}
-									</button>
+									<div className="flex min-w-0 items-center gap-3">
+										<Avatar initial={initials(a.name)} photoUrl={a.photoUrl} alt="" size="sm" />
+										<EntityLink
+											to={`${panelBase}/atletas/${a.id}`}
+											className="min-w-0 text-sm font-medium text-primary"
+										>
+											{a.name}
+										</EntityLink>
+									</div>
 									<div className="flex min-w-0 flex-wrap items-center gap-x-3 gap-y-1">
 										<span className="text-xs text-text-light">
 											{a.activeSports.join(", ") || "—"}
@@ -445,7 +449,7 @@ export function ParentDetailPage() {
 				)}
 				<ArchivedAthletesList
 					athletes={detail.archivedAthletes ?? []}
-					onOpen={(athleteId) => navigate(`${panelBase}/atletas/${athleteId}`)}
+					hrefOf={(athleteId) => `${panelBase}/atletas/${athleteId}`}
 				/>
 			</DetailSection>
 

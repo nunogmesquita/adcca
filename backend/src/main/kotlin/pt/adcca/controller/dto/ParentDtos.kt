@@ -1,5 +1,6 @@
 package pt.adcca.controller.dto
 
+import pt.adcca.controller.dto.validation.PtNif
 import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.Pattern
@@ -85,6 +86,8 @@ data class ParentAthleteResponse(
     val totalMonthlyFee: Double?,
     val hasAthleteOverride: Boolean = false,
     val enrollmentFees: List<ParentAthleteEnrollmentFeeResponse> = emptyList(),
+    /** Signed link to the athlete's photo; null when there is none. */
+    val photoUrl: String? = null,
 )
 
 data class ParentAthleteEnrollmentFeeResponse(
@@ -131,7 +134,7 @@ data class CreateParentRequest(
     val phone: String? = null,
 
     @field:Size(max = 9)
-    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = Messages.NIF_INVALID)
+    @field:PtNif
     val nif: String? = null,
 
     @field:Size(max = 14)
@@ -176,7 +179,7 @@ data class UpdateParentRequest(
     override val phone: String? = null,
 
     @field:Size(max = 9)
-    @field:Pattern(regexp = "^$|^[1-9]\\d{8}$", message = Messages.NIF_INVALID)
+    @field:PtNif
     override val nif: String? = null,
 
     @field:Size(max = 14)

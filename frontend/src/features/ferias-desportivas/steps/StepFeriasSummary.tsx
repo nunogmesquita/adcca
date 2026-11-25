@@ -107,6 +107,7 @@ export function StepFeriasSummary({
 						{t("common.observations")} ({t("common.optional")})
 					</span>
 					<textarea
+						maxLength={2000}
 						value={observations}
 						onChange={(e) => setObservations(e.target.value)}
 						rows={3}

@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 import { AddButton, ConfirmDialog, ICONS } from "@/components/ui";
 import { IconButton } from "@/components/ui/IconButton";
 import { t } from "@/i18n";
@@ -10,6 +10,11 @@ interface EditableListProps {
 	onDelete: (name: string) => Promise<void>;
 	placeholder: string;
 	deleteWarning?: string;
+	/**
+	 * Replaces the plain delete confirmation, for items whose delete needs more (counts, a typed
+	 * name). It deletes by itself and calls [close] when done or cancelled.
+	 */
+	renderDeleteDialog?: (name: string, close: () => void) => ReactNode;
 }
 
 export function EditableList({
@@ -19,6 +24,7 @@ export function EditableList({
 	onDelete,
 	placeholder,
 	deleteWarning,
+	renderDeleteDialog,
 }: Readonly<EditableListProps>) {
 	const [newItem, setNewItem] = useState("");
 	const [loading, setLoading] = useState(false);
@@ -109,8 +115,11 @@ export function EditableList({
 				onConfirm={handleAddConfirmed}
 				onCancel={() => setConfirmAdd(false)}
 			/>
+			{renderDeleteDialog && confirmDeleteItem !== null
+				? renderDeleteDialog(confirmDeleteItem, () => setConfirmDeleteItem(null))
+				: null}
 			<ConfirmDialog
-				open={confirmDeleteItem !== null}
+				open={confirmDeleteItem !== null && !renderDeleteDialog}
 				title={t("admin.shared.editableList.deleteConfirmTitle", {
 					item: title.toLowerCase().slice(0, -1),
 				})}

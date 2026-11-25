@@ -3,7 +3,6 @@ import { useNavigate, useParams } from "react-router";
 import {
 	type ActivityEnrolledAthlete,
 	type AdminActivity,
-	deleteActivity,
 	fetchActivityAthletes,
 	fetchAdminActivity,
 	updateActivity,
@@ -97,8 +96,6 @@ export function ActivityDetailPage() {
 	const overlapAnswer = useRef<((saveAnyway: boolean) => void) | null>(null);
 	const [error, setError] = useState<string | null>(null);
 	const [showDeleteDialog, setShowDeleteDialog] = useState(false);
-	const [deleteWarning, setDeleteWarning] = useState<string | null>(null);
-	const [deleteError, setDeleteError] = useState<string | null>(null);
 
 	const {
 		level,
@@ -263,19 +260,6 @@ export function ActivityDetailPage() {
 					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 			return false;
-		}
-	}
-
-	async function runDelete(action: () => Promise<void>) {
-		setDeleteError(null);
-		try {
-			await action();
-		} catch (err) {
-			setDeleteError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
-			);
 		}
 	}
 
@@ -569,7 +553,7 @@ export function ActivityDetailPage() {
 								]}
 								rows={athletes}
 								rowKey={(a) => a.athleteId}
-								onRowClick={(a) => navigate(`${panelBase}/atletas/${a.athleteId}`)}
+								rowHref={(a) => `${panelBase}/atletas/${a.athleteId}`}
 								rowClassName={(a) => (a.suspended ? "opacity-60" : "")}
 							/>
 						</div>
@@ -642,26 +626,8 @@ export function ActivityDetailPage() {
 			{showDeleteDialog && (
 				<ActivityDeleteDialog
 					activity={activity}
-					warning={deleteWarning}
-					error={deleteError}
-					onConfirm={() =>
-						runDelete(async () => {
-							const result = await deleteActivity(activity.id);
-							if (result.deleted) navigate(activitiesUrl(panelBase, activity?.season));
-							else setDeleteWarning(result.message);
-						})
-					}
-					onForceConfirm={() =>
-						runDelete(async () => {
-							await deleteActivity(activity.id, true);
-							navigate(activitiesUrl(panelBase, activity?.season));
-						})
-					}
-					onCancel={() => {
-						setShowDeleteDialog(false);
-						setDeleteWarning(null);
-						setDeleteError(null);
-					}}
+					onDeleted={() => navigate(activitiesUrl(panelBase, activity?.season))}
+					onCancel={() => setShowDeleteDialog(false)}
 				/>
 			)}
 		</>

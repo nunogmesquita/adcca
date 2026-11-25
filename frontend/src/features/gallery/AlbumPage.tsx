@@ -5,6 +5,7 @@ import {
 	deleteGalleryItem,
 	fetchAlbum,
 	fetchGalleryTeams,
+	fetchNoImageConsent,
 	type GalleryItem,
 	setAlbumCover,
 	updateAlbum,
@@ -40,6 +41,7 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 	const navigate = useNavigate();
 	const detail = useAsync(() => fetchAlbum(teamId, albumId), [teamId, albumId]);
 	const teams = useAsync(() => fetchGalleryTeams(teamId), [teamId]);
+	const noImageConsent = useAsync(() => fetchNoImageConsent(teamId), [teamId]);
 	const [adding, setAdding] = useState(false);
 	const [editing, setEditing] = useState<AlbumFieldsValue | null>(null);
 	const [saving, setSaving] = useState(false);
@@ -179,6 +181,7 @@ export function AlbumPage({ teamId }: AlbumPageProps) {
 					send={(id, prepared, onProgress, signal) =>
 						uploadGalleryItem(teamId, id, prepared, onProgress, signal).then(() => undefined)
 					}
+					noImageConsent={noImageConsent.data ?? []}
 					onUploaded={() => detail.reload()}
 				/>
 			)}

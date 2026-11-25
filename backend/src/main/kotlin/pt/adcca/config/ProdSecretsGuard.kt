@@ -1,6 +1,7 @@
 package pt.adcca.config
 
 import org.springframework.beans.factory.InitializingBean
+import org.springframework.beans.factory.annotation.Value
 import org.springframework.context.annotation.Profile
 import org.springframework.stereotype.Component
 
@@ -16,10 +17,17 @@ import org.springframework.stereotype.Component
 class ProdSecretsGuard(
     private val otpProperties: OtpProperties,
     private val ifthenpayProperties: IfthenpayProperties,
+    @Value($$"${app.frontend-url:}") private val frontendUrl: String,
+    @Value($$"${cognito.client-id:}") private val cognitoClientId: String = "set",
 ) : InitializingBean {
 
     override fun afterPropertiesSet() {
         val problems = buildList {
+            // Without it a token issued to any app client of the pool would be accepted.
+            if (cognitoClientId.isBlank()) add("cognito.client-id is unset; set COGNITO_CLIENT_ID")
+            if (!SINGLE_HTTPS_ORIGIN.matches(frontendUrl)) {
+                add("app.frontend-url must be one https origin (set APP_FRONTEND_URL), not '$frontendUrl'")
+            }
             val otpSecret = otpProperties.jwtSecret
             if (otpSecret == OtpProperties.LOCAL_DEV_JWT_SECRET) {
                 add("app.otp.jwt-secret is the local default; set APP_OTP_JWT_SECRET")
@@ -47,5 +55,9 @@ class ProdSecretsGuard(
             }
         }
         check(problems.isEmpty()) { "Refusing to start with insecure configuration: ${problems.joinToString("; ")}" }
+    }
+
+    private companion object {
+        val SINGLE_HTTPS_ORIGIN = Regex("^https://[^,/\\s]+$")
     }
 }

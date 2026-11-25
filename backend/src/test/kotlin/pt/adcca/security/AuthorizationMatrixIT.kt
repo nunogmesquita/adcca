@@ -83,7 +83,11 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
                 // The coach's own routes: any signed-in coach or admin; the controller then
                 // answers 403 NOT_A_COACH for an admin without a coach record.
                 assertStatus(endpoint, call(method, path, null), unauthenticated = true)
-                assertNotRefusedBySecurity(endpoint, call(method, path, coach))
+                if (endpoint in ADMIN_ONLY_COACH_ENDPOINTS) {
+                    assertRefusedBySecurity(endpoint, call(method, path, coach))
+                } else {
+                    assertNotRefusedBySecurity(endpoint, call(method, path, coach))
+                }
                 assertNotRefusedBySecurity(endpoint, call(method, path, admin))
             }
             endpoint in PUBLIC_ENDPOINTS -> {
@@ -143,6 +147,12 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/admin/teams/{id}",
         )
         val COACH_PREFIXES = listOf("/api/v1/admin/coaches/my-teams")
+
+        /** Under /coach but rewriting what every team shares: the direção's call. */
+        val ADMIN_ONLY_COACH_ENDPOINTS = setOf(
+            "DELETE /api/v1/coach/opponent-clubs/{id}",
+            "POST /api/v1/coach/opponent-clubs/{id}/merge",
+        )
 
         /** Reachable without a login; parent self-service ones are gated by the OTP token in the controller. */
         val PUBLIC_ENDPOINTS = setOf(

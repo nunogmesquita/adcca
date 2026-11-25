@@ -53,6 +53,9 @@ class EnrollmentControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var submissionRepository: pt.adcca.repository.EnrollmentSubmissionRepository
 
+    @Autowired
+    private lateinit var athleteRepository: pt.adcca.repository.AthleteRepository
+
 
     // Pin payment day to 31 so the AFTER_COMMIT catch-up billing listener short-circuits and this IT
     // does not leave stray invoices/line items in the shared container (which would break other ITs).
@@ -646,5 +649,51 @@ class EnrollmentControllerIT : IntegrationTestBase() {
         val parent = parentRepository.findByEmail(email).orElseThrow()
         assertEquals(null, parent.deletedAt)
         assertEquals("Returning", parent.name)
+    }
+
+    private fun submit(request: CreateEnrollmentRequest, key: String?) = mockMvc.post("/api/v1/enrollments") {
+        contentType = MediaType.APPLICATION_JSON
+        content = objectMapper.writeValueAsString(request)
+        header(ParentVerificationTokenService.HEADER, tokenService.issue(request.parent.email))
+        if (key != null) header("Idempotency-Key", key)
+    }
+
+    @Test
+    fun `the same form sent twice with its key gets the first result, not a second athlete`() {
+        val request = newChildRequest("twice-${System.nanoTime()}@example.com")
+        val key = java.util.UUID.randomUUID().toString()
+
+        val first = submit(request, key).andExpect { status { isCreated() } }.andReturn().response.contentAsString
+        val second = submit(request, key).andExpect { status { isCreated() } }.andReturn().response.contentAsString
+
+        val firstId = objectMapper.readTree(first).get("submissionId").asText()
+        org.junit.jupiter.api.Assertions.assertEquals(firstId, objectMapper.readTree(second).get("submissionId").asText())
+        val parent = parentRepository.findByEmail(request.parent.email).get()
+        org.junit.jupiter.api.Assertions.assertEquals(1, athleteRepository.findByParentIdAndDeletedAtIsNull(parent.id!!).size)
+    }
+
+    @Test
+    fun `a second sign-up of a child already enrolled this season is refused`() {
+        val request = newChildRequest("again-${System.nanoTime()}@example.com")
+        submit(request, null).andExpect { status { isCreated() } }
+
+        submit(request.copy(athlete = request.athlete.copy(name = "  verified   CHILD ")), null)
+            .andExpect { status { isConflict() } }
+    }
+
+    @Test
+    fun `validation and malformed bodies answer in Portuguese`() {
+        val request = newChildRequest("pt-${System.nanoTime()}@example.com").copy(observations = "x".repeat(2001))
+        submit(request, null).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.errors.observations") { value(org.hamcrest.Matchers.containsString("caracteres")) }
+        }
+        mockMvc.post("/api/v1/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = "{not json"
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("Dados de entrada inválidos") }
+        }
     }
 }

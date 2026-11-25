@@ -228,7 +228,7 @@ export function EquipmentOrdersPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(order) => navigate(`/admin/equipamentos/${order.id}`)}
+					rowHref={(order) => `/admin/equipamentos/${order.id}`}
 					exportTitle={t("admin.equipment.ordersExportTitle")}
 					exportColumns={detailedExportColumns}
 					exportData={detailedExportData}

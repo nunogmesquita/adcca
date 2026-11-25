@@ -281,6 +281,8 @@ class AthleteMergeService(
             "athlete_parent_heights",
             "athlete_emd",
             "parent_change_log",
+            // Season charges (insurance, enrolment fee) stay counted for the kept athlete.
+            "invoice_line_items",
         )
 
         private val ONE_ROW_TABLES = listOf("athlete_parent_heights", "athlete_emd")

@@ -15,6 +15,7 @@ import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
+import { NewsImageConsentNotice } from "./NewsImageConsentNotice";
 
 interface NewsFormProps {
 	onSaved: (article: NewsArticle) => void;
@@ -210,6 +211,7 @@ export function NewsForm({ onSaved, onCancel }: Readonly<NewsFormProps>) {
 					onRemove={removeImage}
 					previewAlt={t("admin.news.form.imagePreview")}
 				/>
+				<NewsImageConsentNotice />
 			</section>
 
 			<label className="flex w-fit cursor-pointer items-center gap-2 text-sm font-medium text-on-surface">

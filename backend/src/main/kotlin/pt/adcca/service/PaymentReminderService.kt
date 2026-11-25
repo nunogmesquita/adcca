@@ -6,7 +6,7 @@ import java.util.UUID
 import org.slf4j.LoggerFactory
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
-import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.support.TransactionOperations
 import pt.adcca.config.BusinessTime
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -32,6 +32,7 @@ class PaymentReminderService(
     private val invoiceRepository: InvoiceRepository,
     private val paymentNoticeService: PaymentNoticeService,
     private val settingsService: SettingsService,
+    private val transactions: TransactionOperations,
 ) {
 
     private val log = LoggerFactory.getLogger(PaymentReminderService::class.java)
@@ -44,27 +45,43 @@ class PaymentReminderService(
     private val reminderStatuses = listOf(InvoiceStatus.SENT, InvoiceStatus.OVERDUE)
 
     /** Sends reminders for every currently unpaid (SENT / OVERDUE) invoice. */
-    @Transactional
     fun sendRemindersForAllUnpaid(): ReminderResult =
-        send(invoiceRepository.findByStatusIn(reminderStatuses))
+        send(invoiceRepository.findByStatusIn(reminderStatuses).mapNotNull { it.id })
 
     /**
      * The daily sweep. Marks SENT invoices whose due date has passed as OVERDUE, then reminds every
      * OVERDUE invoice that has not been reminded yet or was last reminded at least
      * `paymentReminderIntervalDays` ago. So a parent hears about it the day it goes overdue, and then
      * every interval until it is paid.
+     *
+     * Each invoice is handled in its own short transaction: a payment landing on one invoice while
+     * the sweep runs fails only that invoice, its email leaves as soon as it commits (so the
+     * throttle spaces the sends), and no row stays locked while ifthenpay is called for the others.
      */
-    @Transactional
     fun runDailySweep(today: LocalDate): ReminderResult {
-        val overdue = invoiceRepository.findByStatusAndDueDateBefore(InvoiceStatus.SENT, today)
-        overdue.forEach {
-            it.status = InvoiceStatus.OVERDUE
-            invoiceRepository.save(it)
-        }
-        if (overdue.isNotEmpty()) log.info("Marked {} invoices as OVERDUE", overdue.size)
+        val pastDue = invoiceRepository.findByStatusAndDueDateBefore(InvoiceStatus.SENT, today).mapNotNull { it.id }
+        val marked = pastDue.count { id -> markOverdue(id) }
+        if (marked > 0) log.info("Marked {} invoices as OVERDUE", marked)
 
         val interval = settingsService.getSettings().paymentReminderIntervalDays.toLong()
-        return send(invoiceRepository.findByStatus(InvoiceStatus.OVERDUE).filter { reminderDue(it, today, interval) })
+        val due = invoiceRepository.findByStatus(InvoiceStatus.OVERDUE).filter { reminderDue(it, today, interval) }
+        return send(due.mapNotNull { it.id })
+    }
+
+    private fun markOverdue(id: UUID): Boolean = try {
+        transactions.execute {
+            val invoice = invoiceRepository.findById(id).orElse(null)
+            if (invoice?.status == InvoiceStatus.SENT) {
+                invoice.status = InvoiceStatus.OVERDUE
+                invoiceRepository.save(invoice)
+                true
+            } else {
+                false
+            }
+        } == true
+    } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+        log.error("Failed to mark invoice {} overdue: {}", id, e.message, e)
+        false
     }
 
     private fun reminderDue(invoice: Invoice, today: LocalDate, intervalDays: Long): Boolean {
@@ -76,43 +93,45 @@ class PaymentReminderService(
      * Sends a reminder for a single invoice, identified by [invoiceId]. Throws if the invoice does
      * not exist. Invoices that are not in a reminder-eligible status are counted as skipped.
      */
-    @Transactional
     fun sendReminderForInvoice(invoiceId: UUID): ReminderResult {
-        val invoice = invoiceRepository.findById(invoiceId)
-            .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(invoiceId)) }
-        return send(listOf(invoice))
+        val exists = invoiceRepository.existsById(invoiceId)
+        if (!exists) throw NotFoundException(Messages.INVOICE_NOT_FOUND.format(invoiceId))
+        return send(listOf(invoiceId))
     }
 
-    private fun send(invoices: List<Invoice>): ReminderResult {
+    private enum class Outcome { SENT, SKIPPED }
+
+    private fun send(invoiceIds: List<UUID>): ReminderResult {
         var sent = 0
         var skipped = 0
         var failed = 0
-        var first = true
 
-        for (invoice in invoices) {
-            if (invoice.status !in reminderStatuses) {
-                skipped++
-                continue
-            }
-            if (!first) throttle()
-            first = false
+        invoiceIds.forEachIndexed { index, id ->
+            if (index > 0) throttle()
             try {
-                // The reminder reuses the live instruments; new ones only if they expired or the amount changed.
-                if (paymentNoticeService.sendReminder(invoice)) {
-                    invoice.lastReminderAt = Instant.now()
-                    invoiceRepository.save(invoice)
-                    sent++
-                } else {
-                    skipped++
+                when (transactions.execute { remindOne(id) }) {
+                    Outcome.SENT -> sent++
+                    else -> skipped++
                 }
             } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
-                log.error("Failed to send payment reminder for invoice {}: {}", invoice.id, e.message, e)
+                log.error("Failed to send payment reminder for invoice {}: {}", id, e.message, e)
                 failed++
             }
         }
 
         log.info("Payment reminders: sent={}, skipped={}, failed={}", sent, skipped, failed)
         return ReminderResult(sent = sent, skipped = skipped, failed = failed)
+    }
+
+    /** Re-reads the invoice in this transaction, so one paid meanwhile is skipped, not reminded. */
+    private fun remindOne(id: UUID): Outcome {
+        val invoice = invoiceRepository.findById(id).orElse(null)
+        if (invoice == null || invoice.status !in reminderStatuses) return Outcome.SKIPPED
+        // The reminder reuses the live instruments; new ones only if they expired or the amount changed.
+        if (!paymentNoticeService.sendReminder(invoice)) return Outcome.SKIPPED
+        invoice.lastReminderAt = Instant.now()
+        invoiceRepository.save(invoice)
+        return Outcome.SENT
     }
 
     private fun throttle() {

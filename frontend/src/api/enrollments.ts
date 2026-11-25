@@ -82,6 +82,8 @@ export interface CreateAdminEnrollmentRequest {
 	selections: { sport: string; level: string }[];
 	isCoachChild: boolean;
 	observations?: string;
+	/** Consents signed on paper; without it the guardian is asked in the portal. */
+	paperConsent?: boolean;
 }
 
 export type UpdateAdminEnrollmentRequest = CreateAdminEnrollmentRequest;

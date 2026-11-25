@@ -1,5 +1,6 @@
 import type React from "react";
 import { useEffect, useRef, useState } from "react";
+import { useNavigate } from "react-router";
 import { ActionMenu, Button, Dialog, ICONS, Icon, type MenuAction } from "@/components/ui";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { t } from "@/i18n";
@@ -7,6 +8,7 @@ import { BULK_REMOVE_TEXTS, BulkDeleteDialog, type BulkRemoveKind } from "./Bulk
 import { DataRowList, type RowGrouping } from "./DataRowList";
 import { type ExportColumn, ExportDialog, type ExportSubset, printTable } from "./ExportDialog";
 import { useListToolsRegistry } from "./ListTools";
+import { ROW_LINK_CONTENT, RowLink } from "./RowLink";
 import { resultCountLabel } from "./resultCountLabel";
 import { SelectionBar } from "./SelectionBar";
 import { TablePaginationFooter, useTablePagination } from "./TablePagination";
@@ -57,7 +59,13 @@ interface DataTableProps<K extends string, R extends { id: string }> {
 	sortField: K;
 	sortDir: "asc" | "desc";
 	onSort: (key: K) => void;
-	onRowClick: (row: R) => void;
+	/** Opens a row in place, for rows that open a dialog. Rows with a page use [rowHref]. */
+	onRowClick?: (row: R) => void;
+	/**
+	 * The page a row opens. Rows become real links: Ctrl/⌘-click, middle click and right-click
+	 * open them in a new tab.
+	 */
+	rowHref?: (row: R) => string | undefined;
 	exportTitle: string;
 	exportColumns: ExportColumn[];
 	exportData: Record<string, string>[];
@@ -94,6 +102,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 	sortDir,
 	onSort,
 	onRowClick,
+	rowHref,
 	exportTitle,
 	exportColumns,
 	exportData,
@@ -122,6 +131,13 @@ export function DataTable<K extends string, R extends { id: string }>({
 		);
 	});
 	const [showColFilter, setShowColFilter] = useState(false);
+	const navigate = useNavigate();
+	/** Opens a row: its page when it has one, else the page's own handler. */
+	const openRow = (row: R) => {
+		const href = rowHref?.(row);
+		if (href) navigate(href);
+		else onRowClick?.(row);
+	};
 	const [colWidths, setColWidths] = useState<Record<string, number>>({});
 	const resizingRef = useRef<{
 		key: string;
@@ -440,7 +456,7 @@ export function DataTable<K extends string, R extends { id: string }>({
 					columns={visibleColumns}
 					rows={rows.slice(0, visibleCount)}
 					renderCell={renderCell}
-					onRowClick={onRowClick}
+					onRowClick={rowHref || onRowClick ? openRow : undefined}
 					selectable={selectable}
 					selecting={selecting}
 					selectedIds={selectedIds}
@@ -511,8 +527,8 @@ export function DataTable<K extends string, R extends { id: string }>({
 								<tr
 									key={row.id}
 									className={`group cursor-pointer hover:bg-bg-light ${selectedIds.has(row.id) ? "bg-primary/5" : ""}`}
-									onClick={() => onRowClick(row)}
-									onKeyDown={(e) => e.key === "Enter" && onRowClick(row)}
+									onClick={rowHref?.(row) ? undefined : () => onRowClick?.(row)}
+									onKeyDown={(e) => e.key === "Enter" && openRow(row)}
 									onMouseEnter={() => setHoveredId(row.id)}
 									onMouseLeave={() => setHoveredId(null)}
 									tabIndex={0}
@@ -538,10 +554,19 @@ export function DataTable<K extends string, R extends { id: string }>({
 										<td
 											key={col.key}
 											className={`max-w-80 truncate px-4 py-3 text-on-surface lg:max-w-none ${
-												i === 0 ? `${stickyFirst} ${stickyBg(selectedIds.has(row.id))}` : ""
+												i === 0 ? `${stickyFirst} ${stickyBg(selectedIds.has(row.id))}` : "relative"
 											}`}
 										>
-											{renderCell(row, col.key)}
+											{rowHref?.(row) ? (
+												<>
+													<RowLink to={rowHref(row) as string} />
+													<div className={`truncate ${ROW_LINK_CONTENT}`}>
+														{renderCell(row, col.key)}
+													</div>
+												</>
+											) : (
+												renderCell(row, col.key)
+											)}
 										</td>
 									))}
 									{deletable && (

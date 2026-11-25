@@ -48,6 +48,16 @@ export function validatePhone(phone: string): boolean {
 	return PT_PHONE_REGEX.test(phone);
 }
 
+/**
+ * A phone as typed or autofilled ("+351 912 345 678", "00351912345678", "912 345 678") reduced to
+ * the nine national digits the club stores.
+ */
+export function normalizePhone(input: string): string {
+	const digits = input.replace(/\D/g, "");
+	const national = digits.replace(/^(00351|351)(?=9\d{8}$)/, "");
+	return national.slice(0, 9);
+}
+
 export function validateEmail(email: string): boolean {
 	return EMAIL_REGEX.test(email);
 }

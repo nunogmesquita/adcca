@@ -103,8 +103,38 @@ export async function updateActivity(
 	return response.json();
 }
 
-export async function deleteActivity(id: string, force = false): Promise<DeleteActivityResponse> {
-	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}?force=${force}`, {
+/** What a delete would also remove; [confirmationName] must be typed back when [hasHistory]. */
+export interface DeletionImpact {
+	confirmationName: string;
+	enrollments: number;
+	teams: number;
+	events: number;
+	attendance: number;
+	invoiceLines: number;
+	hasHistory: boolean;
+}
+
+export async function fetchActivityDeletionImpact(id: string): Promise<DeletionImpact> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}/deletion-impact`);
+	return response.json();
+}
+
+export async function fetchSportDeletionImpact(name: string): Promise<DeletionImpact> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/sports/${encodeURIComponent(name)}/deletion-impact`,
+	);
+	return response.json();
+}
+
+/** [confirm] is the activity's "sport level" as the admin typed it; required with [force]. */
+export async function deleteActivity(
+	id: string,
+	force = false,
+	confirm?: string,
+): Promise<DeleteActivityResponse> {
+	const query = new URLSearchParams({ force: String(force) });
+	if (confirm) query.set("confirm", confirm);
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/activities/${id}?${query}`, {
 		method: "DELETE",
 	});
 	return response.json();
@@ -135,8 +165,10 @@ export async function createSport(name: string): Promise<string> {
 	return name;
 }
 
-export async function deleteSport(name: string): Promise<void> {
-	await authFetch(`${API_BASE_URL}/api/v1/admin/sports/${encodeURIComponent(name)}`, {
+/** [confirm] is the sport's name typed back, needed when its activities have history. */
+export async function deleteSport(name: string, confirm?: string): Promise<void> {
+	const query = confirm ? `?${new URLSearchParams({ confirm })}` : "";
+	await authFetch(`${API_BASE_URL}/api/v1/admin/sports/${encodeURIComponent(name)}${query}`, {
 		method: "DELETE",
 	});
 }

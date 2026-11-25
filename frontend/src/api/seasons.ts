@@ -1,5 +1,5 @@
 import { authFetch } from "./authFetch";
-import { API_BASE_URL, throwIfNotOk } from "./http";
+import { API_BASE_URL, networkFetch, throwIfNotOk } from "./http";
 
 export interface Season {
 	id: string;
@@ -20,7 +20,7 @@ export async function fetchSeasons(): Promise<Season[]> {
 
 /** Name of the active season, or null when none is active (the endpoint answers 404). */
 export async function fetchActiveSeasonName(): Promise<string | null> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/seasons/active`);
+	const response = await networkFetch(`${API_BASE_URL}/api/v1/seasons/active`);
 	if (response.status === 404) return null;
 	await throwIfNotOk(response);
 	const body: { name: string } = await response.json();

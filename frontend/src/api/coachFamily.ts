@@ -34,6 +34,8 @@ export interface FamilyCoach {
 	guardian: boolean;
 	/** Decides Treinador or Treinadora; null on older records. */
 	gender: Gender | null;
+	/** Signed link to the coach's photo; null when there is none. */
+	photoUrl?: string | null;
 }
 
 export interface AthleteCoachFamily {

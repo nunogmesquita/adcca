@@ -1,8 +1,11 @@
 package pt.adcca.controller.dto
 
+import jakarta.validation.constraints.DecimalMin
 import jakarta.validation.constraints.Max
 import jakarta.validation.constraints.Min
+import jakarta.validation.constraints.Size
 import java.math.BigDecimal
+import pt.adcca.error.Messages
 
 private const val MIN_JOIN_MONTH_PERCENTAGE = 0L
 private const val MAX_JOIN_MONTH_PERCENTAGE = 100L
@@ -47,7 +50,9 @@ data class DiscountLineResponse(
 // --- Fee Override Request DTOs ---
 
 data class SetFeeOverrideRequest(
+    @field:DecimalMin(value = "0", message = Messages.VALUE_NOT_NEGATIVE)
     val amount: BigDecimal,
+    @field:Size(max = 500)
     val note: String? = null,
 )
 

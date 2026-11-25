@@ -23,6 +23,8 @@ class CampCatchUpBillingListener(
 
     private val log = LoggerFactory.getLogger(CampCatchUpBillingListener::class.java)
 
+    // On its own thread, so the request's connection is released before ifthenpay and the PDFs.
+    @org.springframework.scheduling.annotation.Async(pt.adcca.config.AsyncConfiguration.AFTER_COMMIT_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun onCampEnrollmentConfirmed(event: CampEnrollmentConfirmedEvent) {
@@ -57,6 +59,6 @@ class CampCatchUpBillingListener(
     private fun monthAlreadyBilled(month: YearMonth, today: LocalDate): Boolean {
         val current = YearMonth.from(today)
         val paymentDay = settingsService.getSettings().paymentDayOfMonth
-        return month < current || (month == current && today.dayOfMonth > paymentDay)
+        return month < current || (month == current && today.dayOfMonth >= paymentDay)
     }
 }

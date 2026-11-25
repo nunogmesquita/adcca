@@ -79,6 +79,7 @@ export function StepSummary({
 			>
 				{(control) => (
 					<textarea
+						maxLength={2000}
 						{...control}
 						value={observations}
 						onChange={(e) => setObservations(e.target.value)}

@@ -15,14 +15,26 @@ const api = vi.hoisted(() => ({
 	fetchSports: vi.fn(),
 	fetchLocations: vi.fn(),
 	fetchPrograms: vi.fn(),
+	fetchActivityDeletionImpact: vi.fn(),
 }));
 
 vi.mock("@/api/admin.ts", () => api);
+vi.mock("@/api/activities", () => api);
 vi.mock("@/api/admin", () => api);
 vi.mock("@/api/equipment", async (importOriginal) => ({
 	...(await importOriginal<typeof import("@/api/equipment")>()),
 	fetchKitGroups: vi.fn().mockResolvedValue([]),
 }));
+
+const noHistory = {
+	confirmationName: "Futsal Petizes",
+	enrollments: 0,
+	teams: 0,
+	events: 0,
+	attendance: 0,
+	invoiceLines: 0,
+	hasHistory: false,
+};
 
 // An activity of a season that is not the active one.
 const futureActivity = {
@@ -84,6 +96,7 @@ describe("ActivityDetailPage", () => {
 	it("shows the error when deleting fails", async () => {
 		const user = userEvent.setup();
 		api.deleteActivity.mockRejectedValue(new Error("Falha ao eliminar"));
+		api.fetchActivityDeletionImpact.mockResolvedValue(noHistory);
 		renderPage();
 		await screen.findByText("Futsal — Petizes");
 
@@ -96,6 +109,33 @@ describe("ActivityDetailPage", () => {
 		);
 
 		await waitFor(() => expect(screen.getByRole("alert")).toHaveTextContent("Falha ao eliminar"));
+	});
+
+	it("asks for the activity's name when deleting it would remove history", async () => {
+		const user = userEvent.setup();
+		api.fetchActivityDeletionImpact.mockResolvedValue({
+			...noHistory,
+			confirmationName: "Futsal Petizes",
+			enrollments: 12,
+			teams: 2,
+			hasHistory: true,
+		});
+		api.deleteActivity.mockResolvedValue({ deleted: true, enrollmentCount: 0, message: "" });
+		renderPage();
+		await screen.findByText("Futsal — Petizes");
+
+		await user.click(screen.getByRole("button", { name: "Eliminar" }));
+		const dialog = await screen.findByRole("dialog");
+		expect(await within(dialog).findByText("12 inscrição(ões)")).toBeInTheDocument();
+		const confirm = within(dialog).getByRole("button", { name: "Eliminar com o histórico" });
+		expect(confirm).toBeDisabled();
+
+		await user.type(within(dialog).getByRole("textbox"), "Futsal Petizes");
+		await user.click(confirm);
+
+		await waitFor(() =>
+			expect(api.deleteActivity).toHaveBeenCalledWith(expect.any(String), true, "Futsal Petizes"),
+		);
 	});
 
 	async function startEditing(user: ReturnType<typeof userEvent.setup>) {

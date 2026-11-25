@@ -78,12 +78,16 @@ export function NotificationBell() {
 				aria-label={t("admin.notifications.title")}
 				aria-expanded={open}
 			>
-				<Icon name={BELL_ICON[festivity ?? "none"]} size={24} />
-				{badgeCount > 0 && (
-					<span className="absolute -right-0.5 -top-0.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white">
-						{badgeCount}
-					</span>
-				)}
+				{/* The count sits on the bell itself: on touch screens the button is a 44 px target, and
+				    a badge on its corner drifted away from the icon. */}
+				<span className="relative flex">
+					<Icon name={BELL_ICON[festivity ?? "none"]} size={24} />
+					{badgeCount > 0 && (
+						<span className="absolute -right-2 -top-1.5 flex h-4 min-w-4 items-center justify-center rounded-full bg-primary px-1 text-[10px] font-semibold text-white">
+							{badgeCount}
+						</span>
+					)}
+				</span>
 			</button>
 
 			{open && (

@@ -57,6 +57,13 @@ class InvoiceLineItem(
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 30)
     var type: LineItemType,
+
+    /** Set on once-per-season charges, so they keep counting after their enrollment is gone. */
+    @Column(name = "athlete_id")
+    var athleteId: UUID? = null,
+
+    @Column(length = 20)
+    var season: String? = null,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

@@ -121,7 +121,7 @@ export function EnrollmentsPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(e) => navigate(`/admin/inscricoes/${e.id}`)}
+					rowHref={(e) => `/admin/inscricoes/${e.id}`}
 					exportTitle={t("admin.enrollments.exportTitle", { season: list.selectedSeason })}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}

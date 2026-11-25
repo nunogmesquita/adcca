@@ -20,6 +20,7 @@ export function ParentCoachLinks({ parentId }: Readonly<{ parentId: string }>) {
 					to: `/admin/equipa-tecnica/${coach.coachId}`,
 					tags: coach.active ? [] : [t("admin.coachFamily.inactiveTag")],
 					removable: false,
+					avatar: { photoUrl: coach.photoUrl ?? null },
 				}))}
 			/>
 		</DetailSection>

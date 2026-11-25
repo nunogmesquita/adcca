@@ -33,7 +33,7 @@ class PublicRateLimitFilterTest {
 
     @Test
     fun `code requests are limited per client`() {
-        repeat(5) { assertEquals(200, call("/api/v1/enrollments/verify/request")) }
+        repeat(30) { assertEquals(200, call("/api/v1/enrollments/verify/request")) }
         assertEquals(429, call("/api/v1/enrollments/verify/request"))
         // Another client has its own budget.
         assertEquals(200, call("/api/v1/enrollments/verify/request", ip = "5.6.7.8"))

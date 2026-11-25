@@ -2168,7 +2168,6 @@ export const pt = {
 			createTitle: "Criar atividade",
 			deleteDialogTitle: "Eliminar atividade",
 			deleteConfirm: "Tem a certeza que pretende eliminar a atividade",
-			deleteForce: "Eliminar mesmo assim",
 			coachTbd: "A definir",
 			priceEurMonth: "{{price}}/mês",
 			priceEur: "{{price}}",
@@ -2487,6 +2486,9 @@ export const pt = {
 				levelPlaceholder: "Ex: Benjamins",
 				addActivity: "+ Adicionar atividade",
 				isCoachChild: "Filho de treinador",
+				paperConsent: "Consentimentos assinados em papel",
+				paperConsentHint:
+					"Sem esta opção, o encarregado tem de aceitar os consentimentos na próxima vez que entrar no portal.",
 				observationsLabel: "Observações",
 				athletePreselected: "Atleta pré-selecionado. Dados preenchidos automaticamente.",
 				athleteChange: "Alterar atleta",
@@ -3112,6 +3114,13 @@ export const pt = {
 				deleteConfirmCoachFee:
 					'Eliminar "{{description}}"? Esta é a mensalidade de um treinador. Para a parar, limpe o valor mensal na página do treinador. Se eliminar aqui, volta a ser criada ao guardar esse treinador e o mês pode ficar em duplicado.',
 				generated: "{{count}} registo(s) gerado(s)",
+				runBatch: "Emitir faturas em falta",
+				runBatchHint:
+					"Emite e envia as faturas deste mês que ainda não saíram. Isto já acontece sozinho todos os dias às 08:00, a partir do dia de pagamento: use só se faltar alguma.",
+				batchDone: "{{count}} fatura(s) emitida(s)",
+				batchErrors:
+					"{{count}} fatura(s) emitida(s), {{errors}} com erro. O erro foi enviado por email ao responsável técnico.",
+				batchNotYet: "Ainda não chegou o dia de pagamento deste mês: nada foi emitido.",
 			},
 			// Export
 			export: {
@@ -3181,7 +3190,7 @@ export const pt = {
 				title: "Email de aniversário",
 				toggle: "Enviar email de felicitações de aniversário",
 				description:
-					"É enviado no dia de aniversário a encarregados de educação de atletas com inscrição ativa.",
+					"É enviado no dia de aniversário aos encarregados de educação de atletas inscritos na época ativa, em lista de espera incluídos.",
 			},
 			schedulesContent: {
 				title: "Página de Horários — Informações",
@@ -3229,7 +3238,7 @@ export const pt = {
 				sportPlaceholder: "Ex: Futsal",
 				locationPlaceholder: "Ex: Pavilhão",
 				programPlaceholder: "Ex: Regular",
-				deleteWarningSport: "Todas as atividades e inscrições associadas serão eliminadas.",
+				deleteSportTitle: "Eliminar modalidade",
 				noItems: "Nenhum item registado.",
 			},
 			whatsapp: {
@@ -3337,6 +3346,18 @@ export const pt = {
 			goToSeasons: "Gerir épocas nas Configurações",
 			statusActive: "Ativo",
 			statusSuspended: "Suspenso",
+			historyDelete: {
+				intro: "Eliminar «{{name}}» apaga também:",
+				enrollments: "{{count}} inscrição(ões)",
+				teams: "{{count}} equipa(s)",
+				events: "{{count}} treino(s) e jogo(s) do calendário",
+				attendance: "{{count}} registo(s) de presença",
+				invoiceLines: "{{count}} linha(s) de fatura deixam de apontar para a inscrição",
+				invoicesStay:
+					"As faturas e os pagamentos ficam. Esta ação não pode ser desfeita: para deixar de usar uma atividade, prefira fechá-la.",
+				plain: "Eliminar «{{name}}»? Não tem inscrições, equipas nem faturas.",
+				confirm: "Eliminar com o histórico",
+			},
 			editableList: {
 				addConfirmTitle: "Adicionar {{item}}",
 				addConfirmMsg: 'Tem a certeza que pretende adicionar "{{name}}"?',
@@ -3347,6 +3368,16 @@ export const pt = {
 	},
 
 	auth: {
+		errors: {
+			wrongCredentials: "Email ou palavra-passe incorretos.",
+			tooManyAttempts: "Demasiadas tentativas. Aguarde alguns minutos e tente de novo.",
+			notConfirmed: "A conta ainda não foi ativada. Use o convite que recebeu por email.",
+			resetRequired: "Tem de definir uma nova palavra-passe. Use «Esqueci-me da palavra-passe».",
+			passwordPolicy:
+				"A palavra-passe tem de ter pelo menos 12 caracteres, com maiúsculas, minúsculas e números.",
+			codeInvalid: "O código não está correto.",
+			codeExpired: "O código expirou. Peça um novo.",
+		},
 		login: {
 			title: "Iniciar sessão",
 			subtitle: "Área reservada ADCCA",
@@ -3458,6 +3489,13 @@ export const pt = {
 			noSeason: "O clube ainda não abriu a época.",
 			archivedNotice:
 				"Os seus atletas já não têm atividades no clube. Pode consultar o histórico e renovar a inscrição quando quiser.",
+		},
+		consents: {
+			pendingTitle: "Declarações por aceitar: {{name}}",
+			pendingText:
+				"A inscrição foi feita pelo clube e ainda não temos as suas declarações. Leia e aceite as obrigatórias para continuarmos a tratar os dados do seu educando.",
+			pendingSave: "Aceitar declarações",
+			pendingError: "Não foi possível guardar. Tente de novo.",
 		},
 		home: {
 			title: "Início",
@@ -3823,6 +3861,14 @@ export const pt = {
 		clear: "Alterar",
 	},
 
+	imageConsent: {
+		title: "{{count}} atleta(s) sem autorização de imagem",
+		text: "Não publique fotografias ou vídeos em que apareçam:",
+		athleteRefused:
+			"Sem autorização de imagem: o encarregado recusou. Não publique fotografias em que apareça.",
+		athleteUnanswered:
+			"Sem autorização de imagem: o encarregado ainda não respondeu. Não publique fotografias em que apareça.",
+	},
 	confirmDialog: {
 		cancel: "Cancelar",
 		delete: "Eliminar",

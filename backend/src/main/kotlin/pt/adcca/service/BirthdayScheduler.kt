@@ -42,7 +42,7 @@ class BirthdayScheduler(
             month = today.monthValue,
             day = today.dayOfMonth,
             season = season.name,
-        )
+        ) + leapDayBirthdays(today, season.name)
         var processed = 0
         var errors = 0
 
@@ -57,5 +57,23 @@ class BirthdayScheduler(
         }
 
         log.info("Birthday emails processed: {}, errors: {}", processed, errors)
+    }
+
+    /** Children born on 29 February are greeted on 28 February in the years without one. */
+    private fun leapDayBirthdays(today: LocalDate, season: String) =
+        if (today.monthValue == FEBRUARY && today.dayOfMonth == LEAP_EVE && !today.isLeapYear) {
+            athleteRepository.findBirthdayAthletesWithActiveEnrollment(
+                month = FEBRUARY,
+                day = LEAP_DAY,
+                season = season,
+            )
+        } else {
+            emptyList()
+        }
+
+    private companion object {
+        const val FEBRUARY = 2
+        const val LEAP_EVE = 28
+        const val LEAP_DAY = 29
     }
 }

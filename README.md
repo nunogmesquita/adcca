@@ -276,7 +276,9 @@ told, change the parameter and redeploy `AdccaBackend`, `AdccaSecurity` and `Adc
 confirm the SNS subscriptions once (budget emails need no confirmation). AWS's own zero-spend budget is not in
 CDK: its subscriber was changed with `aws budgets` and has to be changed the same way.
 The CloudWatch dashboard `adcca` shows alarm states, the metrics behind them and the last ERROR lines.
-`HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
+From the payment day to the end of the month the 08:00 invoice run also issues the invoices still
+missing and re-sends any left in DRAFT; admins can run the same pass from Registos financeiros
+("Emitir faturas em falta"). `HEARTBEAT` (OtpCleanupScheduler) and `INVOICE_RUN_COMPLETED` (InvoiceScheduler) are log markers the
 alarms depend on: do not rename them without changing the metric filters in `backend-stack.ts`.
 **Patching.** `adcca-weekly-patching` (State Manager, `AWS-RunPatchBaseline`, Install + reboot if needed) runs
 Sunday 03:00 UTC (03:00 or 04:00 in Lisbon). Expect about two minutes of API downtime; the containers come back
@@ -393,9 +395,10 @@ is unset or a redirect/API URL points at localhost. The success/error/cancel URL
 https://www.cloudflare.com/ips-v4 and deploy. **Switching `api.adcca.pt` to DNS-only** (so
 Caddy terminates TLS) needs the Caddyfile to name the host and ports 80/443 opened to the world.
 
-**Changing the SPA's address** (e.g. to `app.adcca.pt`): set `frontendUrl` in `cdk.json`. It
-drives the backend CORS origin, the documents bucket CORS and the Cognito invitation link, and
-being in user-data, it replaces the instance. A custom domain on CloudFront needs an ACM
+**Changing the SPA's address** (e.g. to `adcca.pt`): set `frontendUrl` in `cdk.json`. It
+drives the backend CORS origin, the documents bucket CORS, the Cognito invitation link, the share
+previews (`VITE_SITE_URL`) and, through `app.frontend-url`, every link the backend sends (emails,
+gallery media, ifthenpay return pages). Being in user-data, it replaces the instance. A custom domain on CloudFront needs an ACM
 certificate in `us-east-1`. The apex must point at CloudFront, never at the Elastic IP.
 
 **Local development:** see Getting started above. The local profile seeds data through the Flyway
@@ -454,15 +457,18 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 
 ### Open items
 
-- **Encrypt RDS at rest:** PR #64 and its runbook. The live instance is unencrypted. Do it
-  before real families' data goes in.
+- **Old unencrypted RDS instance:** the encrypted instance is live since 2026-11-07 (PR #64);
+  the previous instance and its unencrypted manual snapshots still exist until deleted by hand.
 - **SES domain (DKIM) for `adcca.pt`:** only `info@adcca.pt` is verified. Better deliverability;
   needs DNS records in Cloudflare.
 - **ifthenpay go-live:** the wiring is deployed-ready (see the runbook); what is left is the
   Stage-1 €1 test, a canary invoice with the test athlete, and ifthenpay's confirmation of the
   two callbacks.
-- **The deploy role is assumable from pull requests.** Fine solo; give the `cdk diff` job a
-  read-only role before adding collaborators.
+- **Privacy policy:** none yet. When the club has the text, link it from the footer and from every
+  form that collects data (see `AUDIT_REPORT.md`, H10).
+- **Move the site to `adcca.pt`:** set `frontendUrl` in `cdk.json` and add the CloudFront alias
+  with an ACM certificate in `us-east-1`. The backend derives every link (emails, gallery media,
+  payment return pages) from that one address (`app.frontend-url`).
 - **Enforce the Content-Security-Policy:** it is report-only. Check the browser console for
   violations, then switch the header.
 - **Code follow-ups from the October 2026 audit:**

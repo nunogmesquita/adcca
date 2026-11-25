@@ -29,15 +29,16 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     /**
      * Total of the once-per-season charges (insurance / annual enrollment fee) of [type] already
      * billed to [athleteId] for [season], across all of the athlete's activities: an athlete pays
-     * one of each per season, whatever the number of activities.
+     * one of each per season, whatever the number of activities. Cancelled invoices charged nothing.
      */
     @Query(
         """
-        SELECT COALESCE(SUM(li.amount), 0)
+        SELECT COALESCE(SUM(li.amount - li.discount), 0)
         FROM InvoiceLineItem li
         WHERE li.type = :type
-          AND li.enrollment.athlete.id = :athleteId
-          AND li.enrollment.activity.season = :season
+          AND li.athleteId = :athleteId
+          AND li.season = :season
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
         """,
     )
     fun sumSeasonCharge(
@@ -45,6 +46,37 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
         season: String,
         type: LineItemType,
     ): BigDecimal
+
+    /** Enrollments whose monthly fee for [referenceMonth] is already on one of the parent's live invoices. */
+    @Query(
+        """
+        SELECT li.enrollment.id FROM InvoiceLineItem li
+        WHERE li.invoice.parent.id = :parentId AND li.invoice.referenceMonth = :referenceMonth
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+          AND li.type = pt.adcca.model.LineItemType.MONTHLY_FEE AND li.enrollment IS NOT NULL
+        """,
+    )
+    fun enrollmentsBilledFor(parentId: UUID, referenceMonth: String): List<UUID>
+
+    /** Colónias places already on one of the parent's live invoices. */
+    @Query(
+        """
+        SELECT li.coloniasEnrollment.id FROM InvoiceLineItem li
+        WHERE li.invoice.parent.id = :parentId AND li.coloniasEnrollment IS NOT NULL
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+        """,
+    )
+    fun coloniasBilledFor(parentId: UUID): List<UUID>
+
+    /** Férias places already on one of the parent's live invoices. */
+    @Query(
+        """
+        SELECT li.feriasDesportivasEnrollment.id FROM InvoiceLineItem li
+        WHERE li.invoice.parent.id = :parentId AND li.feriasDesportivasEnrollment IS NOT NULL
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+        """,
+    )
+    fun feriasBilledFor(parentId: UUID): List<UUID>
 
     @Query(
         """

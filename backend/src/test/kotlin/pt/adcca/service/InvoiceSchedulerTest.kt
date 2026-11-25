@@ -24,6 +24,8 @@ import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Invoice
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 
 @ExtendWith(MockitoExtension::class)
@@ -41,6 +43,8 @@ class InvoiceSchedulerTest {
     private lateinit var invoiceGenerationService: InvoiceGenerationService
     @Mock
     private lateinit var invoiceDeliveryService: InvoiceDeliveryService
+    @Mock
+    private lateinit var invoiceRepository: InvoiceRepository
 
     private fun createParent(): Parent {
         val p = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
@@ -68,10 +72,10 @@ class InvoiceSchedulerTest {
     }
 
     @Test
-    fun `skips when today is not payment day`() {
+    fun `skips before the payment day`() {
         settingsWithDay(8)
 
-        scheduler.runForDate(LocalDate.of(2026, 10, 15))
+        scheduler.runForDate(LocalDate.of(2026, 10, 7))
 
         verify(parentRepository, never()).findAll()
     }
@@ -121,6 +125,29 @@ class InvoiceSchedulerTest {
 
         // Parent2 still processed despite parent1 failure.
         verify(invoiceDeliveryService).deliver(invoice2)
+    }
+
+    @Test
+    fun `after the payment day it bills only parents still without an invoice and delivers drafts`() {
+        settingsWithDay(8)
+        val sent = createParent()
+        val missing = createParent()
+        val draft = createParent()
+        val sentInvoice = createInvoice(sent).also { it.status = InvoiceStatus.SENT }
+        val draftInvoice = createInvoice(draft)
+        val newInvoice = createInvoice(missing)
+        whenever(parentRepository.findAll()).thenReturn(listOf(sent, missing, draft))
+        whenever(invoiceRepository.findLiveRegular(sent.id!!, "2026-10")).thenReturn(sentInvoice)
+        whenever(invoiceRepository.findLiveRegular(draft.id!!, "2026-10")).thenReturn(draftInvoice)
+        whenever(invoiceGenerationService.generateForParent(missing.id!!, "2026-10")).thenReturn(newInvoice)
+
+        val result = scheduler.runForDate(LocalDate.of(2026, 10, 15))
+
+        verify(invoiceGenerationService, never()).generateForParent(sent.id!!, "2026-10")
+        verify(invoiceDeliveryService, never()).deliver(sentInvoice)
+        verify(invoiceDeliveryService).deliver(newInvoice)
+        verify(invoiceDeliveryService).deliver(draftInvoice)
+        assertEquals(2, result!!.generated)
     }
 
     private fun completionLinesDuring(block: () -> Unit): Int {

@@ -24,8 +24,18 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
     @Query("select i from Invoice i where i.id = :id")
     fun findByIdForUpdate(@Param("id") id: UUID): Invoice?
 
-    /** The parent's regular (batch) invoice for the month; off-cycle catch-up invoices are separate. */
-    fun findByParentIdAndReferenceMonthAndOffCycleFalse(parentId: UUID, referenceMonth: String): Invoice?
+    /**
+     * The parent's live regular (batch) invoice for the month; off-cycle catch-up invoices are
+     * separate, and a cancelled one has been replaced (or may be).
+     */
+    @Query(
+        """
+        select i from Invoice i
+        where i.parent.id = :parentId and i.referenceMonth = :referenceMonth
+          and i.offCycle = false and i.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+        """,
+    )
+    fun findLiveRegular(@Param("parentId") parentId: UUID, @Param("referenceMonth") referenceMonth: String): Invoice?
 
     fun findByStatus(status: InvoiceStatus): List<Invoice>
     fun findByStatusAndDueDateBefore(status: InvoiceStatus, date: LocalDate): List<Invoice>

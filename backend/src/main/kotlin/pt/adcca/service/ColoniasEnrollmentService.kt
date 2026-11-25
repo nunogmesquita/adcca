@@ -6,6 +6,7 @@ import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniasEnrollment
@@ -60,6 +61,13 @@ class ColoniasEnrollmentService(
         val athlete = athleteId?.let {
             athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
+        // The edition row is locked, so a form sent twice sees the first place here.
+        val child = ChildIdentity.Child(athleteId, childName, childBirthDate)
+        val taken = enrollmentRepository.findByEditionIdAndParentId(edition.id!!, parentId).any {
+            it.status != ColoniasEnrollmentStatus.CANCELLED &&
+                ChildIdentity.same(ChildIdentity.Child(it.athlete?.id, it.childName, it.childBirthDate), child)
+        }
+        if (taken) throw ConflictException(Messages.COLONIAS_CHILD_ALREADY_ENROLLED)
 
         val enrollment = ColoniasEnrollment(
             edition = edition,

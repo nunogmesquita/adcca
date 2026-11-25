@@ -1,7 +1,9 @@
 import type { ReactNode } from "react";
+import { useNavigate } from "react-router";
 import { useIsPhone } from "@/hooks/useMediaQuery";
 import { DataRowList } from "./DataRowList";
 import type { CardRole } from "./DataTable";
+import { ROW_LINK_CONTENT, RowLink } from "./RowLink";
 
 export interface ResponsiveColumn<R> {
 	key: string;
@@ -18,6 +20,8 @@ interface ResponsiveTableProps<R> {
 	rows: R[];
 	rowKey: (row: R) => string;
 	onRowClick?: (row: R) => void;
+	/** The page a row opens; rows become real links (new tab with Ctrl/⌘, middle or right click). */
+	rowHref?: (row: R) => string;
 	/** Extra classes for a table row, e.g. dimming a suspended athlete. */
 	rowClassName?: (row: R) => string;
 	/** A totals line: a table footer row, or a line under the rows on phones. */
@@ -33,11 +37,14 @@ export function ResponsiveTable<R>({
 	columns,
 	rows,
 	rowKey,
-	onRowClick,
+	onRowClick: onClick,
+	rowHref,
 	rowClassName,
 	footer,
 }: Readonly<ResponsiveTableProps<R>>) {
 	const isPhone = useIsPhone();
+	const navigate = useNavigate();
+	const onRowClick = rowHref ? (row: R) => navigate(rowHref(row)) : onClick;
 
 	if (isPhone) {
 		const keyed = rows.map((row) => ({ id: rowKey(row), row }));
@@ -85,7 +92,7 @@ export function ResponsiveTable<R>({
 					{rows.map((row) => (
 						<tr
 							key={rowKey(row)}
-							onClick={onRowClick && (() => onRowClick(row))}
+							onClick={!rowHref && onRowClick ? () => onRowClick(row) : undefined}
 							onKeyDown={onRowClick && ((e) => e.key === "Enter" && onRowClick(row))}
 							tabIndex={onRowClick ? 0 : undefined}
 							className={`border-b border-border/50 ${
@@ -93,8 +100,15 @@ export function ResponsiveTable<R>({
 							} ${rowClassName?.(row) ?? ""}`}
 						>
 							{columns.map((col) => (
-								<td key={col.key} className={`py-2 pr-4 last:pr-0 ${alignClass(col)}`}>
-									{col.render(row)}
+								<td key={col.key} className={`relative py-2 pr-4 last:pr-0 ${alignClass(col)}`}>
+									{rowHref ? (
+										<>
+											<RowLink to={rowHref(row)} />
+											<div className={ROW_LINK_CONTENT}>{col.render(row)}</div>
+										</>
+									) : (
+										col.render(row)
+									)}
 								</td>
 							))}
 						</tr>

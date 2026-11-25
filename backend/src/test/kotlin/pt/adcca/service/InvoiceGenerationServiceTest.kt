@@ -116,7 +116,7 @@ class InvoiceGenerationServiceTest {
     }
 
     private fun stubCommon(parent: Parent, athletes: List<Athlete>, month: String = "2026-10") {
-        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, month)).thenReturn(null)
+        whenever(invoiceRepository.findLiveRegular(parent.id!!, month)).thenReturn(null)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
         whenever(feeSuspensionService.isParentSuspended(eq(parent.id!!), any())).thenReturn(false)
         whenever(athleteRepository.findByParentIdAndDeletedAtIsNull(parent.id!!)).thenReturn(athletes)
@@ -138,7 +138,7 @@ class InvoiceGenerationServiceTest {
         val existing = Invoice(parent = parent, referenceMonth = "2026-10",
             grossAmount = BigDecimal("30.00"), netAmount = BigDecimal("30.00"))
         existing.id = UUID.randomUUID()
-        whenever(invoiceRepository.findByParentIdAndReferenceMonthAndOffCycleFalse(parent.id!!, "2026-10")).thenReturn(existing)
+        whenever(invoiceRepository.findLiveRegular(parent.id!!, "2026-10")).thenReturn(existing)
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
@@ -288,7 +288,7 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
-    fun `does not add initial fees on a non-September invoice`() {
+    fun `adds initial fees on the first invoice of a mid-season joiner`() {
         val parent = createParent()
         val athlete = createAthlete(parent)
         val activity = createActivity()
@@ -305,13 +305,15 @@ class InvoiceGenerationServiceTest {
                 basePrice = BigDecimal("30.00"), discounts = emptyList(), totalMonthlyFee = BigDecimal("30.00"),
             ))
 
+        whenever(invoiceLineItemRepository.sumSeasonCharge(any(), any(), any())).thenReturn(BigDecimal.ZERO)
+
         val result = service.generateForParent(parent.id!!, "2026-10")
 
         assertNotNull(result)
-        // Only the monthly fee, no INSURANCE / ENROLLMENT_FEE outside September.
-        assertEquals(0, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
-        assertEquals(0, result.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
-        assertEquals(0, BigDecimal("30.00").compareTo(result.grossAmount))
+        // Joined in October and never charged: the October invoice carries the season's initial fees.
+        assertEquals(1, result!!.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, result.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+        assertEquals(0, BigDecimal("55.00").compareTo(result.grossAmount))
     }
 
     @Test
@@ -500,6 +502,24 @@ class InvoiceGenerationServiceTest {
         assertEquals(1, feeItems.size)
         assertEquals(0, BigDecimal("20.00").compareTo(feeItems[0].amount))
         assertEquals("Mensalidade Tomás (valor fixado)", feeItems[0].description)
+    }
+
+    @Test
+    fun `a fixed fee of zero bills no monthly fee`() {
+        val parent = createParent()
+        val athlete = createAthlete(parent)
+        athlete.feeOverrideAmount = BigDecimal.ZERO
+        val enrollment = createEnrollment(athlete, parent, createActivity())
+
+        stubCommon(parent, listOf(athlete))
+        whenever(feeSuspensionService.isAthleteSuspended(eq(athlete.id!!), any())).thenReturn(false)
+        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
+        whenever(feeSuspensionService.isEnrollmentSuspended(eq(enrollment.id!!), any())).thenReturn(false)
+
+        val result = service.generateForParent(parent.id!!, "2026-10")
+
+        assertEquals(0, result?.lineItems?.count { it.type == LineItemType.MONTHLY_FEE } ?: 0)
+        verify(feeCalculationService, never()).computeFeeBreakdown(any(), any(), any(), any(), any(), any())
     }
 
     @Test

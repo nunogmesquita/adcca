@@ -170,6 +170,29 @@ data class SeasonResponse(
     val isActive: Boolean,
 )
 
+/** What a delete would also remove; [confirmationName] is what the admin types when [hasHistory]. */
+data class DeletionImpactResponse(
+    val confirmationName: String,
+    val enrollments: Int,
+    val teams: Int,
+    val events: Int,
+    val attendance: Int,
+    val invoiceLines: Int,
+    val hasHistory: Boolean,
+) {
+    companion object {
+        fun of(name: String, impact: pt.adcca.service.DeletionImpact) = DeletionImpactResponse(
+            confirmationName = name,
+            enrollments = impact.enrollments,
+            teams = impact.teams,
+            events = impact.events,
+            attendance = impact.attendance,
+            invoiceLines = impact.invoiceLines,
+            hasHistory = impact.hasHistory,
+        )
+    }
+}
+
 data class DeleteActivityResponse(
     val deleted: Boolean,
     val enrollmentCount: Int,
@@ -246,6 +269,9 @@ data class CreateAdminEnrollmentRequest(
 
     /** The coach this athlete is a son or daughter of. */
     val coachId: UUID? = null,
+
+    /** The guardian signed the consents on paper; otherwise they are asked in the portal. */
+    val paperConsent: Boolean = false,
 )
 
 data class UpdateAdminEnrollmentRequest(

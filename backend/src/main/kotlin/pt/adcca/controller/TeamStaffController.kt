@@ -42,7 +42,7 @@ class TeamStaffController(
         @PathVariable teamId: UUID,
         @RequestParam(required = false) q: String?,
     ): List<StaffCandidateResponse> =
-        teamStaffService.candidates(teamId, coachAuthService.resolveCoach(jwt).id!!, q)
+        teamStaffService.candidates(teamId, coachAuthService.resolveCoach(jwt).id!!, q, isAdmin())
 
     @PostMapping
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
@@ -51,7 +51,7 @@ class TeamStaffController(
         @PathVariable teamId: UUID,
         @Valid @RequestBody request: AddStaffMemberRequest,
     ): List<TeamStaffMemberResponse> =
-        teamStaffService.add(teamId, coachAuthService.resolveCoach(jwt).id!!, request)
+        teamStaffService.add(teamId, coachAuthService.resolveCoach(jwt).id!!, request, isAdmin())
 
     @PostMapping("/new-person")
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
@@ -79,5 +79,9 @@ class TeamStaffController(
         @PathVariable teamId: UUID,
         @PathVariable personId: UUID,
     ): List<TeamStaffMemberResponse> =
-        teamStaffService.remove(teamId, coachAuthService.resolveCoach(jwt).id!!, personId)
+        teamStaffService.remove(teamId, coachAuthService.resolveCoach(jwt).id!!, personId, isAdmin())
+
+    private fun isAdmin(): Boolean =
+        org.springframework.security.core.context.SecurityContextHolder.getContext().authentication
+            ?.authorities?.any { it.authority == "ROLE_ADMIN" } == true
 }

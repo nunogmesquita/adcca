@@ -26,9 +26,9 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 
 @ExtendWith(MockitoExtension::class)
+@org.mockito.junit.jupiter.MockitoSettings(strictness = org.mockito.quality.Strictness.LENIENT)
 class PaymentReminderServiceTest {
 
-    @InjectMocks
     private lateinit var service: PaymentReminderService
 
     @Mock
@@ -40,7 +40,23 @@ class PaymentReminderServiceTest {
     @Mock
     private lateinit var settingsService: SettingsService
 
-    private fun invoice(status: InvoiceStatus): Invoice {
+    @org.junit.jupiter.api.BeforeEach
+    fun setUp() {
+        service = PaymentReminderService(
+            invoiceRepository,
+            paymentNoticeService,
+            settingsService,
+            org.springframework.transaction.support.TransactionOperations.withoutTransaction(),
+        )
+    }
+
+    /** Each invoice has an id and is found again by it, as the per-invoice transaction re-reads it. */
+    private fun invoice(status: InvoiceStatus): Invoice = newInvoice(status).also { inv ->
+        inv.id = UUID.randomUUID()
+        whenever(invoiceRepository.findById(inv.id!!)).thenReturn(Optional.of(inv))
+    }
+
+    private fun newInvoice(status: InvoiceStatus): Invoice {
         val parent = Parent(
             name = "Ana",
             email = "ana@example.com",
@@ -73,7 +89,8 @@ class PaymentReminderServiceTest {
 
     @Test
     fun `sendRemindersForAllUnpaid counts a disabled or templateless send as skipped`() {
-        whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(invoice(InvoiceStatus.SENT)))
+        val inv = invoice(InvoiceStatus.SENT)
+        whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(inv))
         whenever(paymentNoticeService.sendReminder(any())).thenReturn(false)
 
         val result = service.sendRemindersForAllUnpaid()
@@ -95,7 +112,8 @@ class PaymentReminderServiceTest {
 
     @Test
     fun `sendRemindersForAllUnpaid counts a thrown send as failed`() {
-        whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(invoice(InvoiceStatus.OVERDUE)))
+        val inv = invoice(InvoiceStatus.OVERDUE)
+        whenever(invoiceRepository.findByStatusIn(any())).thenReturn(listOf(inv))
         whenever(paymentNoticeService.sendReminder(any())).thenThrow(RuntimeException("SES down"))
 
         val result = service.sendRemindersForAllUnpaid()
@@ -106,8 +124,8 @@ class PaymentReminderServiceTest {
 
     @Test
     fun `sendReminderForInvoice skips an invoice that is not reminder-eligible`() {
-        val id = UUID.randomUUID()
-        whenever(invoiceRepository.findById(eq(id))).thenReturn(Optional.of(invoice(InvoiceStatus.PAID)))
+        val id = invoice(InvoiceStatus.PAID).id!!
+        whenever(invoiceRepository.existsById(id)).thenReturn(true)
 
         val result = service.sendReminderForInvoice(id)
 
@@ -119,7 +137,7 @@ class PaymentReminderServiceTest {
     @Test
     fun `sendReminderForInvoice throws when the invoice does not exist`() {
         val id = UUID.randomUUID()
-        whenever(invoiceRepository.findById(eq(id))).thenReturn(Optional.empty())
+        whenever(invoiceRepository.existsById(id)).thenReturn(false)
 
         org.junit.jupiter.api.Assertions.assertThrows(pt.adcca.error.NotFoundException::class.java) {
             service.sendReminderForInvoice(id)
@@ -185,5 +203,32 @@ class PaymentReminderServiceTest {
         service.runDailySweep(today)
 
         assertEquals(InvoiceStatus.OVERDUE, inv.status)
+    }
+
+    @Test
+    fun `an invoice paid while the sweep runs is skipped, not reminded`() {
+        val inv = dueInvoice(InvoiceStatus.OVERDUE, "2026-10-01")
+        sweepWith(overdue = listOf(inv))
+        val paid = newInvoice(InvoiceStatus.PAID).also { it.id = inv.id }
+        whenever(invoiceRepository.findById(inv.id!!)).thenReturn(Optional.of(paid))
+
+        val result = service.runDailySweep(today)
+
+        assertEquals(1, result.skipped)
+        verify(paymentNoticeService, never()).sendReminder(any())
+    }
+
+    @Test
+    fun `one invoice failing does not stop the others`() {
+        val first = dueInvoice(InvoiceStatus.OVERDUE, "2026-10-01")
+        val second = dueInvoice(InvoiceStatus.OVERDUE, "2026-10-01")
+        sweepWith(overdue = listOf(first, second))
+        whenever(paymentNoticeService.sendReminder(first)).thenThrow(RuntimeException("optimistic lock"))
+        whenever(paymentNoticeService.sendReminder(second)).thenReturn(true)
+
+        val result = service.runDailySweep(today)
+
+        assertEquals(1, result.failed)
+        assertEquals(1, result.sent)
     }
 }

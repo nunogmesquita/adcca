@@ -1,5 +1,34 @@
 import { zipSync } from "fflate";
-import { triggerDownload } from "./pdfUtils";
+import { downloadBlob, triggerDownload } from "./pdfUtils";
+
+/**
+ * Fetches a stored document. Never from the HTTP cache: a photo already shown in an <img> is cached
+ * without the bucket's CORS headers, and reusing that copy makes the fetch fail.
+ */
+function fetchStored(url: string): Promise<Response> {
+	return fetch(url, { cache: "no-store" });
+}
+
+/**
+ * Saves one stored document under [filename]. A link to the bucket cannot do it: browsers ignore
+ * the download attribute on another origin and just open the file. Falls back to opening it.
+ */
+export async function downloadDocument(url: string, filename: string): Promise<void> {
+	try {
+		const response = await fetchStored(url);
+		if (!response.ok) throw new Error(`HTTP ${response.status}`);
+		downloadBlob(await response.blob(), withExtension(filename, url));
+	} catch {
+		window.open(url, "_blank", "noopener");
+	}
+}
+
+/** [filename], given the stored file's extension when it has none ("Rui Sá" → "Rui Sá.png"). */
+function withExtension(filename: string, url: string): string {
+	if (/\.[a-z0-9]{2,5}$/i.test(filename)) return filename;
+	const extension = new URL(url, window.location.href).pathname.match(/\.([a-z0-9]{2,5})$/i)?.[1];
+	return extension ? `${filename}.${extension}` : filename;
+}
 
 export interface DocumentDownloadEntry {
 	url: string | null;
@@ -27,7 +56,7 @@ export async function downloadDocumentsZip(
 			skipped++;
 			continue;
 		}
-		const response = await fetch(entry.url);
+		const response = await fetchStored(entry.url);
 		if (!response.ok) {
 			skipped++;
 			continue;
@@ -47,7 +76,7 @@ export async function downloadDocumentsZip(
 
 /** Fetches a document's bytes; null when it cannot be fetched. */
 export async function fetchDocumentBytes(url: string): Promise<Uint8Array | null> {
-	const response = await fetch(url);
+	const response = await fetchStored(url);
 	if (!response.ok) return null;
 	return new Uint8Array(await response.arrayBuffer());
 }

@@ -174,6 +174,8 @@ class BillingFlowIT : IntegrationTestBase() {
         val (parent, athlete) = parentWithAthlete()
         val act = activity(startDate = LocalDate.of(2026, 9, 1))
         enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 1))
+        // September carries the season's initial fees, so June is the monthly fee alone.
+        invoiceGenerationService.generateForParent(parent.id!!, "2026-09")
 
         val june = invoiceGenerationService.generateForParent(parent.id!!, "2027-06")
 
@@ -220,5 +222,75 @@ class BillingFlowIT : IntegrationTestBase() {
         assertTrue(catchUp!!.offCycle)
         // The regular monthly run still finds the regular invoice, not the off-cycle one.
         assertEquals(regular!!.id, invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!.id)
+    }
+
+    @Test
+    fun `initial fees on a cancelled invoice are billed again`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 9, 1))
+        val enrollment = enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 1))
+        val september = invoiceGenerationService.generateForParent(parent.id!!, "2026-09")!!
+        september.status = pt.adcca.model.InvoiceStatus.CANCELLED
+        invoiceRepository.saveAndFlush(september)
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").single()
+
+        assertEquals(1, catchUp.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, catchUp.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+    }
+
+    @Test
+    fun `initial fees still count once the enrollment they were billed through is gone`() {
+        val (parent, athlete) = parentWithAthlete()
+        val act = activity(startDate = LocalDate.of(2026, 9, 1))
+        val first = enroll(parent, athlete, act, effectiveStart = LocalDate.of(2026, 9, 1))
+        val september = invoiceGenerationService.generateForParent(parent.id!!, "2026-09")!!
+        september.lineItems.forEach { it.enrollment = null }
+        invoiceRepository.saveAndFlush(september)
+        enrollmentRepository.delete(first)
+        val second = enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 10, 1))
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(second.id!!), "2026-10").single()
+
+        assertEquals(0, catchUp.lineItems.count { it.type == LineItemType.INSURANCE })
+    }
+
+    @Test
+    fun `a mid-season joiner pays the initial fees on their first regular invoice`() {
+        val (parent, athlete) = parentWithAthlete()
+        enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 11, 3))
+
+        val november = invoiceGenerationService.generateForParent(parent.id!!, "2026-11")!!
+        val december = invoiceGenerationService.generateForParent(parent.id!!, "2026-12")!!
+
+        assertEquals(1, november.lineItems.count { it.type == LineItemType.INSURANCE })
+        assertEquals(1, november.lineItems.count { it.type == LineItemType.ENROLLMENT_FEE })
+        assertEquals(0, december.lineItems.count { it.type == LineItemType.INSURANCE || it.type == LineItemType.ENROLLMENT_FEE })
+    }
+
+    @Test
+    fun `a cancelled regular invoice can be issued again for the same month`() {
+        val (parent, athlete) = parentWithAthlete()
+        enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 9, 1))
+        val wrong = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!
+        wrong.status = pt.adcca.model.InvoiceStatus.CANCELLED
+        invoiceRepository.saveAndFlush(wrong)
+
+        val reissued = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!
+
+        assertTrue(reissued.id != wrong.id)
+        assertEquals(pt.adcca.model.InvoiceStatus.DRAFT, reissued.status)
+    }
+
+    @Test
+    fun `the regular invoice leaves out a fee already billed by a catch-up invoice of the month`() {
+        val (parent, athlete) = parentWithAthlete()
+        val enrollment = enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 9, 1))
+        invoiceGenerationService.generateForParent(parent.id!!, "2026-09")
+        invoiceGenerationService.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").single()
+
+        val regular = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")
+
+        assertEquals(null, regular)
     }
 }

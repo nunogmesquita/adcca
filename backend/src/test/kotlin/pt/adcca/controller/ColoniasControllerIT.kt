@@ -241,6 +241,24 @@ class ColoniasControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the same child cannot take two places in one edition`() {
+        val editionId = createEdition()
+        val (_, parent) = createEnrollment(editionId)
+        val again = mapOf(
+            "editionId" to editionId,
+            "parentId" to parent.id.toString(),
+            "childName" to "joão ",
+            "childBirthDate" to "2017-05-20",
+            "schoolYear" to "ANO_3",
+        )
+
+        mockMvc.post("/api/v1/admin/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(again)
+        }.andExpect { status { isConflict() } }
+    }
+
+    @Test
     fun `POST admin enrollment creates enrollment`() {
         val editionId = createEdition()
         val parent = parentRepository.save(

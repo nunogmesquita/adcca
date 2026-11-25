@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useRef, useState } from "react";
 import type { CreateEnrollmentRequest, EnrollmentOutcome } from "@/api/client";
 import { submitEnrollment, submitRenewal } from "@/api/client";
 import { ApiError } from "@/api/http";
@@ -64,6 +64,8 @@ export function useEnrollmentSubmit(
 	options?: { athleteId?: string },
 ) {
 	const [submitting, setSubmitting] = useState(false);
+	// One key per filled-in form: a resend after a dropped connection is the same sign-up.
+	const idempotencyKey = useRef(crypto.randomUUID());
 	const [submitError, setSubmitError] = useState<string | null>(null);
 	const [submitFieldErrors, setSubmitFieldErrors] = useState<Record<string, string> | null>(null);
 
@@ -116,7 +118,7 @@ export function useEnrollmentSubmit(
 						{ ...request, athleteId: options.athleteId },
 						getParentVerificationToken(),
 					)
-				: await submitEnrollment(request, getParentVerificationToken());
+				: await submitEnrollment(request, getParentVerificationToken(), idempotencyKey.current);
 			onSuccess(
 				result.athleteId,
 				result.parentId,

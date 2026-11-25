@@ -43,6 +43,8 @@ internal fun ParentDetailResponse.forCoach(scope: CoachScope) = copy(
     athletes = athletes
         .filter { UUID.fromString(it.id) in scope.athleteIds }
         .map { it.copy(totalMonthlyFee = null, hasAthleteOverride = false, enrollmentFees = emptyList()) },
+    // Archived children are outside every coach's teams, and carry fees and override notes.
+    archivedAthletes = emptyList(),
 )
 
 internal fun ActivityResponse.forCoach() = copy(suspendedAthleteCount = 0)

@@ -28,6 +28,8 @@ class EnrollmentCatchUpBillingListener(
     private val log = LoggerFactory.getLogger(EnrollmentCatchUpBillingListener::class.java)
     private val monthFormat = DateTimeFormatter.ofPattern("yyyy-MM")
 
+    // On its own thread, so the request's connection is released before ifthenpay and the PDFs.
+    @org.springframework.scheduling.annotation.Async(pt.adcca.config.AsyncConfiguration.AFTER_COMMIT_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun onEnrollmentsActivated(event: EnrollmentsActivatedEvent) {
@@ -37,8 +39,10 @@ class EnrollmentCatchUpBillingListener(
     /** Extracted for testing with a fixed date. */
     fun handle(event: EnrollmentsActivatedEvent, today: LocalDate) {
         val paymentDay = settingsService.getSettings().paymentDayOfMonth
-        if (today.dayOfMonth <= paymentDay) {
-            // On/before the payment day: the monthly batch will pick this enrollment up.
+        if (today.dayOfMonth < paymentDay) {
+            // Before the payment day: the monthly batch will pick this enrollment up. On the day
+            // itself the batch may already have run (08:00), so bill now; the batch skips fees
+            // already on a live invoice of the month.
             return
         }
 

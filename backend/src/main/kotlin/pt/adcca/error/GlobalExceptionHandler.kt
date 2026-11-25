@@ -8,10 +8,14 @@ import org.springframework.http.HttpHeaders
 import org.springframework.http.HttpStatus
 import org.springframework.http.ProblemDetail
 import org.springframework.http.ResponseEntity
+import org.springframework.http.converter.HttpMessageNotReadableException
 import org.springframework.orm.ObjectOptimisticLockingFailureException
 import org.springframework.web.bind.MethodArgumentNotValidException
 import org.springframework.web.bind.annotation.ExceptionHandler
 import org.springframework.web.bind.annotation.RestControllerAdvice
+import org.springframework.web.method.annotation.HandlerMethodValidationException
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException
+import org.springframework.web.multipart.MaxUploadSizeExceededException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.AliasExistsException
 import software.amazon.awssdk.services.cognitoidentityprovider.model.UsernameExistsException
 
@@ -66,6 +70,33 @@ class GlobalExceptionHandler {
         return detail
     }
 
+    /** A body that is not valid JSON, or a value of the wrong type (text where a number goes). */
+    @ExceptionHandler(HttpMessageNotReadableException::class)
+    fun handleUnreadable(ex: HttpMessageNotReadableException): ProblemDetail {
+        log.warn("Unreadable request body: {}", ex.mostSpecificCause.javaClass.simpleName)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, Messages.VALIDATION_INVALID_INPUT)
+    }
+
+    /** A path or query value of the wrong type, such as a malformed id. */
+    @ExceptionHandler(MethodArgumentTypeMismatchException::class)
+    fun handleTypeMismatch(ex: MethodArgumentTypeMismatchException): ProblemDetail {
+        log.warn("Rejected parameter {}: wrong type", ex.name)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, Messages.VALIDATION_INVALID_INPUT)
+    }
+
+    /** A constraint on a method parameter (a @RequestParam or @PathVariable) failed. */
+    @ExceptionHandler(HandlerMethodValidationException::class)
+    fun handleMethodValidation(ex: HandlerMethodValidationException): ProblemDetail {
+        val first = ex.allErrors.firstNotNullOfOrNull { it.defaultMessage }
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, first ?: Messages.VALIDATION_INVALID_INPUT)
+    }
+
+    @ExceptionHandler(MaxUploadSizeExceededException::class)
+    fun handleUploadTooLarge(ex: MaxUploadSizeExceededException): ProblemDetail {
+        log.warn("Upload too large: {}", ex.maxUploadSize)
+        return ProblemDetail.forStatusAndDetail(HttpStatus.PAYLOAD_TOO_LARGE, Messages.UPLOAD_TOO_LARGE)
+    }
+
     @ExceptionHandler(TooManyRequestsException::class)
     fun handleTooManyRequests(ex: TooManyRequestsException): ResponseEntity<ProblemDetail> {
         val problem = ProblemDetail.forStatusAndDetail(HttpStatus.TOO_MANY_REQUESTS, ex.message ?: "Too many requests")
@@ -94,7 +125,13 @@ class GlobalExceptionHandler {
     /** A database constraint (unique, foreign key) refused the change: a conflict, not a crash. */
     @ExceptionHandler(DataIntegrityViolationException::class)
     fun handleDataIntegrityViolation(ex: DataIntegrityViolationException): ProblemDetail {
-        log.warn("Data integrity violation: {}", ex.mostSpecificCause.message)
+        // Only the constraint: Postgres' message repeats the value (an email, a NIF), and ERROR and
+        // WARN lines are emailed by the log notifier.
+        val constraint = generateSequence<Throwable>(ex) { it.cause }
+            .filterIsInstance<org.hibernate.exception.ConstraintViolationException>()
+            .firstNotNullOfOrNull { it.constraintName }
+            ?: ex.mostSpecificCause.javaClass.simpleName
+        log.warn("Data integrity violation on {}", constraint)
         return ProblemDetail.forStatusAndDetail(HttpStatus.CONFLICT, Messages.DATA_CONFLICT)
     }
 

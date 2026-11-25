@@ -1,69 +1,30 @@
-import type { AdminActivity } from "@/api/activities";
-import { Button, Dialog, DialogFooter } from "@/components/ui";
+import { type AdminActivity, deleteActivity, fetchActivityDeletionImpact } from "@/api/activities";
+import { HistoryDeleteDialog } from "@/features/admin/shared/HistoryDeleteDialog";
 import { t } from "@/i18n";
 
 interface ActivityDeleteDialogProps {
 	activity: AdminActivity;
-	warning: string | null;
-	error: string | null;
-	onConfirm: () => void;
-	onForceConfirm: () => void;
+	onDeleted: () => void;
 	onCancel: () => void;
 }
 
+/** Deletes an activity; one with enrolments, teams or bills needs its "sport level" typed back. */
 export function ActivityDeleteDialog({
 	activity,
-	warning,
-	error,
-	onForceConfirm,
-	onConfirm,
+	onDeleted,
 	onCancel,
 }: Readonly<ActivityDeleteDialogProps>) {
 	return (
-		<Dialog
-			open
-			onClose={onCancel}
+		<HistoryDeleteDialog
 			title={t("admin.activities.deleteDialogTitle")}
-			maxWidth="max-w-md"
-		>
-			{error && (
-				<p role="alert" className="mb-3 text-sm text-status-danger-text">
-					{error}
-				</p>
-			)}
-			{warning ? (
-				<>
-					<div className="rounded-lg border border-status-warning-text/30 bg-status-warning-bg p-3 text-sm text-status-warning-text">
-						{warning}
-					</div>
-					<DialogFooter>
-						<Button variant="outline" onClick={onCancel}>
-							{t("common.cancel")}
-						</Button>
-						<Button variant="destructive" onClick={onForceConfirm}>
-							{t("admin.activities.deleteForce")}
-						</Button>
-					</DialogFooter>
-				</>
-			) : (
-				<>
-					<p className="text-sm text-text-light">
-						{t("admin.activities.deleteConfirm")}{" "}
-						<strong>
-							{activity.sport} — {activity.level}
-						</strong>
-						<span>?</span>
-					</p>
-					<DialogFooter>
-						<Button variant="outline" onClick={onCancel}>
-							{t("common.cancel")}
-						</Button>
-						<Button variant="destructive" onClick={onConfirm}>
-							{t("common.delete")}
-						</Button>
-					</DialogFooter>
-				</>
-			)}
-		</Dialog>
+			label={`${activity.sport} — ${activity.level}`}
+			loadImpact={() => fetchActivityDeletionImpact(activity.id)}
+			onDelete={async (confirm) => {
+				const result = await deleteActivity(activity.id, confirm !== null, confirm ?? undefined);
+				if (!result.deleted) throw new Error(result.message);
+				onDeleted();
+			}}
+			onCancel={onCancel}
+		/>
 	);
 }

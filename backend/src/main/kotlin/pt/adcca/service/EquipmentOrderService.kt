@@ -169,6 +169,10 @@ class EquipmentOrderService(
     @Transactional
     fun overrideAmount(orderId: UUID, amount: BigDecimal?, reason: String?): EquipmentOrder {
         val order = findById(orderId)
+        if (amount != null && amount.signum() < 0) throw BadRequestException(Messages.VALUE_NOT_NEGATIVE)
+        // The invoice already carries the old amount: change it there (cancel and reissue) instead.
+        val invoiced = order.paymentStatus != PaymentStatus.NOT_INVOICED
+        if (invoiced) throw BadRequestException(Messages.EQUIPMENT_OVERRIDE_INVOICED)
         order.overrideAmount = amount
         order.overrideReason = reason?.trim()?.ifBlank { null }
         return equipmentOrderRepository.save(order)

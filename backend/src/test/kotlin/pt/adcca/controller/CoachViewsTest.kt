@@ -65,6 +65,21 @@ class CoachViewsTest {
     }
 
     @Test
+    fun `parent view never shows archived children, who carry fees and notes`() {
+        val archived = org.mockito.Mockito.mock(pt.adcca.controller.dto.ParentAthleteResponse::class.java)
+        val parent = ParentDetailResponse(
+            id = UUID.randomUUID().toString(), name = "Mãe", email = "mae@example.com", phone = null, nif = null,
+            cc = null, ccValidity = null, address = null, postalCode = null, city = null, relation = "MAE",
+            whatsAppConsent = false, coachChildDiscount = false, isCoachChild = false, athletes = emptyList(),
+            documents = emptyList(), createdAt = "2026-01-01T00:00:00Z", archivedAthletes = listOf(archived),
+        )
+
+        val view = parent.forCoach(CoachScope(emptySet(), emptySet(), emptySet(), emptySet()))
+
+        org.junit.jupiter.api.Assertions.assertTrue(view.archivedAthletes.isEmpty())
+    }
+
+    @Test
     fun `enrolled athlete view hides the suspension flag`() {
         val athlete = ActivityEnrolledAthleteResponse(
             athleteId = UUID.randomUUID().toString(),

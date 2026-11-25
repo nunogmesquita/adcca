@@ -1,5 +1,5 @@
 import type { GalleryAlbumDetail } from "./gallery";
-import { API_BASE_URL, ApiError, throwIfNotOk } from "./http";
+import { API_BASE_URL, ApiError, networkFetch, throwIfNotOk } from "./http";
 import { getParentVerificationToken, setParentVerificationToken } from "./parentVerification";
 
 /**
@@ -27,6 +27,8 @@ export interface PortalChildSummary {
 	renewable: boolean;
 	/** MAIN: billed and enrols. CO: a co-guardian, who follows, edits and pays but buys nothing. */
 	role?: PortalGuardianRole;
+	/** The required declarations were never answered (the club enrolled the child): ask them. */
+	consentsPending?: boolean;
 }
 
 export type PortalGuardianRole = "MAIN" | "CO";
@@ -125,6 +127,8 @@ export interface PortalAthlete {
 	consents: {
 		image: boolean;
 		givenAt: string | null;
+		/** The required declarations were never answered. */
+		pending?: boolean;
 	};
 	measurements: { height: PortalMeasurement | null; weight: PortalMeasurement | null };
 	documents: {
@@ -262,7 +266,7 @@ function token(): string {
 }
 
 async function portalFetch(path: string, init?: RequestInit): Promise<Response> {
-	const response = await fetch(`${API_BASE_URL}/api/v1/parent${path}`, {
+	const response = await networkFetch(`${API_BASE_URL}/api/v1/parent${path}`, {
 		...init,
 		headers: {
 			"Content-Type": "application/json",
@@ -395,7 +399,11 @@ export async function requestEmailChange(email: string, note: string): Promise<v
 	await portalFetch("/me/email-change-request", { method: "POST", ...json({ email, note }) });
 }
 
-export async function updatePortalConsents(id: string, consents: { image?: boolean }) {
+/** [cancel] and [data] answer pending declarations; both must be true. */
+export async function updatePortalConsents(
+	id: string,
+	consents: { image?: boolean; cancel?: boolean; data?: boolean },
+) {
 	await portalFetch(`/athletes/${id}/consents`, { method: "PUT", ...json(consents) });
 }
 

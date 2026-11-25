@@ -374,10 +374,8 @@ export function AthletesPage() {
 						sortField={list.sortField}
 						sortDir={list.sortDir}
 						onSort={list.handleSort}
-						onRowClick={(a) =>
-							navigate(
-								`${panelBase}/atletas/${a.id}?${new URLSearchParams({ epoca: selectedSeason })}`,
-							)
+						rowHref={(a) =>
+							`${panelBase}/atletas/${a.id}?${new URLSearchParams({ epoca: selectedSeason })}`
 						}
 						exportTitle={t("admin.athletes.title")}
 						exportColumns={list.exportColumns}

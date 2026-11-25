@@ -254,7 +254,7 @@ export function CoachesPage() {
 						sortField={list.sortField}
 						sortDir={list.sortDir}
 						onSort={list.handleSort}
-						onRowClick={(c) => navigate(`/admin/equipa-tecnica/${c.id}`)}
+						rowHref={(c) => `/admin/equipa-tecnica/${c.id}`}
 						exportTitle={t("admin.coaches.title")}
 						exportColumns={list.exportColumns}
 						exportData={list.exportData}

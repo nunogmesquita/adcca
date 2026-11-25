@@ -50,6 +50,13 @@ class GalleryController(
     fun teams(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): List<GalleryTeamRef> =
         service.teamOptions(teamId, viewer(jwt))
 
+    /** Players of the team whose guardian did not authorise images: shown where photos are uploaded. */
+    @GetMapping("/no-image-consent")
+    fun withoutImageConsent(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+    ): List<pt.adcca.service.NoImageConsentAthlete> = service.withoutImageConsent(teamId, viewer(jwt))
+
     @GetMapping("/albums")
     fun albums(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): List<GalleryAlbumResponse> =
         service.albums(teamId, viewer(jwt))

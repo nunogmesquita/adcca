@@ -1,5 +1,4 @@
 import { type ReactNode, useEffect, useMemo, useState } from "react";
-import { useNavigate } from "react-router";
 import {
 	createEntry,
 	deleteEntry,
@@ -9,6 +8,7 @@ import {
 	updateEntry,
 } from "@/api/financial";
 import { apiErrorMessage } from "@/api/http";
+import { runInvoiceBatch } from "@/api/invoices";
 import { uploadAttachment } from "@/api/paymentAttachments";
 import { DataTable } from "@/components/table/DataTable";
 import { Alert, Button, EmptyState, LoadingState } from "@/components/ui";
@@ -48,7 +48,6 @@ export function FinancialEntriesPage() {
 	useEffect(() => {
 		if (season.selectedSeason) list.setSelectedSeason(season.selectedSeason);
 	}, [season.selectedSeason, list.setSelectedSeason]);
-	const navigate = useNavigate();
 
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<RegistryRow | null>(null);
@@ -61,6 +60,7 @@ export function FinancialEntriesPage() {
 	const [generatingRecurring, setGeneratingRecurring] = useState(false);
 	const [recurringMessage, setRecurringMessage] = useState<string | null>(null);
 	const [attachFailure, setAttachFailure] = useState<string | null>(null);
+	const [runningBatch, setRunningBatch] = useState(false);
 
 	function setAttachmentCount(entryId: string, count: number) {
 		list.setItems((prev) =>
@@ -157,6 +157,34 @@ export function FinancialEntriesPage() {
 		}
 	}
 
+	async function handleRunBatch() {
+		setRunningBatch(true);
+		setRecurringMessage(null);
+		try {
+			const result = await runInvoiceBatch();
+			let message = t("admin.financial.entries.batchNotYet");
+			if (result.ran && result.errors > 0) {
+				message = t("admin.financial.entries.batchErrors", {
+					count: String(result.generated),
+					errors: String(result.errors),
+				});
+			} else if (result.ran) {
+				message = t("admin.financial.entries.batchDone", { count: String(result.generated) });
+			}
+			setRecurringMessage(message);
+			list.refresh();
+		} catch (err) {
+			setRecurringMessage(
+				apiErrorMessage(
+					err,
+					t("common.errorGeneric", { action: t("common.errorActions.generate") }),
+				),
+			);
+		} finally {
+			setRunningBatch(false);
+		}
+	}
+
 	const isLoading = categoriesLoading || list.loading;
 
 	let content: ReactNode;
@@ -189,11 +217,10 @@ export function FinancialEntriesPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					onRowClick={(e) =>
-						e.invoice
-							? navigate(`/admin/encarregados-educacao/${e.invoice.parentId}`)
-							: setEditingEntry(e)
+					rowHref={(e) =>
+						e.invoice ? `/admin/encarregados-educacao/${e.invoice.parentId}` : undefined
 					}
+					onRowClick={(e) => setEditingEntry(e)}
 					exportTitle={t("admin.financial.entries.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
@@ -210,16 +237,26 @@ export function FinancialEntriesPage() {
 	}
 
 	const generateButton = (
-		<Button
-			variant="outline"
-			onClick={handleGenerateRecurring}
-			disabled={generatingRecurring}
-			title={t("admin.financial.entries.generateRecurringHint")}
-		>
-			{generatingRecurring
-				? t("common.processing")
-				: t("admin.financial.entries.generateRecurring")}
-		</Button>
+		<>
+			<Button
+				variant="outline"
+				onClick={handleRunBatch}
+				disabled={runningBatch}
+				title={t("admin.financial.entries.runBatchHint")}
+			>
+				{runningBatch ? t("common.processing") : t("admin.financial.entries.runBatch")}
+			</Button>
+			<Button
+				variant="outline"
+				onClick={handleGenerateRecurring}
+				disabled={generatingRecurring}
+				title={t("admin.financial.entries.generateRecurringHint")}
+			>
+				{generatingRecurring
+					? t("common.processing")
+					: t("admin.financial.entries.generateRecurring")}
+			</Button>
+		</>
 	);
 
 	return (
@@ -245,6 +282,13 @@ export function FinancialEntriesPage() {
 					icon: "event_repeat",
 					disabled: generatingRecurring,
 					onSelect: handleGenerateRecurring,
+				},
+				{
+					key: "invoice-batch",
+					label: runningBatch ? t("common.processing") : t("admin.financial.entries.runBatch"),
+					icon: "receipt_long",
+					disabled: runningBatch,
+					onSelect: handleRunBatch,
 				},
 			]}
 		>

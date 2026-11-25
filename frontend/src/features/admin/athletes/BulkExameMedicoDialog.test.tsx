@@ -1,5 +1,6 @@
 import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
+import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { AthletesPage } from "./AthletesPage";
 import {
@@ -15,7 +16,8 @@ import {
 
 // ─── Mocks ───────────────────────────────────────────────────────────────────
 
-vi.mock("react-router", () => ({
+vi.mock("react-router", async (importOriginal) => ({
+	...(await importOriginal<typeof import("react-router")>()),
 	useNavigate: () => mockNavigate,
 	useSearchParams: () => [new URLSearchParams()],
 }));
@@ -71,7 +73,7 @@ const TOO_YOUNG = makeListItem({
 
 async function openDialog(athletes = [ATHLETE_A, ATHLETE_B]) {
 	mockFetchAthletes.mockResolvedValue(athletes);
-	render(<AthletesPage />);
+	render(<AthletesPage />, { wrapper: MemoryRouter });
 	await screen.findByText("Documentos");
 	await openDocumentsMenuItem("Exame médico");
 	expect(await screen.findByText("Exame médico — Atletas")).toBeInTheDocument();
@@ -109,14 +111,14 @@ describe("BulkExameMedicoDialog", () => {
 
 	it("shows 'Exame médico' menu item with correct eligible count", async () => {
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, ATHLETE_B]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Documentos");
 		expect(await exameMedicoMenuCount()).toBe("(2)");
 	});
 
 	it("hides 'Exame médico' menu item when no athlete is eligible", async () => {
 		mockFetchAthletes.mockResolvedValue([TOO_YOUNG]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		expect(await screen.findByText("Atleta Novo")).toBeInTheDocument();
 		await userEvent.click(screen.getByText("Documentos"));
 		expect(screen.queryByText(/Exame médico/)).not.toBeInTheDocument();
@@ -124,7 +126,7 @@ describe("BulkExameMedicoDialog", () => {
 
 	it("only counts eligible athletes (≥6) in menu item label", async () => {
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, TOO_YOUNG]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Documentos");
 		expect(await exameMedicoMenuCount()).toBe("(1)");
 	});
@@ -132,7 +134,7 @@ describe("BulkExameMedicoDialog", () => {
 	it("leaves out an athlete who plays neither futsal nor voleibol", async () => {
 		const chess = makeListItem({ id: "a4", name: "Atleta Xadrez", activeSports: ["Xadrez"] });
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, chess]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Documentos");
 		expect(await exameMedicoMenuCount()).toBe("(1)");
 	});
@@ -313,7 +315,7 @@ describe("BulkExameMedicoDialog", () => {
 	it("count updates when search filter hides eligible athletes", async () => {
 		const user = userEvent.setup();
 		mockFetchAthletes.mockResolvedValue([ATHLETE_A, ATHLETE_B]);
-		render(<AthletesPage />);
+		render(<AthletesPage />, { wrapper: MemoryRouter });
 		await screen.findByText("Documentos");
 		expect(await exameMedicoMenuCount()).toBe("(2)");
 		const searchInput = screen.getByPlaceholderText("Nome do atleta ou EE...");

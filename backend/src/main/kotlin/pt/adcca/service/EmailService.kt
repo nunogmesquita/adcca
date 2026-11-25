@@ -47,6 +47,8 @@ class EmailService(
     @Value($$"${app.email.sender:info@adcca.pt}") private val senderEmail: String,
     @Value($$"${app.email.enabled:false}") private val enabled: Boolean,
     @Value($$"${app.email.contact-recipient:info@adcca.pt}") private val contactRecipient: String,
+    @org.springframework.beans.factory.annotation.Qualifier(pt.adcca.config.AsyncConfiguration.AFTER_COMMIT_EXECUTOR)
+    private val sender: org.springframework.core.task.TaskExecutor = org.springframework.core.task.SyncTaskExecutor(),
 ) {
 
     private val log = LoggerFactory.getLogger(EmailService::class.java)
@@ -670,7 +672,7 @@ class EmailService(
     /**
      * Runs [send] once the current read-write transaction commits, and never if it rolls back, so
      * a parent is not told about an enrollment, payment or cancellation that was undone. Outside a
-     * transaction, or in a read-only one (e.g. the throttled bulk reminders), it runs immediately.
+     * transaction, or in a read-only one, it runs immediately.
      */
     private fun afterCommit(send: () -> Unit) {
         val deferrable = TransactionSynchronizationManager.isSynchronizationActive() &&
@@ -681,7 +683,8 @@ class EmailService(
         }
         TransactionSynchronizationManager.registerSynchronization(
             object : TransactionSynchronization {
-                override fun afterCommit() = send()
+                // Handed to its own thread: the transaction's connection is still held here.
+                override fun afterCommit() = sender.execute(send)
             },
         )
     }

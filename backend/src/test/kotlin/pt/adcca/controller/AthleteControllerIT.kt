@@ -288,7 +288,7 @@ class AthleteControllerIT : IntegrationTestBase() {
             "birthDate" to "2017-02-28",
             "gender" to "M",
             "schoolYear" to "ANO_4",
-            "nif" to "555666777",
+            "nif" to "555666778",
             "address" to "Rua Atualizada, 5",
             "zipCode" to "4800-050",
             "city" to "Vizela",
@@ -311,7 +311,7 @@ class AthleteControllerIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$.name") { value("IT After Update") }
             jsonPath("$.schoolYear") { value("ANO_4") }
-            jsonPath("$.nif") { value("555666777") }
+            jsonPath("$.nif") { value("555666778") }
             jsonPath("$.address") { value("Rua Atualizada, 5") }
             jsonPath("$.zipCode") { value("4800-050") }
             jsonPath("$.city") { value("Vizela") }

@@ -4,6 +4,7 @@ import { adminDocumentSource, uploadDocument } from "@/api/uploadDocument";
 import { Button, ConfirmDialog, Dialog, DialogFooter, DocumentRow } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { downloadDocument } from "@/utils/documentDownload";
 import { fileHint } from "@/utils/documentFile";
 import { FileUploadDialog } from "./FileUploadDialog";
 
@@ -159,9 +160,10 @@ export function DocumentUpload({
 						<Button
 							variant="outline"
 							size="sm"
-							onClick={() => {
-								window.open(currentDocument.downloadUrl ?? "", "_blank");
-							}}
+							onClick={() =>
+								currentDocument.downloadUrl &&
+								downloadDocument(currentDocument.downloadUrl, currentDocument.fileName)
+							}
 						>
 							{t("common.download")}
 						</Button>

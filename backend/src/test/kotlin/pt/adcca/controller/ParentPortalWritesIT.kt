@@ -138,7 +138,7 @@ class ParentPortalWritesIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a new birth date outside the child's age group is flagged for the club`() {
+    fun `a new birth date outside the child's age group is left to the club`() {
         val parent = parent()
         val child = athlete(parent)
         enroll(parent, child, activity(birthYears = listOf(2016)))
@@ -147,13 +147,12 @@ class ParentPortalWritesIT : IntegrationTestBase() {
             header(HEADER, tokenService.issue(parent.email))
             contentType = MediaType.APPLICATION_JSON
             content = athleteJson(child, birthDate = "2014-03-03")
-        }.andExpect { status { isNoContent() } }
-
-        assertThat(athleteRepository.findById(child.id!!).get().birthDate).isEqualTo(LocalDate.of(2014, 3, 3))
-        mockMvc.get("/api/v1/admin/notifications") { with(adminJwt) }.andExpect {
-            jsonPath("$.parentChanges.items[0].outOfAgeGroup") { value(true) }
-            jsonPath("$.parentChanges.items[0].athleteName") { value("Tomás") }
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("escalão")) }
         }
+
+        assertThat(athleteRepository.findById(child.id!!).get().birthDate).isNotEqualTo(LocalDate.of(2014, 3, 3))
     }
 
     @Test
@@ -282,6 +281,39 @@ class ParentPortalWritesIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `consents the club never asked are pending until the parent accepts them`() {
+        val parent = parent()
+        val child = athlete(parent)
+        enroll(parent, child, activity(birthYears = emptyList()))
+        submissionRepository.findByAthleteId(child.id!!).forEach {
+            it.consentCancel = null
+            it.consentData = null
+            submissionRepository.saveAndFlush(it)
+        }
+        val token = tokenService.issue(parent.email)
+
+        mockMvc.get("/api/v1/parent/me") { header(HEADER, token) }.andExpect {
+            jsonPath("$.children[0].consentsPending") { value(true) }
+        }
+        mockMvc.put("/api/v1/parent/athletes/${child.id}/consents") {
+            header(HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"cancel":true,"data":false}"""
+        }.andExpect { status { isBadRequest() } }
+        mockMvc.put("/api/v1/parent/athletes/${child.id}/consents") {
+            header(HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"cancel":true,"data":true,"image":false}"""
+        }.andExpect { status { isNoContent() } }
+
+        mockMvc.get("/api/v1/parent/athletes/${child.id}") { header(HEADER, token) }.andExpect {
+            jsonPath("$.consents.pending") { value(false) }
+        }
+        val latest = submissionRepository.findByAthleteId(child.id!!).single()
+        assertThat(latest.consentSource).isEqualTo(pt.adcca.model.ConsentSource.PORTAL)
+    }
+
+    @Test
     fun `a new citizen card needs its expiry date`() {
         val parent = parent()
         val child = athlete(parent)
@@ -384,6 +416,31 @@ class ParentPortalWritesIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/parent/submissions/${submission.id}/original") {
             header(HEADER, tokenService.issue(parent().email))
         }.andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `a new guardian sees an older submission without the former guardian's ids and contacts`() {
+        val former = parent()
+        val current = parent()
+        val child = athlete(current)
+        val submission = submissionRepository.saveAndFlush(
+            EnrollmentSubmission(athlete = child, parent = former, season = season, consentCancel = true, consentData = true)
+                .apply {
+                    snapshot = mapOf(
+                        "format" to 1,
+                        "parent" to mapOf("name" to "Ana", "relation" to "MAE", "nif" to "123456789", "phone" to "912345678"),
+                    )
+                },
+        )
+
+        mockMvc.get("/api/v1/parent/submissions/${submission.id}/original") {
+            header(HEADER, tokenService.issue(current.email))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.parent.name") { value("Ana") }
+            jsonPath("$.parent.nif") { doesNotExist() }
+            jsonPath("$.parent.phone") { doesNotExist() }
+        }
     }
 
     private fun parent(): Parent = parentRepository.saveAndFlush(

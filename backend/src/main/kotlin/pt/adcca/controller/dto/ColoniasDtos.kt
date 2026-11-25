@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Email
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
+import jakarta.validation.constraints.Pattern
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import java.time.LocalDate
@@ -33,6 +34,7 @@ data class CreateColoniasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 )
 
@@ -58,6 +60,7 @@ data class UpdateColoniasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 )
 
@@ -71,6 +74,7 @@ data class ColoniasEditionResponse(
     val maxCapacity: Int?,
     @get:JsonProperty("waitlistEnabled")
     val waitlistEnabled: Boolean,
+    @field:Size(max = 2000)
     val observations: String?,
     @get:JsonProperty("isOpen")
     val isOpen: Boolean,
@@ -96,6 +100,7 @@ data class CreateColoniasEnrollmentRequest(
 
     val schoolYear: String? = null,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 )
 
@@ -118,6 +123,7 @@ data class PublicColoniasEnrollmentRequest(
 
     val schoolYear: String? = null,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 
     @field:Size(max = 255)
@@ -127,7 +133,8 @@ data class PublicColoniasEnrollmentRequest(
     @field:Size(max = 255)
     val parentEmail: String? = null,
 
-    @field:Size(max = 20)
+    // The same Portuguese mobile the enrolment form takes; the column holds nine digits.
+    @field:Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
     val parentPhone: String? = null,
 )
 
@@ -141,6 +148,7 @@ data class UpdateColoniasEnrollmentRequest(
 
     val schoolYear: String? = null,
 
+    @field:Size(max = 2000)
     val observations: String? = null,
 )
 
@@ -160,6 +168,7 @@ data class ColoniasEnrollmentResponse(
     val status: String,
     @get:JsonProperty("waitlisted")
     val waitlisted: Boolean,
+    @field:Size(max = 2000)
     val observations: String?,
     val createdAt: String?,
 )

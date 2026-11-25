@@ -102,6 +102,11 @@ class ParentPortalService(
         val children = children(parent)
         val enrollments = enrollmentRepository.findByAthleteIdIn(children.map { it.id!! }).groupBy { it.athlete.id }
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, children.mapNotNull { it.id })
+        val pendingConsents = children.filter { child ->
+            child.deletedAt == null &&
+                submissionRepository.findByAthleteId(child.id!!)
+                    .maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }?.consentsPending == true
+        }.mapNotNull { it.id }.toSet()
         val summaries = children.map { child ->
             val current = enrollments[child.id].orEmpty()
                 .filter { it.activity.season == season && it.status in LIVE }
@@ -116,6 +121,7 @@ class ParentPortalService(
                 renewable = main && season != null && current.isEmpty(),
                 photoUrl = photos[child.id],
                 role = role(main),
+                consentsPending = child.id in pendingConsents,
             )
         }
         return PortalMeResponse(
@@ -209,7 +215,8 @@ class ParentPortalService(
             ),
             consents = PortalConsents(
                 image = latest?.consentImage == true,
-                givenAt = latest?.createdAt,
+                givenAt = latest?.consentedAt ?: latest?.createdAt,
+                pending = latest?.consentsPending == true,
             ),
             measurements = measurements(id),
             documents = documents(id),
@@ -321,7 +328,16 @@ class ParentPortalService(
         val submission = submissionRepository.findById(submissionId).orElse(null)
             ?.takeIf { it.athlete.parent.id == parent.id || it.parent.id == parent.id }
             ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
-        return submission.snapshot ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
+        val snapshot = submission.snapshot
+            ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
+        // Sent by another guardian (before a change of guardian): their own identity stays theirs.
+        return if (submission.parent.id == parent.id) snapshot else withoutGuardianIdentity(snapshot)
+    }
+
+    private fun withoutGuardianIdentity(snapshot: Map<String, Any?>): Map<String, Any?> {
+        val guardian = snapshot["parent"] as? Map<*, *> ?: return snapshot
+        val kept = guardian.filterKeys { it in SHAREABLE_GUARDIAN_FIELDS }
+        return snapshot + ("parent" to kept)
     }
 
     /** Every child [parent] may see, co-guarded ones included: live ones first, then by name. */
@@ -433,6 +449,9 @@ class ParentPortalService(
 
     private companion object {
         val LIVE = setOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.WAITLISTED)
+
+        /** What another guardian's part of a snapshot keeps: who they are, not their ids or contacts. */
+        val SHAREABLE_GUARDIAN_FIELDS = setOf("name", "relation")
         val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
         val LISBON: ZoneId = ZoneId.of("Europe/Lisbon")
         const val MONTH_KEY_LENGTH = 7
