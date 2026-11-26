@@ -35,6 +35,8 @@ class FeriasDesportivasEditionService(
         pricePerDayNonAthlete: BigDecimal? = null,
         pricePerWeekAthlete: BigDecimal? = null,
         pricePerWeekNonAthlete: BigDecimal? = null,
+        pricePerEditionAthlete: BigDecimal? = null,
+        pricePerEditionNonAthlete: BigDecimal? = null,
         dailyPrograms: List<DailyProgramInput> = emptyList(),
         waitlistEnabled: Boolean = false,
     ): FeriasDesportivasEdition {
@@ -53,6 +55,8 @@ class FeriasDesportivasEditionService(
             pricePerDayNonAthlete = pricePerDayNonAthlete,
             pricePerWeekAthlete = pricePerWeekAthlete,
             pricePerWeekNonAthlete = pricePerWeekNonAthlete,
+            pricePerEditionAthlete = pricePerEditionAthlete,
+            pricePerEditionNonAthlete = pricePerEditionNonAthlete,
         )
 
         dailyPrograms.forEach { dp ->
@@ -81,6 +85,8 @@ class FeriasDesportivasEditionService(
         pricePerDayNonAthlete: BigDecimal? = null,
         pricePerWeekAthlete: BigDecimal? = null,
         pricePerWeekNonAthlete: BigDecimal? = null,
+        pricePerEditionAthlete: BigDecimal? = null,
+        pricePerEditionNonAthlete: BigDecimal? = null,
         dailyPrograms: List<DailyProgramInput> = emptyList(),
         waitlistEnabled: Boolean? = null,
     ): FeriasDesportivasEdition {
@@ -99,6 +105,8 @@ class FeriasDesportivasEditionService(
         edition.pricePerDayNonAthlete = pricePerDayNonAthlete
         edition.pricePerWeekAthlete = pricePerWeekAthlete
         edition.pricePerWeekNonAthlete = pricePerWeekNonAthlete
+        edition.pricePerEditionAthlete = pricePerEditionAthlete
+        edition.pricePerEditionNonAthlete = pricePerEditionNonAthlete
 
         edition.dailyPrograms.clear()
         dailyPrograms.forEach { dp ->

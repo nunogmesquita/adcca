@@ -43,6 +43,10 @@ data class CreateFeriasDesportivasEditionRequest(
 
     val pricePerWeekNonAthlete: BigDecimal? = null,
 
+    val pricePerEditionAthlete: BigDecimal? = null,
+
+    val pricePerEditionNonAthlete: BigDecimal? = null,
+
     val dailyPrograms: List<DailyProgramDto>? = null,
 )
 
@@ -75,6 +79,10 @@ data class UpdateFeriasDesportivasEditionRequest(
 
     val pricePerWeekNonAthlete: BigDecimal? = null,
 
+    val pricePerEditionAthlete: BigDecimal? = null,
+
+    val pricePerEditionNonAthlete: BigDecimal? = null,
+
     val dailyPrograms: List<DailyProgramDto>? = null,
 )
 
@@ -102,6 +110,8 @@ data class FeriasDesportivasEditionResponse(
     val pricePerDayNonAthlete: BigDecimal?,
     val pricePerWeekAthlete: BigDecimal?,
     val pricePerWeekNonAthlete: BigDecimal?,
+    val pricePerEditionAthlete: BigDecimal?,
+    val pricePerEditionNonAthlete: BigDecimal?,
     val dailyPrograms: List<DailyProgramResponse>,
     val createdAt: String?,
 )

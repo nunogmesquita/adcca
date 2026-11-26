@@ -93,6 +93,8 @@ class FeriasDesportivasController(
             pricePerDayNonAthlete = request.pricePerDayNonAthlete,
             pricePerWeekAthlete = request.pricePerWeekAthlete,
             pricePerWeekNonAthlete = request.pricePerWeekNonAthlete,
+            pricePerEditionAthlete = request.pricePerEditionAthlete,
+            pricePerEditionNonAthlete = request.pricePerEditionNonAthlete,
             dailyPrograms = request.dailyPrograms.orEmpty().map {
                 DailyProgramInput(date = it.date, programName = it.programName)
             },
@@ -119,6 +121,8 @@ class FeriasDesportivasController(
             pricePerDayNonAthlete = request.pricePerDayNonAthlete,
             pricePerWeekAthlete = request.pricePerWeekAthlete,
             pricePerWeekNonAthlete = request.pricePerWeekNonAthlete,
+            pricePerEditionAthlete = request.pricePerEditionAthlete,
+            pricePerEditionNonAthlete = request.pricePerEditionNonAthlete,
             dailyPrograms = request.dailyPrograms.orEmpty().map {
                 DailyProgramInput(date = it.date, programName = it.programName)
             },
@@ -325,6 +329,8 @@ class FeriasDesportivasController(
             pricePerDayNonAthlete = pricePerDayNonAthlete,
             pricePerWeekAthlete = pricePerWeekAthlete,
             pricePerWeekNonAthlete = pricePerWeekNonAthlete,
+            pricePerEditionAthlete = pricePerEditionAthlete,
+            pricePerEditionNonAthlete = pricePerEditionNonAthlete,
             dailyPrograms = dailyPrograms.sortedBy { it.date }.map {
                 DailyProgramResponse(
                     id = it.id.toString(),

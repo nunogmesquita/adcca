@@ -26,6 +26,8 @@ export interface CreateFeriasEditionRequest {
 	pricePerDayNonAthlete?: number;
 	pricePerWeekAthlete?: number;
 	pricePerWeekNonAthlete?: number;
+	pricePerEditionAthlete?: number;
+	pricePerEditionNonAthlete?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 
@@ -41,6 +43,8 @@ export interface UpdateFeriasEditionRequest {
 	pricePerDayNonAthlete?: number;
 	pricePerWeekAthlete?: number;
 	pricePerWeekNonAthlete?: number;
+	pricePerEditionAthlete?: number;
+	pricePerEditionNonAthlete?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 

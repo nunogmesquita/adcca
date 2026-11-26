@@ -119,6 +119,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "pricePerDayNonAthlete" to 30,
             "pricePerWeekAthlete" to 90,
             "pricePerWeekNonAthlete" to 110,
+            "pricePerEditionAthlete" to 150,
+            "pricePerEditionNonAthlete" to 180,
             "dailyPrograms" to listOf(
                 mapOf("date" to "2026-07-01", "programName" to null),
                 mapOf("date" to "2026-07-02", "programName" to "Praia"),
@@ -132,6 +134,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             jsonPath("$.type") { value("SUMMER") }
             jsonPath("$.isOpen") { value(true) }
             jsonPath("$.pricePerDayAthlete") { value(25.00) }
+            jsonPath("$.pricePerEditionAthlete") { value(150.00) }
             jsonPath("$.dailyPrograms.length()") { value(2) }
         }
     }

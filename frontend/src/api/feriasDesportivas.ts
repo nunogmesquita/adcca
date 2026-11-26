@@ -45,6 +45,8 @@ export interface FeriasDesportivasEdition {
 	pricePerDayNonAthlete: number | null;
 	pricePerWeekAthlete: number | null;
 	pricePerWeekNonAthlete: number | null;
+	pricePerEditionAthlete: number | null;
+	pricePerEditionNonAthlete: number | null;
 	dailyPrograms: DailyProgram[];
 	createdAt: string | null;
 }

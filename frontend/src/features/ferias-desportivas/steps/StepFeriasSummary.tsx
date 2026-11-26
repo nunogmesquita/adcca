@@ -41,7 +41,14 @@ export function StepFeriasSummary({
 		() =>
 			edition
 				? feriasPricing(edition, selectedDays, isAdccaAthlete)
-				: { total: 0, fullWeeks: 0, individualDays: 0, dayPrice: 0, weekPrice: 0 },
+				: {
+						total: 0,
+						fullWeeks: 0,
+						individualDays: 0,
+						dayPrice: 0,
+						weekPrice: 0,
+						fullEdition: false,
+					},
 		[edition, selectedDays, isAdccaAthlete],
 	);
 
@@ -75,6 +82,12 @@ export function StepFeriasSummary({
 						))}
 					</div>
 
+					{pricing.fullEdition && (
+						<div className="flex justify-between text-sm">
+							<span>{t("ferias.stepDaySelect.fullEdition")}</span>
+							<span>{money(pricing.total)}</span>
+						</div>
+					)}
 					{pricing.fullWeeks > 0 && (
 						<div className="flex justify-between text-sm">
 							<span>

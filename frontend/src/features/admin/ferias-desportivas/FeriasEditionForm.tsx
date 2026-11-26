@@ -39,6 +39,8 @@ export function FeriasEditionForm() {
 	const [pricePerDayNonAthlete, setPricePerDayNonAthlete] = useState("");
 	const [pricePerWeekAthlete, setPricePerWeekAthlete] = useState("");
 	const [pricePerWeekNonAthlete, setPricePerWeekNonAthlete] = useState("");
+	const [pricePerEditionAthlete, setPricePerEditionAthlete] = useState("");
+	const [pricePerEditionNonAthlete, setPricePerEditionNonAthlete] = useState("");
 
 	// Daily programs
 	const [dailyPrograms, setDailyPrograms] = useState<Record<string, string>>({});
@@ -89,6 +91,8 @@ export function FeriasEditionForm() {
 				setPricePerDayNonAthlete(edition.pricePerDayNonAthlete?.toString() ?? "");
 				setPricePerWeekAthlete(edition.pricePerWeekAthlete?.toString() ?? "");
 				setPricePerWeekNonAthlete(edition.pricePerWeekNonAthlete?.toString() ?? "");
+				setPricePerEditionAthlete(edition.pricePerEditionAthlete?.toString() ?? "");
+				setPricePerEditionNonAthlete(edition.pricePerEditionNonAthlete?.toString() ?? "");
 
 				// Load daily programs
 				const programs: Record<string, string> = {};
@@ -137,6 +141,12 @@ export function FeriasEditionForm() {
 					pricePerWeekNonAthlete: pricePerWeekNonAthlete
 						? Number(pricePerWeekNonAthlete)
 						: undefined,
+					pricePerEditionAthlete: pricePerEditionAthlete
+						? Number(pricePerEditionAthlete)
+						: undefined,
+					pricePerEditionNonAthlete: pricePerEditionNonAthlete
+						? Number(pricePerEditionNonAthlete)
+						: undefined,
 					dailyPrograms: programsPayload,
 				});
 			} else {
@@ -154,6 +164,12 @@ export function FeriasEditionForm() {
 					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
 					pricePerWeekNonAthlete: pricePerWeekNonAthlete
 						? Number(pricePerWeekNonAthlete)
+						: undefined,
+					pricePerEditionAthlete: pricePerEditionAthlete
+						? Number(pricePerEditionAthlete)
+						: undefined,
+					pricePerEditionNonAthlete: pricePerEditionNonAthlete
+						? Number(pricePerEditionNonAthlete)
 						: undefined,
 					dailyPrograms: programsPayload,
 				});
@@ -313,6 +329,22 @@ export function FeriasEditionForm() {
 							step="0.01"
 							min="0"
 							onChange={setPricePerWeekNonAthlete}
+						/>
+						<Field
+							label={t("admin.feriasDesportivas.editionForm.pricePerEditionAthlete")}
+							value={pricePerEditionAthlete}
+							type="number"
+							step="0.01"
+							min="0"
+							onChange={setPricePerEditionAthlete}
+						/>
+						<Field
+							label={t("admin.feriasDesportivas.editionForm.pricePerEditionNonAthlete")}
+							value={pricePerEditionNonAthlete}
+							type="number"
+							step="0.01"
+							min="0"
+							onChange={setPricePerEditionNonAthlete}
 						/>
 					</div>
 					<p className="mt-2 text-xs text-text-light">

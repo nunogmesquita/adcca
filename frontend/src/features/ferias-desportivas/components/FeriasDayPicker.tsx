@@ -131,6 +131,12 @@ export function FeriasDayPicker({
 			{/* Pricing summary */}
 			{pricing && pricing.total > 0 && (
 				<div className="border-t border-outline pt-3 space-y-1">
+					{pricing.fullEdition && (
+						<div className="flex justify-between text-sm text-on-surface-variant">
+							<span>{t("ferias.stepDaySelect.fullEdition")}</span>
+							<span>{money(pricing.total)}</span>
+						</div>
+					)}
 					{pricing.fullWeeks > 0 && (
 						<div className="flex justify-between text-sm text-on-surface-variant">
 							<span>

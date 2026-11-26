@@ -171,6 +171,27 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `selecting every day of the edition costs the fixed edition price`() {
+        val edition = createEdition()
+        edition.pricePerEditionAthlete = BigDecimal("150.00")
+        val everyWeekday = (1..15).map { LocalDate.of(2026, 7, it) }
+            .filter { it.dayOfWeek.value <= 5 }
+
+        val all = service.calculateDayBasedPricing(edition, everyWeekday, isAdccaAthlete = true)
+        assertEquals(0, BigDecimal("150.00").compareTo(all.totalAmount))
+        assertTrue(all.fullEdition)
+        assertEquals(listOf("edition"), all.legacyTiers.map { it.tierId })
+
+        // One day short: the normal day and week prices apply.
+        val almost = service.calculateDayBasedPricing(edition, everyWeekday.dropLast(1), isAdccaAthlete = true)
+        assertFalse(almost.fullEdition)
+
+        // The non-athlete rate has no edition price set, so it is priced day by day.
+        val nonAthlete = service.calculateDayBasedPricing(edition, everyWeekday, isAdccaAthlete = false)
+        assertFalse(nonAthlete.fullEdition)
+    }
+
+    @Test
     fun `enroll throws when edition closed`() {
         val edition = createEdition(open = false)
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))

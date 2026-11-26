@@ -1267,6 +1267,7 @@ export const pt = {
 				"Escolha os dias que pretende. Se escolher todos os dias de uma semana, aplica-se o preço semanal.",
 			tbd: "Por definir",
 			weekPrefix: "Semana",
+			fullEdition: "Edição completa",
 			weekPriceLabel: "{{price}} (semana)",
 			fullWeeks: "{{count}} semana(s) completa(s)",
 			individualDays: "{{count}} dia(s) avulso(s)",
@@ -2650,12 +2651,14 @@ export const pt = {
 				pricePerDayNonAthlete: "Preço por dia (não-atleta)",
 				pricePerWeekAthlete: "Preço por semana (atleta), opcional",
 				pricePerWeekNonAthlete: "Preço por semana (não-atleta), opcional",
+				pricePerEditionAthlete: "Preço da edição completa (atleta), opcional",
+				pricePerEditionNonAthlete: "Preço da edição completa (não-atleta), opcional",
 				sectionDailyProgram: "Programa Diário",
 				dailyProgramHint: 'Indique a atividade para cada dia. Deixe em branco para "Por definir".',
 				dailyProgramPlaceholder: "Por definir",
 				derivedName: "Férias Desportivas {{type}} {{season}}",
 				pricingHint:
-					"Se todas as 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal, se estiver definido. Caso contrário, aplica-se o preço diário por cada dia, ou seja, a semana é a soma dos dias.",
+					"Se todas as 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal, se estiver definido. Caso contrário, aplica-se o preço diário por cada dia, ou seja, a semana é a soma dos dias. Se definir o preço da edição completa, esse valor aplica-se a quem se inscrever em todos os dias.",
 			},
 			attendance: {
 				exportTitle: "Exportar Mapa de Presenças",
