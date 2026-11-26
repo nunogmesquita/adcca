@@ -336,7 +336,7 @@ export function TeamsPage() {
 						id="level-filter"
 						value={levelFilter}
 						onChange={(e) => setLevelFilter(e.target.value)}
-						className="mt-1 min-h-11 w-full rounded-lg border border-border bg-bg-light px-3 py-1.5 text-sm text-on-surface focus:border-on-surface focus:outline-none sm:w-auto sm:min-w-40 md:h-9 md:min-h-0"
+						className="form-input mt-1 w-full sm:w-auto sm:min-w-40"
 					>
 						<option value="all">{t("admin.teams.filterLevelAll")}</option>
 						{sportLevels.map((level) => (
