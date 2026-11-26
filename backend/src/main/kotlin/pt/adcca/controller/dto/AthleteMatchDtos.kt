@@ -1,16 +1,15 @@
 package pt.adcca.controller.dto
 
-import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
 import java.time.LocalDate
 
 /**
  * Public duplicate-check request from the enrollment form. Carries only the identity-bearing
- * fields needed for matching. All ID fields optional; the parent may have entered none yet.
+ * fields needed for matching. All ID fields optional; the parent may have entered none yet. The
+ * name is optional too, for a form that matches on the NIF and birth date only (Férias Desportivas).
  */
 data class AthleteMatchRequest(
-    @field:NotBlank
-    val name: String,
+    val name: String? = null,
 
     @field:NotNull
     val birthDate: LocalDate,

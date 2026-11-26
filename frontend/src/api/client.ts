@@ -333,7 +333,8 @@ export async function fetchAthleteRenewalData(
 // --- Public: duplicate-athlete failsafe (match check on the enrollment form) ---
 
 export interface AthleteMatchRequest {
-	name: string;
+	/** Optional: a form may match on the NIF and birth date only. */
+	name?: string;
 	birthDate: string;
 	nif?: string;
 	cc?: string;

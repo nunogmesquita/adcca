@@ -13,7 +13,8 @@ export interface AthleteMatchInput {
 
 /**
  * Debounced duplicate-athlete check for the enrollment form. Fires only once there is enough
- * signal to match on (name + birth date, or a valid strong ID), debounces typing, and cancels any
+ * signal to match on (a birth date, with a name or a valid strong ID: the endpoint never matches
+ * without the birth date), debounces typing, and cancels any
  * in-flight request when inputs change again. Returns the latest CONFIDENT match, or null.
  *
  * NEAR_MISS is never returned to the public form (the backend collapses it to NONE); it is handled
@@ -39,7 +40,7 @@ export function useAthleteMatchCheck(
 		const hasNameDob = name.trim().length > 0 && birthDate.length > 0;
 		const hasValidId = (nif.length > 0 && validateNif(nif)) || (cc.length > 0 && validateCc(cc));
 
-		if (!hasNameDob && !hasValidId) {
+		if (birthDate.length === 0 || (!hasNameDob && !hasValidId)) {
 			setMatch(null);
 			return;
 		}
@@ -48,7 +49,7 @@ export function useAthleteMatchCheck(
 		const timer = setTimeout(() => {
 			matchAthlete(
 				{
-					name: name.trim(),
+					name: name.trim() || undefined,
 					birthDate,
 					nif: nif || undefined,
 					cc: cc || undefined,

@@ -28,11 +28,21 @@ export function StepChildInfo({
 	onNext,
 	onUseAthlete,
 }: Readonly<StepChildInfoProps>) {
-	// Only the NIF is matched: a name and birth date alone never decide that a child is an athlete.
-	const athleteMatch = useAthleteMatchCheck({ name: "", birthDate: "", nif: childNif, cc: "" });
+	// Matched on the NIF, as the submit is: a name and birth date alone never decide that a child is
+	// an athlete. The endpoint asks for the birth date too, so a stranger can't probe a NIF.
+	const athleteMatch = useAthleteMatchCheck({
+		name: "",
+		birthDate: childBirthDate,
+		nif: childNif,
+		cc: "",
+	});
 
+	// The submit refuses an athlete's NIF on this path, so the parent is stopped here instead.
 	const canProceed =
-		childName.trim().length > 0 && childBirthDate.length > 0 && validateNif(childNif);
+		childName.trim().length > 0 &&
+		childBirthDate.length > 0 &&
+		validateNif(childNif) &&
+		!athleteMatch;
 
 	return (
 		<FormStep title={t("ferias.stepChildInfo.title")}>

@@ -1,10 +1,19 @@
 import { cleanup, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { StepChildInfo } from "./StepChildInfo";
 
 const api = vi.hoisted(() => ({ matchAthlete: vi.fn() }));
 vi.mock("@/api/client", () => api);
+
+beforeEach(() => {
+	api.matchAthlete.mockReset();
+	api.matchAthlete.mockResolvedValue({
+		tier: "NONE",
+		hasPriorEnrollment: false,
+		alreadyEnrolledThisSeason: false,
+	});
+});
 
 afterEach(() => {
 	cleanup();
@@ -63,14 +72,24 @@ describe("StepChildInfo", () => {
 			alreadyEnrolledThisSeason: true,
 		});
 		const onUseAthlete = vi.fn();
-		renderStep({ childNif: "123456789", onUseAthlete });
+		renderStep({
+			childName: "Rui",
+			childBirthDate: "2016-05-05",
+			childNif: "123456789",
+			onUseAthlete,
+		});
 
 		expect(
 			await screen.findByText(/corresponde a um atleta da ADCCA/, {}, { timeout: 2000 }),
 		).toBeTruthy();
 		expect(api.matchAthlete).toHaveBeenCalledWith(
-			expect.objectContaining({ nif: "123456789", name: "", birthDate: "" }),
+			expect.objectContaining({ nif: "123456789", name: undefined, birthDate: "2016-05-05" }),
 			expect.anything(),
+		);
+		// The submit would refuse this NIF on the new-child path, so the step stops here.
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
 		);
 		await userEvent.click(screen.getByRole("button", { name: "Inscrever como atleta ADCCA" }));
 		expect(onUseAthlete).toHaveBeenCalledOnce();
@@ -82,8 +101,9 @@ describe("StepChildInfo", () => {
 			hasPriorEnrollment: false,
 			alreadyEnrolledThisSeason: false,
 		});
-		renderStep({ childNif: "123456789" });
+		renderStep({ childBirthDate: "2016-05-05", childNif: "123456789" });
 		await new Promise((r) => setTimeout(r, 700));
+		expect(api.matchAthlete).toHaveBeenCalled();
 		expect(screen.queryByText(/corresponde a um atleta da ADCCA/)).toBeNull();
 	});
 });
