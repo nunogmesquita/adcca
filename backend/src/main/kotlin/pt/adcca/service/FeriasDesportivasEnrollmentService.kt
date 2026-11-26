@@ -4,7 +4,6 @@ import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
-import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -107,9 +106,12 @@ class FeriasDesportivasEnrollmentService(
         return EnrollmentContext(edition, parent, athlete, waitlisted = decision == CapacityDecision.WAITLIST)
     }
 
-    /** The camps are for children from 6 (1.º ano) to 13 (7.º ano), counted on the edition's first day. */
+    /**
+     * The camps are for children from 6 (1.º ano) to 13 (7.º ano), the age they turn in the year the
+     * edition starts: a child turning 6 on 31 December may already come.
+     */
     private fun requireEligibleAge(childBirthDate: LocalDate, editionStart: LocalDate) {
-        val age = Period.between(childBirthDate, editionStart).years
+        val age = editionStart.year - childBirthDate.year
         if (age !in MIN_CHILD_AGE..MAX_CHILD_AGE) {
             throw BadRequestException(Messages.FERIAS_CHILD_AGE)
         }

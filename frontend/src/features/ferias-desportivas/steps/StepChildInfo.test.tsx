@@ -65,14 +65,14 @@ describe("StepChildInfo", () => {
 		);
 	});
 
-	it("stops a child outside the ages on the edition's first day", () => {
+	it("stops a child who turns 5 in the edition's year", () => {
 		renderStep({
 			childName: "João",
-			childBirthDate: "2021-03-10",
+			childBirthDate: "2021-01-01",
 			childNif: "123456789",
 			editionStartDate: "2026-07-01",
 		});
-		expect(screen.getByText(/contados no primeiro dia da edição/)).toBeInTheDocument();
+		expect(screen.getByText(/a idade que fazem no ano da edição/)).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
 			"data-complete",
 			"false",

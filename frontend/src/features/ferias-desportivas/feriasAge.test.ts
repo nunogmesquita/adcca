@@ -1,18 +1,14 @@
 import { describe, expect, it } from "vitest";
-import { ageOn, isFeriasAge } from "./feriasAge";
-
-describe("ageOn", () => {
-	it("counts a birthday on the day itself", () => {
-		expect(ageOn("2020-07-01", "2026-07-01")).toBe(6);
-		expect(ageOn("2020-07-02", "2026-07-01")).toBe(5);
-	});
-});
+import { isFeriasAge } from "./feriasAge";
 
 describe("isFeriasAge", () => {
-	it("takes children from 6 to 13 on the edition's first day", () => {
-		expect(isFeriasAge("2020-07-01", "2026-07-01")).toBe(true);
-		expect(isFeriasAge("2020-07-02", "2026-07-01")).toBe(false);
-		expect(isFeriasAge("2012-07-02", "2026-07-01")).toBe(true);
-		expect(isFeriasAge("2012-07-01", "2026-07-01")).toBe(false);
+	it("takes children turning 6 to 13 in the edition's year", () => {
+		expect(isFeriasAge("2020-12-31", "2026-12-16")).toBe(true);
+		expect(isFeriasAge("2013-01-01", "2026-07-01")).toBe(true);
+	});
+
+	it("refuses children turning 5 or 14 that year", () => {
+		expect(isFeriasAge("2021-01-01", "2026-12-16")).toBe(false);
+		expect(isFeriasAge("2012-12-31", "2026-07-01")).toBe(false);
 	});
 });
