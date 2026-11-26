@@ -1295,6 +1295,7 @@ export const pt = {
 			selectDays: "Escolha os dias",
 			selectDaysHint:
 				"Escolha os dias que pretende. Se escolher todos os dias de uma semana, aplica-se o preço semanal.",
+			selectAll: "Selecionar todos os dias",
 			tbd: "Por definir",
 			weekPrefix: "Semana",
 			fullEdition: "Edição completa",
