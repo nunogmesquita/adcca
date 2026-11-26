@@ -22,6 +22,7 @@ function toLinks(family: AthleteCoachFamily): FamilyLink[] {
 			...(coach.active ? [] : [t("admin.coachFamily.inactiveTag")]),
 		],
 		removable: coach.linked,
+		avatar: { photoUrl: coach.photoUrl ?? null },
 	}));
 }
 

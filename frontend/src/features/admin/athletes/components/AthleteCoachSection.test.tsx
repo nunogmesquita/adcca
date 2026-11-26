@@ -20,7 +20,14 @@ beforeEach(() => {
 	api.fetchAthleteCoachFamily.mockReset().mockResolvedValue({
 		coaches: [
 			{ coachId: "c1", name: "Rui Sá", active: false, linked: true, guardian: false },
-			{ coachId: "c2", name: "Ana Sá", active: true, linked: false, guardian: true },
+			{
+				coachId: "c2",
+				name: "Ana Sá",
+				active: true,
+				linked: false,
+				guardian: true,
+				photoUrl: "https://files/ana.jpg",
+			},
 		],
 		discountApplies: false,
 	});
@@ -39,6 +46,14 @@ function show() {
 }
 
 describe("AthleteCoachSection", () => {
+	it("shows each coach's photo, or their initials without one", async () => {
+		show();
+
+		await screen.findByRole("link", { name: "Ana Sá" });
+		expect(document.querySelector('img[src="https://files/ana.jpg"]')).not.toBeNull();
+		expect(screen.getByText("RS")).toBeInTheDocument();
+	});
+
 	it("links to each coach and tags the guardian and the inactive", async () => {
 		show();
 
