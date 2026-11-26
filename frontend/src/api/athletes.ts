@@ -144,6 +144,8 @@ export interface UpdateAthleteRequest {
 	height?: number | null;
 	weight?: number | null;
 	isCaldinhasStudent: boolean;
+	/** On the record's edit: the image consent, kept on the latest enrolment. Null or absent leaves it. */
+	imageConsent?: boolean | null;
 	parentId?: string;
 	parent?: {
 		name: string;

@@ -50,6 +50,7 @@ class AthleteService(
     private val ccExpiryService: CcExpiryService,
     private val measurementService: AthleteMeasurementService,
     private val familyChangeLog: FamilyChangeLogService,
+    private val imageConsentService: ImageConsentService,
     private val coachFamilyService: CoachFamilyService,
 ) {
 
@@ -380,6 +381,7 @@ class AthleteService(
         measurementService.reconcile(athlete)
         if (athlete.toIdentity() != identityBefore) duplicateCheck.afterCommit(id)
         familyChangeLog.recordEdit(athlete.parent.id!!, id, ParentChangeActor.ADMIN, before, FamilyFields.of(athlete))
+        request.imageConsent?.let { imageConsentService.setByAdmin(athlete, it) }
 
         if (request.parent != null) {
             val parentBefore = FamilyFields.of(athlete.parent)

@@ -83,6 +83,7 @@ function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 		height: a.height,
 		weight: a.weight,
 		isCaldinhasStudent: a.isCaldinhasStudent,
+		imageConsent: a.imageConsent ?? null,
 		parent: {
 			name: a.parent.name,
 			email: a.parent.email,
@@ -109,6 +110,8 @@ function cleanFormForSubmission(form: UpdateAthleteRequest): UpdateAthleteReques
 		phone: form.phone || null,
 		height: form.height && form.height > 0 ? form.height : null,
 		weight: form.weight && form.weight > 0 ? form.weight : null,
+		// Unanswered stays unanswered until the admin ticks or unticks it.
+		imageConsent: form.imageConsent ?? undefined,
 		parent: form.parent
 			? {
 					...form.parent,
@@ -577,6 +580,7 @@ export function AthleteDetailPage() {
 					editing={false}
 					onChange={setForm}
 					hideIdentity={readOnly}
+					imageConsentEditable={athlete.enrollmentHistory.length > 0}
 				/>
 			</DetailSection>
 
@@ -617,6 +621,7 @@ export function AthleteDetailPage() {
 						editing
 						onChange={personal.setDraft}
 						inDialog
+						imageConsentEditable={athlete.enrollmentHistory.length > 0}
 					/>
 				)}
 			</EditDialog>

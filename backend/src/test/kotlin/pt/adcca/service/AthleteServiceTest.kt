@@ -92,6 +92,9 @@ class AthleteServiceTest {
     private lateinit var familyChangeLog: pt.adcca.service.familychanges.FamilyChangeLogService
 
     @Mock
+    private lateinit var imageConsentService: ImageConsentService
+
+    @Mock
     private lateinit var coachFamilyService: CoachFamilyService
 
     @BeforeEach

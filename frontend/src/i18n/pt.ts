@@ -1767,6 +1767,9 @@ export const pt = {
 				parent: "Encarregado de educação",
 				openParent: "Abrir a ficha do encarregado de educação",
 				caldinhasStudent: "Aluno das Caldinhas",
+				imageConsent: "Autorização de imagem",
+				imageConsentNoEnrollment:
+					"Fica guardada na inscrição: disponível depois da primeira inscrição.",
 				whatsAppConsent: "Consentimento WhatsApp",
 				noSchoolYear: "— Sem ano escolar —",
 				parentCreate: "Criar novo",

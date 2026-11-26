@@ -207,6 +207,9 @@ data class UpdateAthleteRequest(
 
     /** On creation only: the coach this athlete is a son or daughter of. */
     val coachId: java.util.UUID? = null,
+
+    /** On an edit by an admin: the image consent, kept on the latest enrolment. Null leaves it. */
+    val imageConsent: Boolean? = null,
 ) : AthleteFieldsRequest
 
 data class UpdateAthleteParentRequest(
