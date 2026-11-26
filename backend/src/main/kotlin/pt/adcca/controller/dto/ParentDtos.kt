@@ -63,6 +63,8 @@ data class ParentDetailResponse(
     val athletes: List<ParentAthleteResponse>,
     /** Archived athletes, shown apart as history. */
     val archivedAthletes: List<ParentAthleteResponse> = emptyList(),
+    /** Athletes this parent is a co-guardian of; another parent is their main guardian (and is billed). */
+    val coGuardedAthletes: List<CoGuardedAthleteResponse> = emptyList(),
     val documents: List<ParentDocumentResponse>,
     val createdAt: String,
     val deletedAt: String? = null,
@@ -90,6 +92,16 @@ data class ParentAthleteResponse(
     val totalMonthlyFee: Double?,
     val hasAthleteOverride: Boolean = false,
     val enrollmentFees: List<ParentAthleteEnrollmentFeeResponse> = emptyList(),
+    /** Signed link to the athlete's photo; null when there is none. */
+    val photoUrl: String? = null,
+)
+
+data class CoGuardedAthleteResponse(
+    val id: String,
+    val name: String,
+    val activeSports: List<String>,
+    val mainGuardianId: String,
+    val mainGuardianName: String,
     /** Signed link to the athlete's photo; null when there is none. */
     val photoUrl: String? = null,
 )

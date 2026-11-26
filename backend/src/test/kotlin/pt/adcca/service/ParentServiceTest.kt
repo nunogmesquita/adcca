@@ -80,6 +80,9 @@ class ParentServiceTest {
     @Mock
     private lateinit var familyChangeLog: pt.adcca.service.familychanges.FamilyChangeLogService
 
+    @Mock
+    private lateinit var coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository
+
     @BeforeEach
     fun setUp() {
         lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())

@@ -8,6 +8,7 @@ import java.math.BigDecimal
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.CoGuardedAthleteResponse
 import pt.adcca.controller.dto.CreateParentRequest
 import pt.adcca.controller.dto.ParentAthleteEnrollmentFeeResponse
 import pt.adcca.controller.dto.ParentAthleteResponse
@@ -28,6 +29,7 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
@@ -45,6 +47,7 @@ class ParentService(
     private val documentService: DocumentService,
     private val pendingPurchases: PendingPurchases,
     private val familyChangeLog: FamilyChangeLogService,
+    private val coGuardianRepository: AthleteCoGuardianRepository,
 ) {
 
     @Transactional
@@ -389,11 +392,33 @@ class ParentService(
             archivedAthletes = archived.map {
                 mapAthleteToDetailResponse(athlete = it, settings = settings).copy(photoUrl = photos[it.id])
             },
+            coGuardedAthletes = coGuardedAthletes(parent.id!!),
             documents = mapParentDocuments(parent.id!!),
             createdAt = parent.createdAt.toString(),
             deletedAt = parent.deletedAt?.toString(),
             anonymizedAt = parent.anonymizedAt?.toString(),
         )
+    }
+
+    /** The current athletes [parentId] co-guards, each with their main guardian. */
+    private fun coGuardedAthletes(parentId: UUID): List<CoGuardedAthleteResponse> {
+        val athletes = coGuardianRepository.findByParentId(parentId).map { it.athlete }
+            .filter { it.deletedAt == null }
+            .sortedBy { it.name }
+        val photos = documentService.getPhotoUrls(EntityType.ATHLETE, athletes.mapNotNull { it.id })
+        return athletes.map { athlete ->
+            CoGuardedAthleteResponse(
+                id = athlete.id.toString(),
+                name = athlete.name,
+                activeSports = enrollmentRepository.findByAthleteIdIn(listOf(athlete.id!!))
+                    .filter { it.status == EnrollmentStatus.ACTIVE }
+                    .map { it.activity.sport }
+                    .distinct(),
+                mainGuardianId = athlete.parent.id.toString(),
+                mainGuardianName = athlete.parent.name,
+                photoUrl = photos[athlete.id],
+            )
+        }
     }
 
     private fun mapAthleteToDetailResponse(

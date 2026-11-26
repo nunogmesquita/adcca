@@ -25,6 +25,15 @@ export interface ParentListItem {
 	isCoachChild?: boolean;
 }
 
+export interface CoGuardedAthlete {
+	id: string;
+	name: string;
+	activeSports: string[];
+	mainGuardianId: string;
+	mainGuardianName: string;
+	photoUrl: string | null;
+}
+
 export interface ParentDetail {
 	id: string;
 	name: string;
@@ -41,6 +50,8 @@ export interface ParentDetail {
 	athletes: ParentAthlete[];
 	/** Archived athletes, shown apart. */
 	archivedAthletes: ParentAthlete[];
+	/** Athletes this parent is a co-guardian of; another parent is their main guardian (and is billed). */
+	coGuardedAthletes?: CoGuardedAthlete[];
 	/** Set once the parent was erased (terminal). */
 	anonymizedAt?: string | null;
 	documents: DocumentInfo[];

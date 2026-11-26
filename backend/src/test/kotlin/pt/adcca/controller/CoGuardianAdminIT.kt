@@ -52,6 +52,22 @@ class CoGuardianAdminIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the co-guardian's own page lists the child, with the main guardian`() {
+        val main = parent("Ana Ferreira")
+        val athlete = athlete(main)
+        val co = parent("Rui Costa")
+        add(athlete, """{"parentId":"${co.id}"}""").andExpect { status { isCreated() } }
+
+        mockMvc.get("/api/v1/admin/parents/${co.id}") { with(admin) }.andExpect {
+            status { isOk() }
+            jsonPath("$.athletes.length()") { value(0) }
+            jsonPath("$.coGuardedAthletes.length()") { value(1) }
+            jsonPath("$.coGuardedAthletes[0].id") { value(athlete.id.toString()) }
+            jsonPath("$.coGuardedAthletes[0].mainGuardianName") { value("Ana Ferreira") }
+        }
+    }
+
+    @Test
     fun `a known email reuses its record, and an archived one comes back`() {
         val athlete = athlete(parent("Ana Ferreira"))
         val known = parent("Rui Costa").apply { deletedAt = java.time.Instant.now() }.let(parentRepository::saveAndFlush)

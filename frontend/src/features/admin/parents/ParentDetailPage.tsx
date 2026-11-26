@@ -44,6 +44,7 @@ import {
 	validatePhone,
 } from "@/utils/validation";
 import { ArchivedAthletesList } from "./components/ArchivedAthletesList";
+import { CoGuardedAthletesList } from "./components/CoGuardedAthletesList";
 import { ParentCoachLinks } from "./ParentCoachLinks";
 import { ParentCreditSection } from "./ParentCreditSection";
 import { ParentFields } from "./ParentForm";
@@ -316,7 +317,7 @@ export function ParentDetailPage() {
 
 			{/* Athletes */}
 			<DetailSection title={t("admin.parents.sections.athletes")} count={detail.athletes.length}>
-				{detail.athletes.length === 0 ? (
+				{detail.athletes.length === 0 && !detail.coGuardedAthletes?.length ? (
 					<EmptyState variant="section" message={t("admin.parents.detail.noAthletes")} />
 				) : (
 					<div className="space-y-2">
@@ -446,6 +447,11 @@ export function ParentDetailPage() {
 						))}
 					</div>
 				)}
+				<CoGuardedAthletesList
+					athletes={detail.coGuardedAthletes ?? []}
+					athleteHref={(athleteId) => `${panelBase}/atletas/${athleteId}`}
+					parentHref={(parentId) => `${panelBase}/encarregados-educacao/${parentId}`}
+				/>
 				<ArchivedAthletesList
 					athletes={detail.archivedAthletes ?? []}
 					hrefOf={(athleteId) => `${panelBase}/atletas/${athleteId}`}

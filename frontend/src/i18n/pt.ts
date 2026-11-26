@@ -2087,6 +2087,8 @@ export const pt = {
 			deleteMessage:
 				"Arquivar o encarregado de educação {{name}}? Só é possível quando não tem atletas ativos nem compras por concluir. Pode repor mais tarde.",
 			archivedAthletes: "Atletas arquivados ({{count}})",
+			coGuardedAthletes: "Co-encarregado/a de",
+			coGuardedMain: "EE principal:",
 			erasedBanner:
 				"Os dados pessoais deste encarregado de educação foram apagados. O registo fica apenas para as faturas e inscrições que o referem.",
 			permanentDelete: {
