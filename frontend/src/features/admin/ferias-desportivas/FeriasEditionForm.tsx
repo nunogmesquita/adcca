@@ -276,12 +276,19 @@ export function FeriasEditionForm() {
 								{t("admin.feriasDesportivas.editionForm.maxCapacityHint")}
 							</p>
 						</div>
-						<div className="flex items-end pb-1">
-							<CheckboxField
-								label={t("admin.feriasDesportivas.editionForm.waitlistLabel")}
-								checked={waitlistEnabled}
-								onChange={setWaitlistEnabled}
-							/>
+						{/* Same layout as the field beside it (label line, then the input's height), so the
+						    checkbox lines up with the input and not with the hint below it. */}
+						<div className="flex flex-col gap-1.5 self-start">
+							<span aria-hidden="true" className="text-label invisible">
+								&nbsp;
+							</span>
+							<div className="flex min-h-[2.625rem] items-center [&>div]:pt-0">
+								<CheckboxField
+									label={t("admin.feriasDesportivas.editionForm.waitlistLabel")}
+									checked={waitlistEnabled}
+									onChange={setWaitlistEnabled}
+								/>
+							</div>
 						</div>
 					</div>
 					<div className="mt-4">
