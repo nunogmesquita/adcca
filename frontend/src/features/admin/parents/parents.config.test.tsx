@@ -37,3 +37,24 @@ describe("renderParentCell name badge", () => {
 		expect(screen.queryByText(/Treinador/)).toBeNull();
 	});
 });
+
+describe("parents export", () => {
+	it("offers the rest of the record and has a value for every column", async () => {
+		const { parentsConfig } = await import("./parents.config");
+		const row = parentsConfig.exportMapper({
+			...parent,
+			email: "ana@test.com",
+			phone: null,
+			nif: "123456789",
+			relation: "MAE",
+			whatsAppConsent: true,
+			athleteCount: 1,
+			athleteNames: ["Tiago"],
+			totalMonthlyFee: null,
+			city: "Famalicão",
+			isCoachChild: true,
+		});
+		for (const { key } of parentsConfig.exportColumns ?? []) expect(row).toHaveProperty(key);
+		expect(row).toMatchObject({ nif: "123456789", city: "Famalicão", isCoachChild: "Sim" });
+	});
+});

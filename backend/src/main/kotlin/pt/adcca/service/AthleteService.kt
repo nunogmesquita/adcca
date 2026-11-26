@@ -88,8 +88,7 @@ class AthleteService(
     ): List<AthleteListResponse> {
         val allAthletes = listAthletes(includeArchived || historical, season, historical)
 
-        // Pre-compute combined sibling counts (implicit from same parent + explicit from join table)
-        val siblingCounts = computeSiblingCounts(allAthletes)
+        val siblingsByAthlete = computeSiblings(allAthletes)
         val athletesPerParent = allAthletes.groupingBy { it.parent.id }.eachCount()
         val coachChildByParent = mutableMapOf<UUID, Boolean>()
 
@@ -98,6 +97,7 @@ class AthleteService(
             .groupBy { it.athlete.id!! }
         val ccStatuses = ccExpiryService.findExpiring().associate { it.athlete.id!! to it.status.name }
         val photoUrls = documentService.getPhotoUrls(EntityType.ATHLETE, allAthletes.map { it.id!! })
+        val documentTypes = documentService.getDocumentTypes(EntityType.ATHLETE, allAthletes.map { it.id!! })
 
         return allAthletes.map { athlete ->
             val athleteId = athlete.id!!
@@ -109,7 +109,7 @@ class AthleteService(
                 .firstOrNull { it.activity.sport == "Futsal" }
                 ?.activity?.level
 
-            val siblingCount = siblingCounts[athleteId] ?: 0
+            val siblings = siblingsByAthlete[athleteId].orEmpty()
 
             val totalMonthlyFee = feeCalculationService.monthlyFeeOrNull(
                 athlete,
@@ -133,16 +133,37 @@ class AthleteService(
                 parentEmail = athlete.parent.email,
                 enrollmentCount = allEnrollments.size,
                 activeSports = activeSports,
-                siblingCount = siblingCount,
+                siblingCount = siblings.size,
                 futsalLevel = futsalLevel,
                 totalMonthlyFee = totalMonthlyFee,
                 status = deriveStatus(athlete, allEnrollments, ignoreArchive = historical),
                 deletedAt = athlete.deletedAt?.toString(),
                 ccStatus = ccStatuses[athleteId],
                 photoUrl = photoUrls[athleteId],
-            )
+            ).withRecordOf(athlete, siblings, documentTypes[athleteId].orEmpty())
         }
     }
+
+    /** The rest of the athlete's record on a list row, for the export. */
+    private fun AthleteListResponse.withRecordOf(
+        athlete: Athlete,
+        siblings: List<Athlete>,
+        documentTypes: List<String>,
+    ) =
+        copy(
+            nif = athlete.nif,
+            cc = athlete.cc,
+            ccValidity = athlete.ccValidity?.toString(),
+            address = athlete.address,
+            zipCode = athlete.zipCode,
+            city = athlete.city,
+            height = athlete.height,
+            weight = athlete.weight,
+            parentPhone = athlete.parent.phone,
+            parentNif = athlete.parent.nif,
+            siblingNames = siblings.map { it.name }.sorted(),
+            documentTypes = documentTypes,
+        )
 
     @Transactional(readOnly = true)
     fun getAthleteById(id: UUID): AthleteDetailResponse {
@@ -194,15 +215,12 @@ class AthleteService(
             ?.takeIf { it.id != current.id }
             ?.name
 
-    private fun computeSiblingCounts(allAthletes: List<Athlete>): Map<UUID, Int> {
+    /** Each athlete's siblings: the same guardian's other athletes, plus the explicitly linked ones. */
+    private fun computeSiblings(allAthletes: List<Athlete>): Map<UUID, List<Athlete>> {
         val athletesByParent = allAthletes.groupBy { it.parent.id }
         return allAthletes.associate { athlete ->
-            val implicit = (athletesByParent[athlete.parent.id] ?: emptyList())
-                .filter { it.id != athlete.id }
-                .map { it.id!! }
-                .toSet()
-            val explicit = athlete.siblings.map { s -> s.id!! }.toSet()
-            athlete.id!! to (implicit + explicit).size
+            val implicit = (athletesByParent[athlete.parent.id] ?: emptyList()).filter { it.id != athlete.id }
+            athlete.id!! to (implicit + athlete.siblings).distinctBy { it.id }
         }
     }
 

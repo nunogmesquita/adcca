@@ -36,6 +36,12 @@ data class ParentListResponse(
     val athleteNames: List<String>,
     val totalMonthlyFee: Double?,
     val deletedAt: String? = null,
+    // The rest of the record, for the export.
+    val address: String? = null,
+    val postalCode: String? = null,
+    val city: String? = null,
+    /** Whether the coach-child discount applies. */
+    val isCoachChild: Boolean = false,
 )
 
 data class ParentDetailResponse(

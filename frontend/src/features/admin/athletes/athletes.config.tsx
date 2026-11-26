@@ -56,10 +56,40 @@ export const ATHLETES_COLUMNS: AdminListConfig<AthleteListItem, AthleteSortField
 	{ key: "totalMonthlyFee", card: "amount", label: t("admin.athletes.columns.totalMonthlyFee") },
 ];
 
+const yesNo = (value: boolean) => (value ? t("common.yes") : t("common.no"));
+
+/** The athlete's documents the export says Sim/Não for. */
+const EXPORTED_DOCUMENTS = [
+	{ docType: "PHOTO", label: () => t("admin.athletes.documentsBundle.photo") },
+	{ docType: "CITIZEN_CARD", label: () => t("admin.athletes.documentsBundle.athleteCc") },
+	{ docType: "MEDICAL_CLEARANCE", label: () => t("admin.athletes.exameMedico") },
+];
+
+/** Beyond the table's columns: the rest of the record, none ticked by default. */
+const EXTRA_EXPORT_COLUMNS = [
+	{ key: "nif", label: t("admin.shared.fieldLabels.nif") },
+	{ key: "cc", label: t("admin.shared.fieldLabels.cc") },
+	{ key: "ccValidity", label: t("admin.shared.fieldLabels.ccValidity") },
+	{ key: "address", label: t("admin.shared.fieldLabels.address") },
+	{ key: "zipCode", label: t("admin.shared.fieldLabels.zipCode") },
+	{ key: "city", label: t("admin.shared.fieldLabels.city") },
+	{ key: "height", label: t("admin.shared.fieldLabels.height") },
+	{ key: "weight", label: t("admin.shared.fieldLabels.weight") },
+	{ key: "futsalLevel", label: t("admin.athletes.exportColumns.futsalLevel") },
+	{ key: "parentPhone", label: t("admin.athletes.exportColumns.parentPhone") },
+	{ key: "parentNif", label: t("admin.athletes.exportColumns.parentNif") },
+	{ key: "siblingNames", label: t("admin.athletes.exportColumns.siblingNames") },
+	...EXPORTED_DOCUMENTS.map(({ docType, label }) => ({ key: docType, label: label() })),
+];
+
 export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> = {
 	fetchFn: fetchAthletes,
 	useSeasons: true,
 	columns: ATHLETES_COLUMNS,
+	exportColumns: [
+		...ATHLETES_COLUMNS.map(({ key, label }) => ({ key, label })),
+		...EXTRA_EXPORT_COLUMNS,
+	],
 	defaultSortField: "name",
 	searchPlaceholder: t("admin.athletes.searchPlaceholder"),
 	filters: [
@@ -166,6 +196,24 @@ export const athletesConfig: AdminListConfig<AthleteListItem, AthleteSortField> 
 		enrollmentCount: String(a.enrollmentCount),
 		siblingCount: String(a.siblingCount),
 		totalMonthlyFee: a.totalMonthlyFee != null ? money(a.totalMonthlyFee) : "",
+		nif: a.nif ?? "",
+		cc: a.cc ?? "",
+		ccValidity: formatDate(a.ccValidity ?? null),
+		address: a.address ?? "",
+		zipCode: a.zipCode ?? "",
+		city: a.city ?? "",
+		height: a.height != null ? String(a.height) : "",
+		weight: a.weight != null ? String(a.weight) : "",
+		futsalLevel: a.futsalLevel ?? "",
+		parentPhone: a.parentPhone ?? "",
+		parentNif: a.parentNif ?? "",
+		siblingNames: (a.siblingNames ?? []).join(", "),
+		...Object.fromEntries(
+			EXPORTED_DOCUMENTS.map(({ docType }) => [
+				docType,
+				yesNo((a.documentTypes ?? []).includes(docType)),
+			]),
+		),
 	}),
 };
 

@@ -55,6 +55,8 @@ const EXPORTED_DOCUMENTS: { docType: DocumentType; label: () => string }[] = [
 const EXTRA_EXPORT_COLUMNS = [
 	{ key: "fullName", label: t("admin.coaches.form.labelFullName") },
 	{ key: "kind", label: t("admin.coaches.form.labelKind") },
+	{ key: "gender", label: t("admin.shared.fieldLabels.gender") },
+	{ key: "active", label: t("admin.shared.statusActive") },
 	{ key: "staffRoles", label: t("admin.coaches.staffRoles.title") },
 	{ key: "securityManager", label: t("admin.coaches.securityManager.label") },
 	{ key: "address", label: t("coach.details.address") },
@@ -137,6 +139,8 @@ export const coachesConfig: AdminListConfig<Coach, CoachSortField> = {
 		hasAccount: coachAccountStatusLabel(c.accountStatus),
 		fullName: c.fullName,
 		kind: coachKindLabel(c.kind),
+		gender: c.gender ? t(`data.genders.${c.gender}`) : "",
+		active: yesNo(c.active),
 		staffRoles: (c.staffRoles ?? []).map(staffFunctionLabel).join(", "),
 		securityManager: yesNo(c.securityManager),
 		address: c.address ?? "",

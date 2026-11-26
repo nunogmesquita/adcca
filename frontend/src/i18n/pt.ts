@@ -1734,6 +1734,12 @@ export const pt = {
 			},
 			modelo2: "Modelo 2",
 			exameMedico: "Exame médico",
+			exportColumns: {
+				futsalLevel: "Escalão Futsal",
+				parentPhone: "Telemóvel do EE",
+				parentNif: "NIF do EE",
+				siblingNames: "Irmãos",
+			},
 			processing: "A processar...",
 			modelo2Futsal: "Modelo 2 Futsal",
 			exameMedicoAthletes: "Exame médico — Atletas",

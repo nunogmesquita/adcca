@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
 import pt.adcca.controller.dto.ActivityResponse
+import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.TeamAthleteResponse
 import pt.adcca.controller.dto.TeamResponse
@@ -34,6 +35,27 @@ class CoachViewsTest {
 
         assertFalse(view.athletes.any { it.suspended })
         assertEquals(listOf(7, 9), view.athletes.map { it.jerseyNumber })
+    }
+
+    @Test
+    fun `athlete list view hides government ids, documents and fees`() {
+        val row = AthleteListResponse(
+            id = "a1", name = "Tiago", birthDate = "2015-01-01", gender = "M", schoolYear = null, phone = null,
+            isCaldinhasStudent = false, parentName = "Ana", parentEmail = "ana@test.com", enrollmentCount = 1,
+            activeSports = listOf("Futsal"), siblingCount = 0, futsalLevel = null, totalMonthlyFee = 30.0,
+            status = "ACTIVE", nif = "123456789", cc = "12345678", ccValidity = "2030-01-01",
+            parentNif = "234567899", documentTypes = listOf("CITIZEN_CARD"), city = "Famalicão",
+        )
+
+        val view = row.forCoach()
+
+        assertEquals(null, view.nif)
+        assertEquals(null, view.cc)
+        assertEquals(null, view.ccValidity)
+        assertEquals(null, view.parentNif)
+        assertEquals(emptyList<String>(), view.documentTypes)
+        assertEquals(null, view.totalMonthlyFee)
+        assertEquals("Famalicão", view.city)
     }
 
     @Test

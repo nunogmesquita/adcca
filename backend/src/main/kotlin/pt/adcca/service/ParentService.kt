@@ -225,6 +225,10 @@ class ParentService(
                 athleteNames = parentAthletes.map { it.name },
                 totalMonthlyFee = totalMonthlyFee,
                 deletedAt = parent.deletedAt?.toString(),
+                address = parent.address,
+                postalCode = parent.postalCode,
+                city = parent.city,
+                isCoachChild = coachChildRule.applies(parent),
             )
         }
     }

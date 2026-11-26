@@ -16,7 +16,14 @@ import pt.adcca.service.CoachScope
  * coach-child discount, or whether a family's fees are suspended.
  */
 
-internal fun AthleteListResponse.forCoach() = copy(totalMonthlyFee = null)
+internal fun AthleteListResponse.forCoach() = copy(
+    totalMonthlyFee = null,
+    nif = null,
+    cc = null,
+    ccValidity = null,
+    parentNif = null,
+    documentTypes = emptyList(),
+)
 
 internal fun AthleteDetailResponse.forCoach(scope: CoachScope) = copy(
     nif = null,
@@ -28,7 +35,16 @@ internal fun AthleteDetailResponse.forCoach(scope: CoachScope) = copy(
     documents = emptyList(),
 )
 
-internal fun ParentListResponse.forCoach() = copy(nif = null, cc = null, ccValidity = null, totalMonthlyFee = null)
+internal fun ParentListResponse.forCoach() = copy(
+    nif = null,
+    cc = null,
+    ccValidity = null,
+    totalMonthlyFee = null,
+    address = null,
+    postalCode = null,
+    city = null,
+    isCoachChild = false,
+)
 
 internal fun ParentDetailResponse.forCoach(scope: CoachScope) = copy(
     nif = null,

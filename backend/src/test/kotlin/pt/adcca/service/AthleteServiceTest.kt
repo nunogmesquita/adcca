@@ -243,6 +243,8 @@ class AthleteServiceTest {
         stubEnrollments(enrollment1, enrollment2)
         whenever(documentService.getPhotoUrls(any(), any()))
             .thenReturn(mapOf(athlete1.id!! to "https://s3.example.com/photo.jpg"))
+        whenever(documentService.getDocumentTypes(any(), any()))
+            .thenReturn(mapOf(athlete1.id!! to listOf("CITIZEN_CARD")))
 
         // When
         val result = athleteService.getAthletes()
@@ -261,6 +263,10 @@ class AthleteServiceTest {
         assertTrue(first.activeSports.contains("Futsal"))
         assertTrue(first.activeSports.contains("Xadrez"))
         assertEquals(1, first.siblingCount)
+        // The rest of the record rides along for the export.
+        assertEquals(listOf("Beatriz Ferreira"), first.siblingNames)
+        assertEquals(listOf("CITIZEN_CARD"), first.documentTypes)
+        assertEquals(athlete1.parent.phone, first.parentPhone)
         assertEquals("ACTIVE", first.status)
         assertEquals(null, first.deletedAt)
 

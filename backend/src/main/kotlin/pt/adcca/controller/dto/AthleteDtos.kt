@@ -35,6 +35,20 @@ data class AthleteListResponse(
     val ccStatus: String? = null,
     /** Signed link to the athlete's photo, for the photo view of the list. */
     val photoUrl: String? = null,
+    // The rest of the record, for the export.
+    val nif: String? = null,
+    val cc: String? = null,
+    val ccValidity: String? = null,
+    val address: String? = null,
+    val zipCode: String? = null,
+    val city: String? = null,
+    val height: Int? = null,
+    val weight: Int? = null,
+    val parentPhone: String? = null,
+    val parentNif: String? = null,
+    val siblingNames: List<String> = emptyList(),
+    /** The kinds of documents on file (PHOTO, CITIZEN_CARD, ...). */
+    val documentTypes: List<String> = emptyList(),
 )
 
 // --- Athlete Detail Response (full info + parent + enrollment history) ---

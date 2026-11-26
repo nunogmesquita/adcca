@@ -15,6 +15,14 @@ export interface ParentListItem {
 	athleteNames: string[];
 	totalMonthlyFee: number | null;
 	deletedAt: string | null;
+	// The rest of the record, for the export.
+	cc?: string | null;
+	ccValidity?: string | null;
+	address?: string | null;
+	postalCode?: string | null;
+	city?: string | null;
+	/** Whether the coach-child discount applies. */
+	isCoachChild?: boolean;
 }
 
 export interface ParentDetail {
