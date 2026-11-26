@@ -1241,6 +1241,7 @@ export const pt = {
 			title: "Dados da criança",
 			fullName: "Nome completo",
 			birthDate: "Data de nascimento",
+			birthDateHint: "Dos 6 anos (1.º ano) aos 13 anos (7.º ano).",
 		},
 		stepParent: {
 			title: "Dados do/a Encarregado/a de Educação",

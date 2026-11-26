@@ -76,6 +76,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     private fun createEnrollment(
         editionId: String? = null,
         days: List<String> = listOf("2026-07-06", "2026-07-07"),
+        birthDate: String = "2015-03-10",
     ): Pair<String, String> {
         val eid = editionId ?: createEdition()
 
@@ -91,7 +92,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "editionId" to eid,
             "parentId" to parent.id.toString(),
             "childName" to "Test Child",
-            "childBirthDate" to "2015-03-10",
+            "childBirthDate" to birthDate,
             "isAdccaAthlete" to true,
             "selectedDays" to days,
         )
@@ -254,6 +255,37 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             status { isCreated() }
             // 1 day at the non-athlete rate (30.00), not the athlete rate (25.00)
             jsonPath("$.amount") { value(30.00) }
+        }
+    }
+
+    @Test
+    fun `children outside 6 to 13 years old are refused`() {
+        val editionId = createEdition() // starts 2026-07-01
+        fun enrollWith(birthDate: String) = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "parentName" to "FD Parent",
+                    "parentEmail" to "fd-age-${System.nanoTime()}@test.com",
+                    "childName" to "Age Child",
+                    "childBirthDate" to birthDate,
+                    "selectedDays" to listOf("2026-07-06"),
+                ),
+            )
+            verifiedParent()
+        }
+
+        // 5 years old on 2026-07-01, and 14.
+        for (tooYoungOrOld in listOf("2021-07-02", "2012-07-01")) {
+            enrollWith(tooYoungOrOld).andExpect {
+                status { isBadRequest() }
+                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("dos 6 anos (1.º ano) aos 13 anos (7.º ano)")) }
+            }
+        }
+        // Exactly 6, and 13 (turns 14 the day after the edition starts).
+        for (eligible in listOf("2020-07-01", "2012-07-02")) {
+            enrollWith(eligible).andExpect { status { isCreated() } }
         }
     }
 
@@ -540,6 +572,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         val (_, enrollmentId) = createEnrollment(
             createEdition(mapOf("startDate" to "2099-07-01", "endDate" to "2099-07-15")),
             days = listOf("2099-07-06"),
+            birthDate = "2090-03-10",
         )
 
         mockMvc.delete("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")

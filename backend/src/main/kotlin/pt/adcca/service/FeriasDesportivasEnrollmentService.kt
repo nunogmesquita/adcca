@@ -3,6 +3,7 @@ package pt.adcca.service
 import java.math.BigDecimal
 import java.time.DayOfWeek
 import java.time.LocalDate
+import java.time.Period
 import java.time.format.DateTimeFormatter
 import java.time.temporal.WeekFields
 import java.util.Locale
@@ -25,6 +26,9 @@ import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.ParentRepository
+
+private const val MIN_CHILD_AGE = 6
+private const val MAX_CHILD_AGE = 13
 
 @Service
 class FeriasDesportivasEnrollmentService(
@@ -87,6 +91,14 @@ class FeriasDesportivasEnrollmentService(
         return EnrollmentContext(edition, parent, athlete, waitlisted = decision == CapacityDecision.WAITLIST)
     }
 
+    /** The camps are for children from 6 (1.º ano) to 13 (7.º ano), counted on the edition's first day. */
+    private fun requireEligibleAge(childBirthDate: LocalDate, editionStart: LocalDate) {
+        val age = Period.between(childBirthDate, editionStart).years
+        if (age !in MIN_CHILD_AGE..MAX_CHILD_AGE) {
+            throw BadRequestException(Messages.FERIAS_CHILD_AGE)
+        }
+    }
+
     private fun autoCloseFeriasIfFull(edition: FeriasDesportivasEdition) {
         capacityHelper.autoCloseIfFull(
             currentCount = enrollmentRepository
@@ -129,6 +141,8 @@ class FeriasDesportivasEnrollmentService(
         if (selectedDays.isEmpty()) {
             throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
         }
+
+        requireEligibleAge(childBirthDate, edition.startDate)
 
         // Validate days are within edition range and are weekdays
         validateSelectedDays(selectedDays, edition)

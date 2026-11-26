@@ -37,6 +37,7 @@ export function StepChildInfo({
 					type="date"
 					onChange={setChildBirthDate}
 					max={yesterdayIso()}
+					hint={t("ferias.stepChildInfo.birthDateHint")}
 					required
 				/>
 			</div>

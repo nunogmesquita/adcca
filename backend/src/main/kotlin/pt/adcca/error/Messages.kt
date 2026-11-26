@@ -295,6 +295,8 @@ object Messages {
     // Ferias desportivas
     const val FERIAS_EDITION_NOT_FOUND = "Edição de férias desportivas não encontrada: %s"
     const val FERIAS_EDITION_TIMEFRAME = "Deve selecionar pelo menos um período"
+    const val FERIAS_CHILD_AGE =
+        "As Férias Desportivas destinam-se a crianças dos 6 anos (1.º ano) aos 13 anos (7.º ano)"
     const val FERIAS_ENROLLMENT_NOT_FOUND = "Inscrição de férias desportivas não encontrada: %s"
 
     // Colónias
