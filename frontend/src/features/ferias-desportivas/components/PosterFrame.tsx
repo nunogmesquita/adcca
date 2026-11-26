@@ -28,8 +28,9 @@ const SIZES = {
 } as const;
 
 /**
- * An edition's Cartaz, framed like a poster pinned up at the pavilion: an A-paper portrait with an
- * orange block offset behind it, and a button to see it whole.
+ * An edition's Cartaz, framed like a poster pinned up at the pavilion: the image at its own
+ * proportions (never cropped, whatever shape the club uploads) with an orange block offset behind
+ * it, and a button to see it whole.
  */
 export function PosterFrame({
 	src,
@@ -48,7 +49,7 @@ export function PosterFrame({
 			<img
 				src={src}
 				alt={alt}
-				className="relative block aspect-[1/1.414] w-full object-cover shadow-[0_24px_48px_rgba(0,0,0,0.3)]"
+				className="relative block h-auto w-full shadow-[0_24px_48px_rgba(0,0,0,0.3)]"
 			/>
 			{expandable && (
 				<>
