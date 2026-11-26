@@ -32,6 +32,9 @@ import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.service.DailyProgramInput
+import pt.adcca.model.enums.DocumentType
+import pt.adcca.model.enums.EntityType
+import pt.adcca.service.DocumentService
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
@@ -49,6 +52,7 @@ class FeriasDesportivasController(
     private val enrollmentService: FeriasDesportivasEnrollmentService,
     private val seasonService: SeasonService,
     private val parentService: ParentService,
+    private val documentService: DocumentService,
 ) {
 
     // --- Admin: Editions ---
@@ -341,6 +345,8 @@ class FeriasDesportivasController(
                     programName = it.programName,
                 )
             },
+            posterUrl = documentService
+                .getNewestUrls(EntityType.FERIAS_EDITION, listOf(id!!), DocumentType.FERIAS_POSTER)[id],
             createdAt = createdAt?.toString(),
         )
     }

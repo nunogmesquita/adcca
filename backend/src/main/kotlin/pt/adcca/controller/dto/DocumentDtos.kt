@@ -12,7 +12,7 @@ data class RequestUploadUrlRequest(
     @field:NotBlank(message = Messages.DOCUMENT_ENTITY_TYPE_REQUIRED)
     // Every EntityType; the public endpoint narrows this further.
     @field:Pattern(
-        regexp = "^(ATHLETE|PARENT|COACH|NEWS|EQUIPMENT_ITEM|EXERCISE|COACH_RESOURCE)$",
+        regexp = "^(ATHLETE|PARENT|COACH|NEWS|EQUIPMENT_ITEM|EXERCISE|COACH_RESOURCE|FERIAS_EDITION)$",
         message = Messages.DOCUMENT_ENTITY_TYPE_INVALID,
     )
     val entityType: String,
@@ -25,7 +25,7 @@ data class RequestUploadUrlRequest(
     @field:Pattern(
         regexp = "^(PHOTO|CITIZEN_CARD|TPTD_CERTIFICATE|UEFA_LICENSE|CRIMINAL_RECORD|LINK_DECLARATION|" +
             "SBV_DIPLOMA|SECURITY_COURSE|PHYSIO_LICENCE|" +
-            "NEWS_IMAGE|EQUIPMENT_IMAGE|EXERCISE_DIAGRAM|COACH_RESOURCE)$",
+            "NEWS_IMAGE|EQUIPMENT_IMAGE|EXERCISE_DIAGRAM|COACH_RESOURCE|FERIAS_POSTER)$",
         message = Messages.DOCUMENT_TYPE_INVALID,
     )
     val docType: String,

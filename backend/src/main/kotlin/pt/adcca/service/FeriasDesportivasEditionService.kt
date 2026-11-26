@@ -12,6 +12,7 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasDailyProgram
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasType
+import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 
@@ -20,6 +21,7 @@ class FeriasDesportivasEditionService(
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val editionRepository: FeriasDesportivasEditionRepository,
     private val waitlistPromotionService: WaitlistPromotionService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional
@@ -178,6 +180,7 @@ class FeriasDesportivasEditionService(
             throw ConflictException(Messages.EDITION_HAS_ENROLLMENTS)
         }
         editionRepository.deleteById(editionId)
+        documentService.deleteAllOf(EntityType.FERIAS_EDITION, editionId)
     }
 }
 

@@ -141,6 +141,31 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an admin can ask to upload a poster for an edition, as an image only`() {
+        val editionId = createEdition()
+        fun posterUpload(fileType: String) = mockMvc.post("/api/v1/admin/documents/upload-url") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "entityType" to "FERIAS_EDITION",
+                    "entityId" to editionId,
+                    "docType" to "FERIAS_POSTER",
+                    "fileName" to "cartaz",
+                    "contentType" to fileType,
+                    "fileSize" to 2048,
+                ),
+            )
+        }
+
+        posterUpload("image/png").andExpect { status { isOk() } }
+        posterUpload("application/pdf").andExpect { status { isBadRequest() } }
+
+        // Not confirmed yet, so the edition has no poster to show.
+        mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId")
+            .andExpect { jsonPath("$.posterUrl") { doesNotExist() } }
+    }
+
+    @Test
     fun `GET lists editions`() {
         createEdition()
         mockMvc.get("/api/v1/admin/ferias-desportivas/editions")

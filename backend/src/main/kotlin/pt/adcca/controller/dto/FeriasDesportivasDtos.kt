@@ -114,6 +114,8 @@ data class FeriasDesportivasEditionResponse(
     val pricePerEditionAthlete: BigDecimal?,
     val pricePerEditionNonAthlete: BigDecimal?,
     val dailyPrograms: List<DailyProgramResponse>,
+    /** A signed link to the Cartaz; null when the edition has none. */
+    val posterUrl: String?,
     val createdAt: String?,
 )
 

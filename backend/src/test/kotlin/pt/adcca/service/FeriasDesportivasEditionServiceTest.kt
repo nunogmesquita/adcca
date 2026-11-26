@@ -38,6 +38,9 @@ class FeriasDesportivasEditionServiceTest {
     @Mock
     private lateinit var waitlistPromotionService: WaitlistPromotionService
 
+    @Mock
+    private lateinit var documentService: pt.adcca.service.DocumentService
+
     @Test
     fun `createEdition saves edition with prices`() {
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
