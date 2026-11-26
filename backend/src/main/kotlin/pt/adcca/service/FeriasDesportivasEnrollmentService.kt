@@ -158,52 +158,6 @@ class FeriasDesportivasEnrollmentService(
     }
 
     /**
-     * Legacy tier-based enrollment (kept for backward compatibility).
-     */
-    @Transactional
-    fun enroll(
-        editionId: UUID,
-        parentId: UUID,
-        athleteId: UUID?,
-        childName: String,
-        childBirthDate: LocalDate,
-        isAdccaAthlete: Boolean,
-        selectedTiers: List<TierSelection>,
-        observations: String?,
-    ): FeriasDesportivasEnrollment {
-        val ctx = resolveEnrollmentContext(editionId, parentId, athleteId)
-        val edition = ctx.edition
-        val parent = ctx.parent
-        val athlete = ctx.athlete
-        val waitlisted = ctx.waitlisted
-
-        if (selectedTiers.isEmpty()) {
-            throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
-        }
-        refuseRepeatedDays(editionId, parentId, ChildIdentity.Child(athleteId, childName, childBirthDate), days = null)
-
-        val resolvedTiers = resolveTiers(edition, selectedTiers, isAdccaAthlete)
-        val totalAmount = resolvedTiers.sumOf { it.unitPrice.multiply(BigDecimal(it.quantity)) }
-
-        val enrollment = FeriasDesportivasEnrollment(
-            edition = edition,
-            athlete = athlete,
-            parent = parent,
-            childName = childName.trim(),
-            childBirthDate = childBirthDate,
-            isAdccaAthlete = isAdccaAthlete,
-            selectedTiers = resolvedTiers,
-            totalAmount = totalAmount,
-            billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
-            status = FeriasDesportivasEnrollmentStatus.PENDING,
-            waitlisted = waitlisted,
-            observations = observations?.trim()?.ifBlank { null },
-        )
-
-        return persistEnrollment(enrollment) { resolvedTiers.map { tier -> "${tier.label} x${tier.quantity}" } }
-    }
-
-    /**
      * Persists the enrollment, auto-closes the edition if full, and sends the confirmation email
      * for confirmed (non-waitlisted) enrollments. Waitlisted enrollments are notified on promotion.
      */
@@ -358,27 +312,6 @@ class FeriasDesportivasEnrollmentService(
         return labels
     }
 
-    // --- Legacy tier resolution ---
-
-    private fun resolveTiers(
-        edition: FeriasDesportivasEdition,
-        selectedTiers: List<TierSelection>,
-        isAdccaAthlete: Boolean,
-    ): List<SelectedTier> {
-        val tierMap = edition.priceTiers.associateBy { it.id.toString() }
-        return selectedTiers.map { sel ->
-            val tier = tierMap[sel.tierId]
-                ?: throw BadRequestException(Messages.FERIAS_PERIOD_NOT_FOUND.format(sel.tierId))
-            val unitPrice = if (isAdccaAthlete) tier.priceAthlete else tier.priceNonAthlete
-            SelectedTier(
-                tierId = tier.id.toString(),
-                label = tier.label,
-                quantity = sel.quantity,
-                unitPrice = unitPrice,
-            )
-        }
-    }
-
     // --- Read / Update / Delete ---
 
     @Transactional(readOnly = true)
@@ -458,11 +391,6 @@ class FeriasDesportivasEnrollmentService(
             FeriasDesportivasEnrollmentStatus.CANCELLED,
         )
 }
-
-data class TierSelection(
-    val tierId: String,
-    val quantity: Int = 1,
-)
 
 data class DayBasedPricingResult(
     val totalAmount: BigDecimal,

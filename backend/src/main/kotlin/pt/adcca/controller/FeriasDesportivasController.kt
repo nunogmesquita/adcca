@@ -21,28 +21,23 @@ import pt.adcca.controller.dto.CreateFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.DailyProgramResponse
 import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
 import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
-import pt.adcca.controller.dto.PriceTierResponse
 import pt.adcca.controller.dto.PublicEditionEnrollmentResponse
 import pt.adcca.controller.dto.PublicFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.SelectedTierResponse
-import pt.adcca.controller.dto.TierSelectionDto
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
-import pt.adcca.model.PriceTierUnit
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.service.DailyProgramInput
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
 import pt.adcca.service.ParentVerificationTokenService
-import pt.adcca.service.PriceTierInput
 import pt.adcca.service.PublicSubmitterResolver
 import pt.adcca.service.SeasonService
-import pt.adcca.service.TierSelection
 
 @RestController
 @RequestMapping("/api/v1")
@@ -94,14 +89,6 @@ class FeriasDesportivasController(
             season = request.season,
             observations = request.observations,
             maxCapacity = request.maxCapacity,
-            tiers = request.tiers.map {
-                PriceTierInput(
-                    label = it.label,
-                    priceAthlete = it.priceAthlete,
-                    priceNonAthlete = it.priceNonAthlete,
-                    unit = PriceTierUnit.valueOf(it.unit),
-                )
-            },
             pricePerDayAthlete = request.pricePerDayAthlete,
             pricePerDayNonAthlete = request.pricePerDayNonAthlete,
             pricePerWeekAthlete = request.pricePerWeekAthlete,
@@ -128,14 +115,6 @@ class FeriasDesportivasController(
             season = request.season,
             observations = request.observations,
             maxCapacity = request.maxCapacity,
-            tiers = request.tiers.map {
-                PriceTierInput(
-                    label = it.label,
-                    priceAthlete = it.priceAthlete,
-                    priceNonAthlete = it.priceNonAthlete,
-                    unit = PriceTierUnit.valueOf(it.unit),
-                )
-            },
             pricePerDayAthlete = request.pricePerDayAthlete,
             pricePerDayNonAthlete = request.pricePerDayNonAthlete,
             pricePerWeekAthlete = request.pricePerWeekAthlete,
@@ -200,7 +179,6 @@ class FeriasDesportivasController(
             childBirthDate = request.childBirthDate,
             isAdccaAthlete = request.isAdccaAthlete,
             selectedDays = request.selectedDays,
-            selectedTiers = request.selectedTiers,
             observations = request.observations,
         ).toResponse()
     }
@@ -261,7 +239,6 @@ class FeriasDesportivasController(
             // the form can't claim it.
             isAdccaAthlete = submitter.athleteId != null,
             selectedDays = request.selectedDays,
-            selectedTiers = request.selectedTiers,
             observations = request.observations,
         ).toPublicResponse()
     }
@@ -289,34 +266,18 @@ class FeriasDesportivasController(
         childBirthDate: LocalDate,
         isAdccaAthlete: Boolean,
         selectedDays: List<LocalDate>?,
-        selectedTiers: List<TierSelectionDto>?,
         observations: String?,
     ): FeriasDesportivasEnrollment {
-        return if (!selectedDays.isNullOrEmpty()) {
-            enrollmentService.enrollWithDays(
-                editionId = UUID.fromString(editionId),
-                parentId = parentId,
-                athleteId = athleteId?.let { UUID.fromString(it) },
-                childName = childName,
-                childBirthDate = childBirthDate,
-                isAdccaAthlete = isAdccaAthlete,
-                selectedDays = selectedDays,
-                observations = observations,
-            )
-        } else {
-            enrollmentService.enroll(
-                editionId = UUID.fromString(editionId),
-                parentId = parentId,
-                athleteId = athleteId?.let { UUID.fromString(it) },
-                childName = childName,
-                childBirthDate = childBirthDate,
-                isAdccaAthlete = isAdccaAthlete,
-                selectedTiers = selectedTiers.orEmpty().map {
-                    TierSelection(it.tierId, it.quantity)
-                },
-                observations = observations,
-            )
-        }
+        return enrollmentService.enrollWithDays(
+            editionId = UUID.fromString(editionId),
+            parentId = parentId,
+            athleteId = athleteId?.let { UUID.fromString(it) },
+            childName = childName,
+            childBirthDate = childBirthDate,
+            isAdccaAthlete = isAdccaAthlete,
+            selectedDays = selectedDays.orEmpty(),
+            observations = observations,
+        )
     }
 
     private fun resolveParentId(
@@ -360,15 +321,6 @@ class FeriasDesportivasController(
             waitlistEnabled = waitlistEnabled,
             isOpen = isOpen,
             enrollmentCount = count,
-            tiers = priceTiers.map {
-                PriceTierResponse(
-                    id = it.id.toString(),
-                    label = it.label,
-                    priceAthlete = it.priceAthlete,
-                    priceNonAthlete = it.priceNonAthlete,
-                    unit = it.unit.name,
-                )
-            },
             pricePerDayAthlete = pricePerDayAthlete,
             pricePerDayNonAthlete = pricePerDayNonAthlete,
             pricePerWeekAthlete = pricePerWeekAthlete,
@@ -392,7 +344,7 @@ class FeriasDesportivasController(
         billingMonth = billingMonth,
         status = status.name,
         waitlisted = waitlisted,
-        selectedDays = selectedDays,
+        selectedDays = selectedDays.orEmpty(),
     )
 
     private fun FeriasDesportivasEnrollment.toResponse(): FeriasDesportivasEnrollmentResponse {
@@ -415,7 +367,7 @@ class FeriasDesportivasController(
                     unitPrice = it.unitPrice,
                 )
             },
-            selectedDays = selectedDays,
+            selectedDays = selectedDays.orEmpty(),
             totalAmount = totalAmount,
             billingMonth = billingMonth,
             status = status.name,

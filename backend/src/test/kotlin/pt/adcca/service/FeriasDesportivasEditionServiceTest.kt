@@ -20,7 +20,6 @@ import org.mockito.kotlin.whenever
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasType
-import pt.adcca.model.PriceTierUnit
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 
@@ -40,7 +39,7 @@ class FeriasDesportivasEditionServiceTest {
     private lateinit var waitlistPromotionService: WaitlistPromotionService
 
     @Test
-    fun `createEdition saves edition with tiers`() {
+    fun `createEdition saves edition with prices`() {
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
 
         val result = service.createEdition(
@@ -51,15 +50,13 @@ class FeriasDesportivasEditionServiceTest {
             season = "2025/2026",
             observations = "Notas",
             maxCapacity = 30,
-            tiers = listOf(
-                PriceTierInput("1 Dia", BigDecimal("25.00"), BigDecimal("30.00"), PriceTierUnit.DAY),
-                PriceTierInput("1 Semana", BigDecimal("90.00"), BigDecimal("110.00"), PriceTierUnit.WEEK),
-            ),
+            pricePerDayAthlete = BigDecimal("25.00"),
+            pricePerDayNonAthlete = BigDecimal("30.00"),
         )
 
         assertEquals("Férias Verão", result.name)
         assertEquals(FeriasDesportivasType.SUMMER, result.type)
-        assertEquals(2, result.priceTiers.size)
+        assertEquals(0, BigDecimal("25.00").compareTo(result.pricePerDayAthlete))
         assertEquals(30, result.maxCapacity)
         assertTrue(result.isOpen)
         verify(editionRepository).save(any<FeriasDesportivasEdition>())
@@ -85,7 +82,6 @@ class FeriasDesportivasEditionServiceTest {
                 season = "2026/2027",
                 observations = null,
                 maxCapacity = null,
-                tiers = listOf(PriceTierInput("1 Dia", BigDecimal("20.00"), BigDecimal("25.00"), PriceTierUnit.DAY)),
             )
             assertEquals(type, result.type)
             assertEquals(name, result.name)

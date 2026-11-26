@@ -295,7 +295,6 @@ object Messages {
     // Ferias desportivas
     const val FERIAS_EDITION_NOT_FOUND = "Edição de férias desportivas não encontrada: %s"
     const val FERIAS_EDITION_TIMEFRAME = "Deve selecionar pelo menos um período"
-    const val FERIAS_PERIOD_NOT_FOUND = "Período não encontrado: %s"
     const val FERIAS_ENROLLMENT_NOT_FOUND = "Inscrição de férias desportivas não encontrada: %s"
 
     // Colónias
@@ -398,13 +397,7 @@ object Messages {
 
     // DTO validation — férias desportivas
     const val FERIAS_TYPE_REQUIRED = "Tipo é obrigatório"
-    const val FERIAS_TIERS_REQUIRED = "Deve definir pelo menos um escalão de preço"
-    const val FERIAS_TIER_LABEL_REQUIRED = "Etiqueta é obrigatória"
-    const val FERIAS_TIER_PRICE_ATHLETE_REQUIRED = "Preço atleta é obrigatório"
-    const val FERIAS_TIER_PRICE_NON_ATHLETE_REQUIRED = "Preço não-atleta é obrigatório"
-    const val FERIAS_TIER_UNIT_REQUIRED = "Unidade é obrigatória"
     const val FERIAS_SELECTIONS_REQUIRED = "Deve selecionar pelo menos um período"
-    const val FERIAS_TIER_ID_REQUIRED = "ID do período é obrigatório"
 
     const val COACH_CHILD_AUTOMATIC =
         "O encarregado é treinador ativo, por isso o desconto de filho de treinador aplica-se automaticamente. " +

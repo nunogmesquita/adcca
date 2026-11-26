@@ -56,9 +56,6 @@ class FeriasDesportivasEdition(
     var pricePerWeekNonAthlete: BigDecimal? = null,
 
     @OneToMany(mappedBy = "edition", cascade = [CascadeType.ALL], orphanRemoval = true)
-    var priceTiers: MutableList<FeriasDesportivasPriceTier> = mutableListOf(),
-
-    @OneToMany(mappedBy = "edition", cascade = [CascadeType.ALL], orphanRemoval = true)
     var dailyPrograms: MutableList<FeriasDesportivasDailyProgram> = mutableListOf(),
 
 ) : BaseEntity() {

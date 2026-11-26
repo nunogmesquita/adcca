@@ -3,7 +3,6 @@ import type {
 	CreateFeriasDesportivasEnrollmentRequest,
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
-	PriceTier,
 } from "./feriasDesportivas";
 import { API_BASE_URL } from "./http";
 
@@ -23,7 +22,6 @@ export interface CreateFeriasEditionRequest {
 	observations?: string;
 	maxCapacity?: number;
 	waitlistEnabled?: boolean;
-	tiers?: Omit<PriceTier, "id">[];
 	pricePerDayAthlete?: number;
 	pricePerDayNonAthlete?: number;
 	pricePerWeekAthlete?: number;
@@ -39,7 +37,6 @@ export interface UpdateFeriasEditionRequest {
 	observations?: string;
 	maxCapacity?: number;
 	waitlistEnabled?: boolean;
-	tiers?: Omit<PriceTier, "id">[];
 	pricePerDayAthlete?: number;
 	pricePerDayNonAthlete?: number;
 	pricePerWeekAthlete?: number;

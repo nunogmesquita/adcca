@@ -6,7 +6,7 @@ import { CreateFeriasEnrollmentForm } from "./CreateFeriasEnrollmentForm";
 
 const mockCreate = vi.fn();
 
-// A day-priced edition (no legacy tiers): Mon 6 – Fri 10 July 2026.
+// A day-priced edition: Mon 6 – Fri 10 July 2026.
 vi.mock("@/api/adminFeriasDesportivas", () => ({
 	fetchAdminFeriasEdition: () =>
 		Promise.resolve({
@@ -14,7 +14,6 @@ vi.mock("@/api/adminFeriasDesportivas", () => ({
 			name: "Verão 2026",
 			startDate: "2026-07-06",
 			endDate: "2026-07-10",
-			tiers: [],
 			dailyPrograms: [],
 			pricePerDayAthlete: 10,
 			pricePerDayNonAthlete: 15,
