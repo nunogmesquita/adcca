@@ -1267,6 +1267,9 @@ export const pt = {
 			birthDate: "Data de nascimento",
 			birthDateHint: "Dos 6 anos (1.º ano) aos 13 anos (7.º ano).",
 			nif: "NIF da criança",
+			athleteMatch:
+				"Este NIF corresponde a um atleta da ADCCA. Se for o caso, inscreva-o como atleta para ter o preço de atleta.",
+			useAthlete: "Inscrever como atleta ADCCA",
 		},
 		stepParent: {
 			title: "Dados do/a Encarregado/a de Educação",

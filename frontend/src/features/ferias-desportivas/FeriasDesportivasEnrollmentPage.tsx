@@ -266,6 +266,7 @@ export function FeriasDesportivasEnrollmentPage() {
 								setChildNif={setChildNif}
 								onBack={() => goBack("childType")}
 								onNext={() => setStep("parent")}
+								onUseAthlete={() => handleChildTypeSelect(true)}
 							/>
 						)}
 

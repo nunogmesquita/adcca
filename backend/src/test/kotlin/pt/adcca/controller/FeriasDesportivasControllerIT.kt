@@ -306,7 +306,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     @Test
     fun `children outside 6 to 13 years old are refused`() {
         val editionId = createEdition() // starts 2026-07-01
-        fun enrollWith(birthDate: String) = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+        fun enrollWith(birthDate: String, nif: String = "123456789") = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(
                 mapOf(
@@ -316,7 +316,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "childName" to "Age Child",
                     "childBirthDate" to birthDate,
                     "healthDeclaration" to true,
-                    "childNif" to "123456789",
+                    "childNif" to nif,
                     "selectedDays" to listOf("2026-07-06"),
                 ),
             )
@@ -331,8 +331,9 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             }
         }
         // Exactly 6, and 13 (turns 14 the day after the edition starts).
-        for (eligible in listOf("2020-07-01", "2012-07-02")) {
-            enrollWith(eligible).andExpect { status { isCreated() } }
+        // Two different children, so two different NIFs.
+        for ((eligible, nif) in listOf("2020-07-01" to "123456789", "2012-07-02" to "234567899")) {
+            enrollWith(eligible, nif).andExpect { status { isCreated() } }
         }
     }
 
@@ -377,6 +378,64 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         val enrollmentId = objectMapper.readTree(created.response.contentAsString)["id"].asText()
         mockMvc.get("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")
             .andExpect { jsonPath("$.childNif") { value("123456789") } }
+    }
+
+    @Test
+    fun `a new child with an athlete's NIF is sent to the athlete path`() {
+        val editionId = createEdition()
+        val owner = parentRepository.save(
+            Parent(name = "Owner", email = "fd-dup-owner-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        val nif = "234567899"
+        athleteRepository.save(
+            Athlete(name = "Real Athlete", birthDate = LocalDate.of(2015, 3, 10), gender = Gender.M, parent = owner)
+                .apply { this.nif = nif },
+        )
+        val email = "fd-dup-${System.nanoTime()}@test.com"
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "parentName" to "Someone",
+                    "parentEmail" to email,
+                    "childName" to "Not Really New",
+                    "childBirthDate" to "2015-03-10",
+                    "healthDeclaration" to true,
+                    "childNif" to nif,
+                    "selectedDays" to listOf("2026-07-06"),
+                ),
+            )
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("já é atleta da ADCCA")) }
+        }
+    }
+
+    @Test
+    fun `the same NIF cannot book the same day twice, even from another parent`() {
+        val editionId = createEdition()
+        fun book(email: String, name: String, day: String) = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "parentName" to "Parent",
+                    "parentEmail" to email,
+                    "childName" to name,
+                    "childBirthDate" to "2015-03-10",
+                    "healthDeclaration" to true,
+                    "childNif" to "345678907",
+                    "selectedDays" to listOf(day),
+                ),
+            )
+        }
+
+        book("fd-a-${System.nanoTime()}@test.com", "Maria Silva", "2026-07-06").andExpect { status { isCreated() } }
+        book("fd-b-${System.nanoTime()}@test.com", "Maria S.", "2026-07-06").andExpect { status { isConflict() } }
+        book("fd-c-${System.nanoTime()}@test.com", "Maria S.", "2026-07-07").andExpect { status { isCreated() } }
     }
 
     @Test

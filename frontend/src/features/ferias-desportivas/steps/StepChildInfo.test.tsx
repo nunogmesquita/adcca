@@ -1,6 +1,10 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StepChildInfo } from "./StepChildInfo";
+
+const api = vi.hoisted(() => ({ matchAthlete: vi.fn() }));
+vi.mock("@/api/client", () => api);
 
 afterEach(() => {
 	cleanup();
@@ -16,6 +20,7 @@ function renderStep(overrides: Partial<Parameters<typeof StepChildInfo>[0]> = {}
 		setChildNif: vi.fn(),
 		onBack: vi.fn(),
 		onNext: vi.fn(),
+		onUseAthlete: vi.fn(),
 	};
 	return render(<StepChildInfo {...defaults} {...overrides} />);
 }
@@ -49,5 +54,36 @@ describe("StepChildInfo", () => {
 			"data-complete",
 			"true",
 		);
+	});
+
+	it("points to the athlete path when the NIF belongs to an ADCCA athlete", async () => {
+		api.matchAthlete.mockResolvedValue({
+			tier: "CONFIDENT",
+			hasPriorEnrollment: true,
+			alreadyEnrolledThisSeason: true,
+		});
+		const onUseAthlete = vi.fn();
+		renderStep({ childNif: "123456789", onUseAthlete });
+
+		expect(
+			await screen.findByText(/corresponde a um atleta da ADCCA/, {}, { timeout: 2000 }),
+		).toBeTruthy();
+		expect(api.matchAthlete).toHaveBeenCalledWith(
+			expect.objectContaining({ nif: "123456789", name: "", birthDate: "" }),
+			expect.anything(),
+		);
+		await userEvent.click(screen.getByRole("button", { name: "Inscrever como atleta ADCCA" }));
+		expect(onUseAthlete).toHaveBeenCalledOnce();
+	});
+
+	it("says nothing when the NIF is nobody's", async () => {
+		api.matchAthlete.mockResolvedValue({
+			tier: "NONE",
+			hasPriorEnrollment: false,
+			alreadyEnrolledThisSeason: false,
+		});
+		renderStep({ childNif: "123456789" });
+		await new Promise((r) => setTimeout(r, 700));
+		expect(screen.queryByText(/corresponde a um atleta da ADCCA/)).toBeNull();
 	});
 });

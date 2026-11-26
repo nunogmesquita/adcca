@@ -1,4 +1,6 @@
 import { Field, FormStep, NavButtons } from "@/components/form";
+import { Button } from "@/components/ui";
+import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { validateNif, yesterdayIso } from "@/utils/validation";
 
@@ -11,6 +13,8 @@ interface StepChildInfoProps {
 	setChildNif: (v: string) => void;
 	onBack: () => void;
 	onNext: () => void;
+	/** Back to the start, to sign up as an existing ADCCA athlete. */
+	onUseAthlete: () => void;
 }
 
 export function StepChildInfo({
@@ -22,7 +26,11 @@ export function StepChildInfo({
 	setChildNif,
 	onBack,
 	onNext,
+	onUseAthlete,
 }: Readonly<StepChildInfoProps>) {
+	// Only the NIF is matched: a name and birth date alone never decide that a child is an athlete.
+	const athleteMatch = useAthleteMatchCheck({ name: "", birthDate: "", nif: childNif, cc: "" });
+
 	const canProceed =
 		childName.trim().length > 0 && childBirthDate.length > 0 && validateNif(childNif);
 
@@ -57,6 +65,17 @@ export function StepChildInfo({
 					required
 				/>
 			</div>
+			{athleteMatch && (
+				<div
+					role="status"
+					className="flex flex-col gap-3 border-l-4 border-secondary-ink bg-surface-dim p-4 sm:flex-row sm:items-center sm:justify-between"
+				>
+					<p className="text-body-sm text-on-surface">{t("ferias.stepChildInfo.athleteMatch")}</p>
+					<Button type="button" variant="secondary" size="sm" onClick={onUseAthlete}>
+						{t("ferias.stepChildInfo.useAthlete")}
+					</Button>
+				</div>
+			)}
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
 		</FormStep>
 	);

@@ -41,6 +41,8 @@ import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.PublicSubmitterResolver
+import pt.adcca.service.identity.AthleteMatchService
+import pt.adcca.service.identity.MatchTier
 import pt.adcca.service.SeasonService
 
 @RestController
@@ -53,6 +55,7 @@ class FeriasDesportivasController(
     private val enrollmentService: FeriasDesportivasEnrollmentService,
     private val seasonService: SeasonService,
     private val parentService: ParentService,
+    private val athleteMatchService: AthleteMatchService,
     private val documentService: DocumentService,
 ) {
 
@@ -252,6 +255,11 @@ class FeriasDesportivasController(
         if (submitter.athleteId == null && request.childNif.isNullOrBlank()) {
             throw BadRequestException(Messages.FERIAS_CHILD_NIF_REQUIRED)
         }
+        // A "new" child whose NIF is an active athlete's must take the athlete path, where the
+        // parent proves the link before the athlete rate applies.
+        if (submitter.athleteId == null && isActiveAthleteNif(request.childNif)) {
+            throw BadRequestException(Messages.FERIAS_CHILD_IS_ATHLETE)
+        }
 
         return performEnrollment(
             editionId = request.editionId,
@@ -283,6 +291,11 @@ class FeriasDesportivasController(
     }
 
     // --- Helper Methods ---
+
+    private fun isActiveAthleteNif(nif: String?): Boolean =
+        !nif.isNullOrBlank() &&
+            athleteMatchService.findMatches(cc = null, nif = nif, name = null, birthDate = null)
+                .any { it.tier == MatchTier.CONFIDENT && it.athlete.deletedAt == null }
 
     private fun performEnrollment(
         editionId: String,
