@@ -5,15 +5,17 @@ import type { DailyProgramInput } from "@/api/adminFeriasDesportivas";
 import {
 	createFeriasEdition,
 	deleteFeriasEdition,
+	deleteFeriasPoster,
 	fetchAdminFeriasEdition,
 	updateFeriasEdition,
+	uploadFeriasPoster,
 } from "@/api/adminFeriasDesportivas";
 import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
 	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
-import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
+import { CheckboxField, Field, FileField, FormSection, SelectField } from "@/components/form";
 import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
@@ -114,6 +116,12 @@ export function FeriasEditionForm() {
 		window.location.reload();
 	}
 
+	// Poster (Cartaz): the file picked, the one the edition already has, and whether it was removed.
+	const [posterFile, setPosterFile] = useState<File | null>(null);
+	const [posterUrl, setPosterUrl] = useState<string | null>(null);
+	const [posterRemoved, setPosterRemoved] = useState(false);
+	const [createdEditionId, setCreatedEditionId] = useState<string | null>(null);
+
 	const [loading, setLoading] = useState(false);
 	const [loadingData, setLoadingData] = useState(isEdit);
 	const [error, setError] = useState<string | null>(null);
@@ -162,6 +170,7 @@ export function FeriasEditionForm() {
 				setPricePerWeekNonAthlete(edition.pricePerWeekNonAthlete?.toString() ?? "");
 				setPricePerEditionAthlete(edition.pricePerEditionAthlete?.toString() ?? "");
 				setPricePerEditionNonAthlete(edition.pricePerEditionNonAthlete?.toString() ?? "");
+				setPosterUrl(edition.posterUrl);
 
 				// Load daily programs
 				const programs: Record<string, string> = {};
@@ -194,54 +203,39 @@ export function FeriasEditionForm() {
 			programName: dailyPrograms[date]?.trim() || null,
 		}));
 
+		const payload = {
+			name: derivedName,
+			startDate,
+			endDate,
+			season,
+			observations: observations || undefined,
+			maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
+			waitlistEnabled,
+			pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
+			pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
+			pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
+			pricePerWeekNonAthlete: pricePerWeekNonAthlete ? Number(pricePerWeekNonAthlete) : undefined,
+			pricePerEditionAthlete: pricePerEditionAthlete ? Number(pricePerEditionAthlete) : undefined,
+			pricePerEditionNonAthlete: pricePerEditionNonAthlete
+				? Number(pricePerEditionNonAthlete)
+				: undefined,
+			dailyPrograms: programsPayload,
+		};
+
 		try {
-			if (isEdit && id) {
-				await updateFeriasEdition(id, {
-					name: derivedName,
-					startDate,
-					endDate,
-					season,
-					observations: observations || undefined,
-					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
-					waitlistEnabled,
-					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
-					pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
-					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
-					pricePerWeekNonAthlete: pricePerWeekNonAthlete
-						? Number(pricePerWeekNonAthlete)
-						: undefined,
-					pricePerEditionAthlete: pricePerEditionAthlete
-						? Number(pricePerEditionAthlete)
-						: undefined,
-					pricePerEditionNonAthlete: pricePerEditionNonAthlete
-						? Number(pricePerEditionNonAthlete)
-						: undefined,
-					dailyPrograms: programsPayload,
-				});
+			// The poster is uploaded to an edition that exists, so a new edition is created first. If
+			// the upload then fails, trying again updates that edition instead of creating a second.
+			let editionId = id ?? createdEditionId;
+			if (editionId) {
+				await updateFeriasEdition(editionId, payload);
 			} else {
-				await createFeriasEdition({
-					name: derivedName,
-					type,
-					startDate,
-					endDate,
-					season,
-					observations: observations || undefined,
-					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
-					waitlistEnabled,
-					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
-					pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
-					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
-					pricePerWeekNonAthlete: pricePerWeekNonAthlete
-						? Number(pricePerWeekNonAthlete)
-						: undefined,
-					pricePerEditionAthlete: pricePerEditionAthlete
-						? Number(pricePerEditionAthlete)
-						: undefined,
-					pricePerEditionNonAthlete: pricePerEditionNonAthlete
-						? Number(pricePerEditionNonAthlete)
-						: undefined,
-					dailyPrograms: programsPayload,
-				});
+				editionId = (await createFeriasEdition({ ...payload, type })).id;
+				setCreatedEditionId(editionId);
+			}
+			if (posterFile) {
+				await uploadFeriasPoster(editionId, posterFile);
+			} else if (posterRemoved && posterUrl) {
+				await deleteFeriasPoster(editionId);
 			}
 			clearPersistedState();
 			navigate("/admin/ferias-desportivas");
@@ -435,6 +429,27 @@ export function FeriasEditionForm() {
 					<p className="mt-2 text-xs text-text-light">
 						{t("admin.feriasDesportivas.editionForm.pricingHint")}
 					</p>
+				</FormSection>
+
+				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionPoster")}>
+					<p className="mb-3 text-xs text-text-light">
+						{t("admin.feriasDesportivas.editionForm.posterHint")}
+					</p>
+					<FileField
+						label={t("admin.feriasDesportivas.editionForm.poster")}
+						kind="image"
+						file={posterFile}
+						current={!posterRemoved && posterUrl ? { url: posterUrl } : null}
+						onPick={(file) => {
+							setPosterFile(file);
+							setPosterRemoved(false);
+						}}
+						onRemove={() => {
+							setPosterFile(null);
+							setPosterRemoved(true);
+						}}
+						previewAlt={t("admin.feriasDesportivas.editionForm.posterPreview")}
+					/>
 				</FormSection>
 
 				{/* Daily Programs */}

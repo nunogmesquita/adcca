@@ -48,6 +48,8 @@ export interface FeriasDesportivasEdition {
 	pricePerEditionAthlete: number | null;
 	pricePerEditionNonAthlete: number | null;
 	dailyPrograms: DailyProgram[];
+	/** A signed link to the edition's Cartaz; null when it has none. */
+	posterUrl: string | null;
 	createdAt: string | null;
 }
 

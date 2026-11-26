@@ -27,6 +27,7 @@ import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
 import { formatDate } from "@/utils/dateUtils";
+import { FeriasPosters } from "./components/FeriasPosters";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
 import { StepDaySelect } from "./steps/StepDaySelect";
@@ -360,6 +361,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 			subtitle={hasOpenEdition ? t("ferias.editionCards.subtitle") : undefined}
 		>
 			{!hasOpenEdition && closedBanner}
+			<FeriasPosters editions={editions} />
 			<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				{FERIAS_TYPES.map((type) => {
 					const edition = editionsByType[type];

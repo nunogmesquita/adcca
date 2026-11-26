@@ -166,6 +166,15 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an admin can remove an edition's poster`() {
+        val editionId = createEdition()
+        mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/$editionId/poster")
+            .andExpect { status { isNoContent() } }
+        mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/${java.util.UUID.randomUUID()}/poster")
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
     fun `GET lists editions`() {
         createEdition()
         mockMvc.get("/api/v1/admin/ferias-desportivas/editions")

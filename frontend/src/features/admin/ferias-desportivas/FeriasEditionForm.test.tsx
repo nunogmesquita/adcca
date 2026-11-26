@@ -9,6 +9,8 @@ const api = vi.hoisted(() => ({
 	deleteFeriasEdition: vi.fn(),
 	fetchAdminFeriasEdition: vi.fn(),
 	updateFeriasEdition: vi.fn(),
+	uploadFeriasPoster: vi.fn(),
+	deleteFeriasPoster: vi.fn(),
 }));
 
 vi.mock("@/api/adminFeriasDesportivas", () => api);
@@ -92,5 +94,29 @@ describe("FeriasEditionForm draft", () => {
 		await userEvent.click(screen.getByRole("button", { name: /Criar/ }));
 		await waitFor(() => expect(screen.getByText("Lista")).toBeTruthy());
 		expect(sessionStorage.getItem(DRAFT_KEY)).toBeNull();
+	});
+
+	it("uploads the poster to the new edition, and a retry updates it rather than creating another", async () => {
+		sessionStorage.setItem(DRAFT_KEY, JSON.stringify(draft));
+		api.createFeriasEdition.mockResolvedValue({ id: "ed-1" });
+		api.updateFeriasEdition.mockResolvedValue({});
+		api.uploadFeriasPoster.mockRejectedValueOnce(new Error("Upload falhou"));
+		api.uploadFeriasPoster.mockResolvedValueOnce(undefined);
+		const { container } = renderForm();
+		await screen.findByText(/Recuperámos o rascunho/);
+
+		const poster = new File(["x"], "cartaz.png", { type: "image/png" });
+		const input = container.querySelector('input[type="file"]') as HTMLInputElement;
+		await userEvent.upload(input, poster);
+
+		await userEvent.click(screen.getByRole("button", { name: /Criar/ }));
+		expect(await screen.findByText("Upload falhou")).toBeTruthy();
+		expect(api.uploadFeriasPoster).toHaveBeenCalledWith("ed-1", poster);
+
+		await userEvent.click(screen.getByRole("button", { name: /Criar/ }));
+		await waitFor(() => expect(screen.getByText("Lista")).toBeTruthy());
+		expect(api.createFeriasEdition).toHaveBeenCalledOnce();
+		expect(api.updateFeriasEdition).toHaveBeenCalledWith("ed-1", expect.anything());
+		expect(api.uploadFeriasPoster).toHaveBeenCalledTimes(2);
 	});
 });

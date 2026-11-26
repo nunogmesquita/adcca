@@ -2,7 +2,13 @@ import { t } from "@/i18n";
 import { authFetch } from "./authFetch";
 import { API_BASE_URL, networkFetch, publicFetch, throwIfNotOk } from "./http";
 
-export type EntityType = "ATHLETE" | "PARENT" | "COACH" | "NEWS" | "EQUIPMENT_ITEM";
+export type EntityType =
+	| "ATHLETE"
+	| "PARENT"
+	| "COACH"
+	| "NEWS"
+	| "EQUIPMENT_ITEM"
+	| "FERIAS_EDITION";
 export type DocumentType =
 	| "PHOTO"
 	| "CITIZEN_CARD"
@@ -14,7 +20,8 @@ export type DocumentType =
 	| "SECURITY_COURSE"
 	| "PHYSIO_LICENCE"
 	| "NEWS_IMAGE"
-	| "EQUIPMENT_IMAGE";
+	| "EQUIPMENT_IMAGE"
+	| "FERIAS_POSTER";
 
 export interface DocumentInfo {
 	id: string;

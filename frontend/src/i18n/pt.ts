@@ -1219,6 +1219,10 @@ export const pt = {
 	},
 
 	ferias: {
+		poster: {
+			alt: "Cartaz das {{name}}",
+			enroll: "Inscrever nas {{name}}",
+		},
 		pageTitle: "Férias Desportivas",
 		stepperLabel: "Progresso da inscrição nas Férias Desportivas",
 		pageSubtitle: "Inscrição nas atividades de férias da ADCCA",
@@ -2621,6 +2625,11 @@ export const pt = {
 				submitLabel: "Criar inscrição",
 			},
 			editionForm: {
+				sectionPoster: "Cartaz",
+				poster: "Cartaz da edição",
+				posterHint:
+					"Aparece na página inicial, em Férias Desportivas e nas inscrições enquanto a edição estiver aberta.",
+				posterPreview: "Pré-visualização do cartaz",
 				draftRestored: "Recuperámos o rascunho que estava a preencher.",
 				draftDiscard: "Descartar rascunho",
 				createTitle: "Nova Edição - Férias Desportivas",
