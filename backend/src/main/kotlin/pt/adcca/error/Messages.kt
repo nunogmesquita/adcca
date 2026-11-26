@@ -332,6 +332,8 @@ object Messages {
     // Validation fallbacks
     const val VALIDATION_INVALID_VALUE = "Valor inválido"
     const val VALIDATION_INVALID_INPUT = "Dados de entrada inválidos"
+    const val REQUEST_UNREADABLE =
+        "Não foi possível ler os dados enviados. Verifique os campos preenchidos (datas e valores) e tente novamente."
     const val UPLOAD_TOO_LARGE = "O ficheiro é demasiado grande."
 
     // DTO validation — athlete
