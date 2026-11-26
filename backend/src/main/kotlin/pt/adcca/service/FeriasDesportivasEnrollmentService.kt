@@ -217,6 +217,7 @@ class FeriasDesportivasEnrollmentService(
      * Calculates pricing based on selected days:
      * - Groups days by ISO week
      * - If all 5 weekdays (Mon-Fri) of a week are selected AND within the edition range, apply weekly rate
+     *   (when the edition has one; otherwise the days are charged one by one)
      * - Otherwise, apply daily rate for each day in that week
      */
     internal fun calculateDayBasedPricing(
@@ -232,13 +233,8 @@ class FeriasDesportivasEnrollmentService(
                 ?: throw BadRequestException("Preço por dia não configurado para esta edição")
         }
 
-        val weekPrice = if (isAdccaAthlete) {
-            edition.pricePerWeekAthlete
-                ?: throw BadRequestException("Preço por semana não configurado para esta edição")
-        } else {
-            edition.pricePerWeekNonAthlete
-                ?: throw BadRequestException("Preço por semana não configurado para esta edição")
-        }
+        // Optional: without a week price a full week is simply the sum of its days.
+        val weekPrice = if (isAdccaAthlete) edition.pricePerWeekAthlete else edition.pricePerWeekNonAthlete
 
         val weekFields = WeekFields.of(Locale.of("pt", "PT"))
         val daysByWeek = selectedDays.sorted().groupBy { it.get(weekFields.weekOfWeekBasedYear()) }
@@ -251,7 +247,7 @@ class FeriasDesportivasEnrollmentService(
         for ((weekNumber, daysInWeek) in daysByWeek) {
             // Find all weekdays of this ISO week that fall within the edition range
             val weekdaysInRange = getWeekdaysInEditionForWeek(weekNumber, weekFields, edition)
-            val isFullWeek = weekdaysInRange.isNotEmpty() &&
+            val isFullWeek = weekPrice != null && weekdaysInRange.isNotEmpty() &&
                 daysInWeek.sorted() == weekdaysInRange.sorted()
 
             if (isFullWeek) {
@@ -268,7 +264,7 @@ class FeriasDesportivasEnrollmentService(
 
         // Build legacy tiers for backward compat display
         val legacyTiers = mutableListOf<SelectedTier>()
-        if (fullWeeks > 0) {
+        if (weekPrice != null && fullWeeks > 0) {
             legacyTiers.add(
                 SelectedTier(tierId = "week", label = "Semana completa", quantity = fullWeeks, unitPrice = weekPrice),
             )
@@ -411,7 +407,7 @@ data class DayBasedPricingResult(
     val fullWeeks: Int,
     val individualDays: Int,
     val dayPrice: BigDecimal,
-    val weekPrice: BigDecimal,
+    val weekPrice: BigDecimal?,
     val legacyTiers: List<SelectedTier>,
     val weekBreakdown: List<WeekPricingBreakdown>,
 )

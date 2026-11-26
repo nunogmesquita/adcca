@@ -97,7 +97,7 @@ export function FeriasDayPicker({
 								/>
 							)}
 							<span className="text-sm font-medium text-on-surface-variant">{group.weekLabel}</span>
-							{isFullWeekPossible && allWeekSelected && pricing && (
+							{isFullWeekPossible && allWeekSelected && pricing?.weekPrice != null && (
 								<span className="ml-auto text-xs font-medium text-status-success-text">
 									{t("ferias.stepDaySelect.weekPriceLabel", {
 										price: money(pricing.weekPrice),
@@ -136,7 +136,7 @@ export function FeriasDayPicker({
 							<span>
 								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
 							</span>
-							<span>{money(pricing.fullWeeks * pricing.weekPrice)}</span>
+							<span>{money(pricing.fullWeeks * (pricing.weekPrice ?? 0))}</span>
 						</div>
 					)}
 					{pricing.individualDays > 0 && (

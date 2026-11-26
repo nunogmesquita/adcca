@@ -2648,14 +2648,14 @@ export const pt = {
 				sectionPricing: "Preços",
 				pricePerDayAthlete: "Preço por dia (atleta)",
 				pricePerDayNonAthlete: "Preço por dia (não-atleta)",
-				pricePerWeekAthlete: "Preço por semana (atleta)",
-				pricePerWeekNonAthlete: "Preço por semana (não-atleta)",
+				pricePerWeekAthlete: "Preço por semana (atleta), opcional",
+				pricePerWeekNonAthlete: "Preço por semana (não-atleta), opcional",
 				sectionDailyProgram: "Programa Diário",
 				dailyProgramHint: 'Indique a atividade para cada dia. Deixe em branco para "Por definir".',
 				dailyProgramPlaceholder: "Por definir",
 				derivedName: "Férias Desportivas {{type}} {{season}}",
 				pricingHint:
-					"Se todas as 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal (mais económico). Caso contrário, aplica-se o preço diário por cada dia individual.",
+					"Se todas as 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal, se estiver definido. Caso contrário, aplica-se o preço diário por cada dia, ou seja, a semana é a soma dos dias.",
 			},
 			attendance: {
 				exportTitle: "Exportar Mapa de Presenças",

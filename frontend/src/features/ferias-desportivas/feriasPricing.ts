@@ -20,12 +20,13 @@ export interface FeriasPricing {
 	fullWeeks: number;
 	individualDays: number;
 	dayPrice: number;
-	weekPrice: number;
+	/** Null when the edition has no week price: a full week is just its days added up. */
+	weekPrice: number | null;
 }
 
 /**
  * The price of [selectedDays], as the backend charges it (calculateDayBasedPricing): a week whose
- * five weekdays are all selected costs the week price, any other selected day the day price.
+ * five weekdays are all selected costs the week price (when the edition has one), any other selected day the day price.
  * ADCCA athletes pay the athlete rates.
  */
 export function feriasPricing(
@@ -36,7 +37,7 @@ export function feriasPricing(
 	const dayPrice =
 		(isAdccaAthlete ? edition.pricePerDayAthlete : edition.pricePerDayNonAthlete) ?? 0;
 	const weekPrice =
-		(isAdccaAthlete ? edition.pricePerWeekAthlete : edition.pricePerWeekNonAthlete) ?? 0;
+		(isAdccaAthlete ? edition.pricePerWeekAthlete : edition.pricePerWeekNonAthlete) ?? null;
 	const selected = new Set(selectedDays);
 
 	let total = 0;
@@ -44,7 +45,7 @@ export function feriasPricing(
 	let individualDays = 0;
 	for (const weekDays of editionWeeks(edition)) {
 		const picked = weekDays.filter((d) => selected.has(d)).length;
-		if (picked === 5 && weekDays.length === 5) {
+		if (weekPrice !== null && picked === 5 && weekDays.length === 5) {
 			total += weekPrice;
 			fullWeeks++;
 		} else {

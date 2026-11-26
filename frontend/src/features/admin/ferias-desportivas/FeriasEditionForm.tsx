@@ -305,7 +305,6 @@ export function FeriasEditionForm() {
 							step="0.01"
 							min="0"
 							onChange={setPricePerWeekAthlete}
-							required
 						/>
 						<Field
 							label={t("admin.feriasDesportivas.editionForm.pricePerWeekNonAthlete")}
@@ -314,7 +313,6 @@ export function FeriasEditionForm() {
 							step="0.01"
 							min="0"
 							onChange={setPricePerWeekNonAthlete}
-							required
 						/>
 					</div>
 					<p className="mt-2 text-xs text-text-light">

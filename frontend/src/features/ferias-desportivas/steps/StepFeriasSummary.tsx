@@ -80,7 +80,7 @@ export function StepFeriasSummary({
 							<span>
 								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
 							</span>
-							<span>{money(pricing.fullWeeks * pricing.weekPrice)}</span>
+							<span>{money(pricing.fullWeeks * (pricing.weekPrice ?? 0))}</span>
 						</div>
 					)}
 					{pricing.individualDays > 0 && (

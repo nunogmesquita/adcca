@@ -153,6 +153,24 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `a full week costs the sum of its days when the edition has no week price`() {
+        val edition = createEdition()
+        edition.pricePerWeekAthlete = null
+        edition.pricePerWeekNonAthlete = null
+
+        val pricing = service.calculateDayBasedPricing(
+            edition,
+            (6..10).map { LocalDate.of(2026, 7, it) },
+            isAdccaAthlete = true,
+        )
+
+        // 5 x 25, charged as individual days rather than a week.
+        assertEquals(0, BigDecimal("125.00").compareTo(pricing.totalAmount))
+        assertEquals(0, pricing.fullWeeks)
+        assertEquals(5, pricing.individualDays)
+    }
+
+    @Test
     fun `enroll throws when edition closed`() {
         val edition = createEdition(open = false)
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))

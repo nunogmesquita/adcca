@@ -35,4 +35,19 @@ describe("feriasPricing", () => {
 		const shortWeek = ["2026-07-13", "2026-07-14", "2026-07-15"];
 		expect(feriasPricing(edition, shortWeek, false).total).toBe(45);
 	});
+
+	it("adds the days up when the edition has no week price", () => {
+		const noWeekPrice = {
+			...edition,
+			pricePerWeekAthlete: null,
+			pricePerWeekNonAthlete: null,
+		} as FeriasDesportivasEdition;
+		expect(feriasPricing(noWeekPrice, firstWeek, true)).toEqual({
+			total: 50,
+			fullWeeks: 0,
+			individualDays: 5,
+			dayPrice: 10,
+			weekPrice: null,
+		});
+	});
 });
