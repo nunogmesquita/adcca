@@ -61,7 +61,7 @@ export function StepDaySelect({
 							{edition.startDate} — {edition.endDate}
 						</div>
 						{edition.observations && (
-							<p className="mt-2 whitespace-pre-line text-xs text-on-surface-variant">
+							<p className="text-prose mt-2 whitespace-pre-line text-xs text-on-surface-variant">
 								{edition.observations}
 							</p>
 						)}

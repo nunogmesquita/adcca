@@ -44,6 +44,7 @@ import {
 	validatePhone,
 } from "@/utils/validation";
 import { ArchivedAthletesList } from "./components/ArchivedAthletesList";
+import { CoGuardedAthletesList } from "./components/CoGuardedAthletesList";
 import { ParentCoachLinks } from "./ParentCoachLinks";
 import { ParentCreditSection } from "./ParentCreditSection";
 import { ParentFields } from "./ParentForm";
@@ -60,7 +61,6 @@ function buildFormFromParent(p: ParentDetail): UpdateParentRequest {
 		ccValidity: p.ccValidity ?? undefined,
 		relation: p.relation,
 		whatsAppConsent: p.whatsAppConsent,
-		coachChildDiscount: p.coachChildDiscount,
 	};
 }
 
@@ -283,7 +283,7 @@ export function ParentDetailPage() {
 						form={form}
 						editing={false}
 						onChange={setForm}
-						coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
+						coachChild={detail.isCoachChild}
 						hideIdentity={readOnly}
 					/>
 				</DetailSection>
@@ -307,7 +307,7 @@ export function ParentDetailPage() {
 						form={personal.draft}
 						editing
 						onChange={personal.setDraft}
-						coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
+						coachChild={detail.isCoachChild}
 						inDialog
 					/>
 				)}
@@ -317,7 +317,7 @@ export function ParentDetailPage() {
 
 			{/* Athletes */}
 			<DetailSection title={t("admin.parents.sections.athletes")} count={detail.athletes.length}>
-				{detail.athletes.length === 0 ? (
+				{detail.athletes.length === 0 && !detail.coGuardedAthletes?.length ? (
 					<EmptyState variant="section" message={t("admin.parents.detail.noAthletes")} />
 				) : (
 					<div className="space-y-2">
@@ -447,6 +447,11 @@ export function ParentDetailPage() {
 						))}
 					</div>
 				)}
+				<CoGuardedAthletesList
+					athletes={detail.coGuardedAthletes ?? []}
+					athleteHref={(athleteId) => `${panelBase}/atletas/${athleteId}`}
+					parentHref={(parentId) => `${panelBase}/encarregados-educacao/${parentId}`}
+				/>
 				<ArchivedAthletesList
 					athletes={detail.archivedAthletes ?? []}
 					hrefOf={(athleteId) => `${panelBase}/atletas/${athleteId}`}

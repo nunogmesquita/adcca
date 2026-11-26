@@ -42,6 +42,11 @@ interface AthleteFieldsProps {
 	hideIdentity?: boolean;
 	/** Two columns at most, for the narrower edit dialog. */
 	inDialog?: boolean;
+	/**
+	 * Whether the image consent can be set: it is kept on the latest enrolment, so not before the
+	 * first one. The box shows only when the form carries the consent (an existing record).
+	 */
+	imageConsentEditable?: boolean;
 }
 
 function gridClass(inDialog: boolean | undefined): string {
@@ -68,6 +73,7 @@ export function AthletePersonalFields({
 	onChange,
 	hideIdentity = false,
 	inDialog,
+	imageConsentEditable = false,
 }: Readonly<AthleteFieldsProps>) {
 	function set(patch: Partial<UpdateAthleteRequest>) {
 		onChange({ ...form, ...patch });
@@ -195,6 +201,21 @@ export function AthletePersonalFields({
 				editing={editing}
 				onChange={(v) => set({ isCaldinhasStudent: v })}
 			/>
+			{form.imageConsent !== undefined && (
+				<div>
+					<CheckboxField
+						label={t("admin.athletes.form.imageConsent")}
+						checked={form.imageConsent === true}
+						editing={editing && imageConsentEditable}
+						onChange={(v) => set({ imageConsent: v })}
+					/>
+					{editing && !imageConsentEditable && (
+						<p className="mt-1 text-xs text-on-surface-variant">
+							{t("admin.athletes.form.imageConsentNoEnrollment")}
+						</p>
+					)}
+				</div>
+			)}
 		</div>
 	);
 }

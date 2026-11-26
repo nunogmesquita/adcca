@@ -30,6 +30,28 @@ describe("useAthleteMatchCheck", () => {
 		expect(matchAthlete).not.toHaveBeenCalled();
 	});
 
+	it("does not call the API with a valid NIF but no birth date", () => {
+		renderHook(() => useAthleteMatchCheck({ ...baseInput, birthDate: "", nif: "123456789" }));
+		vi.advanceTimersByTime(1000);
+		expect(matchAthlete).not.toHaveBeenCalled();
+	});
+
+	it("leaves an empty name out of the request", async () => {
+		vi.mocked(matchAthlete).mockResolvedValue({
+			tier: "NONE",
+			hasPriorEnrollment: false,
+			alreadyEnrolledThisSeason: false,
+		});
+		renderHook(() => useAthleteMatchCheck({ ...baseInput, name: "", nif: "123456789" }));
+		await act(async () => {
+			await vi.advanceTimersByTimeAsync(500);
+		});
+		expect(matchAthlete).toHaveBeenCalledWith(
+			{ name: undefined, birthDate: "2015-03-10", nif: "123456789", cc: undefined },
+			expect.anything(),
+		);
+	});
+
 	it("does not call the API when disabled", () => {
 		renderHook(() => useAthleteMatchCheck(baseInput, false));
 		vi.advanceTimersByTime(1000);

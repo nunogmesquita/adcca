@@ -304,7 +304,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `children outside 6 to 13 years old are refused`() {
+    fun `children turning 6 to 13 in the edition's year are taken, others refused`() {
         val editionId = createEdition() // starts 2026-07-01
         fun enrollWith(birthDate: String, nif: String = "123456789") = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
             contentType = MediaType.APPLICATION_JSON
@@ -323,16 +323,16 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             verifiedParent()
         }
 
-        // 5 years old on 2026-07-01, and 14.
-        for (tooYoungOrOld in listOf("2021-07-02", "2012-07-01")) {
+        // Turning 5 in 2026, and 14.
+        for (tooYoungOrOld in listOf("2021-01-01", "2012-12-31")) {
             enrollWith(tooYoungOrOld).andExpect {
                 status { isBadRequest() }
                 jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("dos 6 anos (1.º ano) aos 13 anos (7.º ano)")) }
             }
         }
-        // Exactly 6, and 13 (turns 14 the day after the edition starts).
+        // Turning 6 only on 31 December, and turning 13 on 1 January.
         // Two different children, so two different NIFs.
-        for ((eligible, nif) in listOf("2020-07-01" to "123456789", "2012-07-02" to "234567899")) {
+        for ((eligible, nif) in listOf("2020-12-31" to "123456789", "2013-01-01" to "234567899")) {
             enrollWith(eligible, nif).andExpect { status { isCreated() } }
         }
     }

@@ -405,12 +405,20 @@ function ExtraFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
 	const set = (patch: Partial<EnrollmentFormFields>) => onChange?.({ ...f, ...patch });
 	return (
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-			<CheckboxField
-				label={t("admin.enrollments.form.isCoachChild")}
-				checked={f.isCoachChild}
-				editing={editing}
-				onChange={(isCoachChild) => set({ isCoachChild })}
-			/>
+			<div>
+				{/* Shown, never edited: only a coach match or link decides the discount. */}
+				<CheckboxField
+					label={t("admin.enrollments.form.isCoachChild")}
+					checked={f.isCoachChild}
+					editing={false}
+					onChange={() => {}}
+				/>
+				{editing && (
+					<p className="mt-1 text-xs text-on-surface-variant">
+						{t("admin.parents.form.coachChildRule")}
+					</p>
+				)}
+			</div>
 			<Field
 				label={t("common.observations")}
 				value={editing ? f.observations : f.observations || "—"}

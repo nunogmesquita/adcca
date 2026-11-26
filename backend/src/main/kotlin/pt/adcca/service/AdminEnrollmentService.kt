@@ -187,8 +187,8 @@ class AdminEnrollmentService(
             }
         }
 
-        if (request.isCoachChild) parent.coachChildDiscount = true
-        request.coachId?.let { coachFamilyService.link(it, athlete.id!!, applyDiscount = true) }
+        // The coach link decides the coach-child discount; the form's own tick decides nothing.
+        request.coachId?.let { coachFamilyService.link(it, athlete.id!!) }
         val submission = adminSubmission(athlete, parent, season, request, existing?.let { latestSubmission(it) })
 
         val enrollments = request.selections.map { sel ->
@@ -273,14 +273,6 @@ class AdminEnrollmentService(
         parent.ccValidity = request.parent.ccValidity
         parent.relation = ParentRelation.valueOf(request.parent.relation)
         parent.whatsAppConsent = request.parent.whatsAppConsent
-        // The form shows the effective status; only a change of it is an admin decision.
-        if (request.isCoachChild != coachChildRule.applies(parent)) {
-            // The coach match is automatic: unticking would clear the flag yet the discount would stay.
-            if (!request.isCoachChild && coachChildRule.isAutomatic(parent)) {
-                throw BadRequestException(Messages.COACH_CHILD_AUTOMATIC)
-            }
-            parent.coachChildDiscount = request.isCoachChild
-        }
         parentRepository.save(parent)
         familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, parentBefore, FamilyFields.of(parent))
 

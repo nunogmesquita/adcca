@@ -4,10 +4,17 @@ import java.time.Instant
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
+import pt.adcca.model.Athlete
+import pt.adcca.model.FieldChange
+import pt.adcca.model.ParentChangeActor
+import pt.adcca.model.ParentChangeKind
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.service.familychanges.FamilyChangeLogService
 
 /** An athlete whose guardian did not authorise images (refused, or never answered). */
 data class NoImageConsentAthlete(val id: UUID, val name: String, val activities: List<String> = emptyList())
@@ -22,7 +29,29 @@ class ImageConsentService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val seasonRepository: SeasonRepository,
+    private val familyChangeLog: FamilyChangeLogService,
 ) {
+
+    /**
+     * An admin records the image answer, e.g. from a paper form. It lives on the latest enrolment,
+     * as the guardian's own answer does, so an athlete never enrolled has nowhere to keep it.
+     */
+    @Transactional
+    fun setByAdmin(athlete: Athlete, granted: Boolean) {
+        val latest = submissionRepository.findByAthleteId(athlete.id!!).maxByOrNull { it.createdAt ?: Instant.EPOCH }
+            ?: throw BadRequestException(Messages.CONSENT_NO_ENROLLMENT)
+        if (latest.consentImage == granted) return
+        val change = FieldChange("consentImage", latest.consentImage?.toString(), granted.toString())
+        latest.consentImage = granted
+        submissionRepository.save(latest)
+        familyChangeLog.record(
+            athlete.parent.id!!,
+            athlete.id,
+            ParentChangeKind.CONSENT,
+            ParentChangeActor.ADMIN,
+            listOf(change),
+        )
+    }
 
     /** The image answer of each of [athleteIds] (null when never answered). */
     @Transactional(readOnly = true)

@@ -98,7 +98,6 @@ export function DiscountClaimItem({
 				<LinkCoachChildDialog
 					coach={coach}
 					athlete={{ id: claim.athleteId, name: claim.athleteName }}
-					discountChecked
 					onCancel={() => setCoach(null)}
 					onLinked={() => {
 						setCoach(null);

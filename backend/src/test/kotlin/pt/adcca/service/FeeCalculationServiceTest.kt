@@ -40,10 +40,15 @@ class FeeCalculationServiceTest {
     @Mock
     private lateinit var coachChildRule: CoachChildRule
 
+    /** The guardians the coach-child rule says yes to (the rule itself is tested on its own). */
+
+    private val coachChildParents = mutableListOf<Parent>()
+
+
     @org.junit.jupiter.api.BeforeEach
-    fun coachChildFollowsTheParentFlag() {
+    fun coachChildFollowsTheTestList() {
         lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
-            .thenAnswer { (it.arguments[0] as Parent).coachChildDiscount }
+            .thenAnswer { coachChildParents.any { p -> p === it.arguments[0] } }
     }
 
     @Mock
@@ -122,7 +127,7 @@ class FeeCalculationServiceTest {
         isCoachChild: Boolean = false,
         status: EnrollmentStatus = EnrollmentStatus.ACTIVE,
     ): Enrollment {
-        parent.coachChildDiscount = isCoachChild
+        if (isCoachChild) coachChildParents.add(parent)
         // A sibling is derived from the athlete's links, not stored on the submission.
         if (hasSibling) athlete.siblings.add(createAthlete(parent))
         val submission = EnrollmentSubmission(

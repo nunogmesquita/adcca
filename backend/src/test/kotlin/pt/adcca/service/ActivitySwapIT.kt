@@ -40,6 +40,8 @@ class ActivitySwapIT : IntegrationTestBase() {
     @Autowired private lateinit var enrollmentRepository: EnrollmentRepository
     @Autowired private lateinit var seasonRepository: SeasonRepository
     @Autowired private lateinit var settingsRepository: AssociationSettingsRepository
+    @Autowired private lateinit var coachRepository: pt.adcca.repository.CoachRepository
+    @Autowired private lateinit var coachChildRepository: pt.adcca.repository.CoachChildRepository
 
     private val season = "2026/2027"
 
@@ -107,10 +109,16 @@ class ActivitySwapIT : IntegrationTestBase() {
                     name = "Treinador",
                     email = "coach-${System.nanoTime()}@test.com",
                     relation = ParentRelation.PAI,
-                    coachChildDiscount = true,
                 ),
             )
             val child = athlete(parent, "Filho")
+            // The discount comes from the child's link to an active coach.
+            coachChildRepository.saveAndFlush(
+                pt.adcca.model.CoachChild(
+                    coach = coachRepository.saveAndFlush(pt.adcca.model.Coach(name = "Treinador ${System.nanoTime()}")),
+                    athlete = child,
+                ),
+            )
             val current = activity("Futsal", "Sub-9", BigDecimal("30.00"), fee = BigDecimal("10.00"))
             enroll(parent, child, current)
             val next = activity("Xadrez", "Todos", BigDecimal("20.00"), fee = BigDecimal("25.00"))

@@ -36,6 +36,12 @@ data class ParentListResponse(
     val athleteNames: List<String>,
     val totalMonthlyFee: Double?,
     val deletedAt: String? = null,
+    // The rest of the record, for the export.
+    val address: String? = null,
+    val postalCode: String? = null,
+    val city: String? = null,
+    /** Whether the coach-child discount applies. */
+    val isCoachChild: Boolean = false,
 )
 
 data class ParentDetailResponse(
@@ -51,14 +57,14 @@ data class ParentDetailResponse(
     val city: String?,
     val relation: String,
     val whatsAppConsent: Boolean,
-    /** The admin flag for the coach-child discount. */
-    val coachChildDiscount: Boolean,
-    /** Whether the discount applies: the admin flag, or the parent is an active coach. */
+    /** Whether the coach-child discount applies: the parent is an active coach, or a child is linked to one. */
     val isCoachChild: Boolean,
     /** The parent's current (non-archived) athletes. */
     val athletes: List<ParentAthleteResponse>,
     /** Archived athletes, shown apart as history. */
     val archivedAthletes: List<ParentAthleteResponse> = emptyList(),
+    /** Athletes this parent is a co-guardian of; another parent is their main guardian (and is billed). */
+    val coGuardedAthletes: List<CoGuardedAthleteResponse> = emptyList(),
     val documents: List<ParentDocumentResponse>,
     val createdAt: String,
     val deletedAt: String? = null,
@@ -86,6 +92,16 @@ data class ParentAthleteResponse(
     val totalMonthlyFee: Double?,
     val hasAthleteOverride: Boolean = false,
     val enrollmentFees: List<ParentAthleteEnrollmentFeeResponse> = emptyList(),
+    /** Signed link to the athlete's photo; null when there is none. */
+    val photoUrl: String? = null,
+)
+
+data class CoGuardedAthleteResponse(
+    val id: String,
+    val name: String,
+    val activeSports: List<String>,
+    val mainGuardianId: String,
+    val mainGuardianName: String,
     /** Signed link to the athlete's photo; null when there is none. */
     val photoUrl: String? = null,
 )
@@ -160,8 +176,6 @@ data class CreateParentRequest(
     val relation: String,
 
     val whatsAppConsent: Boolean = false,
-
-    val coachChildDiscount: Boolean? = null,
 )
 
 data class UpdateParentRequest(
@@ -205,7 +219,4 @@ data class UpdateParentRequest(
     override val relation: String,
 
     override val whatsAppConsent: Boolean = false,
-
-    /** Null leaves the admin flag as it is. */
-    val coachChildDiscount: Boolean? = null,
 ) : ParentFields

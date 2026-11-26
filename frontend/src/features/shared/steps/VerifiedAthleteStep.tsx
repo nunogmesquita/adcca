@@ -8,13 +8,19 @@ import { t } from "@/i18n";
 interface VerifiedAthleteStepProps {
 	onSelect: (athlete: AthleteSearchResult) => void;
 	onBack?: () => void;
+	/** Why the athlete just picked can't go on (e.g. outside the program's ages). */
+	error?: string | null;
 }
 
 /**
  * "Existing ADCCA athlete" step for the public wizards. The parent verifies their email first and
  * then picks from their own athletes, so no athlete data is ever looked up by name in public.
  */
-export function VerifiedAthleteStep({ onSelect, onBack }: Readonly<VerifiedAthleteStepProps>) {
+export function VerifiedAthleteStep({
+	onSelect,
+	onBack,
+	error,
+}: Readonly<VerifiedAthleteStepProps>) {
 	const [athletes, setAthletes] = useState<AthleteSearchResult[] | null>(null);
 
 	function handlePick(id: string) {
@@ -36,6 +42,14 @@ export function VerifiedAthleteStep({ onSelect, onBack }: Readonly<VerifiedAthle
 					onSelect={handlePick}
 					onChangeEmail={() => setAthletes(null)}
 				/>
+			)}
+			{error && (
+				<p
+					role="alert"
+					className="text-body-sm border-l-4 border-status-danger-text bg-surface-dim p-4 text-status-danger-text"
+				>
+					{error}
+				</p>
 			)}
 			{onBack && <BackButton onClick={onBack} />}
 		</div>

@@ -34,13 +34,8 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { SuspensionSection } from "@/features/admin/shared/SuspensionSection";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
-import {
-	downloadExameMedico,
-	type ExameMedicoData,
-	isEligibleForExameMedico,
-	printExameMedico,
-} from "@/utils/fillExameMedico";
-import { downloadModelo2, type Modelo2Data, printModelo2 } from "@/utils/fillModelo2";
+import { type ExameMedicoData, isEligibleForExameMedico } from "@/utils/fillExameMedico";
+import type { Modelo2Data } from "@/utils/fillModelo2";
 import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
@@ -61,7 +56,6 @@ import { AthletePaymentsSection } from "./components/AthletePaymentsSection";
 import { ChangeGuardianDialog } from "./components/ChangeGuardianDialog";
 import { CoGuardianSection } from "./components/CoGuardianSection";
 import { EnrollmentHistorySection } from "./components/EnrollmentHistorySection";
-import { PdfPickerDialog } from "./components/PdfActions";
 import { SiblingsSection } from "./components/SiblingsSection";
 import { TeamsSection } from "./components/TeamsSection";
 
@@ -83,6 +77,7 @@ function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 		height: a.height,
 		weight: a.weight,
 		isCaldinhasStudent: a.isCaldinhasStudent,
+		imageConsent: a.imageConsent ?? null,
 		parent: {
 			name: a.parent.name,
 			email: a.parent.email,
@@ -109,6 +104,8 @@ function cleanFormForSubmission(form: UpdateAthleteRequest): UpdateAthleteReques
 		phone: form.phone || null,
 		height: form.height && form.height > 0 ? form.height : null,
 		weight: form.weight && form.weight > 0 ? form.weight : null,
+		// Unanswered stays unanswered until the admin ticks or unticks it.
+		imageConsent: form.imageConsent ?? undefined,
 		parent: form.parent
 			? {
 					...form.parent,
@@ -157,9 +154,6 @@ export function AthleteDetailPage() {
 	const [assigningTeam, setAssigningTeam] = useState<string | null>(null);
 
 	// PDF state
-	const [pdfAction, setPdfAction] = useState<"download" | "print" | null>(null);
-	const [showModelo2Picker, setShowModelo2Picker] = useState(false);
-	const [showExameMedicoPicker, setShowExameMedicoPicker] = useState(false);
 	const [showDocumentsDialog, setShowDocumentsDialog] = useState(false);
 
 	// --- Fetch ---
@@ -339,28 +333,6 @@ export function AthleteDetailPage() {
 		};
 	}
 
-	async function handleModelo2(action: "download" | "print") {
-		if (!athlete) return;
-		setPdfAction(action);
-		const data = modelo2DataOf(athlete);
-		try {
-			await (action === "print" ? printModelo2(data) : downloadModelo2(data));
-		} finally {
-			setPdfAction(null);
-		}
-	}
-
-	async function handleExameMedico(action: "download" | "print") {
-		if (!athlete) return;
-		setPdfAction(action);
-		const data = exameMedicoDataOf(athlete);
-		try {
-			await (action === "print" ? printExameMedico(data) : downloadExameMedico(data));
-		} finally {
-			setPdfAction(null);
-		}
-	}
-
 	// --- Render ---
 	if (loading) return <LoadingState />;
 	if (error && !athlete) {
@@ -402,7 +374,6 @@ export function AthleteDetailPage() {
 			},
 		];
 	} else {
-		const pdfBusy = pdfAction !== null;
 		menuActions = [
 			{
 				key: "physical",
@@ -428,28 +399,6 @@ export function AthleteDetailPage() {
 				icon: "folder_zip",
 				onSelect: () => setShowDocumentsDialog(true),
 			},
-			...(hasFutsalEnrollment
-				? [
-						{
-							key: "modelo2",
-							label: pdfBusy ? t("admin.athletes.processing") : t("admin.athletes.modelo2"),
-							icon: "description",
-							disabled: pdfBusy,
-							onSelect: () => setShowModelo2Picker(true),
-						},
-					]
-				: []),
-			...(hasExameMedicoEligibility
-				? [
-						{
-							key: "exameMedico",
-							label: pdfBusy ? t("admin.athletes.processing") : t("admin.athletes.exameMedico"),
-							icon: "medical_information",
-							disabled: pdfBusy,
-							onSelect: () => setShowExameMedicoPicker(true),
-						},
-					]
-				: []),
 		];
 	}
 
@@ -482,28 +431,6 @@ export function AthleteDetailPage() {
 			<Button variant="outline" onClick={() => setShowDocumentsDialog(true)}>
 				{t("admin.athletes.documentsBundle.open")}
 			</Button>
-			{hasFutsalEnrollment && (
-				<Button
-					variant="outline"
-					disabled={pdfAction !== null}
-					onClick={() => setShowModelo2Picker(true)}
-					loading={pdfAction !== null}
-					loadingText={t("admin.athletes.processing")}
-				>
-					{t("admin.athletes.modelo2")}
-				</Button>
-			)}
-			{hasExameMedicoEligibility && (
-				<Button
-					variant="outline"
-					disabled={pdfAction !== null}
-					onClick={() => setShowExameMedicoPicker(true)}
-					loading={pdfAction !== null}
-					loadingText={t("admin.athletes.processing")}
-				>
-					{t("admin.athletes.exameMedico")}
-				</Button>
-			)}
 		</>
 	);
 
@@ -577,6 +504,7 @@ export function AthleteDetailPage() {
 					editing={false}
 					onChange={setForm}
 					hideIdentity={readOnly}
+					imageConsentEditable={athlete.enrollmentHistory.length > 0}
 				/>
 			</DetailSection>
 
@@ -617,6 +545,7 @@ export function AthleteDetailPage() {
 						editing
 						onChange={personal.setDraft}
 						inDialog
+						imageConsentEditable={athlete.enrollmentHistory.length > 0}
 					/>
 				)}
 			</EditDialog>
@@ -781,28 +710,12 @@ export function AthleteDetailPage() {
 					}}
 				/>
 			)}
-			{showModelo2Picker && (
-				<PdfPickerDialog
-					title={t("admin.athletes.modelo2")}
-					onPrint={() => handleModelo2("print")}
-					onDownload={() => handleModelo2("download")}
-					onClose={() => setShowModelo2Picker(false)}
-				/>
-			)}
 			{showDocumentsDialog && (
 				<AthleteDocumentsDialog
 					athlete={athlete}
 					modelo2={hasFutsalEnrollment ? modelo2DataOf(athlete) : null}
 					exameMedico={hasExameMedicoEligibility ? exameMedicoDataOf(athlete) : null}
 					onClose={() => setShowDocumentsDialog(false)}
-				/>
-			)}
-			{showExameMedicoPicker && (
-				<PdfPickerDialog
-					title={t("admin.athletes.exameMedico")}
-					onPrint={() => handleExameMedico("print")}
-					onDownload={() => handleExameMedico("download")}
-					onClose={() => setShowExameMedicoPicker(false)}
 				/>
 			)}
 		</AdminDetailPage>

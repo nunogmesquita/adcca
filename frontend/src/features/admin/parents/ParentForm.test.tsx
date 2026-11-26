@@ -1,5 +1,4 @@
 import { cleanup, render, screen } from "@testing-library/react";
-import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UpdateParentRequest } from "@/api/parents";
 import { ParentFields as ParentForm } from "./ParentForm";
@@ -9,31 +8,24 @@ const form: UpdateParentRequest = {
 	email: "rui@test.com",
 	relation: "PAI",
 	whatsAppConsent: false,
-	coachChildDiscount: false,
 };
 
 afterEach(cleanup);
 
-describe("ParentForm coach-child flag", () => {
-	it("toggles the admin flag", async () => {
-		const onChange = vi.fn();
-		render(<ParentForm form={form} editing onChange={onChange} />);
+describe("ParentForm coach-child discount", () => {
+	it("shows the discount as decided, never as a box to tick", () => {
+		render(<ParentForm form={form} editing onChange={vi.fn()} coachChild />);
 
-		await userEvent.click(screen.getByLabelText("Desconto filho de treinador"));
-
-		expect(onChange).toHaveBeenCalledWith({ ...form, coachChildDiscount: true });
+		expect(screen.queryByLabelText("Desconto filho de treinador")).toBeNull();
+		expect(screen.getByText("Desconto filho de treinador")).toBeInTheDocument();
+		expect(screen.getByText("Sim")).toBeInTheDocument();
+		expect(screen.getByText(/associado a um treinador ativo/)).toBeInTheDocument();
 	});
 
-	it("explains an automatic coach match", () => {
-		render(<ParentForm form={form} editing onChange={vi.fn()} coachChildAutomatic />);
+	it("says no when neither a coach match nor a link applies", () => {
+		render(<ParentForm form={form} editing={false} onChange={vi.fn()} />);
 
-		expect(screen.getByText(/treinador ativo/)).toBeTruthy();
-	});
-
-	it("shows no explanation when the flag decides", () => {
-		render(<ParentForm form={form} editing onChange={vi.fn()} />);
-
-		expect(screen.queryByText(/treinador ativo/)).toBeNull();
+		expect(screen.getAllByText("Não").length).toBeGreaterThan(0);
 	});
 });
 

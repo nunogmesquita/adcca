@@ -5,6 +5,7 @@ import { ArchivedBadge, Badge } from "@/components/ui";
 import { RELATIONS } from "@/data/constants";
 import { t } from "@/i18n";
 import { coachTitle } from "@/utils/coachTitle";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { shortName } from "@/utils/shortName";
@@ -31,10 +32,26 @@ export const PARENTS_COLUMNS: AdminListConfig<ParentListItem, ParentSortField>["
 	{ key: "totalMonthlyFee", card: "amount", label: t("admin.parents.columns.totalMonthlyFee") },
 ];
 
+/** Beyond the table's columns: the rest of the record, none ticked by default. */
+const EXTRA_EXPORT_COLUMNS = [
+	{ key: "nif", label: t("admin.shared.fieldLabels.nif") },
+	{ key: "cc", label: t("admin.shared.fieldLabels.cc") },
+	{ key: "ccValidity", label: t("admin.shared.fieldLabels.ccValidity") },
+	{ key: "address", label: t("admin.shared.fieldLabels.address") },
+	{ key: "postalCode", label: t("admin.shared.fieldLabels.zipCode") },
+	{ key: "city", label: t("admin.shared.fieldLabels.city") },
+	{ key: "whatsAppConsent", label: t("admin.shared.fieldLabels.whatsAppConsent") },
+	{ key: "isCoachChild", label: t("admin.parents.form.coachChildDiscount") },
+];
+
 export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
 	fetchFn: (season) => fetchParents(false, season),
 	useSeasons: true,
 	columns: PARENTS_COLUMNS,
+	exportColumns: [
+		...PARENTS_COLUMNS.map(({ key, label }) => ({ key, label })),
+		...EXTRA_EXPORT_COLUMNS,
+	],
 	defaultSortField: "name",
 	searchPlaceholder: t("admin.parents.searchPlaceholder"),
 	matchesSearch: (p, q) => matchesWords(q, p.name, p.email, ...p.athleteNames),
@@ -64,6 +81,14 @@ export const parentsConfig: AdminListConfig<ParentListItem, ParentSortField> = {
 		athleteCount: String(p.athleteCount),
 		athleteNames: p.athleteNames.join(", "),
 		totalMonthlyFee: p.totalMonthlyFee != null ? `${money(p.totalMonthlyFee)}` : "",
+		nif: p.nif ?? "",
+		cc: p.cc ?? "",
+		ccValidity: formatDate(p.ccValidity ?? null),
+		address: p.address ?? "",
+		postalCode: p.postalCode ?? "",
+		city: p.city ?? "",
+		whatsAppConsent: p.whatsAppConsent ? t("common.yes") : t("common.no"),
+		isCoachChild: p.isCoachChild ? t("common.yes") : t("common.no"),
 	}),
 };
 

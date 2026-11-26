@@ -56,10 +56,15 @@ class AthleteServiceTest {
     @Mock
     private lateinit var coachChildRule: CoachChildRule
 
+    /** The guardians the coach-child rule says yes to (the rule itself is tested on its own). */
+
+    private val coachChildParents = mutableListOf<Parent>()
+
+
     @BeforeEach
-    fun coachChildFollowsTheParentFlag() {
+    fun coachChildFollowsTheTestList() {
         lenient().`when`(coachChildRule.applies(any()))
-            .thenAnswer { (it.arguments[0] as Parent).coachChildDiscount }
+            .thenAnswer { coachChildParents.any { p -> p === it.arguments[0] } }
     }
 
     @Mock
@@ -85,6 +90,9 @@ class AthleteServiceTest {
 
     @Mock
     private lateinit var familyChangeLog: pt.adcca.service.familychanges.FamilyChangeLogService
+
+    @Mock
+    private lateinit var imageConsentService: ImageConsentService
 
     @Mock
     private lateinit var coachFamilyService: CoachFamilyService
@@ -160,7 +168,7 @@ class AthleteServiceTest {
         isCoachChild: Boolean = false,
         enrollments: List<Enrollment> = emptyList(),
     ): EnrollmentSubmission {
-        athlete.parent.coachChildDiscount = isCoachChild
+        if (isCoachChild) coachChildParents.add(athlete.parent)
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = athlete.parent,
@@ -238,6 +246,8 @@ class AthleteServiceTest {
         stubEnrollments(enrollment1, enrollment2)
         whenever(documentService.getPhotoUrls(any(), any()))
             .thenReturn(mapOf(athlete1.id!! to "https://s3.example.com/photo.jpg"))
+        whenever(documentService.getDocumentTypes(any(), any()))
+            .thenReturn(mapOf(athlete1.id!! to listOf("CITIZEN_CARD")))
 
         // When
         val result = athleteService.getAthletes()
@@ -256,6 +266,10 @@ class AthleteServiceTest {
         assertTrue(first.activeSports.contains("Futsal"))
         assertTrue(first.activeSports.contains("Xadrez"))
         assertEquals(1, first.siblingCount)
+        // The rest of the record rides along for the export.
+        assertEquals(listOf("Beatriz Ferreira"), first.siblingNames)
+        assertEquals(listOf("CITIZEN_CARD"), first.documentTypes)
+        assertEquals(athlete1.parent.phone, first.parentPhone)
         assertEquals("ACTIVE", first.status)
         assertEquals(null, first.deletedAt)
 

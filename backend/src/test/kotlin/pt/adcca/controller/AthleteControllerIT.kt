@@ -46,6 +46,9 @@ class AthleteControllerIT : IntegrationTestBase() {
     private lateinit var parentRepository: ParentRepository
 
     @Autowired
+    private lateinit var coachChildRule: pt.adcca.service.CoachChildRule
+
+    @Autowired
     private lateinit var athleteRepository: AthleteRepository
 
     @Autowired
@@ -263,6 +266,47 @@ class AthleteControllerIT : IntegrationTestBase() {
             .andExpect {
                 status { isNotFound() }
             }
+    }
+
+    @Test
+    fun `an admin sets the image consent on the athlete's latest enrolment`() {
+        val parent = parentRepository.save(Parent(
+            name = "IT Consent Parent",
+            email = "it-consent-${System.nanoTime()}@example.com",
+            relation = ParentRelation.MAE,
+        ))
+        val athlete = athleteRepository.save(Athlete(
+            name = "IT Consent",
+            birthDate = LocalDate.of(2016, 3, 15),
+            gender = Gender.F,
+            parent = parent,
+        ))
+        fun edit(consent: Boolean) = mockMvc.put("/api/v1/admin/athletes/${athlete.id}") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf("name" to "IT Consent", "birthDate" to "2016-03-15", "gender" to "F", "imageConsent" to consent),
+            )
+        }
+
+        // Never enrolled: nowhere to keep it.
+        edit(true).andExpect { status { isBadRequest() } }
+
+        val submission = enrollmentSubmissionRepository.save(EnrollmentSubmission(
+            athlete = athlete,
+            parent = parent,
+            season = "2026/2027",
+            consentCancel = true,
+            consentData = true,
+        ))
+        edit(true).andExpect {
+            status { isOk() }
+            jsonPath("$.imageConsent") { value(true) }
+        }
+        org.junit.jupiter.api.Assertions.assertEquals(
+            true,
+            enrollmentSubmissionRepository.findById(submission.id!!).get().consentImage,
+        )
+        edit(false).andExpect { jsonPath("$.imageConsent") { value(false) } }
     }
 
     @Test
@@ -736,7 +780,7 @@ class AthleteControllerIT : IntegrationTestBase() {
             coachChildRepository.existsByCoachIdAndAthleteId(coach.id!!, athleteId),
         )
         org.junit.jupiter.api.Assertions.assertTrue(
-            parentRepository.findByEmail(email).get().coachChildDiscount,
+            coachChildRule.applies(parentRepository.findByEmail(email).get()),
         )
     }
 

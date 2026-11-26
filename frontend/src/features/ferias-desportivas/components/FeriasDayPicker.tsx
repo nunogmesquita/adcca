@@ -70,6 +70,13 @@ export function FeriasDayPicker({
 		}
 	}
 
+	const allDates = weekGroups.flatMap((g) => g.days.map((d) => d.date));
+	const allSelected = allDates.every((d) => selectedDays.includes(d));
+
+	function toggleAll() {
+		setSelectedDays(allSelected ? [] : allDates);
+	}
+
 	if (weekGroups.length === 0) return null;
 
 	return (
@@ -78,6 +85,18 @@ export function FeriasDayPicker({
 				{t("ferias.stepDaySelect.selectDays")}
 			</h3>
 			<p className="text-xs text-text-muted">{t("ferias.stepDaySelect.selectDaysHint")}</p>
+
+			<label className="flex cursor-pointer items-center gap-3 rounded px-3 py-1.5 hover:bg-surface-dim">
+				<input
+					type="checkbox"
+					checked={allSelected}
+					onChange={toggleAll}
+					className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
+				/>
+				<span className="text-sm font-medium text-on-surface">
+					{t("ferias.stepDaySelect.selectAll")}
+				</span>
+			</label>
 
 			{weekGroups.map((group) => {
 				const weekDates = group.days.map((d) => d.date);

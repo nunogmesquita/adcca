@@ -1265,7 +1265,9 @@ export const pt = {
 			title: "Dados da criança",
 			fullName: "Nome completo",
 			birthDate: "Data de nascimento",
-			birthDateHint: "Dos 6 anos (1.º ano) aos 13 anos (7.º ano).",
+			birthDateHint: "Dos 6 (1.º ano) aos 13 anos (7.º ano).",
+			ageOutOfRange:
+				"As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano), a idade que fazem no ano da edição.",
 			nif: "NIF da criança",
 			athleteMatch:
 				"Este NIF corresponde a um atleta da ADCCA. Se for o caso, inscreva-o como atleta para ter o preço de atleta.",
@@ -1293,6 +1295,7 @@ export const pt = {
 			selectDays: "Escolha os dias",
 			selectDaysHint:
 				"Escolha os dias que pretende. Se escolher todos os dias de uma semana, aplica-se o preço semanal.",
+			selectAll: "Selecionar todos os dias",
 			tbd: "Por definir",
 			weekPrefix: "Semana",
 			fullEdition: "Edição completa",
@@ -1725,12 +1728,20 @@ export const pt = {
 				athleteCc: "Cartão de Cidadão do atleta",
 				parentCc: "Cartão de Cidadão do encarregado de educação",
 				missing: "sem documento",
+				print: "Imprimir",
+				printLabel: "Imprimir {{name}}",
 				download: "Descarregar ZIP",
 				skipped: "{{count}} documento(s) não puderam ser descarregados.",
 				error: "Não foi possível preparar o ZIP.",
 			},
 			modelo2: "Modelo 2",
 			exameMedico: "Exame médico",
+			exportColumns: {
+				futsalLevel: "Escalão Futsal",
+				parentPhone: "Telemóvel do EE",
+				parentNif: "NIF do EE",
+				siblingNames: "Irmãos",
+			},
 			processing: "A processar...",
 			modelo2Futsal: "Modelo 2 Futsal",
 			exameMedicoAthletes: "Exame médico — Atletas",
@@ -1758,6 +1769,9 @@ export const pt = {
 				parent: "Encarregado de educação",
 				openParent: "Abrir a ficha do encarregado de educação",
 				caldinhasStudent: "Aluno das Caldinhas",
+				imageConsent: "Autorização de imagem",
+				imageConsentNoEnrollment:
+					"Fica guardada na inscrição: disponível depois da primeira inscrição.",
 				whatsAppConsent: "Consentimento WhatsApp",
 				noSchoolYear: "— Sem ano escolar —",
 				parentCreate: "Criar novo",
@@ -1890,14 +1904,13 @@ export const pt = {
 			alsoGuardian: "Também é encarregado/a de educação:",
 			removeLabel: "Remover {{name}}",
 			linkTitle: "Associar treinador/a",
-			linkMessage: "{{athlete}} é filho/a de {{coach}}? Fica registado apenas como referência.",
+			linkMessage: "{{athlete}} é filho/a de {{coach}}?",
 			linkBtn: "Associar",
-			applyDiscount: "Aplicar também o desconto de filho/a de treinador/a",
 			discountNote:
-				"Aplica-se às próximas faturas de todos os atletas deste encarregado de educação.",
+				"O desconto de filho/a de treinador/a passa a aplicar-se às próximas faturas de todos os atletas deste encarregado de educação, enquanto o/a treinador/a estiver ativo/a.",
 			unlinkTitle: "Remover associação",
 			unlinkMessage:
-				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto, se existir, mantém-se.",
+				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto de filho/a de treinador/a deixa de se aplicar se não houver outra ligação.",
 			unlinkBtn: "Remover",
 			error: "Não foi possível guardar a associação.",
 		},
@@ -2074,6 +2087,8 @@ export const pt = {
 			deleteMessage:
 				"Arquivar o encarregado de educação {{name}}? Só é possível quando não tem atletas ativos nem compras por concluir. Pode repor mais tarde.",
 			archivedAthletes: "Atletas arquivados ({{count}})",
+			coGuardedAthletes: "Co-encarregado/a de",
+			coGuardedMain: "EE principal:",
 			erasedBanner:
 				"Os dados pessoais deste encarregado de educação foram apagados. O registo fica apenas para as faturas e inscrições que o referem.",
 			permanentDelete: {
@@ -2184,8 +2199,8 @@ export const pt = {
 				relationPlaceholder: "Selecionar...",
 				whatsAppConsent: "Consentimento WhatsApp",
 				coachChildDiscount: "Desconto filho de treinador",
-				coachChildAutomatic:
-					"Aplicado automaticamente: o encarregado de educação é treinador ativo.",
+				coachChildRule:
+					"Automático: aplica-se quando o encarregado de educação é treinador ativo ou um dos seus atletas está associado a um treinador ativo.",
 				saveEdit: "Guardar alterações",
 				saveCreate: "Criar EE",
 				errorSave: "Erro ao guardar",

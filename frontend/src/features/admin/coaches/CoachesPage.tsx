@@ -4,7 +4,6 @@ import type { Coach } from "@/api/coaches";
 import { deleteCoach, fetchCoachById } from "@/api/coaches";
 import type { DocumentType } from "@/api/documents";
 import { DataTable } from "@/components/table/DataTable";
-import type { ExportSubset } from "@/components/table/ExportDialog";
 import { resultCountLabel } from "@/components/table/resultCountLabel";
 import { EmptyState, LoadingState, PersonGrid } from "@/components/ui";
 import { ListViewToggle } from "@/components/ui/ListViewToggle";
@@ -16,6 +15,7 @@ import {
 	buildDocumentFilename,
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
+import { peopleExportSubsets } from "@/features/admin/shared/peopleExportSubsets";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useListView } from "@/hooks/useListView";
@@ -163,32 +163,15 @@ export function CoachesPage() {
 		[alphabeticalCoaches],
 	);
 
-	const exportSubsets = useMemo<ExportSubset[]>(() => {
-		const sports = [...new Set(list.items.flatMap((c) => c.sports ?? []))].sort((a, b) =>
-			a.localeCompare(b, "pt"),
-		);
-		const names = [...new Set(list.items.map((c) => c.name))].sort((a, b) =>
-			a.localeCompare(b, "pt"),
-		);
-		return [
-			{
-				key: "sport",
-				label: t("table.exportRowsBySport"),
-				options: sports.map((value) => ({ value, label: value })),
-				matches: (row, sport) =>
-					(row.sports ?? "")
-						.split(", ")
-						.map((s) => s.trim())
-						.includes(sport),
-			},
-			{
-				key: "person",
-				label: t("table.exportRowsByPerson"),
-				options: names.map((value) => ({ value, label: value })),
-				matches: (row, name) => row.name === name,
-			},
-		];
-	}, [list.items]);
+	const exportSubsets = useMemo(
+		() =>
+			peopleExportSubsets(list.items, {
+				sportsOf: (c) => c.sports ?? [],
+				nameOf: (c) => c.name,
+				sportKey: "sports",
+			}),
+		[list.items],
+	);
 
 	const coachesFor = (download: CoachDownload) =>
 		download.eligible ? alphabeticalCoaches.filter(download.eligible) : alphabeticalCoaches;

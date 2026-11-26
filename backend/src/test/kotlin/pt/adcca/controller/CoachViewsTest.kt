@@ -6,6 +6,7 @@ import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Test
 import pt.adcca.controller.dto.ActivityEnrolledAthleteResponse
 import pt.adcca.controller.dto.ActivityResponse
+import pt.adcca.controller.dto.AthleteListResponse
 import pt.adcca.controller.dto.ParentDetailResponse
 import pt.adcca.controller.dto.TeamAthleteResponse
 import pt.adcca.controller.dto.TeamResponse
@@ -37,6 +38,27 @@ class CoachViewsTest {
     }
 
     @Test
+    fun `athlete list view hides government ids, documents and fees`() {
+        val row = AthleteListResponse(
+            id = "a1", name = "Tiago", birthDate = "2015-01-01", gender = "M", schoolYear = null, phone = null,
+            isCaldinhasStudent = false, parentName = "Ana", parentEmail = "ana@test.com", enrollmentCount = 1,
+            activeSports = listOf("Futsal"), siblingCount = 0, futsalLevel = null, totalMonthlyFee = 30.0,
+            status = "ACTIVE", nif = "123456789", cc = "12345678", ccValidity = "2030-01-01",
+            parentNif = "234567899", documentTypes = listOf("CITIZEN_CARD"), city = "Famalicão",
+        )
+
+        val view = row.forCoach()
+
+        assertEquals(null, view.nif)
+        assertEquals(null, view.cc)
+        assertEquals(null, view.ccValidity)
+        assertEquals(null, view.parentNif)
+        assertEquals(emptyList<String>(), view.documentTypes)
+        assertEquals(null, view.totalMonthlyFee)
+        assertEquals("Famalicão", view.city)
+    }
+
+    @Test
     fun `parent view hides the coach-child discount`() {
         val parent = ParentDetailResponse(
             id = UUID.randomUUID().toString(),
@@ -51,7 +73,6 @@ class CoachViewsTest {
             city = null,
             relation = "MAE",
             whatsAppConsent = false,
-            coachChildDiscount = true,
             isCoachChild = true,
             athletes = emptyList(),
             documents = emptyList(),
@@ -60,7 +81,6 @@ class CoachViewsTest {
 
         val view = parent.forCoach(CoachScope(emptySet(), emptySet(), emptySet(), emptySet()))
 
-        assertFalse(view.coachChildDiscount)
         assertFalse(view.isCoachChild)
     }
 
@@ -70,7 +90,7 @@ class CoachViewsTest {
         val parent = ParentDetailResponse(
             id = UUID.randomUUID().toString(), name = "Mãe", email = "mae@example.com", phone = null, nif = null,
             cc = null, ccValidity = null, address = null, postalCode = null, city = null, relation = "MAE",
-            whatsAppConsent = false, coachChildDiscount = false, isCoachChild = false, athletes = emptyList(),
+            whatsAppConsent = false, isCoachChild = false, athletes = emptyList(),
             documents = emptyList(), createdAt = "2026-01-01T00:00:00Z", archivedAthletes = listOf(archived),
         )
 

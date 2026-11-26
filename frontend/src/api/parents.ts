@@ -15,6 +15,23 @@ export interface ParentListItem {
 	athleteNames: string[];
 	totalMonthlyFee: number | null;
 	deletedAt: string | null;
+	// The rest of the record, for the export.
+	cc?: string | null;
+	ccValidity?: string | null;
+	address?: string | null;
+	postalCode?: string | null;
+	city?: string | null;
+	/** Whether the coach-child discount applies. */
+	isCoachChild?: boolean;
+}
+
+export interface CoGuardedAthlete {
+	id: string;
+	name: string;
+	activeSports: string[];
+	mainGuardianId: string;
+	mainGuardianName: string;
+	photoUrl: string | null;
 }
 
 export interface ParentDetail {
@@ -27,14 +44,14 @@ export interface ParentDetail {
 	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
-	/** The admin flag for the coach-child discount. */
-	coachChildDiscount: boolean;
-	/** Whether the discount applies: the admin flag, or the parent is an active coach. */
+	/** Whether the coach-child discount applies: the parent is an active coach, or a child is linked to one. */
 	isCoachChild: boolean;
 	/** Current (non-archived) athletes. */
 	athletes: ParentAthlete[];
 	/** Archived athletes, shown apart. */
 	archivedAthletes: ParentAthlete[];
+	/** Athletes this parent is a co-guardian of; another parent is their main guardian (and is billed). */
+	coGuardedAthletes?: CoGuardedAthlete[];
 	/** Set once the parent was erased (terminal). */
 	anonymizedAt?: string | null;
 	documents: DocumentInfo[];
@@ -76,7 +93,6 @@ export interface CreateParentRequest {
 	ccValidity?: string;
 	relation: string;
 	whatsAppConsent: boolean;
-	coachChildDiscount?: boolean;
 }
 
 export type UpdateParentRequest = CreateParentRequest;

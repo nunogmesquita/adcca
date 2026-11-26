@@ -35,7 +35,7 @@ class CoachFamilyController(
     @PostMapping("/{id}/children")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun link(@PathVariable id: UUID, @Valid @RequestBody request: LinkCoachChildRequest) =
-        coachFamilyService.link(id, request.athleteId, request.applyDiscount)
+        coachFamilyService.link(id, request.athleteId)
 
     @DeleteMapping("/{id}/children/{athleteId}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

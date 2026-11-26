@@ -28,6 +28,20 @@ export interface AthleteListItem {
 	ccStatus?: CcExpiryStatus | null;
 	/** Signed link to the photo, for the photo view. */
 	photoUrl?: string | null;
+	// The rest of the record, for the export (left out for coaches where it is private).
+	nif?: string | null;
+	cc?: string | null;
+	ccValidity?: string | null;
+	address?: string | null;
+	zipCode?: string | null;
+	city?: string | null;
+	height?: number | null;
+	weight?: number | null;
+	parentPhone?: string | null;
+	parentNif?: string | null;
+	siblingNames?: string[];
+	/** The kinds of documents on file. */
+	documentTypes?: string[];
 }
 
 export type CcExpiryStatus = "EXPIRED" | "EXPIRING";
@@ -130,6 +144,8 @@ export interface UpdateAthleteRequest {
 	height?: number | null;
 	weight?: number | null;
 	isCaldinhasStudent: boolean;
+	/** On the record's edit: the image consent, kept on the latest enrolment. Null or absent leaves it. */
+	imageConsent?: boolean | null;
 	parentId?: string;
 	parent?: {
 		name: string;

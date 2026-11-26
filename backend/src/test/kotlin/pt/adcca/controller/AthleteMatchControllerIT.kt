@@ -71,6 +71,28 @@ class AthleteMatchControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a NIF with the child's birth date matches without a name`() {
+        val existing = seedAthlete("Rui Nif${System.nanoTime()}", LocalDate.of(2016, 5, 5))
+        existing.nif = "245781236"
+        athleteRepository.saveAndFlush(existing)
+
+        mockMvc.post("/api/v1/enrollments/athletes/match") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"birthDate": "2016-05-05", "nif": "245781236"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.tier") { value("CONFIDENT") }
+        }
+        mockMvc.post("/api/v1/enrollments/athletes/match") {
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"birthDate": "2016-05-06", "nif": "245781236"}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.tier") { value("NONE") }
+        }
+    }
+
+    @Test
     fun `unknown athlete returns NONE`() {
         mockMvc.post("/api/v1/enrollments/athletes/match") {
             contentType = MediaType.APPLICATION_JSON
@@ -122,10 +144,10 @@ class AthleteMatchControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `missing required name returns 400`() {
+    fun `missing birth date returns 400`() {
         mockMvc.post("/api/v1/enrollments/athletes/match") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"name": "", "birthDate": "2015-01-01"}"""
+            content = """{"name": "Rui", "nif": "123456789"}"""
         }.andExpect {
             status { isBadRequest() }
         }

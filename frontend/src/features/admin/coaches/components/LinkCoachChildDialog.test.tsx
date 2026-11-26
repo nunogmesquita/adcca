@@ -3,17 +3,13 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { LinkCoachChildDialog } from "./LinkCoachChildDialog";
 
-const api = vi.hoisted(() => ({ fetchAthleteCoachFamily: vi.fn(), linkCoachChild: vi.fn() }));
+const api = vi.hoisted(() => ({ linkCoachChild: vi.fn() }));
 vi.mock("@/api/coachFamily", () => api);
 
 const athlete = { id: "a1", name: "Tiago" };
 const coach = { id: "c1", name: "Rui Sá", kind: "COACH" as const };
-const TICK = "Aplicar também o desconto de filho/a de treinador/a";
 
 beforeEach(() => {
-	api.fetchAthleteCoachFamily
-		.mockReset()
-		.mockResolvedValue({ coaches: [], discountApplies: false });
 	api.linkCoachChild.mockReset().mockResolvedValue(undefined);
 });
 
@@ -34,47 +30,20 @@ function show(props = {}) {
 }
 
 describe("LinkCoachChildDialog", () => {
-	it("links without the discount unless it is ticked", async () => {
+	it("links the coach and says the discount follows", async () => {
 		const { onLinked } = show();
 
-		await screen.findByLabelText(TICK);
+		expect(screen.getByText(/passa a aplicar-se/)).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Associar" }));
 
-		expect(api.linkCoachChild).toHaveBeenCalledWith("c1", "a1", false);
+		expect(api.linkCoachChild).toHaveBeenCalledWith("c1", "a1");
 		await waitFor(() => expect(onLinked).toHaveBeenCalled());
 	});
 
-	it("applies the discount when ticked", async () => {
-		show();
-
-		await userEvent.click(await screen.findByLabelText(TICK));
-		await userEvent.click(screen.getByRole("button", { name: "Associar" }));
-
-		expect(api.linkCoachChild).toHaveBeenCalledWith("c1", "a1", true);
-	});
-
-	it("starts with the discount ticked when asked to", async () => {
-		show({ discountChecked: true });
-
-		expect(await screen.findByLabelText(TICK)).toBeChecked();
-		await userEvent.click(screen.getByRole("button", { name: "Associar" }));
-
-		expect(api.linkCoachChild).toHaveBeenCalledWith("c1", "a1", true);
-	});
-
-	it("does not offer the discount to a guardian who already has it", async () => {
-		api.fetchAthleteCoachFamily.mockResolvedValue({ coaches: [], discountApplies: true });
-		show();
-
-		await waitFor(() => expect(api.fetchAthleteCoachFamily).toHaveBeenCalled());
-		expect(screen.queryByLabelText(TICK)).toBeNull();
-	});
-
-	it("does not offer the discount for staff", async () => {
+	it("says nothing about a discount for staff", () => {
 		show({ coach: { ...coach, kind: "STAFF" } });
 
-		await waitFor(() => expect(api.fetchAthleteCoachFamily).toHaveBeenCalled());
-		expect(screen.queryByLabelText(TICK)).toBeNull();
+		expect(screen.queryByText(/passa a aplicar-se/)).toBeNull();
 	});
 
 	it("shows why saving failed", async () => {

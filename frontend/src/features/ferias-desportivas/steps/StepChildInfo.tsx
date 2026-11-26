@@ -3,6 +3,7 @@ import { Button } from "@/components/ui";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { validateNif, yesterdayIso } from "@/utils/validation";
+import { isFeriasAge } from "../feriasAge";
 
 interface StepChildInfoProps {
 	childName: string;
@@ -13,6 +14,8 @@ interface StepChildInfoProps {
 	setChildNif: (v: string) => void;
 	onBack: () => void;
 	onNext: () => void;
+	/** First day of the chosen edition, on which the child's age is counted. */
+	editionStartDate?: string;
 	/** Back to the start, to sign up as an existing ADCCA athlete. */
 	onUseAthlete: () => void;
 }
@@ -26,13 +29,28 @@ export function StepChildInfo({
 	setChildNif,
 	onBack,
 	onNext,
+	editionStartDate,
 	onUseAthlete,
 }: Readonly<StepChildInfoProps>) {
-	// Only the NIF is matched: a name and birth date alone never decide that a child is an athlete.
-	const athleteMatch = useAthleteMatchCheck({ name: "", birthDate: "", nif: childNif, cc: "" });
+	// Matched on the NIF, as the submit is: a name and birth date alone never decide that a child is
+	// an athlete. The endpoint asks for the birth date too, so a stranger can't probe a NIF.
+	const athleteMatch = useAthleteMatchCheck({
+		name: "",
+		birthDate: childBirthDate,
+		nif: childNif,
+		cc: "",
+	});
 
+	const ageOk = (birthDate: string) =>
+		!editionStartDate || isFeriasAge(birthDate, editionStartDate);
+
+	// The submit refuses an athlete's NIF on this path, so the parent is stopped here instead.
 	const canProceed =
-		childName.trim().length > 0 && childBirthDate.length > 0 && validateNif(childNif);
+		childName.trim().length > 0 &&
+		childBirthDate.length > 0 &&
+		ageOk(childBirthDate) &&
+		validateNif(childNif) &&
+		!athleteMatch;
 
 	return (
 		<FormStep title={t("ferias.stepChildInfo.title")}>
@@ -50,6 +68,8 @@ export function StepChildInfo({
 					type="date"
 					onChange={setChildBirthDate}
 					max={yesterdayIso()}
+					validate={ageOk}
+					errorMessage={t("ferias.stepChildInfo.ageOutOfRange")}
 					hint={t("ferias.stepChildInfo.birthDateHint")}
 					required
 				/>

@@ -20,7 +20,14 @@ beforeEach(() => {
 	api.fetchAthleteCoachFamily.mockReset().mockResolvedValue({
 		coaches: [
 			{ coachId: "c1", name: "Rui Sá", active: false, linked: true, guardian: false },
-			{ coachId: "c2", name: "Ana Sá", active: true, linked: false, guardian: true },
+			{
+				coachId: "c2",
+				name: "Ana Sá",
+				active: true,
+				linked: false,
+				guardian: true,
+				photoUrl: "https://files/ana.jpg",
+			},
 		],
 		discountApplies: false,
 	});
@@ -39,6 +46,14 @@ function show() {
 }
 
 describe("AthleteCoachSection", () => {
+	it("shows each coach's photo, or their initials without one", async () => {
+		show();
+
+		await screen.findByRole("link", { name: "Ana Sá" });
+		expect(document.querySelector('img[src="https://files/ana.jpg"]')).not.toBeNull();
+		expect(screen.getByText("RS")).toBeInTheDocument();
+	});
+
 	it("links to each coach and tags the guardian and the inactive", async () => {
 		show();
 
@@ -51,27 +66,24 @@ describe("AthleteCoachSection", () => {
 		expect(screen.queryByRole("button", { name: "Remover Ana Sá" })).toBeNull();
 	});
 
-	it("removes a link, warning that the discount stays", async () => {
+	it("removes a link, warning that the discount goes with it", async () => {
 		show();
 
 		await userEvent.click(await screen.findByRole("button", { name: "Remover Rui Sá" }));
 
-		expect(screen.getByText(/desconto, se existir, mantém-se/)).toBeInTheDocument();
+		expect(screen.getByText(/deixa de se aplicar/)).toBeInTheDocument();
 		await userEvent.click(screen.getByRole("button", { name: "Remover" }));
 		expect(api.unlinkCoachChild).toHaveBeenCalledWith("c1", "a1");
 		await waitFor(() => expect(api.fetchAthleteCoachFamily).toHaveBeenCalledTimes(2));
 	});
 
-	it("links a searched coach and can apply the discount", async () => {
+	it("links a searched coach", async () => {
 		show();
 
 		await userEvent.type(await screen.findByRole("combobox"), "paula");
 		await userEvent.click(await screen.findByText("Paula Lã"));
-		await userEvent.click(
-			await screen.findByLabelText("Aplicar também o desconto de filho/a de treinador/a"),
-		);
-		await userEvent.click(screen.getByRole("button", { name: "Associar" }));
+		await userEvent.click(await screen.findByRole("button", { name: "Associar" }));
 
-		expect(api.linkCoachChild).toHaveBeenCalledWith("c9", "a1", true);
+		expect(api.linkCoachChild).toHaveBeenCalledWith("c9", "a1");
 	});
 });

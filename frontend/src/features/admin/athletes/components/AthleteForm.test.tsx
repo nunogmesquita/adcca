@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UpdateAthleteRequest } from "@/api/athletes";
@@ -71,5 +72,37 @@ describe("AthleteForm", () => {
 			</MemoryRouter>,
 		);
 		expect(screen.getAllByText("NIF").length).toBe(2);
+	});
+});
+
+describe("AthletePersonalFields image consent", () => {
+	it("is set like the Caldinhas box once the athlete has an enrolment", async () => {
+		const onChange = vi.fn();
+		render(
+			<AthletePersonalFields
+				form={{ ...form, imageConsent: null }}
+				editing
+				onChange={onChange}
+				imageConsentEditable
+			/>,
+		);
+
+		await userEvent.click(screen.getByLabelText("Autorização de imagem"));
+
+		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ imageConsent: true }));
+	});
+
+	it("explains why it cannot be set before the first enrolment", () => {
+		render(
+			<AthletePersonalFields form={{ ...form, imageConsent: null }} editing onChange={vi.fn()} />,
+		);
+
+		expect(screen.queryByLabelText("Autorização de imagem")).toBeNull();
+		expect(screen.getByText(/depois da primeira inscrição/)).toBeInTheDocument();
+	});
+
+	it("is left out of a form without it, like the create form", () => {
+		render(<AthletePersonalFields form={form} editing onChange={vi.fn()} imageConsentEditable />);
+		expect(screen.queryByText("Autorização de imagem")).toBeNull();
 	});
 });
