@@ -398,6 +398,11 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 									>
 										{isOpen ? t("ferias.editionCards.open") : t("ferias.editionCards.closed")}
 									</span>
+									{isOpen && edition?.observations && (
+										<span className="text-body-sm mt-1 block whitespace-pre-line text-on-surface-variant">
+											{edition.observations}
+										</span>
+									)}
 									{isOpen && edition?.maxCapacity != null && (
 										<span className="text-body-sm text-text-muted">
 											{t("ferias.editionCards.spots", {

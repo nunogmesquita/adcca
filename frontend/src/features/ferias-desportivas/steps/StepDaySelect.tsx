@@ -60,6 +60,11 @@ export function StepDaySelect({
 						<div className="mt-1 text-xs text-text-muted">
 							{edition.startDate} — {edition.endDate}
 						</div>
+						{edition.observations && (
+							<p className="mt-2 whitespace-pre-line text-xs text-on-surface-variant">
+								{edition.observations}
+							</p>
+						)}
 						{edition.maxCapacity != null && (
 							<div className="mt-1 text-xs text-secondary-ink">
 								{t("ferias.stepEdition.spotsRemaining", {
