@@ -427,7 +427,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 										{isOpen ? t("ferias.editionCards.open") : t("ferias.editionCards.closed")}
 									</span>
 									{isOpen && edition?.observations && (
-										<span className="text-body-sm mt-1 block whitespace-pre-line text-on-surface-variant">
+										<span className="text-body-sm text-prose mt-1 block whitespace-pre-line text-on-surface-variant">
 											{edition.observations}
 										</span>
 									)}
