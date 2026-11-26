@@ -60,6 +60,7 @@ interface FeriasFormState {
 	athleteId: string | null;
 	childName: string;
 	childBirthDate: string;
+	childNif: string;
 	parentName: string;
 	parentEmail: string;
 	parentPhone: string;
@@ -84,6 +85,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	// Child data
 	const [childName, setChildName] = useState("");
 	const [childBirthDate, setChildBirthDate] = useState("");
+	const [childNif, setChildNif] = useState("");
 	const [athleteId, setAthleteId] = useState<string | null>(null);
 
 	// Parent data
@@ -115,6 +117,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			athleteId,
 			childName,
 			childBirthDate,
+			childNif,
 			parentName,
 			parentEmail,
 			parentPhone,
@@ -128,6 +131,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			athleteId,
 			childName,
 			childBirthDate,
+			childNif,
 			parentName,
 			parentEmail,
 			parentPhone,
@@ -143,6 +147,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		setAthleteId(data.athleteId ?? null);
 		setChildName(data.childName ?? "");
 		setChildBirthDate(data.childBirthDate ?? "");
+		setChildNif(data.childNif ?? "");
 		setParentName(data.parentName ?? "");
 		setParentEmail(data.parentEmail ?? "");
 		setParentPhone(data.parentPhone ?? "");
@@ -187,6 +192,8 @@ export function FeriasDesportivasEnrollmentPage() {
 					editionId: selectedEditionId,
 					childName,
 					childBirthDate,
+					// An existing athlete's NIF comes from their record.
+					childNif: athleteId ? undefined : childNif,
 					selectedDays,
 					healthDeclaration: healthFit && healthNoContraindication,
 					observations: observations || undefined,
@@ -255,6 +262,8 @@ export function FeriasDesportivasEnrollmentPage() {
 								setChildName={setChildName}
 								childBirthDate={childBirthDate}
 								setChildBirthDate={setChildBirthDate}
+								childNif={childNif}
+								setChildNif={setChildNif}
 								onBack={() => goBack("childType")}
 								onNext={() => setStep("parent")}
 							/>
@@ -290,6 +299,7 @@ export function FeriasDesportivasEnrollmentPage() {
 							<StepFeriasSummary
 								childName={childName}
 								childBirthDate={childBirthDate}
+								childNif={athleteId ? "" : childNif}
 								isAdccaAthlete={isAdccaAthlete}
 								parentName={parentName}
 								parentEmail={parentEmail}

@@ -94,6 +94,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "childName" to "Test Child",
             "childBirthDate" to birthDate,
             "healthDeclaration" to true,
+            "childNif" to "123456789",
             "isAdccaAthlete" to true,
             "selectedDays" to days,
         )
@@ -221,6 +222,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "childName" to "João",
             "childBirthDate" to "2015-03-10",
             "healthDeclaration" to true,
+            "childNif" to "123456789",
             "selectedDays" to listOf("2026-07-06", "2026-07-07", "2026-07-08"),
         )
 
@@ -254,6 +256,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 "childName" to "Owned",
                 "childBirthDate" to "2015-03-10",
                 "healthDeclaration" to true,
+                "childNif" to "123456789",
                 "selectedDays" to listOf("2026-07-06"),
             ),
         )
@@ -284,6 +287,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "childName" to "New Child",
             "childBirthDate" to "2015-03-10",
             "healthDeclaration" to true,
+            "childNif" to "123456789",
             "isAdccaAthlete" to true,
             "selectedDays" to listOf("2026-07-06"),
         )
@@ -312,6 +316,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "childName" to "Age Child",
                     "childBirthDate" to birthDate,
                     "healthDeclaration" to true,
+                    "childNif" to "123456789",
                     "selectedDays" to listOf("2026-07-06"),
                 ),
             )
@@ -329,6 +334,49 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         for (eligible in listOf("2020-07-01", "2012-07-02")) {
             enrollWith(eligible).andExpect { status { isCreated() } }
         }
+    }
+
+    @Test
+    fun `a new child needs a valid NIF, an existing athlete brings theirs`() {
+        val editionId = createEdition()
+        fun body(email: String, nif: String?, athleteId: String? = null) = objectMapper.writeValueAsString(
+            mapOf(
+                "editionId" to editionId,
+                "athleteId" to athleteId,
+                "parentName" to "FD Parent",
+                "parentEmail" to email,
+                "childName" to "Nif Child",
+                "childBirthDate" to "2015-03-10",
+                "healthDeclaration" to true,
+                "childNif" to nif,
+                "selectedDays" to listOf("2026-07-06"),
+            ),
+        )
+        val email = "fd-nif-${System.nanoTime()}@test.com"
+        fun post(json: String, token: String? = null) = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = json
+            header(ParentVerificationTokenService.HEADER, token ?: tokenService.issue(email))
+        }
+
+        post(body(email, null)).andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value("O NIF da criança é obrigatório") }
+        }
+        post(body(email, "123456780")).andExpect { status { isBadRequest() } }
+
+        val parent = parentRepository.save(
+            Parent(name = "Owner", email = "fd-nif-owner-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(name = "Nif Athlete", birthDate = LocalDate.of(2015, 3, 10), gender = Gender.M, parent = parent)
+                .apply { nif = "123456789" },
+        )
+        val created = post(body(parent.email, null, athlete.id.toString()), tokenService.issue(parent.email))
+            .andExpect { status { isCreated() } }.andReturn()
+        val enrollmentId = objectMapper.readTree(created.response.contentAsString)["id"].asText()
+        mockMvc.get("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")
+            .andExpect { jsonPath("$.childNif") { value("123456789") } }
     }
 
     @Test
@@ -363,6 +411,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "childName" to "New Child",
             "childBirthDate" to "2015-03-10",
             "healthDeclaration" to true,
+            "childNif" to "123456789",
             "selectedDays" to emptyList<String>(),
         )
 
@@ -396,6 +445,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "childName" to "New Child",
             "childBirthDate" to "2015-03-10",
             "healthDeclaration" to true,
+            "childNif" to "123456789",
             "selectedDays" to listOf("2026-07-01", "2026-07-01"),
         )
 
@@ -569,6 +619,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "childName" to "Admin Child",
             "childBirthDate" to "2016-06-15",
             "healthDeclaration" to true,
+            "childNif" to "123456789",
             "isAdccaAthlete" to false,
             "selectedDays" to listOf("2026-07-06"),
             "observations" to "Created by admin",
@@ -594,6 +645,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "childName" to "Updated Name",
             "childBirthDate" to "2016-01-15",
             "healthDeclaration" to true,
+            "childNif" to "123456789",
             "isAdccaAthlete" to false,
             "observations" to "Updated obs",
         )
@@ -699,6 +751,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "childName" to "Child",
                     "childBirthDate" to "2015-03-10",
                     "healthDeclaration" to true,
+                    "childNif" to "123456789",
                     "selectedDays" to listOf("2026-07-06"),
                 ),
             )

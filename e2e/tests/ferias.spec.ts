@@ -15,6 +15,7 @@ test("a new child is signed up for Férias Desportivas after the parent verifies
 
 	await page.getByLabel("Nome completo").fill(`Criança Férias ${suffix}`);
 	await page.getByLabel("Data de nascimento").fill("2016-05-10");
+	await page.getByLabel("NIF da criança").fill("123456789");
 	await page.getByRole("button", { name: next }).click();
 
 	await page.getByLabel("Nome", { exact: true }).fill("Encarregado Férias E2E");

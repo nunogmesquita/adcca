@@ -297,6 +297,7 @@ object Messages {
     const val FERIAS_EDITION_TIMEFRAME = "Deve selecionar pelo menos um período"
     const val FERIAS_HEALTH_DECLARATION_REQUIRED =
         "É necessário aceitar as declarações de aptidão física do menor"
+    const val FERIAS_CHILD_NIF_REQUIRED = "O NIF da criança é obrigatório"
     const val FERIAS_CHILD_AGE =
         "As Férias Desportivas destinam-se a crianças dos 6 anos (1.º ano) aos 13 anos (7.º ano)"
     const val FERIAS_ENROLLMENT_NOT_FOUND = "Inscrição de férias desportivas não encontrada: %s"

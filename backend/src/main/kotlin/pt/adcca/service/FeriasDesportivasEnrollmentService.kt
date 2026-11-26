@@ -127,6 +127,7 @@ class FeriasDesportivasEnrollmentService(
         athleteId: UUID?,
         childName: String,
         childBirthDate: LocalDate,
+        childNif: String? = null,
         isAdccaAthlete: Boolean,
         selectedDays: List<LocalDate>,
         observations: String?,
@@ -160,6 +161,7 @@ class FeriasDesportivasEnrollmentService(
             parent = parent,
             childName = childName.trim(),
             childBirthDate = childBirthDate,
+            childNif = childNif?.trim()?.ifBlank { null } ?: athlete?.nif,
             isAdccaAthlete = isAdccaAthlete,
             selectedTiers = pricing.legacyTiers,
             selectedDays = selectedDays.sorted().map { it.toString() },
@@ -347,12 +349,14 @@ class FeriasDesportivasEnrollmentService(
         enrollmentId: UUID,
         childName: String,
         childBirthDate: LocalDate,
+        childNif: String? = null,
         isAdccaAthlete: Boolean,
         observations: String?,
     ): FeriasDesportivasEnrollment {
         val enrollment = findById(enrollmentId)
         enrollment.childName = childName.trim()
         enrollment.childBirthDate = childBirthDate
+        enrollment.childNif = childNif?.trim()?.ifBlank { null }
         enrollment.isAdccaAthlete = isAdccaAthlete
         enrollment.observations = observations?.trim()?.ifBlank { null }
         return enrollmentRepository.save(enrollment)

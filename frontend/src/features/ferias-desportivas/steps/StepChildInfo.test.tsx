@@ -12,6 +12,8 @@ function renderStep(overrides: Partial<Parameters<typeof StepChildInfo>[0]> = {}
 		setChildName: vi.fn(),
 		childBirthDate: "",
 		setChildBirthDate: vi.fn(),
+		childNif: "",
+		setChildNif: vi.fn(),
 		onBack: vi.fn(),
 		onNext: vi.fn(),
 	};
@@ -32,8 +34,17 @@ describe("StepChildInfo", () => {
 		);
 	});
 
-	it("should enable continue when name and date filled", () => {
-		renderStep({ childName: "João", childBirthDate: "2015-03-10" });
+	it("should stay incomplete without a valid NIF", () => {
+		renderStep({ childName: "João", childBirthDate: "2015-03-10", childNif: "123456780" });
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
+		expect(screen.getByText("NIF inválido")).toBeInTheDocument();
+	});
+
+	it("should enable continue when name, date and NIF filled", () => {
+		renderStep({ childName: "João", childBirthDate: "2015-03-10", childNif: "123456789" });
 		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
 			"data-complete",
 			"true",

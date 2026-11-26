@@ -9,6 +9,8 @@ import { feriasPricing } from "../feriasPricing";
 interface StepFeriasSummaryProps {
 	childName: string;
 	childBirthDate: string;
+	/** Empty for an existing athlete, whose NIF is on their record. */
+	childNif: string;
 	isAdccaAthlete: boolean;
 	parentName: string;
 	parentEmail: string;
@@ -29,6 +31,7 @@ interface StepFeriasSummaryProps {
 export function StepFeriasSummary({
 	childName,
 	childBirthDate,
+	childNif,
 	isAdccaAthlete,
 	parentName,
 	parentEmail,
@@ -65,6 +68,7 @@ export function StepFeriasSummary({
 			<div className="space-y-3 border border-outline bg-surface p-4">
 				<SummaryRow label={t("ferias.stepSummary.child")} value={childName} />
 				<SummaryRow label={t("ferias.stepSummary.birthDate")} value={childBirthDate} />
+				{childNif && <SummaryRow label={t("ferias.stepSummary.nif")} value={childNif} />}
 				<SummaryRow
 					label={t("ferias.stepSummary.adccaAthlete")}
 					value={isAdccaAthlete ? t("common.yes") : t("common.no")}

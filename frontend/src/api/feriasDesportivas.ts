@@ -59,6 +59,7 @@ export interface CreateFeriasDesportivasEnrollmentRequest {
 	athleteId?: string;
 	childName: string;
 	childBirthDate: string;
+	childNif?: string;
 	isAdccaAthlete: boolean;
 	selectedDays?: string[];
 	observations?: string;
@@ -72,6 +73,8 @@ export interface PublicFeriasDesportivasEnrollmentRequest {
 	athleteId?: string;
 	childName: string;
 	childBirthDate: string;
+	/** Required for a new child; an existing athlete's comes from their record. */
+	childNif?: string;
 	/** The guardian ticked both health declarations. Required by the public form. */
 	healthDeclaration: boolean;
 	selectedDays?: string[];
@@ -91,6 +94,7 @@ export interface FeriasDesportivasEnrollmentResponse {
 	athleteId: string | null;
 	childName: string;
 	childBirthDate: string;
+	childNif: string | null;
 	isAdccaAthlete: boolean;
 	selectedTiers: { tierId: string; label: string; quantity: number; unitPrice: number }[];
 	selectedDays: string[];

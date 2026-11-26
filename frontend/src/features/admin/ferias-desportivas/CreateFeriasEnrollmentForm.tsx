@@ -9,7 +9,7 @@ import { LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { t } from "@/i18n";
-import { yesterdayIso } from "@/utils/validation";
+import { validateNif, yesterdayIso } from "@/utils/validation";
 
 export function CreateFeriasEnrollmentForm() {
 	const navigate = useNavigate();
@@ -22,6 +22,7 @@ export function CreateFeriasEnrollmentForm() {
 	// Form state
 	const [childName, setChildName] = useState("");
 	const [childBirthDate, setChildBirthDate] = useState("");
+	const [childNif, setChildNif] = useState("");
 	const [isAdccaAthlete, setIsAdccaAthlete] = useState(false);
 	const [selectedAthleteId, setSelectedAthleteId] = useState<string | null>(null);
 
@@ -79,6 +80,7 @@ export function CreateFeriasEnrollmentForm() {
 		setSelectedAthleteId(null);
 		setChildName("");
 		setChildBirthDate("");
+		setChildNif("");
 	}
 
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
@@ -98,6 +100,8 @@ export function CreateFeriasEnrollmentForm() {
 				athleteId: selectedAthleteId ?? undefined,
 				childName,
 				childBirthDate,
+				// Left empty for an athlete, whose NIF is on their record.
+				childNif: childNif || undefined,
 				isAdccaAthlete,
 				selectedDays,
 				observations: observations || undefined,
@@ -178,6 +182,15 @@ export function CreateFeriasEnrollmentForm() {
 							onChange={setChildBirthDate}
 							max={yesterdayIso()}
 							required
+						/>
+						<Field
+							label={t("admin.feriasDesportivas.form.childNif")}
+							value={childNif}
+							onChange={setChildNif}
+							digitsOnly
+							maxLength={9}
+							validate={validateNif}
+							errorMessage={t("enrollment.validation.invalidNif")}
 						/>
 					</div>
 				)}

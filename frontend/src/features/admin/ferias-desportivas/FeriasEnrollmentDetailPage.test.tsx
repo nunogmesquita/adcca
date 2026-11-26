@@ -72,6 +72,7 @@ describe("FeriasEnrollmentDetailPage", () => {
 		expect(api.updateFeriasEnrollment).toHaveBeenCalledWith("enr-2", {
 			childName: "Rita Silva",
 			childBirthDate: "2015-09-10",
+			childNif: "",
 			isAdccaAthlete: true,
 			observations: undefined,
 		});
