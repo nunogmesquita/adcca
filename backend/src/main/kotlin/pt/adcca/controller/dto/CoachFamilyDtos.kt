@@ -54,6 +54,4 @@ data class GuardianCoachesResponse(
 data class LinkCoachChildRequest(
     @field:NotNull
     val athleteId: UUID,
-    /** Also sets the coach-child discount on the athlete's guardian. */
-    val applyDiscount: Boolean = false,
 )

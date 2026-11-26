@@ -1893,14 +1893,13 @@ export const pt = {
 			alsoGuardian: "Também é encarregado/a de educação:",
 			removeLabel: "Remover {{name}}",
 			linkTitle: "Associar treinador/a",
-			linkMessage: "{{athlete}} é filho/a de {{coach}}? Fica registado apenas como referência.",
+			linkMessage: "{{athlete}} é filho/a de {{coach}}?",
 			linkBtn: "Associar",
-			applyDiscount: "Aplicar também o desconto de filho/a de treinador/a",
 			discountNote:
-				"Aplica-se às próximas faturas de todos os atletas deste encarregado de educação.",
+				"O desconto de filho/a de treinador/a passa a aplicar-se às próximas faturas de todos os atletas deste encarregado de educação, enquanto o/a treinador/a estiver ativo/a.",
 			unlinkTitle: "Remover associação",
 			unlinkMessage:
-				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto, se existir, mantém-se.",
+				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto de filho/a de treinador/a deixa de se aplicar se não houver outra ligação.",
 			unlinkBtn: "Remover",
 			error: "Não foi possível guardar a associação.",
 		},
@@ -2187,8 +2186,8 @@ export const pt = {
 				relationPlaceholder: "Selecionar...",
 				whatsAppConsent: "Consentimento WhatsApp",
 				coachChildDiscount: "Desconto filho de treinador",
-				coachChildAutomatic:
-					"Aplicado automaticamente: o encarregado de educação é treinador ativo.",
+				coachChildRule:
+					"Automático: aplica-se quando o encarregado de educação é treinador ativo ou um dos seus atletas está associado a um treinador ativo.",
 				saveEdit: "Guardar alterações",
 				saveCreate: "Criar EE",
 				errorSave: "Erro ao guardar",

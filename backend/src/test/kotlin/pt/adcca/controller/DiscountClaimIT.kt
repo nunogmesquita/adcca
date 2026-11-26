@@ -27,6 +27,7 @@ class DiscountClaimIT : IntegrationTestBase() {
     @Autowired private lateinit var mockMvc: MockMvc
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var parentRepository: ParentRepository
+    @Autowired private lateinit var coachChildRule: pt.adcca.service.CoachChildRule
     @Autowired private lateinit var coachRepository: CoachRepository
     @Autowired private lateinit var claims: DiscountClaimService
 
@@ -95,7 +96,7 @@ class DiscountClaimIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `linking the coach with the discount settles a coach-child claim`() {
+    fun `linking the coach settles a coach-child claim and gives the discount`() {
         val claimed = athlete()
         claims.record(claimed, claimsSibling = false, claimsCoachChild = true)
         val coach = coachRepository.saveAndFlush(Coach(name = "Rui Treinador ${System.nanoTime()}"))
@@ -106,11 +107,11 @@ class DiscountClaimIT : IntegrationTestBase() {
 
         mockMvc.post("/api/v1/admin/coaches/${coach.id}/children") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"athleteId":"${claimed.id}","applyDiscount":true}"""
+            content = """{"athleteId":"${claimed.id}"}"""
         }.andExpect { status { isNoContent() } }
 
         assertThat(reload(claimed).coachChildClaimPending).isFalse()
-        assertThat(parentRepository.findById(claimed.parent.id!!).get().coachChildDiscount).isTrue()
+        assertThat(coachChildRule.applies(parentRepository.findById(claimed.parent.id!!).get())).isTrue()
         mockMvc.get("/api/v1/admin/notifications").andExpect {
             jsonPath("$.coachChildClaims.items[?(@.athleteId == '${claimed.id}')]") { isEmpty() }
         }

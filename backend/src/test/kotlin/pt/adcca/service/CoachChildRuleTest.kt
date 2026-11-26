@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertFalse
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
@@ -8,24 +9,22 @@ import org.mockito.kotlin.whenever
 import pt.adcca.model.CoachKind
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.CoachChildRepository
 import pt.adcca.repository.CoachRepository
 
 class CoachChildRuleTest {
 
     private val coaches = mock<CoachRepository>()
-    private val rule = CoachChildRule(coaches)
+    private val links = mock<CoachChildRepository>()
+    private val rule = CoachChildRule(coaches, links)
 
-    private fun parent(nif: String? = "123456789", flag: Boolean = false) =
-        Parent(name = "Rui", email = "Rui@Test.com", nif = nif, relation = ParentRelation.PAI, coachChildDiscount = flag)
+    private fun parent(nif: String? = "123456789") =
+        Parent(name = "Rui", email = "Rui@Test.com", nif = nif, relation = ParentRelation.PAI)
+            .apply { id = UUID.randomUUID() }
 
     @Test
     fun `an ordinary parent is not a coach's child`() {
         assertFalse(rule.applies(parent()))
-    }
-
-    @Test
-    fun `the admin flag applies the discount`() {
-        assertTrue(rule.applies(parent(flag = true)))
     }
 
     @Test
@@ -47,20 +46,15 @@ class CoachChildRuleTest {
     }
 
     @Test
-    fun `when the coach is no longer active only the admin flag keeps the discount`() {
-        // the repository only answers for active coaches, so an inactive coach is simply no match
-        assertFalse(rule.applies(parent()))
-        assertTrue(rule.applies(parent(flag = true)))
+    fun `a child linked to an active coach applies the discount`() {
+        val parent = parent()
+        whenever(links.existsByAthleteParentIdAndCoachActiveTrueAndCoachKind(parent.id!!, CoachKind.COACH))
+            .thenReturn(true)
+        assertTrue(rule.applies(parent))
     }
 
     @Test
-    fun `the admin flag alone is not an automatic match`() {
-        assertFalse(rule.isAutomatic(parent(flag = true)))
-    }
-
-    @Test
-    fun `an active coach by email is an automatic match even without the flag`() {
-        whenever(coaches.existsByActiveTrueAndKindAndEmailIgnoreCase(CoachKind.COACH, "Rui@Test.com")).thenReturn(true)
-        assertTrue(rule.isAutomatic(parent()))
+    fun `a guardian not saved yet has no links`() {
+        assertFalse(rule.applies(parent().apply { id = null }))
     }
 }

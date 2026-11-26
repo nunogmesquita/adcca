@@ -75,7 +75,6 @@ export function CreateEnrollmentForm({
 	}
 
 	// Submission flags
-	const [isCoachChild, setIsCoachChild] = useState(false);
 	const [paperConsent, setPaperConsent] = useState(false);
 	const [coachParent, setCoachParent] = useState<Coach | null>(null);
 	const [observations, setObservations] = useState("");
@@ -181,7 +180,8 @@ export function CreateEnrollmentForm({
 			relation,
 			whatsAppConsent,
 			selections,
-			isCoachChild,
+			// The coach link decides the discount; this only notes it on the submission.
+			isCoachChild: coachParent != null,
 			coachId: coachParent?.id,
 			paperConsent,
 			observations,
@@ -342,11 +342,6 @@ export function CreateEnrollmentForm({
 			{/* Flags */}
 			<FormSection title={t("admin.enrollments.form.sectionExtra")}>
 				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-					<CheckboxField
-						label={t("admin.enrollments.form.isCoachChild")}
-						checked={isCoachChild}
-						onChange={setIsCoachChild}
-					/>
 					<CheckboxField
 						label={t("admin.enrollments.form.paperConsent")}
 						checked={paperConsent}

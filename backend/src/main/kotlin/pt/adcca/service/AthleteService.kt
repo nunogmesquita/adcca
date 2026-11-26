@@ -420,7 +420,7 @@ class AthleteService(
             athleteRepository.save(savedAthlete)
         }
 
-        request.coachId?.let { coachFamilyService.link(it, savedAthlete.id!!, applyDiscount = true) }
+        request.coachId?.let { coachFamilyService.link(it, savedAthlete.id!!) }
 
         return getAthleteById(savedAthlete.id!!)
     }

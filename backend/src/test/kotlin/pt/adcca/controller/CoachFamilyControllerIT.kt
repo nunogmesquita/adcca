@@ -25,6 +25,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.CoachChildRepository
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.CoachChildRule
 import pt.adcca.service.CoachService
 import pt.adcca.service.PermanentDeletionService
 
@@ -36,6 +37,7 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
     @Autowired private lateinit var athleteRepository: AthleteRepository
     @Autowired private lateinit var coachChildRepository: CoachChildRepository
     @Autowired private lateinit var coachService: CoachService
+    @Autowired private lateinit var coachChildRule: CoachChildRule
     @Autowired private lateinit var permanentDeletionService: PermanentDeletionService
 
     private fun coach(email: String? = null, nif: String? = null, active: Boolean = true, kind: CoachKind = CoachKind.COACH) =
@@ -50,11 +52,13 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
         Athlete(name = name, birthDate = LocalDate.of(2015, 1, 1), gender = Gender.M, parent = parent),
     )
 
-    private fun link(coach: Coach, athlete: Athlete, applyDiscount: Boolean = false) =
+    private fun link(coach: Coach, athlete: Athlete) =
         mockMvc.post("/api/v1/admin/coaches/${coach.id}/children") {
             contentType = MediaType.APPLICATION_JSON
-            content = """{"athleteId":"${athlete.id}","applyDiscount":$applyDiscount}"""
+            content = """{"athleteId":"${athlete.id}"}"""
         }
+
+    private fun discountApplies(parentId: java.util.UUID) = coachChildRule.applies(parentRepository.findById(parentId).get())
 
     private fun parentIdOf(athleteResponse: String): java.util.UUID = java.util.UUID.fromString(
         com.fasterxml.jackson.databind.ObjectMapper().readTree(athleteResponse)["parent"]["id"].asText(),
@@ -84,42 +88,52 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
         mockMvc.get("/api/v1/admin/coaches/family/athletes/${athlete.id}").andExpect {
             jsonPath("$.coaches[0].coachId") { value(coach.id.toString()) }
             jsonPath("$.coaches[0].linked") { value(true) }
-            jsonPath("$.discountApplies") { value(false) }
+            jsonPath("$.discountApplies") { value(true) }
         }
     }
 
     @Test
-    fun `linking leaves billing alone unless the admin asks`() {
+    fun `linking a child to an active coach gives the guardian the discount`() {
         val coach = coach()
         val mother = parent()
+        assertFalse(discountApplies(mother.id!!))
 
         link(coach, athlete(mother)).andExpect { status { isNoContent() } }
-        assertFalse(parentRepository.findById(mother.id!!).get().coachChildDiscount)
 
-        link(coach, athlete(mother, "Rita"), applyDiscount = true).andExpect { status { isNoContent() } }
-        assertTrue(parentRepository.findById(mother.id!!).get().coachChildDiscount)
+        assertTrue(discountApplies(mother.id!!))
+    }
+
+    @Test
+    fun `a deactivated coach's link no longer gives the discount`() {
+        val coach = coach()
+        val mother = parent()
+        link(coach, athlete(mother)).andExpect { status { isNoContent() } }
+
+        coachRepository.saveAndFlush(coach.also { it.active = false })
+
+        assertFalse(discountApplies(mother.id!!))
     }
 
     @Test
     fun `staff can be linked but never grant the discount`() {
         val mother = parent()
 
-        link(coach(kind = CoachKind.STAFF), athlete(mother), applyDiscount = true).andExpect { status { isNoContent() } }
+        link(coach(kind = CoachKind.STAFF), athlete(mother)).andExpect { status { isNoContent() } }
 
-        assertFalse(parentRepository.findById(mother.id!!).get().coachChildDiscount)
+        assertFalse(discountApplies(mother.id!!))
     }
 
     @Test
-    fun `removing a link keeps the discount`() {
+    fun `removing the link removes the discount`() {
         val coach = coach()
         val mother = parent()
         val athlete = athlete(mother)
-        link(coach, athlete, applyDiscount = true)
+        link(coach, athlete)
 
         mockMvc.delete("/api/v1/admin/coaches/${coach.id}/children/${athlete.id}").andExpect { status { isNoContent() } }
 
         assertNull(coachChildRepository.findByCoachIdAndAthleteId(coach.id!!, athlete.id!!))
-        assertTrue(parentRepository.findById(mother.id!!).get().coachChildDiscount)
+        assertFalse(discountApplies(mother.id!!))
     }
 
     @Test
@@ -230,7 +244,7 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
             com.fasterxml.jackson.databind.ObjectMapper().readTree(response)["id"].asText(),
         )
         assertTrue(coachChildRepository.existsByCoachIdAndAthleteId(coach.id!!, athleteId))
-        assertTrue(parentRepository.findById(parentIdOf(response)).get().coachChildDiscount)
+        assertTrue(discountApplies(parentIdOf(response)))
     }
 
     @Test
@@ -246,6 +260,6 @@ class CoachFamilyControllerIT : IntegrationTestBase() {
             com.fasterxml.jackson.databind.ObjectMapper().readTree(response)["id"].asText(),
         )
         assertTrue(coachChildRepository.existsByCoachIdAndAthleteId(staff.id!!, athleteId))
-        assertFalse(parentRepository.findById(parentIdOf(response)).get().coachChildDiscount)
+        assertFalse(discountApplies(parentIdOf(response)))
     }
 }

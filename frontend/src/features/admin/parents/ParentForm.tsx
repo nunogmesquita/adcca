@@ -15,8 +15,8 @@ interface ParentFormProps {
 	form: UpdateParentRequest;
 	editing: boolean;
 	onChange: (form: UpdateParentRequest) => void;
-	/** The discount applies because the parent is an active coach, not because of the flag. */
-	coachChildAutomatic?: boolean;
+	/** Whether the coach-child discount applies, which only the coach match or link decides. */
+	coachChild?: boolean;
 	/** Leaves out NIF and CC, which coaches are not shown, instead of listing them as blank. */
 	hideIdentity?: boolean;
 	/** Two columns at most, for the narrower edit dialog. */
@@ -28,7 +28,7 @@ export function ParentFields({
 	form,
 	editing,
 	onChange,
-	coachChildAutomatic = false,
+	coachChild = false,
 	hideIdentity = false,
 	inDialog = false,
 }: Readonly<ParentFormProps>) {
@@ -122,15 +122,13 @@ export function ParentFields({
 			<div>
 				<CheckboxField
 					label={t("admin.parents.form.coachChildDiscount")}
-					checked={form.coachChildDiscount ?? false}
-					editing={editing}
-					onChange={(v) => set({ coachChildDiscount: v })}
+					checked={coachChild}
+					editing={false}
+					onChange={() => {}}
 				/>
-				{coachChildAutomatic && (
-					<p className="mt-1 text-xs text-on-surface-variant">
-						{t("admin.parents.form.coachChildAutomatic")}
-					</p>
-				)}
+				<p className="mt-1 text-xs text-on-surface-variant">
+					{t("admin.parents.form.coachChildRule")}
+				</p>
 			</div>
 		</div>
 	);

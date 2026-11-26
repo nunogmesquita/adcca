@@ -37,7 +37,6 @@ internal fun ParentDetailResponse.forCoach(scope: CoachScope) = copy(
     address = null,
     postalCode = null,
     city = null,
-    coachChildDiscount = false,
     isCoachChild = false,
     documents = emptyList(),
     athletes = athletes

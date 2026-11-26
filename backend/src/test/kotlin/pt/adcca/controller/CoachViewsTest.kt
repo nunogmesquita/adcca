@@ -51,7 +51,6 @@ class CoachViewsTest {
             city = null,
             relation = "MAE",
             whatsAppConsent = false,
-            coachChildDiscount = true,
             isCoachChild = true,
             athletes = emptyList(),
             documents = emptyList(),
@@ -60,7 +59,6 @@ class CoachViewsTest {
 
         val view = parent.forCoach(CoachScope(emptySet(), emptySet(), emptySet(), emptySet()))
 
-        assertFalse(view.coachChildDiscount)
         assertFalse(view.isCoachChild)
     }
 
@@ -70,7 +68,7 @@ class CoachViewsTest {
         val parent = ParentDetailResponse(
             id = UUID.randomUUID().toString(), name = "Mãe", email = "mae@example.com", phone = null, nif = null,
             cc = null, ccValidity = null, address = null, postalCode = null, city = null, relation = "MAE",
-            whatsAppConsent = false, coachChildDiscount = false, isCoachChild = false, athletes = emptyList(),
+            whatsAppConsent = false, isCoachChild = false, athletes = emptyList(),
             documents = emptyList(), createdAt = "2026-01-01T00:00:00Z", archivedAthletes = listOf(archived),
         )
 

@@ -46,6 +46,9 @@ class AthleteControllerIT : IntegrationTestBase() {
     private lateinit var parentRepository: ParentRepository
 
     @Autowired
+    private lateinit var coachChildRule: pt.adcca.service.CoachChildRule
+
+    @Autowired
     private lateinit var athleteRepository: AthleteRepository
 
     @Autowired
@@ -736,7 +739,7 @@ class AthleteControllerIT : IntegrationTestBase() {
             coachChildRepository.existsByCoachIdAndAthleteId(coach.id!!, athleteId),
         )
         org.junit.jupiter.api.Assertions.assertTrue(
-            parentRepository.findByEmail(email).get().coachChildDiscount,
+            coachChildRule.applies(parentRepository.findByEmail(email).get()),
         )
     }
 

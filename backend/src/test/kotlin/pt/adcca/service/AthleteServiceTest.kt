@@ -56,10 +56,15 @@ class AthleteServiceTest {
     @Mock
     private lateinit var coachChildRule: CoachChildRule
 
+    /** The guardians the coach-child rule says yes to (the rule itself is tested on its own). */
+
+    private val coachChildParents = mutableListOf<Parent>()
+
+
     @BeforeEach
-    fun coachChildFollowsTheParentFlag() {
+    fun coachChildFollowsTheTestList() {
         lenient().`when`(coachChildRule.applies(any()))
-            .thenAnswer { (it.arguments[0] as Parent).coachChildDiscount }
+            .thenAnswer { coachChildParents.any { p -> p === it.arguments[0] } }
     }
 
     @Mock
@@ -160,7 +165,7 @@ class AthleteServiceTest {
         isCoachChild: Boolean = false,
         enrollments: List<Enrollment> = emptyList(),
     ): EnrollmentSubmission {
-        athlete.parent.coachChildDiscount = isCoachChild
+        if (isCoachChild) coachChildParents.add(athlete.parent)
         val submission = EnrollmentSubmission(
             athlete = athlete,
             parent = athlete.parent,

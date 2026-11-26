@@ -15,7 +15,6 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
 import pt.adcca.model.Coach
 import pt.adcca.model.CoachChild
-import pt.adcca.model.CoachKind
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.AthleteRepository
@@ -24,10 +23,10 @@ import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.ParentRepository
 
 /**
- * Who is family to a coach. An admin links an athlete as a coach's son or daughter; separately, a
- * guardian with the same email or NIF as a coach is that coach. The second follows the same match
- * as [CoachChildRule], but also counts inactive coaches and staff: it is for reference only, so
- * nothing here changes billing unless an admin asks for the discount.
+ * Who is family to a coach. An admin links an athlete as a coach's son or daughter, which gives the
+ * guardian the coach-child discount while the coach is active (see [CoachChildRule]); separately, a
+ * guardian with the same email or NIF as a coach is that coach. The list here also shows inactive
+ * coaches and staff, for reference.
  */
 @Service
 class CoachFamilyService(
@@ -90,7 +89,7 @@ class CoachFamilyService(
     }
 
     @Transactional
-    fun link(coachId: UUID, athleteId: UUID, applyDiscount: Boolean) {
+    fun link(coachId: UUID, athleteId: UUID) {
         val coach = coach(coachId)
         if (!coach.active) throw BadRequestException(Messages.COACH_INACTIVE)
         val athlete = athlete(athleteId)
@@ -98,9 +97,6 @@ class CoachFamilyService(
         save(coach, athlete)
         // Linking a coach settles a parent's "filho(a) de treinador".
         athlete.coachChildClaimPending = false
-        if (applyDiscount && coach.kind == CoachKind.COACH && !coachChildRule.applies(athlete.parent)) {
-            athlete.parent.coachChildDiscount = true
-        }
     }
 
     @Transactional

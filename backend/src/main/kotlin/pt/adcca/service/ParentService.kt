@@ -265,7 +265,6 @@ class ParentService(
             city = request.city?.ifBlank { null },
             relation = ParentRelation.valueOf(request.relation),
             whatsAppConsent = request.whatsAppConsent,
-            coachChildDiscount = request.coachChildDiscount == true,
         )
 
         return parentRepository.save(parent)
@@ -285,7 +284,6 @@ class ParentService(
 
         val before = FamilyFields.of(parent)
         ParentFieldUpdater.apply(parent, request)
-        request.coachChildDiscount?.let { parent.coachChildDiscount = it }
 
         val saved = parentRepository.save(parent)
         familyChangeLog.recordEdit(parent.id!!, null, ParentChangeActor.ADMIN, before, FamilyFields.of(parent))
@@ -382,7 +380,6 @@ class ParentService(
             city = parent.city,
             relation = parent.relation.name,
             whatsAppConsent = parent.whatsAppConsent,
-            coachChildDiscount = parent.coachChildDiscount,
             isCoachChild = coachChildRule.applies(parent),
             athletes = athleteResponses,
             archivedAthletes = archived.map {

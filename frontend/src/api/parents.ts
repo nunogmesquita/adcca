@@ -27,9 +27,7 @@ export interface ParentDetail {
 	ccValidity: string | null;
 	relation: string;
 	whatsAppConsent: boolean;
-	/** The admin flag for the coach-child discount. */
-	coachChildDiscount: boolean;
-	/** Whether the discount applies: the admin flag, or the parent is an active coach. */
+	/** Whether the coach-child discount applies: the parent is an active coach, or a child is linked to one. */
 	isCoachChild: boolean;
 	/** Current (non-archived) athletes. */
 	athletes: ParentAthlete[];
@@ -76,7 +74,6 @@ export interface CreateParentRequest {
 	ccValidity?: string;
 	relation: string;
 	whatsAppConsent: boolean;
-	coachChildDiscount?: boolean;
 }
 
 export type UpdateParentRequest = CreateParentRequest;

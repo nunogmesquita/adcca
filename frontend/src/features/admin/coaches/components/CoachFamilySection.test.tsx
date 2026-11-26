@@ -99,7 +99,7 @@ describe("CoachFamilySection", () => {
 		await userEvent.click(await screen.findByText("Marta Sá"));
 		await userEvent.click(await screen.findByRole("button", { name: "Associar" }));
 
-		expect(api.linkCoachChild).toHaveBeenCalledWith("c1", "a3", false);
+		expect(api.linkCoachChild).toHaveBeenCalledWith("c1", "a3");
 	});
 
 	it("adds nothing to an inactive coach", async () => {

@@ -184,7 +184,6 @@ class PermanentDeletionService(
         parent.postalCode = null
         parent.city = null
         parent.whatsAppConsent = false
-        parent.coachChildDiscount = false
         parent.anonymizedAt = Instant.now()
         parentRepository.saveAndFlush(parent)
         // Camp children who were never athletes only exist as a copied name.

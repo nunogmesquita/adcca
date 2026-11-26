@@ -322,7 +322,7 @@ class EnrollmentServiceTest {
     @Test
     fun `a public enrollment cannot claim the sibling or coach-child discount`() {
         mockActiveSeason()
-        val parent = mockParent()
+        mockParent()
         mockNoSiblings()
         mockActivityLookup()
         whenever(athleteRepository.save(any<Athlete>())).thenAnswer {
@@ -338,7 +338,6 @@ class EnrollmentServiceTest {
 
         enrollmentService.createEnrollment(createValidRequest().copy(hasSibling = true, isCoachChild = true), VERIFIED_EMAIL)
 
-        assertEquals(false, parent.coachChildDiscount)
         // The declarations are kept for an admin to verify.
         assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_SIBLING_DISCOUNT))
         assertTrue(saved.firstValue.observations!!.contains(Messages.CLAIMED_COACH_CHILD_DISCOUNT))

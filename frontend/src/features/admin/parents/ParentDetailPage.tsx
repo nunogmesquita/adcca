@@ -60,7 +60,6 @@ function buildFormFromParent(p: ParentDetail): UpdateParentRequest {
 		ccValidity: p.ccValidity ?? undefined,
 		relation: p.relation,
 		whatsAppConsent: p.whatsAppConsent,
-		coachChildDiscount: p.coachChildDiscount,
 	};
 }
 
@@ -283,7 +282,7 @@ export function ParentDetailPage() {
 						form={form}
 						editing={false}
 						onChange={setForm}
-						coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
+						coachChild={detail.isCoachChild}
 						hideIdentity={readOnly}
 					/>
 				</DetailSection>
@@ -307,7 +306,7 @@ export function ParentDetailPage() {
 						form={personal.draft}
 						editing
 						onChange={personal.setDraft}
-						coachChildAutomatic={detail.isCoachChild && !detail.coachChildDiscount}
+						coachChild={detail.isCoachChild}
 						inDialog
 					/>
 				)}
