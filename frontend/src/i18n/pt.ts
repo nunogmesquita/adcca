@@ -2616,6 +2616,8 @@ export const pt = {
 				submitLabel: "Criar inscrição",
 			},
 			editionForm: {
+				draftRestored: "Recuperámos o rascunho que estava a preencher.",
+				draftDiscard: "Descartar rascunho",
 				createTitle: "Nova Edição - Férias Desportivas",
 				editTitle: "Editar Edição - Férias Desportivas",
 				backLabel: "Voltar às Férias Desportivas",

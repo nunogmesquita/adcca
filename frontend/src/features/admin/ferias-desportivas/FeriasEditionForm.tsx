@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { DailyProgramInput } from "@/api/adminFeriasDesportivas";
 import {
@@ -16,8 +16,29 @@ import {
 import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
 import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { formatDayLabel, getWeekdaysInRange } from "@/utils/dateUtils";
+
+const DRAFT_KEY = "adcca:ferias-edition-draft";
+
+/** Everything typed into the edition form, kept as a draft until the edition is saved. */
+interface EditionDraft {
+	type: string;
+	season: string;
+	startDate: string;
+	endDate: string;
+	maxCapacity: string;
+	waitlistEnabled: boolean;
+	observations: string;
+	pricePerDayAthlete: string;
+	pricePerDayNonAthlete: string;
+	pricePerWeekAthlete: string;
+	pricePerWeekNonAthlete: string;
+	pricePerEditionAthlete: string;
+	pricePerEditionNonAthlete: string;
+	dailyPrograms: Record<string, string>;
+}
 
 export function FeriasEditionForm() {
 	const navigate = useNavigate();
@@ -44,6 +65,54 @@ export function FeriasEditionForm() {
 
 	// Daily programs
 	const [dailyPrograms, setDailyPrograms] = useState<Record<string, string>>({});
+
+	// A new edition is kept as a draft in this browser tab, so a failed save, a reload or a step
+	// back doesn't cost what was typed.
+	const [draftRestored, setDraftRestored] = useState(false);
+	const draft: EditionDraft = {
+		type,
+		season,
+		startDate,
+		endDate,
+		maxCapacity,
+		waitlistEnabled,
+		observations,
+		pricePerDayAthlete,
+		pricePerDayNonAthlete,
+		pricePerWeekAthlete,
+		pricePerWeekNonAthlete,
+		pricePerEditionAthlete,
+		pricePerEditionNonAthlete,
+		dailyPrograms,
+	};
+	const applyDraft = useCallback((d: EditionDraft) => {
+		setType(d.type);
+		setSeason(d.season);
+		setStartDate(d.startDate);
+		setEndDate(d.endDate);
+		setMaxCapacity(d.maxCapacity);
+		setWaitlistEnabled(d.waitlistEnabled);
+		setObservations(d.observations);
+		setPricePerDayAthlete(d.pricePerDayAthlete);
+		setPricePerDayNonAthlete(d.pricePerDayNonAthlete);
+		setPricePerWeekAthlete(d.pricePerWeekAthlete);
+		setPricePerWeekNonAthlete(d.pricePerWeekNonAthlete);
+		setPricePerEditionAthlete(d.pricePerEditionAthlete);
+		setPricePerEditionNonAthlete(d.pricePerEditionNonAthlete);
+		setDailyPrograms(d.dailyPrograms);
+		// Only worth announcing when something was actually typed (the season is pre-filled).
+		setDraftRestored(
+			[d.startDate, d.endDate, d.maxCapacity, d.observations, d.pricePerDayAthlete].some(Boolean),
+		);
+	}, []);
+	const { clearPersistedState } = useFormPersistence(DRAFT_KEY, draft, applyDraft, {
+		enabled: !isEdit,
+	});
+
+	function discardDraft() {
+		clearPersistedState();
+		window.location.reload();
+	}
 
 	const [loading, setLoading] = useState(false);
 	const [loadingData, setLoadingData] = useState(isEdit);
@@ -174,6 +243,7 @@ export function FeriasEditionForm() {
 					dailyPrograms: programsPayload,
 				});
 			}
+			clearPersistedState();
 			navigate("/admin/ferias-desportivas");
 		} catch (err) {
 			setError(
@@ -234,6 +304,14 @@ export function FeriasEditionForm() {
 				loading={loading}
 				error={error}
 			>
+				{draftRestored && !isEdit && (
+					<div className="flex flex-wrap items-center justify-between gap-2 rounded border border-outline bg-surface-dim px-3 py-2 text-sm text-on-surface-variant">
+						<span>{t("admin.feriasDesportivas.editionForm.draftRestored")}</span>
+						<Button type="button" variant="secondary" size="sm" onClick={discardDraft}>
+							{t("admin.feriasDesportivas.editionForm.draftDiscard")}
+						</Button>
+					</div>
+				)}
 				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionDetails")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						{!isEdit && (
