@@ -30,6 +30,7 @@ import {
 	fetchEntityDocumentUrl,
 } from "@/features/admin/shared/documentUrlHelpers";
 import { NoActiveSeasonState } from "@/features/admin/shared/NoActiveSeason";
+import { peopleExportSubsets } from "@/features/admin/shared/peopleExportSubsets";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useListView } from "@/hooks/useListView";
@@ -106,6 +107,16 @@ export function AthletesPage() {
 
 	const list = useAdminList<AthleteListItem, AthleteSortField>(
 		showArchived ? archivedConfig : athletesConfig,
+	);
+	// The same "by sport" and "by athlete" choices as the staff export.
+	const exportSubsets = useMemo(
+		() =>
+			peopleExportSubsets(list.items, {
+				sportsOf: (a) => a.activeSports,
+				nameOf: (a) => a.name,
+				sportKey: "activeSports",
+			}),
+		[list.items],
 	);
 
 	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("atletas");
@@ -380,6 +391,7 @@ export function AthletesPage() {
 						exportTitle={t("admin.athletes.title")}
 						exportColumns={list.exportColumns}
 						exportData={list.exportData}
+						exportSubsets={exportSubsets}
 						entityLabel={t("admin.athletes.countLabel")}
 						totalCount={list.items.length}
 						readOnly={readOnly}
