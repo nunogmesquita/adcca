@@ -70,6 +70,8 @@ export interface PublicFeriasDesportivasEnrollmentRequest {
 	athleteId?: string;
 	childName: string;
 	childBirthDate: string;
+	/** The guardian ticked both health declarations. Required by the public form. */
+	healthDeclaration: boolean;
 	selectedDays?: string[];
 	observations?: string;
 	parentName?: string;

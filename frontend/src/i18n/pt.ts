@@ -1281,6 +1281,11 @@ export const pt = {
 			edition: "Edição",
 			selectedPeriods: "Períodos selecionados",
 			totalLabel: "Total a pagar",
+			declarations: "Declarações",
+			healthFit:
+				"Declaro que o menor se encontra fisicamente apto para a prática de atividades físicas e desportivas",
+			healthNoContraindication:
+				"Mais declaro que me assegurei previamente que o menor, acima indicado, não tem quaisquer contraindicações para a prática de atividades físicas e desportivas",
 			submitButton: "Confirmar inscrição",
 			submitting: "A submeter...",
 			successTitle: "Inscrição efetuada!",

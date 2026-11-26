@@ -67,6 +67,10 @@ class FeriasDesportivasEnrollment(
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 
+    /** When the guardian declared the child fit for sport, with no contraindications (public form). */
+    @Column(name = "health_declared_at")
+    var healthDeclaredAt: java.time.Instant? = null,
+
 ) : BaseEntity()
 
 data class SelectedTier(

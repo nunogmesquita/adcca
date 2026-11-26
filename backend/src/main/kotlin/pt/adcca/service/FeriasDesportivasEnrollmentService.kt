@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import java.math.BigDecimal
 import java.time.DayOfWeek
+import java.time.Instant
 import java.time.LocalDate
 import java.time.Period
 import java.time.format.DateTimeFormatter
@@ -129,6 +130,7 @@ class FeriasDesportivasEnrollmentService(
         isAdccaAthlete: Boolean,
         selectedDays: List<LocalDate>,
         observations: String?,
+        healthDeclared: Boolean = false,
     ): FeriasDesportivasEnrollment {
         val ctx = resolveEnrollmentContext(editionId, parentId, athleteId)
         val edition = ctx.edition
@@ -166,6 +168,7 @@ class FeriasDesportivasEnrollmentService(
             status = FeriasDesportivasEnrollmentStatus.PENDING,
             waitlisted = waitlisted,
             observations = observations?.trim()?.ifBlank { null },
+            healthDeclaredAt = if (healthDeclared) Instant.now() else null,
         )
 
         return persistEnrollment(enrollment) { formatDaysForEmail(selectedDays, pricing) }

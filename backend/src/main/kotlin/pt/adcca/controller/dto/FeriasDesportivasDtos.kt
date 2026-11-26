@@ -1,6 +1,7 @@
 package pt.adcca.controller.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
+import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -163,6 +164,9 @@ data class PublicFeriasDesportivasEnrollmentRequest(
 
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
+
+    @field:AssertTrue(message = Messages.FERIAS_HEALTH_DECLARATION_REQUIRED)
+    val healthDeclaration: Boolean = false,
 
     val selectedDays: List<LocalDate>? = null,
 

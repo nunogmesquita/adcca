@@ -93,6 +93,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentId" to parent.id.toString(),
             "childName" to "Test Child",
             "childBirthDate" to birthDate,
+            "healthDeclaration" to true,
             "isAdccaAthlete" to true,
             "selectedDays" to days,
         )
@@ -185,6 +186,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentEmail" to "fd-${System.nanoTime()}@test.com",
             "childName" to "João",
             "childBirthDate" to "2015-03-10",
+            "healthDeclaration" to true,
             "selectedDays" to listOf("2026-07-06", "2026-07-07", "2026-07-08"),
         )
 
@@ -217,6 +219,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 "athleteId" to athlete.id.toString(),
                 "childName" to "Owned",
                 "childBirthDate" to "2015-03-10",
+                "healthDeclaration" to true,
                 "selectedDays" to listOf("2026-07-06"),
             ),
         )
@@ -246,6 +249,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentEmail" to "fd-claim-${System.nanoTime()}@test.com",
             "childName" to "New Child",
             "childBirthDate" to "2015-03-10",
+            "healthDeclaration" to true,
             "isAdccaAthlete" to true,
             "selectedDays" to listOf("2026-07-06"),
         )
@@ -273,6 +277,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "parentEmail" to "fd-age-${System.nanoTime()}@test.com",
                     "childName" to "Age Child",
                     "childBirthDate" to birthDate,
+                    "healthDeclaration" to true,
                     "selectedDays" to listOf("2026-07-06"),
                 ),
             )
@@ -293,6 +298,28 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a public enrollment needs the health declaration`() {
+        val editionId = createEdition()
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "parentName" to "FD Parent",
+                    "parentEmail" to "fd-health-${System.nanoTime()}@test.com",
+                    "childName" to "Health Child",
+                    "childBirthDate" to "2015-03-10",
+                    "selectedDays" to listOf("2026-07-06"),
+                ),
+            )
+            verifiedParent()
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.errors.healthDeclaration") { value(org.hamcrest.Matchers.containsString("declarações")) }
+        }
+    }
+
+    @Test
     fun `an enrollment without days is rejected`() {
         val editionId = createEdition()
         val body = mapOf(
@@ -301,6 +328,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentEmail" to "fd-neg-${System.nanoTime()}@test.com",
             "childName" to "New Child",
             "childBirthDate" to "2015-03-10",
+            "healthDeclaration" to true,
             "selectedDays" to emptyList<String>(),
         )
 
@@ -333,6 +361,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentEmail" to "fd-dup-${System.nanoTime()}@test.com",
             "childName" to "New Child",
             "childBirthDate" to "2015-03-10",
+            "healthDeclaration" to true,
             "selectedDays" to listOf("2026-07-01", "2026-07-01"),
         )
 
@@ -505,6 +534,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentId" to parent.id.toString(),
             "childName" to "Admin Child",
             "childBirthDate" to "2016-06-15",
+            "healthDeclaration" to true,
             "isAdccaAthlete" to false,
             "selectedDays" to listOf("2026-07-06"),
             "observations" to "Created by admin",
@@ -529,6 +559,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         val updateBody = mapOf(
             "childName" to "Updated Name",
             "childBirthDate" to "2016-01-15",
+            "healthDeclaration" to true,
             "isAdccaAthlete" to false,
             "observations" to "Updated obs",
         )
@@ -633,6 +664,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "parentEmail" to "fd-del-${System.nanoTime()}@test.com",
                     "childName" to "Child",
                     "childBirthDate" to "2015-03-10",
+                    "healthDeclaration" to true,
                     "selectedDays" to listOf("2026-07-06"),
                 ),
             )

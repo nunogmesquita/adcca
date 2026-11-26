@@ -26,6 +26,8 @@ test("a new child is signed up for Férias Desportivas after the parent verifies
 	await page.getByRole("button", { name: next }).click();
 
 	await expect(page.getByRole("heading", { name: "Resumo da inscrição" })).toBeVisible();
+	await page.getByLabel(/fisicamente apto/).check();
+	await page.getByLabel(/não tem quaisquer contraindicações/).check();
 	const response = page.waitForResponse(
 		(r) =>
 			r.request().method() === "POST" &&

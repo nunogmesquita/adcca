@@ -244,6 +244,7 @@ class FeriasDesportivasController(
             isAdccaAthlete = submitter.athleteId != null,
             selectedDays = request.selectedDays,
             observations = request.observations,
+            healthDeclared = request.healthDeclaration,
         ).toPublicResponse()
     }
 
@@ -271,6 +272,7 @@ class FeriasDesportivasController(
         isAdccaAthlete: Boolean,
         selectedDays: List<LocalDate>?,
         observations: String?,
+        healthDeclared: Boolean = false,
     ): FeriasDesportivasEnrollment {
         return enrollmentService.enrollWithDays(
             editionId = UUID.fromString(editionId),
@@ -281,6 +283,7 @@ class FeriasDesportivasController(
             isAdccaAthlete = isAdccaAthlete,
             selectedDays = selectedDays.orEmpty(),
             observations = observations,
+            healthDeclared = healthDeclared,
         )
     }
 

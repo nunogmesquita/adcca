@@ -97,6 +97,9 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
+	// Not kept in the saved draft: the guardian declares again each time.
+	const [healthFit, setHealthFit] = useState(false);
+	const [healthNoContraindication, setHealthNoContraindication] = useState(false);
 
 	// Submission
 	const [submitting, setSubmitting] = useState(false);
@@ -183,6 +186,7 @@ export function FeriasDesportivasEnrollmentPage() {
 					childName,
 					childBirthDate,
 					selectedDays,
+					healthDeclaration: healthFit && healthNoContraindication,
 					observations: observations || undefined,
 					athleteId: athleteId || undefined,
 					parentName: parentName || undefined,
@@ -291,6 +295,10 @@ export function FeriasDesportivasEnrollmentPage() {
 								selectedDays={selectedDays}
 								observations={observations}
 								setObservations={setObservations}
+								healthFit={healthFit}
+								setHealthFit={setHealthFit}
+								healthNoContraindication={healthNoContraindication}
+								setHealthNoContraindication={setHealthNoContraindication}
 								submitting={submitting}
 								submitError={submitError}
 								onBack={() => goBack("edition")}
