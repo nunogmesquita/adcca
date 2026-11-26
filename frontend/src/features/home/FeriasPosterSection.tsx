@@ -1,14 +1,9 @@
-import { Section } from "@/components/ui";
-import { FeriasPosters } from "@/features/ferias-desportivas/components/FeriasPosters";
+import { FeriasPosterFeature } from "@/features/ferias-desportivas/components/FeriasPosterFeature";
+import { featuredEdition } from "@/features/ferias-desportivas/posterContent";
 import { useOpenFeriasEditions } from "@/features/ferias-desportivas/useOpenFeriasEditions";
 
-/** The Cartaz of the Férias Desportivas edition that is open, under the hero; nothing otherwise. */
+/** The open Férias Desportivas edition's Cartaz, under the hero; nothing when none has one. */
 export function FeriasPosterSection() {
-	const editions = useOpenFeriasEditions();
-	if (!editions.some((e) => e.posterUrl)) return null;
-	return (
-		<Section tone="dim">
-			<FeriasPosters editions={editions} linkTo="/inscricoes/ferias-desportivas" />
-		</Section>
-	);
+	const edition = featuredEdition(useOpenFeriasEditions());
+	return edition ? <FeriasPosterFeature edition={edition} tone="navy" /> : null;
 }

@@ -1,14 +1,20 @@
 import { Field, FormStep, NavButtons } from "@/components/form";
+import { Button } from "@/components/ui";
+import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
-import { yesterdayIso } from "@/utils/validation";
+import { validateNif, yesterdayIso } from "@/utils/validation";
 
 interface StepChildInfoProps {
 	childName: string;
 	setChildName: (v: string) => void;
 	childBirthDate: string;
 	setChildBirthDate: (v: string) => void;
+	childNif: string;
+	setChildNif: (v: string) => void;
 	onBack: () => void;
 	onNext: () => void;
+	/** Back to the start, to sign up as an existing ADCCA athlete. */
+	onUseAthlete: () => void;
 }
 
 export function StepChildInfo({
@@ -16,10 +22,17 @@ export function StepChildInfo({
 	setChildName,
 	childBirthDate,
 	setChildBirthDate,
+	childNif,
+	setChildNif,
 	onBack,
 	onNext,
+	onUseAthlete,
 }: Readonly<StepChildInfoProps>) {
-	const canProceed = childName.trim().length > 0 && childBirthDate.length > 0;
+	// Only the NIF is matched: a name and birth date alone never decide that a child is an athlete.
+	const athleteMatch = useAthleteMatchCheck({ name: "", birthDate: "", nif: childNif, cc: "" });
+
+	const canProceed =
+		childName.trim().length > 0 && childBirthDate.length > 0 && validateNif(childNif);
 
 	return (
 		<FormStep title={t("ferias.stepChildInfo.title")}>
@@ -40,7 +53,29 @@ export function StepChildInfo({
 					hint={t("ferias.stepChildInfo.birthDateHint")}
 					required
 				/>
+				<Field
+					label={t("ferias.stepChildInfo.nif")}
+					value={childNif}
+					onChange={setChildNif}
+					digitsOnly
+					maxLength={9}
+					validate={validateNif}
+					errorMessage={t("enrollment.validation.invalidNif")}
+					hint={t("enrollment.hints.nif")}
+					required
+				/>
 			</div>
+			{athleteMatch && (
+				<div
+					role="status"
+					className="flex flex-col gap-3 border-l-4 border-secondary-ink bg-surface-dim p-4 sm:flex-row sm:items-center sm:justify-between"
+				>
+					<p className="text-body-sm text-on-surface">{t("ferias.stepChildInfo.athleteMatch")}</p>
+					<Button type="button" variant="secondary" size="sm" onClick={onUseAthlete}>
+						{t("ferias.stepChildInfo.useAthlete")}
+					</Button>
+				</div>
+			)}
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={canProceed} />
 		</FormStep>
 	);

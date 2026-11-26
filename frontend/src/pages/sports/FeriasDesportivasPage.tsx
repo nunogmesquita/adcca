@@ -4,7 +4,8 @@ import {
 	fetchOpenFeriasDesportivasEditions,
 } from "@/api/feriasDesportivas";
 import { Icon, PageHero, PhotoGallery, Section } from "@/components/ui";
-import { FeriasPosters } from "@/features/ferias-desportivas/components/FeriasPosters";
+import { FeriasPosterFeature } from "@/features/ferias-desportivas/components/FeriasPosterFeature";
+import { featuredEdition } from "@/features/ferias-desportivas/posterContent";
 import { useOpenFeriasEditions } from "@/features/ferias-desportivas/useOpenFeriasEditions";
 import { FERIAS_TYPE_ICONS } from "@/features/programs/feriasTypeIcons";
 import { ProgramEnrollment } from "@/features/programs/ProgramEnrollment";
@@ -24,7 +25,7 @@ export function FeriasDesportivasPage() {
 		description: t("pages.feriasDesportivas.subtitle"),
 	});
 	const open = useEditionsOpen(fetchOpenFeriasDesportivasEditions);
-	const openEditions = useOpenFeriasEditions();
+	const featured = featuredEdition(useOpenFeriasEditions());
 
 	return (
 		<div>
@@ -33,11 +34,7 @@ export function FeriasDesportivasPage() {
 				title={t("pages.feriasDesportivas.title")}
 				subtitle={t("pages.feriasDesportivas.subtitle")}
 			/>
-			{openEditions.some((e) => e.posterUrl) && (
-				<Section tone="dim">
-					<FeriasPosters editions={openEditions} linkTo="/inscricoes/ferias-desportivas" />
-				</Section>
-			)}
+			{featured && <FeriasPosterFeature edition={featured} tone="light" />}
 			<ProgramOverview
 				paragraphs={pt.pages.feriasDesportivas.description}
 				highlights={{

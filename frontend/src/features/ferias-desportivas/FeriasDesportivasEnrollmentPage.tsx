@@ -27,7 +27,8 @@ import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
 import { formatDate } from "@/utils/dateUtils";
-import { FeriasPosters } from "./components/FeriasPosters";
+import { FeriasPosterStrip } from "./components/FeriasPosterStrip";
+import { featuredEdition } from "./posterContent";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
 import { StepDaySelect } from "./steps/StepDaySelect";
@@ -59,6 +60,7 @@ interface FeriasFormState {
 	athleteId: string | null;
 	childName: string;
 	childBirthDate: string;
+	childNif: string;
 	parentName: string;
 	parentEmail: string;
 	parentPhone: string;
@@ -83,6 +85,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	// Child data
 	const [childName, setChildName] = useState("");
 	const [childBirthDate, setChildBirthDate] = useState("");
+	const [childNif, setChildNif] = useState("");
 	const [athleteId, setAthleteId] = useState<string | null>(null);
 
 	// Parent data
@@ -114,6 +117,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			athleteId,
 			childName,
 			childBirthDate,
+			childNif,
 			parentName,
 			parentEmail,
 			parentPhone,
@@ -127,6 +131,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			athleteId,
 			childName,
 			childBirthDate,
+			childNif,
 			parentName,
 			parentEmail,
 			parentPhone,
@@ -142,6 +147,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		setAthleteId(data.athleteId ?? null);
 		setChildName(data.childName ?? "");
 		setChildBirthDate(data.childBirthDate ?? "");
+		setChildNif(data.childNif ?? "");
 		setParentName(data.parentName ?? "");
 		setParentEmail(data.parentEmail ?? "");
 		setParentPhone(data.parentPhone ?? "");
@@ -186,6 +192,8 @@ export function FeriasDesportivasEnrollmentPage() {
 					editionId: selectedEditionId,
 					childName,
 					childBirthDate,
+					// An existing athlete's NIF comes from their record.
+					childNif: athleteId ? undefined : childNif,
 					selectedDays,
 					healthDeclaration: healthFit && healthNoContraindication,
 					observations: observations || undefined,
@@ -254,8 +262,11 @@ export function FeriasDesportivasEnrollmentPage() {
 								setChildName={setChildName}
 								childBirthDate={childBirthDate}
 								setChildBirthDate={setChildBirthDate}
+								childNif={childNif}
+								setChildNif={setChildNif}
 								onBack={() => goBack("childType")}
 								onNext={() => setStep("parent")}
+								onUseAthlete={() => handleChildTypeSelect(true)}
 							/>
 						)}
 
@@ -289,6 +300,7 @@ export function FeriasDesportivasEnrollmentPage() {
 							<StepFeriasSummary
 								childName={childName}
 								childBirthDate={childBirthDate}
+								childNif={athleteId ? "" : childNif}
 								isAdccaAthlete={isAdccaAthlete}
 								parentName={parentName}
 								parentEmail={parentEmail}
@@ -354,6 +366,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 	if (editions.length === 0) return closedBanner;
 
 	const hasOpenEdition = editions.some((e) => e.isOpen);
+	const featuredPoster = featuredEdition(editions);
 
 	return (
 		<FormStep
@@ -361,7 +374,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 			subtitle={hasOpenEdition ? t("ferias.editionCards.subtitle") : undefined}
 		>
 			{!hasOpenEdition && closedBanner}
-			<FeriasPosters editions={editions} />
+			{featuredPoster && <FeriasPosterStrip edition={featuredPoster} />}
 			<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				{FERIAS_TYPES.map((type) => {
 					const edition = editionsByType[type];
@@ -398,6 +411,11 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 									>
 										{isOpen ? t("ferias.editionCards.open") : t("ferias.editionCards.closed")}
 									</span>
+									{isOpen && edition?.observations && (
+										<span className="text-body-sm mt-1 block whitespace-pre-line text-on-surface-variant">
+											{edition.observations}
+										</span>
+									)}
 									{isOpen && edition?.maxCapacity != null && (
 										<span className="text-body-sm text-text-muted">
 											{t("ferias.editionCards.spots", {

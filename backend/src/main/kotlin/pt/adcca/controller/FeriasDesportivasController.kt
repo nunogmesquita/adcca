@@ -27,6 +27,7 @@ import pt.adcca.controller.dto.SelectedTierResponse
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.Messages
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
@@ -40,6 +41,8 @@ import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
 import pt.adcca.service.ParentVerificationTokenService
 import pt.adcca.service.PublicSubmitterResolver
+import pt.adcca.service.identity.AthleteMatchService
+import pt.adcca.service.identity.MatchTier
 import pt.adcca.service.SeasonService
 
 @RestController
@@ -52,6 +55,7 @@ class FeriasDesportivasController(
     private val enrollmentService: FeriasDesportivasEnrollmentService,
     private val seasonService: SeasonService,
     private val parentService: ParentService,
+    private val athleteMatchService: AthleteMatchService,
     private val documentService: DocumentService,
 ) {
 
@@ -193,6 +197,7 @@ class FeriasDesportivasController(
             athleteId = request.athleteId,
             childName = request.childName,
             childBirthDate = request.childBirthDate,
+            childNif = request.childNif,
             isAdccaAthlete = request.isAdccaAthlete,
             selectedDays = request.selectedDays,
             observations = request.observations,
@@ -209,6 +214,7 @@ class FeriasDesportivasController(
             enrollmentId = id,
             childName = request.childName,
             childBirthDate = request.childBirthDate,
+            childNif = request.childNif,
             isAdccaAthlete = request.isAdccaAthlete,
             observations = request.observations,
         )
@@ -245,12 +251,23 @@ class FeriasDesportivasController(
             parentPhone = request.parentPhone,
         )
 
+        // A new child's NIF comes from the form; an existing athlete's from their record.
+        if (submitter.athleteId == null && request.childNif.isNullOrBlank()) {
+            throw BadRequestException(Messages.FERIAS_CHILD_NIF_REQUIRED)
+        }
+        // A "new" child whose NIF is an active athlete's must take the athlete path, where the
+        // parent proves the link before the athlete rate applies.
+        if (submitter.athleteId == null && isActiveAthleteNif(request.childNif)) {
+            throw BadRequestException(Messages.FERIAS_CHILD_IS_ATHLETE)
+        }
+
         return performEnrollment(
             editionId = request.editionId,
             parentId = submitter.parentId,
             athleteId = submitter.athleteId?.toString(),
             childName = request.childName,
             childBirthDate = request.childBirthDate,
+            childNif = request.childNif,
             // The athlete rate is only for an existing ADCCA athlete whose parent has verified;
             // the form can't claim it.
             isAdccaAthlete = submitter.athleteId != null,
@@ -275,12 +292,18 @@ class FeriasDesportivasController(
 
     // --- Helper Methods ---
 
+    private fun isActiveAthleteNif(nif: String?): Boolean =
+        !nif.isNullOrBlank() &&
+            athleteMatchService.findMatches(cc = null, nif = nif, name = null, birthDate = null)
+                .any { it.tier == MatchTier.CONFIDENT && it.athlete.deletedAt == null }
+
     private fun performEnrollment(
         editionId: String,
         parentId: UUID,
         athleteId: String?,
         childName: String,
         childBirthDate: LocalDate,
+        childNif: String?,
         isAdccaAthlete: Boolean,
         selectedDays: List<LocalDate>?,
         observations: String?,
@@ -292,6 +315,7 @@ class FeriasDesportivasController(
             athleteId = athleteId?.let { UUID.fromString(it) },
             childName = childName,
             childBirthDate = childBirthDate,
+            childNif = childNif,
             isAdccaAthlete = isAdccaAthlete,
             selectedDays = selectedDays.orEmpty(),
             observations = observations,
@@ -381,6 +405,7 @@ class FeriasDesportivasController(
             athleteId = athlete?.id?.toString(),
             childName = childName,
             childBirthDate = childBirthDate.toString(),
+            childNif = childNif,
             isAdccaAthlete = isAdccaAthlete,
             selectedTiers = selectedTiers.map {
                 SelectedTierResponse(

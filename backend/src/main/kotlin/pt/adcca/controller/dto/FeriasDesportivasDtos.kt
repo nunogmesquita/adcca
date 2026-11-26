@@ -8,6 +8,7 @@ import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import java.time.LocalDate
+import pt.adcca.controller.dto.validation.PtNif
 import pt.adcca.error.Messages
 
 // --- Edition DTOs ---
@@ -142,6 +143,10 @@ data class CreateFeriasDesportivasEnrollmentRequest(
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
 
+    @field:Size(max = 9)
+    @field:PtNif
+    val childNif: String? = null,
+
     val isAdccaAthlete: Boolean = false,
 
     val selectedDays: List<LocalDate>? = null,
@@ -166,6 +171,10 @@ data class PublicFeriasDesportivasEnrollmentRequest(
 
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
+
+    @field:Size(max = 9)
+    @field:PtNif
+    val childNif: String? = null,
 
     @field:AssertTrue(message = Messages.FERIAS_HEALTH_DECLARATION_REQUIRED)
     val healthDeclaration: Boolean = false,
@@ -192,6 +201,7 @@ data class FeriasDesportivasEnrollmentResponse(
     val athleteId: String?,
     val childName: String,
     val childBirthDate: String,
+    val childNif: String?,
     @get:JsonProperty("isAdccaAthlete")
     val isAdccaAthlete: Boolean,
     val selectedTiers: List<SelectedTierResponse>,
@@ -213,6 +223,10 @@ data class UpdateFeriasDesportivasEnrollmentRequest(
 
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
+
+    @field:Size(max = 9)
+    @field:PtNif
+    val childNif: String? = null,
 
     val isAdccaAthlete: Boolean = false,
 

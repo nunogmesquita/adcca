@@ -116,10 +116,10 @@ export function FeriasDayPicker({
 									type="checkbox"
 									checked={selectedDays.includes(day.date)}
 									onChange={() => toggleDay(day.date)}
-									className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
+									className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
 								/>
-								<span className="w-36 text-sm text-on-surface">{day.dayLabel}</span>
-								<span className="text-xs text-text-muted">
+								<span className="w-36 shrink-0 text-sm text-on-surface">{day.dayLabel}</span>
+								<span className="min-w-0 text-xs text-text-muted">
 									{day.programName ?? t("ferias.stepDaySelect.tbd")}
 								</span>
 							</label>

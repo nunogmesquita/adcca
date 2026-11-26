@@ -57,14 +57,29 @@ class FeriasDesportivasEnrollmentService(
      * (any booking at all when [days] is null, the legacy tier form). The edition row is locked by
      * [resolveEnrollmentContext], so a form sent twice sees the first booking. Other days may be added.
      */
-    private fun refuseRepeatedDays(editionId: UUID, parentId: UUID, child: ChildIdentity.Child, days: List<String>?) {
-        val repeated = enrollmentRepository.findByEditionIdAndParentId(editionId, parentId).any { booking ->
-            val booked = ChildIdentity.Child(booking.athlete?.id, booking.childName, booking.childBirthDate)
+    /**
+     * Refuses a booking that repeats a day this child already has in the edition: the same child of
+     * the same parent (by athlete, or name and birth date), or, across every parent, the same NIF.
+     */
+    private fun refuseRepeatedDays(
+        editionId: UUID,
+        parentId: UUID,
+        child: ChildIdentity.Child,
+        nif: String?,
+        days: List<String>?,
+    ) {
+        fun overlaps(booking: FeriasDesportivasEnrollment) =
             booking.status != FeriasDesportivasEnrollmentStatus.CANCELLED &&
-                ChildIdentity.same(booked, child) &&
                 (days == null || booking.selectedDays.isEmpty() || booking.selectedDays.any { it in days })
+
+        val sameParent = enrollmentRepository.findByEditionIdAndParentId(editionId, parentId).any { booking ->
+            val booked = ChildIdentity.Child(booking.athlete?.id, booking.childName, booking.childBirthDate)
+            ChildIdentity.same(booked, child) && overlaps(booking)
         }
-        if (repeated) throw ConflictException(Messages.CAMP_CHILD_ALREADY_ENROLLED)
+        val sameNif = nif != null && enrollmentRepository.findByEditionId(editionId).any { booking ->
+            (booking.childNif ?: booking.athlete?.nif) == nif && overlaps(booking)
+        }
+        if (sameParent || sameNif) throw ConflictException(Messages.CAMP_CHILD_ALREADY_ENROLLED)
     }
 
     private fun resolveEnrollmentContext(editionId: UUID, parentId: UUID, athleteId: UUID?): EnrollmentContext {
@@ -127,6 +142,7 @@ class FeriasDesportivasEnrollmentService(
         athleteId: UUID?,
         childName: String,
         childBirthDate: LocalDate,
+        childNif: String? = null,
         isAdccaAthlete: Boolean,
         selectedDays: List<LocalDate>,
         observations: String?,
@@ -149,7 +165,8 @@ class FeriasDesportivasEnrollmentService(
         // Validate days are within edition range and are weekdays
         validateSelectedDays(selectedDays, edition)
         val child = ChildIdentity.Child(athleteId, childName, childBirthDate)
-        refuseRepeatedDays(editionId, parentId, child, selectedDays.map { it.toString() })
+        val nif = childNif?.trim()?.ifBlank { null } ?: athlete?.nif
+        refuseRepeatedDays(editionId, parentId, child, nif, selectedDays.map { it.toString() })
 
         // Calculate pricing
         val pricing = calculateDayBasedPricing(edition, selectedDays, isAdccaAthlete)
@@ -160,6 +177,7 @@ class FeriasDesportivasEnrollmentService(
             parent = parent,
             childName = childName.trim(),
             childBirthDate = childBirthDate,
+            childNif = nif,
             isAdccaAthlete = isAdccaAthlete,
             selectedTiers = pricing.legacyTiers,
             selectedDays = selectedDays.sorted().map { it.toString() },
@@ -347,12 +365,14 @@ class FeriasDesportivasEnrollmentService(
         enrollmentId: UUID,
         childName: String,
         childBirthDate: LocalDate,
+        childNif: String? = null,
         isAdccaAthlete: Boolean,
         observations: String?,
     ): FeriasDesportivasEnrollment {
         val enrollment = findById(enrollmentId)
         enrollment.childName = childName.trim()
         enrollment.childBirthDate = childBirthDate
+        enrollment.childNif = childNif?.trim()?.ifBlank { null }
         enrollment.isAdccaAthlete = isAdccaAthlete
         enrollment.observations = observations?.trim()?.ifBlank { null }
         return enrollmentRepository.save(enrollment)

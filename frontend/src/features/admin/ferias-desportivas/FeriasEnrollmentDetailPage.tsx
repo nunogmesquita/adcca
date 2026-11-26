@@ -19,7 +19,7 @@ import {
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { yesterdayIso } from "@/utils/validation";
+import { validateNif, yesterdayIso } from "@/utils/validation";
 
 const config = {
 	fetchFn: fetchFeriasEnrollment,
@@ -27,6 +27,7 @@ const config = {
 	toRequest: (e: FeriasDesportivasEnrollmentResponse): UpdateFeriasEnrollmentRequest => ({
 		childName: e.childName,
 		childBirthDate: e.childBirthDate,
+		childNif: e.childNif ?? undefined,
 		isAdccaAthlete: e.isAdccaAthlete,
 		observations: e.observations ?? undefined,
 	}),
@@ -171,6 +172,7 @@ function ChildSection({
 	const child = useSectionEdit({
 		childName: enrollment.childName,
 		childBirthDate: enrollment.childBirthDate,
+		childNif: enrollment.childNif ?? "",
 		isAdccaAthlete: enrollment.isAdccaAthlete,
 	});
 	const sectionTitle = t("admin.feriasDesportivas.detail.sectionChild");
@@ -178,7 +180,7 @@ function ChildSection({
 	return (
 		<>
 			<DetailSection title={sectionTitle} onEdit={child.open}>
-				<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-4">
 					<DetailField
 						label={t("admin.feriasDesportivas.detail.childName")}
 						value={enrollment.childName}
@@ -186,6 +188,10 @@ function ChildSection({
 					<DetailField
 						label={t("admin.feriasDesportivas.detail.childBirthDate")}
 						value={formatDate(enrollment.childBirthDate)}
+					/>
+					<DetailField
+						label={t("admin.feriasDesportivas.detail.childNif")}
+						value={enrollment.childNif ?? "—"}
 					/>
 					<DetailField
 						label={t("admin.feriasDesportivas.detail.isAdccaAthlete")}
@@ -221,6 +227,15 @@ function ChildSection({
 								child.draft && child.setDraft({ ...child.draft, childBirthDate })
 							}
 							required
+						/>
+						<Field
+							label={t("admin.feriasDesportivas.detail.childNif")}
+							value={child.draft.childNif}
+							onChange={(childNif) => child.draft && child.setDraft({ ...child.draft, childNif })}
+							digitsOnly
+							maxLength={9}
+							validate={validateNif}
+							errorMessage={t("enrollment.validation.invalidNif")}
 						/>
 						<CheckboxField
 							label={t("admin.feriasDesportivas.detail.isAdccaAthlete")}

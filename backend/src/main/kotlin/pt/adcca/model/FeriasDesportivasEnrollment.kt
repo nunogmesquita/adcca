@@ -35,6 +35,9 @@ class FeriasDesportivasEnrollment(
     @Column(name = "child_birth_date", nullable = false)
     var childBirthDate: LocalDate,
 
+    @Column(name = "child_nif", length = 9)
+    var childNif: String? = null,
+
     @Column(name = "is_adcca_athlete", nullable = false)
     var isAdccaAthlete: Boolean = false,
 

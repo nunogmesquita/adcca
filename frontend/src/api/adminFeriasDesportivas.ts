@@ -54,6 +54,7 @@ export interface UpdateFeriasEditionRequest {
 export interface UpdateFeriasEnrollmentRequest {
 	childName: string;
 	childBirthDate: string;
+	childNif?: string;
 	isAdccaAthlete: boolean;
 	observations?: string;
 }
