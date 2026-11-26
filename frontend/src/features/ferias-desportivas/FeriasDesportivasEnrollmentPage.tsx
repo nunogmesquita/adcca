@@ -28,6 +28,7 @@ import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
 import { formatDate } from "@/utils/dateUtils";
 import { FeriasPosterStrip } from "./components/FeriasPosterStrip";
+import { isFeriasAge } from "./feriasAge";
 import { featuredEdition } from "./posterContent";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
@@ -87,6 +88,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [childBirthDate, setChildBirthDate] = useState("");
 	const [childNif, setChildNif] = useState("");
 	const [athleteId, setAthleteId] = useState<string | null>(null);
+	const [athleteAgeError, setAthleteAgeError] = useState<string | null>(null);
 
 	// Parent data
 	const [parentName, setParentName] = useState("");
@@ -175,7 +177,15 @@ export function FeriasDesportivasEnrollmentPage() {
 		setStep(isExisting ? "athleteSearch" : "childInfo");
 	}
 
+	const editionStartDate = allEditions.find((e) => e.id === selectedEditionId)?.startDate;
+
 	function handleAthleteFound(athlete: AthleteSearchResult) {
+		// Told here rather than on submit: the backend refuses a child outside the camp's ages.
+		if (editionStartDate && !isFeriasAge(athlete.birthDate, editionStartDate)) {
+			setAthleteAgeError(t("ferias.stepChildInfo.ageOutOfRange"));
+			return;
+		}
+		setAthleteAgeError(null);
 		setAthleteId(athlete.id);
 		setChildName(athlete.name);
 		setChildBirthDate(athlete.birthDate);
@@ -252,7 +262,11 @@ export function FeriasDesportivasEnrollmentPage() {
 						{step === "athleteSearch" && (
 							<VerifiedAthleteStep
 								onSelect={handleAthleteFound}
-								onBack={() => goBack("childType")}
+								onBack={() => {
+									setAthleteAgeError(null);
+									goBack("childType");
+								}}
+								error={athleteAgeError}
 							/>
 						)}
 
@@ -266,6 +280,7 @@ export function FeriasDesportivasEnrollmentPage() {
 								setChildNif={setChildNif}
 								onBack={() => goBack("childType")}
 								onNext={() => setStep("parent")}
+								editionStartDate={editionStartDate}
 								onUseAthlete={() => handleChildTypeSelect(true)}
 							/>
 						)}

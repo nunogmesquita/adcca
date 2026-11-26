@@ -65,6 +65,20 @@ describe("StepChildInfo", () => {
 		);
 	});
 
+	it("stops a child outside the ages on the edition's first day", () => {
+		renderStep({
+			childName: "João",
+			childBirthDate: "2021-03-10",
+			childNif: "123456789",
+			editionStartDate: "2026-07-01",
+		});
+		expect(screen.getByText(/contados no primeiro dia da edição/)).toBeInTheDocument();
+		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
+			"data-complete",
+			"false",
+		);
+	});
+
 	it("points to the athlete path when the NIF belongs to an ADCCA athlete", async () => {
 		api.matchAthlete.mockResolvedValue({
 			tier: "CONFIDENT",

@@ -1266,6 +1266,8 @@ export const pt = {
 			fullName: "Nome completo",
 			birthDate: "Data de nascimento",
 			birthDateHint: "Dos 6 anos (1.º ano) aos 13 anos (7.º ano).",
+			ageOutOfRange:
+				"As Férias Desportivas destinam-se a crianças dos 6 anos (1.º ano) aos 13 anos (7.º ano), contados no primeiro dia da edição.",
 			nif: "NIF da criança",
 			athleteMatch:
 				"Este NIF corresponde a um atleta da ADCCA. Se for o caso, inscreva-o como atleta para ter o preço de atleta.",
