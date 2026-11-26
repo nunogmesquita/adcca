@@ -431,27 +431,6 @@ export function FeriasEditionForm() {
 					</p>
 				</FormSection>
 
-				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionPoster")}>
-					<p className="mb-3 text-xs text-text-light">
-						{t("admin.feriasDesportivas.editionForm.posterHint")}
-					</p>
-					<FileField
-						label={t("admin.feriasDesportivas.editionForm.poster")}
-						kind="image"
-						file={posterFile}
-						current={!posterRemoved && posterUrl ? { url: posterUrl } : null}
-						onPick={(file) => {
-							setPosterFile(file);
-							setPosterRemoved(false);
-						}}
-						onRemove={() => {
-							setPosterFile(null);
-							setPosterRemoved(true);
-						}}
-						previewAlt={t("admin.feriasDesportivas.editionForm.posterPreview")}
-					/>
-				</FormSection>
-
 				{/* Daily Programs */}
 				{weekdays.length > 0 && (
 					<FormSection title={t("admin.feriasDesportivas.editionForm.sectionDailyProgram")}>
@@ -476,6 +455,28 @@ export function FeriasEditionForm() {
 						</div>
 					</FormSection>
 				)}
+
+				{/* After the day programs, so those show right under the dates and prices */}
+				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionPoster")}>
+					<p className="mb-3 text-xs text-text-light">
+						{t("admin.feriasDesportivas.editionForm.posterHint")}
+					</p>
+					<FileField
+						label={t("admin.feriasDesportivas.editionForm.poster")}
+						kind="image"
+						file={posterFile}
+						current={!posterRemoved && posterUrl ? { url: posterUrl } : null}
+						onPick={(file) => {
+							setPosterFile(file);
+							setPosterRemoved(false);
+						}}
+						onRemove={() => {
+							setPosterFile(null);
+							setPosterRemoved(true);
+						}}
+						previewAlt={t("admin.feriasDesportivas.editionForm.posterPreview")}
+					/>
+				</FormSection>
 
 				{/* Delete button for edit mode */}
 				{isEdit && (
