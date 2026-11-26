@@ -1219,6 +1219,10 @@ export const pt = {
 	},
 
 	ferias: {
+		poster: {
+			alt: "Cartaz das {{name}}",
+			enroll: "Inscrever nas {{name}}",
+		},
 		pageTitle: "Férias Desportivas",
 		stepperLabel: "Progresso da inscrição nas Férias Desportivas",
 		pageSubtitle: "Inscrição nas atividades de férias da ADCCA",
@@ -1241,6 +1245,7 @@ export const pt = {
 			title: "Dados da criança",
 			fullName: "Nome completo",
 			birthDate: "Data de nascimento",
+			birthDateHint: "Dos 6 anos (1.º ano) aos 13 anos (7.º ano).",
 		},
 		stepParent: {
 			title: "Dados do/a Encarregado/a de Educação",
@@ -1266,6 +1271,7 @@ export const pt = {
 				"Escolha os dias que pretende. Se escolher todos os dias de uma semana, aplica-se o preço semanal.",
 			tbd: "Por definir",
 			weekPrefix: "Semana",
+			fullEdition: "Edição completa",
 			weekPriceLabel: "{{price}} (semana)",
 			fullWeeks: "{{count}} semana(s) completa(s)",
 			individualDays: "{{count}} dia(s) avulso(s)",
@@ -1279,6 +1285,11 @@ export const pt = {
 			edition: "Edição",
 			selectedPeriods: "Períodos selecionados",
 			totalLabel: "Total a pagar",
+			declarations: "Declarações",
+			healthFit:
+				"Declaro que o menor se encontra fisicamente apto para a prática de atividades físicas e desportivas",
+			healthNoContraindication:
+				"Mais declaro que me assegurei previamente que o menor, acima indicado, não tem quaisquer contraindicações para a prática de atividades físicas e desportivas",
 			submitButton: "Confirmar inscrição",
 			submitting: "A submeter...",
 			successTitle: "Inscrição efetuada!",
@@ -2614,6 +2625,13 @@ export const pt = {
 				submitLabel: "Criar inscrição",
 			},
 			editionForm: {
+				sectionPoster: "Cartaz",
+				poster: "Cartaz da edição",
+				posterHint:
+					"Aparece na página inicial, em Férias Desportivas e nas inscrições enquanto a edição estiver aberta.",
+				posterPreview: "Pré-visualização do cartaz",
+				draftRestored: "Recuperámos o rascunho que estava a preencher.",
+				draftDiscard: "Descartar rascunho",
 				createTitle: "Nova Edição - Férias Desportivas",
 				editTitle: "Editar Edição - Férias Desportivas",
 				backLabel: "Voltar às Férias Desportivas",
@@ -2647,14 +2665,16 @@ export const pt = {
 				sectionPricing: "Preços",
 				pricePerDayAthlete: "Preço por dia (atleta)",
 				pricePerDayNonAthlete: "Preço por dia (não-atleta)",
-				pricePerWeekAthlete: "Preço por semana (atleta)",
-				pricePerWeekNonAthlete: "Preço por semana (não-atleta)",
+				pricePerWeekAthlete: "Preço por semana (atleta), opcional",
+				pricePerWeekNonAthlete: "Preço por semana (não-atleta), opcional",
+				pricePerEditionAthlete: "Preço da edição completa (atleta), opcional",
+				pricePerEditionNonAthlete: "Preço da edição completa (não-atleta), opcional",
 				sectionDailyProgram: "Programa Diário",
 				dailyProgramHint: 'Indique a atividade para cada dia. Deixe em branco para "Por definir".',
 				dailyProgramPlaceholder: "Por definir",
 				derivedName: "Férias Desportivas {{type}} {{season}}",
 				pricingHint:
-					"Se todas as 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal (mais económico). Caso contrário, aplica-se o preço diário por cada dia individual.",
+					"Se todas as 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal, se estiver definido. Caso contrário, aplica-se o preço diário por cada dia, ou seja, a semana é a soma dos dias. Se definir o preço da edição completa, esse valor aplica-se a quem se inscrever em todos os dias.",
 			},
 			attendance: {
 				exportTitle: "Exportar Mapa de Presenças",

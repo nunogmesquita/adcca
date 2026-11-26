@@ -25,6 +25,9 @@ enum class EntityType {
     /** The crest of an opponent club; the entity id is the club. */
     OPPONENT_CLUB,
 
+    /** The Cartaz (poster) of a Férias Desportivas edition; the entity id is the edition. */
+    FERIAS_EDITION,
+
     /** The photos and videos of a team gallery album; the entity id is the album. */
     GALLERY_ALBUM,
 }

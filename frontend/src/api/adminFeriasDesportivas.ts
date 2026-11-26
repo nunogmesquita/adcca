@@ -1,9 +1,9 @@
 import { authFetch } from "./authFetch";
+import { confirmUpload, requestUploadUrl, uploadFileToS3 } from "./documents";
 import type {
 	CreateFeriasDesportivasEnrollmentRequest,
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
-	PriceTier,
 } from "./feriasDesportivas";
 import { API_BASE_URL } from "./http";
 
@@ -23,11 +23,12 @@ export interface CreateFeriasEditionRequest {
 	observations?: string;
 	maxCapacity?: number;
 	waitlistEnabled?: boolean;
-	tiers?: Omit<PriceTier, "id">[];
 	pricePerDayAthlete?: number;
 	pricePerDayNonAthlete?: number;
 	pricePerWeekAthlete?: number;
 	pricePerWeekNonAthlete?: number;
+	pricePerEditionAthlete?: number;
+	pricePerEditionNonAthlete?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 
@@ -39,11 +40,12 @@ export interface UpdateFeriasEditionRequest {
 	observations?: string;
 	maxCapacity?: number;
 	waitlistEnabled?: boolean;
-	tiers?: Omit<PriceTier, "id">[];
 	pricePerDayAthlete?: number;
 	pricePerDayNonAthlete?: number;
 	pricePerWeekAthlete?: number;
 	pricePerWeekNonAthlete?: number;
+	pricePerEditionAthlete?: number;
+	pricePerEditionNonAthlete?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 
@@ -181,6 +183,28 @@ export async function cancelFeriasEnrollment(
 
 export async function deleteFeriasEnrollment(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}`, {
+		method: "DELETE",
+	});
+}
+
+// --- Poster (Cartaz) ---
+
+/** Uploads [file] as the edition's poster, replacing the one it has. */
+export async function uploadFeriasPoster(editionId: string, file: File): Promise<void> {
+	const { documentId, uploadUrl } = await requestUploadUrl({
+		entityType: "FERIAS_EDITION",
+		entityId: editionId,
+		docType: "FERIAS_POSTER",
+		fileName: file.name,
+		contentType: file.type,
+		fileSize: file.size,
+	});
+	await uploadFileToS3(uploadUrl, file);
+	await confirmUpload(documentId);
+}
+
+export async function deleteFeriasPoster(editionId: string): Promise<void> {
+	await authFetch(`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions/${editionId}/poster`, {
 		method: "DELETE",
 	});
 }

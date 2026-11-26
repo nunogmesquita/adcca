@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { FormStep, NavButtons } from "@/components/form";
+import { ConsentCheckbox, FieldGroup, FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -16,6 +16,10 @@ interface StepFeriasSummaryProps {
 	selectedDays: string[];
 	observations: string;
 	setObservations: (v: string) => void;
+	healthFit: boolean;
+	setHealthFit: (v: boolean) => void;
+	healthNoContraindication: boolean;
+	setHealthNoContraindication: (v: boolean) => void;
 	submitting: boolean;
 	submitError: string | null;
 	onBack: () => void;
@@ -32,6 +36,10 @@ export function StepFeriasSummary({
 	selectedDays,
 	observations,
 	setObservations,
+	healthFit,
+	setHealthFit,
+	healthNoContraindication,
+	setHealthNoContraindication,
 	submitting,
 	submitError,
 	onBack,
@@ -41,7 +49,14 @@ export function StepFeriasSummary({
 		() =>
 			edition
 				? feriasPricing(edition, selectedDays, isAdccaAthlete)
-				: { total: 0, fullWeeks: 0, individualDays: 0, dayPrice: 0, weekPrice: 0 },
+				: {
+						total: 0,
+						fullWeeks: 0,
+						individualDays: 0,
+						dayPrice: 0,
+						weekPrice: 0,
+						fullEdition: false,
+					},
 		[edition, selectedDays, isAdccaAthlete],
 	);
 
@@ -75,12 +90,18 @@ export function StepFeriasSummary({
 						))}
 					</div>
 
+					{pricing.fullEdition && (
+						<div className="flex justify-between text-sm">
+							<span>{t("ferias.stepDaySelect.fullEdition")}</span>
+							<span>{money(pricing.total)}</span>
+						</div>
+					)}
 					{pricing.fullWeeks > 0 && (
 						<div className="flex justify-between text-sm">
 							<span>
 								{t("ferias.stepDaySelect.fullWeeks", { count: String(pricing.fullWeeks) })}
 							</span>
-							<span>{money(pricing.fullWeeks * pricing.weekPrice)}</span>
+							<span>{money(pricing.fullWeeks * (pricing.weekPrice ?? 0))}</span>
 						</div>
 					)}
 					{pricing.individualDays > 0 && (
@@ -100,6 +121,15 @@ export function StepFeriasSummary({
 					<span>{money(pricing.total)}</span>
 				</div>
 			</div>
+
+			<FieldGroup legend={t("ferias.stepSummary.declarations")}>
+				<ConsentCheckbox checked={healthFit} onChange={setHealthFit}>
+					{t("ferias.stepSummary.healthFit")}
+				</ConsentCheckbox>
+				<ConsentCheckbox checked={healthNoContraindication} onChange={setHealthNoContraindication}>
+					{t("ferias.stepSummary.healthNoContraindication")}
+				</ConsentCheckbox>
+			</FieldGroup>
 
 			<div>
 				<label className="text-xs font-medium text-text-muted block mb-1">
@@ -127,7 +157,7 @@ export function StepFeriasSummary({
 				onNext={onSubmit}
 				loading={submitting}
 				loadingText={t("ferias.stepSummary.submitting")}
-				canProceed
+				canProceed={healthFit && healthNoContraindication}
 				nextLabel={t("ferias.stepSummary.submitButton")}
 			/>
 		</FormStep>

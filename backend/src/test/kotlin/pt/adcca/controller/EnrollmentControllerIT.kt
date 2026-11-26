@@ -693,7 +693,7 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             content = "{not json"
         }.andExpect {
             status { isBadRequest() }
-            jsonPath("$.detail") { value("Dados de entrada inválidos") }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.startsWith("Não foi possível ler os dados")) }
         }
     }
 }

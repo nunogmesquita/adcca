@@ -1,23 +1,46 @@
 import type React from "react";
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { DailyProgramInput } from "@/api/adminFeriasDesportivas";
 import {
 	createFeriasEdition,
 	deleteFeriasEdition,
+	deleteFeriasPoster,
 	fetchAdminFeriasEdition,
 	updateFeriasEdition,
+	uploadFeriasPoster,
 } from "@/api/adminFeriasDesportivas";
 import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
 	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
-import { CheckboxField, Field, FormSection, SelectField } from "@/components/form";
+import { CheckboxField, Field, FileField, FormSection, SelectField } from "@/components/form";
 import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
+import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
 import { formatDayLabel, getWeekdaysInRange } from "@/utils/dateUtils";
+
+const DRAFT_KEY = "adcca:ferias-edition-draft";
+
+/** Everything typed into the edition form, kept as a draft until the edition is saved. */
+interface EditionDraft {
+	type: string;
+	season: string;
+	startDate: string;
+	endDate: string;
+	maxCapacity: string;
+	waitlistEnabled: boolean;
+	observations: string;
+	pricePerDayAthlete: string;
+	pricePerDayNonAthlete: string;
+	pricePerWeekAthlete: string;
+	pricePerWeekNonAthlete: string;
+	pricePerEditionAthlete: string;
+	pricePerEditionNonAthlete: string;
+	dailyPrograms: Record<string, string>;
+}
 
 export function FeriasEditionForm() {
 	const navigate = useNavigate();
@@ -39,9 +62,65 @@ export function FeriasEditionForm() {
 	const [pricePerDayNonAthlete, setPricePerDayNonAthlete] = useState("");
 	const [pricePerWeekAthlete, setPricePerWeekAthlete] = useState("");
 	const [pricePerWeekNonAthlete, setPricePerWeekNonAthlete] = useState("");
+	const [pricePerEditionAthlete, setPricePerEditionAthlete] = useState("");
+	const [pricePerEditionNonAthlete, setPricePerEditionNonAthlete] = useState("");
 
 	// Daily programs
 	const [dailyPrograms, setDailyPrograms] = useState<Record<string, string>>({});
+
+	// A new edition is kept as a draft in this browser tab, so a failed save, a reload or a step
+	// back doesn't cost what was typed.
+	const [draftRestored, setDraftRestored] = useState(false);
+	const draft: EditionDraft = {
+		type,
+		season,
+		startDate,
+		endDate,
+		maxCapacity,
+		waitlistEnabled,
+		observations,
+		pricePerDayAthlete,
+		pricePerDayNonAthlete,
+		pricePerWeekAthlete,
+		pricePerWeekNonAthlete,
+		pricePerEditionAthlete,
+		pricePerEditionNonAthlete,
+		dailyPrograms,
+	};
+	const applyDraft = useCallback((d: EditionDraft) => {
+		setType(d.type);
+		setSeason(d.season);
+		setStartDate(d.startDate);
+		setEndDate(d.endDate);
+		setMaxCapacity(d.maxCapacity);
+		setWaitlistEnabled(d.waitlistEnabled);
+		setObservations(d.observations);
+		setPricePerDayAthlete(d.pricePerDayAthlete);
+		setPricePerDayNonAthlete(d.pricePerDayNonAthlete);
+		setPricePerWeekAthlete(d.pricePerWeekAthlete);
+		setPricePerWeekNonAthlete(d.pricePerWeekNonAthlete);
+		setPricePerEditionAthlete(d.pricePerEditionAthlete);
+		setPricePerEditionNonAthlete(d.pricePerEditionNonAthlete);
+		setDailyPrograms(d.dailyPrograms);
+		// Only worth announcing when something was actually typed (the season is pre-filled).
+		setDraftRestored(
+			[d.startDate, d.endDate, d.maxCapacity, d.observations, d.pricePerDayAthlete].some(Boolean),
+		);
+	}, []);
+	const { clearPersistedState } = useFormPersistence(DRAFT_KEY, draft, applyDraft, {
+		enabled: !isEdit,
+	});
+
+	function discardDraft() {
+		clearPersistedState();
+		window.location.reload();
+	}
+
+	// Poster (Cartaz): the file picked, the one the edition already has, and whether it was removed.
+	const [posterFile, setPosterFile] = useState<File | null>(null);
+	const [posterUrl, setPosterUrl] = useState<string | null>(null);
+	const [posterRemoved, setPosterRemoved] = useState(false);
+	const [createdEditionId, setCreatedEditionId] = useState<string | null>(null);
 
 	const [loading, setLoading] = useState(false);
 	const [loadingData, setLoadingData] = useState(isEdit);
@@ -89,6 +168,9 @@ export function FeriasEditionForm() {
 				setPricePerDayNonAthlete(edition.pricePerDayNonAthlete?.toString() ?? "");
 				setPricePerWeekAthlete(edition.pricePerWeekAthlete?.toString() ?? "");
 				setPricePerWeekNonAthlete(edition.pricePerWeekNonAthlete?.toString() ?? "");
+				setPricePerEditionAthlete(edition.pricePerEditionAthlete?.toString() ?? "");
+				setPricePerEditionNonAthlete(edition.pricePerEditionNonAthlete?.toString() ?? "");
+				setPosterUrl(edition.posterUrl);
 
 				// Load daily programs
 				const programs: Record<string, string> = {};
@@ -121,43 +203,41 @@ export function FeriasEditionForm() {
 			programName: dailyPrograms[date]?.trim() || null,
 		}));
 
+		const payload = {
+			name: derivedName,
+			startDate,
+			endDate,
+			season,
+			observations: observations || undefined,
+			maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
+			waitlistEnabled,
+			pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
+			pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
+			pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
+			pricePerWeekNonAthlete: pricePerWeekNonAthlete ? Number(pricePerWeekNonAthlete) : undefined,
+			pricePerEditionAthlete: pricePerEditionAthlete ? Number(pricePerEditionAthlete) : undefined,
+			pricePerEditionNonAthlete: pricePerEditionNonAthlete
+				? Number(pricePerEditionNonAthlete)
+				: undefined,
+			dailyPrograms: programsPayload,
+		};
+
 		try {
-			if (isEdit && id) {
-				await updateFeriasEdition(id, {
-					name: derivedName,
-					startDate,
-					endDate,
-					season,
-					observations: observations || undefined,
-					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
-					waitlistEnabled,
-					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
-					pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
-					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
-					pricePerWeekNonAthlete: pricePerWeekNonAthlete
-						? Number(pricePerWeekNonAthlete)
-						: undefined,
-					dailyPrograms: programsPayload,
-				});
+			// The poster is uploaded to an edition that exists, so a new edition is created first. If
+			// the upload then fails, trying again updates that edition instead of creating a second.
+			let editionId = id ?? createdEditionId;
+			if (editionId) {
+				await updateFeriasEdition(editionId, payload);
 			} else {
-				await createFeriasEdition({
-					name: derivedName,
-					type,
-					startDate,
-					endDate,
-					season,
-					observations: observations || undefined,
-					maxCapacity: maxCapacity ? Number(maxCapacity) : undefined,
-					waitlistEnabled,
-					pricePerDayAthlete: pricePerDayAthlete ? Number(pricePerDayAthlete) : undefined,
-					pricePerDayNonAthlete: pricePerDayNonAthlete ? Number(pricePerDayNonAthlete) : undefined,
-					pricePerWeekAthlete: pricePerWeekAthlete ? Number(pricePerWeekAthlete) : undefined,
-					pricePerWeekNonAthlete: pricePerWeekNonAthlete
-						? Number(pricePerWeekNonAthlete)
-						: undefined,
-					dailyPrograms: programsPayload,
-				});
+				editionId = (await createFeriasEdition({ ...payload, type })).id;
+				setCreatedEditionId(editionId);
 			}
+			if (posterFile) {
+				await uploadFeriasPoster(editionId, posterFile);
+			} else if (posterRemoved && posterUrl) {
+				await deleteFeriasPoster(editionId);
+			}
+			clearPersistedState();
 			navigate("/admin/ferias-desportivas");
 		} catch (err) {
 			setError(
@@ -218,6 +298,14 @@ export function FeriasEditionForm() {
 				loading={loading}
 				error={error}
 			>
+				{draftRestored && !isEdit && (
+					<div className="flex flex-wrap items-center justify-between gap-2 rounded border border-outline bg-surface-dim px-3 py-2 text-sm text-on-surface-variant">
+						<span>{t("admin.feriasDesportivas.editionForm.draftRestored")}</span>
+						<Button type="button" variant="secondary" size="sm" onClick={discardDraft}>
+							{t("admin.feriasDesportivas.editionForm.draftDiscard")}
+						</Button>
+					</div>
+				)}
 				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionDetails")}>
 					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
 						{!isEdit && (
@@ -260,12 +348,19 @@ export function FeriasEditionForm() {
 								{t("admin.feriasDesportivas.editionForm.maxCapacityHint")}
 							</p>
 						</div>
-						<div className="flex items-end pb-1">
-							<CheckboxField
-								label={t("admin.feriasDesportivas.editionForm.waitlistLabel")}
-								checked={waitlistEnabled}
-								onChange={setWaitlistEnabled}
-							/>
+						{/* Same layout as the field beside it (label line, then the input's height), so the
+						    checkbox lines up with the input and not with the hint below it. */}
+						<div className="flex flex-col gap-1.5 self-start">
+							<span aria-hidden="true" className="text-label invisible">
+								&nbsp;
+							</span>
+							<div className="flex min-h-[2.625rem] items-center [&>div]:pt-0">
+								<CheckboxField
+									label={t("admin.feriasDesportivas.editionForm.waitlistLabel")}
+									checked={waitlistEnabled}
+									onChange={setWaitlistEnabled}
+								/>
+							</div>
 						</div>
 					</div>
 					<div className="mt-4">
@@ -305,7 +400,6 @@ export function FeriasEditionForm() {
 							step="0.01"
 							min="0"
 							onChange={setPricePerWeekAthlete}
-							required
 						/>
 						<Field
 							label={t("admin.feriasDesportivas.editionForm.pricePerWeekNonAthlete")}
@@ -314,12 +408,48 @@ export function FeriasEditionForm() {
 							step="0.01"
 							min="0"
 							onChange={setPricePerWeekNonAthlete}
-							required
+						/>
+						<Field
+							label={t("admin.feriasDesportivas.editionForm.pricePerEditionAthlete")}
+							value={pricePerEditionAthlete}
+							type="number"
+							step="0.01"
+							min="0"
+							onChange={setPricePerEditionAthlete}
+						/>
+						<Field
+							label={t("admin.feriasDesportivas.editionForm.pricePerEditionNonAthlete")}
+							value={pricePerEditionNonAthlete}
+							type="number"
+							step="0.01"
+							min="0"
+							onChange={setPricePerEditionNonAthlete}
 						/>
 					</div>
 					<p className="mt-2 text-xs text-text-light">
 						{t("admin.feriasDesportivas.editionForm.pricingHint")}
 					</p>
+				</FormSection>
+
+				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionPoster")}>
+					<p className="mb-3 text-xs text-text-light">
+						{t("admin.feriasDesportivas.editionForm.posterHint")}
+					</p>
+					<FileField
+						label={t("admin.feriasDesportivas.editionForm.poster")}
+						kind="image"
+						file={posterFile}
+						current={!posterRemoved && posterUrl ? { url: posterUrl } : null}
+						onPick={(file) => {
+							setPosterFile(file);
+							setPosterRemoved(false);
+						}}
+						onRemove={() => {
+							setPosterFile(null);
+							setPosterRemoved(true);
+						}}
+						previewAlt={t("admin.feriasDesportivas.editionForm.posterPreview")}
+					/>
 				</FormSection>
 
 				{/* Daily Programs */}

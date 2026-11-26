@@ -25,10 +25,8 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
-import pt.adcca.model.FeriasDesportivasPriceTier
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.Parent
-import pt.adcca.model.PriceTierUnit
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
@@ -89,28 +87,15 @@ class FeriasDesportivasEnrollmentServiceTest {
             season = "2025/2026",
             isOpen = open,
             maxCapacity = maxCapacity,
+            pricePerDayAthlete = BigDecimal("25.00"),
+            pricePerDayNonAthlete = BigDecimal("30.00"),
+            pricePerWeekAthlete = BigDecimal("90.00"),
+            pricePerWeekNonAthlete = BigDecimal("110.00"),
         )
         edition.id = UUID.randomUUID()
         edition.createdAt = Instant.now()
         edition.updatedAt = Instant.now()
 
-        val tier1 = FeriasDesportivasPriceTier(
-            edition = edition,
-            label = "1 Dia",
-            priceAthlete = BigDecimal("25.00"),
-            priceNonAthlete = BigDecimal("30.00"),
-            unit = PriceTierUnit.DAY,
-        )
-        tier1.id = UUID.randomUUID()
-        val tier2 = FeriasDesportivasPriceTier(
-            edition = edition,
-            label = "1 Semana",
-            priceAthlete = BigDecimal("90.00"),
-            priceNonAthlete = BigDecimal("110.00"),
-            unit = PriceTierUnit.WEEK,
-        )
-        tier2.id = UUID.randomUUID()
-        edition.priceTiers.addAll(listOf(tier1, tier2))
         return edition
     }
 
@@ -118,7 +103,6 @@ class FeriasDesportivasEnrollmentServiceTest {
     fun `enroll calculates total for ADCCA athlete`() {
         val parent = createParent()
         val edition = createEdition()
-        val tier = edition.priceTiers[0] // 1 Dia, 25 EUR athlete
 
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
@@ -126,14 +110,14 @@ class FeriasDesportivasEnrollmentServiceTest {
             (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
         }
 
-        val result = service.enroll(
+        val result = service.enrollWithDays(
             editionId = edition.id!!,
             parentId = parent.id!!,
             athleteId = null,
             childName = "João",
             childBirthDate = LocalDate.of(2015, 3, 10),
             isAdccaAthlete = true,
-            selectedTiers = listOf(TierSelection(tier.id.toString(), 3)),
+            selectedDays = (6..8).map { LocalDate.of(2026, 7, it) },
             observations = null,
         )
 
@@ -146,7 +130,6 @@ class FeriasDesportivasEnrollmentServiceTest {
     fun `enroll calculates total for non-athlete`() {
         val parent = createParent()
         val edition = createEdition()
-        val weekTier = edition.priceTiers[1] // 1 Semana, 110 EUR non-athlete
 
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
@@ -154,14 +137,14 @@ class FeriasDesportivasEnrollmentServiceTest {
             (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
         }
 
-        val result = service.enroll(
+        val result = service.enrollWithDays(
             editionId = edition.id!!,
             parentId = parent.id!!,
             athleteId = null,
             childName = "Ana",
             childBirthDate = LocalDate.of(2014, 8, 20),
             isAdccaAthlete = false,
-            selectedTiers = listOf(TierSelection(weekTier.id.toString(), 2)),
+            selectedDays = (6..10).plus(13..15).map { LocalDate.of(2026, 7, it) },
             observations = null,
         )
 
@@ -170,19 +153,58 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `a full week costs the sum of its days when the edition has no week price`() {
+        val edition = createEdition()
+        edition.pricePerWeekAthlete = null
+        edition.pricePerWeekNonAthlete = null
+
+        val pricing = service.calculateDayBasedPricing(
+            edition,
+            (6..10).map { LocalDate.of(2026, 7, it) },
+            isAdccaAthlete = true,
+        )
+
+        // 5 x 25, charged as individual days rather than a week.
+        assertEquals(0, BigDecimal("125.00").compareTo(pricing.totalAmount))
+        assertEquals(0, pricing.fullWeeks)
+        assertEquals(5, pricing.individualDays)
+    }
+
+    @Test
+    fun `selecting every day of the edition costs the fixed edition price`() {
+        val edition = createEdition()
+        edition.pricePerEditionAthlete = BigDecimal("150.00")
+        val everyWeekday = (1..15).map { LocalDate.of(2026, 7, it) }
+            .filter { it.dayOfWeek.value <= 5 }
+
+        val all = service.calculateDayBasedPricing(edition, everyWeekday, isAdccaAthlete = true)
+        assertEquals(0, BigDecimal("150.00").compareTo(all.totalAmount))
+        assertTrue(all.fullEdition)
+        assertEquals(listOf("edition"), all.legacyTiers.map { it.tierId })
+
+        // One day short: the normal day and week prices apply.
+        val almost = service.calculateDayBasedPricing(edition, everyWeekday.dropLast(1), isAdccaAthlete = true)
+        assertFalse(almost.fullEdition)
+
+        // The non-athlete rate has no edition price set, so it is priced day by day.
+        val nonAthlete = service.calculateDayBasedPricing(edition, everyWeekday, isAdccaAthlete = false)
+        assertFalse(nonAthlete.fullEdition)
+    }
+
+    @Test
     fun `enroll throws when edition closed`() {
         val edition = createEdition(open = false)
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
 
         assertThrows(BadRequestException::class.java) {
-            service.enroll(
+            service.enrollWithDays(
                 editionId = edition.id!!,
                 parentId = UUID.randomUUID(),
                 athleteId = null,
                 childName = "Test",
                 childBirthDate = LocalDate.of(2015, 1, 1),
                 isAdccaAthlete = false,
-                selectedTiers = listOf(TierSelection("tier-id", 1)),
+                selectedDays = listOf(LocalDate.of(2026, 7, 6)),
                 observations = null,
             )
         }
@@ -199,14 +221,14 @@ class FeriasDesportivasEnrollmentServiceTest {
             ),
         ).thenReturn(5L)
         assertThrows(BadRequestException::class.java) {
-            service.enroll(
+            service.enrollWithDays(
                 editionId = edition.id!!,
                 parentId = UUID.randomUUID(),
                 athleteId = null,
                 childName = "Test",
                 childBirthDate = LocalDate.of(2015, 1, 1),
                 isAdccaAthlete = false,
-                selectedTiers = listOf(TierSelection("tier-id", 1)),
+                selectedDays = listOf(LocalDate.of(2026, 7, 6)),
                 observations = null,
             )
         }
@@ -216,7 +238,7 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
-    fun `enroll throws when no tiers selected`() {
+    fun `enroll throws when no days selected`() {
         val parent = createParent()
         val edition = createEdition()
 
@@ -224,14 +246,14 @@ class FeriasDesportivasEnrollmentServiceTest {
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
 
         assertThrows(BadRequestException::class.java) {
-            service.enroll(
+            service.enrollWithDays(
                 editionId = edition.id!!,
                 parentId = parent.id!!,
                 athleteId = null,
                 childName = "Test",
                 childBirthDate = LocalDate.of(2015, 1, 1),
                 isAdccaAthlete = false,
-                selectedTiers = emptyList(),
+                selectedDays = emptyList(),
                 observations = null,
             )
         }
@@ -243,14 +265,14 @@ class FeriasDesportivasEnrollmentServiceTest {
         whenever(editionRepository.findById(id)).thenReturn(Optional.empty())
 
         assertThrows(NotFoundException::class.java) {
-            service.enroll(
+            service.enrollWithDays(
                 editionId = id,
                 parentId = UUID.randomUUID(),
                 athleteId = null,
                 childName = "Test",
                 childBirthDate = LocalDate.of(2015, 1, 1),
                 isAdccaAthlete = false,
-                selectedTiers = listOf(TierSelection("tier-id", 1)),
+                selectedDays = listOf(LocalDate.of(2026, 7, 6)),
                 observations = null,
             )
         }
@@ -260,7 +282,6 @@ class FeriasDesportivasEnrollmentServiceTest {
     fun `enroll auto-closes edition when capacity reached after save`() {
         val parent = createParent()
         val edition = createEdition(maxCapacity = 2)
-        val tier = edition.priceTiers[0]
 
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
@@ -275,14 +296,14 @@ class FeriasDesportivasEnrollmentServiceTest {
         }
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
 
-        service.enroll(
+        service.enrollWithDays(
             editionId = edition.id!!,
             parentId = parent.id!!,
             athleteId = null,
             childName = "Last",
             childBirthDate = LocalDate.of(2015, 1, 1),
             isAdccaAthlete = true,
-            selectedTiers = listOf(TierSelection(tier.id.toString(), 1)),
+            selectedDays = listOf(LocalDate.of(2026, 7, 6)),
             observations = null,
         )
 
@@ -295,7 +316,6 @@ class FeriasDesportivasEnrollmentServiceTest {
         val parent = createParent()
         val edition = createEdition(maxCapacity = 5)
         edition.waitlistEnabled = true
-        val tier = edition.priceTiers[0]
 
         whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
         whenever(
@@ -309,14 +329,14 @@ class FeriasDesportivasEnrollmentServiceTest {
             (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
         }
 
-        val result = service.enroll(
+        val result = service.enrollWithDays(
             editionId = edition.id!!,
             parentId = parent.id!!,
             athleteId = null,
             childName = "Waitlisted",
             childBirthDate = LocalDate.of(2015, 1, 1),
             isAdccaAthlete = true,
-            selectedTiers = listOf(TierSelection(tier.id.toString(), 1)),
+            selectedDays = listOf(LocalDate.of(2026, 7, 6)),
             observations = null,
         )
 

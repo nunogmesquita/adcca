@@ -28,11 +28,47 @@ describe("feriasPricing", () => {
 			individualDays: 1,
 			dayPrice: 10,
 			weekPrice: 40,
+			fullEdition: false,
 		});
 	});
 
 	it("never charges a short week at the week price", () => {
 		const shortWeek = ["2026-07-13", "2026-07-14", "2026-07-15"];
 		expect(feriasPricing(edition, shortWeek, false).total).toBe(45);
+	});
+
+	it("adds the days up when the edition has no week price", () => {
+		const noWeekPrice = {
+			...edition,
+			pricePerWeekAthlete: null,
+			pricePerWeekNonAthlete: null,
+		} as FeriasDesportivasEdition;
+		expect(feriasPricing(noWeekPrice, firstWeek, true)).toEqual({
+			total: 50,
+			fullWeeks: 0,
+			individualDays: 5,
+			dayPrice: 10,
+			weekPrice: null,
+			fullEdition: false,
+		});
+	});
+
+	it("charges the fixed edition price when every day is booked", () => {
+		const withEditionPrice = {
+			...edition,
+			pricePerEditionAthlete: 70,
+			pricePerEditionNonAthlete: null,
+		} as FeriasDesportivasEdition;
+		const everyDay = [...firstWeek, "2026-07-13", "2026-07-14", "2026-07-15"];
+
+		expect(feriasPricing(withEditionPrice, everyDay, true)).toMatchObject({
+			total: 70,
+			fullEdition: true,
+			fullWeeks: 0,
+			individualDays: 0,
+		});
+		// One day short, or no edition price for this rate: normal day and week prices.
+		expect(feriasPricing(withEditionPrice, everyDay.slice(1), true).fullEdition).toBe(false);
+		expect(feriasPricing(withEditionPrice, everyDay, false).fullEdition).toBe(false);
 	});
 });

@@ -170,11 +170,19 @@ class DocumentService(
      * Download URLs of the photos of many entities with one query, signing only the photo that is
      * returned for each (the newest, when an entity has several). Entities without one are absent.
      */
-    fun getPhotoUrls(entityType: EntityType, entityIds: Collection<UUID>): Map<UUID, String> {
+    fun getPhotoUrls(entityType: EntityType, entityIds: Collection<UUID>): Map<UUID, String> =
+        getNewestUrls(entityType, entityIds, DocumentType.PHOTO)
+
+    /** Like [getPhotoUrls], for any document type: one signed link per entity, its newest file. */
+    fun getNewestUrls(
+        entityType: EntityType,
+        entityIds: Collection<UUID>,
+        docType: DocumentType,
+    ): Map<UUID, String> {
         if (entityIds.isEmpty()) return emptyMap()
         val expiry = Duration.ofMinutes(storageProperties.presignedDownloadExpiryMinutes)
         return documentRepository
-            .findByEntityTypeAndEntityIdInAndDocType(entityType, entityIds, DocumentType.PHOTO)
+            .findByEntityTypeAndEntityIdInAndDocType(entityType, entityIds, docType)
             .filter { it.status == DocumentStatus.ACTIVE }
             .groupBy { it.entityId }
             .mapValues { (_, photos) ->
@@ -193,6 +201,12 @@ class DocumentService(
 
         val expiry = Duration.ofMinutes(storageProperties.presignedDownloadExpiryMinutes)
         return storageService.generatePresignedDownloadUrl(document.s3Key, expiry).toString()
+    }
+
+    /** Removes every document of one owner, with their files (a deleted edition's poster). */
+    @Transactional
+    fun deleteAllOf(entityType: EntityType, entityId: UUID) {
+        deleteDocuments(documentRepository.findByEntityTypeAndEntityId(entityType, entityId).mapNotNull { it.id })
     }
 
     @Transactional
@@ -375,7 +389,8 @@ class DocumentService(
         val normalized = contentType.lowercase().substringBefore(';').trim()
         val allowed = when (docType) {
             DocumentType.NEWS_IMAGE -> ALLOWED_NEWS_IMAGE_CONTENT_TYPES
-            DocumentType.EXERCISE_DIAGRAM, DocumentType.CLUB_CREST -> ALLOWED_DIAGRAM_CONTENT_TYPES
+            DocumentType.EXERCISE_DIAGRAM, DocumentType.CLUB_CREST, DocumentType.FERIAS_POSTER ->
+                ALLOWED_DIAGRAM_CONTENT_TYPES
             DocumentType.COACH_RESOURCE -> ALLOWED_COACH_RESOURCE_CONTENT_TYPES
             DocumentType.GALLERY_MEDIA -> GALLERY_MEDIA_CONTENT_TYPES
             DocumentType.GALLERY_THUMB -> GALLERY_THUMB_CONTENT_TYPES

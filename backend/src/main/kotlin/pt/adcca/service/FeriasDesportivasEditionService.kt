@@ -11,9 +11,8 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasDailyProgram
 import pt.adcca.model.FeriasDesportivasEdition
-import pt.adcca.model.FeriasDesportivasPriceTier
 import pt.adcca.model.FeriasDesportivasType
-import pt.adcca.model.PriceTierUnit
+import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 
@@ -22,6 +21,7 @@ class FeriasDesportivasEditionService(
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val editionRepository: FeriasDesportivasEditionRepository,
     private val waitlistPromotionService: WaitlistPromotionService,
+    private val documentService: DocumentService,
 ) {
 
     @Transactional
@@ -33,11 +33,12 @@ class FeriasDesportivasEditionService(
         season: String,
         observations: String?,
         maxCapacity: Int?,
-        tiers: List<PriceTierInput>,
         pricePerDayAthlete: BigDecimal? = null,
         pricePerDayNonAthlete: BigDecimal? = null,
         pricePerWeekAthlete: BigDecimal? = null,
         pricePerWeekNonAthlete: BigDecimal? = null,
+        pricePerEditionAthlete: BigDecimal? = null,
+        pricePerEditionNonAthlete: BigDecimal? = null,
         dailyPrograms: List<DailyProgramInput> = emptyList(),
         waitlistEnabled: Boolean = false,
     ): FeriasDesportivasEdition {
@@ -56,19 +57,9 @@ class FeriasDesportivasEditionService(
             pricePerDayNonAthlete = pricePerDayNonAthlete,
             pricePerWeekAthlete = pricePerWeekAthlete,
             pricePerWeekNonAthlete = pricePerWeekNonAthlete,
+            pricePerEditionAthlete = pricePerEditionAthlete,
+            pricePerEditionNonAthlete = pricePerEditionNonAthlete,
         )
-
-        tiers.forEach { tier ->
-            edition.priceTiers.add(
-                FeriasDesportivasPriceTier(
-                    edition = edition,
-                    label = tier.label.trim(),
-                    priceAthlete = tier.priceAthlete,
-                    priceNonAthlete = tier.priceNonAthlete,
-                    unit = tier.unit,
-                ),
-            )
-        }
 
         dailyPrograms.forEach { dp ->
             edition.dailyPrograms.add(
@@ -92,11 +83,12 @@ class FeriasDesportivasEditionService(
         season: String,
         observations: String?,
         maxCapacity: Int?,
-        tiers: List<PriceTierInput>,
         pricePerDayAthlete: BigDecimal? = null,
         pricePerDayNonAthlete: BigDecimal? = null,
         pricePerWeekAthlete: BigDecimal? = null,
         pricePerWeekNonAthlete: BigDecimal? = null,
+        pricePerEditionAthlete: BigDecimal? = null,
+        pricePerEditionNonAthlete: BigDecimal? = null,
         dailyPrograms: List<DailyProgramInput> = emptyList(),
         waitlistEnabled: Boolean? = null,
     ): FeriasDesportivasEdition {
@@ -115,19 +107,8 @@ class FeriasDesportivasEditionService(
         edition.pricePerDayNonAthlete = pricePerDayNonAthlete
         edition.pricePerWeekAthlete = pricePerWeekAthlete
         edition.pricePerWeekNonAthlete = pricePerWeekNonAthlete
-
-        edition.priceTiers.clear()
-        tiers.forEach { tier ->
-            edition.priceTiers.add(
-                FeriasDesportivasPriceTier(
-                    edition = edition,
-                    label = tier.label.trim(),
-                    priceAthlete = tier.priceAthlete,
-                    priceNonAthlete = tier.priceNonAthlete,
-                    unit = tier.unit,
-                ),
-            )
-        }
+        edition.pricePerEditionAthlete = pricePerEditionAthlete
+        edition.pricePerEditionNonAthlete = pricePerEditionNonAthlete
 
         edition.dailyPrograms.clear()
         dailyPrograms.forEach { dp ->
@@ -199,15 +180,9 @@ class FeriasDesportivasEditionService(
             throw ConflictException(Messages.EDITION_HAS_ENROLLMENTS)
         }
         editionRepository.deleteById(editionId)
+        documentService.deleteAllOf(EntityType.FERIAS_EDITION, editionId)
     }
 }
-
-data class PriceTierInput(
-    val label: String,
-    val priceAthlete: BigDecimal,
-    val priceNonAthlete: BigDecimal,
-    val unit: PriceTierUnit,
-)
 
 data class DailyProgramInput(
     val date: LocalDate,

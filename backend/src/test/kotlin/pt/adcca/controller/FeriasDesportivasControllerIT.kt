@@ -59,10 +59,10 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         "season" to "2026/2027",
         "observations" to "Test",
         "maxCapacity" to 30,
-        "tiers" to listOf(
-            mapOf("label" to "1 Dia", "priceAthlete" to 25.00, "priceNonAthlete" to 30.00, "unit" to "DAY"),
-            mapOf("label" to "1 Semana", "priceAthlete" to 90.00, "priceNonAthlete" to 110.00, "unit" to "WEEK"),
-        ),
+        "pricePerDayAthlete" to 25.00,
+        "pricePerDayNonAthlete" to 30.00,
+        "pricePerWeekAthlete" to 90.00,
+        "pricePerWeekNonAthlete" to 110.00,
     )
 
     private fun createEdition(overrides: Map<String, Any?> = emptyMap()): String {
@@ -73,12 +73,12 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         return objectMapper.readTree(result.response.contentAsString)["id"].asText()
     }
 
-    private fun createEnrollment(editionId: String? = null): Pair<String, String> {
+    private fun createEnrollment(
+        editionId: String? = null,
+        days: List<String> = listOf("2026-07-06", "2026-07-07"),
+        birthDate: String = "2015-03-10",
+    ): Pair<String, String> {
         val eid = editionId ?: createEdition()
-
-        val editionResult = mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$eid").andReturn()
-        val tiers = objectMapper.readTree(editionResult.response.contentAsString)["tiers"]
-        val dayTierId = tiers[0]["id"].asText()
 
         val parent = parentRepository.save(
             Parent(
@@ -92,9 +92,10 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "editionId" to eid,
             "parentId" to parent.id.toString(),
             "childName" to "Test Child",
-            "childBirthDate" to "2015-03-10",
+            "childBirthDate" to birthDate,
+            "healthDeclaration" to true,
             "isAdccaAthlete" to true,
-            "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 2)),
+            "selectedDays" to days,
         )
 
         val result = mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments") {
@@ -105,19 +106,72 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         return eid to enrollmentId
     }
 
+    // The same payload shape the admin form sends.
     @Test
-    fun `POST creates edition with tiers`() {
+    fun `POST creates edition with prices and daily programs`() {
+        val body = mapOf(
+            "name" to "Férias Verão IT ${System.nanoTime()}",
+            "type" to "SUMMER",
+            "startDate" to "2026-07-01",
+            "endDate" to "2026-07-03",
+            "season" to "2026/2027",
+            "waitlistEnabled" to false,
+            "pricePerDayAthlete" to 25,
+            "pricePerDayNonAthlete" to 30,
+            "pricePerWeekAthlete" to 90,
+            "pricePerWeekNonAthlete" to 110,
+            "pricePerEditionAthlete" to 150,
+            "pricePerEditionNonAthlete" to 180,
+            "dailyPrograms" to listOf(
+                mapOf("date" to "2026-07-01", "programName" to null),
+                mapOf("date" to "2026-07-02", "programName" to "Praia"),
+            ),
+        )
         mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(createEditionBody())
+            content = objectMapper.writeValueAsString(body)
         }.andExpect {
             status { isCreated() }
-            jsonPath("$.name") { exists() }
             jsonPath("$.type") { value("SUMMER") }
             jsonPath("$.isOpen") { value(true) }
-            jsonPath("$.tiers.length()") { value(2) }
-            jsonPath("$.tiers[0].priceAthlete") { value(25.00) }
+            jsonPath("$.pricePerDayAthlete") { value(25.00) }
+            jsonPath("$.pricePerEditionAthlete") { value(150.00) }
+            jsonPath("$.dailyPrograms.length()") { value(2) }
         }
+    }
+
+    @Test
+    fun `an admin can ask to upload a poster for an edition, as an image only`() {
+        val editionId = createEdition()
+        fun posterUpload(fileType: String) = mockMvc.post("/api/v1/admin/documents/upload-url") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "entityType" to "FERIAS_EDITION",
+                    "entityId" to editionId,
+                    "docType" to "FERIAS_POSTER",
+                    "fileName" to "cartaz",
+                    "contentType" to fileType,
+                    "fileSize" to 2048,
+                ),
+            )
+        }
+
+        posterUpload("image/png").andExpect { status { isOk() } }
+        posterUpload("application/pdf").andExpect { status { isBadRequest() } }
+
+        // Not confirmed yet, so the edition has no poster to show.
+        mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId")
+            .andExpect { jsonPath("$.posterUrl") { doesNotExist() } }
+    }
+
+    @Test
+    fun `an admin can remove an edition's poster`() {
+        val editionId = createEdition()
+        mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/$editionId/poster")
+            .andExpect { status { isNoContent() } }
+        mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/${java.util.UUID.randomUUID()}/poster")
+            .andExpect { status { isNotFound() } }
     }
 
     @Test
@@ -159,11 +213,6 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     fun `POST enrollment of a new child uses the non-athlete price`() {
         val editionId = createEdition()
 
-        // Get tiers
-        val editionResult = mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId")
-            .andReturn()
-        val tiers = objectMapper.readTree(editionResult.response.contentAsString)["tiers"]
-        val dayTierId = tiers[0]["id"].asText()
 
         val body = mapOf(
             "editionId" to editionId,
@@ -171,7 +220,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentEmail" to "fd-${System.nanoTime()}@test.com",
             "childName" to "João",
             "childBirthDate" to "2015-03-10",
-            "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 3)),
+            "healthDeclaration" to true,
+            "selectedDays" to listOf("2026-07-06", "2026-07-07", "2026-07-08"),
         )
 
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
@@ -191,9 +241,6 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     @Test
     fun `public enrollment of an existing athlete requires its parent's verification`() {
         val editionId = createEdition()
-        val dayTierId = objectMapper.readTree(
-            mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId").andReturn().response.contentAsString,
-        )["tiers"][0]["id"].asText()
         val parent = parentRepository.save(
             Parent(name = "Owner", email = "fd-owner-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
         )
@@ -206,7 +253,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 "athleteId" to athlete.id.toString(),
                 "childName" to "Owned",
                 "childBirthDate" to "2015-03-10",
-                "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 1)),
+                "healthDeclaration" to true,
+                "selectedDays" to listOf("2026-07-06"),
             ),
         )
 
@@ -226,10 +274,6 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         }
     }
 
-    private fun dayTierOf(editionId: String): String = objectMapper.readTree(
-        mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId").andReturn().response.contentAsString,
-    )["tiers"][0]["id"].asText()
-
     @Test
     fun `a new child cannot claim the ADCCA athlete price`() {
         val editionId = createEdition()
@@ -239,8 +283,9 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentEmail" to "fd-claim-${System.nanoTime()}@test.com",
             "childName" to "New Child",
             "childBirthDate" to "2015-03-10",
+            "healthDeclaration" to true,
             "isAdccaAthlete" to true,
-            "selectedTiers" to listOf(mapOf("tierId" to dayTierOf(editionId), "quantity" to 1)),
+            "selectedDays" to listOf("2026-07-06"),
         )
 
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
@@ -255,7 +300,61 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `a non-positive tier quantity is rejected`() {
+    fun `children outside 6 to 13 years old are refused`() {
+        val editionId = createEdition() // starts 2026-07-01
+        fun enrollWith(birthDate: String) = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "parentName" to "FD Parent",
+                    "parentEmail" to "fd-age-${System.nanoTime()}@test.com",
+                    "childName" to "Age Child",
+                    "childBirthDate" to birthDate,
+                    "healthDeclaration" to true,
+                    "selectedDays" to listOf("2026-07-06"),
+                ),
+            )
+            verifiedParent()
+        }
+
+        // 5 years old on 2026-07-01, and 14.
+        for (tooYoungOrOld in listOf("2021-07-02", "2012-07-01")) {
+            enrollWith(tooYoungOrOld).andExpect {
+                status { isBadRequest() }
+                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("dos 6 anos (1.º ano) aos 13 anos (7.º ano)")) }
+            }
+        }
+        // Exactly 6, and 13 (turns 14 the day after the edition starts).
+        for (eligible in listOf("2020-07-01", "2012-07-02")) {
+            enrollWith(eligible).andExpect { status { isCreated() } }
+        }
+    }
+
+    @Test
+    fun `a public enrollment needs the health declaration`() {
+        val editionId = createEdition()
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "parentName" to "FD Parent",
+                    "parentEmail" to "fd-health-${System.nanoTime()}@test.com",
+                    "childName" to "Health Child",
+                    "childBirthDate" to "2015-03-10",
+                    "selectedDays" to listOf("2026-07-06"),
+                ),
+            )
+            verifiedParent()
+        }.andExpect {
+            status { isBadRequest() }
+            jsonPath("$.errors.healthDeclaration") { value(org.hamcrest.Matchers.containsString("declarações")) }
+        }
+    }
+
+    @Test
+    fun `an enrollment without days is rejected`() {
         val editionId = createEdition()
         val body = mapOf(
             "editionId" to editionId,
@@ -263,7 +362,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentEmail" to "fd-neg-${System.nanoTime()}@test.com",
             "childName" to "New Child",
             "childBirthDate" to "2015-03-10",
-            "selectedTiers" to listOf(mapOf("tierId" to dayTierOf(editionId), "quantity" to -3)),
+            "healthDeclaration" to true,
+            "selectedDays" to emptyList<String>(),
         )
 
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
@@ -295,6 +395,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentEmail" to "fd-dup-${System.nanoTime()}@test.com",
             "childName" to "New Child",
             "childBirthDate" to "2015-03-10",
+            "healthDeclaration" to true,
             "selectedDays" to listOf("2026-07-01", "2026-07-01"),
         )
 
@@ -330,9 +431,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "season" to "2026/2027",
             "observations" to "Test Natal",
             "maxCapacity" to 25,
-            "tiers" to listOf(
-                mapOf("label" to "1 Dia", "priceAthlete" to 20.00, "priceNonAthlete" to 25.00, "unit" to "DAY"),
-            ),
+            "pricePerDayAthlete" to 20.00,
+            "pricePerDayNonAthlete" to 25.00,
         )
 
         mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
@@ -353,9 +453,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "startDate" to "2027-04-07",
             "endDate" to "2027-04-18",
             "season" to "2026/2027",
-            "tiers" to listOf(
-                mapOf("label" to "1 Semana", "priceAthlete" to 80.00, "priceNonAthlete" to 100.00, "unit" to "WEEK"),
-            ),
+            "pricePerWeekAthlete" to 80.00,
+            "pricePerWeekNonAthlete" to 100.00,
         )
 
         mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
@@ -375,9 +474,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "startDate" to "2026-09-01",
             "endDate" to "2026-09-12",
             "season" to "2026/2027",
-            "tiers" to listOf(
-                mapOf("label" to "1 Dia", "priceAthlete" to 22.00, "priceNonAthlete" to 28.00, "unit" to "DAY"),
-            ),
+            "pricePerDayAthlete" to 22.00,
+            "pricePerDayNonAthlete" to 28.00,
         )
 
         mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
@@ -412,9 +510,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "startDate" to "2026-07-01",
             "endDate" to "2026-07-15",
             "season" to "2026/2027",
-            "tiers" to listOf(
-                mapOf("label" to "1 Dia", "priceAthlete" to 20.00, "priceNonAthlete" to 25.00, "unit" to "DAY"),
-            ),
+            "pricePerDayAthlete" to 20.00,
+            "pricePerDayNonAthlete" to 25.00,
         )
 
         mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
@@ -457,9 +554,6 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     @Test
     fun `POST admin creates enrollment`() {
         val editionId = createEdition()
-        val editionResult = mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId").andReturn()
-        val tiers = objectMapper.readTree(editionResult.response.contentAsString)["tiers"]
-        val dayTierId = tiers[0]["id"].asText()
 
         val parent = parentRepository.save(
             Parent(
@@ -474,8 +568,9 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "parentId" to parent.id.toString(),
             "childName" to "Admin Child",
             "childBirthDate" to "2016-06-15",
+            "healthDeclaration" to true,
             "isAdccaAthlete" to false,
-            "selectedTiers" to listOf(mapOf("tierId" to dayTierId, "quantity" to 1)),
+            "selectedDays" to listOf("2026-07-06"),
             "observations" to "Created by admin",
         )
 
@@ -498,6 +593,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         val updateBody = mapOf(
             "childName" to "Updated Name",
             "childBirthDate" to "2016-01-15",
+            "healthDeclaration" to true,
             "isAdccaAthlete" to false,
             "observations" to "Updated obs",
         )
@@ -543,6 +639,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         // A future edition, so the place hasn't been invoiced yet.
         val (_, enrollmentId) = createEnrollment(
             createEdition(mapOf("startDate" to "2099-07-01", "endDate" to "2099-07-15")),
+            days = listOf("2099-07-06"),
+            birthDate = "2090-03-10",
         )
 
         mockMvc.delete("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId")
@@ -600,7 +698,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "parentEmail" to "fd-del-${System.nanoTime()}@test.com",
                     "childName" to "Child",
                     "childBirthDate" to "2015-03-10",
-                    "selectedTiers" to listOf(mapOf("tierId" to dayTierOf(editionId), "quantity" to 1)),
+                    "healthDeclaration" to true,
+                    "selectedDays" to listOf("2026-07-06"),
                 ),
             )
             verifiedParent()

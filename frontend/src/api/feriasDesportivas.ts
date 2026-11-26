@@ -23,14 +23,6 @@ export const FERIAS_TYPE_LABELS: Record<FeriasDesportivasType, string> = {
 	},
 };
 
-export interface PriceTier {
-	id: string;
-	label: string;
-	priceAthlete: number;
-	priceNonAthlete: number;
-	unit: string;
-}
-
 export interface DailyProgram {
 	id: string;
 	date: string;
@@ -49,18 +41,16 @@ export interface FeriasDesportivasEdition {
 	waitlistEnabled: boolean;
 	isOpen: boolean;
 	enrollmentCount: number;
-	tiers: PriceTier[];
 	pricePerDayAthlete: number | null;
 	pricePerDayNonAthlete: number | null;
 	pricePerWeekAthlete: number | null;
 	pricePerWeekNonAthlete: number | null;
+	pricePerEditionAthlete: number | null;
+	pricePerEditionNonAthlete: number | null;
 	dailyPrograms: DailyProgram[];
+	/** A signed link to the edition's Cartaz; null when it has none. */
+	posterUrl: string | null;
 	createdAt: string | null;
-}
-
-export interface TierSelection {
-	tierId: string;
-	quantity: number;
 }
 
 export interface CreateFeriasDesportivasEnrollmentRequest {
@@ -70,7 +60,6 @@ export interface CreateFeriasDesportivasEnrollmentRequest {
 	childName: string;
 	childBirthDate: string;
 	isAdccaAthlete: boolean;
-	selectedTiers?: TierSelection[];
 	selectedDays?: string[];
 	observations?: string;
 	parentName?: string;
@@ -83,7 +72,8 @@ export interface PublicFeriasDesportivasEnrollmentRequest {
 	athleteId?: string;
 	childName: string;
 	childBirthDate: string;
-	selectedTiers?: TierSelection[];
+	/** The guardian ticked both health declarations. Required by the public form. */
+	healthDeclaration: boolean;
 	selectedDays?: string[];
 	observations?: string;
 	parentName?: string;

@@ -27,6 +27,7 @@ import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
 import { formatDate } from "@/utils/dateUtils";
+import { FeriasPosters } from "./components/FeriasPosters";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
 import { StepDaySelect } from "./steps/StepDaySelect";
@@ -97,6 +98,9 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
+	// Not kept in the saved draft: the guardian declares again each time.
+	const [healthFit, setHealthFit] = useState(false);
+	const [healthNoContraindication, setHealthNoContraindication] = useState(false);
 
 	// Submission
 	const [submitting, setSubmitting] = useState(false);
@@ -183,6 +187,7 @@ export function FeriasDesportivasEnrollmentPage() {
 					childName,
 					childBirthDate,
 					selectedDays,
+					healthDeclaration: healthFit && healthNoContraindication,
 					observations: observations || undefined,
 					athleteId: athleteId || undefined,
 					parentName: parentName || undefined,
@@ -291,6 +296,10 @@ export function FeriasDesportivasEnrollmentPage() {
 								selectedDays={selectedDays}
 								observations={observations}
 								setObservations={setObservations}
+								healthFit={healthFit}
+								setHealthFit={setHealthFit}
+								healthNoContraindication={healthNoContraindication}
+								setHealthNoContraindication={setHealthNoContraindication}
 								submitting={submitting}
 								submitError={submitError}
 								onBack={() => goBack("edition")}
@@ -352,6 +361,7 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 			subtitle={hasOpenEdition ? t("ferias.editionCards.subtitle") : undefined}
 		>
 			{!hasOpenEdition && closedBanner}
+			<FeriasPosters editions={editions} />
 			<ul className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				{FERIAS_TYPES.map((type) => {
 					const edition = editionsByType[type];

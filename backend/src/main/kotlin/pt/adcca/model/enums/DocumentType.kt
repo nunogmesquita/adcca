@@ -18,6 +18,9 @@ enum class DocumentType {
     INVOICE_DOCUMENT,
     CLUB_CREST,
 
+    /** The Cartaz of a Férias Desportivas edition. */
+    FERIAS_POSTER,
+
     /** A gallery photo (the browser-resized copy) or video (the original file). */
     GALLERY_MEDIA,
 

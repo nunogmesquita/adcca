@@ -1,8 +1,7 @@
 package pt.adcca.controller.dto
 
 import com.fasterxml.jackson.annotation.JsonProperty
-import jakarta.validation.Valid
-import jakarta.validation.constraints.DecimalMin
+import jakarta.validation.constraints.AssertTrue
 import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.NotBlank
 import jakarta.validation.constraints.NotNull
@@ -37,8 +36,6 @@ data class CreateFeriasDesportivasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
-    val tiers: List<@Valid PriceTierDto> = emptyList(),
-
     val pricePerDayAthlete: BigDecimal? = null,
 
     val pricePerDayNonAthlete: BigDecimal? = null,
@@ -46,6 +43,10 @@ data class CreateFeriasDesportivasEditionRequest(
     val pricePerWeekAthlete: BigDecimal? = null,
 
     val pricePerWeekNonAthlete: BigDecimal? = null,
+
+    val pricePerEditionAthlete: BigDecimal? = null,
+
+    val pricePerEditionNonAthlete: BigDecimal? = null,
 
     val dailyPrograms: List<DailyProgramDto>? = null,
 )
@@ -71,8 +72,6 @@ data class UpdateFeriasDesportivasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
-    val tiers: List<@Valid PriceTierDto> = emptyList(),
-
     val pricePerDayAthlete: BigDecimal? = null,
 
     val pricePerDayNonAthlete: BigDecimal? = null,
@@ -81,23 +80,11 @@ data class UpdateFeriasDesportivasEditionRequest(
 
     val pricePerWeekNonAthlete: BigDecimal? = null,
 
+    val pricePerEditionAthlete: BigDecimal? = null,
+
+    val pricePerEditionNonAthlete: BigDecimal? = null,
+
     val dailyPrograms: List<DailyProgramDto>? = null,
-)
-
-data class PriceTierDto(
-    @field:NotBlank(message = Messages.FERIAS_TIER_LABEL_REQUIRED)
-    val label: String,
-
-    @field:NotNull(message = Messages.FERIAS_TIER_PRICE_ATHLETE_REQUIRED)
-    @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
-    val priceAthlete: BigDecimal,
-
-    @field:NotNull(message = Messages.FERIAS_TIER_PRICE_NON_ATHLETE_REQUIRED)
-    @field:DecimalMin(value = "0.01", message = Messages.PRICE_POSITIVE)
-    val priceNonAthlete: BigDecimal,
-
-    @field:NotBlank(message = Messages.FERIAS_TIER_UNIT_REQUIRED)
-    val unit: String,
 )
 
 data class DailyProgramDto(
@@ -120,21 +107,16 @@ data class FeriasDesportivasEditionResponse(
     @get:JsonProperty("isOpen")
     val isOpen: Boolean,
     val enrollmentCount: Long,
-    val tiers: List<PriceTierResponse>,
     val pricePerDayAthlete: BigDecimal?,
     val pricePerDayNonAthlete: BigDecimal?,
     val pricePerWeekAthlete: BigDecimal?,
     val pricePerWeekNonAthlete: BigDecimal?,
+    val pricePerEditionAthlete: BigDecimal?,
+    val pricePerEditionNonAthlete: BigDecimal?,
     val dailyPrograms: List<DailyProgramResponse>,
+    /** A signed link to the Cartaz; null when the edition has none. */
+    val posterUrl: String?,
     val createdAt: String?,
-)
-
-data class PriceTierResponse(
-    val id: String,
-    val label: String,
-    val priceAthlete: BigDecimal,
-    val priceNonAthlete: BigDecimal,
-    val unit: String,
 )
 
 data class DailyProgramResponse(
@@ -162,8 +144,6 @@ data class CreateFeriasDesportivasEnrollmentRequest(
 
     val isAdccaAthlete: Boolean = false,
 
-    val selectedTiers: List<TierSelectionDto>? = null,
-
     val selectedDays: List<LocalDate>? = null,
 
     @field:Size(max = 2000)
@@ -187,7 +167,8 @@ data class PublicFeriasDesportivasEnrollmentRequest(
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
 
-    val selectedTiers: List<@Valid TierSelectionDto>? = null,
+    @field:AssertTrue(message = Messages.FERIAS_HEALTH_DECLARATION_REQUIRED)
+    val healthDeclaration: Boolean = false,
 
     val selectedDays: List<LocalDate>? = null,
 
@@ -199,14 +180,6 @@ data class PublicFeriasDesportivasEnrollmentRequest(
     val parentEmail: String? = null,
 
     val parentPhone: String? = null,
-)
-
-data class TierSelectionDto(
-    @field:NotBlank(message = Messages.FERIAS_TIER_ID_REQUIRED)
-    val tierId: String,
-
-    @field:Min(value = 1, message = Messages.CAPACITY_MIN)
-    val quantity: Int = 1,
 )
 
 data class FeriasDesportivasEnrollmentResponse(

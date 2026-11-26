@@ -73,8 +73,9 @@ class GlobalExceptionHandler {
     /** A body that is not valid JSON, or a value of the wrong type (text where a number goes). */
     @ExceptionHandler(HttpMessageNotReadableException::class)
     fun handleUnreadable(ex: HttpMessageNotReadableException): ProblemDetail {
-        log.warn("Unreadable request body: {}", ex.mostSpecificCause.javaClass.simpleName)
-        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, Messages.VALIDATION_INVALID_INPUT)
+        val cause = ex.mostSpecificCause
+        log.warn("Unreadable request body: {}: {}", cause.javaClass.simpleName, cause.message?.take(LOGGED_CAUSE_MAX))
+        return ProblemDetail.forStatusAndDetail(HttpStatus.BAD_REQUEST, Messages.REQUEST_UNREADABLE)
     }
 
     /** A path or query value of the wrong type, such as a malformed id. */
@@ -144,6 +145,7 @@ class GlobalExceptionHandler {
 
     private companion object {
         private val log = LoggerFactory.getLogger(GlobalExceptionHandler::class.java)
+        private const val LOGGED_CAUSE_MAX = 300
     }
 }
 
