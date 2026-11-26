@@ -4,8 +4,8 @@ import { fetchParentById } from "@/api/parents";
 import { Alert, Button, Dialog, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { downloadFilesZip, fetchDocumentBytes } from "@/utils/documentDownload";
-import { type ExameMedicoData, fillExameMedico } from "@/utils/fillExameMedico";
-import { fillModelo2, type Modelo2Data } from "@/utils/fillModelo2";
+import { type ExameMedicoData, fillExameMedico, printExameMedico } from "@/utils/fillExameMedico";
+import { fillModelo2, type Modelo2Data, printModelo2 } from "@/utils/fillModelo2";
 import { safeName } from "@/utils/pdfUtils";
 
 interface AthleteDocumentsDialogProps {
@@ -23,6 +23,8 @@ interface DocumentOption {
 	readonly available: boolean;
 	/** The file name and its bytes, built only when the option is downloaded. */
 	readonly build: () => Promise<{ filename: string; bytes: Uint8Array | null }>;
+	/** For a form the club fills (Modelo 2, exame médico): print it on its own. */
+	readonly print?: () => Promise<void>;
 }
 
 function extensionOf(fileName: string | undefined): string {
@@ -90,6 +92,7 @@ export function AthleteDocumentsDialog({
 							filename: `modelo2_${name}.pdf`,
 							bytes: await fillModelo2(modelo2),
 						}),
+						print: () => printModelo2(modelo2),
 					},
 				]
 			: []),
@@ -103,6 +106,7 @@ export function AthleteDocumentsDialog({
 							filename: `exame_medico_${name}.pdf`,
 							bytes: await fillExameMedico(exameMedico),
 						}),
+						print: () => printExameMedico(exameMedico),
 					},
 				]
 			: []),
@@ -142,6 +146,19 @@ export function AthleteDocumentsDialog({
 			else next.add(key);
 			return next;
 		});
+	}
+
+	async function handlePrint(print: () => Promise<void>) {
+		setBusy(true);
+		setMessage(null);
+		setFailed(false);
+		try {
+			await print();
+		} catch {
+			setFailed(true);
+		} finally {
+			setBusy(false);
+		}
 	}
 
 	async function handleDownload() {
@@ -184,9 +201,9 @@ export function AthleteDocumentsDialog({
 			) : (
 				<ul className="space-y-1">
 					{options.map((option) => (
-						<li key={option.key}>
+						<li key={option.key} className="flex items-center gap-2">
 							<label
-								className={`flex items-center gap-2 rounded px-2 py-1.5 text-sm ${option.available ? "cursor-pointer hover:bg-bg-light" : "text-text-light"}`}
+								className={`flex flex-1 items-center gap-2 rounded px-2 py-1.5 text-sm ${option.available ? "cursor-pointer hover:bg-bg-light" : "text-text-light"}`}
 							>
 								<input
 									type="checkbox"
@@ -200,6 +217,19 @@ export function AthleteDocumentsDialog({
 									<span className="text-xs">{t("admin.athletes.documentsBundle.missing")}</span>
 								)}
 							</label>
+							{option.print && (
+								<Button
+									variant="outline"
+									size="sm"
+									disabled={busy}
+									onClick={() => option.print && handlePrint(option.print)}
+									aria-label={t("admin.athletes.documentsBundle.printLabel", {
+										name: option.label,
+									})}
+								>
+									{t("admin.athletes.documentsBundle.print")}
+								</Button>
+							)}
 						</li>
 					))}
 				</ul>

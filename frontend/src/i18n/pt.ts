@@ -1728,6 +1728,8 @@ export const pt = {
 				athleteCc: "Cartão de Cidadão do atleta",
 				parentCc: "Cartão de Cidadão do encarregado de educação",
 				missing: "sem documento",
+				print: "Imprimir",
+				printLabel: "Imprimir {{name}}",
 				download: "Descarregar ZIP",
 				skipped: "{{count}} documento(s) não puderam ser descarregados.",
 				error: "Não foi possível preparar o ZIP.",

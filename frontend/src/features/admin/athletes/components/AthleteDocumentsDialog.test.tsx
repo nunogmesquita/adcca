@@ -10,14 +10,22 @@ const mocks = vi.hoisted(() => ({
 	fetchDocumentBytes: vi.fn(),
 	fillModelo2: vi.fn(),
 	fillExameMedico: vi.fn(),
+	printModelo2: vi.fn(),
+	printExameMedico: vi.fn(),
 }));
 vi.mock("@/api/parents", () => ({ fetchParentById: mocks.fetchParentById }));
 vi.mock("@/utils/documentDownload", () => ({
 	downloadFilesZip: mocks.downloadFilesZip,
 	fetchDocumentBytes: mocks.fetchDocumentBytes,
 }));
-vi.mock("@/utils/fillModelo2", () => ({ fillModelo2: mocks.fillModelo2 }));
-vi.mock("@/utils/fillExameMedico", () => ({ fillExameMedico: mocks.fillExameMedico }));
+vi.mock("@/utils/fillModelo2", () => ({
+	fillModelo2: mocks.fillModelo2,
+	printModelo2: mocks.printModelo2,
+}));
+vi.mock("@/utils/fillExameMedico", () => ({
+	fillExameMedico: mocks.fillExameMedico,
+	printExameMedico: mocks.printExameMedico,
+}));
 
 const athlete = {
 	name: "Ana Silva",
@@ -51,6 +59,24 @@ const modelo2 = {} as never;
 const exameMedico = {} as never;
 
 describe("AthleteDocumentsDialog", () => {
+	it("prints a filled form on its own", async () => {
+		render(
+			<AthleteDocumentsDialog
+				athlete={athlete}
+				modelo2={modelo2}
+				exameMedico={exameMedico}
+				onClose={vi.fn()}
+			/>,
+		);
+
+		await userEvent.click(await screen.findByRole("button", { name: "Imprimir Exame médico" }));
+		expect(mocks.printExameMedico).toHaveBeenCalledWith(exameMedico);
+		await userEvent.click(screen.getByRole("button", { name: "Imprimir Modelo 2" }));
+		expect(mocks.printModelo2).toHaveBeenCalledWith(modelo2);
+		// Stored files are only downloaded.
+		expect(screen.queryByRole("button", { name: "Imprimir Foto" })).toBeNull();
+	});
+
 	it("zips everything that applies and exists", async () => {
 		render(
 			<AthleteDocumentsDialog
