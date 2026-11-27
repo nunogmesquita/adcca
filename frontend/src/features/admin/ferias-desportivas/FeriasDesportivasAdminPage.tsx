@@ -2,6 +2,7 @@ import { type ReactNode, useCallback, useEffect, useMemo, useState } from "react
 import { useNavigate } from "react-router";
 import {
 	closeFeriasEdition,
+	deleteFeriasEdition,
 	deleteFeriasEnrollment,
 	fetchAdminFeriasEditions,
 	openFeriasEdition,
@@ -14,7 +15,7 @@ import {
 	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
 import { DataTable } from "@/components/table/DataTable";
-import { Button, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
+import { Button, ConfirmDialog, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -56,6 +57,7 @@ export function FeriasDesportivasAdminPage() {
 	const [editions, setEditions] = useState<FeriasDesportivasEdition[]>([]);
 	const [loadingEditions, setLoadingEditions] = useState(false);
 	const [showAttendanceExport, setShowAttendanceExport] = useState(false);
+	const [deletingEdition, setDeletingEdition] = useState(false);
 
 	// Load all editions for the selected season
 	useEffect(() => {
@@ -265,6 +267,8 @@ export function FeriasDesportivasAdminPage() {
 					editLabel={t("admin.feriasDesportivas.editEdition")}
 					onToggleOpen={handleToggleOpen}
 					onEdit={() => navigate(`/admin/ferias-desportivas/editions/${currentEdition.id}/edit`)}
+					deleteLabel={t("common.delete")}
+					onDelete={() => setDeletingEdition(true)}
 				/>
 			)}
 
@@ -274,6 +278,27 @@ export function FeriasDesportivasAdminPage() {
 			)}
 
 			{content}
+
+			{deletingEdition && currentEdition && (
+				<ConfirmDialog
+					open
+					title={t("admin.feriasDesportivas.editionForm.deleteTitle")}
+					message={t("admin.feriasDesportivas.editionForm.deleteMessage")}
+					confirmLabel={t("admin.feriasDesportivas.editionForm.deleteConfirm")}
+					variant="danger"
+					onConfirm={async () => {
+						try {
+							await deleteFeriasEdition(currentEdition.id);
+							setEditions((prev) => prev.filter((e) => e.id !== currentEdition.id));
+						} catch (err) {
+							reportRequestFailure(err);
+						} finally {
+							setDeletingEdition(false);
+						}
+					}}
+					onCancel={() => setDeletingEdition(false)}
+				/>
+			)}
 
 			{showAttendanceExport && currentEdition && (
 				<AttendanceExportDialog
