@@ -119,17 +119,16 @@ export function ParentFields({
 				editing={editing}
 				onChange={(v) => set({ whatsAppConsent: v })}
 			/>
-			<div>
-				<CheckboxField
-					label={t("admin.parents.form.coachChildDiscount")}
-					checked={coachChild}
-					editing={false}
-					onChange={() => {}}
-				/>
-				<p className="mt-1 text-xs text-on-surface-variant">
-					{t("admin.parents.form.coachChildRule")}
-				</p>
-			</div>
+			<CheckboxField
+				label={t("admin.parents.form.coachChildDiscount")}
+				checked={coachChild}
+				editing={false}
+				onChange={() => {}}
+				info={{
+					title: t("admin.parents.form.coachChildDiscount"),
+					text: t("admin.parents.form.coachChildRule"),
+				}}
+			/>
 		</div>
 	);
 }

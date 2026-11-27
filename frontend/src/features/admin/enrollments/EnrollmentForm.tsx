@@ -412,12 +412,11 @@ function ExtraFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
 					checked={f.isCoachChild}
 					editing={false}
 					onChange={() => {}}
+					info={{
+						title: t("admin.enrollments.form.isCoachChild"),
+						text: t("admin.parents.form.coachChildRule"),
+					}}
 				/>
-				{editing && (
-					<p className="mt-1 text-xs text-on-surface-variant">
-						{t("admin.parents.form.coachChildRule")}
-					</p>
-				)}
 			</div>
 			<Field
 				label={t("common.observations")}
