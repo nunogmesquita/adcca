@@ -30,15 +30,16 @@ class InvoiceDeliveryService(
     private val log = LoggerFactory.getLogger(InvoiceDeliveryService::class.java)
 
     /**
-     * Sets the due date (Vencimento) and payment note number, issues the payment instruments,
-     * sends the payment email, and persists the invoice as SENT. A missing instrument is tolerated
-     * (the email is still sent), matching the batch behavior.
+     * Sets the due date (Vencimento; [dueDate], or the usual days from today) and payment note
+     * number, issues the payment instruments, sends the payment email, and persists the invoice as
+     * SENT. A missing instrument is tolerated (the email is still sent), matching the batch behavior.
      */
     @Transactional
-    fun deliver(invoice: Invoice): Invoice {
+    fun deliver(invoice: Invoice, dueDate: LocalDate? = null): Invoice {
         if (invoice.netAmount.signum() == 0) return settleByCredit(invoice)
         // The due date comes first: the payment instruments stay valid until it plus the grace period.
-        invoice.dueDate = LocalDate.now(clock).plusDays(settingsService.getSettings().paymentDueDays.toLong())
+        invoice.dueDate = dueDate
+            ?: LocalDate.now(clock).plusDays(settingsService.getSettings().paymentDueDays.toLong())
         paymentNoticeService.sendPaymentEmail(invoice)
         invoice.status = InvoiceStatus.SENT
         invoice.sentAt = clock.instant()

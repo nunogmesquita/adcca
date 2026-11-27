@@ -34,10 +34,11 @@ class PaymentSettlementServiceTest {
     private val parentCreditService: ParentCreditService = mock()
     private val emailService: EmailService = mock()
     private val entityManager: EntityManager = mock()
+    private val feriasRefundRepository: pt.adcca.repository.FeriasRefundRepository = mock()
 
     private val service = PaymentSettlementService(
         transactionRepository, invoiceRepository, failureRecorder, receiptNumberService,
-        parentCreditService, emailService, entityManager,
+        parentCreditService, emailService, entityManager, feriasRefundRepository,
     )
 
     private val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
@@ -122,6 +123,23 @@ class PaymentSettlementServiceTest {
         assertEquals(TransactionStatus.CREDITED, old.status)
         verify(parentCreditService).addCredit(eq(parent.id!!), eq(BigDecimal("50.00")), any())
         verify(receiptNumberService, never()).assign(any())
+    }
+
+    @Test
+    fun `a late payment on a Férias invoice is owed back by hand, never credit`() {
+        val invoice = invoice().apply { netAmount = BigDecimal("40.00") }
+        val booking = org.mockito.kotlin.mock<pt.adcca.model.FeriasDesportivasEnrollment>()
+        invoice.lineItems.add(
+            pt.adcca.model.InvoiceLineItem(
+                invoice = invoice, feriasDesportivasEnrollment = booking, description = "Férias",
+                amount = BigDecimal("40.00"), type = pt.adcca.model.LineItemType.FERIAS_DESPORTIVAS,
+            ),
+        )
+        given(invoice, instrument(invoice, amount = "50.00", status = TransactionStatus.SUPERSEDED))
+
+        assertEquals(SettlementOutcome.CREDITED, settle().outcome)
+        verify(feriasRefundRepository).save(any<pt.adcca.model.FeriasRefund>())
+        verify(parentCreditService, never()).addCredit(any(), any(), any())
     }
 
     @Test

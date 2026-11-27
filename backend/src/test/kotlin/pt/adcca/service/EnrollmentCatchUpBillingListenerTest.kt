@@ -11,6 +11,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
@@ -62,7 +63,7 @@ class EnrollmentCatchUpBillingListenerTest {
         listener.handle(EnrollmentsActivatedEvent(listOf(UUID.randomUUID())), LocalDate.of(2026, 10, 7))
 
         verify(invoiceGenerationService, never()).generateCatchUpForEnrollments(any(), any())
-        verify(invoiceDeliveryService, never()).deliver(any())
+        verify(invoiceDeliveryService, never()).deliver(any(), anyOrNull())
     }
 
     @Test
@@ -86,7 +87,7 @@ class EnrollmentCatchUpBillingListenerTest {
 
         listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
 
-        verify(invoiceDeliveryService, never()).deliver(any())
+        verify(invoiceDeliveryService, never()).deliver(any(), anyOrNull())
     }
 
     @Test
@@ -99,7 +100,7 @@ class EnrollmentCatchUpBillingListenerTest {
         // Must not throw.
         listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
 
-        verify(invoiceDeliveryService, never()).deliver(any())
+        verify(invoiceDeliveryService, never()).deliver(any(), anyOrNull())
     }
 
     @Test

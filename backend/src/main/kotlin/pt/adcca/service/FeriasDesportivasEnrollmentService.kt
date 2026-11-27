@@ -250,9 +250,7 @@ class FeriasDesportivasEnrollmentService(
             booking.edition.name,
             formatDaysForEmail(booking.days(), quote),
         )
-        eventPublisher.publishEvent(
-            CampEnrollmentConfirmedEvent(CampProgram.FERIAS, booking.id!!, booking.billingMonth),
-        )
+        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(booking.id!!)))
     }
 
     /**
@@ -304,9 +302,7 @@ class FeriasDesportivasEnrollmentService(
                     childName = saved.childName,
                     editionName = edition.name,
                 )
-                eventPublisher.publishEvent(
-                    CampEnrollmentConfirmedEvent(CampProgram.FERIAS, saved.id!!, saved.billingMonth),
-                )
+                eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(saved.id!!)))
                 promoted++
             }
         return promoted
@@ -396,6 +392,8 @@ class FeriasDesportivasEnrollmentService(
 
         enrollment.status = FeriasDesportivasEnrollmentStatus.CANCELLED
         val saved = enrollmentRepository.save(enrollment)
+        // An unpaid invoice is reduced or cancelled; what was already paid is owed back by hand.
+        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(saved.id!!)))
 
         if (freedConfirmedSpot) {
             promoteFromWaitlist(editionId)

@@ -16,6 +16,7 @@ import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -105,7 +106,7 @@ class InvoiceSchedulerTest {
 
         scheduler.runForDate(LocalDate.of(2026, 10, 8))
 
-        verify(invoiceDeliveryService, never()).deliver(any())
+        verify(invoiceDeliveryService, never()).deliver(any(), anyOrNull())
     }
 
     @Test

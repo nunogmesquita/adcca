@@ -69,14 +69,6 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     fun coloniasBilledFor(parentId: UUID): List<UUID>
 
     /** Férias places already on one of the parent's live invoices. */
-    @Query(
-        """
-        SELECT li.feriasDesportivasEnrollment.id FROM InvoiceLineItem li
-        WHERE li.invoice.parent.id = :parentId AND li.feriasDesportivasEnrollment IS NOT NULL
-          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
-        """,
-    )
-    fun feriasBilledFor(parentId: UUID): List<UUID>
 
     @Query(
         """

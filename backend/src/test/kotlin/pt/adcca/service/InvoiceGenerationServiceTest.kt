@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
+import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Assertions.assertNotNull
 import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Test
@@ -70,8 +71,6 @@ class InvoiceGenerationServiceTest {
     @Mock
     private lateinit var equipmentOrderService: EquipmentOrderService
     @Mock
-    private lateinit var feriasDesportivasEnrollmentService: FeriasDesportivasEnrollmentService
-    @Mock
     private lateinit var coloniasEnrollmentService: ColoniasEnrollmentService
 
     @org.junit.jupiter.api.BeforeEach
@@ -125,8 +124,6 @@ class InvoiceGenerationServiceTest {
             DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
         )
         whenever(equipmentOrderService.listBillable(parent.id!!, month)).thenReturn(emptyList())
-        whenever(feriasDesportivasEnrollmentService.listByParentAndMonth(parent.id!!, month))
-            .thenReturn(emptyList())
         whenever(coloniasEnrollmentService.listByParent(parent.id!!)).thenReturn(emptyList())
         whenever(parentCreditService.applyToInvoice(eq(parent.id!!), any(), any())).thenReturn(BigDecimal.ZERO)
         whenever(invoiceRepository.save(any<Invoice>())).thenAnswer { it.arguments[0] }
@@ -454,32 +451,13 @@ class InvoiceGenerationServiceTest {
     }
 
     @Test
-    fun `includes ferias desportivas in invoice`() {
+    fun `the monthly invoice never bills ferias desportivas, which have their own`() {
         val parent = createParent()
-
         stubCommon(parent, emptyList())
-
-        val fdEdition = pt.adcca.model.FeriasDesportivasEdition(
-            name = "Test", type = pt.adcca.model.FeriasDesportivasType.SUMMER,
-            startDate = LocalDate.of(2026, 7, 1), endDate = LocalDate.of(2026, 7, 15),
-            season = "2025/2026",
-        )
-        fdEdition.id = UUID.randomUUID()
-        val fdEnrollment = FeriasDesportivasEnrollment(
-            edition = fdEdition, parent = parent, childName = "João",
-            childBirthDate = LocalDate.of(2015, 3, 10), isAdccaAthlete = true,
-            selectedTiers = emptyList(), totalAmount = BigDecimal("75.00"),
-            billingMonth = "2026-10", status = FeriasDesportivasEnrollmentStatus.PENDING,
-        )
-        fdEnrollment.id = UUID.randomUUID()
-        whenever(feriasDesportivasEnrollmentService.listByParentAndMonth(parent.id!!, "2026-10"))
-            .thenReturn(listOf(fdEnrollment))
 
         val result = service.generateForParent(parent.id!!, "2026-10")
 
-        assertNotNull(result)
-        assertEquals(0, BigDecimal("75.00").compareTo(result!!.grossAmount))
-        assertEquals(1, result.lineItems.count { it.type == LineItemType.FERIAS_DESPORTIVAS })
+        assertTrue(result == null || result.lineItems.none { it.type == LineItemType.FERIAS_DESPORTIVAS })
     }
 
     @Test

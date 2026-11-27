@@ -10,7 +10,7 @@ import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 
 /**
- * Bills a colónias/férias place that was confirmed after its billing month's invoice run (a late
+ * Bills a colónias place that was confirmed after its billing month's invoice run (a late
  * sign-up or a waitlist promotion), which the monthly batch would otherwise never pick up. Places
  * whose month hasn't been billed yet are left to the batch. Mirrors [EnrollmentCatchUpBillingListener].
  */
