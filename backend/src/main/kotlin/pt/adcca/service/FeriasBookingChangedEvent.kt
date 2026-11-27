@@ -34,4 +34,9 @@ enum class FeriasChange {
  * commit: each booking is billed (or refunded) for the difference, and each family gets one email
  * about all of its bookings in the change.
  */
-data class FeriasBookingChangedEvent(val bookingIds: List<UUID>, val change: FeriasChange)
+data class FeriasBookingChangedEvent(
+    val bookingIds: List<UUID>,
+    val change: FeriasChange,
+    /** Siblings booked together on one form: their first charges share one invoice. */
+    val joint: Boolean = false,
+)

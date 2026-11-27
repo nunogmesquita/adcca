@@ -159,6 +159,48 @@ class FeriasBillingService(
         return refundRepository.save(refund)
     }
 
+    /**
+     * Bills siblings booked together on one form: their first charges go on one invoice, one line
+     * per child, so the family pays once. A booking already billed is billed on its own.
+     */
+    @Transactional
+    fun billTogether(bookingIds: List<UUID>): Map<UUID, FeriasBillingOutcome?> {
+        val bookings = bookingIds.mapNotNull { enrollmentRepository.findByIdForUpdate(it) }
+        val fresh = bookings.filter { liveLines(it.id!!).isEmpty() && target(it).signum() > 0 }
+        if (fresh.size < 2) return bookingIds.associateWith(::bill)
+        val first = fresh.first()
+        val total = fresh.sumOf(::target)
+        val invoice = Invoice(
+            parent = first.parent,
+            referenceMonth = first.billingMonth,
+            grossAmount = total,
+            netAmount = total,
+            offCycle = true,
+        )
+        fresh.forEach { booking ->
+            invoice.lineItems.add(
+                InvoiceLineItem(
+                    invoice = invoice,
+                    feriasDesportivasEnrollment = booking,
+                    description = describe(booking, supplement = false),
+                    amount = target(booking),
+                    type = LineItemType.FERIAS_DESPORTIVAS,
+                    athleteId = booking.athlete?.id,
+                    season = booking.edition.season,
+                ),
+            )
+            booking.status = FeriasDesportivasEnrollmentStatus.INVOICED
+            enrollmentRepository.save(booking)
+        }
+        val saved = invoiceRepository.save(invoice)
+        val notice = invoiceDeliveryService.issue(saved, fresh.minOf(::dueDate))
+        log.info("Férias invoice {} of {} for siblings {}", saved.id, total, fresh.map { it.id })
+        val together = FeriasBillingOutcome(saved, BigDecimal.ZERO, notice)
+        return bookingIds.associateWith { id ->
+            if (fresh.any { it.id == id }) together else bill(id)
+        }
+    }
+
     /** Brings what the booking is billed in line with what it costs now. */
     @Transactional
     fun bill(bookingId: UUID): FeriasBillingOutcome {

@@ -70,7 +70,7 @@ class FeriasSiblingService(
 
     /** Links the child of [bookingId] with the children of [siblingIds]: all of them get the discount. */
     @Transactional
-    fun link(bookingId: UUID, siblingIds: List<UUID>): List<FeriasDesportivasEnrollment> {
+    fun link(bookingId: UUID, siblingIds: List<UUID>, announce: Boolean = true): List<FeriasDesportivasEnrollment> {
         val booking = find(bookingId)
         val edition = booking.edition
         val percent = edition.siblingDiscountPercent ?: throw BadRequestException(Messages.FERIAS_NO_SIBLING_DISCOUNT)
@@ -93,7 +93,7 @@ class FeriasSiblingService(
             enrollmentRepository.save(member)
             member.totalAmount.compareTo(before) != 0
         }
-        announce(changed, FeriasChange.CHANGED)
+        if (announce) announce(changed, FeriasChange.CHANGED) else enrollmentRepository.flush()
         return group
     }
 

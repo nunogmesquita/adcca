@@ -948,4 +948,45 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             jsonPath("$[?(@.waitlisted == false)].days[0]") { value("2027-07-06") }
         }
     }
+
+    @Test
+    fun `siblings signed up on one form are linked and get the sibling discount`() {
+        val editionId = createEdition(mapOf("siblingDiscountPercent" to 10))
+        val email = "fd-sib-${System.nanoTime()}@test.com"
+        val body = mapOf(
+            "editionId" to editionId,
+            "parentName" to "Sibling Parent",
+            "parentEmail" to email,
+            "childName" to "Irmão Um",
+            "childBirthDate" to "2015-03-10",
+            "healthDeclaration" to true,
+            "childNif" to "123456789",
+            "siblingDiscount" to true,
+            "selectedDays" to listOf("2027-07-06"),
+            "siblings" to listOf(
+                mapOf(
+                    "childName" to "Irmã Dois",
+                    "childBirthDate" to "2017-05-05",
+                    "childNif" to "234567899",
+                    "selectedDays" to listOf("2027-07-06", "2027-07-07"),
+                ),
+            ),
+        )
+
+        val created = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
+            content = objectMapper.writeValueAsString(body)
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.amount") { value(27.00) } // 30 less 10%
+        }.andReturn()
+        val firstId = objectMapper.readTree(created.response.contentAsString)["id"].asText()
+
+        mockMvc.get("/api/v1/admin/ferias-desportivas/enrollments/$firstId").andExpect {
+            status { isOk() }
+            jsonPath("$.siblingClaimStatus") { value("LINKED") }
+            jsonPath("$.siblings[0].childName") { value("Irmã Dois") }
+        }
+    }
 }

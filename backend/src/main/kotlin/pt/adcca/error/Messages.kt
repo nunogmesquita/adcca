@@ -302,7 +302,7 @@ object Messages {
         "Esta criança já é atleta da ADCCA. Escolha \"Atleta ADCCA\" para usar o preço de atleta."
     const val FERIAS_CHILD_NIF_REQUIRED = "O NIF da criança é obrigatório"
     const val FERIAS_CHILD_AGE =
-        "As Férias Desportivas destinam-se a crianças dos 6 anos (1.º ano) aos 13 anos (7.º ano)"
+        "As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano)"
     const val FERIAS_DAY_NOT_OPEN =
         "O dia %s não tem Férias Desportivas: está fora da edição, é fim de semana, feriado ou dia encerrado"
     const val FERIAS_DAY_TOO_LATE = "Pelo formulário só pode inscrever a partir de amanhã. Contacte o clube."

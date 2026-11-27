@@ -30,6 +30,7 @@ import { formatDate } from "@/utils/dateUtils";
 import { FeriasPosterStrip } from "./components/FeriasPosterStrip";
 import { isFeriasAge } from "./feriasAge";
 import { featuredEdition } from "./posterContent";
+import type { FeriasSiblingDraft } from "./siblingDrafts";
 import { StepChildInfo } from "./steps/StepChildInfo";
 import { StepChildType } from "./steps/StepChildType";
 import { StepDaySelect } from "./steps/StepDaySelect";
@@ -70,6 +71,7 @@ interface FeriasFormState {
 	observations: string;
 	siblingDiscount?: boolean;
 	educatorChild?: boolean | null;
+	siblings?: FeriasSiblingDraft[];
 }
 
 export function FeriasDesportivasEnrollmentPage() {
@@ -107,6 +109,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [observations, setObservations] = useState("");
 	const [siblingDiscount, setSiblingDiscount] = useState(false);
 	const [educatorChild, setEducatorChild] = useState<boolean | null>(null);
+	const [siblings, setSiblings] = useState<FeriasSiblingDraft[]>([]);
 	// Not kept in the saved draft: the guardian declares again each time.
 	const [healthFit, setHealthFit] = useState(false);
 	const [healthNoContraindication, setHealthNoContraindication] = useState(false);
@@ -133,6 +136,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			observations,
 			siblingDiscount,
 			educatorChild,
+			siblings,
 		}),
 		[
 			step,
@@ -149,6 +153,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			observations,
 			siblingDiscount,
 			educatorChild,
+			siblings,
 		],
 	);
 
@@ -167,6 +172,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		setObservations(data.observations ?? "");
 		setSiblingDiscount(data.siblingDiscount ?? false);
 		setEducatorChild(data.educatorChild ?? null);
+		setSiblings(data.siblings ?? []);
 	}, []);
 
 	const { clearPersistedState } = useFormPersistence<FeriasFormState>(
@@ -221,6 +227,13 @@ export function FeriasDesportivasEnrollmentPage() {
 					siblingDiscount,
 					// An athlete's answer is on their record.
 					educatorChild: athleteId ? undefined : educatorChild,
+					siblings: siblings.map((s) => ({
+						childName: s.childName.trim(),
+						childBirthDate: s.childBirthDate,
+						childNif: s.childNif,
+						educatorChild: s.educatorChild,
+						selectedDays: s.selectedDays,
+					})),
 					athleteId: athleteId || undefined,
 					parentName: parentName || undefined,
 					parentEmail: parentEmail || undefined,
@@ -352,6 +365,8 @@ export function FeriasDesportivasEnrollmentPage() {
 								siblingDiscount={siblingDiscount}
 								setSiblingDiscount={setSiblingDiscount}
 								educatorChild={athleteId ? false : educatorChild === true}
+								siblings={siblings}
+								setSiblings={setSiblings}
 								submitting={submitting}
 								submitError={submitError}
 								onBack={() => goBack("edition")}

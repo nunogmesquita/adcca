@@ -57,10 +57,14 @@ class FeriasNotifier(
     fun notify(change: FeriasChange, outcomes: Map<UUID, FeriasBillingOutcome?>) {
         enrollmentRepository.findAllById(outcomes.keys).groupBy { it.parent.id }.values.forEach { family ->
             val parent = family.first().parent
-            val payments = family.mapNotNull { booking ->
-                outcomes[booking.id]?.let { outcome -> payment(booking, outcome) }
-            }
-            val notices = family.mapNotNull { outcomes[it.id]?.notice }
+            // Siblings booked together share one invoice: one payment, naming all of them.
+            val payments = family.filter { outcomes[it.id]?.invoiceToPay != null }
+                .groupBy { outcomes[it.id]!!.invoiceToPay!!.id }
+                .values.mapNotNull { sharing ->
+                    payment(sharing.first(), outcomes[sharing.first().id]!!)
+                        ?.copy(childName = sharing.map { it.childName }.distinct().joinToString(" e "))
+                }
+            val notices = family.mapNotNull { outcomes[it.id]?.notice }.distinctBy { it.noteNumber }
             val refund = family.sumOf { outcomes[it.id]?.refund ?: BigDecimal.ZERO }
             val live = family.filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
             val kind = when {

@@ -198,4 +198,26 @@ class FeriasBillingServiceTest {
         service.bill(booking.id!!)
         verify(delivery, never()).issue(any(), anyOrNull())
     }
+
+    @Test
+    fun `siblings booked together share one invoice with a line each`() {
+        val sister = FeriasDesportivasEnrollment(
+            edition = edition,
+            parent = parent,
+            childName = "Ana",
+            childBirthDate = LocalDate.of(2017, 1, 1),
+            totalAmount = BigDecimal("50.00"),
+            billingMonth = "2026-12",
+        ).apply { id = UUID.randomUUID() }
+        whenever(enrollmentRepository.findByIdForUpdate(sister.id!!)).thenReturn(sister)
+        whenever(lineRepository.findByFeriasDesportivasEnrollmentId(sister.id!!)).thenReturn(emptyList())
+
+        val outcomes = service.billTogether(listOf(booking.id!!, sister.id!!))
+
+        val invoice = outcomes[booking.id]!!.invoiceToPay!!
+        assertEquals(invoice, outcomes[sister.id]!!.invoiceToPay)
+        assertEquals(2, invoice.lineItems.size)
+        assertEquals(0, BigDecimal("150.00").compareTo(invoice.netAmount))
+        verify(delivery).issue(eq(invoice), any())
+    }
 }

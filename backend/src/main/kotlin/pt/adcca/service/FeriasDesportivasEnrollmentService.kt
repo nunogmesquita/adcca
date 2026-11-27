@@ -106,6 +106,7 @@ class FeriasDesportivasEnrollmentService(
         fromPublicForm: Boolean = false,
         siblingDiscount: Boolean = false,
         educatorChild: Boolean? = null,
+        announce: Boolean = true,
     ): FeriasBookingResult {
         val (edition, parent, athlete) = resolveEnrollmentContext(editionId, parentId, athleteId)
         // A day listed twice is still one day.
@@ -147,13 +148,7 @@ class FeriasDesportivasEnrollmentService(
         val withDays = listOfNotNull(confirmed.takeIf { free.isNotEmpty() }, waiting.takeIf { full.isNotEmpty() })
         val saved = (withDays + newlyDiscounted).distinct().map { enrollmentRepository.saveAndFlush(it) }
         autoCloseFeriasIfFull(edition)
-        // Billed and emailed after commit: one email covering the confirmed and the waiting days.
-        eventPublisher.publishEvent(
-            FeriasBookingChangedEvent(
-                saved.map { it.id!! },
-                if (booked.isNotEmpty()) FeriasChange.CHANGED else FeriasChange.CONFIRMED,
-            ),
-        )
+        if (announce) announceBooked(saved, merged = booked.isNotEmpty())
         return FeriasBookingResult(
             confirmed = confirmed,
             waitlisted = waiting,
@@ -264,6 +259,38 @@ class FeriasDesportivasEnrollmentService(
             throw BadRequestException(Messages.FERIAS_DAYS_FULL.format(list))
         }
         return full
+    }
+
+    /** Billed and emailed after commit: one email covering the confirmed and the waiting days. */
+    private fun announceBooked(saved: List<FeriasDesportivasEnrollment>, merged: Boolean) {
+        eventPublisher.publishEvent(
+            FeriasBookingChangedEvent(
+                saved.map { it.id!! },
+                if (merged) FeriasChange.CHANGED else FeriasChange.CONFIRMED,
+            ),
+        )
+    }
+
+    /**
+     * Siblings booked together on one form: linked as siblings (the edition's sibling discount, if it
+     * has one, with nothing for the admin to check), then billed on one invoice and told in one email.
+     */
+    @Transactional
+    fun announceTogether(results: List<FeriasBookingResult>) {
+        val bookings = results.flatMap { listOfNotNull(it.confirmed, it.waitlisted) }.distinctBy { it.id }
+        val anchor = results.firstNotNullOfOrNull { it.confirmed ?: it.waitlisted }
+        val others = results.drop(1).mapNotNull { (it.confirmed ?: it.waitlisted)?.id }
+        if (anchor != null && others.isNotEmpty() && anchor.edition.siblingDiscountPercent != null) {
+            siblings.link(anchor.id!!, others, announce = false)
+        }
+        val merged = results.any { it.merged }
+        eventPublisher.publishEvent(
+            FeriasBookingChangedEvent(
+                bookings.map { it.id!! },
+                if (merged) FeriasChange.CHANGED else FeriasChange.CONFIRMED,
+                joint = true,
+            ),
+        )
     }
 
     /** One child whoever booked them: the same athlete, the same NIF, or (same parent) name and birth date. */

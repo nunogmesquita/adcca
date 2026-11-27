@@ -24,13 +24,12 @@ class FeriasBillingListener(
     @Async(AsyncConfiguration.AFTER_COMMIT_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onBookingChanged(event: FeriasBookingChangedEvent) {
-        val outcomes: Map<UUID, FeriasBillingOutcome?> = event.bookingIds.distinct().associateWith { id ->
-            try {
-                feriasBillingService.bill(id)
-            } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
-                log.error("Failed to bill Férias booking {}: {}", id, e.message, e)
-                null
-            }
+        val ids = event.bookingIds.distinct()
+        val outcomes: Map<UUID, FeriasBillingOutcome?> = try {
+            if (event.joint) feriasBillingService.billTogether(ids) else ids.associateWith(feriasBillingService::bill)
+        } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+            log.error("Failed to bill Férias bookings {}: {}", ids, e.message, e)
+            ids.associateWith { null }
         }
         try {
             feriasNotifier.notify(event.change, outcomes)

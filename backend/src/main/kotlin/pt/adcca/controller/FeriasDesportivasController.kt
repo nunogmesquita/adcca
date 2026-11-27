@@ -48,6 +48,7 @@ import pt.adcca.service.FeriasBookingResult
 import pt.adcca.service.FeriasSiblingService
 import pt.adcca.controller.dto.FeriasLinkSiblingsRequest
 import pt.adcca.controller.dto.FeriasSiblingRef
+import pt.adcca.controller.dto.PublicFeriasSibling
 import pt.adcca.controller.dto.FeriasWaitingResponse
 import pt.adcca.service.FeriasPaymentPreview
 import pt.adcca.controller.dto.FeriasChangeRequest
@@ -406,10 +407,51 @@ class FeriasDesportivasController(
             observations = request.observations,
             healthDeclared = request.healthDeclaration,
             fromPublicForm = true,
-            siblingDiscount = request.siblingDiscount,
+            // Siblings on the same form are linked here, with nothing for the admin to check.
+            siblingDiscount = request.siblingDiscount && request.siblings.isNullOrEmpty(),
             educatorChild = request.educatorChild,
+            announce = request.siblings.isNullOrEmpty(),
         )
+        if (!request.siblings.isNullOrEmpty()) {
+            val siblings = request.siblings.orEmpty().map { bookSibling(request, submitter.parentId, it) }
+            enrollmentService.announceTogether(listOf(result) + siblings)
+        }
         return result.toPublicResponse()
+    }
+
+    /**
+     * A brother or sister on the same form, billed to the same verified guardian. One who is already
+     * that guardian's athlete (by NIF) is booked as the athlete; another guardian's athlete is refused.
+     */
+    private fun bookSibling(
+        request: PublicFeriasDesportivasEnrollmentRequest,
+        parentId: UUID,
+        sibling: PublicFeriasSibling,
+    ): FeriasBookingResult {
+        val athlete = athleteMatchService.findMatches(cc = null, nif = sibling.childNif, name = null, birthDate = null)
+            .filter { it.tier == MatchTier.CONFIDENT && it.athlete.deletedAt == null }
+            .map { it.athlete }
+            .firstOrNull()
+        if (athlete != null && athlete.parent.id != parentId) {
+            throw BadRequestException(
+                Messages.FERIAS_CHILD_IS_ATHLETE,
+            )
+        }
+        return performEnrollment(
+            editionId = request.editionId,
+            parentId = parentId,
+            athleteId = athlete?.id?.toString(),
+            childName = athlete?.name ?: sibling.childName,
+            childBirthDate = athlete?.birthDate ?: sibling.childBirthDate,
+            childNif = sibling.childNif,
+            isAdccaAthlete = athlete != null,
+            selectedDays = sibling.selectedDays,
+            observations = null,
+            healthDeclared = request.healthDeclaration,
+            fromPublicForm = true,
+            educatorChild = if (athlete != null) null else sibling.educatorChild,
+            announce = false,
+        )
     }
 
     // --- Public: Open editions ---
@@ -449,6 +491,7 @@ class FeriasDesportivasController(
         fromPublicForm: Boolean = false,
         siblingDiscount: Boolean = false,
         educatorChild: Boolean? = null,
+        announce: Boolean = true,
     ): FeriasBookingResult {
         return enrollmentService.enrollWithDays(
             editionId = UUID.fromString(editionId),
@@ -464,6 +507,7 @@ class FeriasDesportivasController(
             fromPublicForm = fromPublicForm,
             siblingDiscount = siblingDiscount,
             educatorChild = educatorChild,
+            announce = announce,
         )
     }
 

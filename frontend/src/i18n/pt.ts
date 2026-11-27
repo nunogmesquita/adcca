@@ -1270,7 +1270,7 @@ export const pt = {
 			educatorQuestion:
 				"É filho(a) de educador(a) do Colégio das Caldinhas? (desconto de {{percent}}%, confirmado pelo clube)",
 			ageOutOfRange:
-				"As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano), a idade que fazem no ano da edição.",
+				"As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano).",
 			nif: "NIF da criança",
 			athleteMatch:
 				"Este NIF corresponde a um atleta da ADCCA. Se for o caso, inscreva-o como atleta para ter o preço de atleta.",
@@ -1284,6 +1284,17 @@ export const pt = {
 			subtitle: "Escolha os dias ou semanas que lhe dão jeito.",
 			closed: "Inscrições encerradas",
 			availablePeriods: "Períodos disponíveis",
+		},
+		siblings: {
+			title: "Irmão(ã) {{number}}",
+			add: "Inscrever também um irmão ou irmã",
+			remove: "Retirar",
+			price: "Preço: {{amount}}",
+			familyTotal: "Total da família",
+			hint: "Os irmãos inscritos aqui ficam na mesma nota de pagamento.",
+			hintDiscount:
+				"Os irmãos inscritos aqui têm o desconto de irmãos de {{percent}}% e ficam na mesma nota de pagamento.",
+			declarationsAll: "As declarações valem para todas as crianças desta inscrição.",
 		},
 		editionCards: {
 			title: "Escolha a edição",

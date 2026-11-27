@@ -244,11 +244,36 @@ data class PublicFeriasDesportivasEnrollmentRequest(
     /** A new child's "son or daughter of an educator of the Colégio"; an athlete's comes from their record. */
     val educatorChild: Boolean? = null,
 
+    /** Brothers and sisters signed up on the same form. */
+    @field:jakarta.validation.Valid
+    val siblings: List<PublicFeriasSibling>? = null,
+
     val parentName: String? = null,
 
     val parentEmail: String? = null,
 
     val parentPhone: String? = null,
+)
+
+/** A brother or sister signed up on the same form: days of their own, billed together. */
+data class PublicFeriasSibling(
+    @field:NotBlank(message = Messages.NAME_REQUIRED)
+    @field:Size(max = 255)
+    val childName: String,
+
+    @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
+    val childBirthDate: LocalDate,
+
+    @field:NotBlank(message = Messages.FERIAS_CHILD_NIF_REQUIRED)
+    @field:Size(max = 9)
+    @field:PtNif
+    val childNif: String,
+
+    /** Son or daughter of an educator of the Colégio, when the edition has that discount. */
+    val educatorChild: Boolean? = null,
+
+    @field:jakarta.validation.constraints.NotEmpty(message = Messages.FERIAS_EDITION_TIMEFRAME)
+    val selectedDays: List<LocalDate>,
 )
 
 data class FeriasDesportivasEnrollmentResponse(

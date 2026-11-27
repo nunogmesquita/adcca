@@ -4,7 +4,11 @@ import { ConsentCheckbox, FieldGroup, FormStep, NavButtons } from "@/components/
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { FeriasSiblingsEditor } from "../components/FeriasSiblingsEditor";
 import { feriasPricing } from "../feriasPricing";
+import { bestDiscount, type FeriasSiblingDraft, siblingReady } from "../siblingDrafts";
+
+const NO_SIBLINGS: FeriasSiblingDraft[] = [];
 
 interface StepFeriasSummaryProps {
 	childName: string;
@@ -27,6 +31,9 @@ interface StepFeriasSummaryProps {
 	setSiblingDiscount?: (v: boolean) => void;
 	/** A new child said to be an educator's: the bigger of that and the sibling discount applies. */
 	educatorChild?: boolean;
+	/** Brothers and sisters signed up on the same form. */
+	siblings?: FeriasSiblingDraft[];
+	setSiblings?: (siblings: FeriasSiblingDraft[]) => void;
 	submitting: boolean;
 	submitError: string | null;
 	onBack: () => void;
@@ -51,6 +58,8 @@ export function StepFeriasSummary({
 	siblingDiscount = false,
 	setSiblingDiscount,
 	educatorChild = false,
+	siblings = NO_SIBLINGS,
+	setSiblings,
 	submitting,
 	submitError,
 	onBack,
@@ -58,8 +67,10 @@ export function StepFeriasSummary({
 }: Readonly<StepFeriasSummaryProps>) {
 	const siblingPercent = edition?.siblingDiscountPercent ?? null;
 	const educatorPercent = educatorChild ? (edition?.educatorDiscountPercent ?? null) : null;
+	// Siblings on the form count as siblings: the first child gets the sibling discount too.
+	const withSibling = siblingDiscount || siblings.length > 0;
 	const appliedPercent =
-		Math.max(siblingDiscount ? (siblingPercent ?? 0) : 0, educatorPercent ?? 0) || null;
+		Math.max(withSibling ? (siblingPercent ?? 0) : 0, educatorPercent ?? 0) || null;
 	const appliedIsEducator = appliedPercent != null && appliedPercent === educatorPercent;
 	const pricing = useMemo(
 		() =>
@@ -151,13 +162,47 @@ export function StepFeriasSummary({
 				</div>
 			</div>
 
-			{siblingPercent != null && setSiblingDiscount && (
+			{edition && setSiblings && (
+				<FeriasSiblingsEditor
+					edition={edition}
+					siblings={siblings}
+					setSiblings={setSiblings}
+					defaultDays={selectedDays}
+				/>
+			)}
+
+			{edition && siblings.length > 0 && (
+				<div className="flex justify-between border-t border-outline pt-3 text-base font-semibold">
+					<span>{t("ferias.siblings.familyTotal")}</span>
+					<span>
+						{money(
+							pricing.total +
+								siblings.reduce(
+									(sum, s) =>
+										sum +
+										feriasPricing(
+											edition,
+											s.selectedDays,
+											false,
+											bestDiscount(edition, true, s.educatorChild === true),
+										).total,
+									0,
+								),
+						)}
+					</span>
+				</div>
+			)}
+
+			{siblingPercent != null && setSiblingDiscount && siblings.length === 0 && (
 				<ConsentCheckbox checked={siblingDiscount} onChange={setSiblingDiscount}>
 					{t("ferias.stepSummary.siblingDiscount", { percent: String(siblingPercent) })}
 				</ConsentCheckbox>
 			)}
 
 			<FieldGroup legend={t("ferias.stepSummary.declarations")}>
+				{siblings.length > 0 && (
+					<p className="text-xs text-text-muted">{t("ferias.siblings.declarationsAll")}</p>
+				)}
 				<ConsentCheckbox checked={healthFit} onChange={setHealthFit}>
 					{t("ferias.stepSummary.healthFit")}
 				</ConsentCheckbox>
@@ -192,7 +237,11 @@ export function StepFeriasSummary({
 				onNext={onSubmit}
 				loading={submitting}
 				loadingText={t("ferias.stepSummary.submitting")}
-				canProceed={healthFit && healthNoContraindication}
+				canProceed={
+					healthFit &&
+					healthNoContraindication &&
+					(edition == null || siblings.every((s) => siblingReady(s, edition)))
+				}
 				nextLabel={t("ferias.stepSummary.submitButton")}
 			/>
 		</FormStep>
