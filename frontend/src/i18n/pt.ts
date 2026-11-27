@@ -1321,6 +1321,9 @@ export const pt = {
 				"Declaro que o menor se encontra fisicamente apto para a prática de atividades físicas e desportivas",
 			healthNoContraindication:
 				"Mais declaro que me assegurei previamente que o menor, acima indicado, não tem quaisquer contraindicações para a prática de atividades físicas e desportivas",
+			siblingDiscount:
+				"Tenho outro filho inscrito nesta edição das Férias Desportivas (desconto de irmãos de {{percent}}%, confirmado pelo clube)",
+			siblingDiscountLine: "Desconto de irmãos ({{percent}}%)",
 			submitButton: "Confirmar inscrição",
 			submitting: "A submeter...",
 			successTitle: "Inscrição efetuada!",
@@ -1360,6 +1363,9 @@ export const pt = {
 			coachChildClaimsTitle: "Declarou ser filho(a) de treinador",
 			gamesMissingResultTitle: "Jogos sem resultado",
 			feriasRefundsTitle: "Reembolsos de Férias por fazer",
+			feriasSiblingClaimsTitle: "Irmãos nas Férias por confirmar",
+			feriasSiblingClaimLine:
+				"{{parent}} indicou um irmão inscrito em {{edition}}. Ligue os irmãos ou retire o desconto.",
 			feriasRefundLine: "Devolver {{amount}} · {{edition}}",
 			gamesMissingResultLine: "Contra {{opponent}}, {{date}}. Registe o resultado.",
 			coachChildClaimLine:
@@ -2658,6 +2664,21 @@ export const pt = {
 				confirmChangeMessage: "A inscrição passa a ter {{count}} dia(s).",
 				confirmChange: "Confirmar alteração",
 				rateLabel: "Preço de atleta ADCCA",
+				sectionSiblings: "Irmãos",
+				siblingStatus: "Desconto de irmãos",
+				siblingNone: "Sem desconto",
+				siblingPending: "{{percent}}% — por confirmar",
+				siblingLinked: "{{percent}}% — irmãos ligados",
+				siblingRejected: "Recusado",
+				linkedWith: "Irmãos ligados",
+				linkSiblings: "Ligar irmãos",
+				linkSiblingsHint:
+					"Escolha os irmãos inscritos nesta edição. Todos passam a ter o desconto e os EE recebem email.",
+				noCandidates: "Não há outras crianças inscritas nesta edição.",
+				rejectSiblings: "Retirar desconto",
+				rejectTitle: "Retirar o desconto de irmãos",
+				rejectMessage:
+					"A criança passa a pagar o preço sem desconto. O EE recebe um email com a diferença a pagar.",
 			},
 			preview: {
 				total: "Total",
@@ -2687,6 +2708,8 @@ export const pt = {
 				sectionChild: "Criança",
 				sectionParent: "Encarregado de educação",
 				sectionDays: "Dias",
+				sectionSibling: "Irmãos",
+				siblingDiscount: "Tem outro filho inscrito nesta edição (desconto de {{percent}}%)",
 				noDaysSelected: "Selecione pelo menos um dia.",
 				childName: "Nome da criança",
 				childBirthDate: "Data de nascimento",
@@ -2754,6 +2777,10 @@ export const pt = {
 				dailyProgramHint: 'Indique a atividade para cada dia. Deixe em branco para "Por definir".',
 				dailyProgramPlaceholder: "Por definir",
 				closedDay: "Encerrado",
+				siblingDiscount: "Desconto de irmãos",
+				siblingDiscountPercent: "Desconto (%)",
+				siblingDiscountHint:
+					"Os pais indicam no formulário que têm outro filho inscrito nesta edição; o desconto aplica-se logo e confirma os irmãos no sino.",
 				derivedName: "Férias Desportivas {{type}} {{season}}",
 				pricingHint:
 					"Se todas os 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal, se estiver definido. Caso contrário, aplica-se o preço diário por cada dia, ou seja, a semana é a soma dos dias. Se definir o preço da edição completa, esse valor aplica-se a quem se inscrever em todos os dias.",

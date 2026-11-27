@@ -49,6 +49,10 @@ data class CreateFeriasDesportivasEditionRequest(
 
     val pricePerEditionNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.DecimalMin(value = "1", message = Messages.FERIAS_SIBLING_PERCENT)
+    @field:jakarta.validation.constraints.DecimalMax(value = "100", message = Messages.FERIAS_SIBLING_PERCENT)
+    val siblingDiscountPercent: BigDecimal? = null,
+
     val dailyPrograms: List<DailyProgramDto>? = null,
 )
 
@@ -85,6 +89,10 @@ data class UpdateFeriasDesportivasEditionRequest(
 
     val pricePerEditionNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.DecimalMin(value = "1", message = Messages.FERIAS_SIBLING_PERCENT)
+    @field:jakarta.validation.constraints.DecimalMax(value = "100", message = Messages.FERIAS_SIBLING_PERCENT)
+    val siblingDiscountPercent: BigDecimal? = null,
+
     val dailyPrograms: List<DailyProgramDto>? = null,
 )
 
@@ -115,6 +123,8 @@ data class FeriasDesportivasEditionResponse(
     val pricePerWeekNonAthlete: BigDecimal?,
     val pricePerEditionAthlete: BigDecimal?,
     val pricePerEditionNonAthlete: BigDecimal?,
+    /** Percentage off for siblings booked in the edition; null when it offers none. */
+    val siblingDiscountPercent: BigDecimal?,
     val dailyPrograms: List<DailyProgramResponse>,
     val holidays: List<HolidayResponse>,
     /** Confirmed children on each day that has any; the capacity ([maxCapacity]) is per day. */
@@ -170,6 +180,9 @@ data class CreateFeriasDesportivasEnrollmentRequest(
     @field:Size(max = 2000)
     val observations: String? = null,
 
+    /** The family has another child booked in the edition: the edition's sibling discount, if any. */
+    val siblingDiscount: Boolean = false,
+
     val parentName: String? = null,
     val parentEmail: String? = null,
     val parentPhone: String? = null,
@@ -199,6 +212,9 @@ data class PublicFeriasDesportivasEnrollmentRequest(
 
     @field:Size(max = 2000)
     val observations: String? = null,
+
+    /** The family has another child booked in the edition: the edition's sibling discount, if any. */
+    val siblingDiscount: Boolean = false,
 
     val parentName: String? = null,
 
@@ -236,6 +252,26 @@ data class FeriasDesportivasEnrollmentResponse(
     val amountDue: BigDecimal,
     /** Owed back by hand and not refunded yet. */
     val refundPending: BigDecimal,
+    @get:JsonProperty("siblingDiscount")
+    val siblingDiscount: Boolean,
+    val discountPercent: BigDecimal?,
+    /** The price before the sibling discount. */
+    val grossAmount: BigDecimal?,
+    /** PENDING, LINKED or REJECTED; null when never claimed. */
+    val siblingClaimStatus: String?,
+    /** The brothers and sisters linked with this child in the edition. */
+    val siblings: List<FeriasSiblingRef>,
+)
+
+data class FeriasSiblingRef(
+    val enrollmentId: String,
+    val childName: String,
+    val parentName: String,
+)
+
+data class FeriasLinkSiblingsRequest(
+    @field:jakarta.validation.constraints.NotEmpty(message = Messages.FERIAS_SIBLINGS_SAME_EDITION)
+    val siblingIds: List<java.util.UUID>,
 )
 
 /** The admin's new days (and rate) for a booking. */

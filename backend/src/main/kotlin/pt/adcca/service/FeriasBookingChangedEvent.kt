@@ -18,6 +18,9 @@ enum class FeriasChange {
 
     /** Cancelled. */
     CANCELLED,
+
+    /** The sibling discount no longer applies (claim turned down, or the sibling left). */
+    DISCOUNT_REMOVED,
 }
 
 /**

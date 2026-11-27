@@ -66,6 +66,14 @@ export interface FeriasPricing {
 	fullEdition: boolean;
 	/** Null when the edition has no week price: a full week is just its days added up. */
 	weekPrice: number | null;
+	/** The sibling discount taken off (0 without one); [total] is after it. */
+	discount: number;
+}
+
+/** [gross] less [percent]%, rounded to cents as the backend does. */
+function lessPercent(gross: number, percent: number | null): number {
+	if (!percent) return gross;
+	return Math.round(gross * (100 - percent)) / 100;
 }
 
 /**
@@ -77,6 +85,8 @@ export function feriasPricing(
 	edition: FeriasDesportivasEdition,
 	selectedDays: string[],
 	isAdccaAthlete: boolean,
+	/** The sibling discount the booking gets, if any. */
+	discountPercent: number | null = null,
 ): FeriasPricing {
 	const dayPrice =
 		(isAdccaAthlete ? edition.pricePerDayAthlete : edition.pricePerDayNonAthlete) ?? 0;
@@ -113,15 +123,16 @@ export function feriasPricing(
 
 	const everyDay =
 		open.length > 0 && open.length === selected.size && open.every((d) => selected.has(d));
-	if (editionPrice !== null && everyDay && editionPrice < total) {
-		return {
-			total: editionPrice,
-			fullWeeks: 0,
-			individualDays: 0,
-			dayPrice,
-			weekPrice,
-			fullEdition: true,
-		};
-	}
-	return { total, fullWeeks, individualDays, dayPrice, weekPrice, fullEdition: false };
+	const full = editionPrice !== null && everyDay && editionPrice < total;
+	const gross = full ? (editionPrice as number) : total;
+	const net = lessPercent(gross, discountPercent);
+	return {
+		total: net,
+		fullWeeks: full ? 0 : fullWeeks,
+		individualDays: full ? 0 : individualDays,
+		dayPrice,
+		weekPrice,
+		fullEdition: full,
+		discount: gross - net,
+	};
 }

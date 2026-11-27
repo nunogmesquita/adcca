@@ -15,6 +15,8 @@ interface FeriasDesportivasEnrollmentRepository : JpaRepository<FeriasDesportiva
     fun findByAthleteId(athleteId: UUID): List<FeriasDesportivasEnrollment>
     fun findByParentIdAndBillingMonth(parentId: UUID, billingMonth: String): List<FeriasDesportivasEnrollment>
     fun countByEditionId(editionId: UUID): Long
+    fun findBySiblingClaimStatus(status: pt.adcca.model.SiblingClaimStatus): List<FeriasDesportivasEnrollment>
+    fun findBySiblingGroupId(groupId: UUID): List<FeriasDesportivasEnrollment>
 
     /** Locks the booking so two changes to it are billed one after the other. */
     @Lock(LockModeType.PESSIMISTIC_WRITE)

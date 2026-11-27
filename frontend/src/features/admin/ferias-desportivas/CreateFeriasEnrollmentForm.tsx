@@ -33,6 +33,7 @@ export function CreateFeriasEnrollmentForm() {
 
 	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
+	const [siblingDiscount, setSiblingDiscount] = useState(false);
 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -105,6 +106,7 @@ export function CreateFeriasEnrollmentForm() {
 				isAdccaAthlete,
 				selectedDays,
 				observations: observations || undefined,
+				siblingDiscount,
 				// Anyone else's EE is the one typed in; an existing EE is reused, never overwritten.
 				parentName: isAdccaAthlete ? undefined : parentName,
 				parentEmail: isAdccaAthlete ? undefined : parentEmail,
@@ -231,6 +233,18 @@ export function CreateFeriasEnrollmentForm() {
 					setSelectedDays={setSelectedDays}
 				/>
 			</FormSection>
+
+			{edition.siblingDiscountPercent != null && (
+				<FormSection title={t("admin.feriasDesportivas.form.sectionSibling")}>
+					<CheckboxField
+						label={t("admin.feriasDesportivas.form.siblingDiscount", {
+							percent: String(edition.siblingDiscountPercent),
+						})}
+						checked={siblingDiscount}
+						onChange={setSiblingDiscount}
+					/>
+				</FormSection>
+			)}
 
 			{/* Observations */}
 			<FormSection title={t("admin.feriasDesportivas.form.observations")}>

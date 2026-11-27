@@ -107,6 +107,15 @@ export interface AdminNotifications {
 	gamesMissingResult?: NotificationSection<GameResultMissingNotification>;
 	/** Férias money owed back by hand. */
 	feriasRefunds?: NotificationSection<FeriasRefundNotification>;
+	/** Férias sibling discounts claimed on the form, to link or turn down. */
+	feriasSiblingClaims?: NotificationSection<FeriasSiblingClaimNotification>;
+}
+
+export interface FeriasSiblingClaimNotification {
+	enrollmentId: string;
+	childName: string;
+	parentName: string;
+	editionName: string;
 }
 
 /** A Férias refund the club still has to make; it clears once marked refunded. */

@@ -6,6 +6,7 @@
         <th:block th:case="'CHANGED'" th:text="|ADCCA - Alteração da inscrição nas Férias Desportivas ${editionName}|">ADCCA - Alteração</th:block>
         <th:block th:case="'PROMOTED'" th:text="|ADCCA - Vaga nas Férias Desportivas ${editionName}|">ADCCA - Vaga</th:block>
         <th:block th:case="'CANCELLED'" th:text="|ADCCA - Cancelamento da inscrição nas Férias Desportivas ${editionName}|">ADCCA - Cancelamento</th:block>
+        <th:block th:case="'DISCOUNT_REMOVED'" th:text="|ADCCA - Alteração do preço nas Férias Desportivas ${editionName}|">ADCCA - Alteração do preço</th:block>
         <th:block th:case="*" th:text="|ADCCA - Inscrição nas Férias Desportivas ${editionName}|">ADCCA - Inscrição nas Férias Desportivas</th:block>
     </title>
 </head>
@@ -17,11 +18,12 @@
         <th:block th:case="'CHANGED'">A inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> foi alterada. Fica assim:</th:block>
         <th:block th:case="'PROMOTED'">Abriu vaga nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> para dias que estavam em lista de espera. A inscrição fica assim:</th:block>
         <th:block th:case="'CANCELLED'">A inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> foi cancelada.</th:block>
+        <th:block th:case="'DISCOUNT_REMOVED'">O desconto de irmãos deixou de se aplicar à inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong>, porque não há outro irmão inscrito nesta edição. A inscrição fica assim:</th:block>
         <th:block th:case="*">A inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas Natal</strong> está confirmada.</th:block>
     </p>
 
     <th:block th:each="child : ${children}">
-        <p><strong th:text="${child.childName}">Pedro</strong><span th:if="${child.cancelled}"> — sem dias marcados</span></p>
+        <p><strong th:text="${child.childName}">Pedro</strong><span th:if="${child.cancelled}"> — sem dias marcados</span><span th:if="${child.discount != null}" th:text="| (${child.discount})|"> (Desconto de irmãos de 10%)</span></p>
         <ul th:if="${!child.weeks.isEmpty()}">
             <li th:each="week : ${child.weeks}" th:text="${week}">Semana de 21 dez.: seg. 21, ter. 22</li>
         </ul>

@@ -5,19 +5,23 @@ import {
 	deleteFeriasEnrollment,
 	fetchAdminFeriasEdition,
 	fetchFeriasEnrollment,
+	fetchFeriasSiblingCandidates,
+	linkFeriasSiblings,
 	type FeriasPaymentPreview as Preview,
 	previewFeriasCancel,
 	previewFeriasChange,
+	rejectFeriasSiblings,
 	type UpdateFeriasEnrollmentRequest,
 	updateFeriasEnrollment,
 } from "@/api/adminFeriasDesportivas";
 import type {
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
+	FeriasSiblingRef,
 } from "@/api/feriasDesportivas";
 import { CheckboxField, Field } from "@/components/form";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { ConfirmDialog, DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
+import { Button, ConfirmDialog, DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { DetailField } from "@/components/ui/DetailField";
 import { statusLabel } from "@/components/ui/status";
@@ -177,6 +181,7 @@ export function FeriasEnrollmentDetailPage() {
 					</DetailSection>
 
 					<DaysSection {...section} />
+					<SiblingsSection {...section} />
 				</>
 			)}
 		</EnrollmentDetailShell>
@@ -374,6 +379,137 @@ function DaysSection({ enrollment, replaceEnrollment }: Readonly<SectionProps>) 
 				>
 					<FeriasPaymentPreview preview={preview} />
 				</ConfirmDialog>
+			)}
+		</>
+	);
+}
+
+/**
+ * The sibling discount: claimed on the form, then linked by the admin to the brothers and sisters
+ * booked in the edition (all get the discount) or turned down (the child pays the full price).
+ */
+function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProps>) {
+	const [candidates, setCandidates] = useState<FeriasSiblingRef[] | null>(null);
+	const [picked, setPicked] = useState<string[]>([]);
+	const [rejecting, setRejecting] = useState(false);
+	const [error, setError] = useState<string | null>(null);
+	const percent = enrollment.discountPercent != null ? String(enrollment.discountPercent) : "";
+	const live = enrollment.status !== "CANCELLED";
+	if (
+		!enrollment.siblingDiscount &&
+		enrollment.siblingClaimStatus == null &&
+		enrollment.siblings.length === 0
+	) {
+		return null;
+	}
+
+	let status = t("admin.feriasDesportivas.detail.siblingNone");
+	if (enrollment.siblingClaimStatus === "REJECTED")
+		status = t("admin.feriasDesportivas.detail.siblingRejected");
+	else if (enrollment.siblingDiscount && enrollment.siblingClaimStatus === "LINKED")
+		status = t("admin.feriasDesportivas.detail.siblingLinked", { percent });
+	else if (enrollment.siblingDiscount)
+		status = t("admin.feriasDesportivas.detail.siblingPending", { percent });
+
+	async function openLink() {
+		setError(null);
+		setPicked([]);
+		try {
+			setCandidates(await fetchFeriasSiblingCandidates(enrollment.id));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : String(err));
+		}
+	}
+
+	async function link(): Promise<boolean> {
+		try {
+			replaceEnrollment(await linkFeriasSiblings(enrollment.id, picked));
+			setCandidates(null);
+			return true;
+		} catch (err) {
+			setError(err instanceof Error ? err.message : String(err));
+			return false;
+		}
+	}
+
+	async function reject() {
+		try {
+			replaceEnrollment(await rejectFeriasSiblings(enrollment.id));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : String(err));
+		} finally {
+			setRejecting(false);
+		}
+	}
+
+	return (
+		<>
+			<DetailSection title={t("admin.feriasDesportivas.detail.sectionSiblings")}>
+				<div className="space-y-3">
+					<DetailField label={t("admin.feriasDesportivas.detail.siblingStatus")} value={status} />
+					{enrollment.siblings.length > 0 && (
+						<DetailField
+							label={t("admin.feriasDesportivas.detail.linkedWith")}
+							value={enrollment.siblings.map((s) => s.childName).join(", ")}
+						/>
+					)}
+					{error && (
+						<p role="alert" className="text-sm text-status-danger-text">
+							{error}
+						</p>
+					)}
+					{live && (
+						<div className="flex flex-wrap gap-2">
+							<Button variant="outline" size="sm" onClick={openLink}>
+								{t("admin.feriasDesportivas.detail.linkSiblings")}
+							</Button>
+							{enrollment.siblingDiscount && (
+								<Button variant="danger" size="sm" onClick={() => setRejecting(true)}>
+									{t("admin.feriasDesportivas.detail.rejectSiblings")}
+								</Button>
+							)}
+						</div>
+					)}
+				</div>
+			</DetailSection>
+			<EditDialog
+				open={candidates !== null}
+				title={t("admin.feriasDesportivas.detail.linkSiblings")}
+				dirty
+				error={error}
+				saveDisabled={picked.length === 0}
+				onSave={link}
+				onClose={() => setCandidates(null)}
+			>
+				<p className="text-sm text-text-muted">
+					{t("admin.feriasDesportivas.detail.linkSiblingsHint")}
+				</p>
+				{candidates?.length === 0 && (
+					<p className="text-sm">{t("admin.feriasDesportivas.detail.noCandidates")}</p>
+				)}
+				{candidates?.map((c) => (
+					<CheckboxField
+						key={c.enrollmentId}
+						label={`${c.childName} (${c.parentName})`}
+						checked={picked.includes(c.enrollmentId)}
+						onChange={(on) =>
+							setPicked((prev) =>
+								on ? [...prev, c.enrollmentId] : prev.filter((id) => id !== c.enrollmentId),
+							)
+						}
+					/>
+				))}
+			</EditDialog>
+			{rejecting && (
+				<ConfirmDialog
+					open
+					title={t("admin.feriasDesportivas.detail.rejectTitle")}
+					message={t("admin.feriasDesportivas.detail.rejectMessage")}
+					confirmLabel={t("admin.feriasDesportivas.detail.rejectSiblings")}
+					variant="danger"
+					onConfirm={reject}
+					onCancel={() => setRejecting(false)}
+				/>
 			)}
 		</>
 	);

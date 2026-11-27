@@ -47,6 +47,8 @@ class FeriasDesportivasEnrollmentServiceTest {
     private val invoiceAdjustmentService = mock<InvoiceAdjustmentService>()
     private val billing = mock<FeriasBillingService>()
 
+    private val siblings = FeriasSiblingService(enrollmentRepository, eventPublisher)
+
     private val service = FeriasDesportivasEnrollmentService(
         invoiceLineItemRepository = invoiceLineItemRepository,
         invoiceAdjustmentService = invoiceAdjustmentService,
@@ -57,6 +59,7 @@ class FeriasDesportivasEnrollmentServiceTest {
         athleteRepository = athleteRepository,
         availability = FeriasAvailability(enrollmentRepository),
         billing = billing,
+        siblings = siblings,
     )
 
     private val maria = parent("Maria")
@@ -91,6 +94,12 @@ class FeriasDesportivasEnrollmentServiceTest {
         whenever(enrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(any())).thenAnswer {
             store.filter { it.waitlisted }.sortedBy { it.createdAt }
         }
+        whenever(enrollmentRepository.findBySiblingGroupId(any())).thenAnswer { call ->
+            store.filter { it.siblingGroupId == call.arguments[0] }
+        }
+        whenever(enrollmentRepository.findBySiblingClaimStatus(any())).thenAnswer { call ->
+            store.filter { it.siblingClaimStatus == call.arguments[0] }
+        }
         whenever(enrollmentRepository.findById(any())).thenAnswer { call ->
             Optional.ofNullable(store.firstOrNull { it.id == call.arguments[0] })
         }
@@ -114,6 +123,7 @@ class FeriasDesportivasEnrollmentServiceTest {
         nif: String? = "123456789",
         days: List<LocalDate> = july(6, 7, 8),
         athlete: Boolean = false,
+        sibling: Boolean = false,
     ) = service.enrollWithDays(
         editionId = edition.id!!,
         parentId = parent.id!!,
@@ -124,6 +134,7 @@ class FeriasDesportivasEnrollmentServiceTest {
         isAdccaAthlete = athlete,
         selectedDays = days,
         observations = null,
+        siblingDiscount = sibling,
     )
 
     @Test
@@ -329,5 +340,55 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         assertTrue(changed.isAdccaAthlete)
         assertEquals(0, BigDecimal("25.00").compareTo(changed.totalAmount))
+    }
+
+    @Test
+    fun `a sibling claim gives the edition's discount at once and waits for the admin`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+
+        val booking = book(days = july(6, 7, 8), sibling = true).confirmed!!
+
+        assertTrue(booking.siblingDiscount)
+        assertEquals(pt.adcca.model.SiblingClaimStatus.PENDING, booking.siblingClaimStatus)
+        assertEquals(0, BigDecimal("81.00").compareTo(booking.totalAmount)) // 90 less 10%
+        assertEquals(0, BigDecimal("90.00").compareTo(booking.grossAmount))
+        assertEquals(listOf(booking), siblings.pendingClaims())
+    }
+
+    @Test
+    fun `no claim without a discount on the edition`() {
+        val booking = book(sibling = true).confirmed!!
+        assertFalse(booking.siblingDiscount)
+    }
+
+    @Test
+    fun `linked siblings all get the discount, and the one left alone loses it`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+        val joao = book(sibling = true).confirmed!!
+        val ana = book(parent = joana, name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+
+        siblings.link(joao.id!!, listOf(ana.id!!))
+
+        assertTrue(ana.siblingDiscount)
+        assertEquals(0, BigDecimal("27.00").compareTo(ana.totalAmount))
+        assertEquals(joao.siblingGroupId, ana.siblingGroupId)
+
+        service.cancelEnrollment(ana.id!!)
+
+        assertFalse(joao.siblingDiscount)
+        assertEquals(0, BigDecimal("90.00").compareTo(joao.totalAmount))
+    }
+
+    @Test
+    fun `a rejected claim removes the discount and is not asked again`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+        val joao = book(days = july(6), sibling = true).confirmed!!
+
+        siblings.reject(joao.id!!)
+        assertFalse(joao.siblingDiscount)
+        assertEquals(0, BigDecimal("30.00").compareTo(joao.totalAmount))
+
+        book(days = july(7), sibling = true)
+        assertFalse(joao.siblingDiscount)
     }
 }

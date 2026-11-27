@@ -67,6 +67,7 @@ interface FeriasFormState {
 	selectedEditionId: string | null;
 	selectedDays: string[];
 	observations: string;
+	siblingDiscount?: boolean;
 }
 
 export function FeriasDesportivasEnrollmentPage() {
@@ -102,6 +103,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
+	const [siblingDiscount, setSiblingDiscount] = useState(false);
 	// Not kept in the saved draft: the guardian declares again each time.
 	const [healthFit, setHealthFit] = useState(false);
 	const [healthNoContraindication, setHealthNoContraindication] = useState(false);
@@ -125,6 +127,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			selectedEditionId,
 			selectedDays,
 			observations,
+			siblingDiscount,
 		}),
 		[
 			step,
@@ -139,6 +142,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			selectedEditionId,
 			selectedDays,
 			observations,
+			siblingDiscount,
 		],
 	);
 
@@ -155,6 +159,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		setSelectedEditionId(data.selectedEditionId ?? null);
 		setSelectedDays(data.selectedDays ?? []);
 		setObservations(data.observations ?? "");
+		setSiblingDiscount(data.siblingDiscount ?? false);
 	}, []);
 
 	const { clearPersistedState } = useFormPersistence<FeriasFormState>(
@@ -206,6 +211,7 @@ export function FeriasDesportivasEnrollmentPage() {
 					selectedDays,
 					healthDeclaration: healthFit && healthNoContraindication,
 					observations: observations || undefined,
+					siblingDiscount,
 					athleteId: athleteId || undefined,
 					parentName: parentName || undefined,
 					parentEmail: parentEmail || undefined,
@@ -326,6 +332,8 @@ export function FeriasDesportivasEnrollmentPage() {
 								setHealthFit={setHealthFit}
 								healthNoContraindication={healthNoContraindication}
 								setHealthNoContraindication={setHealthNoContraindication}
+								siblingDiscount={siblingDiscount}
+								setSiblingDiscount={setSiblingDiscount}
 								submitting={submitting}
 								submitError={submitError}
 								onBack={() => goBack("edition")}

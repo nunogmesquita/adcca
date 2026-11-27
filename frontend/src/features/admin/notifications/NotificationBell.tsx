@@ -52,6 +52,7 @@ export function NotificationBell() {
 		coachChildClaims = NO_ITEMS,
 		gamesMissingResult = NO_ITEMS,
 		feriasRefunds = NO_ITEMS,
+		feriasSiblingClaims = NO_ITEMS,
 	} = notifications;
 	const isEmpty =
 		duplicates.total === 0 &&
@@ -67,7 +68,8 @@ export function NotificationBell() {
 		siblingClaims.total === 0 &&
 		coachChildClaims.total === 0 &&
 		gamesMissingResult.total === 0 &&
-		feriasRefunds.total === 0;
+		feriasRefunds.total === 0 &&
+		feriasSiblingClaims.total === 0;
 	const close = () => setOpen(false);
 	useEscapeKey(open, close);
 
@@ -274,6 +276,33 @@ export function NotificationBell() {
 																month: "long",
 																timeZone: "Europe/Lisbon",
 															}).format(new Date(game.startsAt)),
+														})}
+													</p>
+												</li>
+											))}
+										</ul>
+									</section>
+								)}
+								{feriasSiblingClaims.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.feriasSiblingClaimsTitle")}
+											total={feriasSiblingClaims.total}
+										/>
+										<ul className="divide-y divide-border">
+											{feriasSiblingClaims.items.map((claim) => (
+												<li key={claim.enrollmentId} className="px-4 py-3 text-sm">
+													<Link
+														to={`/admin/ferias-desportivas/${claim.enrollmentId}`}
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{claim.childName}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.feriasSiblingClaimLine", {
+															parent: claim.parentName,
+															edition: claim.editionName,
 														})}
 													</p>
 												</li>

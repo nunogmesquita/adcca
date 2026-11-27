@@ -27,6 +27,15 @@ data class AdminNotificationsResponse(
     val gamesMissingResult: NotificationSection<GameResultMissingNotification>,
     /** Férias money owed back by hand: days removed or bookings cancelled after paying. */
     val feriasRefunds: NotificationSection<FeriasRefundNotification> = NotificationSection(0, emptyList()),
+    /** Férias sibling discounts claimed on the form, for the admin to link or turn down. */
+    val feriasSiblingClaims: NotificationSection<FeriasSiblingClaimNotification> = NotificationSection(0, emptyList()),
+)
+
+data class FeriasSiblingClaimNotification(
+    val enrollmentId: String,
+    val childName: String,
+    val parentName: String,
+    val editionName: String,
 )
 
 /** A Férias refund the club still has to make; it clears once marked refunded. */

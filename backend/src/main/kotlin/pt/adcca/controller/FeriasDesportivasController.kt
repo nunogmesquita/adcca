@@ -45,6 +45,9 @@ import pt.adcca.service.FeriasAvailability
 import pt.adcca.service.AthleteEventService
 import pt.adcca.service.FeriasBillingService
 import pt.adcca.service.FeriasBookingResult
+import pt.adcca.service.FeriasSiblingService
+import pt.adcca.controller.dto.FeriasLinkSiblingsRequest
+import pt.adcca.controller.dto.FeriasSiblingRef
 import pt.adcca.service.FeriasPaymentPreview
 import pt.adcca.controller.dto.FeriasChangeRequest
 import pt.adcca.controller.dto.FeriasPaymentPreviewResponse
@@ -75,6 +78,7 @@ class FeriasDesportivasController(
     private val feriasAvailability: FeriasAvailability,
     private val athleteRepository: AthleteRepository,
     private val billingService: FeriasBillingService,
+    private val siblingService: FeriasSiblingService,
 ) {
 
     // --- Admin: Editions ---
@@ -130,6 +134,7 @@ class FeriasDesportivasController(
                 DailyProgramInput(date = it.date, programName = it.programName, closed = it.closed)
             },
             waitlistEnabled = request.waitlistEnabled ?: false,
+            siblingDiscountPercent = request.siblingDiscountPercent,
         )
         return edition.toResponse()
     }
@@ -166,6 +171,7 @@ class FeriasDesportivasController(
                 DailyProgramInput(date = it.date, programName = it.programName, closed = it.closed)
             },
             waitlistEnabled = request.waitlistEnabled,
+            siblingDiscountPercent = request.siblingDiscountPercent,
         )
         return edition.toResponse()
     }
@@ -226,6 +232,7 @@ class FeriasDesportivasController(
             isAdccaAthlete = request.isAdccaAthlete,
             selectedDays = request.selectedDays,
             observations = request.observations,
+            siblingDiscount = request.siblingDiscount,
         )
         return (result.confirmed ?: result.waitlisted!!).toResponse()
     }
@@ -267,6 +274,30 @@ class FeriasDesportivasController(
     @GetMapping("/admin/ferias-desportivas/enrollments/{id}/cancel/preview")
     fun previewCancel(@PathVariable id: UUID): FeriasPaymentPreviewResponse =
         enrollmentService.previewCancel(id).toResponse(emptyList())
+
+    /** Bookings of the edition the admin may link this child with as siblings, the same EE's first. */
+    @GetMapping("/admin/ferias-desportivas/enrollments/{id}/siblings/candidates")
+    fun siblingCandidates(@PathVariable id: UUID): List<FeriasSiblingRef> =
+        siblingService.candidates(id).map { it.toSiblingRef() }
+
+    /** Links the child with these siblings: every one of them gets the edition's discount. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/siblings")
+    @Transactional
+    fun linkSiblings(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: FeriasLinkSiblingsRequest,
+    ): FeriasDesportivasEnrollmentResponse {
+        siblingService.link(id, request.siblingIds)
+        return enrollmentService.findById(id).toResponse()
+    }
+
+    /** The sibling claim is turned down: the child pays the full price. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/siblings/reject")
+    @Transactional
+    fun rejectSiblings(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        siblingService.reject(id)
+        return enrollmentService.findById(id).toResponse()
+    }
 
     /** Refunds still to make by hand, all of them or one edition's. */
     @GetMapping("/admin/ferias-desportivas/refunds")
@@ -333,6 +364,7 @@ class FeriasDesportivasController(
             observations = request.observations,
             healthDeclared = request.healthDeclaration,
             fromPublicForm = true,
+            siblingDiscount = request.siblingDiscount,
         )
         return result.toPublicResponse()
     }
@@ -372,6 +404,7 @@ class FeriasDesportivasController(
         observations: String?,
         healthDeclared: Boolean = false,
         fromPublicForm: Boolean = false,
+        siblingDiscount: Boolean = false,
     ): FeriasBookingResult {
         return enrollmentService.enrollWithDays(
             editionId = UUID.fromString(editionId),
@@ -385,6 +418,7 @@ class FeriasDesportivasController(
             observations = observations,
             healthDeclared = healthDeclared,
             fromPublicForm = fromPublicForm,
+            siblingDiscount = siblingDiscount,
         )
     }
 
@@ -436,6 +470,7 @@ class FeriasDesportivasController(
             pricePerWeekNonAthlete = pricePerWeekNonAthlete,
             pricePerEditionAthlete = pricePerEditionAthlete,
             pricePerEditionNonAthlete = pricePerEditionNonAthlete,
+            siblingDiscountPercent = siblingDiscountPercent,
             dailyPrograms = dailyPrograms.sortedBy { it.date }.map {
                 DailyProgramResponse(
                     id = it.id.toString(),
@@ -502,8 +537,19 @@ class FeriasDesportivasController(
             amountPaid = payment.paid,
             amountDue = payment.due,
             refundPending = payment.refundPending,
+            siblingDiscount = siblingDiscount,
+            discountPercent = discountPercent,
+            grossAmount = grossAmount,
+            siblingClaimStatus = siblingClaimStatus?.name,
+            siblings = siblingGroupId
+                ?.let { group -> enrollmentService.siblingsOf(this, group) }
+                .orEmpty()
+                .map { it.toSiblingRef() },
         )
     }
+
+    private fun FeriasDesportivasEnrollment.toSiblingRef() =
+        FeriasSiblingRef(enrollmentId = id.toString(), childName = childName, parentName = parent.name)
 
     private fun FeriasPaymentPreview.toResponse(fullDays: List<LocalDate>) = FeriasPaymentPreviewResponse(
         oldTotal = oldTotal,

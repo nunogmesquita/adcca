@@ -25,6 +25,7 @@ class FeriasDesportivasEditionService(
 ) {
 
     @Transactional
+    @Suppress("LongParameterList")
     fun createEdition(
         name: String,
         type: FeriasDesportivasType,
@@ -41,6 +42,7 @@ class FeriasDesportivasEditionService(
         pricePerEditionNonAthlete: BigDecimal? = null,
         dailyPrograms: List<DailyProgramInput> = emptyList(),
         waitlistEnabled: Boolean = false,
+        siblingDiscountPercent: BigDecimal? = null,
     ): FeriasDesportivasEdition {
         requireValidDates(startDate, endDate)
         val edition = FeriasDesportivasEdition(
@@ -59,6 +61,7 @@ class FeriasDesportivasEditionService(
             pricePerWeekNonAthlete = pricePerWeekNonAthlete,
             pricePerEditionAthlete = pricePerEditionAthlete,
             pricePerEditionNonAthlete = pricePerEditionNonAthlete,
+            siblingDiscountPercent = siblingDiscountPercent,
         )
 
         dailyPrograms.forEach { dp ->
@@ -76,6 +79,7 @@ class FeriasDesportivasEditionService(
     }
 
     @Transactional
+    @Suppress("LongParameterList")
     fun updateEdition(
         editionId: UUID,
         name: String,
@@ -92,6 +96,7 @@ class FeriasDesportivasEditionService(
         pricePerEditionNonAthlete: BigDecimal? = null,
         dailyPrograms: List<DailyProgramInput> = emptyList(),
         waitlistEnabled: Boolean? = null,
+        siblingDiscountPercent: BigDecimal? = null,
     ): FeriasDesportivasEdition {
         requireValidDates(startDate, endDate)
         val edition = findById(editionId)
@@ -110,6 +115,8 @@ class FeriasDesportivasEditionService(
         edition.pricePerWeekNonAthlete = pricePerWeekNonAthlete
         edition.pricePerEditionAthlete = pricePerEditionAthlete
         edition.pricePerEditionNonAthlete = pricePerEditionNonAthlete
+        // Bookings keep the percentage they were given; a new one applies to new claims.
+        edition.siblingDiscountPercent = siblingDiscountPercent
 
         edition.dailyPrograms.clear()
         dailyPrograms.forEach { dp ->

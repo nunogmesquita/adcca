@@ -84,7 +84,27 @@ class FeriasDesportivasEnrollment(
     @Column(name = "health_declared_at")
     var healthDeclaredAt: java.time.Instant? = null,
 
-) : BaseEntity()
+) : BaseEntity() {
+
+    /** Whether the sibling discount applies ([discountPercent] off [grossAmount]). */
+    @Column(name = "sibling_discount", nullable = false)
+    var siblingDiscount: Boolean = false
+
+    @Column(name = "discount_percent", precision = 5, scale = 2)
+    var discountPercent: BigDecimal? = null
+
+    /** The price before the sibling discount; [totalAmount] is what is charged. */
+    @Column(name = "gross_amount", precision = 10, scale = 2)
+    var grossAmount: BigDecimal? = null
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "sibling_claim_status", length = 20)
+    var siblingClaimStatus: SiblingClaimStatus? = null
+
+    /** Bookings of brothers and sisters in the same edition share it. */
+    @Column(name = "sibling_group_id")
+    var siblingGroupId: java.util.UUID? = null
+}
 
 data class SelectedTier(
     val tierId: String,
@@ -92,6 +112,9 @@ data class SelectedTier(
     val quantity: Int = 1,
     val unitPrice: BigDecimal = BigDecimal.ZERO,
 )
+
+/** The parent's "has a sibling" claim: not checked yet, checked and linked, or turned down. */
+enum class SiblingClaimStatus { PENDING, LINKED, REJECTED }
 
 enum class FeriasDesportivasEnrollmentStatus {
     PENDING, INVOICED, CANCELLED

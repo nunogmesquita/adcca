@@ -13,6 +13,9 @@ const api = vi.hoisted(() => ({
 	previewFeriasChange: vi.fn(),
 	applyFeriasChange: vi.fn(),
 	previewFeriasCancel: vi.fn(),
+	fetchFeriasSiblingCandidates: vi.fn(),
+	linkFeriasSiblings: vi.fn(),
+	rejectFeriasSiblings: vi.fn(),
 }));
 
 vi.mock("@/api/adminFeriasDesportivas", () => api);
@@ -40,6 +43,11 @@ const enrollment = {
 	amountPaid: 60,
 	amountDue: 0,
 	refundPending: 0,
+	siblingDiscount: false,
+	discountPercent: null,
+	grossAmount: 60,
+	siblingClaimStatus: null,
+	siblings: [],
 };
 
 const edition = {
@@ -74,6 +82,36 @@ function renderPage() {
 }
 
 describe("FeriasEnrollmentDetailPage", () => {
+	it("links a claimed sibling", async () => {
+		const user = userEvent.setup();
+		api.fetchFeriasEnrollment.mockResolvedValue({
+			...enrollment,
+			siblingDiscount: true,
+			discountPercent: 10,
+			siblingClaimStatus: "PENDING",
+		});
+		api.fetchFeriasSiblingCandidates.mockResolvedValue([
+			{ enrollmentId: "enr-3", childName: "Tomás Silva", parentName: "Ana Silva" },
+		]);
+		api.linkFeriasSiblings.mockResolvedValue({
+			...enrollment,
+			siblingDiscount: true,
+			discountPercent: 10,
+			siblingClaimStatus: "LINKED",
+			siblings: [{ enrollmentId: "enr-3", childName: "Tomás Silva", parentName: "Ana Silva" }],
+		});
+		renderPage();
+		expect(await screen.findByText("10% — por confirmar")).toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "Ligar irmãos" }));
+		const dialog = await screen.findByRole("dialog");
+		await user.click(within(dialog).getByLabelText("Tomás Silva (Ana Silva)"));
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		expect(await screen.findByText("10% — irmãos ligados")).toBeInTheDocument();
+		expect(api.linkFeriasSiblings).toHaveBeenCalledWith("enr-2", ["enr-3"]);
+	});
+
 	afterEach(cleanup);
 
 	beforeEach(() => {

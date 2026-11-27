@@ -29,6 +29,7 @@ describe("feriasPricing", () => {
 			dayPrice: 10,
 			weekPrice: 40,
 			fullEdition: false,
+			discount: 0,
 		});
 	});
 
@@ -60,6 +61,10 @@ describe("feriasPricing", () => {
 		});
 	});
 
+	it("takes the sibling discount off the total", () => {
+		expect(feriasPricing(edition, firstWeek, true, 10)).toMatchObject({ total: 36, discount: 4 });
+	});
+
 	it("adds the days up when the edition has no week price", () => {
 		const noWeekPrice = {
 			...edition,
@@ -73,6 +78,7 @@ describe("feriasPricing", () => {
 			dayPrice: 10,
 			weekPrice: null,
 			fullEdition: false,
+			discount: 0,
 		});
 	});
 

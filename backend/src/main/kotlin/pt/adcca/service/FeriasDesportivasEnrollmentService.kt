@@ -17,6 +17,7 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.Parent
+import pt.adcca.model.SiblingClaimStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
@@ -38,6 +39,7 @@ class FeriasDesportivasEnrollmentService(
     private val athleteRepository: AthleteRepository,
     private val availability: FeriasAvailability,
     private val billing: FeriasBillingService,
+    private val siblings: FeriasSiblingService,
 ) {
 
     private data class EnrollmentContext(
@@ -101,6 +103,7 @@ class FeriasDesportivasEnrollmentService(
         observations: String?,
         healthDeclared: Boolean = false,
         fromPublicForm: Boolean = false,
+        siblingDiscount: Boolean = false,
     ): FeriasBookingResult {
         val (edition, parent, athlete) = resolveEnrollmentContext(editionId, parentId, athleteId)
         // A day listed twice is still one day.
@@ -132,10 +135,11 @@ class FeriasDesportivasEnrollmentService(
 
         val confirmed = if (free.isEmpty()) existing else (existing ?: newBooking(waitlisted = false))
         val waiting = if (full.isEmpty()) waitingBefore else (waitingBefore ?: newBooking(waitlisted = true))
+        val newlyDiscounted = claimForChild(listOfNotNull(confirmed, waiting), siblingDiscount)
         confirmed?.takeIf { free.isNotEmpty() }?.let { addDays(it, free, observations, healthDeclared) }
         waiting?.takeIf { full.isNotEmpty() }?.let { addDays(it, full, observations, healthDeclared) }
-        val saved = listOfNotNull(confirmed.takeIf { free.isNotEmpty() }, waiting.takeIf { full.isNotEmpty() })
-            .map { enrollmentRepository.saveAndFlush(it) }
+        val withDays = listOfNotNull(confirmed.takeIf { free.isNotEmpty() }, waiting.takeIf { full.isNotEmpty() })
+        val saved = (withDays + newlyDiscounted).distinct().map { enrollmentRepository.saveAndFlush(it) }
         autoCloseFeriasIfFull(edition)
         // Billed and emailed after commit: one email covering the confirmed and the waiting days.
         eventPublisher.publishEvent(
@@ -151,6 +155,40 @@ class FeriasDesportivasEnrollmentService(
             waitlistedDays = full,
             merged = booked.isNotEmpty(),
         )
+    }
+
+    /** Applies the sibling claim to the child's bookings; returns those that just got the discount, repriced. */
+    private fun claimForChild(
+        bookings: List<FeriasDesportivasEnrollment>,
+        claimed: Boolean,
+    ): List<FeriasDesportivasEnrollment> {
+        val before = bookings.filter { it.siblingDiscount }.toSet()
+        bookings.forEach { claimSiblingDiscount(it, claimed, bookings.first()) }
+        return bookings.filter { it.siblingDiscount && it !in before }.onEach(::reprice)
+    }
+
+    /**
+     * The parent ticked "has a sibling" and the edition offers the discount: it applies at once and
+     * waits for the admin to link the siblings. A child's second booking follows its first.
+     */
+    private fun claimSiblingDiscount(
+        booking: FeriasDesportivasEnrollment,
+        claimed: Boolean,
+        firstOfChild: FeriasDesportivasEnrollment?,
+    ) {
+        val source = firstOfChild?.takeIf { it !== booking && it.siblingDiscount }
+        if (source != null && !booking.siblingDiscount) {
+            booking.siblingDiscount = true
+            booking.discountPercent = source.discountPercent
+            booking.siblingGroupId = source.siblingGroupId
+            booking.siblingClaimStatus = source.siblingClaimStatus
+            return
+        }
+        val percent = booking.edition.siblingDiscountPercent ?: return
+        if (!claimed || booking.siblingDiscount || booking.siblingClaimStatus == SiblingClaimStatus.REJECTED) return
+        booking.siblingDiscount = true
+        booking.discountPercent = percent
+        booking.siblingClaimStatus = SiblingClaimStatus.PENDING
     }
 
     private fun validateRequest(
@@ -221,36 +259,10 @@ class FeriasDesportivasEnrollmentService(
         reprice(booking)
     }
 
-    /** Prices the booking's days at the rates it was booked at. */
-    internal fun reprice(booking: FeriasDesportivasEnrollment) {
-        val quote = quoteOf(booking)
-        booking.totalAmount = quote.total
-        booking.selectedTiers = quote.tiers
-    }
+    internal fun reprice(booking: FeriasDesportivasEnrollment) = FeriasBookingPrices.reprice(booking)
 
-    private fun quoteOf(booking: FeriasDesportivasEnrollment): FeriasQuote =
-        FeriasPricing.quote(FeriasCalendar.openDays(booking.edition), booking.days(), pricesOf(booking))
-
-    /** The rates the booking was made at, or the edition's current ones for a booking older than the snapshot. */
-    private fun pricesOf(booking: FeriasDesportivasEnrollment): FeriasPrices {
-        if (booking.pricePerDay == null) snapshotPrices(booking, booking.edition)
-        return FeriasPrices(day = booking.pricePerDay!!, week = booking.pricePerWeek, edition = booking.pricePerEdition)
-    }
-
-    private fun snapshotPrices(booking: FeriasDesportivasEnrollment, edition: FeriasDesportivasEdition) {
-        val prices = ratePrices(edition, booking.isAdccaAthlete)
-        booking.pricePerDay = prices.day
-        booking.pricePerWeek = prices.week
-        booking.pricePerEdition = prices.edition
-    }
-
-    /** The edition's current rates for an athlete or anyone else. */
-    private fun ratePrices(edition: FeriasDesportivasEdition, athlete: Boolean) = FeriasPrices(
-        day = (if (athlete) edition.pricePerDayAthlete else edition.pricePerDayNonAthlete)
-            ?: throw BadRequestException(Messages.FERIAS_DAY_PRICE_MISSING),
-        week = if (athlete) edition.pricePerWeekAthlete else edition.pricePerWeekNonAthlete,
-        edition = if (athlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete,
-    )
+    private fun snapshotPrices(booking: FeriasDesportivasEnrollment, edition: FeriasDesportivasEdition) =
+        FeriasBookingPrices.snapshot(booking, edition)
 
     /**
      * Moves waitlisted days that now have a place into the child's confirmed booking, oldest waiting
@@ -285,7 +297,12 @@ class FeriasDesportivasEnrollmentService(
                         pricePerDay = waiting.pricePerDay,
                         pricePerWeek = waiting.pricePerWeek,
                         pricePerEdition = waiting.pricePerEdition,
-                    )
+                    ).also {
+                        it.siblingDiscount = waiting.siblingDiscount
+                        it.discountPercent = waiting.discountPercent
+                        it.siblingGroupId = waiting.siblingGroupId
+                        it.siblingClaimStatus = waiting.siblingClaimStatus
+                    }
                 addDays(confirmed, free, null, healthDeclared = false)
                 waiting.selectedDays = (waiting.days() - free.toSet()).map { it.toString() }
                 if (waiting.selectedDays.isEmpty()) {
@@ -339,8 +356,12 @@ class FeriasDesportivasEnrollmentService(
         validateSelectedDays(newDays, booking.edition)
         val full = availability.fullDays(booking.edition, newDays - booking.days().toSet(), excluding = booking.id)
         val sameRate = isAdccaAthlete == booking.isAdccaAthlete
-        val prices = if (sameRate) pricesOf(booking) else ratePrices(booking.edition, isAdccaAthlete)
-        val total = FeriasPricing.quote(FeriasCalendar.openDays(booking.edition), newDays, prices).total
+        val prices = if (sameRate) {
+            FeriasBookingPrices.pricesOf(booking)
+        } else {
+            FeriasBookingPrices.ratePrices(booking.edition, isAdccaAthlete)
+        }
+        val total = FeriasBookingPrices.total(booking, newDays, prices)
         return FeriasChangePreview(payment = billing.preview(booking, total), fullDays = full)
     }
 
@@ -425,9 +446,13 @@ class FeriasDesportivasEnrollmentService(
         val editionId = enrollment.edition.id!!
 
         enrollment.status = FeriasDesportivasEnrollmentStatus.CANCELLED
-        val saved = enrollmentRepository.save(enrollment)
+        val saved = enrollmentRepository.saveAndFlush(enrollment)
+        // A sibling left alone in the group loses the discount; one email per family covers both.
+        val repriced = siblings.afterLeaving(saved)
         // An unpaid invoice is reduced or cancelled; what was already paid is owed back by hand.
-        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(saved.id!!), FeriasChange.CANCELLED))
+        eventPublisher.publishEvent(
+            FeriasBookingChangedEvent(listOf(saved.id!!) + repriced.map { it.id!! }, FeriasChange.CANCELLED),
+        )
 
         if (freedConfirmedSpot) {
             promoteFromWaitlist(editionId)
@@ -447,9 +472,26 @@ class FeriasDesportivasEnrollmentService(
             enrollment.status != FeriasDesportivasEnrollmentStatus.CANCELLED
         val editionId = enrollment.edition.id!!
         enrollmentRepository.delete(enrollment)
+        enrollmentRepository.flush()
+        val repriced = siblings.afterLeaving(enrollment)
+        if (repriced.isNotEmpty()) {
+            eventPublisher.publishEvent(
+                FeriasBookingChangedEvent(repriced.map { it.id!! }, FeriasChange.DISCOUNT_REMOVED),
+            )
+        }
         if (freedConfirmedSpot) {
             promoteFromWaitlist(editionId)
         }
+    }
+
+    /** The other children of [booking]'s sibling group, one booking each. */
+    @Transactional(readOnly = true)
+    fun siblingsOf(booking: FeriasDesportivasEnrollment, groupId: UUID): List<FeriasDesportivasEnrollment> {
+        val mine = FeriasSiblingService.childKey(booking)
+        return enrollmentRepository.findBySiblingGroupId(groupId)
+            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+            .filter { FeriasSiblingService.childKey(it) != mine }
+            .distinctBy(FeriasSiblingService::childKey)
     }
 
     @Transactional(readOnly = true)

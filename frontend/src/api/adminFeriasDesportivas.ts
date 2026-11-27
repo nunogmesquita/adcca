@@ -4,6 +4,7 @@ import type {
 	CreateFeriasDesportivasEnrollmentRequest,
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
+	FeriasSiblingRef,
 	Holiday,
 } from "./feriasDesportivas";
 import { API_BASE_URL } from "./http";
@@ -31,6 +32,7 @@ export interface CreateFeriasEditionRequest {
 	pricePerWeekNonAthlete?: number;
 	pricePerEditionAthlete?: number;
 	pricePerEditionNonAthlete?: number;
+	siblingDiscountPercent?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 
@@ -48,6 +50,7 @@ export interface UpdateFeriasEditionRequest {
 	pricePerWeekNonAthlete?: number;
 	pricePerEditionAthlete?: number;
 	pricePerEditionNonAthlete?: number;
+	siblingDiscountPercent?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 
@@ -258,6 +261,37 @@ export async function markFeriasRefunded(id: string): Promise<FeriasRefund> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/refunds/${id}/done`,
 		{ method: "PUT" },
+	);
+	return response.json();
+}
+
+/** Bookings of the edition this child may be linked with as siblings, the same EE's first. */
+export async function fetchFeriasSiblingCandidates(id: string): Promise<FeriasSiblingRef[]> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/siblings/candidates`,
+	);
+	return response.json();
+}
+
+/** Links the child with these siblings: every one of them gets the edition's discount. */
+export async function linkFeriasSiblings(
+	id: string,
+	siblingIds: string[],
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/siblings`,
+		{ method: "POST", body: JSON.stringify({ siblingIds }) },
+	);
+	return response.json();
+}
+
+/** The sibling claim is turned down: the child pays the full price. */
+export async function rejectFeriasSiblings(
+	id: string,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/siblings/reject`,
+		{ method: "POST" },
 	);
 	return response.json();
 }

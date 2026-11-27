@@ -19,6 +19,8 @@ data class FeriasEmailChild(
     val weeks: List<String>,
     val waitingWeeks: List<String>,
     val cancelled: Boolean,
+    /** "Desconto de irmãos de 10%", when the child has it. */
+    val discount: String? = null,
 )
 
 /** How one invoice of the change is paid, as the email shows it. */
@@ -54,10 +56,12 @@ class FeriasNotifier(
             val notices = family.mapNotNull { outcomes[it.id]?.notice }
             val refund = family.sumOf { outcomes[it.id]?.refund ?: BigDecimal.ZERO }
             val live = family.filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
-            val kind = if (change == FeriasChange.CONFIRMED && live.isNotEmpty() && live.all { it.waitlisted }) {
-                FeriasChange.WAITLISTED
-            } else {
-                change
+            val kind = when {
+                change == FeriasChange.CONFIRMED && live.isNotEmpty() && live.all { it.waitlisted } ->
+                    FeriasChange.WAITLISTED
+                // A sibling's cancellation reprices this family's booking without cancelling it.
+                change == FeriasChange.CANCELLED && live.isNotEmpty() -> FeriasChange.DISCOUNT_REMOVED
+                else -> change
             }
             emailService.sendFeriasBooking(
                 email = parent.email,
@@ -80,6 +84,8 @@ class FeriasNotifier(
                 weeks = weeks(live.filter { !it.waitlisted }.flatMap { it.days() }),
                 waitingWeeks = weeks(live.filter { it.waitlisted }.flatMap { it.days() }),
                 cancelled = live.isEmpty(),
+                discount = live.firstOrNull { it.siblingDiscount }?.discountPercent
+                    ?.let { "Desconto de irmãos de ${it.stripTrailingZeros().toPlainString().replace('.', ',')}%" },
             )
         }
 
