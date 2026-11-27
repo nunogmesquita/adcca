@@ -901,4 +901,51 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             )
         }.andExpect { status { isConflict() } }
     }
+
+    @Test
+    fun `a waiting child is offered a freed day and the parent takes it in the portal`() {
+        val editionId = createEdition(mapOf("maxCapacity" to 1, "waitlistEnabled" to true))
+        val (_, firstId) = createEnrollment(editionId = editionId, days = listOf("2027-07-06"))
+
+        // A second child: the day is full, so they wait.
+        val parent = parentRepository.save(
+            Parent(name = "Waiting Parent", email = "wait-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId, "parentId" to parent.id.toString(), "childName" to "Waiting Child",
+                    "childBirthDate" to "2016-02-02", "childNif" to "234567899", "selectedDays" to listOf("2027-07-06"),
+                ),
+            )
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.waitlisted") { value(true) }
+        }
+
+        mockMvc.put("/api/v1/admin/ferias-desportivas/enrollments/$firstId/cancel").andExpect { status { isOk() } }
+
+        val waitlist = mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId/waitlist")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$[0].offerDays[0]") { value("2027-07-06") }
+            }.andReturn()
+        val token = tokenService.issue(parent.email)
+        val camps = mockMvc.get("/api/v1/parent/camps") {
+            header(ParentVerificationTokenService.HEADER, token)
+        }.andReturn()
+        val offerId = objectMapper.readTree(camps.response.contentAsString)
+            .first { it["offer"] != null && !it["offer"].isNull }["offer"]["id"].asText()
+        org.junit.jupiter.api.Assertions.assertNotNull(waitlist)
+
+        mockMvc.post("/api/v1/parent/ferias-offers/$offerId/answer") {
+            header(ParentVerificationTokenService.HEADER, token)
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("acceptedDays" to listOf("2027-07-06")))
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$[?(@.waitlisted == false)].days[0]") { value("2027-07-06") }
+        }
+    }
 }

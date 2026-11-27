@@ -19,6 +19,8 @@ import pt.adcca.controller.dto.PortalAttendanceResponse
 import pt.adcca.controller.dto.PortalAttendanceSession
 import pt.adcca.controller.dto.PortalAttendanceStatus
 import pt.adcca.controller.dto.PortalCamp
+import pt.adcca.controller.dto.PortalFeriasOffer
+import pt.adcca.model.FeriasOfferStatus
 import pt.adcca.controller.dto.PortalCampKind
 import pt.adcca.controller.dto.PortalChildSummary
 import pt.adcca.controller.dto.PortalConsents
@@ -95,6 +97,7 @@ class ParentPortalService(
     private val auth: ParentPortalAuth,
     private val coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository,
     private val feriasBillingService: pt.adcca.service.FeriasBillingService,
+    private val feriasOfferRepository: pt.adcca.repository.FeriasOfferRepository,
 ) {
 
     @Transactional(readOnly = true)
@@ -305,7 +308,22 @@ class ParentPortalService(
                 startDate = it.edition.startDate, endDate = it.edition.endDate,
                 childName = it.athlete?.name ?: it.childName, athleteId = it.athlete?.id,
                 status = it.status.name, waitlisted = it.waitlisted, amount = it.totalAmount,
-            ).withPayment(feriasBillingService.summary(it.id!!))
+            ).withPayment(feriasBillingService.summary(it.id!!)).copy(
+                days = it.selectedDays.map(LocalDate::parse),
+                offer = if (it.waitlisted) {
+                    feriasOfferRepository.findByWaitlistedEnrollmentIdAndStatus(it.id!!, FeriasOfferStatus.OPEN)
+                        .firstOrNull()
+                        ?.let { offer ->
+                            PortalFeriasOffer(
+                                offer.id!!,
+                                offer.days.map(LocalDate::parse),
+                                offer.expiresAt,
+                            )
+                        }
+                } else {
+                    null
+                },
+            )
         }
         val colonias = (
             coloniasRepository.findByParentId(parent.id!!) + coIds.flatMap { coloniasRepository.findByAthleteId(it) }

@@ -6,6 +6,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { FeriasOfferPanel } from "../components/FeriasOfferPanel";
 import { usePortalData } from "../hooks/usePortalData";
 
 /** Férias e Colónias: every holiday-camp booking of the family, including children not in the club. */
@@ -16,6 +17,19 @@ export function ParentCampsPage() {
 	return (
 		<div className="max-w-3xl space-y-4">
 			<PageHeader title={t("parent.camps.title")} />
+			{camps.status === "ready" &&
+				camps.data
+					.filter((camp) => camp.offer)
+					.map((camp) =>
+						camp.offer ? (
+							<FeriasOfferPanel
+								key={camp.offer.id}
+								childName={camp.childName}
+								offer={camp.offer}
+								onAnswered={camps.reload}
+							/>
+						) : null,
+					)}
 			{camps.status !== "ready" ? (
 				<Panel title={t("parent.camps.title")} status={camps.status} onRetry={camps.reload} />
 			) : camps.data.length === 0 ? (

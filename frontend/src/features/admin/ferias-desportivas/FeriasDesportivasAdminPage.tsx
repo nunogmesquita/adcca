@@ -26,6 +26,7 @@ import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelecti
 import { t } from "@/i18n";
 import { AttendanceExportDialog } from "./AttendanceExportDialog";
 import { FeriasRefundsPanel } from "./FeriasRefundsPanel";
+import { FeriasWaitlistPanel } from "./FeriasWaitlistPanel";
 import {
 	createFeriasEnrollmentsConfig,
 	type FeriasEnrollmentSortField,
@@ -268,6 +269,9 @@ export function FeriasDesportivasAdminPage() {
 			)}
 
 			{currentEdition && <FeriasRefundsPanel editionId={currentEdition.id} />}
+			{currentEdition && (
+				<FeriasWaitlistPanel editionId={currentEdition.id} onChanged={list.refresh} />
+			)}
 
 			{content}
 

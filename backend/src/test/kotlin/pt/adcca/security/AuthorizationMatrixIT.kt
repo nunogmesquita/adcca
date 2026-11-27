@@ -217,6 +217,7 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "POST /api/v1/equipment/orders",
             "POST /api/v1/ferias-desportivas/enrollments",
             "GET /api/v1/parent/camps/options",
+            "POST /api/v1/parent/ferias-offers/{id}/answer",
             "DELETE /api/v1/parent/athletes/{id}/documents/{documentId}",
         )
     }

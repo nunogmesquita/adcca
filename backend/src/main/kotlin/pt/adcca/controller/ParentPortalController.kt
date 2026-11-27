@@ -26,6 +26,7 @@ import pt.adcca.controller.dto.PortalAttendanceResponse
 import pt.adcca.controller.dto.PortalCalendarResponse
 import pt.adcca.controller.dto.PortalAthleteUpdate
 import pt.adcca.controller.dto.PortalCamp
+import pt.adcca.controller.dto.PortalOfferAnswer
 import pt.adcca.controller.dto.PortalCampOptions
 import pt.adcca.controller.dto.PortalConsentUpdate
 import pt.adcca.controller.dto.PortalEmailChangeRequest
@@ -73,6 +74,7 @@ class ParentPortalController(
     private val selfEditService: ParentSelfEditService,
     private val emailChangeService: EmailChangeService,
     private val paperworkService: ParentPortalPaperworkService,
+    private val feriasWaitlistService: pt.adcca.service.FeriasWaitlistService,
 ) {
 
     /** Swaps the token for a fresh one while the parent keeps using the portal, up to the session limit. */
@@ -152,6 +154,18 @@ class ParentPortalController(
     @GetMapping("/camps")
     fun camps(@RequestHeader(HEADER, required = false) token: String?): List<PortalCamp> =
         portalService.camps(auth.parent(token))
+
+    /** The parent accepts some (or none) of the days a Férias waiting-list offer holds for their child. */
+    @PostMapping("/ferias-offers/{id}/answer")
+    fun answerFeriasOffer(
+        @RequestHeader(HEADER, required = false) token: String?,
+        @PathVariable id: UUID,
+        @RequestBody answer: PortalOfferAnswer,
+    ): List<PortalCamp> {
+        val parent = auth.parent(token)
+        feriasWaitlistService.answer(id, parent, answer.acceptedDays)
+        return portalService.camps(parent)
+    }
 
     @GetMapping("/camps/options")
     fun campOptions(@RequestHeader(HEADER, required = false) token: String?): PortalCampOptions =

@@ -275,6 +275,18 @@ data class FeriasDesportivasEnrollmentResponse(
     val siblings: List<FeriasSiblingRef>,
 )
 
+/** A child on the edition's waiting list, with the place offered to them if any. */
+data class FeriasWaitingResponse(
+    val enrollmentId: String,
+    val childName: String,
+    val parentName: String,
+    /** The days waited for, offered ones included. */
+    val days: List<String>,
+    val offerDays: List<String>,
+    val offerExpiresAt: String?,
+    val createdAt: String?,
+)
+
 data class FeriasSiblingRef(
     val enrollmentId: String,
     val childName: String,

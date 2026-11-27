@@ -233,6 +233,28 @@ export interface PortalCamp {
 	paymentStatus?: string | null;
 	amountDue?: number | null;
 	refundPending?: number | null;
+	/** Férias: the booked days, or the days waited for. */
+	days?: string[];
+	/** Férias: a place offered from the waiting list, to answer by [expiresAt]. */
+	offer?: PortalFeriasOffer | null;
+}
+
+export interface PortalFeriasOffer {
+	id: string;
+	days: string[];
+	expiresAt: string;
+}
+
+/** Accepts [acceptedDays] of a waiting-list offer; the other offered days leave the waiting list. */
+export async function answerFeriasOffer(
+	offerId: string,
+	acceptedDays: string[],
+): Promise<PortalCamp[]> {
+	const response = await portalFetch(`/ferias-offers/${offerId}/answer`, {
+		method: "POST",
+		...json({ acceptedDays }),
+	});
+	return response.json();
 }
 
 export interface PortalCalendarEntry {

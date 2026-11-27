@@ -258,6 +258,21 @@ data class PortalCamp(
     /** Férias: still to pay, and owed back by the club. */
     val amountDue: BigDecimal? = null,
     val refundPending: BigDecimal? = null,
+    /** Férias: the booked days (or, on the waiting list, the days waited for). */
+    val days: List<LocalDate> = emptyList(),
+    /** Férias: a place offered from the waiting list, to accept or refuse by its deadline. */
+    val offer: PortalFeriasOffer? = null,
+)
+
+data class PortalFeriasOffer(
+    val id: UUID,
+    val days: List<LocalDate>,
+    val expiresAt: Instant,
+)
+
+/** The parent's answer to a waiting-list offer: the days they take; the others are refused. */
+data class PortalOfferAnswer(
+    val acceptedDays: List<LocalDate> = emptyList(),
 )
 
 /** What the family can do about the holiday camps now; the portal shows the section only if any. */

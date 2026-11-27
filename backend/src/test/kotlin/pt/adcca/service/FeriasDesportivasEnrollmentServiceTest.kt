@@ -46,6 +46,12 @@ class FeriasDesportivasEnrollmentServiceTest {
     private val invoiceLineItemRepository = mock<InvoiceLineItemRepository>()
     private val invoiceAdjustmentService = mock<InvoiceAdjustmentService>()
     private val billing = mock<FeriasBillingService>()
+    private val offers = mutableListOf<pt.adcca.model.FeriasOffer>()
+    private val offerRepository = mock<pt.adcca.repository.FeriasOfferRepository>()
+    private val availability = FeriasAvailability(enrollmentRepository, offerRepository)
+
+    /** 1 July 2026, 10:00 in Lisbon. */
+    private val clock = java.time.Clock.fixed(java.time.Instant.parse("2026-07-01T09:00:00Z"), pt.adcca.config.BusinessTime.ZONE_ID)
 
     private val siblings = FeriasSiblingService(enrollmentRepository, eventPublisher)
 
@@ -57,9 +63,13 @@ class FeriasDesportivasEnrollmentServiceTest {
         editionRepository = editionRepository,
         parentRepository = parentRepository,
         athleteRepository = athleteRepository,
-        availability = FeriasAvailability(enrollmentRepository),
+        availability = availability,
         billing = billing,
         siblings = siblings,
+    )
+
+    private val waitlist = FeriasWaitlistService(
+        offerRepository, enrollmentRepository, editionRepository, availability, service, siblings, eventPublisher, clock,
     )
 
     private val maria = parent("Maria")
@@ -99,6 +109,22 @@ class FeriasDesportivasEnrollmentServiceTest {
         }
         whenever(enrollmentRepository.findBySiblingClaimStatus(any())).thenAnswer { call ->
             store.filter { it.siblingClaimStatus == call.arguments[0] }
+        }
+        whenever(offerRepository.findByWaitlistedEnrollmentEditionIdAndStatus(any(), any())).thenAnswer { call ->
+            offers.filter { it.status == call.arguments[1] }
+        }
+        whenever(offerRepository.findByWaitlistedEnrollmentIdAndStatus(any(), any())).thenAnswer { call ->
+            offers.filter { it.waitlistedEnrollment.id == call.arguments[0] && it.status == call.arguments[1] }
+        }
+        whenever(offerRepository.findByStatusAndExpiresAtBefore(any(), any())).thenAnswer { call ->
+            offers.filter { it.status == call.arguments[0] && it.expiresAt.isBefore(call.arguments[1] as java.time.Instant) }
+        }
+        whenever(offerRepository.findById(any())).thenAnswer { call -> Optional.ofNullable(offers.firstOrNull { it.id == call.arguments[0] }) }
+        whenever(offerRepository.saveAndFlush(any<pt.adcca.model.FeriasOffer>())).thenAnswer { call ->
+            (call.arguments[0] as pt.adcca.model.FeriasOffer).also {
+                if (it.id == null) it.id = UUID.randomUUID()
+                if (offers.none { o -> o === it }) offers.add(it)
+            }
         }
         whenever(enrollmentRepository.findById(any())).thenAnswer { call ->
             Optional.ofNullable(store.firstOrNull { it.id == call.arguments[0] })
@@ -205,19 +231,77 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
-    fun `cancelling frees the day and promotes the waiting child into a confirmed booking`() {
+    fun `a freed day is offered and held, and accepting it joins the confirmed booking`() {
         edition.maxCapacity = 1
         edition.waitlistEnabled = true
         val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
         val joao = book(days = july(6, 7))
 
         service.cancelEnrollment(ana.id!!)
+        val offer = waitlist.offerFreedPlaces(edition.id!!).single()
+
+        assertEquals(listOf("2026-07-06"), offer.days)
+        // Held: someone else signing up for it now waits behind.
+        assertEquals(july(6), book(parent = joana, name = "Rui", nif = "222222222", days = july(6)).waitlistedDays)
+
+        waitlist.answer(offer.id!!, maria, july(6))
 
         assertEquals(july(6, 7), joao.confirmed!!.days())
         assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, joao.waitlisted!!.status)
-        val events = org.mockito.kotlin.argumentCaptor<Any>()
-        verify(eventPublisher, org.mockito.kotlin.atLeastOnce()).publishEvent(events.capture())
-        assertTrue(events.allValues.any { (it as? FeriasBookingChangedEvent)?.change == FeriasChange.PROMOTED })
+    }
+
+    @Test
+    fun `a refused day leaves the waiting list and goes to the next child`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
+        val rui = book(parent = joana, name = "Rui", nif = "222222222", days = july(6))
+
+        service.cancelEnrollment(ana.id!!)
+        val first = waitlist.offerFreedPlaces(edition.id!!).single()
+        assertEquals(joao.waitlisted!!.id, first.waitlistedEnrollment.id)
+
+        waitlist.answer(first.id!!, maria, emptyList())
+
+        assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, joao.waitlisted!!.status)
+        val next = offers.single { it.status == pt.adcca.model.FeriasOfferStatus.OPEN }
+        assertEquals(rui.waitlisted!!.id, next.waitlistedEnrollment.id)
+    }
+
+    @Test
+    fun `an unanswered offer expires and the days leave the waiting list`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
+        service.cancelEnrollment(ana.id!!)
+        val offer = waitlist.offerFreedPlaces(edition.id!!).single()
+        offer.expiresAt = java.time.Instant.parse("2026-06-30T00:00:00Z")
+
+        assertEquals(1, waitlist.expireOffers())
+
+        assertEquals(pt.adcca.model.FeriasOfferStatus.EXPIRED, offer.status)
+        assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, joao.waitlisted!!.status)
+    }
+
+    @Test
+    fun `an offer is answered within 48 hours, or by 18h the day before`() {
+        assertEquals(java.time.Instant.parse("2026-07-03T09:00:00Z"), waitlist.deadline(july(10).single()))
+        assertEquals(java.time.Instant.parse("2026-07-01T17:00:00Z"), waitlist.deadline(july(2).single()))
+    }
+
+    @Test
+    fun `the admin confirms waiting days directly`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
+        ana.status = FeriasDesportivasEnrollmentStatus.CANCELLED
+
+        val confirmed = waitlist.confirmDirectly(joao.waitlisted!!.id!!)
+
+        assertEquals(july(6, 7), confirmed.days())
     }
 
     @Test
@@ -308,7 +392,7 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
-    fun `the admin changes a booking's days, repriced, and freed days promote the waitlist`() {
+    fun `the admin changes a booking's days, repriced, and freed days are offered to the waitlist`() {
         edition.maxCapacity = 1
         edition.waitlistEnabled = true
         val joao = book(days = july(6, 7, 8, 9, 10)).confirmed!!
@@ -318,8 +402,8 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         assertEquals(july(7, 8, 9, 10, 13), changed.days())
         assertEquals(0, BigDecimal("150.00").compareTo(changed.totalAmount)) // 5 days x 30, no full week
-        assertEquals(july(6), store.first { it.childName == "Ana" && !it.waitlisted }.days())
-        assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, ana.waitlisted!!.status)
+        val offer = waitlist.offerFreedPlaces(edition.id!!).single()
+        assertEquals(ana.waitlisted!!.id, offer.waitlistedEnrollment.id)
     }
 
     @Test
