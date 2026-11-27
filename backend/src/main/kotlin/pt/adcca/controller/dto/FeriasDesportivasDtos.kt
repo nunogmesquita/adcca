@@ -37,16 +37,22 @@ data class CreateFeriasDesportivasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerDayAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerDayNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerWeekAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerWeekNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerEditionAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerEditionNonAthlete: BigDecimal? = null,
 
     @field:jakarta.validation.constraints.DecimalMin(value = "1", message = Messages.FERIAS_SIBLING_PERCENT)
@@ -77,16 +83,22 @@ data class UpdateFeriasDesportivasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerDayAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerDayNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerWeekAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerWeekNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerEditionAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerEditionNonAthlete: BigDecimal? = null,
 
     @field:jakarta.validation.constraints.DecimalMin(value = "1", message = Messages.FERIAS_SIBLING_PERCENT)

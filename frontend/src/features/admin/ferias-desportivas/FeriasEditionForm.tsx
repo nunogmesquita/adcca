@@ -17,6 +17,7 @@ import {
 	type FeriasDesportivasType,
 	type Holiday,
 } from "@/api/feriasDesportivas";
+import { fetchSeasons } from "@/api/seasons";
 import { CheckboxField, Field, FileField, FormSection, SelectField } from "@/components/form";
 import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
@@ -140,6 +141,19 @@ export function FeriasEditionForm() {
 	const [loadingData, setLoadingData] = useState(isEdit);
 	const [error, setError] = useState<string | null>(null);
 	const [showDelete, setShowDelete] = useState(false);
+
+	// The season is picked from the seasons that exist: a typed one that differs from the active
+	// season's name would hide the edition from the public page.
+	const [seasonNames, setSeasonNames] = useState<string[]>([]);
+	useEffect(() => {
+		fetchSeasons()
+			.then((list) => setSeasonNames(list.map((s) => s.name)))
+			.catch(() => setSeasonNames([]));
+	}, []);
+	const seasonOptions = [...new Set([...seasonNames, ...(season ? [season] : [])])].map((name) => ({
+		value: name,
+		label: name,
+	}));
 
 	// Compute weekdays in the date range
 	const weekdays = useMemo(() => getWeekdaysInRange(startDate, endDate), [startDate, endDate]);
@@ -360,9 +374,10 @@ export function FeriasEditionForm() {
 								required
 							/>
 						)}
-						<Field
+						<SelectField
 							label={t("admin.feriasDesportivas.editionForm.season")}
 							value={season}
+							options={seasonOptions}
 							onChange={setSeason}
 							required
 						/>

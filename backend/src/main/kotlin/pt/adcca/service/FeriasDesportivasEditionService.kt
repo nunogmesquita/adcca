@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import java.math.BigDecimal
 import java.time.LocalDate
+import java.time.format.DateTimeFormatter
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -11,6 +12,7 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasDailyProgram
 import pt.adcca.model.FeriasDesportivasEdition
+import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.repository.FeriasDesportivasEditionRepository
@@ -45,6 +47,9 @@ class FeriasDesportivasEditionService(
         siblingDiscountPercent: BigDecimal? = null,
     ): FeriasDesportivasEdition {
         requireValidDates(startDate, endDate)
+        if (editionRepository.findBySeasonAndType(season, type).isNotEmpty()) {
+            throw ConflictException(Messages.FERIAS_EDITION_EXISTS)
+        }
         val edition = FeriasDesportivasEdition(
             name = name.trim(),
             type = type,
@@ -100,6 +105,10 @@ class FeriasDesportivasEditionService(
     ): FeriasDesportivasEdition {
         requireValidDates(startDate, endDate)
         val edition = findById(editionId)
+        if (editionRepository.findBySeasonAndType(season, edition.type).any { it.id != editionId }) {
+            throw ConflictException(Messages.FERIAS_EDITION_EXISTS)
+        }
+        refuseShuttingBookedDays(editionId, startDate, endDate, dailyPrograms)
         val capacityIncreased = isCapacityIncreased(old = edition.maxCapacity, new = maxCapacity)
         edition.name = name.trim()
         edition.startDate = startDate
@@ -135,6 +144,29 @@ class FeriasDesportivasEditionService(
             bookingService.promoteFromWaitlist(saved.id!!)
         }
         return saved
+    }
+
+    /**
+     * New dates or closed days may not leave a booking with a day the edition no longer runs: the
+     * admin removes those days from the bookings first, where the payment difference shows.
+     */
+    private fun refuseShuttingBookedDays(
+        editionId: UUID,
+        startDate: LocalDate,
+        endDate: LocalDate,
+        dailyPrograms: List<DailyProgramInput>,
+    ) {
+        val closed = dailyPrograms.filter { it.closed }.map { it.date }.toSet()
+        val shut = enrollmentRepository.findByEditionId(editionId)
+            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+            .flatMap { it.days() }
+            .filter { it.isBefore(startDate) || it.isAfter(endDate) || it in closed }
+            .distinct()
+            .sorted()
+        if (shut.isNotEmpty()) {
+            val days = shut.joinToString(", ") { it.format(DateTimeFormatter.ofPattern("dd/MM/yyyy")) }
+            throw ConflictException(Messages.FERIAS_BOOKED_DAYS_SHUT.format(days))
+        }
     }
 
     private fun requireValidDates(startDate: LocalDate, endDate: LocalDate) {

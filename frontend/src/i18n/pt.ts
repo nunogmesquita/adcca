@@ -1327,8 +1327,15 @@ export const pt = {
 			submitButton: "Confirmar inscrição",
 			submitting: "A submeter...",
 			successTitle: "Inscrição efetuada!",
-			successMessage:
-				"A inscrição foi registada com sucesso. O pagamento será incluído na próxima fatura mensal.",
+			successMessage: "A inscrição foi registada. Enviámos-lhe um email com os detalhes.",
+			successMerged: "Os dias foram acrescentados à inscrição que a criança já tinha.",
+			successPayment:
+				"Enviámos-lhe um email com a confirmação e os dados de pagamento (Multibanco ou MB WAY), a pagar até {{date}}.",
+			successNothingToPay: "Enviámos-lhe um email com a confirmação. Não há nada a pagar.",
+			successSomeWaitlisted:
+				"{{count}} dia(s) estavam esgotados e ficaram em lista de espera: avisamos por email se abrir vaga.",
+			successWaitlisted:
+				"Os dias escolhidos estão esgotados: a inscrição ficou em lista de espera. Avisamos por email assim que houver vaga.",
 			submitError: "Erro ao submeter inscrição",
 		},
 	},

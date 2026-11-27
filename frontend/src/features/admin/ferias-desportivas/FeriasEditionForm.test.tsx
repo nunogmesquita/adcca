@@ -15,6 +15,9 @@ const api = vi.hoisted(() => ({
 }));
 
 vi.mock("@/api/adminFeriasDesportivas", () => api);
+vi.mock("@/api/seasons", () => ({
+	fetchSeasons: () => Promise.resolve([{ id: "s1", name: "2026/2027", active: true }]),
+}));
 
 const DRAFT_KEY = "adcca:ferias-edition-draft";
 

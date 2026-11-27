@@ -9,6 +9,7 @@ object Messages {
     const val CC_INVALID = "N.º CC inválido"
     const val IBAN_INVALID = "IBAN inválido (use um IBAN português, PT50...)"
     const val PRICE_POSITIVE = "Preço deve ser positivo"
+    const val PRICE_NOT_NEGATIVE = "Os preços não podem ser negativos"
     const val PRICE_REQUIRED = "Preço é obrigatório"
     const val START_DATE_REQUIRED = "Data de início é obrigatória"
     const val SEASON_REQUIRED = "Época é obrigatória"
@@ -307,6 +308,9 @@ object Messages {
     const val FERIAS_DAY_TOO_LATE = "Pelo formulário só pode inscrever a partir de amanhã. Contacte o clube."
     const val FERIAS_CHILD_OTHER_GUARDIAN =
         "Esta criança já foi inscrita nesta edição por outro encarregado de educação. Contacte o clube."
+    const val FERIAS_EDITION_EXISTS = "Já existe uma edição deste tipo nesta época"
+    const val FERIAS_BOOKED_DAYS_SHUT =
+        "Há inscrições com dias que a edição deixaria de ter (%s). Retire esses dias das inscrições primeiro."
     const val FERIAS_REFUND_NOT_FOUND = "Reembolso não encontrado: %s"
     const val FERIAS_NO_DAYS_LEFT = "Uma inscrição tem de ter pelo menos um dia. Para a retirar, cancele-a."
     const val FERIAS_BOOKING_NOT_EDITABLE =

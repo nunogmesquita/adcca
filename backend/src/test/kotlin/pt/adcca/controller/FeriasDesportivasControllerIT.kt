@@ -51,12 +51,15 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         seasonRepository.saveAndFlush(season)
     }
 
+    /** A season of its own per edition: there is one edition of each type per season. */
+    private fun uniqueSeason() = "T${System.nanoTime() % 10_000_000_000}"
+
     private fun createEditionBody(): Map<String, Any?> = mapOf(
         "name" to "Férias Verão IT ${System.nanoTime()}",
         "type" to "SUMMER",
         "startDate" to "2027-07-01",
         "endDate" to "2027-07-15",
-        "season" to "2026/2027",
+        "season" to uniqueSeason(),
         "observations" to "Test",
         "maxCapacity" to 30,
         "pricePerDayAthlete" to 25.00,
@@ -115,7 +118,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "type" to "SUMMER",
             "startDate" to "2027-07-01",
             "endDate" to "2027-07-03",
-            "season" to "2026/2027",
+            "season" to uniqueSeason(),
             "waitlistEnabled" to false,
             "pricePerDayAthlete" to 25,
             "pricePerDayNonAthlete" to 30,
@@ -545,7 +548,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "type" to "CHRISTMAS",
             "startDate" to "2026-12-20",
             "endDate" to "2027-01-03",
-            "season" to "2026/2027",
+            "season" to uniqueSeason(),
             "observations" to "Test Natal",
             "maxCapacity" to 25,
             "pricePerDayAthlete" to 20.00,
@@ -569,7 +572,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "type" to "EASTER",
             "startDate" to "2027-04-07",
             "endDate" to "2027-04-18",
-            "season" to "2026/2027",
+            "season" to uniqueSeason(),
             "pricePerWeekAthlete" to 80.00,
             "pricePerWeekNonAthlete" to 100.00,
         )
@@ -590,7 +593,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "type" to "SEPTEMBER",
             "startDate" to "2026-09-01",
             "endDate" to "2026-09-12",
-            "season" to "2026/2027",
+            "season" to uniqueSeason(),
             "pricePerDayAthlete" to 22.00,
             "pricePerDayNonAthlete" to 28.00,
         )
@@ -606,11 +609,11 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `GET editions filtered by type`() {
-        // Create a SUMMER edition
-        createEdition()
+        val season = uniqueSeason()
+        createEdition(mapOf("season" to season))
 
         mockMvc.get("/api/v1/admin/ferias-desportivas/editions") {
-            param("season", "2026/2027")
+            param("season", season)
             param("type", "SUMMER")
         }.andExpect {
             status { isOk() }
@@ -626,7 +629,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "type" to "INVALID_TYPE",
             "startDate" to "2027-07-01",
             "endDate" to "2027-07-15",
-            "season" to "2026/2027",
+            "season" to uniqueSeason(),
             "pricePerDayAthlete" to 20.00,
             "pricePerDayNonAthlete" to 25.00,
         )
@@ -782,11 +785,9 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `GET all editions returns open and closed for active season`() {
-        // Create an open edition
-        createEdition()
-
-        // Close an edition
-        val closedId = createEdition()
+        // An open edition and a closed one in the active season
+        createEdition(mapOf("season" to "2026/2027", "type" to "SEPTEMBER"))
+        val closedId = createEdition(mapOf("season" to "2026/2027", "type" to "EASTER"))
         mockMvc.put("/api/v1/admin/ferias-desportivas/editions/$closedId/close")
             .andExpect { status { isOk() } }
 
@@ -876,5 +877,28 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     @Test
     fun `pending refunds are listed`() {
         mockMvc.get("/api/v1/admin/ferias-desportivas/refunds").andExpect { status { isOk() } }
+    }
+
+    @Test
+    fun `a season has one edition of each type`() {
+        val season = uniqueSeason()
+        createEdition(mapOf("season" to season))
+        mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(createEditionBody() + mapOf("season" to season))
+        }.andExpect { status { isConflict() } }
+    }
+
+    @Test
+    fun `an edition can't drop or close a booked day`() {
+        val (editionId, _) = createEnrollment(days = listOf("2027-07-06"))
+        mockMvc.put("/api/v1/admin/ferias-desportivas/editions/$editionId") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                createEditionBody() + mapOf(
+                    "dailyPrograms" to listOf(mapOf("date" to "2027-07-06", "closed" to true)),
+                ),
+            )
+        }.andExpect { status { isConflict() } }
     }
 }

@@ -2,6 +2,7 @@ import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { FormStep, NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { FeriasDayPicker } from "../components/FeriasDayPicker";
 
 interface StepDaySelectProps {
@@ -57,7 +58,7 @@ export function StepDaySelect({
 							{edition.name}
 						</div>
 						<div className="mt-1 text-xs text-text-muted">
-							{edition.startDate} — {edition.endDate}
+							{formatDate(edition.startDate)} — {formatDate(edition.endDate)}
 						</div>
 						{edition.observations && (
 							<p className="text-prose mt-2 whitespace-pre-line text-xs text-on-surface-variant">
