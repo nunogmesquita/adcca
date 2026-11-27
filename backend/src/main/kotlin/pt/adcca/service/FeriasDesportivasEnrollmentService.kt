@@ -265,59 +265,63 @@ class FeriasDesportivasEnrollmentService(
         FeriasBookingPrices.snapshot(booking, edition)
 
     /**
-     * Moves waitlisted days that now have a place into the child's confirmed booking, oldest waiting
-     * booking first. A waiting booking left with no days is cancelled. Never demotes.
+     * Places may have freed up in the edition: the waiting list offers them to the children waiting,
+     * oldest first (see [FeriasWaitlistService]).
+     */
+    fun promoteFromWaitlist(editionId: UUID) {
+        eventPublisher.publishEvent(FeriasPlacesFreedEvent(editionId))
+    }
+
+    /**
+     * Moves [days] of a waiting booking into the child's confirmed booking (created when they have
+     * none), repriced; the days leave the waiting booking, which is cancelled once it has none.
+     * Returns the confirmed booking.
      */
     @Transactional
-    fun promoteFromWaitlist(editionId: UUID): Int {
-        val edition = editionRepository.findByIdForUpdate(editionId) ?: return 0
-        var promoted = 0
-        enrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
-            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
-            .forEach { waiting ->
-                val free = waiting.days() - availability.fullDays(edition, waiting.days()).toSet()
-                if (free.isEmpty()) return@forEach
-                val confirmed = enrollmentRepository.findByEditionIdAndParentId(editionId, waiting.parent.id!!)
-                    .firstOrNull {
-                        !it.waitlisted && it.status != FeriasDesportivasEnrollmentStatus.CANCELLED &&
-                            sameChild(it, waiting.child(), waiting.childNif, waiting.parent.id!!)
-                    }
-                    ?: FeriasDesportivasEnrollment(
-                        edition = edition,
-                        athlete = waiting.athlete,
-                        parent = waiting.parent,
-                        childName = waiting.childName,
-                        childBirthDate = waiting.childBirthDate,
-                        childNif = waiting.childNif,
-                        isAdccaAthlete = waiting.isAdccaAthlete,
-                        totalAmount = BigDecimal.ZERO,
-                        billingMonth = waiting.billingMonth,
-                        observations = waiting.observations,
-                        healthDeclaredAt = waiting.healthDeclaredAt,
-                        pricePerDay = waiting.pricePerDay,
-                        pricePerWeek = waiting.pricePerWeek,
-                        pricePerEdition = waiting.pricePerEdition,
-                    ).also {
-                        it.siblingDiscount = waiting.siblingDiscount
-                        it.discountPercent = waiting.discountPercent
-                        it.siblingGroupId = waiting.siblingGroupId
-                        it.siblingClaimStatus = waiting.siblingClaimStatus
-                    }
-                addDays(confirmed, free, null, healthDeclared = false)
-                waiting.selectedDays = (waiting.days() - free.toSet()).map { it.toString() }
-                if (waiting.selectedDays.isEmpty()) {
-                    waiting.status = FeriasDesportivasEnrollmentStatus.CANCELLED
-                } else {
-                    reprice(waiting)
-                }
-                enrollmentRepository.saveAndFlush(waiting)
-                val saved = enrollmentRepository.saveAndFlush(confirmed)
-                eventPublisher.publishEvent(
-                    FeriasBookingChangedEvent(listOf(saved.id!!, waiting.id!!), FeriasChange.PROMOTED),
-                )
-                promoted++
+    fun moveToConfirmed(waiting: FeriasDesportivasEnrollment, days: List<LocalDate>): FeriasDesportivasEnrollment {
+        val confirmed = enrollmentRepository.findByEditionIdAndParentId(waiting.edition.id!!, waiting.parent.id!!)
+            .firstOrNull {
+                !it.waitlisted && it.status != FeriasDesportivasEnrollmentStatus.CANCELLED &&
+                    sameChild(it, waiting.child(), waiting.childNif, waiting.parent.id!!)
             }
-        return promoted
+            ?: confirmedCopyOf(waiting)
+        addDays(confirmed, days, null, healthDeclared = false)
+        removeWaitingDays(waiting, days)
+        return enrollmentRepository.saveAndFlush(confirmed)
+    }
+
+    /** Takes [days] off a waiting booking; one left with no days is cancelled. */
+    @Transactional
+    fun removeWaitingDays(waiting: FeriasDesportivasEnrollment, days: List<LocalDate>) {
+        waiting.selectedDays = (waiting.days() - days.toSet()).map { it.toString() }
+        if (waiting.selectedDays.isEmpty()) {
+            waiting.status = FeriasDesportivasEnrollmentStatus.CANCELLED
+        } else {
+            reprice(waiting)
+        }
+        enrollmentRepository.saveAndFlush(waiting)
+    }
+
+    private fun confirmedCopyOf(waiting: FeriasDesportivasEnrollment) = FeriasDesportivasEnrollment(
+        edition = waiting.edition,
+        athlete = waiting.athlete,
+        parent = waiting.parent,
+        childName = waiting.childName,
+        childBirthDate = waiting.childBirthDate,
+        childNif = waiting.childNif,
+        isAdccaAthlete = waiting.isAdccaAthlete,
+        totalAmount = BigDecimal.ZERO,
+        billingMonth = waiting.billingMonth,
+        observations = waiting.observations,
+        healthDeclaredAt = waiting.healthDeclaredAt,
+        pricePerDay = waiting.pricePerDay,
+        pricePerWeek = waiting.pricePerWeek,
+        pricePerEdition = waiting.pricePerEdition,
+    ).also {
+        it.siblingDiscount = waiting.siblingDiscount
+        it.discountPercent = waiting.discountPercent
+        it.siblingGroupId = waiting.siblingGroupId
+        it.siblingClaimStatus = waiting.siblingClaimStatus
     }
 
     // --- Pricing Logic ---
@@ -441,8 +445,6 @@ class FeriasDesportivasEnrollmentService(
         if (enrollment.status == FeriasDesportivasEnrollmentStatus.CANCELLED) {
             throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
         }
-        // Cancelling a confirmed enrollment frees a spot; cancelling a waitlisted one does not.
-        val freedConfirmedSpot = !enrollment.waitlisted
         val editionId = enrollment.edition.id!!
 
         enrollment.status = FeriasDesportivasEnrollmentStatus.CANCELLED
@@ -454,9 +456,8 @@ class FeriasDesportivasEnrollmentService(
             FeriasBookingChangedEvent(listOf(saved.id!!) + repriced.map { it.id!! }, FeriasChange.CANCELLED),
         )
 
-        if (freedConfirmedSpot) {
-            promoteFromWaitlist(editionId)
-        }
+        // A confirmed booking frees its places; a waiting one lets go of any offer it held.
+        promoteFromWaitlist(editionId)
         return saved
     }
 

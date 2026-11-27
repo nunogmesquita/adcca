@@ -311,6 +311,10 @@ object Messages {
     const val FERIAS_EDITION_EXISTS = "Já existe uma edição deste tipo nesta época"
     const val FERIAS_BOOKED_DAYS_SHUT =
         "Há inscrições com dias que a edição deixaria de ter (%s). Retire esses dias das inscrições primeiro."
+    const val FERIAS_OFFER_NOT_FOUND = "Oferta de vaga não encontrada"
+    const val FERIAS_OFFER_CLOSED = "Esta oferta de vaga já não está aberta"
+    const val FERIAS_NOT_WAITING = "Esta inscrição não está em lista de espera"
+    const val FERIAS_NO_PLACE_FOR_WAITING = "Ainda não há vaga para nenhum dos dias em lista de espera"
     const val FERIAS_REFUND_NOT_FOUND = "Reembolso não encontrado: %s"
     const val FERIAS_NO_DAYS_LEFT = "Uma inscrição tem de ter pelo menos um dia. Para a retirar, cancele-a."
     const val FERIAS_BOOKING_NOT_EDITABLE =

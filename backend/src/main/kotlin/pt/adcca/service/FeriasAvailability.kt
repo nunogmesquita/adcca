@@ -6,7 +6,9 @@ import org.springframework.stereotype.Component
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
+import pt.adcca.model.FeriasOfferStatus
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import pt.adcca.repository.FeriasOfferRepository
 
 /**
  * How many children each day of a Férias edition already has. The edition's capacity is per day:
@@ -16,24 +18,33 @@ import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 @Component
 class FeriasAvailability(
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
+    private val offerRepository: FeriasOfferRepository,
 ) {
 
-    /** Confirmed children per day, leaving out the booking [excluding] (the one being changed). */
-    fun takenByDay(editionId: UUID, excluding: UUID? = null): Map<LocalDate, Int> =
-        enrollmentRepository.findByEditionId(editionId)
+    /**
+     * Children per day: confirmed bookings, and the places held by open waiting-list offers.
+     * Leaves out the booking [excluding] (the one being changed) and the offer [excludingOffer]
+     * (the one being accepted).
+     */
+    fun takenByDay(editionId: UUID, excluding: UUID? = null, excludingOffer: UUID? = null): Map<LocalDate, Int> {
+        val booked = enrollmentRepository.findByEditionId(editionId)
             .filter { it.id != excluding && takesPlaces(it) }
             .flatMap { it.selectedDays }
-            .groupingBy { LocalDate.parse(it) }
-            .eachCount()
+        val held = offerRepository.findByWaitlistedEnrollmentEditionIdAndStatus(editionId, FeriasOfferStatus.OPEN)
+            .filter { it.id != excludingOffer }
+            .flatMap { it.days }
+        return (booked + held).groupingBy { LocalDate.parse(it) }.eachCount()
+    }
 
     /** The [days] that have no place left, in date order. */
     fun fullDays(
         edition: FeriasDesportivasEdition,
         days: Collection<LocalDate>,
         excluding: UUID? = null,
+        excludingOffer: UUID? = null,
     ): List<LocalDate> {
         val max = edition.maxCapacity ?: return emptyList()
-        val taken = takenByDay(edition.id!!, excluding)
+        val taken = takenByDay(edition.id!!, excluding, excludingOffer)
         return days.filter { (taken[it] ?: 0) >= max }.sorted()
     }
 

@@ -11,7 +11,9 @@ import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
+import pt.adcca.model.FeriasOfferStatus
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import pt.adcca.repository.FeriasOfferRepository
 
 /** One child in a Férias email: the days they have, and the days still waiting for a place. */
 data class FeriasEmailChild(
@@ -21,6 +23,9 @@ data class FeriasEmailChild(
     val cancelled: Boolean,
     /** "Desconto de irmãos de 10%", when the child has it. */
     val discount: String? = null,
+    /** Waiting days offered a place, to accept or refuse in the portal by [offerDeadline]. */
+    val offeredWeeks: List<String> = emptyList(),
+    val offerDeadline: String? = null,
 )
 
 /** How one invoice of the change is paid, as the email shows it. */
@@ -43,7 +48,9 @@ data class FeriasEmailPayment(
 @Service
 class FeriasNotifier(
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
+    private val offerRepository: FeriasOfferRepository,
     private val emailService: EmailService,
+    private val clock: java.time.Clock = java.time.Clock.system(pt.adcca.config.BusinessTime.ZONE_ID),
 ) {
 
     @Transactional(readOnly = true)
@@ -79,13 +86,22 @@ class FeriasNotifier(
     private fun children(family: List<FeriasDesportivasEnrollment>): List<FeriasEmailChild> =
         family.groupBy { it.childName }.map { (name, bookings) ->
             val live = bookings.filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+            val offer = live.filter { it.waitlisted }.firstNotNullOfOrNull { booking ->
+                offerRepository.findByWaitlistedEnrollmentIdAndStatus(
+                    booking.id!!,
+                    FeriasOfferStatus.OPEN,
+                ).firstOrNull()
+            }
+            val offered = offer?.days?.map(LocalDate::parse).orEmpty()
             FeriasEmailChild(
                 childName = name,
                 weeks = weeks(live.filter { !it.waitlisted }.flatMap { it.days() }),
-                waitingWeeks = weeks(live.filter { it.waitlisted }.flatMap { it.days() }),
+                waitingWeeks = weeks(live.filter { it.waitlisted }.flatMap { it.days() } - offered.toSet()),
                 cancelled = live.isEmpty(),
                 discount = live.firstOrNull { it.siblingDiscount }?.discountPercent
                     ?.let { "Desconto de irmãos de ${it.stripTrailingZeros().toPlainString().replace('.', ',')}%" },
+                offeredWeeks = weeks(offered),
+                offerDeadline = offer?.expiresAt?.atZone(clock.zone)?.format(DEADLINE),
             )
         }
 
@@ -109,6 +125,7 @@ class FeriasNotifier(
         private val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
         private val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d", PT)
         private val WEEK_START: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", PT)
+        private val DEADLINE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy 'às' HH:mm")
 
         /** "150,00 €". */
         fun money(amount: BigDecimal): String =
