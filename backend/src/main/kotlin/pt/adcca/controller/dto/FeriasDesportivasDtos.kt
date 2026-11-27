@@ -59,6 +59,10 @@ data class CreateFeriasDesportivasEditionRequest(
     @field:jakarta.validation.constraints.DecimalMax(value = "100", message = Messages.FERIAS_SIBLING_PERCENT)
     val siblingDiscountPercent: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.DecimalMin(value = "1", message = Messages.FERIAS_EDUCATOR_PERCENT)
+    @field:jakarta.validation.constraints.DecimalMax(value = "100", message = Messages.FERIAS_EDUCATOR_PERCENT)
+    val educatorDiscountPercent: BigDecimal? = null,
+
     val dailyPrograms: List<DailyProgramDto>? = null,
 )
 
@@ -105,6 +109,10 @@ data class UpdateFeriasDesportivasEditionRequest(
     @field:jakarta.validation.constraints.DecimalMax(value = "100", message = Messages.FERIAS_SIBLING_PERCENT)
     val siblingDiscountPercent: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.DecimalMin(value = "1", message = Messages.FERIAS_EDUCATOR_PERCENT)
+    @field:jakarta.validation.constraints.DecimalMax(value = "100", message = Messages.FERIAS_EDUCATOR_PERCENT)
+    val educatorDiscountPercent: BigDecimal? = null,
+
     val dailyPrograms: List<DailyProgramDto>? = null,
 )
 
@@ -137,6 +145,8 @@ data class FeriasDesportivasEditionResponse(
     val pricePerEditionNonAthlete: BigDecimal?,
     /** Percentage off for siblings booked in the edition; null when it offers none. */
     val siblingDiscountPercent: BigDecimal?,
+    /** Percentage off for children of educators of the Colégio; null when it offers none. */
+    val educatorDiscountPercent: BigDecimal?,
     val dailyPrograms: List<DailyProgramResponse>,
     val holidays: List<HolidayResponse>,
     /** Confirmed children on each day that has any; the capacity ([maxCapacity]) is per day. */
@@ -195,6 +205,9 @@ data class CreateFeriasDesportivasEnrollmentRequest(
     /** The family has another child booked in the edition: the edition's sibling discount, if any. */
     val siblingDiscount: Boolean = false,
 
+    /** A new child's "son or daughter of an educator of the Colégio"; an athlete's comes from their record. */
+    val educatorChild: Boolean? = null,
+
     val parentName: String? = null,
     val parentEmail: String? = null,
     val parentPhone: String? = null,
@@ -227,6 +240,9 @@ data class PublicFeriasDesportivasEnrollmentRequest(
 
     /** The family has another child booked in the edition: the edition's sibling discount, if any. */
     val siblingDiscount: Boolean = false,
+
+    /** A new child's "son or daughter of an educator of the Colégio"; an athlete's comes from their record. */
+    val educatorChild: Boolean? = null,
 
     val parentName: String? = null,
 
@@ -273,6 +289,11 @@ data class FeriasDesportivasEnrollmentResponse(
     val siblingClaimStatus: String?,
     /** The brothers and sisters linked with this child in the edition. */
     val siblings: List<FeriasSiblingRef>,
+    @get:JsonProperty("educatorDiscount")
+    val educatorDiscount: Boolean = false,
+    val educatorDiscountPercent: BigDecimal? = null,
+    /** PENDING, CONFIRMED or REJECTED; null when not claimed. */
+    val educatorClaimStatus: String? = null,
 )
 
 /** A child on the edition's waiting list, with the place offered to them if any. */

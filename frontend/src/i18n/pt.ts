@@ -1267,6 +1267,8 @@ export const pt = {
 			fullName: "Nome completo",
 			birthDate: "Data de nascimento",
 			birthDateHint: "Dos 6 (1.º ano) aos 13 anos (7.º ano).",
+			educatorQuestion:
+				"É filho(a) de educador(a) do Colégio das Caldinhas? (desconto de {{percent}}%, confirmado pelo clube)",
 			ageOutOfRange:
 				"As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano), a idade que fazem no ano da edição.",
 			nif: "NIF da criança",
@@ -1325,6 +1327,7 @@ export const pt = {
 			siblingDiscount:
 				"Tenho outro filho inscrito nesta edição das Férias Desportivas (desconto de irmãos de {{percent}}%, confirmado pelo clube)",
 			siblingDiscountLine: "Desconto de irmãos ({{percent}}%)",
+			educatorDiscountLine: "Desconto de filho de educador ({{percent}}%)",
 			submitButton: "Confirmar inscrição",
 			submitting: "A submeter...",
 			successTitle: "Inscrição efetuada!",
@@ -1372,6 +1375,9 @@ export const pt = {
 			gamesMissingResultTitle: "Jogos sem resultado",
 			feriasRefundsTitle: "Reembolsos de Férias por fazer",
 			feriasSiblingClaimsTitle: "Irmãos nas Férias por confirmar",
+			feriasEducatorClaimsTitle: "Filhos de educadores nas Férias por confirmar",
+			feriasEducatorClaimLine:
+				"{{parent}} indicou ser filho(a) de educador(a) em {{edition}}. Confirme ou retire o desconto.",
 			feriasSiblingClaimLine:
 				"{{parent}} indicou um irmão inscrito em {{edition}}. Ligue os irmãos ou retire o desconto.",
 			feriasRefundLine: "Devolver {{amount}} · {{edition}}",
@@ -2679,6 +2685,13 @@ export const pt = {
 				confirmChangeMessage: "A inscrição passa a ter {{count}} dia(s).",
 				confirmChange: "Confirmar alteração",
 				rateLabel: "Preço de atleta ADCCA",
+				sectionEducator: "Filho(a) de educador(a)",
+				educatorStatus: "Desconto de educador",
+				educatorPENDING: "{{percent}}% — por confirmar",
+				educatorCONFIRMED: "{{percent}}% — confirmado",
+				educatorREJECTED: "Recusado",
+				educatorConfirm: "Confirmar",
+				educatorReject: "Retirar desconto",
 				sectionSiblings: "Irmãos",
 				siblingStatus: "Desconto de irmãos",
 				siblingNone: "Sem desconto",
@@ -2729,6 +2742,7 @@ export const pt = {
 				sectionParent: "Encarregado de educação",
 				sectionDays: "Dias",
 				sectionSibling: "Irmãos",
+				sectionEducator: "Filho(a) de educador(a)",
 				siblingDiscount: "Tem outro filho inscrito nesta edição (desconto de {{percent}}%)",
 				noDaysSelected: "Selecione pelo menos um dia.",
 				childName: "Nome da criança",
@@ -2799,6 +2813,10 @@ export const pt = {
 				closedDay: "Encerrado",
 				siblingDiscount: "Desconto de irmãos",
 				siblingDiscountPercent: "Desconto (%)",
+				educatorDiscount: "Desconto de filho de educador",
+				educatorDiscountPercent: "Desconto de educador (%)",
+				educatorDiscountHint:
+					"Para filhos de educadores do Colégio das Caldinhas. Não acumula com o desconto de irmãos: aplica-se o maior.",
 				siblingDiscountHint:
 					"Os pais indicam no formulário que têm outro filho inscrito nesta edição; o desconto aplica-se logo e confirma os irmãos no sino.",
 				derivedName: "Férias Desportivas {{type}} {{season}}",

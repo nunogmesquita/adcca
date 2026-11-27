@@ -62,6 +62,7 @@ class AdminNotificationService(
 ) {
 
     @Transactional(readOnly = true)
+    @Suppress("LongMethod")
     fun getNotifications(): AdminNotificationsResponse {
         // Strong-ID matches first, then newest first (listPending's order) within each tier.
         val duplicates = duplicateReviewService.listPending()
@@ -93,6 +94,14 @@ class AdminNotificationService(
                 editionName = it.edition.name,
             )
         }
+        val feriasEducatorClaims = feriasSiblingService.pendingEducatorClaims().map {
+            pt.adcca.controller.dto.FeriasSiblingClaimNotification(
+                enrollmentId = it.id.toString(),
+                childName = it.childName,
+                parentName = it.parent.name,
+                editionName = it.edition.name,
+            )
+        }
         val feriasRefunds = feriasBillingService.pendingRefunds().map {
             FeriasRefundNotification(
                 refundId = it.id.toString(),
@@ -107,7 +116,8 @@ class AdminNotificationService(
             badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + guardianCcExpiry.size +
                 waitlist.size + cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size +
                 emailChangeRequests.size + siblingClaims.size + coachChildClaims.size + gamesMissingResult.size +
-                feriasRefunds.size + feriasSiblingClaims.size,
+                feriasRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size,
+            feriasEducatorClaims = NotificationSection(feriasEducatorClaims.size, feriasEducatorClaims),
             feriasRefunds = NotificationSection(feriasRefunds.size, feriasRefunds),
             feriasSiblingClaims = NotificationSection(feriasSiblingClaims.size, feriasSiblingClaims),
             siblingClaims = NotificationSection(siblingClaims.size, siblingClaims),

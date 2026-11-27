@@ -57,6 +57,8 @@ export interface FeriasDesportivasEdition {
 	pricePerEditionNonAthlete: number | null;
 	/** Percentage off for siblings booked in the edition; null when it offers none. */
 	siblingDiscountPercent: number | null;
+	/** Percentage off for children of educators of the Colégio; null when it offers none. */
+	educatorDiscountPercent: number | null;
 	dailyPrograms: DailyProgram[];
 	holidays: Holiday[];
 	/** Confirmed children on each day that has any; [maxCapacity] is per day. */
@@ -78,6 +80,8 @@ export interface CreateFeriasDesportivasEnrollmentRequest {
 	observations?: string;
 	/** The family has another child booked in the edition. */
 	siblingDiscount?: boolean;
+	/** A new child's "son or daughter of an educator of the Colégio". */
+	educatorChild?: boolean | null;
 	parentName?: string;
 	parentEmail?: string;
 	parentPhone?: string;
@@ -96,6 +100,8 @@ export interface PublicFeriasDesportivasEnrollmentRequest {
 	observations?: string;
 	/** The family has another child booked in the edition. */
 	siblingDiscount?: boolean;
+	/** A new child's "son or daughter of an educator of the Colégio". */
+	educatorChild?: boolean | null;
 	parentName?: string;
 	parentEmail?: string;
 	parentPhone?: string;
@@ -135,6 +141,10 @@ export interface FeriasDesportivasEnrollmentResponse {
 	siblingClaimStatus: string | null;
 	/** The brothers and sisters linked with this child in the edition. */
 	siblings: FeriasSiblingRef[];
+	educatorDiscount?: boolean;
+	educatorDiscountPercent?: number | null;
+	/** PENDING, CONFIRMED or REJECTED; null when not claimed. */
+	educatorClaimStatus?: string | null;
 }
 
 export interface FeriasSiblingRef {

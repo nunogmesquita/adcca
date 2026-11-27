@@ -29,6 +29,8 @@ data class AdminNotificationsResponse(
     val feriasRefunds: NotificationSection<FeriasRefundNotification> = NotificationSection(0, emptyList()),
     /** Férias sibling discounts claimed on the form, for the admin to link or turn down. */
     val feriasSiblingClaims: NotificationSection<FeriasSiblingClaimNotification> = NotificationSection(0, emptyList()),
+    /** Férias "child of an educator" answers given on the form, for the admin to check. */
+    val feriasEducatorClaims: NotificationSection<FeriasSiblingClaimNotification> = NotificationSection(0, emptyList()),
 )
 
 data class FeriasSiblingClaimNotification(

@@ -17,6 +17,7 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.Parent
+import pt.adcca.model.EducatorClaimStatus
 import pt.adcca.model.SiblingClaimStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
@@ -104,6 +105,7 @@ class FeriasDesportivasEnrollmentService(
         healthDeclared: Boolean = false,
         fromPublicForm: Boolean = false,
         siblingDiscount: Boolean = false,
+        educatorChild: Boolean? = null,
     ): FeriasBookingResult {
         val (edition, parent, athlete) = resolveEnrollmentContext(editionId, parentId, athleteId)
         // A day listed twice is still one day.
@@ -135,7 +137,11 @@ class FeriasDesportivasEnrollmentService(
 
         val confirmed = if (free.isEmpty()) existing else (existing ?: newBooking(waitlisted = false))
         val waiting = if (full.isEmpty()) waitingBefore else (waitingBefore ?: newBooking(waitlisted = true))
-        val newlyDiscounted = claimForChild(listOfNotNull(confirmed, waiting), siblingDiscount)
+        val educator = EducatorAnswer.of(
+            athlete?.isEducatorChild ?: educatorChild,
+            confirmed = athlete != null || !fromPublicForm,
+        )
+        val newlyDiscounted = claimForChild(listOfNotNull(confirmed, waiting), siblingDiscount, educator)
         confirmed?.takeIf { free.isNotEmpty() }?.let { addDays(it, free, observations, healthDeclared) }
         waiting?.takeIf { full.isNotEmpty() }?.let { addDays(it, full, observations, healthDeclared) }
         val withDays = listOfNotNull(confirmed.takeIf { free.isNotEmpty() }, waiting.takeIf { full.isNotEmpty() })
@@ -161,10 +167,39 @@ class FeriasDesportivasEnrollmentService(
     private fun claimForChild(
         bookings: List<FeriasDesportivasEnrollment>,
         claimed: Boolean,
+        educator: EducatorAnswer?,
     ): List<FeriasDesportivasEnrollment> {
-        val before = bookings.filter { it.siblingDiscount }.toSet()
-        bookings.forEach { claimSiblingDiscount(it, claimed, bookings.first()) }
-        return bookings.filter { it.siblingDiscount && it !in before }.onEach(::reprice)
+        val before = bookings.associateWith { it.effectiveDiscountPercent() }
+        bookings.forEach {
+            claimSiblingDiscount(it, claimed, bookings.first())
+            if (educator != null) applyEducator(it, educator)
+        }
+        return bookings.filter { it.id != null && !samePercent(it.effectiveDiscountPercent(), before[it]) }
+            .onEach(::reprice)
+    }
+
+    /**
+     * The child of an educator gets the edition's educator discount: an athlete's answer comes from
+     * their record, and the admin's answer counts as checked; a parent's answer on the form waits
+     * for the admin. A claim the admin turned down is not asked again.
+     */
+    private fun applyEducator(booking: FeriasDesportivasEnrollment, answer: EducatorAnswer) {
+        val percent = booking.edition.educatorDiscountPercent ?: return
+        if (booking.educatorClaimStatus == EducatorClaimStatus.REJECTED) return
+        if (!answer.isEducator) {
+            if (answer.confirmed) {
+                booking.educatorDiscount = false
+                booking.educatorDiscountPercent = null
+                booking.educatorClaimStatus = null
+            }
+            return
+        }
+        booking.educatorDiscount = true
+        booking.educatorDiscountPercent = booking.educatorDiscountPercent ?: percent
+        if (booking.educatorClaimStatus != EducatorClaimStatus.CONFIRMED) {
+            booking.educatorClaimStatus =
+                if (answer.confirmed) EducatorClaimStatus.CONFIRMED else EducatorClaimStatus.PENDING
+        }
     }
 
     /**
@@ -322,6 +357,9 @@ class FeriasDesportivasEnrollmentService(
         it.discountPercent = waiting.discountPercent
         it.siblingGroupId = waiting.siblingGroupId
         it.siblingClaimStatus = waiting.siblingClaimStatus
+        it.educatorDiscount = waiting.educatorDiscount
+        it.educatorDiscountPercent = waiting.educatorDiscountPercent
+        it.educatorClaimStatus = waiting.educatorClaimStatus
     }
 
     // --- Pricing Logic ---
@@ -536,3 +574,13 @@ data class FeriasChangePreview(
     val payment: FeriasPaymentPreview,
     val fullDays: List<LocalDate>,
 )
+
+private fun samePercent(a: BigDecimal?, b: BigDecimal?) = if (a == null || b == null) a == b else a.compareTo(b) == 0
+
+/** Whether the child is an educator's, and whether that answer is already checked. */
+data class EducatorAnswer(val isEducator: Boolean, val confirmed: Boolean) {
+    companion object {
+        fun of(isEducator: Boolean?, confirmed: Boolean): EducatorAnswer? =
+            isEducator?.let { EducatorAnswer(it, confirmed) }
+    }
+}

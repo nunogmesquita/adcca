@@ -8,6 +8,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.EducatorClaimStatus
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.SiblingClaimStatus
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
@@ -23,6 +24,33 @@ class FeriasSiblingService(
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val eventPublisher: ApplicationEventPublisher,
 ) {
+
+    /** "Child of an educator" claims made on the form, for the admin to check. */
+    @Transactional(readOnly = true)
+    fun pendingEducatorClaims(): List<FeriasDesportivasEnrollment> =
+        enrollmentRepository.findByEducatorClaimStatus(EducatorClaimStatus.PENDING).filter(::isLive)
+
+    /** The admin confirms the child is an educator's: the claim stops waiting. */
+    @Transactional
+    fun confirmEducator(bookingId: UUID): List<FeriasDesportivasEnrollment> =
+        bookingsOfChild(find(bookingId)).onEach {
+            it.educatorClaimStatus = EducatorClaimStatus.CONFIRMED
+            enrollmentRepository.save(it)
+        }
+
+    /** The admin turns the educator claim down: the child pays without it (or with the sibling discount). */
+    @Transactional
+    fun rejectEducator(bookingId: UUID): List<FeriasDesportivasEnrollment> {
+        val bookings = bookingsOfChild(find(bookingId)).onEach {
+            it.educatorClaimStatus = EducatorClaimStatus.REJECTED
+            it.educatorDiscount = false
+            it.educatorDiscountPercent = null
+            FeriasBookingPrices.reprice(it)
+            enrollmentRepository.save(it)
+        }
+        announce(bookings, FeriasChange.DISCOUNT_REMOVED)
+        return bookings
+    }
 
     /** Claims the admin still has to check. */
     @Transactional(readOnly = true)

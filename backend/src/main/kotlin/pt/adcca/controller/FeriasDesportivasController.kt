@@ -137,6 +137,7 @@ class FeriasDesportivasController(
             },
             waitlistEnabled = request.waitlistEnabled ?: false,
             siblingDiscountPercent = request.siblingDiscountPercent,
+            educatorDiscountPercent = request.educatorDiscountPercent,
         )
         return edition.toResponse()
     }
@@ -174,6 +175,7 @@ class FeriasDesportivasController(
             },
             waitlistEnabled = request.waitlistEnabled,
             siblingDiscountPercent = request.siblingDiscountPercent,
+            educatorDiscountPercent = request.educatorDiscountPercent,
         )
         return edition.toResponse()
     }
@@ -235,6 +237,7 @@ class FeriasDesportivasController(
             selectedDays = request.selectedDays,
             observations = request.observations,
             siblingDiscount = request.siblingDiscount,
+            educatorChild = request.educatorChild,
         )
         return (result.confirmed ?: result.waitlisted!!).toResponse()
     }
@@ -322,6 +325,22 @@ class FeriasDesportivasController(
     fun confirmWaiting(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse =
         waitlistService.confirmDirectly(id).toResponse()
 
+    /** The admin confirms a new child is an educator's: the discount stays. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/educator/confirm")
+    @Transactional
+    fun confirmEducator(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        siblingService.confirmEducator(id)
+        return enrollmentService.findById(id).toResponse()
+    }
+
+    /** The admin turns the educator claim down: the child pays without that discount. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/educator/reject")
+    @Transactional
+    fun rejectEducator(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        siblingService.rejectEducator(id)
+        return enrollmentService.findById(id).toResponse()
+    }
+
     /** Refunds still to make by hand, all of them or one edition's. */
     @GetMapping("/admin/ferias-desportivas/refunds")
     fun pendingRefunds(@RequestParam(required = false) editionId: UUID?): List<FeriasRefundResponse> =
@@ -388,6 +407,7 @@ class FeriasDesportivasController(
             healthDeclared = request.healthDeclaration,
             fromPublicForm = true,
             siblingDiscount = request.siblingDiscount,
+            educatorChild = request.educatorChild,
         )
         return result.toPublicResponse()
     }
@@ -428,6 +448,7 @@ class FeriasDesportivasController(
         healthDeclared: Boolean = false,
         fromPublicForm: Boolean = false,
         siblingDiscount: Boolean = false,
+        educatorChild: Boolean? = null,
     ): FeriasBookingResult {
         return enrollmentService.enrollWithDays(
             editionId = UUID.fromString(editionId),
@@ -442,6 +463,7 @@ class FeriasDesportivasController(
             healthDeclared = healthDeclared,
             fromPublicForm = fromPublicForm,
             siblingDiscount = siblingDiscount,
+            educatorChild = educatorChild,
         )
     }
 
@@ -494,6 +516,7 @@ class FeriasDesportivasController(
             pricePerEditionAthlete = pricePerEditionAthlete,
             pricePerEditionNonAthlete = pricePerEditionNonAthlete,
             siblingDiscountPercent = siblingDiscountPercent,
+            educatorDiscountPercent = educatorDiscountPercent,
             dailyPrograms = dailyPrograms.sortedBy { it.date }.map {
                 DailyProgramResponse(
                     id = it.id.toString(),
@@ -568,6 +591,9 @@ class FeriasDesportivasController(
                 ?.let { group -> enrollmentService.siblingsOf(this, group) }
                 .orEmpty()
                 .map { it.toSiblingRef() },
+            educatorDiscount = educatorDiscount,
+            educatorDiscountPercent = educatorDiscountPercent,
+            educatorClaimStatus = educatorClaimStatus?.name,
         )
     }
 

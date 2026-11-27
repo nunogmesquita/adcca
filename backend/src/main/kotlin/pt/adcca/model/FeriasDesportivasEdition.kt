@@ -66,6 +66,10 @@ class FeriasDesportivasEdition(
     @Column(name = "sibling_discount_percent", precision = 5, scale = 2)
     var siblingDiscountPercent: BigDecimal? = null,
 
+    /** Percentage off for children of educators of the Colégio; null when there is none. */
+    @Column(name = "educator_discount_percent", precision = 5, scale = 2)
+    var educatorDiscountPercent: BigDecimal? = null,
+
     @OneToMany(mappedBy = "edition", cascade = [CascadeType.ALL], orphanRemoval = true)
     var dailyPrograms: MutableList<FeriasDesportivasDailyProgram> = mutableListOf(),
 

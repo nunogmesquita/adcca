@@ -45,6 +45,7 @@ class FeriasDesportivasEditionService(
         dailyPrograms: List<DailyProgramInput> = emptyList(),
         waitlistEnabled: Boolean = false,
         siblingDiscountPercent: BigDecimal? = null,
+        educatorDiscountPercent: BigDecimal? = null,
     ): FeriasDesportivasEdition {
         requireValidDates(startDate, endDate)
         if (editionRepository.findBySeasonAndType(season, type).isNotEmpty()) {
@@ -67,6 +68,7 @@ class FeriasDesportivasEditionService(
             pricePerEditionAthlete = pricePerEditionAthlete,
             pricePerEditionNonAthlete = pricePerEditionNonAthlete,
             siblingDiscountPercent = siblingDiscountPercent,
+            educatorDiscountPercent = educatorDiscountPercent,
         )
 
         dailyPrograms.forEach { dp ->
@@ -102,6 +104,7 @@ class FeriasDesportivasEditionService(
         dailyPrograms: List<DailyProgramInput> = emptyList(),
         waitlistEnabled: Boolean? = null,
         siblingDiscountPercent: BigDecimal? = null,
+        educatorDiscountPercent: BigDecimal? = null,
     ): FeriasDesportivasEdition {
         requireValidDates(startDate, endDate)
         val edition = findById(editionId)
@@ -126,6 +129,7 @@ class FeriasDesportivasEditionService(
         edition.pricePerEditionNonAthlete = pricePerEditionNonAthlete
         // Bookings keep the percentage they were given; a new one applies to new claims.
         edition.siblingDiscountPercent = siblingDiscountPercent
+        edition.educatorDiscountPercent = educatorDiscountPercent
 
         edition.dailyPrograms.clear()
         dailyPrograms.forEach { dp ->

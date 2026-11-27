@@ -98,8 +98,7 @@ class FeriasNotifier(
                 weeks = weeks(live.filter { !it.waitlisted }.flatMap { it.days() }),
                 waitingWeeks = weeks(live.filter { it.waitlisted }.flatMap { it.days() } - offered.toSet()),
                 cancelled = live.isEmpty(),
-                discount = live.firstOrNull { it.siblingDiscount }?.discountPercent
-                    ?.let { "Desconto de irmãos de ${it.stripTrailingZeros().toPlainString().replace('.', ',')}%" },
+                discount = live.firstNotNullOfOrNull(::discountLabel),
                 offeredWeeks = weeks(offered),
                 offerDeadline = offer?.expiresAt?.atZone(clock.zone)?.format(DEADLINE),
             )
@@ -118,6 +117,15 @@ class FeriasNotifier(
             payLink = outcome.notice?.instruments?.mbwayLink?.payLinkUrl,
             noteNumber = outcome.notice?.noteNumber,
         )
+    }
+
+    /** "Desconto de irmãos de 10%" or "Desconto de filho de educador de 15%": the one that applies. */
+    private fun discountLabel(booking: FeriasDesportivasEnrollment): String? {
+        val percent = booking.effectiveDiscountPercent() ?: return null
+        val shown = percent.stripTrailingZeros().toPlainString().replace('.', ',')
+        val educator = booking.educatorDiscount &&
+            booking.educatorDiscountPercent?.compareTo(percent) == 0
+        return if (educator) "Desconto de filho de educador de $shown%" else "Desconto de irmãos de $shown%"
     }
 
     companion object {

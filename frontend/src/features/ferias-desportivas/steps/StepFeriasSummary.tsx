@@ -25,6 +25,8 @@ interface StepFeriasSummaryProps {
 	/** The family has another child booked in the edition (only when it offers a sibling discount). */
 	siblingDiscount?: boolean;
 	setSiblingDiscount?: (v: boolean) => void;
+	/** A new child said to be an educator's: the bigger of that and the sibling discount applies. */
+	educatorChild?: boolean;
 	submitting: boolean;
 	submitError: string | null;
 	onBack: () => void;
@@ -48,21 +50,21 @@ export function StepFeriasSummary({
 	setHealthNoContraindication,
 	siblingDiscount = false,
 	setSiblingDiscount,
+	educatorChild = false,
 	submitting,
 	submitError,
 	onBack,
 	onSubmit,
 }: Readonly<StepFeriasSummaryProps>) {
 	const siblingPercent = edition?.siblingDiscountPercent ?? null;
+	const educatorPercent = educatorChild ? (edition?.educatorDiscountPercent ?? null) : null;
+	const appliedPercent =
+		Math.max(siblingDiscount ? (siblingPercent ?? 0) : 0, educatorPercent ?? 0) || null;
+	const appliedIsEducator = appliedPercent != null && appliedPercent === educatorPercent;
 	const pricing = useMemo(
 		() =>
 			edition
-				? feriasPricing(
-						edition,
-						selectedDays,
-						isAdccaAthlete,
-						siblingDiscount ? siblingPercent : null,
-					)
+				? feriasPricing(edition, selectedDays, isAdccaAthlete, appliedPercent)
 				: {
 						total: 0,
 						fullWeeks: 0,
@@ -72,7 +74,7 @@ export function StepFeriasSummary({
 						fullEdition: false,
 						discount: 0,
 					},
-		[edition, selectedDays, isAdccaAthlete, siblingDiscount, siblingPercent],
+		[edition, selectedDays, isAdccaAthlete, appliedPercent],
 	);
 
 	return (
@@ -135,7 +137,9 @@ export function StepFeriasSummary({
 				{pricing.discount > 0 && (
 					<div className="flex justify-between text-sm">
 						<span>
-							{t("ferias.stepSummary.siblingDiscountLine", { percent: String(siblingPercent) })}
+							{appliedIsEducator
+								? t("ferias.stepSummary.educatorDiscountLine", { percent: String(appliedPercent) })
+								: t("ferias.stepSummary.siblingDiscountLine", { percent: String(appliedPercent) })}
 						</span>
 						<span>−{money(pricing.discount)}</span>
 					</div>

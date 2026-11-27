@@ -69,6 +69,7 @@ interface FeriasFormState {
 	selectedDays: string[];
 	observations: string;
 	siblingDiscount?: boolean;
+	educatorChild?: boolean | null;
 }
 
 export function FeriasDesportivasEnrollmentPage() {
@@ -105,6 +106,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
 	const [siblingDiscount, setSiblingDiscount] = useState(false);
+	const [educatorChild, setEducatorChild] = useState<boolean | null>(null);
 	// Not kept in the saved draft: the guardian declares again each time.
 	const [healthFit, setHealthFit] = useState(false);
 	const [healthNoContraindication, setHealthNoContraindication] = useState(false);
@@ -130,6 +132,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			selectedDays,
 			observations,
 			siblingDiscount,
+			educatorChild,
 		}),
 		[
 			step,
@@ -145,6 +148,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			selectedDays,
 			observations,
 			siblingDiscount,
+			educatorChild,
 		],
 	);
 
@@ -162,6 +166,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		setSelectedDays(data.selectedDays ?? []);
 		setObservations(data.observations ?? "");
 		setSiblingDiscount(data.siblingDiscount ?? false);
+		setEducatorChild(data.educatorChild ?? null);
 	}, []);
 
 	const { clearPersistedState } = useFormPersistence<FeriasFormState>(
@@ -214,6 +219,8 @@ export function FeriasDesportivasEnrollmentPage() {
 					healthDeclaration: healthFit && healthNoContraindication,
 					observations: observations || undefined,
 					siblingDiscount,
+					// An athlete's answer is on their record.
+					educatorChild: athleteId ? undefined : educatorChild,
 					athleteId: athleteId || undefined,
 					parentName: parentName || undefined,
 					parentEmail: parentEmail || undefined,
@@ -290,6 +297,12 @@ export function FeriasDesportivasEnrollmentPage() {
 								onNext={() => setStep("parent")}
 								editionStartDate={editionStartDate}
 								onUseAthlete={() => handleChildTypeSelect(true)}
+								educatorDiscountPercent={
+									allEditions.find((e) => e.id === selectedEditionId)?.educatorDiscountPercent ??
+									null
+								}
+								educatorChild={educatorChild}
+								setEducatorChild={setEducatorChild}
 							/>
 						)}
 
@@ -338,6 +351,7 @@ export function FeriasDesportivasEnrollmentPage() {
 								setHealthNoContraindication={setHealthNoContraindication}
 								siblingDiscount={siblingDiscount}
 								setSiblingDiscount={setSiblingDiscount}
+								educatorChild={athleteId ? false : educatorChild === true}
 								submitting={submitting}
 								submitError={submitError}
 								onBack={() => goBack("edition")}

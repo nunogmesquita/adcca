@@ -2,6 +2,7 @@ import { useState } from "react";
 import {
 	applyFeriasChange,
 	cancelFeriasEnrollment,
+	decideFeriasEducator,
 	deleteFeriasEnrollment,
 	fetchAdminFeriasEdition,
 	fetchFeriasEnrollment,
@@ -182,6 +183,7 @@ export function FeriasEnrollmentDetailPage() {
 
 					<DaysSection {...section} />
 					<SiblingsSection {...section} />
+					<EducatorSection {...section} />
 				</>
 			)}
 		</EnrollmentDetailShell>
@@ -512,5 +514,47 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 				/>
 			)}
 		</>
+	);
+}
+
+/** A new child's "son or daughter of an educator" answer from the form, for the admin to check. */
+function EducatorSection({ enrollment, replaceEnrollment }: Readonly<SectionProps>) {
+	const [error, setError] = useState<string | null>(null);
+	if (!enrollment.educatorClaimStatus) return null;
+	const percent = String(enrollment.educatorDiscountPercent ?? "");
+	const status = t(
+		`admin.feriasDesportivas.detail.educator${enrollment.educatorClaimStatus}` as "admin.feriasDesportivas.detail.educatorPENDING",
+		{ percent },
+	);
+
+	async function decide(confirm: boolean) {
+		try {
+			replaceEnrollment(await decideFeriasEducator(enrollment.id, confirm));
+		} catch (err) {
+			setError(err instanceof Error ? err.message : String(err));
+		}
+	}
+
+	return (
+		<DetailSection title={t("admin.feriasDesportivas.detail.sectionEducator")}>
+			<div className="space-y-3">
+				<DetailField label={t("admin.feriasDesportivas.detail.educatorStatus")} value={status} />
+				{error && (
+					<p role="alert" className="text-sm text-status-danger-text">
+						{error}
+					</p>
+				)}
+				{enrollment.educatorClaimStatus === "PENDING" && enrollment.status !== "CANCELLED" && (
+					<div className="flex flex-wrap gap-2">
+						<Button variant="outline" size="sm" onClick={() => decide(true)}>
+							{t("admin.feriasDesportivas.detail.educatorConfirm")}
+						</Button>
+						<Button variant="danger" size="sm" onClick={() => decide(false)}>
+							{t("admin.feriasDesportivas.detail.educatorReject")}
+						</Button>
+					</div>
+				)}
+			</div>
+		</DetailSection>
 	);
 }

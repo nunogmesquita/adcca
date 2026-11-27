@@ -45,6 +45,7 @@ interface EditionDraft {
 	dailyPrograms: Record<string, string>;
 	closedDays?: string[];
 	siblingDiscountPercent?: string;
+	educatorDiscountPercent?: string;
 }
 
 export function FeriasEditionForm() {
@@ -72,6 +73,8 @@ export function FeriasEditionForm() {
 	// Sibling discount: off when empty
 	const [siblingDiscountOn, setSiblingDiscountOn] = useState(false);
 	const [siblingDiscountPercent, setSiblingDiscountPercent] = useState("");
+	const [educatorDiscountOn, setEducatorDiscountOn] = useState(false);
+	const [educatorDiscountPercent, setEducatorDiscountPercent] = useState("");
 
 	// Daily programs, the days the club closes, and the national holidays in the dates
 	const [dailyPrograms, setDailyPrograms] = useState<Record<string, string>>({});
@@ -98,6 +101,7 @@ export function FeriasEditionForm() {
 		dailyPrograms,
 		closedDays,
 		siblingDiscountPercent: siblingDiscountOn ? siblingDiscountPercent : "",
+		educatorDiscountPercent: educatorDiscountOn ? educatorDiscountPercent : "",
 	};
 	const applyDraft = useCallback((d: EditionDraft) => {
 		setType(d.type);
@@ -117,6 +121,8 @@ export function FeriasEditionForm() {
 		setClosedDays(d.closedDays ?? []);
 		setSiblingDiscountOn(Boolean(d.siblingDiscountPercent));
 		setSiblingDiscountPercent(d.siblingDiscountPercent ?? "");
+		setEducatorDiscountOn(Boolean(d.educatorDiscountPercent));
+		setEducatorDiscountPercent(d.educatorDiscountPercent ?? "");
 		// Only worth announcing when something was actually typed (the season is pre-filled).
 		setDraftRestored(
 			[d.startDate, d.endDate, d.maxCapacity, d.observations, d.pricePerDayAthlete].some(Boolean),
@@ -223,6 +229,8 @@ export function FeriasEditionForm() {
 				setPricePerEditionNonAthlete(edition.pricePerEditionNonAthlete?.toString() ?? "");
 				setSiblingDiscountOn(edition.siblingDiscountPercent != null);
 				setSiblingDiscountPercent(edition.siblingDiscountPercent?.toString() ?? "");
+				setEducatorDiscountOn(edition.educatorDiscountPercent != null);
+				setEducatorDiscountPercent(edition.educatorDiscountPercent?.toString() ?? "");
 				setPosterUrl(edition.posterUrl);
 
 				// Load daily programs
@@ -276,6 +284,8 @@ export function FeriasEditionForm() {
 				: undefined,
 			siblingDiscountPercent:
 				siblingDiscountOn && siblingDiscountPercent ? Number(siblingDiscountPercent) : undefined,
+			educatorDiscountPercent:
+				educatorDiscountOn && educatorDiscountPercent ? Number(educatorDiscountPercent) : undefined,
 			dailyPrograms: programsPayload,
 		};
 
@@ -509,6 +519,30 @@ export function FeriasEditionForm() {
 					{siblingDiscountOn && (
 						<p className="mt-1 text-xs text-text-light">
 							{t("admin.feriasDesportivas.editionForm.siblingDiscountHint")}
+							<div className="mt-4 flex flex-wrap items-end gap-4">
+								<CheckboxField
+									label={t("admin.feriasDesportivas.editionForm.educatorDiscount")}
+									checked={educatorDiscountOn}
+									onChange={setEducatorDiscountOn}
+								/>
+								{educatorDiscountOn && (
+									<Field
+										label={t("admin.feriasDesportivas.editionForm.educatorDiscountPercent")}
+										value={educatorDiscountPercent}
+										type="number"
+										step="1"
+										min="1"
+										max="100"
+										onChange={setEducatorDiscountPercent}
+										required
+									/>
+								)}
+							</div>
+							{educatorDiscountOn && (
+								<p className="mt-1 text-xs text-text-light">
+									{t("admin.feriasDesportivas.editionForm.educatorDiscountHint")}
+								</p>
+							)}
 						</p>
 					)}
 				</FormSection>

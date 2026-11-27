@@ -109,6 +109,8 @@ export interface AdminNotifications {
 	feriasRefunds?: NotificationSection<FeriasRefundNotification>;
 	/** Férias sibling discounts claimed on the form, to link or turn down. */
 	feriasSiblingClaims?: NotificationSection<FeriasSiblingClaimNotification>;
+	/** Férias "child of an educator" answers from the form, to confirm or turn down. */
+	feriasEducatorClaims?: NotificationSection<FeriasSiblingClaimNotification>;
 }
 
 export interface FeriasSiblingClaimNotification {
