@@ -58,6 +58,8 @@ interface EnrollmentDetailShellConfig<T extends BaseEnrollment, R extends BaseUp
 	notFoundMessage: string;
 	/** Title of the observations section */
 	observationsTitle: string;
+	/** What cancelling would do (e.g. to the payments), shown in the cancel dialog. */
+	cancelPreview?: (id: string) => Promise<ReactNode>;
 }
 
 /** What a page's sections get to edit the enrollment, one section at a time. */
@@ -68,6 +70,8 @@ export interface EnrollmentSectionProps<T, R> {
 	/** Why the last save failed, for the open EditDialog. */
 	sectionError: string | null;
 	clearSectionError: () => void;
+	/** Shows the enrollment a section's own request returned (e.g. after a change of days). */
+	replaceEnrollment: (enrollment: T) => void;
 }
 
 interface EnrollmentDetailShellProps<T extends BaseEnrollment, R extends BaseUpdateRequest> {
@@ -88,6 +92,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 	const [sectionError, setSectionError] = useState<string | null>(null);
 	const [showCancel, setShowCancel] = useState(false);
 	const [showDelete, setShowDelete] = useState(false);
+	const [cancelDetails, setCancelDetails] = useState<ReactNode>(null);
 	const observations = useSectionEdit(enrollment?.observations ?? "");
 
 	useEffect(() => {
@@ -113,6 +118,17 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 					: t("common.errorGeneric", { action: t("common.errorActions.save") }),
 			);
 			return false;
+		}
+	}
+
+	function openCancel() {
+		setCancelDetails(null);
+		setShowCancel(true);
+		if (id && config.cancelPreview) {
+			config
+				.cancelPreview(id)
+				.then(setCancelDetails)
+				.catch(() => setCancelDetails(null));
 		}
 	}
 
@@ -179,14 +195,14 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 									label: config.cancelButtonLabel,
 									icon: "event_busy",
 									variant: "danger",
-									onSelect: () => setShowCancel(true),
+									onSelect: openCancel,
 								},
 							]
 						: []
 				}
 				extraActions={
 					canCancel ? (
-						<Button variant="danger" size="sm" onClick={() => setShowCancel(true)}>
+						<Button variant="danger" size="sm" onClick={openCancel}>
 							{config.cancelButtonLabel}
 						</Button>
 					) : undefined
@@ -198,6 +214,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 					saveSection,
 					sectionError,
 					clearSectionError: () => setSectionError(null),
+					replaceEnrollment: setEnrollment,
 				})}
 
 				<DetailSection title={config.observationsTitle} onEdit={observations.open}>
@@ -239,7 +256,9 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 					variant="danger"
 					onConfirm={handleCancelEnrollment}
 					onCancel={() => setShowCancel(false)}
-				/>
+				>
+					{cancelDetails}
+				</ConfirmDialog>
 			)}
 
 			{showDelete && (

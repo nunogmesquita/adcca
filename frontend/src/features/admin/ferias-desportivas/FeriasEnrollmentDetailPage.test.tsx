@@ -9,6 +9,13 @@ const api = vi.hoisted(() => ({
 	updateFeriasEnrollment: vi.fn(),
 	cancelFeriasEnrollment: vi.fn(),
 	deleteFeriasEnrollment: vi.fn(),
+	fetchAdminFeriasEdition: vi.fn(),
+	previewFeriasChange: vi.fn(),
+	applyFeriasChange: vi.fn(),
+	previewFeriasCancel: vi.fn(),
+	fetchFeriasSiblingCandidates: vi.fn(),
+	linkFeriasSiblings: vi.fn(),
+	rejectFeriasSiblings: vi.fn(),
 }));
 
 vi.mock("@/api/adminFeriasDesportivas", () => api);
@@ -25,12 +32,40 @@ const enrollment = {
 	childBirthDate: "2015-09-10",
 	isAdccaAthlete: false,
 	selectedTiers: [],
-	selectedDays: [],
+	selectedDays: ["2026-04-06", "2026-04-07"],
 	totalAmount: 60,
 	billingMonth: "2026-04",
-	status: "CONFIRMED",
+	status: "INVOICED",
+	waitlisted: false,
 	observations: null,
 	createdAt: "2026-03-01T10:00:00",
+	paymentStatus: "PAID",
+	amountPaid: 60,
+	amountDue: 0,
+	refundPending: 0,
+	siblingDiscount: false,
+	discountPercent: null,
+	grossAmount: 60,
+	siblingClaimStatus: null,
+	siblings: [],
+};
+
+const edition = {
+	id: "ed-2",
+	name: "Férias da Páscoa 2026",
+	startDate: "2026-04-06",
+	endDate: "2026-04-08",
+	maxCapacity: null,
+	waitlistEnabled: false,
+	dailyPrograms: [],
+	holidays: [],
+	days: [],
+	pricePerDayAthlete: 25,
+	pricePerDayNonAthlete: 30,
+	pricePerWeekAthlete: null,
+	pricePerWeekNonAthlete: null,
+	pricePerEditionAthlete: null,
+	pricePerEditionNonAthlete: null,
 };
 
 function renderPage() {
@@ -47,6 +82,36 @@ function renderPage() {
 }
 
 describe("FeriasEnrollmentDetailPage", () => {
+	it("links a claimed sibling", async () => {
+		const user = userEvent.setup();
+		api.fetchFeriasEnrollment.mockResolvedValue({
+			...enrollment,
+			siblingDiscount: true,
+			discountPercent: 10,
+			siblingClaimStatus: "PENDING",
+		});
+		api.fetchFeriasSiblingCandidates.mockResolvedValue([
+			{ enrollmentId: "enr-3", childName: "Tomás Silva", parentName: "Ana Silva" },
+		]);
+		api.linkFeriasSiblings.mockResolvedValue({
+			...enrollment,
+			siblingDiscount: true,
+			discountPercent: 10,
+			siblingClaimStatus: "LINKED",
+			siblings: [{ enrollmentId: "enr-3", childName: "Tomás Silva", parentName: "Ana Silva" }],
+		});
+		renderPage();
+		expect(await screen.findByText("10% — por confirmar")).toBeInTheDocument();
+
+		await user.click(screen.getByRole("button", { name: "Ligar irmãos" }));
+		const dialog = await screen.findByRole("dialog");
+		await user.click(within(dialog).getByLabelText("Tomás Silva (Ana Silva)"));
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		expect(await screen.findByText("10% — irmãos ligados")).toBeInTheDocument();
+		expect(api.linkFeriasSiblings).toHaveBeenCalledWith("enr-2", ["enr-3"]);
+	});
+
 	afterEach(cleanup);
 
 	beforeEach(() => {
@@ -54,28 +119,65 @@ describe("FeriasEnrollmentDetailPage", () => {
 		api.fetchFeriasEnrollment.mockResolvedValue(enrollment);
 	});
 
-	it("edits the child in a dialog, the ADCCA flag included", async () => {
-		// Given
+	it("edits the child in a dialog", async () => {
 		const user = userEvent.setup();
-		api.updateFeriasEnrollment.mockResolvedValue({ ...enrollment, isAdccaAthlete: true });
+		api.updateFeriasEnrollment.mockResolvedValue({ ...enrollment, childName: "Rita S." });
 		renderPage();
 		await screen.findByRole("heading", { name: "Rita Silva" });
 
-		// When
 		await user.click(screen.getByRole("button", { name: "Editar criança" }));
 		const dialog = await screen.findByRole("dialog");
-		await user.click(within(dialog).getByRole("checkbox"));
+		const name = within(dialog).getByRole("textbox", { name: /Nome/ });
+		await user.clear(name);
+		await user.type(name, "Rita S.");
 		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
 
-		// Then
 		await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
 		expect(api.updateFeriasEnrollment).toHaveBeenCalledWith("enr-2", {
-			childName: "Rita Silva",
+			childName: "Rita S.",
 			childBirthDate: "2015-09-10",
 			childNif: "",
-			isAdccaAthlete: true,
 			observations: undefined,
 		});
+	});
+
+	it("changes the days after showing what the family pays more", async () => {
+		const user = userEvent.setup();
+		api.fetchAdminFeriasEdition.mockResolvedValue(edition);
+		api.previewFeriasChange.mockResolvedValue({
+			oldTotal: 60,
+			newTotal: 90,
+			paid: 60,
+			unpaidBefore: 0,
+			unpaidAfter: 0,
+			newInvoice: 30,
+			refund: 0,
+			fullDays: [],
+		});
+		api.applyFeriasChange.mockResolvedValue({
+			...enrollment,
+			selectedDays: ["2026-04-06", "2026-04-07", "2026-04-08"],
+			totalAmount: 90,
+		});
+		renderPage();
+		await screen.findByRole("heading", { name: "Rita Silva" });
+
+		await user.click(screen.getByRole("button", { name: "Editar dias e preço" }));
+		const dialog = await screen.findByRole("dialog");
+		await user.click(await within(dialog).findByLabelText("Selecionar todos os dias"));
+		await user.click(within(dialog).getByRole("button", { name: "Rever alteração" }));
+
+		const confirm = await screen.findByRole("dialog", { name: "Confirmar alteração" });
+		expect(within(confirm).getByText("Nova fatura para a diferença")).toBeInTheDocument();
+		expect(within(confirm).getByText("30,00 €")).toBeInTheDocument();
+		await user.click(within(confirm).getByRole("button", { name: "Confirmar alteração" }));
+
+		await waitFor(() =>
+			expect(api.applyFeriasChange).toHaveBeenCalledWith("enr-2", {
+				selectedDays: ["2026-04-06", "2026-04-07", "2026-04-08"],
+				isAdccaAthlete: false,
+			}),
+		);
 	});
 
 	it("shows an empty observations section that can still be edited", async () => {

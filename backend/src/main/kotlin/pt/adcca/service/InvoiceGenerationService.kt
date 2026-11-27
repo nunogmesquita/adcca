@@ -37,7 +37,6 @@ class InvoiceGenerationService(
     private val feeSuspensionService: FeeSuspensionService,
     private val parentCreditService: ParentCreditService,
     private val equipmentOrderService: EquipmentOrderService,
-    private val feriasDesportivasEnrollmentService: FeriasDesportivasEnrollmentService,
     private val coloniasEnrollmentService: ColoniasEnrollmentService,
 ) {
 
@@ -84,11 +83,9 @@ class InvoiceGenerationService(
     ): List<InvoiceLineItem> {
         val fees = invoiceLineItemRepository.enrollmentsBilledFor(parentId, referenceMonth).toSet()
         val colonias = invoiceLineItemRepository.coloniasBilledFor(parentId).toSet()
-        val ferias = invoiceLineItemRepository.feriasBilledFor(parentId).toSet()
         return lineItems.filterNot { line ->
             (line.type == LineItemType.MONTHLY_FEE && line.enrollment?.id in fees) ||
-                line.coloniasEnrollment?.id in colonias ||
-                line.feriasDesportivasEnrollment?.id in ferias
+                line.coloniasEnrollment?.id in colonias
         }
     }
 
@@ -165,7 +162,7 @@ class InvoiceGenerationService(
     }
 
     /**
-     * Off-cycle invoice for a single colónias/férias place confirmed after its billing month's run
+     * Off-cycle invoice for a single colónias place confirmed after its billing month's run
      * (see [CampCatchUpBillingListener]). Returns null if the place is no longer confirmed.
      */
     @Transactional
@@ -177,15 +174,6 @@ class InvoiceGenerationService(
                     return null
                 }
                 enrollment.parent to { invoice: Invoice -> coloniasLineItem(invoice, enrollment) }
-            }
-            CampProgram.FERIAS -> {
-                val enrollment = feriasDesportivasEnrollmentService.findById(event.enrollmentId)
-                if (enrollment.waitlisted ||
-                    enrollment.status == pt.adcca.model.FeriasDesportivasEnrollmentStatus.CANCELLED
-                ) {
-                    return null
-                }
-                enrollment.parent to { invoice: Invoice -> feriasLineItem(invoice, enrollment) }
             }
         }
         val invoice = Invoice(
@@ -205,15 +193,6 @@ class InvoiceGenerationService(
         amount = enrollment.amount,
         type = LineItemType.COLONIAS,
     )
-
-    private fun feriasLineItem(invoice: Invoice, enrollment: pt.adcca.model.FeriasDesportivasEnrollment) =
-        InvoiceLineItem(
-            invoice = invoice,
-            feriasDesportivasEnrollment = enrollment,
-            description = "Férias Desportivas - ${enrollment.childName}",
-            amount = enrollment.totalAmount,
-            type = LineItemType.FERIAS_DESPORTIVAS,
-        )
 
     private fun finalizeInvoice(
         invoice: Invoice,
@@ -239,7 +218,6 @@ class InvoiceGenerationService(
         val lineItems = mutableListOf<InvoiceLineItem>()
         if (includeActivityFees) addEnrollmentFees(parentId, invoice, lineItems)
         addEquipmentOrders(parentId, referenceMonth, invoice, lineItems)
-        addFeriasDesportivasCharges(parentId, referenceMonth, invoice, lineItems)
         addColoniasCharges(parentId, referenceMonth, invoice, lineItems)
         return lineItems
     }
@@ -457,18 +435,6 @@ class InvoiceGenerationService(
             )
         }
         EquipmentOrderBilling.markInvoiced(orders)
-    }
-
-    private fun addFeriasDesportivasCharges(
-        parentId: UUID,
-        referenceMonth: String,
-        invoice: Invoice,
-        lineItems: MutableList<InvoiceLineItem>,
-    ) {
-        feriasDesportivasEnrollmentService.listByParentAndMonth(parentId, referenceMonth)
-            // Never bill waitlisted (not a secured spot) or cancelled enrollments.
-            .filter { !it.waitlisted && it.status != pt.adcca.model.FeriasDesportivasEnrollmentStatus.CANCELLED }
-            .forEach { enrollment -> lineItems.add(feriasLineItem(invoice, enrollment)) }
     }
 
     private fun addColoniasCharges(

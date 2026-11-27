@@ -11,9 +11,13 @@ const api = vi.hoisted(() => ({
 	updateFeriasEdition: vi.fn(),
 	uploadFeriasPoster: vi.fn(),
 	deleteFeriasPoster: vi.fn(),
+	fetchFeriasHolidays: vi.fn(() => Promise.resolve([])),
 }));
 
 vi.mock("@/api/adminFeriasDesportivas", () => api);
+vi.mock("@/api/seasons", () => ({
+	fetchSeasons: () => Promise.resolve([{ id: "s1", name: "2026/2027", active: true }]),
+}));
 
 const DRAFT_KEY = "adcca:ferias-edition-draft";
 
@@ -57,7 +61,7 @@ describe("FeriasEditionForm draft", () => {
 		renderForm();
 
 		expect(await screen.findByText(/Recuperámos o rascunho/)).toBeTruthy();
-		expect((screen.getByLabelText(/Capacidade máxima/) as HTMLInputElement).value).toBe("30");
+		expect((screen.getByLabelText(/Capacidade por dia/) as HTMLInputElement).value).toBe("30");
 		expect((screen.getByLabelText(/Preço por dia \(atleta\)/) as HTMLInputElement).value).toBe(
 			"12",
 		);
@@ -76,7 +80,7 @@ describe("FeriasEditionForm draft", () => {
 		);
 		renderForm();
 
-		await screen.findByLabelText(/Capacidade máxima/);
+		await screen.findByLabelText(/Capacidade por dia/);
 		expect(screen.queryByText(/Recuperámos o rascunho/)).toBeNull();
 	});
 

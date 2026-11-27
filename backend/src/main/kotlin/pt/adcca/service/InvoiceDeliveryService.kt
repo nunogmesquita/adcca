@@ -30,19 +30,36 @@ class InvoiceDeliveryService(
     private val log = LoggerFactory.getLogger(InvoiceDeliveryService::class.java)
 
     /**
-     * Sets the due date (Vencimento) and payment note number, issues the payment instruments,
-     * sends the payment email, and persists the invoice as SENT. A missing instrument is tolerated
-     * (the email is still sent), matching the batch behavior.
+     * Sets the due date (Vencimento; [dueDate], or the usual days from today) and payment note
+     * number, issues the payment instruments, sends the payment email, and persists the invoice as
+     * SENT. A missing instrument is tolerated (the email is still sent), matching the batch behavior.
      */
     @Transactional
-    fun deliver(invoice: Invoice): Invoice {
+    fun deliver(invoice: Invoice, dueDate: LocalDate? = null): Invoice {
         if (invoice.netAmount.signum() == 0) return settleByCredit(invoice)
         // The due date comes first: the payment instruments stay valid until it plus the grace period.
-        invoice.dueDate = LocalDate.now(clock).plusDays(settingsService.getSettings().paymentDueDays.toLong())
+        invoice.dueDate = dueDate
+            ?: LocalDate.now(clock).plusDays(settingsService.getSettings().paymentDueDays.toLong())
         paymentNoticeService.sendPaymentEmail(invoice)
         invoice.status = InvoiceStatus.SENT
         invoice.sentAt = clock.instant()
         return invoiceRepository.save(invoice)
+    }
+
+    /**
+     * Like [deliver] but without the payment email, for a caller that tells the parent itself (the
+     * Férias booking email): due date, note number and payment instruments, and the invoice SENT.
+     */
+    @Transactional
+    fun issue(invoice: Invoice, dueDate: LocalDate? = null): PaymentNotice {
+        // The due date comes first: the payment instruments stay valid until it plus the grace period.
+        invoice.dueDate = dueDate
+            ?: LocalDate.now(clock).plusDays(settingsService.getSettings().paymentDueDays.toLong())
+        val notice = paymentNoticeService.prepare(invoice)
+        invoice.status = InvoiceStatus.SENT
+        invoice.sentAt = clock.instant()
+        invoiceRepository.save(invoice)
+        return notice
     }
 
     /**

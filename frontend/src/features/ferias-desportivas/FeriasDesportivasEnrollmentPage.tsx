@@ -1,6 +1,7 @@
 import { useCallback, useMemo, useState } from "react";
 import { useNavigate } from "react-router";
 import type { AthleteSearchResult } from "@/api/client";
+import type { PublicEditionEnrollmentResponse } from "@/api/colonias";
 import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
@@ -25,7 +26,6 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
-import { spotsLeft } from "@/utils/capacity";
 import { formatDate } from "@/utils/dateUtils";
 import { FeriasPosterStrip } from "./components/FeriasPosterStrip";
 import { isFeriasAge } from "./feriasAge";
@@ -68,6 +68,7 @@ interface FeriasFormState {
 	selectedEditionId: string | null;
 	selectedDays: string[];
 	observations: string;
+	siblingDiscount?: boolean;
 }
 
 export function FeriasDesportivasEnrollmentPage() {
@@ -103,6 +104,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [selectedEditionId, setSelectedEditionId] = useState<string | null>(null);
 	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
+	const [siblingDiscount, setSiblingDiscount] = useState(false);
 	// Not kept in the saved draft: the guardian declares again each time.
 	const [healthFit, setHealthFit] = useState(false);
 	const [healthNoContraindication, setHealthNoContraindication] = useState(false);
@@ -110,6 +112,7 @@ export function FeriasDesportivasEnrollmentPage() {
 	// Submission
 	const [submitting, setSubmitting] = useState(false);
 	const [submitError, setSubmitError] = useState<string | null>(null);
+	const [result, setResult] = useState<PublicEditionEnrollmentResponse | null>(null);
 
 	// Persistence
 	const formState: FeriasFormState = useMemo(
@@ -126,6 +129,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			selectedEditionId,
 			selectedDays,
 			observations,
+			siblingDiscount,
 		}),
 		[
 			step,
@@ -140,6 +144,7 @@ export function FeriasDesportivasEnrollmentPage() {
 			selectedEditionId,
 			selectedDays,
 			observations,
+			siblingDiscount,
 		],
 	);
 
@@ -156,6 +161,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		setSelectedEditionId(data.selectedEditionId ?? null);
 		setSelectedDays(data.selectedDays ?? []);
 		setObservations(data.observations ?? "");
+		setSiblingDiscount(data.siblingDiscount ?? false);
 	}, []);
 
 	const { clearPersistedState } = useFormPersistence<FeriasFormState>(
@@ -197,7 +203,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		setSubmitting(true);
 		setSubmitError(null);
 		try {
-			await submitFeriasDesportivasEnrollment(
+			const response = await submitFeriasDesportivasEnrollment(
 				{
 					editionId: selectedEditionId,
 					childName,
@@ -207,6 +213,7 @@ export function FeriasDesportivasEnrollmentPage() {
 					selectedDays,
 					healthDeclaration: healthFit && healthNoContraindication,
 					observations: observations || undefined,
+					siblingDiscount,
 					athleteId: athleteId || undefined,
 					parentName: parentName || undefined,
 					parentEmail: parentEmail || undefined,
@@ -214,6 +221,7 @@ export function FeriasDesportivasEnrollmentPage() {
 				},
 				getParentVerificationToken(),
 			);
+			setResult(response);
 			clearPersistedState();
 			setStep("success");
 		} catch (err) {
@@ -300,7 +308,8 @@ export function FeriasDesportivasEnrollmentPage() {
 
 						{step === "edition" && (
 							<StepDaySelect
-								editions={openEditions}
+								// The edition was chosen on the first step, where the child's age was checked for it.
+								editions={openEditions.filter((e) => e.id === selectedEditionId)}
 								isAdccaAthlete={isAdccaAthlete}
 								selectedEditionId={selectedEditionId}
 								setSelectedEditionId={setSelectedEditionId}
@@ -327,6 +336,8 @@ export function FeriasDesportivasEnrollmentPage() {
 								setHealthFit={setHealthFit}
 								healthNoContraindication={healthNoContraindication}
 								setHealthNoContraindication={setHealthNoContraindication}
+								siblingDiscount={siblingDiscount}
+								setSiblingDiscount={setSiblingDiscount}
 								submitting={submitting}
 								submitError={submitError}
 								onBack={() => goBack("edition")}
@@ -338,7 +349,10 @@ export function FeriasDesportivasEnrollmentPage() {
 						{step === "success" && (
 							<EnrollmentSuccess
 								title={t("ferias.stepSummary.successTitle")}
-								subtitle={t("ferias.stepSummary.successMessage")}
+								subtitle={successMessage(
+									result,
+									openEditions.find((e) => e.id === selectedEditionId)?.startDate,
+								)}
 								onConclude={() => navigate("/")}
 							/>
 						)}
@@ -347,6 +361,27 @@ export function FeriasDesportivasEnrollmentPage() {
 			</div>
 		</div>
 	);
+}
+
+/** What the family needs to know after sending the form: confirmed or waiting, and how they pay. */
+export function successMessage(
+	result: PublicEditionEnrollmentResponse | null,
+	firstDay: string | undefined,
+): string {
+	if (!result) return t("ferias.stepSummary.successMessage");
+	if (result.waitlisted) return t("ferias.stepSummary.successWaitlisted");
+	const parts = [
+		result.merged ? t("ferias.stepSummary.successMerged") : null,
+		result.amount > 0
+			? t("ferias.stepSummary.successPayment", { date: firstDay ? formatDate(firstDay) : "" })
+			: t("ferias.stepSummary.successNothingToPay"),
+		(result.waitlistedDays?.length ?? 0) > 0
+			? t("ferias.stepSummary.successSomeWaitlisted", {
+					count: String(result.waitlistedDays?.length),
+				})
+			: null,
+	];
+	return parts.filter(Boolean).join(" ");
 }
 
 // --- Edition Cards Step ---
@@ -429,13 +464,6 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 									{isOpen && edition?.observations && (
 										<span className="text-body-sm text-prose mt-1 block whitespace-pre-line text-on-surface-variant">
 											{edition.observations}
-										</span>
-									)}
-									{isOpen && edition?.maxCapacity != null && (
-										<span className="text-body-sm text-text-muted">
-											{t("ferias.editionCards.spots", {
-												count: String(spotsLeft(edition.maxCapacity, edition.enrollmentCount)),
-											})}
 										</span>
 									)}
 								</span>

@@ -27,6 +27,14 @@ export interface DailyProgram {
 	id: string;
 	date: string;
 	programName: string | null;
+	/** Closed by the club: not bookable. */
+	closed: boolean;
+}
+
+/** A national holiday on a weekday of the edition: never bookable. */
+export interface Holiday {
+	date: string;
+	name: string;
 }
 
 export interface FeriasDesportivasEdition {
@@ -47,7 +55,12 @@ export interface FeriasDesportivasEdition {
 	pricePerWeekNonAthlete: number | null;
 	pricePerEditionAthlete: number | null;
 	pricePerEditionNonAthlete: number | null;
+	/** Percentage off for siblings booked in the edition; null when it offers none. */
+	siblingDiscountPercent: number | null;
 	dailyPrograms: DailyProgram[];
+	holidays: Holiday[];
+	/** Confirmed children on each day that has any; [maxCapacity] is per day. */
+	days: { date: string; taken: number }[];
 	/** A signed link to the edition's Cartaz; null when it has none. */
 	posterUrl: string | null;
 	createdAt: string | null;
@@ -63,6 +76,8 @@ export interface CreateFeriasDesportivasEnrollmentRequest {
 	isAdccaAthlete: boolean;
 	selectedDays?: string[];
 	observations?: string;
+	/** The family has another child booked in the edition. */
+	siblingDiscount?: boolean;
 	parentName?: string;
 	parentEmail?: string;
 	parentPhone?: string;
@@ -79,6 +94,8 @@ export interface PublicFeriasDesportivasEnrollmentRequest {
 	healthDeclaration: boolean;
 	selectedDays?: string[];
 	observations?: string;
+	/** The family has another child booked in the edition. */
+	siblingDiscount?: boolean;
 	parentName?: string;
 	parentEmail?: string;
 	parentPhone?: string;
@@ -104,6 +121,26 @@ export interface FeriasDesportivasEnrollmentResponse {
 	waitlisted: boolean;
 	observations: string | null;
 	createdAt: string | null;
+	/** UNBILLED, UNPAID, PARTIAL or PAID, from the booking's own invoices. */
+	paymentStatus: string;
+	amountPaid: number;
+	amountDue: number;
+	/** Owed back by hand and not refunded yet. */
+	refundPending: number;
+	siblingDiscount: boolean;
+	discountPercent: number | null;
+	/** The price before the sibling discount. */
+	grossAmount: number | null;
+	/** PENDING, LINKED or REJECTED; null when never claimed. */
+	siblingClaimStatus: string | null;
+	/** The brothers and sisters linked with this child in the edition. */
+	siblings: FeriasSiblingRef[];
+}
+
+export interface FeriasSiblingRef {
+	enrollmentId: string;
+	childName: string;
+	parentName: string;
 }
 
 // --- API functions ---

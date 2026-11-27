@@ -58,7 +58,10 @@ class PaymentNotePdfService(
             .replace("{{payer_nif}}", esc(parent.nif ?: "—"))
             .replace("{{issue_date}}", esc(dateFormatter.format(invoice.sentAt ?: Instant.now())))
             .replace("{{due_date}}", esc(invoice.dueDate?.let { DATE.format(it) } ?: "—"))
-            .replace("{{reference}}", esc(invoice.referenceMonth))
+            .replace(
+                "{{reference}}",
+                esc(invoice.feriasEditionName()?.let { "Férias Desportivas $it" } ?: invoice.referenceMonth),
+            )
             .replace("{{line_items_rows}}", PdfTemplateSupport.lineItemRows(items, ::money, discountAsNegative = true))
             .replace("{{observations}}", esc(OBSERVATIONS))
             .replace("{{sum_amount}}", money(lineSum))

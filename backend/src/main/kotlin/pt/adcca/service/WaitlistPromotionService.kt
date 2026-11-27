@@ -10,15 +10,10 @@ import pt.adcca.model.ColoniasEnrollment
 import pt.adcca.model.ColoniasEnrollmentStatus
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.FeriasDesportivasEdition
-import pt.adcca.model.FeriasDesportivasEnrollment
-import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.ColoniasEditionRepository
 import pt.adcca.repository.ColoniasEnrollmentRepository
 import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.FeriasDesportivasEditionRepository
-import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 
 /**
  * Promotes waitlisted athletes to confirmed enrollments when spots free up in an activity —
@@ -38,8 +33,6 @@ class WaitlistPromotionService(
     private val capacityHelper: CapacityHelper,
     private val coloniasEnrollmentRepository: ColoniasEnrollmentRepository,
     private val coloniasEditionRepository: ColoniasEditionRepository,
-    private val feriasEnrollmentRepository: FeriasDesportivasEnrollmentRepository,
-    private val feriasEditionRepository: FeriasDesportivasEditionRepository,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
 ) {
 
@@ -118,43 +111,6 @@ class WaitlistPromotionService(
         coloniasEnrollmentRepository.save(enrollment)
         eventPublisher.publishEvent(
             CampEnrollmentConfirmedEvent(CampProgram.COLONIAS, enrollment.id!!, enrollment.billingMonth),
-        )
-        emailService.sendEditionWaitlistOpening(
-            email = enrollment.parent.email,
-            parentName = enrollment.parent.name,
-            childName = enrollment.childName,
-            editionName = edition.name,
-        )
-    }
-
-    /**
-     * Promotes as many oldest-waitlisted Férias Desportivas enrollments as fit the edition's free
-     * spots. Confirmed = not waitlisted and not cancelled. Never demotes.
-     */
-    @Transactional
-    fun promoteForFeriasEdition(editionId: UUID): Int {
-        // Row-locked like the enrollment paths, so two concurrent cancellations can't both see
-        // the same free spots and over-promote.
-        val edition = feriasEditionRepository.findByIdForUpdate(editionId) ?: return 0
-
-        val confirmed = feriasEnrollmentRepository
-            .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, FeriasDesportivasEnrollmentStatus.CANCELLED)
-        val free = capacityHelper.freeSpots(confirmed, edition.maxCapacity)
-        if (free <= 0) return 0
-
-        val toPromote = feriasEnrollmentRepository
-            .findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
-            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
-            .take(free)
-        toPromote.forEach { promoteFerias(it, edition) }
-        return toPromote.size
-    }
-
-    private fun promoteFerias(enrollment: FeriasDesportivasEnrollment, edition: FeriasDesportivasEdition) {
-        enrollment.waitlisted = false
-        feriasEnrollmentRepository.save(enrollment)
-        eventPublisher.publishEvent(
-            CampEnrollmentConfirmedEvent(CampProgram.FERIAS, enrollment.id!!, enrollment.billingMonth),
         )
         emailService.sendEditionWaitlistOpening(
             email = enrollment.parent.email,

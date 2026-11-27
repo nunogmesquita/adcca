@@ -84,10 +84,23 @@ class EmailTemplatesPreviewTest {
             "parentName" to "Maria Silva", "childName" to "João Silva",
             "editionName" to "Colónias Semana 1", "dates" to "14-18 Jul 2026",
         ),
-        EmailService.TEMPLATE_FERIAS_CONFIRMATION to mapOf(
-            "parentName" to "Maria Silva", "childName" to "Pedro Silva", "editionName" to "Julho 2026",
-            "days" to listOf("Semana 1 - Manhã", "Semana 2 - Dia inteiro", "Total: 90.00"),
-            "totalAmount" to "90.00",
+        EmailService.TEMPLATE_FERIAS_BOOKING to mapOf(
+            "parentName" to "Maria Silva", "change" to "CONFIRMED", "editionName" to "Natal 2026/2027",
+            "children" to listOf(
+                FeriasEmailChild(
+                    "Pedro Silva",
+                    weeks = listOf("Semana de 21 dez.: seg. 21, ter. 22, qua. 23"),
+                    waitingWeeks = listOf("Semana de 28 dez.: seg. 28"),
+                    cancelled = false,
+                ),
+            ),
+            "payments" to listOf(
+                FeriasEmailPayment(
+                    "Pedro Silva", "150,00 €", "21/12/2026", "12537", "598 026 190", "20/01/2027",
+                    "https://example.com/mbway", "2026/7",
+                ),
+            ),
+            "refund" to null,
         ),
         EmailService.TEMPLATE_EQUIPMENT_CONFIRMATION to mapOf(
             "parentName" to "Maria Silva", "athleteName" to "Tomás Silva",

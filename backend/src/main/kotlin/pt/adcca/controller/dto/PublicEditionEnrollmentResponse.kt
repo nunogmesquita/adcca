@@ -16,4 +16,8 @@ data class PublicEditionEnrollmentResponse(
     val status: String,
     val waitlisted: Boolean,
     val selectedDays: List<String> = emptyList(),
+    /** Férias: days that had no place and wait on the waiting list. */
+    val waitlistedDays: List<String> = emptyList(),
+    /** Férias: the days were added to a booking the child already had. */
+    val merged: Boolean = false,
 )

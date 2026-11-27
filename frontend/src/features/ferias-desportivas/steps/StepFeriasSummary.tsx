@@ -22,6 +22,9 @@ interface StepFeriasSummaryProps {
 	setHealthFit: (v: boolean) => void;
 	healthNoContraindication: boolean;
 	setHealthNoContraindication: (v: boolean) => void;
+	/** The family has another child booked in the edition (only when it offers a sibling discount). */
+	siblingDiscount?: boolean;
+	setSiblingDiscount?: (v: boolean) => void;
 	submitting: boolean;
 	submitError: string | null;
 	onBack: () => void;
@@ -43,15 +46,23 @@ export function StepFeriasSummary({
 	setHealthFit,
 	healthNoContraindication,
 	setHealthNoContraindication,
+	siblingDiscount = false,
+	setSiblingDiscount,
 	submitting,
 	submitError,
 	onBack,
 	onSubmit,
 }: Readonly<StepFeriasSummaryProps>) {
+	const siblingPercent = edition?.siblingDiscountPercent ?? null;
 	const pricing = useMemo(
 		() =>
 			edition
-				? feriasPricing(edition, selectedDays, isAdccaAthlete)
+				? feriasPricing(
+						edition,
+						selectedDays,
+						isAdccaAthlete,
+						siblingDiscount ? siblingPercent : null,
+					)
 				: {
 						total: 0,
 						fullWeeks: 0,
@@ -59,8 +70,9 @@ export function StepFeriasSummary({
 						dayPrice: 0,
 						weekPrice: 0,
 						fullEdition: false,
+						discount: 0,
 					},
-		[edition, selectedDays, isAdccaAthlete],
+		[edition, selectedDays, isAdccaAthlete, siblingDiscount, siblingPercent],
 	);
 
 	return (
@@ -120,11 +132,26 @@ export function StepFeriasSummary({
 					)}
 				</div>
 
+				{pricing.discount > 0 && (
+					<div className="flex justify-between text-sm">
+						<span>
+							{t("ferias.stepSummary.siblingDiscountLine", { percent: String(siblingPercent) })}
+						</span>
+						<span>−{money(pricing.discount)}</span>
+					</div>
+				)}
+
 				<div className="border-t border-outline pt-3 flex justify-between text-base font-semibold">
 					<span>{t("ferias.stepSummary.totalLabel")}</span>
 					<span>{money(pricing.total)}</span>
 				</div>
 			</div>
+
+			{siblingPercent != null && setSiblingDiscount && (
+				<ConsentCheckbox checked={siblingDiscount} onChange={setSiblingDiscount}>
+					{t("ferias.stepSummary.siblingDiscount", { percent: String(siblingPercent) })}
+				</ConsentCheckbox>
+			)}
 
 			<FieldGroup legend={t("ferias.stepSummary.declarations")}>
 				<ConsentCheckbox checked={healthFit} onChange={setHealthFit}>

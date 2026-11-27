@@ -1,0 +1,273 @@
+package pt.adcca.service
+
+import java.math.BigDecimal
+import java.time.Clock
+import java.time.LocalDate
+import java.util.UUID
+import org.slf4j.LoggerFactory
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
+import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
+import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.FeriasDesportivasEnrollmentStatus
+import pt.adcca.model.FeriasRefund
+import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceLineItem
+import pt.adcca.model.InvoiceStatus
+import pt.adcca.model.LineItemType
+import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+import pt.adcca.repository.FeriasRefundRepository
+import pt.adcca.repository.InvoiceLineItemRepository
+import pt.adcca.repository.InvoiceRepository
+
+/** Days between a booking and its payment deadline when the edition starts sooner than that. */
+private const val MIN_DAYS_TO_PAY = 3L
+
+/** What a change to a booking would do to its payments. */
+data class FeriasPaymentPreview(
+    val oldTotal: BigDecimal,
+    val newTotal: BigDecimal,
+    /** Already paid. */
+    val paid: BigDecimal,
+    /** On the unpaid invoice now, and after the change. */
+    val unpaidBefore: BigDecimal,
+    val unpaidAfter: BigDecimal,
+    /** Asked for on a new invoice (days added after paying). */
+    val newInvoice: BigDecimal,
+    /** Owed back by hand. */
+    val refund: BigDecimal,
+)
+
+enum class FeriasPaymentStatus { UNBILLED, UNPAID, PARTIAL, PAID }
+
+data class FeriasPaymentSummary(
+    val status: FeriasPaymentStatus,
+    val paid: BigDecimal,
+    val due: BigDecimal,
+    val refundPending: BigDecimal,
+)
+
+/** What billing a booking did. */
+data class FeriasBillingOutcome(
+    /** The unpaid invoice now asking for payment, when there is one. */
+    val invoiceToPay: Invoice?,
+    /** Money owed back by hand, when the booking now costs less than what was paid. */
+    val refund: BigDecimal,
+    /** The invoice's payment data (references, note), for the parent's email. */
+    val notice: PaymentNotice? = null,
+)
+
+/**
+ * Bills Férias bookings on their own, apart from the monthly invoice: as soon as a booking is
+ * confirmed it gets an invoice, due on the edition's first day (or a few days on, for a late
+ * booking). When the booking changes, only the difference with what it was billed is charged or
+ * given back:
+ * - more to pay: the booking's unpaid invoice grows, or a new invoice asks for the difference;
+ * - less to pay: the unpaid invoice shrinks (cancelled quietly at zero) and anything already paid
+ *   is owed back as a refund the club makes by hand. Férias never use or create account credit.
+ */
+@Service
+class FeriasBillingService(
+    private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
+    private val invoiceLineItemRepository: InvoiceLineItemRepository,
+    private val invoiceRepository: InvoiceRepository,
+    private val refundRepository: FeriasRefundRepository,
+    private val invoiceRecalculator: InvoiceRecalculator,
+    private val invoiceCancellationService: InvoiceCancellationService,
+    private val invoiceDeliveryService: InvoiceDeliveryService,
+    private val paymentNoticeService: PaymentNoticeService,
+    private val clock: Clock = Clock.system(BusinessTime.ZONE_ID),
+) {
+
+    private val log = LoggerFactory.getLogger(FeriasBillingService::class.java)
+
+    /** What the booking should cost now: nothing while it waits or once it is cancelled. */
+    fun target(booking: FeriasDesportivasEnrollment): BigDecimal =
+        if (booking.waitlisted || booking.status == FeriasDesportivasEnrollmentStatus.CANCELLED) {
+            BigDecimal.ZERO
+        } else {
+            booking.totalAmount
+        }
+
+    /** The booking's charges on invoices that still count (not cancelled). */
+    fun liveLines(bookingId: UUID): List<InvoiceLineItem> =
+        invoiceLineItemRepository.findByFeriasDesportivasEnrollmentId(bookingId)
+            .filter { it.invoice.status != InvoiceStatus.CANCELLED }
+
+    /**
+     * What changing the booking's cost from what it is billed to [newTotal] would do, without doing
+     * it: the same rules as [bill] (unpaid invoice first, then a new invoice or a refund).
+     */
+    @Transactional(readOnly = true)
+    fun preview(booking: FeriasDesportivasEnrollment, newTotal: BigDecimal): FeriasPaymentPreview {
+        val lines = liveLines(booking.id!!)
+        val paid = lines.filter { it.invoice.status == InvoiceStatus.PAID }.sumOf { it.netAmount }
+        val unpaid = lines.filter { isUnpaid(it.invoice) }.sumOf { it.netAmount }
+        val delta = newTotal.subtract(paid).subtract(unpaid)
+        val unpaidAfter = if (delta.signum() >= 0) {
+            if (unpaid.signum() > 0 || paid.signum() == 0) unpaid.add(delta) else unpaid
+        } else {
+            unpaid.add(delta).max(BigDecimal.ZERO)
+        }
+        val newInvoice = if (delta.signum() > 0 && unpaid.signum() == 0 && paid.signum() > 0) delta else BigDecimal.ZERO
+        val refund = if (delta.signum() < 0) delta.negate().subtract(unpaid).max(BigDecimal.ZERO) else BigDecimal.ZERO
+        return FeriasPaymentPreview(
+            oldTotal = booking.totalAmount,
+            newTotal = newTotal,
+            paid = paid,
+            unpaidBefore = unpaid,
+            unpaidAfter = unpaidAfter,
+            newInvoice = newInvoice,
+            refund = refund,
+        )
+    }
+
+    /** What the booking's family has paid and still owes for it. */
+    @Transactional(readOnly = true)
+    fun summary(bookingId: UUID): FeriasPaymentSummary {
+        val lines = liveLines(bookingId)
+        val paid = lines.filter { it.invoice.status == InvoiceStatus.PAID }.sumOf { it.netAmount }
+        val due = lines.filter { isUnpaid(it.invoice) }.sumOf { it.netAmount }
+        val refundPending = refundRepository.findByEnrollmentId(bookingId)
+            .filter { it.refundedAt == null }.sumOf { it.amount }
+        val status = when {
+            lines.isEmpty() -> FeriasPaymentStatus.UNBILLED
+            due.signum() == 0 -> FeriasPaymentStatus.PAID
+            paid.signum() > 0 -> FeriasPaymentStatus.PARTIAL
+            else -> FeriasPaymentStatus.UNPAID
+        }
+        return FeriasPaymentSummary(status, paid, due, refundPending)
+    }
+
+    /** Refunds still to make, oldest first; only [editionId]'s when given. */
+    @Transactional(readOnly = true)
+    fun pendingRefunds(editionId: UUID? = null): List<FeriasRefund> =
+        refundRepository.findByRefundedAtIsNullOrderByCreatedAtAsc()
+            .filter { editionId == null || it.enrollment.edition.id == editionId }
+
+    /** The club refunded it by hand. */
+    @Transactional
+    fun markRefunded(refundId: UUID, by: String): FeriasRefund {
+        val refund = refundRepository.findById(refundId)
+            .orElseThrow { NotFoundException(Messages.FERIAS_REFUND_NOT_FOUND.format(refundId)) }
+        if (refund.refundedAt == null) {
+            refund.refundedAt = clock.instant()
+            refund.refundedBy = by
+        }
+        return refundRepository.save(refund)
+    }
+
+    /** Brings what the booking is billed in line with what it costs now. */
+    @Transactional
+    fun bill(bookingId: UUID): FeriasBillingOutcome {
+        val booking = enrollmentRepository.findByIdForUpdate(bookingId)
+            ?: return FeriasBillingOutcome(null, BigDecimal.ZERO)
+        val lines = liveLines(bookingId)
+        val delta = target(booking).subtract(lines.sumOf { it.netAmount })
+        val outcome = when {
+            delta.signum() > 0 -> charge(booking, lines, delta)
+            delta.signum() < 0 -> giveBack(booking, lines, delta.negate())
+            else -> lines.map { it.invoice }.firstOrNull(::isUnpaid)
+                .let { FeriasBillingOutcome(it, BigDecimal.ZERO, it?.let(paymentNoticeService::prepare)) }
+        }
+        if (booking.status == FeriasDesportivasEnrollmentStatus.PENDING && liveLines(bookingId).isNotEmpty()) {
+            booking.status = FeriasDesportivasEnrollmentStatus.INVOICED
+            enrollmentRepository.save(booking)
+        }
+        return outcome
+    }
+
+    private fun charge(
+        booking: FeriasDesportivasEnrollment,
+        lines: List<InvoiceLineItem>,
+        amount: BigDecimal,
+    ): FeriasBillingOutcome {
+        val unpaidLine = lines.firstOrNull { isUnpaid(it.invoice) }
+        if (unpaidLine != null) {
+            unpaidLine.amount = unpaidLine.amount.add(amount)
+            return reissue(unpaidLine.invoice, booking)
+        }
+        val invoice = Invoice(
+            parent = booking.parent,
+            referenceMonth = booking.billingMonth,
+            grossAmount = amount,
+            netAmount = amount,
+            offCycle = true,
+        )
+        invoice.lineItems.add(
+            InvoiceLineItem(
+                invoice = invoice,
+                feriasDesportivasEnrollment = booking,
+                description = describe(booking, supplement = lines.isNotEmpty()),
+                amount = amount,
+                type = LineItemType.FERIAS_DESPORTIVAS,
+                athleteId = booking.athlete?.id,
+                season = booking.edition.season,
+            ),
+        )
+        val saved = invoiceRepository.save(invoice)
+        log.info("Férias invoice {} of {} for booking {}", saved.id, amount, booking.id)
+        return FeriasBillingOutcome(saved, BigDecimal.ZERO, invoiceDeliveryService.issue(saved, dueDate(booking)))
+    }
+
+    private fun giveBack(
+        booking: FeriasDesportivasEnrollment,
+        lines: List<InvoiceLineItem>,
+        amount: BigDecimal,
+    ): FeriasBillingOutcome {
+        var remaining = amount
+        var stillToPay: FeriasBillingOutcome? = null
+        lines.filter { isUnpaid(it.invoice) }.forEach { line ->
+            val cut = remaining.min(line.netAmount)
+            if (cut.signum() == 0) return@forEach
+            line.amount = line.amount.subtract(cut)
+            remaining = remaining.subtract(cut)
+            val invoice = line.invoice
+            invoiceRecalculator.recompute(invoice)
+            if (invoice.grossAmount.signum() == 0) {
+                invoiceRepository.saveAndFlush(invoice)
+                // The parent hears about it in the Férias email, not as a separate "fatura anulada".
+                invoiceCancellationService.cancel(invoice.id!!, notify = false)
+            } else {
+                stillToPay = reissue(invoice, booking)
+            }
+        }
+        if (remaining.signum() > 0) {
+            refundRepository.save(
+                FeriasRefund(enrollment = booking, amount = remaining, reason = refundReason(booking)),
+            )
+            log.info("Férias booking {} owes {} back by hand", booking.id, remaining)
+        }
+        return FeriasBillingOutcome(stillToPay?.invoiceToPay, remaining, stillToPay?.notice)
+    }
+
+    /** The invoice changed amount: new references and the deadline worked out again. */
+    private fun reissue(invoice: Invoice, booking: FeriasDesportivasEnrollment): FeriasBillingOutcome {
+        invoiceRecalculator.recompute(invoice)
+        invoiceRecalculator.expirePaymentLink(invoice)
+        invoiceRepository.saveAndFlush(invoice)
+        return FeriasBillingOutcome(invoice, BigDecimal.ZERO, invoiceDeliveryService.issue(invoice, dueDate(booking)))
+    }
+
+    /** The edition's first day, but never less than a few days away. */
+    fun dueDate(booking: FeriasDesportivasEnrollment): LocalDate =
+        maxOf(booking.edition.startDate, LocalDate.now(clock).plusDays(MIN_DAYS_TO_PAY))
+
+    private fun isUnpaid(invoice: Invoice) =
+        invoice.status == InvoiceStatus.DRAFT || invoice.status == InvoiceStatus.SENT ||
+            invoice.status == InvoiceStatus.OVERDUE
+
+    private fun describe(booking: FeriasDesportivasEnrollment, supplement: Boolean): String {
+        val base = "Férias Desportivas ${booking.edition.name} - ${booking.childName}"
+        return if (supplement) "$base (dias acrescentados)" else base
+    }
+
+    private fun refundReason(booking: FeriasDesportivasEnrollment): String =
+        if (booking.status == FeriasDesportivasEnrollmentStatus.CANCELLED) {
+            "Inscrição cancelada depois de paga"
+        } else {
+            "Inscrição alterada depois de paga"
+        }
+}

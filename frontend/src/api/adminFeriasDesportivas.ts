@@ -4,6 +4,8 @@ import type {
 	CreateFeriasDesportivasEnrollmentRequest,
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
+	FeriasSiblingRef,
+	Holiday,
 } from "./feriasDesportivas";
 import { API_BASE_URL } from "./http";
 
@@ -12,6 +14,7 @@ import { API_BASE_URL } from "./http";
 export interface DailyProgramInput {
 	date: string;
 	programName: string | null;
+	closed: boolean;
 }
 
 export interface CreateFeriasEditionRequest {
@@ -29,6 +32,7 @@ export interface CreateFeriasEditionRequest {
 	pricePerWeekNonAthlete?: number;
 	pricePerEditionAthlete?: number;
 	pricePerEditionNonAthlete?: number;
+	siblingDiscountPercent?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 
@@ -46,6 +50,7 @@ export interface UpdateFeriasEditionRequest {
 	pricePerWeekNonAthlete?: number;
 	pricePerEditionAthlete?: number;
 	pricePerEditionNonAthlete?: number;
+	siblingDiscountPercent?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 
@@ -55,8 +60,40 @@ export interface UpdateFeriasEnrollmentRequest {
 	childName: string;
 	childBirthDate: string;
 	childNif?: string;
-	isAdccaAthlete: boolean;
 	observations?: string;
+}
+
+/** The admin's new days (and rate) for a booking. */
+export interface FeriasChangeRequest {
+	selectedDays: string[];
+	isAdccaAthlete: boolean;
+}
+
+/** What a change or a cancellation would do to a booking's payments. */
+export interface FeriasPaymentPreview {
+	oldTotal: number;
+	newTotal: number;
+	paid: number;
+	unpaidBefore: number;
+	unpaidAfter: number;
+	/** Asked for on a new invoice (days added after paying). */
+	newInvoice: number;
+	/** Owed back by hand. */
+	refund: number;
+	/** Added days with no place left: the change would be refused. */
+	fullDays: string[];
+}
+
+export interface FeriasRefund {
+	id: string;
+	enrollmentId: string;
+	childName: string;
+	parentName: string;
+	editionName: string;
+	amount: number;
+	reason: string;
+	createdAt: string | null;
+	refundedAt: string | null;
 }
 
 // --- Edition API ---
@@ -71,6 +108,15 @@ export async function fetchAdminFeriasEditions(
 	const query = params.toString() ? `?${params.toString()}` : "";
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions${query}`,
+	);
+	return response.json();
+}
+
+/** The national holidays on weekdays between [from] and [to] (ISO dates), for the edition form. */
+export async function fetchFeriasHolidays(from: string, to: string): Promise<Holiday[]> {
+	const params = new URLSearchParams({ from, to });
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/holidays?${params.toString()}`,
 	);
 	return response.json();
 }
@@ -168,6 +214,84 @@ export async function updateFeriasEnrollment(
 			method: "PUT",
 			body: JSON.stringify(request),
 		},
+	);
+	return response.json();
+}
+
+export async function previewFeriasChange(
+	id: string,
+	request: FeriasChangeRequest,
+): Promise<FeriasPaymentPreview> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/changes/preview`,
+		{ method: "POST", body: JSON.stringify(request) },
+	);
+	return response.json();
+}
+
+/** Changes the booking's days (and rate); the family is billed the difference and emailed. */
+export async function applyFeriasChange(
+	id: string,
+	request: FeriasChangeRequest,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/changes`,
+		{ method: "PUT", body: JSON.stringify(request) },
+	);
+	return response.json();
+}
+
+export async function previewFeriasCancel(id: string): Promise<FeriasPaymentPreview> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/cancel/preview`,
+	);
+	return response.json();
+}
+
+/** Refunds still to make by hand, all of them or one edition's. */
+export async function fetchFeriasRefunds(editionId?: string): Promise<FeriasRefund[]> {
+	const query = editionId ? `?editionId=${encodeURIComponent(editionId)}` : "";
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/refunds${query}`,
+	);
+	return response.json();
+}
+
+export async function markFeriasRefunded(id: string): Promise<FeriasRefund> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/refunds/${id}/done`,
+		{ method: "PUT" },
+	);
+	return response.json();
+}
+
+/** Bookings of the edition this child may be linked with as siblings, the same EE's first. */
+export async function fetchFeriasSiblingCandidates(id: string): Promise<FeriasSiblingRef[]> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/siblings/candidates`,
+	);
+	return response.json();
+}
+
+/** Links the child with these siblings: every one of them gets the edition's discount. */
+export async function linkFeriasSiblings(
+	id: string,
+	siblingIds: string[],
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/siblings`,
+		{ method: "POST", body: JSON.stringify({ siblingIds }) },
+	);
+	return response.json();
+}
+
+/** The sibling claim is turned down: the child pays the full price. */
+export async function rejectFeriasSiblings(
+	id: string,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/siblings/reject`,
+		{ method: "POST" },
 	);
 	return response.json();
 }

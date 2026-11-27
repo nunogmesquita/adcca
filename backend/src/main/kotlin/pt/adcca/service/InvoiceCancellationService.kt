@@ -27,9 +27,12 @@ class InvoiceCancellationService(
 
     private val log = LoggerFactory.getLogger(InvoiceCancellationService::class.java)
 
-    /** Cancels the invoice [id], restoring applied credit and notifying the parent. */
+    /**
+     * Cancels the invoice [id], restoring applied credit and, unless [notify] is false (the caller
+     * tells the parent itself), notifying the parent.
+     */
     @Transactional
-    fun cancel(id: UUID): Invoice {
+    fun cancel(id: UUID, notify: Boolean = true): Invoice {
         val invoice = invoiceRepository.findById(id)
             .orElseThrow { NotFoundException(Messages.INVOICE_NOT_FOUND.format(id)) }
 
@@ -48,7 +51,7 @@ class InvoiceCancellationService(
         paymentInstrumentService.supersedePending(invoice)
         log.info("Invoice {} cancelled; restored {} credit", id, restored)
 
-        cancelledInvoiceNotices.cancelled(invoice)
+        if (notify) cancelledInvoiceNotices.cancelled(invoice)
         return invoice
     }
 }

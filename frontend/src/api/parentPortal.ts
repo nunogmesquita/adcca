@@ -176,6 +176,8 @@ export interface PortalInvoiceSummary {
 	sharedView?: boolean;
 	/** In a shared view billing more than the lines shown, the whole amount the reference pays. */
 	invoiceTotal?: number | null;
+	/** The Férias edition a Férias invoice is for, shown in place of the month. */
+	feriasEdition?: string | null;
 }
 
 export interface PortalInvoiceDetail {
@@ -227,6 +229,10 @@ export interface PortalCamp {
 	status: string;
 	waitlisted: boolean;
 	amount: number;
+	/** Férias: UNBILLED, UNPAID, PARTIAL or PAID; null for Colónias. */
+	paymentStatus?: string | null;
+	amountDue?: number | null;
+	refundPending?: number | null;
 }
 
 export interface PortalCalendarEntry {

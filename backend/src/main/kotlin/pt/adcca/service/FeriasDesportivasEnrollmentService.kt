@@ -1,12 +1,9 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.WeekFields
-import java.util.Locale
 import java.util.UUID
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -20,7 +17,7 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.Parent
-import pt.adcca.model.SelectedTier
+import pt.adcca.model.SiblingClaimStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
@@ -31,6 +28,7 @@ private const val MIN_CHILD_AGE = 6
 private const val MAX_CHILD_AGE = 13
 
 @Service
+@Suppress("TooManyFunctions")
 class FeriasDesportivasEnrollmentService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val invoiceAdjustmentService: InvoiceAdjustmentService,
@@ -39,62 +37,22 @@ class FeriasDesportivasEnrollmentService(
     private val editionRepository: FeriasDesportivasEditionRepository,
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
-    private val emailService: EmailService,
-    private val capacityHelper: CapacityHelper,
-    private val waitlistPromotionService: WaitlistPromotionService,
+    private val availability: FeriasAvailability,
+    private val billing: FeriasBillingService,
+    private val siblings: FeriasSiblingService,
 ) {
 
     private data class EnrollmentContext(
         val edition: FeriasDesportivasEdition,
         val parent: Parent,
         val athlete: Athlete?,
-        val waitlisted: Boolean,
     )
 
-    /**
-     * Refuses a booking for a child who already has a live booking of this edition on any of [days]
-     * (any booking at all when [days] is null, the legacy tier form). The edition row is locked by
-     * [resolveEnrollmentContext], so a form sent twice sees the first booking. Other days may be added.
-     */
-    /**
-     * Refuses a booking that repeats a day this child already has in the edition: the same child of
-     * the same parent (by athlete, or name and birth date), or, across every parent, the same NIF.
-     */
-    private fun refuseRepeatedDays(
-        editionId: UUID,
-        parentId: UUID,
-        child: ChildIdentity.Child,
-        nif: String?,
-        days: List<String>?,
-    ) {
-        fun overlaps(booking: FeriasDesportivasEnrollment) =
-            booking.status != FeriasDesportivasEnrollmentStatus.CANCELLED &&
-                (days == null || booking.selectedDays.isEmpty() || booking.selectedDays.any { it in days })
-
-        val sameParent = enrollmentRepository.findByEditionIdAndParentId(editionId, parentId).any { booking ->
-            val booked = ChildIdentity.Child(booking.athlete?.id, booking.childName, booking.childBirthDate)
-            ChildIdentity.same(booked, child) && overlaps(booking)
-        }
-        val sameNif = nif != null && enrollmentRepository.findByEditionId(editionId).any { booking ->
-            (booking.childNif ?: booking.athlete?.nif) == nif && overlaps(booking)
-        }
-        if (sameParent || sameNif) throw ConflictException(Messages.CAMP_CHILD_ALREADY_ENROLLED)
-    }
-
     private fun resolveEnrollmentContext(editionId: UUID, parentId: UUID, athleteId: UUID?): EnrollmentContext {
-        val edition = editionRepository.findById(editionId)
-            .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
-        // Lock the edition row so concurrent enrollments serialize on the capacity check.
-        editionRepository.findByIdForUpdate(editionId)
-
-        val confirmedCount = enrollmentRepository
-            .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, FeriasDesportivasEnrollmentStatus.CANCELLED)
-        val decision = capacityHelper.validateCapacity(
-            isOpen = edition.isOpen,
-            currentCount = confirmedCount,
-            maxCapacity = edition.maxCapacity,
-            waitlistEnabled = edition.waitlistEnabled,
-        )
+        // Locked so concurrent bookings serialize on the per-day capacity check.
+        val edition = editionRepository.findByIdForUpdate(editionId)
+            ?: throw NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId))
+        if (!edition.isOpen) throw BadRequestException(Messages.ENROLLMENTS_CLOSED)
 
         val parent = parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
@@ -103,7 +61,7 @@ class FeriasDesportivasEnrollmentService(
             athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
 
-        return EnrollmentContext(edition, parent, athlete, waitlisted = decision == CapacityDecision.WAITLIST)
+        return EnrollmentContext(edition, parent, athlete)
     }
 
     /**
@@ -117,27 +75,22 @@ class FeriasDesportivasEnrollmentService(
         }
     }
 
+    /** With no waiting list, an edition closes once every one of its open days is full. */
     private fun autoCloseFeriasIfFull(edition: FeriasDesportivasEdition) {
-        capacityHelper.autoCloseIfFull(
-            currentCount = enrollmentRepository
-                .countByEditionIdAndWaitlistedFalseAndStatusNot(
-                    edition.id!!,
-                    FeriasDesportivasEnrollmentStatus.CANCELLED,
-                ),
-            maxCapacity = edition.maxCapacity,
-            waitlistEnabled = edition.waitlistEnabled,
-        ) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
+        if (edition.waitlistEnabled || !availability.everyDayFull(edition)) return
+        edition.isOpen = false
+        editionRepository.save(edition)
     }
 
     /**
-     * New day-based enrollment. Parents select specific dates; pricing is computed automatically.
-     * If all 5 weekdays of an ISO week are selected, the weekly rate applies for that week.
-     * Otherwise, individual days are charged at the daily rate.
+     * Books [selectedDays] of an edition for a child. A child has one booking per edition: a child
+     * already booked by this parent gets the new days added to that booking, repriced as a whole; a
+     * child booked by another guardian is refused. Days with no place left go to the child's
+     * waitlisted booking when the edition has a waiting list, and are refused otherwise. The public
+     * form ([fromPublicForm]) can only book from tomorrow on.
      */
     @Transactional
+    @Suppress("LongParameterList")
     fun enrollWithDays(
         editionId: UUID,
         parentId: UUID,
@@ -149,31 +102,24 @@ class FeriasDesportivasEnrollmentService(
         selectedDays: List<LocalDate>,
         observations: String?,
         healthDeclared: Boolean = false,
-    ): FeriasDesportivasEnrollment {
-        val ctx = resolveEnrollmentContext(editionId, parentId, athleteId)
-        val edition = ctx.edition
-        val parent = ctx.parent
-        val athlete = ctx.athlete
-        val waitlisted = ctx.waitlisted
+        fromPublicForm: Boolean = false,
+        siblingDiscount: Boolean = false,
+    ): FeriasBookingResult {
+        val (edition, parent, athlete) = resolveEnrollmentContext(editionId, parentId, athleteId)
         // A day listed twice is still one day.
-        val selectedDays = selectedDays.distinct()
+        val days = selectedDays.distinct()
+        validateRequest(edition, days, childBirthDate, fromPublicForm)
 
-        if (selectedDays.isEmpty()) {
-            throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
-        }
-
-        requireEligibleAge(childBirthDate, edition.startDate)
-
-        // Validate days are within edition range and are weekdays
-        validateSelectedDays(selectedDays, edition)
-        val child = ChildIdentity.Child(athleteId, childName, childBirthDate)
         val nif = childNif?.trim()?.ifBlank { null } ?: athlete?.nif
-        refuseRepeatedDays(editionId, parentId, child, nif, selectedDays.map { it.toString() })
+        val child = ChildIdentity.Child(athleteId, childName, childBirthDate)
+        val (existing, waitingBefore) = childBookings(edition, child, nif, parentId)
+        val booked = (existing?.days().orEmpty() + waitingBefore?.days().orEmpty()).toSet()
+        val newDays = days.filter { it !in booked }
+        if (newDays.isEmpty()) throw ConflictException(Messages.CAMP_CHILD_ALREADY_ENROLLED)
+        val full = fullDaysOrRefuse(edition, newDays)
+        val free = newDays - full.toSet()
 
-        // Calculate pricing
-        val pricing = calculateDayBasedPricing(edition, selectedDays, isAdccaAthlete)
-
-        val enrollment = FeriasDesportivasEnrollment(
+        fun newBooking(waitlisted: Boolean) = FeriasDesportivasEnrollment(
             edition = edition,
             athlete = athlete,
             parent = parent,
@@ -181,174 +127,285 @@ class FeriasDesportivasEnrollmentService(
             childBirthDate = childBirthDate,
             childNif = nif,
             isAdccaAthlete = isAdccaAthlete,
-            selectedTiers = pricing.legacyTiers,
-            selectedDays = selectedDays.sorted().map { it.toString() },
-            totalAmount = pricing.totalAmount,
+            totalAmount = BigDecimal.ZERO,
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
-            status = FeriasDesportivasEnrollmentStatus.PENDING,
             waitlisted = waitlisted,
             observations = observations?.trim()?.ifBlank { null },
-            healthDeclaredAt = if (healthDeclared) Instant.now() else null,
-        )
+        ).also { snapshotPrices(it, edition) }
 
-        return persistEnrollment(enrollment) { formatDaysForEmail(selectedDays, pricing) }
+        val confirmed = if (free.isEmpty()) existing else (existing ?: newBooking(waitlisted = false))
+        val waiting = if (full.isEmpty()) waitingBefore else (waitingBefore ?: newBooking(waitlisted = true))
+        val newlyDiscounted = claimForChild(listOfNotNull(confirmed, waiting), siblingDiscount)
+        confirmed?.takeIf { free.isNotEmpty() }?.let { addDays(it, free, observations, healthDeclared) }
+        waiting?.takeIf { full.isNotEmpty() }?.let { addDays(it, full, observations, healthDeclared) }
+        val withDays = listOfNotNull(confirmed.takeIf { free.isNotEmpty() }, waiting.takeIf { full.isNotEmpty() })
+        val saved = (withDays + newlyDiscounted).distinct().map { enrollmentRepository.saveAndFlush(it) }
+        autoCloseFeriasIfFull(edition)
+        // Billed and emailed after commit: one email covering the confirmed and the waiting days.
+        eventPublisher.publishEvent(
+            FeriasBookingChangedEvent(
+                saved.map { it.id!! },
+                if (booked.isNotEmpty()) FeriasChange.CHANGED else FeriasChange.CONFIRMED,
+            ),
+        )
+        return FeriasBookingResult(
+            confirmed = confirmed,
+            waitlisted = waiting,
+            addedDays = free.sorted(),
+            waitlistedDays = full,
+            merged = booked.isNotEmpty(),
+        )
+    }
+
+    /** Applies the sibling claim to the child's bookings; returns those that just got the discount, repriced. */
+    private fun claimForChild(
+        bookings: List<FeriasDesportivasEnrollment>,
+        claimed: Boolean,
+    ): List<FeriasDesportivasEnrollment> {
+        val before = bookings.filter { it.siblingDiscount }.toSet()
+        bookings.forEach { claimSiblingDiscount(it, claimed, bookings.first()) }
+        return bookings.filter { it.siblingDiscount && it !in before }.onEach(::reprice)
     }
 
     /**
-     * Persists the enrollment, auto-closes the edition if full, and sends the confirmation email
-     * for confirmed (non-waitlisted) enrollments. Waitlisted enrollments are notified on promotion.
+     * The parent ticked "has a sibling" and the edition offers the discount: it applies at once and
+     * waits for the admin to link the siblings. A child's second booking follows its first.
      */
-    private fun persistEnrollment(
-        enrollment: FeriasDesportivasEnrollment,
-        emailLabels: () -> List<String>,
-    ): FeriasDesportivasEnrollment {
-        val saved = enrollmentRepository.save(enrollment)
-        autoCloseFeriasIfFull(enrollment.edition)
-
-        if (!enrollment.waitlisted) {
-            emailService.sendFeriasConfirmation(
-                enrollment.parent.email,
-                enrollment.parent.name,
-                enrollment.childName,
-                enrollment.edition.name,
-                emailLabels(),
-            )
-            eventPublisher.publishEvent(
-                CampEnrollmentConfirmedEvent(CampProgram.FERIAS, saved.id!!, saved.billingMonth),
-            )
+    private fun claimSiblingDiscount(
+        booking: FeriasDesportivasEnrollment,
+        claimed: Boolean,
+        firstOfChild: FeriasDesportivasEnrollment?,
+    ) {
+        val source = firstOfChild?.takeIf { it !== booking && it.siblingDiscount }
+        if (source != null && !booking.siblingDiscount) {
+            booking.siblingDiscount = true
+            booking.discountPercent = source.discountPercent
+            booking.siblingGroupId = source.siblingGroupId
+            booking.siblingClaimStatus = source.siblingClaimStatus
+            return
         }
+        val percent = booking.edition.siblingDiscountPercent ?: return
+        if (!claimed || booking.siblingDiscount || booking.siblingClaimStatus == SiblingClaimStatus.REJECTED) return
+        booking.siblingDiscount = true
+        booking.discountPercent = percent
+        booking.siblingClaimStatus = SiblingClaimStatus.PENDING
+    }
 
-        return saved
+    private fun validateRequest(
+        edition: FeriasDesportivasEdition,
+        days: List<LocalDate>,
+        childBirthDate: LocalDate,
+        fromPublicForm: Boolean,
+    ) {
+        if (days.isEmpty()) throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
+        requireEligibleAge(childBirthDate, edition.startDate)
+        validateSelectedDays(days, edition)
+        if (fromPublicForm && days.any { !it.isAfter(LocalDate.now()) }) {
+            throw BadRequestException(Messages.FERIAS_DAY_TOO_LATE)
+        }
+    }
+
+    /**
+     * The child's live confirmed and waitlisted bookings in the edition. A child booked by another
+     * guardian is refused: one booking per child, billed to one EE.
+     */
+    private fun childBookings(
+        edition: FeriasDesportivasEdition,
+        child: ChildIdentity.Child,
+        nif: String?,
+        parentId: UUID,
+    ): Pair<FeriasDesportivasEnrollment?, FeriasDesportivasEnrollment?> {
+        val mine = enrollmentRepository.findByEditionId(edition.id!!)
+            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED && sameChild(it, child, nif, parentId) }
+        if (mine.any { it.parent.id != parentId }) throw ConflictException(Messages.FERIAS_CHILD_OTHER_GUARDIAN)
+        return mine.firstOrNull { !it.waitlisted } to mine.firstOrNull { it.waitlisted }
+    }
+
+    /** The [days] with no place left; refused outright when the edition has no waiting list. */
+    private fun fullDaysOrRefuse(edition: FeriasDesportivasEdition, days: List<LocalDate>): List<LocalDate> {
+        val full = availability.fullDays(edition, days)
+        if (full.isNotEmpty() && !edition.waitlistEnabled) {
+            val list = full.joinToString(", ") { it.format(DAY_FORMAT) }
+            throw BadRequestException(Messages.FERIAS_DAYS_FULL.format(list))
+        }
+        return full
+    }
+
+    /** One child whoever booked them: the same athlete, the same NIF, or (same parent) name and birth date. */
+    private fun sameChild(
+        booking: FeriasDesportivasEnrollment,
+        child: ChildIdentity.Child,
+        nif: String?,
+        parentId: UUID,
+    ): Boolean {
+        if (child.athleteId != null && booking.athlete?.id == child.athleteId) return true
+        if (nif != null && (booking.childNif ?: booking.athlete?.nif) == nif) return true
+        val booked = ChildIdentity.Child(booking.athlete?.id, booking.childName, booking.childBirthDate)
+        return booking.parent.id == parentId && ChildIdentity.same(booked, child)
+    }
+
+    private fun addDays(
+        booking: FeriasDesportivasEnrollment,
+        days: List<LocalDate>,
+        observations: String?,
+        healthDeclared: Boolean,
+    ) {
+        booking.selectedDays = (booking.days() + days).distinct().sorted().map { it.toString() }
+        if (healthDeclared) booking.healthDeclaredAt = Instant.now()
+        val note = observations?.trim()?.ifBlank { null }
+        if (booking.id != null && note != null && booking.observations?.contains(note) != true) {
+            booking.observations = listOfNotNull(booking.observations, note).joinToString("\n")
+        }
+        reprice(booking)
+    }
+
+    internal fun reprice(booking: FeriasDesportivasEnrollment) = FeriasBookingPrices.reprice(booking)
+
+    private fun snapshotPrices(booking: FeriasDesportivasEnrollment, edition: FeriasDesportivasEdition) =
+        FeriasBookingPrices.snapshot(booking, edition)
+
+    /**
+     * Moves waitlisted days that now have a place into the child's confirmed booking, oldest waiting
+     * booking first. A waiting booking left with no days is cancelled. Never demotes.
+     */
+    @Transactional
+    fun promoteFromWaitlist(editionId: UUID): Int {
+        val edition = editionRepository.findByIdForUpdate(editionId) ?: return 0
+        var promoted = 0
+        enrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
+            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+            .forEach { waiting ->
+                val free = waiting.days() - availability.fullDays(edition, waiting.days()).toSet()
+                if (free.isEmpty()) return@forEach
+                val confirmed = enrollmentRepository.findByEditionIdAndParentId(editionId, waiting.parent.id!!)
+                    .firstOrNull {
+                        !it.waitlisted && it.status != FeriasDesportivasEnrollmentStatus.CANCELLED &&
+                            sameChild(it, waiting.child(), waiting.childNif, waiting.parent.id!!)
+                    }
+                    ?: FeriasDesportivasEnrollment(
+                        edition = edition,
+                        athlete = waiting.athlete,
+                        parent = waiting.parent,
+                        childName = waiting.childName,
+                        childBirthDate = waiting.childBirthDate,
+                        childNif = waiting.childNif,
+                        isAdccaAthlete = waiting.isAdccaAthlete,
+                        totalAmount = BigDecimal.ZERO,
+                        billingMonth = waiting.billingMonth,
+                        observations = waiting.observations,
+                        healthDeclaredAt = waiting.healthDeclaredAt,
+                        pricePerDay = waiting.pricePerDay,
+                        pricePerWeek = waiting.pricePerWeek,
+                        pricePerEdition = waiting.pricePerEdition,
+                    ).also {
+                        it.siblingDiscount = waiting.siblingDiscount
+                        it.discountPercent = waiting.discountPercent
+                        it.siblingGroupId = waiting.siblingGroupId
+                        it.siblingClaimStatus = waiting.siblingClaimStatus
+                    }
+                addDays(confirmed, free, null, healthDeclared = false)
+                waiting.selectedDays = (waiting.days() - free.toSet()).map { it.toString() }
+                if (waiting.selectedDays.isEmpty()) {
+                    waiting.status = FeriasDesportivasEnrollmentStatus.CANCELLED
+                } else {
+                    reprice(waiting)
+                }
+                enrollmentRepository.saveAndFlush(waiting)
+                val saved = enrollmentRepository.saveAndFlush(confirmed)
+                eventPublisher.publishEvent(
+                    FeriasBookingChangedEvent(listOf(saved.id!!, waiting.id!!), FeriasChange.PROMOTED),
+                )
+                promoted++
+            }
+        return promoted
     }
 
     // --- Pricing Logic ---
 
+    /** Every day must be an open day of the edition: a weekday in its range, not a holiday, not closed. */
     private fun validateSelectedDays(days: List<LocalDate>, edition: FeriasDesportivasEdition) {
-        for (day in days) {
-            if (day.isBefore(edition.startDate) || day.isAfter(edition.endDate)) {
-                throw BadRequestException(
-                    "O dia $day está fora do período da edição (${edition.startDate} - ${edition.endDate})",
-                )
-            }
-            if (day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY) {
-                throw BadRequestException("O dia $day é fim de semana e não pode ser selecionado")
-            }
+        val open = FeriasCalendar.openDays(edition).toSet()
+        days.firstOrNull { it !in open }?.let { day ->
+            throw BadRequestException(Messages.FERIAS_DAY_NOT_OPEN.format(day.format(DAY_FORMAT)))
         }
     }
 
-    /**
-     * Calculates pricing based on selected days:
-     * - Groups days by ISO week
-     * - If all 5 weekdays (Mon-Fri) of a week are selected AND within the edition range, apply weekly rate
-     *   (when the edition has one; otherwise the days are charged one by one)
-     * - If every weekday of the edition is selected and it has a fixed edition price, that price replaces all of it
-     * - Otherwise, apply daily rate for each day in that week
-     */
+    /** The price of [selectedDays] at the edition's current rates for an athlete or not. */
     internal fun calculateDayBasedPricing(
         edition: FeriasDesportivasEdition,
         selectedDays: List<LocalDate>,
         isAdccaAthlete: Boolean,
-    ): DayBasedPricingResult {
-        val dayPrice = if (isAdccaAthlete) {
-            edition.pricePerDayAthlete
-                ?: throw BadRequestException("Preço por dia não configurado para esta edição")
-        } else {
-            edition.pricePerDayNonAthlete
-                ?: throw BadRequestException("Preço por dia não configurado para esta edição")
-        }
-
-        // Optional: without a week price a full week is simply the sum of its days.
-        val weekPrice = if (isAdccaAthlete) edition.pricePerWeekAthlete else edition.pricePerWeekNonAthlete
-
-        fixedEditionPricing(edition, selectedDays, isAdccaAthlete, dayPrice, weekPrice)?.let { return it }
-
-        val weekFields = WeekFields.of(Locale.of("pt", "PT"))
-        val daysByWeek = selectedDays.sorted().groupBy { it.get(weekFields.weekOfWeekBasedYear()) }
-
-        var totalAmount = BigDecimal.ZERO
-        var fullWeeks = 0
-        var individualDays = 0
-        val weekBreakdown = mutableListOf<WeekPricingBreakdown>()
-
-        for ((weekNumber, daysInWeek) in daysByWeek) {
-            // Find all weekdays of this ISO week that fall within the edition range
-            val weekdaysInRange = getWeekdaysInEditionForWeek(weekNumber, weekFields, edition)
-            val isFullWeek = weekPrice != null && weekdaysInRange.isNotEmpty() &&
-                daysInWeek.sorted() == weekdaysInRange.sorted()
-
-            if (isFullWeek) {
-                totalAmount = totalAmount.add(weekPrice)
-                fullWeeks++
-                weekBreakdown.add(WeekPricingBreakdown(weekNumber, daysInWeek, true, weekPrice))
-            } else {
-                val weekTotal = dayPrice.multiply(BigDecimal(daysInWeek.size))
-                totalAmount = totalAmount.add(weekTotal)
-                individualDays += daysInWeek.size
-                weekBreakdown.add(WeekPricingBreakdown(weekNumber, daysInWeek, false, weekTotal))
-            }
-        }
-
-        // Build legacy tiers for backward compat display
-        val legacyTiers = mutableListOf<SelectedTier>()
-        if (weekPrice != null && fullWeeks > 0) {
-            legacyTiers.add(
-                SelectedTier(tierId = "week", label = "Semana completa", quantity = fullWeeks, unitPrice = weekPrice),
-            )
-        }
-        if (individualDays > 0) {
-            legacyTiers.add(
-                SelectedTier(tierId = "day", label = "Dia avulso", quantity = individualDays, unitPrice = dayPrice),
-            )
-        }
-
-        return DayBasedPricingResult(
-            totalAmount = totalAmount,
-            fullWeeks = fullWeeks,
-            individualDays = individualDays,
-            dayPrice = dayPrice,
-            weekPrice = weekPrice,
-            legacyTiers = legacyTiers,
-            weekBreakdown = weekBreakdown,
+    ): FeriasQuote {
+        val dayPrice = (if (isAdccaAthlete) edition.pricePerDayAthlete else edition.pricePerDayNonAthlete)
+            ?: throw BadRequestException(Messages.FERIAS_DAY_PRICE_MISSING)
+        val prices = FeriasPrices(
+            day = dayPrice,
+            week = if (isAdccaAthlete) edition.pricePerWeekAthlete else edition.pricePerWeekNonAthlete,
+            edition = if (isAdccaAthlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete,
         )
+        return FeriasPricing.quote(FeriasCalendar.openDays(edition), selectedDays, prices)
+    }
+
+    // --- Admin changes ---
+
+    /** What changing the booking's days (and rate) would cost or give back, without changing it. */
+    @Transactional(readOnly = true)
+    fun previewChange(bookingId: UUID, days: List<LocalDate>, isAdccaAthlete: Boolean): FeriasChangePreview {
+        val booking = editableBooking(bookingId)
+        val newDays = days.distinct().sorted()
+        validateSelectedDays(newDays, booking.edition)
+        val full = availability.fullDays(booking.edition, newDays - booking.days().toSet(), excluding = booking.id)
+        val sameRate = isAdccaAthlete == booking.isAdccaAthlete
+        val prices = if (sameRate) {
+            FeriasBookingPrices.pricesOf(booking)
+        } else {
+            FeriasBookingPrices.ratePrices(booking.edition, isAdccaAthlete)
+        }
+        val total = FeriasBookingPrices.total(booking, newDays, prices)
+        return FeriasChangePreview(payment = billing.preview(booking, total), fullDays = full)
     }
 
     /**
-     * Given a week number, find all weekdays (Mon-Fri) that fall within the edition date range.
+     * The admin changes a confirmed booking's days or rate: days can be added (when there is a place)
+     * or removed, the whole booking is repriced, the difference billed or owed back after commit,
+     * and the family emailed. Days freed go to the waiting list.
      */
-    private fun getWeekdaysInEditionForWeek(
-        weekNumber: Int,
-        weekFields: WeekFields,
-        edition: FeriasDesportivasEdition,
-    ): List<LocalDate> {
-        val result = mutableListOf<LocalDate>()
-        var date = edition.startDate
-        while (!date.isAfter(edition.endDate)) {
-            if (date.get(weekFields.weekOfWeekBasedYear()) == weekNumber &&
-                date.dayOfWeek != DayOfWeek.SATURDAY &&
-                date.dayOfWeek != DayOfWeek.SUNDAY
-            ) {
-                result.add(date)
-            }
-            date = date.plusDays(1)
+    @Transactional
+    fun applyChange(bookingId: UUID, days: List<LocalDate>, isAdccaAthlete: Boolean): FeriasDesportivasEnrollment {
+        editionRepository.findByIdForUpdate(findById(bookingId).edition.id!!)
+        val booking = editableBooking(bookingId)
+        val newDays = days.distinct().sorted()
+        if (newDays.isEmpty()) throw BadRequestException(Messages.FERIAS_NO_DAYS_LEFT)
+        validateSelectedDays(newDays, booking.edition)
+        val full = availability.fullDays(booking.edition, newDays - booking.days().toSet(), excluding = booking.id)
+        if (full.isNotEmpty()) {
+            throw BadRequestException(
+                Messages.FERIAS_DAYS_FULL.format(full.joinToString(", ") { it.format(DAY_FORMAT) }),
+            )
         }
-        return result
+        val freed = booking.days() - newDays.toSet()
+        if (isAdccaAthlete != booking.isAdccaAthlete) {
+            booking.isAdccaAthlete = isAdccaAthlete
+            snapshotPrices(booking, booking.edition)
+        }
+        booking.selectedDays = newDays.map { it.toString() }
+        reprice(booking)
+        val saved = enrollmentRepository.saveAndFlush(booking)
+        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(saved.id!!), FeriasChange.CHANGED))
+        if (freed.isNotEmpty()) promoteFromWaitlist(booking.edition.id!!)
+        return saved
     }
 
-    private fun formatDaysForEmail(days: List<LocalDate>, pricing: DayBasedPricingResult): List<String> {
-        val formatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.of("pt", "PT"))
-        val labels = mutableListOf<String>()
-        if (pricing.fullEdition) {
-            labels.add("Edição completa: ${pricing.totalAmount} EUR")
+    /** What cancelling the booking would give back or stop asking for. */
+    @Transactional(readOnly = true)
+    fun previewCancel(bookingId: UUID): FeriasPaymentPreview = billing.preview(findById(bookingId), BigDecimal.ZERO)
+
+    private fun editableBooking(bookingId: UUID): FeriasDesportivasEnrollment {
+        val booking = findById(bookingId)
+        if (booking.waitlisted || booking.status == FeriasDesportivasEnrollmentStatus.CANCELLED) {
+            throw BadRequestException(Messages.FERIAS_BOOKING_NOT_EDITABLE)
         }
-        if (pricing.fullWeeks > 0) {
-            labels.add("${pricing.fullWeeks} semana(s) completa(s): ${pricing.weekPrice} EUR/semana")
-        }
-        if (pricing.individualDays > 0) {
-            labels.add("${pricing.individualDays} dia(s) avulso(s): ${pricing.dayPrice} EUR/dia")
-        }
-        labels.add("Dias: ${days.sorted().joinToString(", ") { it.format(formatter) }}")
-        labels.add("Total: ${pricing.totalAmount} EUR")
-        return labels
+        return booking
     }
 
     // --- Read / Update / Delete ---
@@ -368,14 +425,12 @@ class FeriasDesportivasEnrollmentService(
         childName: String,
         childBirthDate: LocalDate,
         childNif: String? = null,
-        isAdccaAthlete: Boolean,
         observations: String?,
     ): FeriasDesportivasEnrollment {
         val enrollment = findById(enrollmentId)
         enrollment.childName = childName.trim()
         enrollment.childBirthDate = childBirthDate
         enrollment.childNif = childNif?.trim()?.ifBlank { null }
-        enrollment.isAdccaAthlete = isAdccaAthlete
         enrollment.observations = observations?.trim()?.ifBlank { null }
         return enrollmentRepository.save(enrollment)
     }
@@ -391,10 +446,16 @@ class FeriasDesportivasEnrollmentService(
         val editionId = enrollment.edition.id!!
 
         enrollment.status = FeriasDesportivasEnrollmentStatus.CANCELLED
-        val saved = enrollmentRepository.save(enrollment)
+        val saved = enrollmentRepository.saveAndFlush(enrollment)
+        // A sibling left alone in the group loses the discount; one email per family covers both.
+        val repriced = siblings.afterLeaving(saved)
+        // An unpaid invoice is reduced or cancelled; what was already paid is owed back by hand.
+        eventPublisher.publishEvent(
+            FeriasBookingChangedEvent(listOf(saved.id!!) + repriced.map { it.id!! }, FeriasChange.CANCELLED),
+        )
 
         if (freedConfirmedSpot) {
-            waitlistPromotionService.promoteForFeriasEdition(editionId)
+            promoteFromWaitlist(editionId)
         }
         return saved
     }
@@ -411,9 +472,26 @@ class FeriasDesportivasEnrollmentService(
             enrollment.status != FeriasDesportivasEnrollmentStatus.CANCELLED
         val editionId = enrollment.edition.id!!
         enrollmentRepository.delete(enrollment)
-        if (freedConfirmedSpot) {
-            waitlistPromotionService.promoteForFeriasEdition(editionId)
+        enrollmentRepository.flush()
+        val repriced = siblings.afterLeaving(enrollment)
+        if (repriced.isNotEmpty()) {
+            eventPublisher.publishEvent(
+                FeriasBookingChangedEvent(repriced.map { it.id!! }, FeriasChange.DISCOUNT_REMOVED),
+            )
         }
+        if (freedConfirmedSpot) {
+            promoteFromWaitlist(editionId)
+        }
+    }
+
+    /** The other children of [booking]'s sibling group, one booking each. */
+    @Transactional(readOnly = true)
+    fun siblingsOf(booking: FeriasDesportivasEnrollment, groupId: UUID): List<FeriasDesportivasEnrollment> {
+        val mine = FeriasSiblingService.childKey(booking)
+        return enrollmentRepository.findBySiblingGroupId(groupId)
+            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+            .filter { FeriasSiblingService.childKey(it) != mine }
+            .distinctBy(FeriasSiblingService::childKey)
     }
 
     @Transactional(readOnly = true)
@@ -433,52 +511,27 @@ class FeriasDesportivasEnrollmentService(
         )
 }
 
-/** The edition's fixed price when every one of its weekdays is selected, else null. */
-private fun fixedEditionPricing(
-    edition: FeriasDesportivasEdition,
-    selectedDays: List<LocalDate>,
-    isAdccaAthlete: Boolean,
-    dayPrice: BigDecimal,
-    weekPrice: BigDecimal?,
-): DayBasedPricingResult? {
-    val price = (if (isAdccaAthlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete)
-        ?: return null
-    if (selectedDays.toSet() != weekdaysOf(edition)) return null
-    return DayBasedPricingResult(
-        totalAmount = price,
-        fullWeeks = 0,
-        individualDays = 0,
-        dayPrice = dayPrice,
-        weekPrice = weekPrice,
-        legacyTiers = listOf(
-            SelectedTier(tierId = "edition", label = "Edição completa", quantity = 1, unitPrice = price),
-        ),
-        weekBreakdown = emptyList(),
-        fullEdition = true,
-    )
-}
+private val DAY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
 
-/** Every weekday (Mon-Fri) of the edition. */
-private fun weekdaysOf(edition: FeriasDesportivasEdition): Set<LocalDate> =
-    generateSequence(edition.startDate) { it.plusDays(1) }
-        .takeWhile { !it.isAfter(edition.endDate) }
-        .filter { it.dayOfWeek != DayOfWeek.SATURDAY && it.dayOfWeek != DayOfWeek.SUNDAY }
-        .toSet()
+/** The booking's days, as dates. */
+fun FeriasDesportivasEnrollment.days(): List<LocalDate> = selectedDays.map(LocalDate::parse)
 
-data class DayBasedPricingResult(
-    val totalAmount: BigDecimal,
-    val fullWeeks: Int,
-    val individualDays: Int,
-    val dayPrice: BigDecimal,
-    val weekPrice: BigDecimal?,
-    val legacyTiers: List<SelectedTier>,
-    val weekBreakdown: List<WeekPricingBreakdown>,
-    val fullEdition: Boolean = false,
+private fun FeriasDesportivasEnrollment.child() = ChildIdentity.Child(athlete?.id, childName, childBirthDate)
+
+/** What a booking request did: the child's confirmed and waitlisted bookings after it. */
+data class FeriasBookingResult(
+    val confirmed: FeriasDesportivasEnrollment?,
+    val waitlisted: FeriasDesportivasEnrollment?,
+    /** Days newly confirmed by this request. */
+    val addedDays: List<LocalDate>,
+    /** Days that had no place and went to the waiting list. */
+    val waitlistedDays: List<LocalDate>,
+    /** True when the days were added to a booking the child already had. */
+    val merged: Boolean,
 )
 
-data class WeekPricingBreakdown(
-    val weekNumber: Int,
-    val days: List<LocalDate>,
-    val isFullWeek: Boolean,
-    val amount: BigDecimal,
+/** A change the admin is about to make: what it does to the payments, and any added day that is full. */
+data class FeriasChangePreview(
+    val payment: FeriasPaymentPreview,
+    val fullDays: List<LocalDate>,
 )

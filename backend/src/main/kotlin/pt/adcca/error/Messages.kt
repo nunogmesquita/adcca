@@ -9,6 +9,7 @@ object Messages {
     const val CC_INVALID = "N.º CC inválido"
     const val IBAN_INVALID = "IBAN inválido (use um IBAN português, PT50...)"
     const val PRICE_POSITIVE = "Preço deve ser positivo"
+    const val PRICE_NOT_NEGATIVE = "Os preços não podem ser negativos"
     const val PRICE_REQUIRED = "Preço é obrigatório"
     const val START_DATE_REQUIRED = "Data de início é obrigatória"
     const val SEASON_REQUIRED = "Época é obrigatória"
@@ -302,6 +303,23 @@ object Messages {
     const val FERIAS_CHILD_NIF_REQUIRED = "O NIF da criança é obrigatório"
     const val FERIAS_CHILD_AGE =
         "As Férias Desportivas destinam-se a crianças dos 6 anos (1.º ano) aos 13 anos (7.º ano)"
+    const val FERIAS_DAY_NOT_OPEN =
+        "O dia %s não tem Férias Desportivas: está fora da edição, é fim de semana, feriado ou dia encerrado"
+    const val FERIAS_DAY_TOO_LATE = "Pelo formulário só pode inscrever a partir de amanhã. Contacte o clube."
+    const val FERIAS_CHILD_OTHER_GUARDIAN =
+        "Esta criança já foi inscrita nesta edição por outro encarregado de educação. Contacte o clube."
+    const val FERIAS_EDITION_EXISTS = "Já existe uma edição deste tipo nesta época"
+    const val FERIAS_BOOKED_DAYS_SHUT =
+        "Há inscrições com dias que a edição deixaria de ter (%s). Retire esses dias das inscrições primeiro."
+    const val FERIAS_REFUND_NOT_FOUND = "Reembolso não encontrado: %s"
+    const val FERIAS_NO_DAYS_LEFT = "Uma inscrição tem de ter pelo menos um dia. Para a retirar, cancele-a."
+    const val FERIAS_BOOKING_NOT_EDITABLE =
+        "Esta inscrição está cancelada ou em lista de espera e não pode ser alterada"
+    const val FERIAS_SIBLING_PERCENT = "O desconto de irmãos deve estar entre 1% e 100%"
+    const val FERIAS_NO_SIBLING_DISCOUNT = "Esta edição não tem desconto de irmãos"
+    const val FERIAS_SIBLINGS_SAME_EDITION = "Escolha pelo menos um irmão inscrito na mesma edição"
+    const val FERIAS_DAYS_FULL = "Já não há vagas para: %s"
+    const val FERIAS_DAY_PRICE_MISSING = "Preço por dia não configurado para esta edição"
     const val FERIAS_ENROLLMENT_NOT_FOUND = "Inscrição de férias desportivas não encontrada: %s"
 
     // Colónias

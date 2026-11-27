@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { editionWeeks, feriasPricing } from "./feriasPricing";
+import { editionWeeks, feriasPricing, openDays } from "./feriasPricing";
 
 // Two weeks: Mon 6 – Fri 10 July and Mon 13 – Wed 15 July 2026 (a short week).
 const edition = {
@@ -29,12 +29,40 @@ describe("feriasPricing", () => {
 			dayPrice: 10,
 			weekPrice: 40,
 			fullEdition: false,
+			discount: 0,
 		});
 	});
 
 	it("never charges a short week at the week price", () => {
 		const shortWeek = ["2026-07-13", "2026-07-14", "2026-07-15"];
 		expect(feriasPricing(edition, shortWeek, false).total).toBe(45);
+	});
+
+	it("charges a short week at the week price when that is cheaper", () => {
+		const shortWeek = ["2026-07-13", "2026-07-14", "2026-07-15"];
+		const cheapWeek = { ...edition, pricePerWeekNonAthlete: 40 } as FeriasDesportivasEdition;
+		expect(feriasPricing(cheapWeek, shortWeek, false)).toMatchObject({ total: 40, fullWeeks: 1 });
+	});
+
+	it("leaves holidays and closed days out of a full week", () => {
+		const natal = {
+			...edition,
+			startDate: "2026-12-21",
+			endDate: "2026-12-25",
+			holidays: [{ date: "2026-12-25", name: "Natal" }],
+			dailyPrograms: [{ id: "p", date: "2026-12-24", programName: null, closed: true }],
+		} as FeriasDesportivasEdition;
+		expect(openDays(natal)).toEqual(["2026-12-21", "2026-12-22", "2026-12-23"]);
+		expect(feriasPricing(natal, openDays(natal), true)).toMatchObject({ total: 30, fullWeeks: 0 });
+		const cheapWeek = { ...natal, pricePerWeekAthlete: 25 } as FeriasDesportivasEdition;
+		expect(feriasPricing(cheapWeek, openDays(cheapWeek), true)).toMatchObject({
+			total: 25,
+			fullWeeks: 1,
+		});
+	});
+
+	it("takes the sibling discount off the total", () => {
+		expect(feriasPricing(edition, firstWeek, true, 10)).toMatchObject({ total: 36, discount: 4 });
 	});
 
 	it("adds the days up when the edition has no week price", () => {
@@ -50,19 +78,20 @@ describe("feriasPricing", () => {
 			dayPrice: 10,
 			weekPrice: null,
 			fullEdition: false,
+			discount: 0,
 		});
 	});
 
 	it("charges the fixed edition price when every day is booked", () => {
 		const withEditionPrice = {
 			...edition,
-			pricePerEditionAthlete: 70,
+			pricePerEditionAthlete: 65,
 			pricePerEditionNonAthlete: null,
 		} as FeriasDesportivasEdition;
 		const everyDay = [...firstWeek, "2026-07-13", "2026-07-14", "2026-07-15"];
 
 		expect(feriasPricing(withEditionPrice, everyDay, true)).toMatchObject({
-			total: 70,
+			total: 65,
 			fullEdition: true,
 			fullWeeks: 0,
 			individualDays: 0,

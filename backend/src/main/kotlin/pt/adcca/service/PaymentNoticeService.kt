@@ -30,7 +30,8 @@ class PaymentNoticeService(
     fun sendReminder(invoice: Invoice): Boolean =
         emailService.sendPaymentReminder(invoice, invoice.parent, prepare(invoice))
 
-    private fun prepare(invoice: Invoice): PaymentNotice {
+    /** The note number, live payment instruments and note PDF of [invoice], issuing what is missing. */
+    fun prepare(invoice: Invoice): PaymentNotice {
         // Invoices sent before payment notes existed get their number on first reminder; others keep theirs.
         val noteNumber = paymentNoteNumberService.assign(invoice)
         val instruments = paymentInstrumentService.ensureLivePair(invoice)

@@ -62,6 +62,10 @@ class FeriasDesportivasEdition(
     @Column(name = "price_per_edition_non_athlete", precision = 10, scale = 2)
     var pricePerEditionNonAthlete: BigDecimal? = null,
 
+    /** Percentage off for brothers and sisters booked in this edition; null when there is none. */
+    @Column(name = "sibling_discount_percent", precision = 5, scale = 2)
+    var siblingDiscountPercent: BigDecimal? = null,
+
     @OneToMany(mappedBy = "edition", cascade = [CascadeType.ALL], orphanRemoval = true)
     var dailyPrograms: MutableList<FeriasDesportivasDailyProgram> = mutableListOf(),
 

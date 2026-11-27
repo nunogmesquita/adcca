@@ -37,17 +37,27 @@ data class CreateFeriasDesportivasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerDayAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerDayNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerWeekAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerWeekNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerEditionAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerEditionNonAthlete: BigDecimal? = null,
+
+    @field:jakarta.validation.constraints.DecimalMin(value = "1", message = Messages.FERIAS_SIBLING_PERCENT)
+    @field:jakarta.validation.constraints.DecimalMax(value = "100", message = Messages.FERIAS_SIBLING_PERCENT)
+    val siblingDiscountPercent: BigDecimal? = null,
 
     val dailyPrograms: List<DailyProgramDto>? = null,
 )
@@ -73,17 +83,27 @@ data class UpdateFeriasDesportivasEditionRequest(
 
     val waitlistEnabled: Boolean? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerDayAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerDayNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerWeekAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerWeekNonAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerEditionAthlete: BigDecimal? = null,
 
+    @field:jakarta.validation.constraints.PositiveOrZero(message = Messages.PRICE_NOT_NEGATIVE)
     val pricePerEditionNonAthlete: BigDecimal? = null,
+
+    @field:jakarta.validation.constraints.DecimalMin(value = "1", message = Messages.FERIAS_SIBLING_PERCENT)
+    @field:jakarta.validation.constraints.DecimalMax(value = "100", message = Messages.FERIAS_SIBLING_PERCENT)
+    val siblingDiscountPercent: BigDecimal? = null,
 
     val dailyPrograms: List<DailyProgramDto>? = null,
 )
@@ -91,6 +111,7 @@ data class UpdateFeriasDesportivasEditionRequest(
 data class DailyProgramDto(
     val date: LocalDate,
     val programName: String? = null,
+    val closed: Boolean = false,
 )
 
 data class FeriasDesportivasEditionResponse(
@@ -114,7 +135,12 @@ data class FeriasDesportivasEditionResponse(
     val pricePerWeekNonAthlete: BigDecimal?,
     val pricePerEditionAthlete: BigDecimal?,
     val pricePerEditionNonAthlete: BigDecimal?,
+    /** Percentage off for siblings booked in the edition; null when it offers none. */
+    val siblingDiscountPercent: BigDecimal?,
     val dailyPrograms: List<DailyProgramResponse>,
+    val holidays: List<HolidayResponse>,
+    /** Confirmed children on each day that has any; the capacity ([maxCapacity]) is per day. */
+    val days: List<DayTakenResponse>,
     /** A signed link to the Cartaz; null when the edition has none. */
     val posterUrl: String?,
     val createdAt: String?,
@@ -124,6 +150,18 @@ data class DailyProgramResponse(
     val id: String,
     val date: String,
     val programName: String?,
+    val closed: Boolean,
+)
+
+data class DayTakenResponse(
+    val date: String,
+    val taken: Int,
+)
+
+/** A national holiday on a weekday of the edition: never bookable. */
+data class HolidayResponse(
+    val date: String,
+    val name: String,
 )
 
 // --- Enrollment DTOs ---
@@ -153,6 +191,9 @@ data class CreateFeriasDesportivasEnrollmentRequest(
 
     @field:Size(max = 2000)
     val observations: String? = null,
+
+    /** The family has another child booked in the edition: the edition's sibling discount, if any. */
+    val siblingDiscount: Boolean = false,
 
     val parentName: String? = null,
     val parentEmail: String? = null,
@@ -184,6 +225,9 @@ data class PublicFeriasDesportivasEnrollmentRequest(
     @field:Size(max = 2000)
     val observations: String? = null,
 
+    /** The family has another child booked in the edition: the edition's sibling discount, if any. */
+    val siblingDiscount: Boolean = false,
+
     val parentName: String? = null,
 
     val parentEmail: String? = null,
@@ -214,6 +258,65 @@ data class FeriasDesportivasEnrollmentResponse(
     @field:Size(max = 2000)
     val observations: String?,
     val createdAt: String?,
+    /** UNBILLED, UNPAID, PARTIAL or PAID, from the booking's own invoices. */
+    val paymentStatus: String,
+    val amountPaid: BigDecimal,
+    val amountDue: BigDecimal,
+    /** Owed back by hand and not refunded yet. */
+    val refundPending: BigDecimal,
+    @get:JsonProperty("siblingDiscount")
+    val siblingDiscount: Boolean,
+    val discountPercent: BigDecimal?,
+    /** The price before the sibling discount. */
+    val grossAmount: BigDecimal?,
+    /** PENDING, LINKED or REJECTED; null when never claimed. */
+    val siblingClaimStatus: String?,
+    /** The brothers and sisters linked with this child in the edition. */
+    val siblings: List<FeriasSiblingRef>,
+)
+
+data class FeriasSiblingRef(
+    val enrollmentId: String,
+    val childName: String,
+    val parentName: String,
+)
+
+data class FeriasLinkSiblingsRequest(
+    @field:jakarta.validation.constraints.NotEmpty(message = Messages.FERIAS_SIBLINGS_SAME_EDITION)
+    val siblingIds: List<java.util.UUID>,
+)
+
+/** The admin's new days (and rate) for a booking. */
+data class FeriasChangeRequest(
+    @field:jakarta.validation.constraints.NotEmpty(message = Messages.FERIAS_NO_DAYS_LEFT)
+    val selectedDays: List<LocalDate>,
+    @get:JsonProperty("isAdccaAthlete")
+    val isAdccaAthlete: Boolean,
+)
+
+/** What a change or a cancellation would do to the booking's payments. */
+data class FeriasPaymentPreviewResponse(
+    val oldTotal: BigDecimal,
+    val newTotal: BigDecimal,
+    val paid: BigDecimal,
+    val unpaidBefore: BigDecimal,
+    val unpaidAfter: BigDecimal,
+    val newInvoice: BigDecimal,
+    val refund: BigDecimal,
+    /** Added days with no place left: the change would be refused. */
+    val fullDays: List<String> = emptyList(),
+)
+
+data class FeriasRefundResponse(
+    val id: String,
+    val enrollmentId: String,
+    val childName: String,
+    val parentName: String,
+    val editionName: String,
+    val amount: BigDecimal,
+    val reason: String,
+    val createdAt: String?,
+    val refundedAt: String?,
 )
 
 data class UpdateFeriasDesportivasEnrollmentRequest(
@@ -227,8 +330,6 @@ data class UpdateFeriasDesportivasEnrollmentRequest(
     @field:Size(max = 9)
     @field:PtNif
     val childNif: String? = null,
-
-    val isAdccaAthlete: Boolean = false,
 
     @field:Size(max = 2000)
     val observations: String? = null,

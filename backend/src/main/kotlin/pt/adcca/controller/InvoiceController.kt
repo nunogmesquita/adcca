@@ -47,6 +47,7 @@ class InvoiceController(
     private val transactionRepository: IfthenpayTransactionRepository,
     private val attachments: PaymentAttachmentService,
     private val invoiceScheduler: pt.adcca.service.InvoiceScheduler,
+    private val lineItemRepository: pt.adcca.repository.InvoiceLineItemRepository,
 ) {
 
     @GetMapping
@@ -63,8 +64,14 @@ class InvoiceController(
             status != null -> invoiceRepository.findByStatus(InvoiceStatus.valueOf(status))
             else -> invoiceRepository.findAll()
         }
-        val counts = attachments.counts(EntityType.INVOICE, invoices.mapNotNull { it.id })
-        return invoices.map { it.toResponse(counts[it.id] ?: 0) }
+        val ids = invoices.mapNotNull { it.id }
+        val counts = attachments.counts(EntityType.INVOICE, ids)
+        val ferias = if (ids.isEmpty()) {
+            emptyMap()
+        } else {
+            lineItemRepository.feriasEditionNames(ids).associate { (it[0] as UUID) to (it[1] as String) }
+        }
+        return invoices.map { it.toResponse(counts[it.id] ?: 0, ferias[it.id]) }
     }
 
     @GetMapping("/{id}")
@@ -121,7 +128,7 @@ class InvoiceController(
         return invoice?.toDetailResponse()
     }
 
-    private fun Invoice.toResponse(attachmentCount: Int) = InvoiceResponse(
+    private fun Invoice.toResponse(attachmentCount: Int, feriasEdition: String?) = InvoiceResponse(
         id = id.toString(),
         parentId = parent.id.toString(),
         parentName = parent.name,
@@ -138,6 +145,7 @@ class InvoiceController(
         paidAt = paidAt?.toString(),
         createdAt = createdAt?.toString(),
         attachmentCount = attachmentCount,
+        feriasEdition = feriasEdition,
     )
 
     private fun Invoice.toDetailResponse() = InvoiceDetailResponse(

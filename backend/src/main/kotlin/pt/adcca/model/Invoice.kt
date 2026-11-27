@@ -86,6 +86,14 @@ class Invoice(
     @Version
     @Column(nullable = false)
     var version: Long = 0
+
+    /**
+     * The Férias edition a Férias invoice is for (they bill nothing else), or null for any other
+     * invoice. Emails, the payment note and the payment description name it in place of the month.
+     */
+    fun feriasEditionName(): String? =
+        lineItems.takeIf { lines -> lines.isNotEmpty() && lines.all { it.type == LineItemType.FERIAS_DESPORTIVAS } }
+            ?.firstNotNullOfOrNull { it.feriasDesportivasEnrollment?.edition?.name }
 }
 
 enum class InvoiceStatus {

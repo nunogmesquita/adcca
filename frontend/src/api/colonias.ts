@@ -54,6 +54,10 @@ export interface PublicEditionEnrollmentResponse {
 	status: string;
 	waitlisted: boolean;
 	selectedDays: string[];
+	/** Férias: days with no place, on the waiting list. */
+	waitlistedDays?: string[];
+	/** Férias: the days joined a booking the child already had. */
+	merged?: boolean;
 }
 
 export interface ColoniasEnrollmentResponse {

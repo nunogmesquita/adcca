@@ -26,10 +26,18 @@ export function ParentCampsPage() {
 						<ListRow
 							key={camp.id}
 							title={`${t(`parent.camps.${camp.kind}`)}, ${camp.edition}`}
-							subtitle={`${camp.childName}. ${t("parent.camps.dates", {
-								from: formatDate(camp.startDate),
-								to: formatDate(camp.endDate),
-							})}`}
+							subtitle={[
+								`${camp.childName}. ${t("parent.camps.dates", {
+									from: formatDate(camp.startDate),
+									to: formatDate(camp.endDate),
+								})}`,
+								camp.amountDue ? t("parent.camps.due", { amount: money(camp.amountDue) }) : null,
+								camp.refundPending
+									? t("parent.camps.refund", { amount: money(camp.refundPending) })
+									: null,
+							]
+								.filter(Boolean)
+								.join(" ")}
 							end={
 								<>
 									<StatusBadge kind="camp" status={campStatus(camp)} />

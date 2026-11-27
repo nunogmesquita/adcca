@@ -15,6 +15,15 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
 
     fun findByFeriasDesportivasEnrollmentId(feriasDesportivasEnrollmentId: UUID): List<InvoiceLineItem>
 
+    /** (invoice id, edition name) for the Férias invoices among [invoiceIds]: they bill nothing else. */
+    @Query(
+        """
+        SELECT DISTINCT li.invoice.id, li.feriasDesportivasEnrollment.edition.name FROM InvoiceLineItem li
+        WHERE li.invoice.id IN :invoiceIds AND li.feriasDesportivasEnrollment IS NOT NULL
+        """,
+    )
+    fun feriasEditionNames(invoiceIds: Collection<UUID>): List<Array<Any>>
+
     fun findByEquipmentOrderId(equipmentOrderId: UUID): List<InvoiceLineItem>
 
     /** Distinct invoices that carry at least one line item for the given enrollment. */
@@ -69,14 +78,6 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     fun coloniasBilledFor(parentId: UUID): List<UUID>
 
     /** Férias places already on one of the parent's live invoices. */
-    @Query(
-        """
-        SELECT li.feriasDesportivasEnrollment.id FROM InvoiceLineItem li
-        WHERE li.invoice.parent.id = :parentId AND li.feriasDesportivasEnrollment IS NOT NULL
-          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
-        """,
-    )
-    fun feriasBilledFor(parentId: UUID): List<UUID>
 
     @Query(
         """

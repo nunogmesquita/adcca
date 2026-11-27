@@ -20,6 +20,8 @@ data class InvoiceResponse(
     val createdAt: String?,
     /** How many invoice files (the certified fatura, say) are attached. */
     val attachmentCount: Int = 0,
+    /** The Férias edition a Férias invoice is for; null for any other invoice. */
+    val feriasEdition: String? = null,
 )
 
 data class InvoiceDetailResponse(

@@ -36,7 +36,7 @@ class FeriasDesportivasEditionServiceTest {
     private lateinit var editionRepository: FeriasDesportivasEditionRepository
 
     @Mock
-    private lateinit var waitlistPromotionService: WaitlistPromotionService
+    private lateinit var bookingService: FeriasDesportivasEnrollmentService
 
     @Mock
     private lateinit var documentService: pt.adcca.service.DocumentService

@@ -141,6 +141,7 @@ class ParentPortalInvoiceService(
         sharedView = lines != null,
         // What the payment reference charges, when it is more than the lines shown.
         invoiceTotal = if (lines != null && lines.size < lineItems.size) netAmount else null,
+        feriasEdition = feriasEditionName(),
     )
 
     companion object {

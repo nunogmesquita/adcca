@@ -36,8 +36,8 @@ class InvoiceAdjustmentService(
     private val invoiceRepository: InvoiceRepository,
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val parentCreditService: ParentCreditService,
-    private val paymentInstrumentService: PaymentInstrumentService,
     private val invoiceCancellationService: InvoiceCancellationService,
+    private val invoiceRecalculator: InvoiceRecalculator,
 ) {
 
     private val log = LoggerFactory.getLogger(InvoiceAdjustmentService::class.java)
@@ -194,34 +194,9 @@ class InvoiceAdjustmentService(
         return result(invoice, adjustment.action, creditIssued = null)
     }
 
-    /**
-     * An instrument is issued for one amount and the webhook checks that amount, so ones issued
-     * before the invoice changed are superseded. The next (re)send or reminder issues new ones.
-     */
-    private fun expirePaymentLink(invoice: Invoice) {
-        invoice.payLinkUrl = null
-        paymentInstrumentService.supersedePending(invoice)
-    }
+    private fun expirePaymentLink(invoice: Invoice) = invoiceRecalculator.expirePaymentLink(invoice)
 
-    /**
-     * Recomputes gross/net from the current line items. Credit already applied stays on the invoice
-     * up to the new gross; any excess goes back to the parent's balance instead of being lost.
-     */
-    private fun recompute(invoice: Invoice) {
-        val gross = invoice.lineItems.sumOf { it.netAmount }
-        val excessCredit = invoice.creditApplied.subtract(gross)
-        if (excessCredit > BigDecimal.ZERO) {
-            // Back to the credits that paid it, so a later cancel of this invoice cannot restore them again.
-            parentCreditService.releaseFromInvoice(
-                invoice,
-                excessCredit,
-                "Crédito devolvido após ajuste da fatura ${invoice.referenceMonth}",
-            )
-            invoice.creditApplied = gross
-        }
-        invoice.grossAmount = gross
-        invoice.netAmount = gross.subtract(invoice.creditApplied).max(BigDecimal.ZERO)
-    }
+    private fun recompute(invoice: Invoice) = invoiceRecalculator.recompute(invoice)
 
     private fun result(invoice: Invoice, action: InvoiceAdjustmentAction, creditIssued: BigDecimal?) =
         InvoiceAdjustmentResult(

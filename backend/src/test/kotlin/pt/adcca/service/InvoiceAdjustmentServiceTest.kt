@@ -6,7 +6,6 @@ import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
@@ -35,8 +34,15 @@ import pt.adcca.repository.InvoiceRepository
 @ExtendWith(MockitoExtension::class)
 class InvoiceAdjustmentServiceTest {
 
-    @InjectMocks
-    private lateinit var service: InvoiceAdjustmentService
+    private val service by lazy {
+        InvoiceAdjustmentService(
+            invoiceRepository = invoiceRepository,
+            invoiceLineItemRepository = invoiceLineItemRepository,
+            parentCreditService = parentCreditService,
+            invoiceCancellationService = invoiceCancellationService,
+            invoiceRecalculator = InvoiceRecalculator(parentCreditService, paymentInstrumentService),
+        )
+    }
 
     @Mock
     private lateinit var invoiceRepository: InvoiceRepository
@@ -128,7 +134,7 @@ class InvoiceAdjustmentServiceTest {
         )
 
         assertEquals(0, BigDecimal("10.00").compareTo(invoice.netAmount))
-        verify(invoiceCancellationService, never()).cancel(any())
+        verify(invoiceCancellationService, never()).cancel(any(), any())
     }
 
     @Test
@@ -157,7 +163,7 @@ class InvoiceAdjustmentServiceTest {
         )
 
         assertEquals(0, BigDecimal("12.50").compareTo(invoice.netAmount))
-        verify(invoiceCancellationService, never()).cancel(any())
+        verify(invoiceCancellationService, never()).cancel(any(), any())
     }
 
     @Test
@@ -321,7 +327,7 @@ class InvoiceAdjustmentServiceTest {
         assertEquals(true, ex.message!!.contains("cancele a inscrição"))
         assertEquals(1, invoice.lineItems.size)
         verify(invoiceRepository, never()).saveAndFlush(any<Invoice>())
-        verify(invoiceCancellationService, never()).cancel(any())
+        verify(invoiceCancellationService, never()).cancel(any(), any())
     }
 
     @Test
@@ -344,7 +350,7 @@ class InvoiceAdjustmentServiceTest {
         assertEquals(0, BigDecimal("10.00").compareTo(invoice.netAmount))
         assertEquals(null, invoice.payLinkUrl)
         verify(paymentInstrumentService).supersedePending(invoice)
-        verify(invoiceCancellationService, never()).cancel(any())
+        verify(invoiceCancellationService, never()).cancel(any(), any())
     }
 
     @Test
@@ -382,6 +388,6 @@ class InvoiceAdjustmentServiceTest {
 
         assertEquals(null, lines.single().enrollment)
         verify(invoiceLineItemRepository).saveAll(lines)
-        verify(invoiceCancellationService, never()).cancel(any())
+        verify(invoiceCancellationService, never()).cancel(any(), any())
     }
 }

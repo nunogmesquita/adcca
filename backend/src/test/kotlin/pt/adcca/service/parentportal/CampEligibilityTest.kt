@@ -17,13 +17,13 @@ class CampEligibilityTest {
             .also { it.schoolYear = schoolYear }
 
     @Test
-    fun `the ferias take children from 6 to 13 on the day the edition starts`() {
-        val start = LocalDate.of(2026, 12, 21)
+    fun `the ferias take children turning 6 to 13 in the edition's year, as the sign-up does`() {
+        val start = LocalDate.of(2026, 7, 6)
 
-        assertEquals(false, CampEligibility.feriasAge(child(LocalDate.of(2020, 12, 22)), start)) // 5
-        assertEquals(true, CampEligibility.feriasAge(child(LocalDate.of(2020, 12, 21)), start)) // turns 6 that day
-        assertEquals(true, CampEligibility.feriasAge(child(LocalDate.of(2013, 1, 1)), start)) // 13
-        assertEquals(false, CampEligibility.feriasAge(child(LocalDate.of(2012, 12, 21)), start)) // turns 14 that day
+        assertEquals(true, CampEligibility.feriasAge(child(LocalDate.of(2020, 12, 31)), start)) // turns 6 in 2026
+        assertEquals(false, CampEligibility.feriasAge(child(LocalDate.of(2021, 1, 1)), start)) // turns 5
+        assertEquals(true, CampEligibility.feriasAge(child(LocalDate.of(2013, 12, 31)), start)) // turns 13
+        assertEquals(false, CampEligibility.feriasAge(child(LocalDate.of(2012, 12, 31)), start)) // turns 14
     }
 
     @Test

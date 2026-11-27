@@ -6,7 +6,7 @@ import { StatusBadge } from "@/components/ui/StatusBadge";
 import { statusLabel } from "@/components/ui/status";
 import type { AdminListConfig } from "@/features/admin/shared/useAdminList";
 import { t } from "@/i18n";
-import { formatDate, formatMonth } from "@/utils/dateUtils";
+import { formatDate, invoicePeriod } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { inSeason } from "@/utils/seasonBounds";
@@ -29,10 +29,12 @@ export function invoiceToRow(invoice: InvoiceListItem): RegistryRow {
 	return {
 		id: `${INVOICE_ROW_PREFIX}${invoice.id}`,
 		categoryId: "",
-		categoryName: t("admin.financial.entries.monthlyFee"),
+		categoryName: invoice.feriasEdition
+			? t("admin.financial.entries.ferias")
+			: t("admin.financial.entries.monthlyFee"),
 		categoryType: "REVENUE",
 		description: t("admin.financial.entries.monthlyFeeOf", {
-			month: formatMonth(invoice.referenceMonth),
+			month: invoicePeriod(invoice),
 			parent: invoice.parentName,
 		}),
 		amount: invoice.netAmount,

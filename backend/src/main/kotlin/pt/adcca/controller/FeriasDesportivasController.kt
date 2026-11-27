@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 import org.springframework.http.HttpStatus
@@ -19,8 +20,10 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CreateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.CreateFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.DailyProgramResponse
+import pt.adcca.controller.dto.DayTakenResponse
 import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
 import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
+import pt.adcca.controller.dto.HolidayResponse
 import pt.adcca.controller.dto.PublicEditionEnrollmentResponse
 import pt.adcca.controller.dto.PublicFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.SelectedTierResponse
@@ -32,10 +35,25 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.error.NotFoundException
 import pt.adcca.service.DailyProgramInput
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
+import pt.adcca.service.FeriasAvailability
+import pt.adcca.service.AthleteEventService
+import pt.adcca.service.FeriasBillingService
+import pt.adcca.service.FeriasBookingResult
+import pt.adcca.service.FeriasSiblingService
+import pt.adcca.controller.dto.FeriasLinkSiblingsRequest
+import pt.adcca.controller.dto.FeriasSiblingRef
+import pt.adcca.service.FeriasPaymentPreview
+import pt.adcca.controller.dto.FeriasChangeRequest
+import pt.adcca.controller.dto.FeriasPaymentPreviewResponse
+import pt.adcca.controller.dto.FeriasRefundResponse
+import pt.adcca.model.FeriasRefund
+import pt.adcca.service.FeriasCalendar
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
@@ -57,6 +75,10 @@ class FeriasDesportivasController(
     private val parentService: ParentService,
     private val athleteMatchService: AthleteMatchService,
     private val documentService: DocumentService,
+    private val feriasAvailability: FeriasAvailability,
+    private val athleteRepository: AthleteRepository,
+    private val billingService: FeriasBillingService,
+    private val siblingService: FeriasSiblingService,
 ) {
 
     // --- Admin: Editions ---
@@ -77,6 +99,11 @@ class FeriasDesportivasController(
         }
         return editions.map { it.toResponse() }
     }
+
+    /** The national holidays on weekdays between [from] and [to], for the edition form's day list. */
+    @GetMapping("/admin/ferias-desportivas/holidays")
+    fun holidays(@RequestParam from: LocalDate, @RequestParam to: LocalDate): List<HolidayResponse> =
+        FeriasCalendar.holidays(from, to).map { HolidayResponse(it.date.toString(), it.name) }
 
     @GetMapping("/admin/ferias-desportivas/editions/{id}")
     fun getEdition(@PathVariable id: UUID): FeriasDesportivasEditionResponse {
@@ -104,9 +131,10 @@ class FeriasDesportivasController(
             pricePerEditionAthlete = request.pricePerEditionAthlete,
             pricePerEditionNonAthlete = request.pricePerEditionNonAthlete,
             dailyPrograms = request.dailyPrograms.orEmpty().map {
-                DailyProgramInput(date = it.date, programName = it.programName)
+                DailyProgramInput(date = it.date, programName = it.programName, closed = it.closed)
             },
             waitlistEnabled = request.waitlistEnabled ?: false,
+            siblingDiscountPercent = request.siblingDiscountPercent,
         )
         return edition.toResponse()
     }
@@ -140,9 +168,10 @@ class FeriasDesportivasController(
             pricePerEditionAthlete = request.pricePerEditionAthlete,
             pricePerEditionNonAthlete = request.pricePerEditionNonAthlete,
             dailyPrograms = request.dailyPrograms.orEmpty().map {
-                DailyProgramInput(date = it.date, programName = it.programName)
+                DailyProgramInput(date = it.date, programName = it.programName, closed = it.closed)
             },
             waitlistEnabled = request.waitlistEnabled,
+            siblingDiscountPercent = request.siblingDiscountPercent,
         )
         return edition.toResponse()
     }
@@ -184,14 +213,16 @@ class FeriasDesportivasController(
     fun createAdminEnrollment(
         @Valid @RequestBody request: CreateFeriasDesportivasEnrollmentRequest,
     ): FeriasDesportivasEnrollmentResponse {
-        val parentId = resolveParentId(
+        // An athlete is billed to their own guardian; anyone else to the EE typed in, never overwritten.
+        val athlete = request.athleteId?.let { findAthlete(UUID.fromString(it)) }
+        val parentId = athlete?.parent?.id ?: resolveParentId(
             request.parentId,
             request.parentName,
             request.parentEmail,
             request.parentPhone,
         )
 
-        return performEnrollment(
+        val result = performEnrollment(
             editionId = request.editionId,
             parentId = parentId,
             athleteId = request.athleteId,
@@ -201,7 +232,9 @@ class FeriasDesportivasController(
             isAdccaAthlete = request.isAdccaAthlete,
             selectedDays = request.selectedDays,
             observations = request.observations,
-        ).toResponse()
+            siblingDiscount = request.siblingDiscount,
+        )
+        return (result.confirmed ?: result.waitlisted!!).toResponse()
     }
 
     @PutMapping("/admin/ferias-desportivas/enrollments/{id}")
@@ -215,11 +248,66 @@ class FeriasDesportivasController(
             childName = request.childName,
             childBirthDate = request.childBirthDate,
             childNif = request.childNif,
-            isAdccaAthlete = request.isAdccaAthlete,
             observations = request.observations,
         )
         return enrollment.toResponse()
     }
+
+    /** What new days (and rate) would do to the booking's payments, before the admin confirms. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/changes/preview")
+    fun previewChange(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: FeriasChangeRequest,
+    ): FeriasPaymentPreviewResponse {
+        val preview = enrollmentService.previewChange(id, request.selectedDays, request.isAdccaAthlete)
+        return preview.payment.toResponse(preview.fullDays)
+    }
+
+    @PutMapping("/admin/ferias-desportivas/enrollments/{id}/changes")
+    @Transactional
+    fun applyChange(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: FeriasChangeRequest,
+    ): FeriasDesportivasEnrollmentResponse =
+        enrollmentService.applyChange(id, request.selectedDays, request.isAdccaAthlete).toResponse()
+
+    @GetMapping("/admin/ferias-desportivas/enrollments/{id}/cancel/preview")
+    fun previewCancel(@PathVariable id: UUID): FeriasPaymentPreviewResponse =
+        enrollmentService.previewCancel(id).toResponse(emptyList())
+
+    /** Bookings of the edition the admin may link this child with as siblings, the same EE's first. */
+    @GetMapping("/admin/ferias-desportivas/enrollments/{id}/siblings/candidates")
+    fun siblingCandidates(@PathVariable id: UUID): List<FeriasSiblingRef> =
+        siblingService.candidates(id).map { it.toSiblingRef() }
+
+    /** Links the child with these siblings: every one of them gets the edition's discount. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/siblings")
+    @Transactional
+    fun linkSiblings(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: FeriasLinkSiblingsRequest,
+    ): FeriasDesportivasEnrollmentResponse {
+        siblingService.link(id, request.siblingIds)
+        return enrollmentService.findById(id).toResponse()
+    }
+
+    /** The sibling claim is turned down: the child pays the full price. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/siblings/reject")
+    @Transactional
+    fun rejectSiblings(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        siblingService.reject(id)
+        return enrollmentService.findById(id).toResponse()
+    }
+
+    /** Refunds still to make by hand, all of them or one edition's. */
+    @GetMapping("/admin/ferias-desportivas/refunds")
+    fun pendingRefunds(@RequestParam(required = false) editionId: UUID?): List<FeriasRefundResponse> =
+        billingService.pendingRefunds(editionId).map { it.toResponse() }
+
+    @PutMapping("/admin/ferias-desportivas/refunds/{id}/done")
+    @Transactional
+    fun markRefunded(@PathVariable id: UUID): FeriasRefundResponse =
+        billingService.markRefunded(id, AthleteEventService.currentActor()).toResponse()
 
     @PutMapping("/admin/ferias-desportivas/enrollments/{id}/cancel")
     @Transactional
@@ -261,20 +349,24 @@ class FeriasDesportivasController(
             throw BadRequestException(Messages.FERIAS_CHILD_IS_ATHLETE)
         }
 
-        return performEnrollment(
+        val athlete = submitter.athleteId?.let { findAthlete(it) }
+        val result = performEnrollment(
             editionId = request.editionId,
             parentId = submitter.parentId,
             athleteId = submitter.athleteId?.toString(),
             childName = request.childName,
             childBirthDate = request.childBirthDate,
             childNif = request.childNif,
-            // The athlete rate is only for an existing ADCCA athlete whose parent has verified;
-            // the form can't claim it.
-            isAdccaAthlete = submitter.athleteId != null,
+            // The athlete rate is only for a current ADCCA athlete whose parent has verified; the form
+            // can't claim it, and an archived athlete pays like anyone else.
+            isAdccaAthlete = athlete != null && athlete.deletedAt == null,
             selectedDays = request.selectedDays,
             observations = request.observations,
             healthDeclared = request.healthDeclaration,
-        ).toPublicResponse()
+            fromPublicForm = true,
+            siblingDiscount = request.siblingDiscount,
+        )
+        return result.toPublicResponse()
     }
 
     // --- Public: Open editions ---
@@ -292,6 +384,9 @@ class FeriasDesportivasController(
 
     // --- Helper Methods ---
 
+    private fun findAthlete(id: UUID) =
+        athleteRepository.findById(id).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
+
     private fun isActiveAthleteNif(nif: String?): Boolean =
         !nif.isNullOrBlank() &&
             athleteMatchService.findMatches(cc = null, nif = nif, name = null, birthDate = null)
@@ -308,7 +403,9 @@ class FeriasDesportivasController(
         selectedDays: List<LocalDate>?,
         observations: String?,
         healthDeclared: Boolean = false,
-    ): FeriasDesportivasEnrollment {
+        fromPublicForm: Boolean = false,
+        siblingDiscount: Boolean = false,
+    ): FeriasBookingResult {
         return enrollmentService.enrollWithDays(
             editionId = UUID.fromString(editionId),
             parentId = parentId,
@@ -320,6 +417,8 @@ class FeriasDesportivasController(
             selectedDays = selectedDays.orEmpty(),
             observations = observations,
             healthDeclared = healthDeclared,
+            fromPublicForm = fromPublicForm,
+            siblingDiscount = siblingDiscount,
         )
     }
 
@@ -333,17 +432,18 @@ class FeriasDesportivasController(
             return UUID.fromString(parentId)
         }
         val name = parentName
-            ?: throw BadRequestException("parentName ou parentId é obrigatório")
+            ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
         val email = parentEmail
-            ?: throw BadRequestException("parentEmail ou parentId é obrigatório")
-        return parentService.findOrCreate(
-            email = email,
+            ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
+        // An EE who already exists is reused as they are: the admin form never overwrites their data.
+        return parentService.findOrCreateForVerifiedSubmission(
+            verifiedEmail = email,
             name = name,
             phone = parentPhone,
             nif = null,
             cc = null,
             ccValidity = null,
-            relation = ParentRelation.MAE,
+            relation = ParentRelation.OUTRO,
             whatsAppConsent = false,
         ).id!!
     }
@@ -370,31 +470,42 @@ class FeriasDesportivasController(
             pricePerWeekNonAthlete = pricePerWeekNonAthlete,
             pricePerEditionAthlete = pricePerEditionAthlete,
             pricePerEditionNonAthlete = pricePerEditionNonAthlete,
+            siblingDiscountPercent = siblingDiscountPercent,
             dailyPrograms = dailyPrograms.sortedBy { it.date }.map {
                 DailyProgramResponse(
                     id = it.id.toString(),
                     date = it.date.toString(),
                     programName = it.programName,
+                    closed = it.closed,
                 )
             },
+            days = feriasAvailability.takenByDay(id!!).toSortedMap()
+                .map { (date, taken) -> DayTakenResponse(date.toString(), taken) },
+            holidays = FeriasCalendar.holidays(this).map { HolidayResponse(it.date.toString(), it.name) },
             posterUrl = documentService
                 .getNewestUrls(EntityType.FERIAS_EDITION, listOf(id!!), DocumentType.FERIAS_POSTER)[id],
             createdAt = createdAt?.toString(),
         )
     }
 
-    private fun FeriasDesportivasEnrollment.toPublicResponse() = PublicEditionEnrollmentResponse(
-        id = id.toString(),
-        editionName = edition.name,
-        childName = childName,
-        amount = totalAmount,
-        billingMonth = billingMonth,
-        status = status.name,
-        waitlisted = waitlisted,
-        selectedDays = selectedDays.orEmpty(),
-    )
+    private fun FeriasBookingResult.toPublicResponse(): PublicEditionEnrollmentResponse {
+        val booking = confirmed ?: waitlisted!!
+        return PublicEditionEnrollmentResponse(
+            id = booking.id.toString(),
+            editionName = booking.edition.name,
+            childName = booking.childName,
+            amount = confirmed?.totalAmount ?: BigDecimal.ZERO,
+            billingMonth = booking.billingMonth,
+            status = booking.status.name,
+            waitlisted = confirmed == null,
+            selectedDays = confirmed?.selectedDays.orEmpty(),
+            waitlistedDays = waitlistedDays.map { it.toString() },
+            merged = merged,
+        )
+    }
 
     private fun FeriasDesportivasEnrollment.toResponse(): FeriasDesportivasEnrollmentResponse {
+        val payment = billingService.summary(id!!)
         return FeriasDesportivasEnrollmentResponse(
             id = id.toString(),
             editionId = edition.id.toString(),
@@ -422,6 +533,44 @@ class FeriasDesportivasController(
             waitlisted = waitlisted,
             observations = observations,
             createdAt = createdAt?.toString(),
+            paymentStatus = payment.status.name,
+            amountPaid = payment.paid,
+            amountDue = payment.due,
+            refundPending = payment.refundPending,
+            siblingDiscount = siblingDiscount,
+            discountPercent = discountPercent,
+            grossAmount = grossAmount,
+            siblingClaimStatus = siblingClaimStatus?.name,
+            siblings = siblingGroupId
+                ?.let { group -> enrollmentService.siblingsOf(this, group) }
+                .orEmpty()
+                .map { it.toSiblingRef() },
         )
     }
+
+    private fun FeriasDesportivasEnrollment.toSiblingRef() =
+        FeriasSiblingRef(enrollmentId = id.toString(), childName = childName, parentName = parent.name)
+
+    private fun FeriasPaymentPreview.toResponse(fullDays: List<LocalDate>) = FeriasPaymentPreviewResponse(
+        oldTotal = oldTotal,
+        newTotal = newTotal,
+        paid = paid,
+        unpaidBefore = unpaidBefore,
+        unpaidAfter = unpaidAfter,
+        newInvoice = newInvoice,
+        refund = refund,
+        fullDays = fullDays.map { it.toString() },
+    )
+
+    private fun FeriasRefund.toResponse() = FeriasRefundResponse(
+        id = id.toString(),
+        enrollmentId = enrollment.id.toString(),
+        childName = enrollment.childName,
+        parentName = enrollment.parent.name,
+        editionName = enrollment.edition.name,
+        amount = amount,
+        reason = reason,
+        createdAt = createdAt?.toString(),
+        refundedAt = refundedAt?.toString(),
+    )
 }

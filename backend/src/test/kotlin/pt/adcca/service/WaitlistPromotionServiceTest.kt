@@ -24,9 +24,6 @@ import pt.adcca.model.ColoniasEnrollmentStatus
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
-import pt.adcca.model.FeriasDesportivasEdition
-import pt.adcca.model.FeriasDesportivasEnrollment
-import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
@@ -59,12 +56,6 @@ class WaitlistPromotionServiceTest {
 
     @Mock
     private lateinit var coloniasEditionRepository: pt.adcca.repository.ColoniasEditionRepository
-
-    @Mock
-    private lateinit var feriasEnrollmentRepository: pt.adcca.repository.FeriasDesportivasEnrollmentRepository
-
-    @Mock
-    private lateinit var feriasEditionRepository: pt.adcca.repository.FeriasDesportivasEditionRepository
 
     @Mock
     private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
@@ -245,42 +236,5 @@ class WaitlistPromotionServiceTest {
         assertEquals(true, w1.waitlisted)
         assertFalse(w2.waitlisted)
         verify(emailService).sendEditionWaitlistOpening(any(), any(), org.mockito.kotlin.eq("Bruno"), any())
-    }
-
-    @Test
-    fun `promotes oldest waitlisted ferias enrollments that fit`() {
-        val editionId = UUID.randomUUID()
-        val edition = FeriasDesportivasEdition(
-            name = "Férias",
-            type = pt.adcca.model.FeriasDesportivasType.SUMMER,
-            startDate = LocalDate.of(2026, 7, 1),
-            endDate = LocalDate.of(2026, 7, 15),
-            season = "2026/2027",
-            maxCapacity = 10,
-            waitlistEnabled = true,
-        ).also { it.id = editionId }
-        whenever(feriasEditionRepository.findByIdForUpdate(editionId)).thenReturn(edition)
-        whenever(
-            feriasEnrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
-                editionId,
-                FeriasDesportivasEnrollmentStatus.CANCELLED,
-            ),
-        ).thenReturn(8L)
-        val parent = Parent(name = "P", email = "p@x.com", relation = ParentRelation.MAE)
-            .also { it.id = UUID.randomUUID() }
-        val w1 = FeriasDesportivasEnrollment(
-            edition = edition, parent = parent, childName = "Ana", childBirthDate = LocalDate.of(2016, 1, 1),
-            isAdccaAthlete = true, selectedTiers = emptyList(), totalAmount = BigDecimal("50.00"),
-            billingMonth = "2026-07", status = FeriasDesportivasEnrollmentStatus.PENDING, waitlisted = true,
-        ).also { it.id = UUID.randomUUID() }
-        whenever(feriasEnrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId))
-            .thenReturn(listOf(w1))
-        whenever(feriasEnrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer { it.arguments[0] }
-
-        val promoted = service.promoteForFeriasEdition(editionId)
-
-        assertEquals(1, promoted)
-        assertFalse(w1.waitlisted)
-        verify(emailService).sendEditionWaitlistOpening(any(), any(), any(), any())
     }
 }

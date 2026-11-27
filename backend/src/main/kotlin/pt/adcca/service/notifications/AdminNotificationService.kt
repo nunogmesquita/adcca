@@ -16,6 +16,7 @@ import pt.adcca.controller.dto.CancelledToSettleNotification
 import pt.adcca.controller.dto.CcExpiryNotification
 import pt.adcca.controller.dto.GuardianCcExpiryNotification
 import pt.adcca.controller.dto.DiscountClaimNotification
+import pt.adcca.controller.dto.FeriasRefundNotification
 import pt.adcca.controller.dto.KitAbovePriceNotification
 import pt.adcca.controller.dto.NotificationSection
 import pt.adcca.controller.dto.TeamCcExpiryNotification
@@ -56,6 +57,8 @@ class AdminNotificationService(
     private val parentRepository: ParentRepository,
     private val discountClaimService: DiscountClaimService,
     private val adminGamesService: AdminGamesService,
+    private val feriasBillingService: pt.adcca.service.FeriasBillingService,
+    private val feriasSiblingService: pt.adcca.service.FeriasSiblingService,
 ) {
 
     @Transactional(readOnly = true)
@@ -82,11 +85,31 @@ class AdminNotificationService(
         val siblingClaims = claimItems(DiscountClaimKind.SIBLING)
         val coachChildClaims = claimItems(DiscountClaimKind.COACH_CHILD)
         val gamesMissingResult = adminGamesService.missingResults()
+        val feriasSiblingClaims = feriasSiblingService.pendingClaims().map {
+            pt.adcca.controller.dto.FeriasSiblingClaimNotification(
+                enrollmentId = it.id.toString(),
+                childName = it.childName,
+                parentName = it.parent.name,
+                editionName = it.edition.name,
+            )
+        }
+        val feriasRefunds = feriasBillingService.pendingRefunds().map {
+            FeriasRefundNotification(
+                refundId = it.id.toString(),
+                enrollmentId = it.enrollment.id.toString(),
+                childName = it.enrollment.childName,
+                editionName = it.enrollment.edition.name,
+                amount = it.amount,
+            )
+        }
 
         return AdminNotificationsResponse(
             badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + guardianCcExpiry.size +
                 waitlist.size + cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size +
-                emailChangeRequests.size + siblingClaims.size + coachChildClaims.size + gamesMissingResult.size,
+                emailChangeRequests.size + siblingClaims.size + coachChildClaims.size + gamesMissingResult.size +
+                feriasRefunds.size + feriasSiblingClaims.size,
+            feriasRefunds = NotificationSection(feriasRefunds.size, feriasRefunds),
+            feriasSiblingClaims = NotificationSection(feriasSiblingClaims.size, feriasSiblingClaims),
             siblingClaims = NotificationSection(siblingClaims.size, siblingClaims),
             coachChildClaims = NotificationSection(coachChildClaims.size, coachChildClaims),
             gamesMissingResult = NotificationSection(gamesMissingResult.size, gamesMissingResult.take(MAX_MISSING)),
