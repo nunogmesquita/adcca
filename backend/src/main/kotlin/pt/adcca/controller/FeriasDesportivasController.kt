@@ -19,6 +19,7 @@ import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.CreateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.CreateFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.DailyProgramResponse
+import pt.adcca.controller.dto.DayTakenResponse
 import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
 import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
 import pt.adcca.controller.dto.HolidayResponse
@@ -37,6 +38,7 @@ import pt.adcca.service.DailyProgramInput
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
+import pt.adcca.service.FeriasAvailability
 import pt.adcca.service.FeriasCalendar
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
@@ -59,6 +61,7 @@ class FeriasDesportivasController(
     private val parentService: ParentService,
     private val athleteMatchService: AthleteMatchService,
     private val documentService: DocumentService,
+    private val feriasAvailability: FeriasAvailability,
 ) {
 
     // --- Admin: Editions ---
@@ -385,6 +388,8 @@ class FeriasDesportivasController(
                     closed = it.closed,
                 )
             },
+            days = feriasAvailability.takenByDay(id!!).toSortedMap()
+                .map { (date, taken) -> DayTakenResponse(date.toString(), taken) },
             holidays = FeriasCalendar.holidays(this).map { HolidayResponse(it.date.toString(), it.name) },
             posterUrl = documentService
                 .getNewestUrls(EntityType.FERIAS_EDITION, listOf(id!!), DocumentType.FERIAS_POSTER)[id],

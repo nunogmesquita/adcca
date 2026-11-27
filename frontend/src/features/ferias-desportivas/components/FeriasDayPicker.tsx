@@ -3,18 +3,30 @@ import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { t } from "@/i18n";
 import { formatDayLabel, parseLocalDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { editionWeeks, feriasPricing, openDays, shutReason } from "../feriasPricing";
+import { editionWeeks, feriasPricing, placesLeft, shutReason } from "../feriasPricing";
 
 interface FeriasDayPickerProps {
 	edition: FeriasDesportivasEdition;
 	isAdccaAthlete: boolean;
 	selectedDays: string[];
 	setSelectedDays: (days: string[]) => void;
+	/** Days of the booking being changed: its own places don't count against it. */
+	ownDays?: string[];
 }
+
+const NO_DAYS: string[] = [];
 
 interface WeekGroup {
 	weekLabel: string;
-	days: { date: string; programName: string | null; dayLabel: string; shut: string | null }[];
+	days: {
+		date: string;
+		programName: string | null;
+		dayLabel: string;
+		/** Why the day can't be booked (holiday, closed, full with no waiting list), else null. */
+		shut: string | null;
+		/** Places left, or that it is full and the child would wait. */
+		availability: string | null;
+	}[];
 }
 
 function formatWeekLabel(days: string[]): string {
@@ -34,6 +46,7 @@ export function FeriasDayPicker({
 	isAdccaAthlete,
 	selectedDays,
 	setSelectedDays,
+	ownDays = NO_DAYS,
 }: Readonly<FeriasDayPickerProps>) {
 	const weekGroups: WeekGroup[] = useMemo(() => {
 		const programs = new Map((edition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]));
@@ -41,18 +54,25 @@ export function FeriasDayPicker({
 			weekLabel: formatWeekLabel(days),
 			days: days.map((date) => {
 				const reason = shutReason(edition, date);
+				const left = placesLeft(edition, date, ownDays);
 				let shut: string | null = null;
+				let availability: string | null = null;
 				if (reason === "closed") shut = t("ferias.stepDaySelect.closed");
 				else if (reason) shut = t("ferias.stepDaySelect.holiday", { name: reason.holiday });
+				else if (left === 0 && !edition.waitlistEnabled) shut = t("ferias.stepDaySelect.full");
+				else if (left === 0) availability = t("ferias.stepDaySelect.fullWaitlist");
+				else if (left !== null)
+					availability = t("ferias.stepDaySelect.placesLeft", { count: String(left) });
 				return {
 					date,
 					programName: programs.get(date) ?? null,
 					dayLabel: formatDayLabel(date),
 					shut,
+					availability,
 				};
 			}),
 		}));
-	}, [edition]);
+	}, [edition, ownDays]);
 
 	const pricing = useMemo(
 		() => (selectedDays.length > 0 ? feriasPricing(edition, selectedDays, isAdccaAthlete) : null),
@@ -77,7 +97,10 @@ export function FeriasDayPicker({
 		}
 	}
 
-	const allDates = useMemo(() => openDays(edition), [edition]);
+	const allDates = useMemo(
+		() => weekGroups.flatMap((g) => g.days.filter((d) => d.shut === null).map((d) => d.date)),
+		[weekGroups],
+	);
 	const allSelected = allDates.length > 0 && allDates.every((d) => selectedDays.includes(d));
 
 	function toggleAll() {
@@ -154,9 +177,12 @@ export function FeriasDayPicker({
 									className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
 								/>
 								<span className="w-36 shrink-0 text-sm text-on-surface">{day.dayLabel}</span>
-								<span className="min-w-0 text-xs text-text-muted">
+								<span className="min-w-0 flex-1 text-xs text-text-muted">
 									{day.shut ?? day.programName ?? t("ferias.stepDaySelect.tbd")}
 								</span>
+								{day.availability && (
+									<span className="shrink-0 text-xs text-secondary-ink">{day.availability}</span>
+								)}
 							</label>
 						))}
 					</div>

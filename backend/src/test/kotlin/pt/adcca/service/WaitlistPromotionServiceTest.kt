@@ -69,6 +69,9 @@ class WaitlistPromotionServiceTest {
     @Mock
     private lateinit var eventPublisher: org.springframework.context.ApplicationEventPublisher
 
+    @Mock
+    private lateinit var feriasAvailability: FeriasAvailability
+
     private val activityId = UUID.randomUUID()
 
     private fun activity(maxAthletes: Int?): Activity = Activity(
@@ -260,12 +263,6 @@ class WaitlistPromotionServiceTest {
             waitlistEnabled = true,
         ).also { it.id = editionId }
         whenever(feriasEditionRepository.findByIdForUpdate(editionId)).thenReturn(edition)
-        whenever(
-            feriasEnrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
-                editionId,
-                FeriasDesportivasEnrollmentStatus.CANCELLED,
-            ),
-        ).thenReturn(8L)
         val parent = Parent(name = "P", email = "p@x.com", relation = ParentRelation.MAE)
             .also { it.id = UUID.randomUUID() }
         val w1 = FeriasDesportivasEnrollment(

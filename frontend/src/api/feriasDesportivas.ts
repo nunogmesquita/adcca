@@ -57,6 +57,8 @@ export interface FeriasDesportivasEdition {
 	pricePerEditionNonAthlete: number | null;
 	dailyPrograms: DailyProgram[];
 	holidays: Holiday[];
+	/** Confirmed children on each day that has any; [maxCapacity] is per day. */
+	days: { date: string; taken: number }[];
 	/** A signed link to the edition's Cartaz; null when it has none. */
 	posterUrl: string | null;
 	createdAt: string | null;

@@ -25,7 +25,6 @@ import { usePageMeta } from "@/hooks/usePageMeta";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { useVerifiedSubmit } from "@/hooks/useVerifiedSubmit";
 import { t } from "@/i18n";
-import { spotsLeft } from "@/utils/capacity";
 import { formatDate } from "@/utils/dateUtils";
 import { FeriasPosterStrip } from "./components/FeriasPosterStrip";
 import { isFeriasAge } from "./feriasAge";
@@ -429,13 +428,6 @@ function EditionCardsStep({ editions, onSelect }: Readonly<EditionCardsStepProps
 									{isOpen && edition?.observations && (
 										<span className="text-body-sm text-prose mt-1 block whitespace-pre-line text-on-surface-variant">
 											{edition.observations}
-										</span>
-									)}
-									{isOpen && edition?.maxCapacity != null && (
-										<span className="text-body-sm text-text-muted">
-											{t("ferias.editionCards.spots", {
-												count: String(spotsLeft(edition.maxCapacity, edition.enrollmentCount)),
-											})}
 										</span>
 									)}
 								</span>

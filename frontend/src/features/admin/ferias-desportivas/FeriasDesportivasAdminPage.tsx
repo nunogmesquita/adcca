@@ -230,10 +230,7 @@ export function FeriasDesportivasAdminPage() {
 					endDate={currentEdition.endDate}
 					capacityLabel={
 						currentEdition.maxCapacity
-							? t("admin.feriasDesportivas.spots", {
-									count: String(currentEdition.enrollmentCount),
-									max: String(currentEdition.maxCapacity),
-								})
+							? t("admin.feriasDesportivas.spots", { max: String(currentEdition.maxCapacity) })
 							: undefined
 					}
 					isOpen={currentEdition.isOpen}

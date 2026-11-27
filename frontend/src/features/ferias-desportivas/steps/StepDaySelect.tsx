@@ -2,7 +2,6 @@ import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { FormStep, NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
-import { spotsLeft } from "@/utils/capacity";
 import { FeriasDayPicker } from "../components/FeriasDayPicker";
 
 interface StepDaySelectProps {
@@ -64,13 +63,6 @@ export function StepDaySelect({
 							<p className="text-prose mt-2 whitespace-pre-line text-xs text-on-surface-variant">
 								{edition.observations}
 							</p>
-						)}
-						{edition.maxCapacity != null && (
-							<div className="mt-1 text-xs text-secondary-ink">
-								{t("ferias.stepEdition.spotsRemaining", {
-									count: spotsLeft(edition.maxCapacity, edition.enrollmentCount) ?? 0,
-								})}
-							</div>
 						)}
 					</button>
 				))}

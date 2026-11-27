@@ -42,6 +42,21 @@ export function openDays(edition: EditionDays): string[] {
 	);
 }
 
+/**
+ * Places left on [day] (capacity is per day), or null when the edition has no limit. The booking's
+ * own days ([ownDays]) are not counted, so changing a booking never competes with itself.
+ */
+export function placesLeft(
+	edition: Pick<FeriasDesportivasEdition, "maxCapacity" | "days">,
+	day: string,
+	ownDays: string[] = [],
+): number | null {
+	if (edition.maxCapacity == null) return null;
+	const taken = (edition.days ?? []).find((d) => d.date === day)?.taken ?? 0;
+	const mine = ownDays.includes(day) ? 1 : 0;
+	return Math.max(0, edition.maxCapacity - (taken - mine));
+}
+
 export interface FeriasPricing {
 	total: number;
 	fullWeeks: number;

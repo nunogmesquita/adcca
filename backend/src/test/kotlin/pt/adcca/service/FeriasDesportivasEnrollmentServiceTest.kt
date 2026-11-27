@@ -13,9 +13,9 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
-import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
+import org.mockito.kotlin.anyOrNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
@@ -64,8 +64,8 @@ class FeriasDesportivasEnrollmentServiceTest {
     @Mock
     private lateinit var emailService: EmailService
 
-    @Spy
-    private var capacityHelper: CapacityHelper = CapacityHelper()
+    @Mock
+    private lateinit var availability: FeriasAvailability
 
     @Mock
     private lateinit var waitlistPromotionService: WaitlistPromotionService
@@ -104,9 +104,9 @@ class FeriasDesportivasEnrollmentServiceTest {
         val parent = createParent()
         val edition = createEdition()
 
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+        whenever(enrollmentRepository.saveAndFlush(any<FeriasDesportivasEnrollment>())).thenAnswer {
             (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
         }
 
@@ -131,9 +131,9 @@ class FeriasDesportivasEnrollmentServiceTest {
         val parent = createParent()
         val edition = createEdition()
 
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+        whenever(enrollmentRepository.saveAndFlush(any<FeriasDesportivasEnrollment>())).thenAnswer {
             (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
         }
 
@@ -195,7 +195,7 @@ class FeriasDesportivasEnrollmentServiceTest {
     @Test
     fun `enroll throws when edition closed`() {
         val edition = createEdition(open = false)
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
 
         assertThrows(BadRequestException::class.java) {
             service.enrollWithDays(
@@ -212,15 +212,11 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
-    fun `enroll throws when capacity reached`() {
+    fun `enroll throws when a chosen day is full and there is no waiting list`() {
         val edition = createEdition(maxCapacity = 5)
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
-        whenever(
-            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
-                edition.id!!,
-                FeriasDesportivasEnrollmentStatus.CANCELLED,
-            ),
-        ).thenReturn(5L)
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
+        whenever(parentRepository.findById(any())).thenReturn(Optional.of(createParent()))
+        whenever(availability.fullDays(any(), any(), anyOrNull())).thenReturn(listOf(LocalDate.of(2026, 7, 6)))
         assertThrows(BadRequestException::class.java) {
             service.enrollWithDays(
                 editionId = edition.id!!,
@@ -243,7 +239,7 @@ class FeriasDesportivasEnrollmentServiceTest {
         val parent = createParent()
         val edition = createEdition()
 
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
 
         assertThrows(BadRequestException::class.java) {
@@ -263,7 +259,7 @@ class FeriasDesportivasEnrollmentServiceTest {
     @Test
     fun `enroll throws when edition not found`() {
         val id = UUID.randomUUID()
-        whenever(editionRepository.findById(id)).thenReturn(Optional.empty())
+        whenever(editionRepository.findByIdForUpdate(id)).thenReturn(null)
 
         assertThrows(NotFoundException::class.java) {
             service.enrollWithDays(
@@ -284,15 +280,10 @@ class FeriasDesportivasEnrollmentServiceTest {
         val parent = createParent()
         val edition = createEdition(maxCapacity = 2)
 
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(
-            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
-                edition.id!!,
-                FeriasDesportivasEnrollmentStatus.CANCELLED,
-            ),
-        ).thenReturn(1L, 2L)
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+        whenever(availability.everyDayFull(edition)).thenReturn(true)
+        whenever(enrollmentRepository.saveAndFlush(any<FeriasDesportivasEnrollment>())).thenAnswer {
             (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
         }
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
@@ -318,15 +309,10 @@ class FeriasDesportivasEnrollmentServiceTest {
         val edition = createEdition(maxCapacity = 5)
         edition.waitlistEnabled = true
 
-        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
-        whenever(
-            enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
-                edition.id!!,
-                FeriasDesportivasEnrollmentStatus.CANCELLED,
-            ),
-        ).thenReturn(5L)
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
+        whenever(availability.fullDays(any(), any(), anyOrNull())).thenReturn(listOf(LocalDate.of(2026, 7, 6)))
         whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
+        whenever(enrollmentRepository.saveAndFlush(any<FeriasDesportivasEnrollment>())).thenAnswer {
             (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
         }
 

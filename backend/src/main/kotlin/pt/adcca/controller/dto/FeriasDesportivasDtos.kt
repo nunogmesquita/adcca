@@ -117,6 +117,8 @@ data class FeriasDesportivasEditionResponse(
     val pricePerEditionNonAthlete: BigDecimal?,
     val dailyPrograms: List<DailyProgramResponse>,
     val holidays: List<HolidayResponse>,
+    /** Confirmed children on each day that has any; the capacity ([maxCapacity]) is per day. */
+    val days: List<DayTakenResponse>,
     /** A signed link to the Cartaz; null when the edition has none. */
     val posterUrl: String?,
     val createdAt: String?,
@@ -127,6 +129,11 @@ data class DailyProgramResponse(
     val date: String,
     val programName: String?,
     val closed: Boolean,
+)
+
+data class DayTakenResponse(
+    val date: String,
+    val taken: Int,
 )
 
 /** A national holiday on a weekday of the edition: never bookable. */

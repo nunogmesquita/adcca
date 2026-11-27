@@ -58,7 +58,7 @@ describe("FeriasEditionForm draft", () => {
 		renderForm();
 
 		expect(await screen.findByText(/Recuperámos o rascunho/)).toBeTruthy();
-		expect((screen.getByLabelText(/Capacidade máxima/) as HTMLInputElement).value).toBe("30");
+		expect((screen.getByLabelText(/Capacidade por dia/) as HTMLInputElement).value).toBe("30");
 		expect((screen.getByLabelText(/Preço por dia \(atleta\)/) as HTMLInputElement).value).toBe(
 			"12",
 		);
@@ -77,7 +77,7 @@ describe("FeriasEditionForm draft", () => {
 		);
 		renderForm();
 
-		await screen.findByLabelText(/Capacidade máxima/);
+		await screen.findByLabelText(/Capacidade por dia/);
 		expect(screen.queryByText(/Recuperámos o rascunho/)).toBeNull();
 	});
 

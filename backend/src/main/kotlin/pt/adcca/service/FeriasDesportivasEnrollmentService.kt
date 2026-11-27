@@ -36,7 +36,7 @@ class FeriasDesportivasEnrollmentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val emailService: EmailService,
-    private val capacityHelper: CapacityHelper,
+    private val availability: FeriasAvailability,
     private val waitlistPromotionService: WaitlistPromotionService,
 ) {
 
@@ -44,7 +44,6 @@ class FeriasDesportivasEnrollmentService(
         val edition: FeriasDesportivasEdition,
         val parent: Parent,
         val athlete: Athlete?,
-        val waitlisted: Boolean,
     )
 
     /**
@@ -78,19 +77,10 @@ class FeriasDesportivasEnrollmentService(
     }
 
     private fun resolveEnrollmentContext(editionId: UUID, parentId: UUID, athleteId: UUID?): EnrollmentContext {
-        val edition = editionRepository.findById(editionId)
-            .orElseThrow { NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId)) }
-        // Lock the edition row so concurrent enrollments serialize on the capacity check.
-        editionRepository.findByIdForUpdate(editionId)
-
-        val confirmedCount = enrollmentRepository
-            .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, FeriasDesportivasEnrollmentStatus.CANCELLED)
-        val decision = capacityHelper.validateCapacity(
-            isOpen = edition.isOpen,
-            currentCount = confirmedCount,
-            maxCapacity = edition.maxCapacity,
-            waitlistEnabled = edition.waitlistEnabled,
-        )
+        // Locked so concurrent bookings serialize on the per-day capacity check.
+        val edition = editionRepository.findByIdForUpdate(editionId)
+            ?: throw NotFoundException(Messages.FERIAS_EDITION_NOT_FOUND.format(editionId))
+        if (!edition.isOpen) throw BadRequestException(Messages.ENROLLMENTS_CLOSED)
 
         val parent = parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
@@ -99,7 +89,22 @@ class FeriasDesportivasEnrollmentService(
             athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
         }
 
-        return EnrollmentContext(edition, parent, athlete, waitlisted = decision == CapacityDecision.WAITLIST)
+        return EnrollmentContext(edition, parent, athlete)
+    }
+
+    /**
+     * Whether the booking waits: when any of its days is full it goes on the waiting list, or is
+     * refused when the edition has none.
+     */
+    private fun waitsForPlaces(edition: FeriasDesportivasEdition, days: List<LocalDate>): Boolean {
+        val full = availability.fullDays(edition, days)
+        if (full.isEmpty()) return false
+        if (!edition.waitlistEnabled) {
+            throw BadRequestException(
+                Messages.FERIAS_DAYS_FULL.format(full.joinToString(", ") { it.format(DAY_FORMAT) }),
+            )
+        }
+        return true
     }
 
     /**
@@ -113,19 +118,11 @@ class FeriasDesportivasEnrollmentService(
         }
     }
 
+    /** With no waiting list, an edition closes once every one of its open days is full. */
     private fun autoCloseFeriasIfFull(edition: FeriasDesportivasEdition) {
-        capacityHelper.autoCloseIfFull(
-            currentCount = enrollmentRepository
-                .countByEditionIdAndWaitlistedFalseAndStatusNot(
-                    edition.id!!,
-                    FeriasDesportivasEnrollmentStatus.CANCELLED,
-                ),
-            maxCapacity = edition.maxCapacity,
-            waitlistEnabled = edition.waitlistEnabled,
-        ) {
-            edition.isOpen = false
-            editionRepository.save(edition)
-        }
+        if (edition.waitlistEnabled || !availability.everyDayFull(edition)) return
+        edition.isOpen = false
+        editionRepository.save(edition)
     }
 
     /**
@@ -150,7 +147,6 @@ class FeriasDesportivasEnrollmentService(
         val edition = ctx.edition
         val parent = ctx.parent
         val athlete = ctx.athlete
-        val waitlisted = ctx.waitlisted
         // A day listed twice is still one day.
         val selectedDays = selectedDays.distinct()
 
@@ -165,6 +161,7 @@ class FeriasDesportivasEnrollmentService(
         val child = ChildIdentity.Child(athleteId, childName, childBirthDate)
         val nif = childNif?.trim()?.ifBlank { null } ?: athlete?.nif
         refuseRepeatedDays(editionId, parentId, child, nif, selectedDays.map { it.toString() })
+        val waitlisted = waitsForPlaces(edition, selectedDays)
 
         // Calculate pricing
         val pricing = calculateDayBasedPricing(edition, selectedDays, isAdccaAthlete)
@@ -198,7 +195,7 @@ class FeriasDesportivasEnrollmentService(
         enrollment: FeriasDesportivasEnrollment,
         emailLabels: () -> List<String>,
     ): FeriasDesportivasEnrollment {
-        val saved = enrollmentRepository.save(enrollment)
+        val saved = enrollmentRepository.saveAndFlush(enrollment)
         autoCloseFeriasIfFull(enrollment.edition)
 
         if (!enrollment.waitlisted) {

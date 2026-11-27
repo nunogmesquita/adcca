@@ -41,6 +41,7 @@ class WaitlistPromotionService(
     private val feriasEnrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val feriasEditionRepository: FeriasDesportivasEditionRepository,
     private val eventPublisher: org.springframework.context.ApplicationEventPublisher,
+    private val feriasAvailability: FeriasAvailability,
 ) {
 
     /**
@@ -128,26 +129,26 @@ class WaitlistPromotionService(
     }
 
     /**
-     * Promotes as many oldest-waitlisted Férias Desportivas enrollments as fit the edition's free
-     * spots. Confirmed = not waitlisted and not cancelled. Never demotes.
+     * Promotes the oldest waitlisted Férias bookings whose every day now has a place (capacity is per
+     * day). A booking promoted here takes its places before the next one is looked at. Never demotes.
      */
     @Transactional
     fun promoteForFeriasEdition(editionId: UUID): Int {
         // Row-locked like the enrollment paths, so two concurrent cancellations can't both see
-        // the same free spots and over-promote.
+        // the same free places and over-promote.
         val edition = feriasEditionRepository.findByIdForUpdate(editionId) ?: return 0
-
-        val confirmed = feriasEnrollmentRepository
-            .countByEditionIdAndWaitlistedFalseAndStatusNot(editionId, FeriasDesportivasEnrollmentStatus.CANCELLED)
-        val free = capacityHelper.freeSpots(confirmed, edition.maxCapacity)
-        if (free <= 0) return 0
-
-        val toPromote = feriasEnrollmentRepository
-            .findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
+        var promoted = 0
+        feriasEnrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
             .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
-            .take(free)
-        toPromote.forEach { promoteFerias(it, edition) }
-        return toPromote.size
+            .forEach { booking ->
+                val days = booking.selectedDays.map { java.time.LocalDate.parse(it) }
+                if (feriasAvailability.fullDays(edition, days).isEmpty()) {
+                    promoteFerias(booking, edition)
+                    feriasEnrollmentRepository.flush()
+                    promoted++
+                }
+            }
+        return promoted
     }
 
     private fun promoteFerias(enrollment: FeriasDesportivasEnrollment, edition: FeriasDesportivasEdition) {
