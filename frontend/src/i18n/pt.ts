@@ -2829,12 +2829,12 @@ export const pt = {
 				educatorDiscount: "Desconto de filho de educador",
 				educatorDiscountPercent: "Desconto de educador (%)",
 				educatorDiscountHint:
-					"Para filhos de educadores do Colégio das Caldinhas. Não acumula com o desconto de irmãos: aplica-se o maior.",
+					"Para filhos de educadores do Colégio das Caldinhas. A resposta de um atleta vem da sua ficha; a de uma criança nova aplica-se logo e o clube confirma-a no sino. Não acumula com o desconto de irmãos: aplica-se o maior.",
 				siblingDiscountHint:
-					"Os pais indicam no formulário que têm outro filho inscrito nesta edição; o desconto aplica-se logo e confirma os irmãos no sino.",
+					"Para irmãos inscritos na mesma edição. Os irmãos inscritos no mesmo formulário ficam ligados logo; quem indicar um irmão inscrito antes tem o desconto de imediato e o clube confirma os irmãos no sino. Não acumula com o desconto de filho de educador: aplica-se o maior.",
 				derivedName: "Férias Desportivas {{type}} {{season}}",
 				pricingHint:
-					"Se todas os 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal, se estiver definido. Caso contrário, aplica-se o preço diário por cada dia, ou seja, a semana é a soma dos dias. Se definir o preço da edição completa, esse valor aplica-se a quem se inscrever em todos os dias.",
+					"Cada dia escolhido paga o preço diário. Quem escolher todos os dias abertos de uma semana (sem feriados nem dias encerrados) paga o preço semanal, se estiver definido e for mais barato do que os dias somados. Quem escolher todos os dias da edição paga o preço da edição completa, se estiver definido e for mais barato. Os atletas da ADCCA pagam os preços de atleta.",
 			},
 			attendance: {
 				exportTitle: "Exportar Mapa de Presenças",

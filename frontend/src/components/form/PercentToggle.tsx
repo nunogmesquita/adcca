@@ -1,8 +1,9 @@
 import { useId } from "react";
+import { InfoTip } from "@/components/ui/InfoTip";
 
 interface PercentToggleProps {
 	label: string;
-	/** Under the row, when on. */
+	/** What the discount is for, in a tooltip beside the label. */
 	hint?: string;
 	enabled: boolean;
 	onEnabledChange: (on: boolean) => void;
@@ -12,8 +13,8 @@ interface PercentToggleProps {
 }
 
 /**
- * An optional percentage on one line: a checkbox and, once ticked, a small "__ %" box beside it,
- * sized for two or three digits rather than a full-width field.
+ * An optional percentage on one line: a checkbox, a tooltip saying what it is for and, once
+ * ticked, a small "__ %" box, sized for two or three digits rather than a full-width field.
  */
 export function PercentToggle({
 	label,
@@ -37,6 +38,7 @@ export function PercentToggle({
 					/>
 					<span className="text-sm text-on-surface">{label}</span>
 				</label>
+				{hint && <InfoTip title={label}>{hint}</InfoTip>}
 				{enabled && (
 					<span className="flex items-center gap-1.5">
 						<input
@@ -55,7 +57,6 @@ export function PercentToggle({
 					</span>
 				)}
 			</div>
-			{enabled && hint && <p className="mt-1 text-xs text-text-light">{hint}</p>}
 		</div>
 	);
 }
