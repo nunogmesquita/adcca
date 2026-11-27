@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:switch="${change}">
+        <th:block th:case="'WAITLISTED'" th:text="|ADCCA - Lista de espera das Férias Desportivas ${editionName}|">ADCCA - Lista de espera</th:block>
+        <th:block th:case="'CHANGED'" th:text="|ADCCA - Alteração da inscrição nas Férias Desportivas ${editionName}|">ADCCA - Alteração</th:block>
+        <th:block th:case="'PROMOTED'" th:text="|ADCCA - Vaga nas Férias Desportivas ${editionName}|">ADCCA - Vaga</th:block>
+        <th:block th:case="'CANCELLED'" th:text="|ADCCA - Cancelamento da inscrição nas Férias Desportivas ${editionName}|">ADCCA - Cancelamento</th:block>
+        <th:block th:case="*" th:text="|ADCCA - Inscrição nas Férias Desportivas ${editionName}|">ADCCA - Inscrição nas Férias Desportivas</th:block>
+    </title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentGreetingName}">Maria</span>,</h2>
+    <p th:switch="${change}">
+        <th:block th:case="'WAITLISTED'">Os dias que escolheu nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> estão esgotados. A inscrição ficou em lista de espera: avisamos assim que houver vaga.</th:block>
+        <th:block th:case="'CHANGED'">A inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> foi alterada. Fica assim:</th:block>
+        <th:block th:case="'PROMOTED'">Abriu vaga nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> para dias que estavam em lista de espera. A inscrição fica assim:</th:block>
+        <th:block th:case="'CANCELLED'">A inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> foi cancelada.</th:block>
+        <th:block th:case="*">A inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas Natal</strong> está confirmada.</th:block>
+    </p>
+
+    <th:block th:each="child : ${children}">
+        <p><strong th:text="${child.childName}">Pedro</strong><span th:if="${child.cancelled}"> — sem dias marcados</span></p>
+        <ul th:if="${!child.weeks.isEmpty()}">
+            <li th:each="week : ${child.weeks}" th:text="${week}">Semana de 21 dez.: seg. 21, ter. 22</li>
+        </ul>
+        <th:block th:if="${!child.waitingWeeks.isEmpty()}">
+            <p>Em lista de espera:</p>
+            <ul>
+                <li th:each="week : ${child.waitingWeeks}" th:text="${week}">Semana de 28 dez.: seg. 28</li>
+            </ul>
+        </th:block>
+    </th:block>
+
+    <th:block th:each="payment : ${payments}">
+        <h3 th:text="${payments.size() > 1} ? |Pagamento — ${payment.childName}| : 'Pagamento'">Pagamento</h3>
+        <p th:if="${payment.dueDate != null}">Pague até <strong th:text="${payment.dueDate}">21/12/2026</strong>.</p>
+        <table th:if="${payment.mbReference != null}" role="presentation" cellpadding="0" cellspacing="0" border="0"
+               style="margin:12px 0;border:1px solid #d9d9d9;border-radius:6px;">
+            <tr>
+                <td colspan="2" style="padding:8px 14px;background:#f4f4f4;font-weight:bold;">Pagamento por Multibanco</td>
+            </tr>
+            <tr>
+                <td style="padding:6px 14px;color:#777;">Entidade</td>
+                <td style="padding:6px 14px;font-weight:bold;letter-spacing:1px;" th:text="${payment.mbEntity}">12537</td>
+            </tr>
+            <tr>
+                <td style="padding:6px 14px;color:#777;">Referência</td>
+                <td style="padding:6px 14px;font-weight:bold;letter-spacing:1px;" th:text="${payment.mbReference}">598 026 190</td>
+            </tr>
+            <tr>
+                <td style="padding:6px 14px;color:#777;">Valor</td>
+                <td style="padding:6px 14px;font-weight:bold;white-space:nowrap;" th:text="${payment.amount}">150,00 €</td>
+            </tr>
+            <tr th:if="${payment.mbValidUntil != null}">
+                <td style="padding:6px 14px;color:#777;">Válido até</td>
+                <td style="padding:6px 14px;" th:text="${payment.mbValidUntil}">20/01/2027</td>
+            </tr>
+        </table>
+        <p th:if="${payment.mbReference == null}">Valor a pagar: <strong th:text="${payment.amount}">150,00 €</strong></p>
+        <p th:if="${not #strings.isEmpty(payment.payLink)}">
+            Ou pague por <strong>MB WAY</strong>:<br>
+            <a th:href="${payment.payLink}" href="#"
+               style="display:inline-block;margin-top:6px;padding:10px 20px;background-color:#b30909;color:#ffffff;text-decoration:none;border-radius:6px;font-weight:bold;">Pagar com MB WAY</a>
+        </p>
+        <p th:if="${payment.noteNumber != null and payments.size() == 1}">Em anexo segue a Nota de Pagamento n.º <span th:text="${payment.noteNumber}">2026/7</span>.</p>
+    </th:block>
+
+    <p th:if="${refund != null}">O clube vai devolver-lhe <strong th:text="${refund}">30,00 €</strong> já pagos. Entraremos em contacto para combinar a devolução.</p>
+    <p th:if="${payments.isEmpty() and refund == null and change != 'WAITLISTED' and change != 'CANCELLED'}">Não há nada a pagar.</p>
+
+    <th:block th:replace="~{email/fragments :: portalLink}"></th:block>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

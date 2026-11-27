@@ -616,15 +616,27 @@ class EmailServiceTest {
     }
 
     @Test
-    fun `sendFeriasConfirmation renders the selected days and the total`() {
+    fun `the Férias email lists the days and shows the amount once, in the payment box`() {
         val sent = captureSent()
 
-        createService().sendFeriasConfirmation(
-            "maria@test.com", "Maria", "Pedro", "Julho 2026", listOf("Manhã", "Tarde", "Total: 90.00"),
+        createService().sendFeriasBooking(
+            email = "maria@test.com",
+            parentName = "Maria",
+            change = FeriasChange.CONFIRMED,
+            editionName = "Natal 2026/2027",
+            children = listOf(FeriasEmailChild("Pedro", listOf("Semana de 21 dez.: seg. 21"), emptyList(), false)),
+            payments = listOf(
+                FeriasEmailPayment("Pedro", "150,00 €", "21/12/2026", "12537", "598 026 190", null, null, null),
+            ),
+            refund = null,
+            attachment = null,
         )
 
-        assertTrue(sent.firstValue.html.contains("<li>Manhã</li>"))
-        assertTrue(sent.firstValue.html.contains("<span>90.00</span> EUR"))
+        val html = sent.firstValue.html
+        assertTrue(html.contains("<li>Semana de 21 dez.: seg. 21</li>"))
+        assertEquals(1, Regex("150,00 €").findAll(html).count())
+        assertTrue(html.contains("21/12/2026"))
+        assertFalse(html.contains("EUR EUR"))
     }
 
     @Test

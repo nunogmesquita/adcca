@@ -4,7 +4,6 @@ import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.util.Locale
 import java.util.UUID
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
@@ -37,7 +36,6 @@ class FeriasDesportivasEnrollmentService(
     private val editionRepository: FeriasDesportivasEditionRepository,
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
-    private val emailService: EmailService,
     private val availability: FeriasAvailability,
 ) {
 
@@ -138,7 +136,13 @@ class FeriasDesportivasEnrollmentService(
         val saved = listOfNotNull(confirmed.takeIf { free.isNotEmpty() }, waiting.takeIf { full.isNotEmpty() })
             .map { enrollmentRepository.saveAndFlush(it) }
         autoCloseFeriasIfFull(edition)
-        saved.filter { !it.waitlisted }.forEach(::announceConfirmed)
+        // Billed and emailed after commit: one email covering the confirmed and the waiting days.
+        eventPublisher.publishEvent(
+            FeriasBookingChangedEvent(
+                saved.map { it.id!! },
+                if (booked.isNotEmpty()) FeriasChange.CHANGED else FeriasChange.CONFIRMED,
+            ),
+        )
         return FeriasBookingResult(
             confirmed = confirmed,
             waitlisted = waiting,
@@ -240,19 +244,6 @@ class FeriasDesportivasEnrollmentService(
         booking.pricePerEdition = if (athlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete
     }
 
-    /** Confirmation email and billing for a booking that has (new) confirmed days. */
-    private fun announceConfirmed(booking: FeriasDesportivasEnrollment) {
-        val quote = quoteOf(booking)
-        emailService.sendFeriasConfirmation(
-            booking.parent.email,
-            booking.parent.name,
-            booking.childName,
-            booking.edition.name,
-            formatDaysForEmail(booking.days(), quote),
-        )
-        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(booking.id!!)))
-    }
-
     /**
      * Moves waitlisted days that now have a place into the child's confirmed booking, oldest waiting
      * booking first. A waiting booking left with no days is cancelled. Never demotes.
@@ -296,13 +287,9 @@ class FeriasDesportivasEnrollmentService(
                 }
                 enrollmentRepository.saveAndFlush(waiting)
                 val saved = enrollmentRepository.saveAndFlush(confirmed)
-                emailService.sendEditionWaitlistOpening(
-                    email = saved.parent.email,
-                    parentName = saved.parent.name,
-                    childName = saved.childName,
-                    editionName = edition.name,
+                eventPublisher.publishEvent(
+                    FeriasBookingChangedEvent(listOf(saved.id!!, waiting.id!!), FeriasChange.PROMOTED),
                 )
-                eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(saved.id!!)))
                 promoted++
             }
         return promoted
@@ -332,23 +319,6 @@ class FeriasDesportivasEnrollmentService(
             edition = if (isAdccaAthlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete,
         )
         return FeriasPricing.quote(FeriasCalendar.openDays(edition), selectedDays, prices)
-    }
-
-    private fun formatDaysForEmail(days: List<LocalDate>, pricing: FeriasQuote): List<String> {
-        val formatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.of("pt", "PT"))
-        val labels = mutableListOf<String>()
-        if (pricing.fullEdition) {
-            labels.add("Edição completa: ${pricing.total} EUR")
-        }
-        if (pricing.fullWeeks > 0) {
-            labels.add("${pricing.fullWeeks} semana(s) completa(s): ${pricing.prices.week} EUR/semana")
-        }
-        if (pricing.individualDays > 0) {
-            labels.add("${pricing.individualDays} dia(s) avulso(s): ${pricing.prices.day} EUR/dia")
-        }
-        labels.add("Dias: ${days.sorted().joinToString(", ") { it.format(formatter) }}")
-        labels.add("Total: ${pricing.total} EUR")
-        return labels
     }
 
     // --- Read / Update / Delete ---
@@ -393,7 +363,7 @@ class FeriasDesportivasEnrollmentService(
         enrollment.status = FeriasDesportivasEnrollmentStatus.CANCELLED
         val saved = enrollmentRepository.save(enrollment)
         // An unpaid invoice is reduced or cancelled; what was already paid is owed back by hand.
-        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(saved.id!!)))
+        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(saved.id!!), FeriasChange.CANCELLED))
 
         if (freedConfirmedSpot) {
             promoteFromWaitlist(editionId)

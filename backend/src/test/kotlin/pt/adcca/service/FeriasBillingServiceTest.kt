@@ -44,13 +44,14 @@ class FeriasBillingServiceTest {
     private val instruments = mock<PaymentInstrumentService>()
     private val cancellation = mock<InvoiceCancellationService>()
     private val delivery = mock<InvoiceDeliveryService>()
+    private val notices = mock<PaymentNoticeService>()
 
     /** Today is 1 December 2026. */
     private val clock = Clock.fixed(Instant.parse("2026-12-01T10:00:00Z"), ZoneOffset.UTC)
 
     private val service = FeriasBillingService(
         enrollmentRepository, lineRepository, invoiceRepository, refundRepository,
-        InvoiceRecalculator(creditService, instruments), cancellation, delivery, clock,
+        InvoiceRecalculator(creditService, instruments), cancellation, delivery, notices, clock,
     )
 
     private val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)
@@ -83,8 +84,9 @@ class FeriasBillingServiceTest {
             }
         }
         whenever(invoiceRepository.saveAndFlush(any<Invoice>())).thenAnswer { it.arguments[0] }
-        whenever(delivery.deliver(any(), anyOrNull())).thenAnswer { call ->
-            (call.arguments[0] as Invoice).also { it.status = InvoiceStatus.SENT }
+        whenever(delivery.issue(any(), anyOrNull())).thenAnswer { call ->
+            (call.arguments[0] as Invoice).status = InvoiceStatus.SENT
+            null
         }
     }
 
@@ -109,7 +111,7 @@ class FeriasBillingServiceTest {
         val invoice = outcome.invoiceToPay!!
         assertEquals(0, BigDecimal("100.00").compareTo(invoice.netAmount))
         assertEquals(0, BigDecimal.ZERO.compareTo(invoice.creditApplied))
-        verify(delivery).deliver(any(), eq(LocalDate.of(2026, 12, 21)))
+        verify(delivery).issue(any(), eq(LocalDate.of(2026, 12, 21)))
         verify(creditService, never()).applyToInvoice(any(), any(), any())
         assertEquals(FeriasDesportivasEnrollmentStatus.INVOICED, booking.status)
     }
@@ -118,7 +120,7 @@ class FeriasBillingServiceTest {
     fun `a booking made days before the edition gets a few days to pay`() {
         edition.startDate = LocalDate.of(2026, 12, 2)
         service.bill(booking.id!!)
-        verify(delivery).deliver(any(), eq(LocalDate.of(2026, 12, 4)))
+        verify(delivery).issue(any(), eq(LocalDate.of(2026, 12, 4)))
     }
 
     @Test
@@ -130,7 +132,7 @@ class FeriasBillingServiceTest {
         assertEquals(invoice, outcome.invoiceToPay)
         assertEquals(0, BigDecimal("100.00").compareTo(invoice.netAmount))
         verify(instruments).supersedePending(invoice)
-        verify(delivery).deliver(eq(invoice), any())
+        verify(delivery).issue(eq(invoice), any())
     }
 
     @Test
@@ -194,6 +196,6 @@ class FeriasBillingServiceTest {
     fun `a waitlisted booking is not billed`() {
         booking.waitlisted = true
         service.bill(booking.id!!)
-        verify(delivery, never()).deliver(any(), anyOrNull())
+        verify(delivery, never()).issue(any(), anyOrNull())
     }
 }

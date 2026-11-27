@@ -131,5 +131,10 @@ class PaymentInstrumentService(
             expiresAt = validUntil.plusDays(1).atStartOfDay(clock.zone).toInstant(),
         )
 
-    private fun description(invoice: Invoice) = "ADCCA - Pagamento ${invoice.referenceMonth}"
+    private fun description(invoice: Invoice) =
+        if (invoice.feriasEditionName() != null) {
+            "ADCCA - Ferias Desportivas ${invoice.referenceMonth}"
+        } else {
+            "ADCCA - Pagamento ${invoice.referenceMonth}"
+        }
 }

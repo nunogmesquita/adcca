@@ -54,7 +54,6 @@ class FeriasDesportivasEnrollmentServiceTest {
         editionRepository = editionRepository,
         parentRepository = parentRepository,
         athleteRepository = athleteRepository,
-        emailService = emailService,
         availability = FeriasAvailability(enrollmentRepository),
     )
 
@@ -203,7 +202,9 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         assertEquals(july(6, 7), joao.confirmed!!.days())
         assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, joao.waitlisted!!.status)
-        verify(emailService).sendEditionWaitlistOpening(any(), any(), any(), any())
+        val events = org.mockito.kotlin.argumentCaptor<Any>()
+        verify(eventPublisher, org.mockito.kotlin.atLeastOnce()).publishEvent(events.capture())
+        assertTrue(events.allValues.any { (it as? FeriasBookingChangedEvent)?.change == FeriasChange.PROMOTED })
     }
 
     @Test

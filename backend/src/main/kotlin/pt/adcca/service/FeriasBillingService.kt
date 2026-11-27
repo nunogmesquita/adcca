@@ -29,6 +29,8 @@ data class FeriasBillingOutcome(
     val invoiceToPay: Invoice?,
     /** Money owed back by hand, when the booking now costs less than what was paid. */
     val refund: BigDecimal,
+    /** The invoice's payment data (references, note), for the parent's email. */
+    val notice: PaymentNotice? = null,
 )
 
 /**
@@ -49,6 +51,7 @@ class FeriasBillingService(
     private val invoiceRecalculator: InvoiceRecalculator,
     private val invoiceCancellationService: InvoiceCancellationService,
     private val invoiceDeliveryService: InvoiceDeliveryService,
+    private val paymentNoticeService: PaymentNoticeService,
     private val clock: Clock = Clock.system(BusinessTime.ZONE_ID),
 ) {
 
@@ -75,9 +78,10 @@ class FeriasBillingService(
         val lines = liveLines(bookingId)
         val delta = target(booking).subtract(lines.sumOf { it.netAmount })
         val outcome = when {
-            delta.signum() > 0 -> FeriasBillingOutcome(charge(booking, lines, delta), BigDecimal.ZERO)
+            delta.signum() > 0 -> charge(booking, lines, delta)
             delta.signum() < 0 -> giveBack(booking, lines, delta.negate())
-            else -> FeriasBillingOutcome(lines.map { it.invoice }.firstOrNull(::isUnpaid), BigDecimal.ZERO)
+            else -> lines.map { it.invoice }.firstOrNull(::isUnpaid)
+                .let { FeriasBillingOutcome(it, BigDecimal.ZERO, it?.let(paymentNoticeService::prepare)) }
         }
         if (booking.status == FeriasDesportivasEnrollmentStatus.PENDING && liveLines(bookingId).isNotEmpty()) {
             booking.status = FeriasDesportivasEnrollmentStatus.INVOICED
@@ -90,7 +94,7 @@ class FeriasBillingService(
         booking: FeriasDesportivasEnrollment,
         lines: List<InvoiceLineItem>,
         amount: BigDecimal,
-    ): Invoice {
+    ): FeriasBillingOutcome {
         val unpaidLine = lines.firstOrNull { isUnpaid(it.invoice) }
         if (unpaidLine != null) {
             unpaidLine.amount = unpaidLine.amount.add(amount)
@@ -116,7 +120,7 @@ class FeriasBillingService(
         )
         val saved = invoiceRepository.save(invoice)
         log.info("Férias invoice {} of {} for booking {}", saved.id, amount, booking.id)
-        return invoiceDeliveryService.deliver(saved, dueDate(booking))
+        return FeriasBillingOutcome(saved, BigDecimal.ZERO, invoiceDeliveryService.issue(saved, dueDate(booking)))
     }
 
     private fun giveBack(
@@ -125,7 +129,7 @@ class FeriasBillingService(
         amount: BigDecimal,
     ): FeriasBillingOutcome {
         var remaining = amount
-        var stillToPay: Invoice? = null
+        var stillToPay: FeriasBillingOutcome? = null
         lines.filter { isUnpaid(it.invoice) }.forEach { line ->
             val cut = remaining.min(line.netAmount)
             if (cut.signum() == 0) return@forEach
@@ -147,15 +151,15 @@ class FeriasBillingService(
             )
             log.info("Férias booking {} owes {} back by hand", booking.id, remaining)
         }
-        return FeriasBillingOutcome(stillToPay, remaining)
+        return FeriasBillingOutcome(stillToPay?.invoiceToPay, remaining, stillToPay?.notice)
     }
 
-    /** The invoice changed amount: new references and the deadline worked out again, then sent again. */
-    private fun reissue(invoice: Invoice, booking: FeriasDesportivasEnrollment): Invoice {
+    /** The invoice changed amount: new references and the deadline worked out again. */
+    private fun reissue(invoice: Invoice, booking: FeriasDesportivasEnrollment): FeriasBillingOutcome {
         invoiceRecalculator.recompute(invoice)
         invoiceRecalculator.expirePaymentLink(invoice)
         invoiceRepository.saveAndFlush(invoice)
-        return invoiceDeliveryService.deliver(invoice, dueDate(booking))
+        return FeriasBillingOutcome(invoice, BigDecimal.ZERO, invoiceDeliveryService.issue(invoice, dueDate(booking)))
     }
 
     /** The edition's first day, but never less than a few days away. */

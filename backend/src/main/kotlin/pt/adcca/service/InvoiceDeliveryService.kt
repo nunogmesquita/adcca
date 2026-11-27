@@ -47,6 +47,22 @@ class InvoiceDeliveryService(
     }
 
     /**
+     * Like [deliver] but without the payment email, for a caller that tells the parent itself (the
+     * Férias booking email): due date, note number and payment instruments, and the invoice SENT.
+     */
+    @Transactional
+    fun issue(invoice: Invoice, dueDate: LocalDate? = null): PaymentNotice {
+        // The due date comes first: the payment instruments stay valid until it plus the grace period.
+        invoice.dueDate = dueDate
+            ?: LocalDate.now(clock).plusDays(settingsService.getSettings().paymentDueDays.toLong())
+        val notice = paymentNoticeService.prepare(invoice)
+        invoice.status = InvoiceStatus.SENT
+        invoice.sentAt = clock.instant()
+        invoiceRepository.save(invoice)
+        return notice
+    }
+
+    /**
      * Parent credit covers the whole invoice: nothing to pay, so it is marked PAID with a receipt
      * number (a paid invoice always has one) and the parent gets the receipt instead of a payment
      * request with an empty link.

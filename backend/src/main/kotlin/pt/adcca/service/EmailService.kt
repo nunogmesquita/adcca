@@ -240,6 +240,7 @@ class EmailService(
             mapOf(
                 "parentName" to parent.name,
                 "month" to formatMonth(invoice.referenceMonth),
+                "feriasEdition" to invoice.feriasEditionName(),
                 "netAmount" to invoice.netAmount.toPlainString(),
                 "creditApplied" to invoice.creditApplied.takeIf { it.signum() != 0 }?.toPlainString(),
                 "lineItems" to invoice.lineItems,
@@ -555,32 +556,43 @@ class EmailService(
         log.info("Colonias confirmation email sent to {}", maskEmail(email))
     }
 
-    fun sendFeriasConfirmation(
+    /**
+     * The one email a family gets about a change to its Férias bookings: what each child is booked
+     * for, then how to pay, what will be refunded or that there is nothing to pay. [attachment]'s
+     * payment note goes with it when there is a single invoice to pay.
+     */
+    @Suppress("LongParameterList")
+    fun sendFeriasBooking(
         email: String,
         parentName: String,
-        childName: String,
+        change: FeriasChange,
         editionName: String,
-        tierLabels: List<String>,
+        children: List<FeriasEmailChild>,
+        payments: List<FeriasEmailPayment>,
+        refund: String?,
+        attachment: PaymentNotice?,
     ) {
         if (!enabled) {
-            log.debug("Email disabled, skipping ferias confirmation for {}", email)
+            log.debug("Email disabled, skipping Férias {} email for {}", change, maskEmail(email))
             return
         }
-
-        val totalLine = tierLabels.lastOrNull { it.startsWith("Total:") } ?: ""
         val rendered = emailRenderer.render(
-            TEMPLATE_FERIAS_CONFIRMATION,
+            TEMPLATE_FERIAS_BOOKING,
             mapOf(
                 "parentName" to parentName,
-                "childName" to childName,
+                "change" to change.name,
                 "editionName" to editionName,
-                "days" to tierLabels,
-                "totalAmount" to totalLine.removePrefix("Total: ").trim(),
+                "children" to children,
+                "payments" to payments,
+                "refund" to refund,
             ),
         ) ?: return
-
-        sendEmail(email, rendered.subject, rendered.html)
-        log.info("Ferias confirmation email sent to {}", maskEmail(email))
+        if (attachment != null) {
+            sendWithNote(email, rendered, attachment)
+        } else {
+            sendEmail(email, rendered.subject, rendered.html)
+        }
+        log.info("Férias {} email sent to {}", change, maskEmail(email))
     }
 
     fun sendEquipmentConfirmation(parent: Parent, athleteName: String, lines: EquipmentEmailLines) {
@@ -804,7 +816,7 @@ class EmailService(
         const val TEMPLATE_ENROLLMENT_CONFIRMATION = "enrollment-confirmation"
         const val TEMPLATE_ENROLLMENT_CHANGES = "enrollment-changes"
         const val TEMPLATE_COLONIAS_CONFIRMATION = "colonias-confirmation"
-        const val TEMPLATE_FERIAS_CONFIRMATION = "ferias-confirmation"
+        const val TEMPLATE_FERIAS_BOOKING = "ferias-booking"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "equipment-confirmation"
         const val TEMPLATE_EQUIPMENT_PICKUP_READY = "equipment-pickup-ready"
         const val TEMPLATE_OTP_VERIFICATION = "otp-verification"

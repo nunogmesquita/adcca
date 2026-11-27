@@ -1,0 +1,119 @@
+package pt.adcca.service
+
+import java.math.BigDecimal
+import java.math.RoundingMode
+import java.time.LocalDate
+import java.time.format.DateTimeFormatter
+import java.time.temporal.IsoFields
+import java.util.Locale
+import java.util.UUID
+import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Transactional
+import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.FeriasDesportivasEnrollmentStatus
+import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+
+/** One child in a Férias email: the days they have, and the days still waiting for a place. */
+data class FeriasEmailChild(
+    val childName: String,
+    val weeks: List<String>,
+    val waitingWeeks: List<String>,
+    val cancelled: Boolean,
+)
+
+/** How one invoice of the change is paid, as the email shows it. */
+data class FeriasEmailPayment(
+    val childName: String,
+    val amount: String,
+    val dueDate: String?,
+    val mbEntity: String?,
+    val mbReference: String?,
+    val mbValidUntil: String?,
+    val payLink: String?,
+    val noteNumber: String?,
+)
+
+/**
+ * Tells each family about a change to its Férias bookings in one email: what each child is booked
+ * for, then how to pay (the only place the amount appears), what will be refunded, or that there is
+ * nothing to pay.
+ */
+@Service
+class FeriasNotifier(
+    private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
+    private val emailService: EmailService,
+) {
+
+    @Transactional(readOnly = true)
+    fun notify(change: FeriasChange, outcomes: Map<UUID, FeriasBillingOutcome?>) {
+        enrollmentRepository.findAllById(outcomes.keys).groupBy { it.parent.id }.values.forEach { family ->
+            val parent = family.first().parent
+            val payments = family.mapNotNull { booking ->
+                outcomes[booking.id]?.let { outcome -> payment(booking, outcome) }
+            }
+            val notices = family.mapNotNull { outcomes[it.id]?.notice }
+            val refund = family.sumOf { outcomes[it.id]?.refund ?: BigDecimal.ZERO }
+            val live = family.filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+            val kind = if (change == FeriasChange.CONFIRMED && live.isNotEmpty() && live.all { it.waitlisted }) {
+                FeriasChange.WAITLISTED
+            } else {
+                change
+            }
+            emailService.sendFeriasBooking(
+                email = parent.email,
+                parentName = parent.name,
+                change = kind,
+                editionName = family.first().edition.name,
+                children = children(family),
+                payments = payments,
+                refund = refund.takeIf { it.signum() > 0 }?.let(::money),
+                attachment = notices.singleOrNull(),
+            )
+        }
+    }
+
+    private fun children(family: List<FeriasDesportivasEnrollment>): List<FeriasEmailChild> =
+        family.groupBy { it.childName }.map { (name, bookings) ->
+            val live = bookings.filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+            FeriasEmailChild(
+                childName = name,
+                weeks = weeks(live.filter { !it.waitlisted }.flatMap { it.days() }),
+                waitingWeeks = weeks(live.filter { it.waitlisted }.flatMap { it.days() }),
+                cancelled = live.isEmpty(),
+            )
+        }
+
+    private fun payment(booking: FeriasDesportivasEnrollment, outcome: FeriasBillingOutcome): FeriasEmailPayment? {
+        val invoice = outcome.invoiceToPay ?: return null
+        val multibanco = outcome.notice?.instruments?.multibanco
+        return FeriasEmailPayment(
+            childName = booking.childName,
+            amount = money(invoice.netAmount),
+            dueDate = invoice.dueDate?.format(DATE),
+            mbEntity = multibanco?.entity,
+            mbReference = multibanco?.reference?.let(PaymentDisplay::reference),
+            mbValidUntil = multibanco?.let(PaymentDisplay::lastPayableDate)?.format(DATE),
+            payLink = outcome.notice?.instruments?.mbwayLink?.payLinkUrl,
+            noteNumber = outcome.notice?.noteNumber,
+        )
+    }
+
+    companion object {
+        private val PT = Locale.of("pt", "PT")
+        private val DATE: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")
+        private val DAY: DateTimeFormatter = DateTimeFormatter.ofPattern("EEE d", PT)
+        private val WEEK_START: DateTimeFormatter = DateTimeFormatter.ofPattern("d MMM", PT)
+
+        /** "150,00 €". */
+        fun money(amount: BigDecimal): String =
+            amount.setScale(2, RoundingMode.HALF_UP).toPlainString().replace('.', ',') + " €"
+
+        /** The days grouped by week: "Semana de 21 dez.: seg. 21, ter. 22, qua. 23". */
+        fun weeks(days: List<LocalDate>): List<String> =
+            days.distinct().sorted()
+                .groupBy { it.get(IsoFields.WEEK_BASED_YEAR) to it.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR) }
+                .values.map { week ->
+                    "Semana de ${week.first().format(WEEK_START)}: " + week.joinToString(", ") { it.format(DAY) }
+                }
+    }
+}

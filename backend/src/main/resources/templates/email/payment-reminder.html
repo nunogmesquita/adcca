@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
 <head>
-    <title th:text="|ADCCA - Lembrete de pagamento ${month}|">ADCCA - Lembrete de pagamento</title>
+    <title th:text="${feriasEdition != null} ? |ADCCA - Lembrete de pagamento Férias Desportivas ${feriasEdition}| : |ADCCA - Lembrete de pagamento ${month}|">ADCCA - Lembrete de pagamento</title>
 </head>
 <body>
 <th:block th:fragment="content">
     <h2>Olá <span th:text="${parentGreetingName}">Maria</span>,</h2>
-    <p>Lembramos que o pagamento referente ao mês de <strong th:text="${month}">Outubro 2026</strong> continua por regularizar:</p>
+    <p th:if="${feriasEdition == null}">Lembramos que o pagamento referente ao mês de <strong th:text="${month}">Outubro 2026</strong> continua por regularizar:</p>
+    <p th:if="${feriasEdition != null}">Lembramos que o pagamento das <strong th:text="|Férias Desportivas ${feriasEdition}|">Férias Desportivas</strong> continua por regularizar:</p>
     <th:block th:replace="~{email/fragments :: lineItems(${lineItems})}"></th:block>
     <p><strong>Total em dívida: <span th:text="${netAmount}">45.00</span> EUR</strong></p>
     <p th:if="${creditApplied != null}">Crédito aplicado: -<span th:text="${creditApplied}">5.00</span> EUR</p>
