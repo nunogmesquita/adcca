@@ -1,11 +1,8 @@
 package pt.adcca.service
 
-import java.math.BigDecimal
-import java.time.DayOfWeek
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
-import java.time.temporal.WeekFields
 import java.util.Locale
 import java.util.UUID
 import org.springframework.context.ApplicationEventPublisher
@@ -20,7 +17,6 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.Parent
-import pt.adcca.model.SelectedTier
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
@@ -181,9 +177,9 @@ class FeriasDesportivasEnrollmentService(
             childBirthDate = childBirthDate,
             childNif = nif,
             isAdccaAthlete = isAdccaAthlete,
-            selectedTiers = pricing.legacyTiers,
+            selectedTiers = pricing.tiers,
             selectedDays = selectedDays.sorted().map { it.toString() },
-            totalAmount = pricing.totalAmount,
+            totalAmount = pricing.total,
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = FeriasDesportivasEnrollmentStatus.PENDING,
             waitlisted = waitlisted,
@@ -223,131 +219,44 @@ class FeriasDesportivasEnrollmentService(
 
     // --- Pricing Logic ---
 
+    /** Every day must be an open day of the edition: a weekday in its range, not a holiday, not closed. */
     private fun validateSelectedDays(days: List<LocalDate>, edition: FeriasDesportivasEdition) {
-        for (day in days) {
-            if (day.isBefore(edition.startDate) || day.isAfter(edition.endDate)) {
-                throw BadRequestException(
-                    "O dia $day está fora do período da edição (${edition.startDate} - ${edition.endDate})",
-                )
-            }
-            if (day.dayOfWeek == DayOfWeek.SATURDAY || day.dayOfWeek == DayOfWeek.SUNDAY) {
-                throw BadRequestException("O dia $day é fim de semana e não pode ser selecionado")
-            }
+        val open = FeriasCalendar.openDays(edition).toSet()
+        days.firstOrNull { it !in open }?.let { day ->
+            throw BadRequestException(Messages.FERIAS_DAY_NOT_OPEN.format(day.format(DAY_FORMAT)))
         }
     }
 
-    /**
-     * Calculates pricing based on selected days:
-     * - Groups days by ISO week
-     * - If all 5 weekdays (Mon-Fri) of a week are selected AND within the edition range, apply weekly rate
-     *   (when the edition has one; otherwise the days are charged one by one)
-     * - If every weekday of the edition is selected and it has a fixed edition price, that price replaces all of it
-     * - Otherwise, apply daily rate for each day in that week
-     */
+    /** The price of [selectedDays] at the edition's current rates for an athlete or not. */
     internal fun calculateDayBasedPricing(
         edition: FeriasDesportivasEdition,
         selectedDays: List<LocalDate>,
         isAdccaAthlete: Boolean,
-    ): DayBasedPricingResult {
-        val dayPrice = if (isAdccaAthlete) {
-            edition.pricePerDayAthlete
-                ?: throw BadRequestException("Preço por dia não configurado para esta edição")
-        } else {
-            edition.pricePerDayNonAthlete
-                ?: throw BadRequestException("Preço por dia não configurado para esta edição")
-        }
-
-        // Optional: without a week price a full week is simply the sum of its days.
-        val weekPrice = if (isAdccaAthlete) edition.pricePerWeekAthlete else edition.pricePerWeekNonAthlete
-
-        fixedEditionPricing(edition, selectedDays, isAdccaAthlete, dayPrice, weekPrice)?.let { return it }
-
-        val weekFields = WeekFields.of(Locale.of("pt", "PT"))
-        val daysByWeek = selectedDays.sorted().groupBy { it.get(weekFields.weekOfWeekBasedYear()) }
-
-        var totalAmount = BigDecimal.ZERO
-        var fullWeeks = 0
-        var individualDays = 0
-        val weekBreakdown = mutableListOf<WeekPricingBreakdown>()
-
-        for ((weekNumber, daysInWeek) in daysByWeek) {
-            // Find all weekdays of this ISO week that fall within the edition range
-            val weekdaysInRange = getWeekdaysInEditionForWeek(weekNumber, weekFields, edition)
-            val isFullWeek = weekPrice != null && weekdaysInRange.isNotEmpty() &&
-                daysInWeek.sorted() == weekdaysInRange.sorted()
-
-            if (isFullWeek) {
-                totalAmount = totalAmount.add(weekPrice)
-                fullWeeks++
-                weekBreakdown.add(WeekPricingBreakdown(weekNumber, daysInWeek, true, weekPrice))
-            } else {
-                val weekTotal = dayPrice.multiply(BigDecimal(daysInWeek.size))
-                totalAmount = totalAmount.add(weekTotal)
-                individualDays += daysInWeek.size
-                weekBreakdown.add(WeekPricingBreakdown(weekNumber, daysInWeek, false, weekTotal))
-            }
-        }
-
-        // Build legacy tiers for backward compat display
-        val legacyTiers = mutableListOf<SelectedTier>()
-        if (weekPrice != null && fullWeeks > 0) {
-            legacyTiers.add(
-                SelectedTier(tierId = "week", label = "Semana completa", quantity = fullWeeks, unitPrice = weekPrice),
-            )
-        }
-        if (individualDays > 0) {
-            legacyTiers.add(
-                SelectedTier(tierId = "day", label = "Dia avulso", quantity = individualDays, unitPrice = dayPrice),
-            )
-        }
-
-        return DayBasedPricingResult(
-            totalAmount = totalAmount,
-            fullWeeks = fullWeeks,
-            individualDays = individualDays,
-            dayPrice = dayPrice,
-            weekPrice = weekPrice,
-            legacyTiers = legacyTiers,
-            weekBreakdown = weekBreakdown,
+    ): FeriasQuote {
+        val dayPrice = (if (isAdccaAthlete) edition.pricePerDayAthlete else edition.pricePerDayNonAthlete)
+            ?: throw BadRequestException(Messages.FERIAS_DAY_PRICE_MISSING)
+        val prices = FeriasPrices(
+            day = dayPrice,
+            week = if (isAdccaAthlete) edition.pricePerWeekAthlete else edition.pricePerWeekNonAthlete,
+            edition = if (isAdccaAthlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete,
         )
+        return FeriasPricing.quote(FeriasCalendar.openDays(edition), selectedDays, prices)
     }
 
-    /**
-     * Given a week number, find all weekdays (Mon-Fri) that fall within the edition date range.
-     */
-    private fun getWeekdaysInEditionForWeek(
-        weekNumber: Int,
-        weekFields: WeekFields,
-        edition: FeriasDesportivasEdition,
-    ): List<LocalDate> {
-        val result = mutableListOf<LocalDate>()
-        var date = edition.startDate
-        while (!date.isAfter(edition.endDate)) {
-            if (date.get(weekFields.weekOfWeekBasedYear()) == weekNumber &&
-                date.dayOfWeek != DayOfWeek.SATURDAY &&
-                date.dayOfWeek != DayOfWeek.SUNDAY
-            ) {
-                result.add(date)
-            }
-            date = date.plusDays(1)
-        }
-        return result
-    }
-
-    private fun formatDaysForEmail(days: List<LocalDate>, pricing: DayBasedPricingResult): List<String> {
+    private fun formatDaysForEmail(days: List<LocalDate>, pricing: FeriasQuote): List<String> {
         val formatter = DateTimeFormatter.ofPattern("EEE d MMM", Locale.of("pt", "PT"))
         val labels = mutableListOf<String>()
         if (pricing.fullEdition) {
-            labels.add("Edição completa: ${pricing.totalAmount} EUR")
+            labels.add("Edição completa: ${pricing.total} EUR")
         }
         if (pricing.fullWeeks > 0) {
-            labels.add("${pricing.fullWeeks} semana(s) completa(s): ${pricing.weekPrice} EUR/semana")
+            labels.add("${pricing.fullWeeks} semana(s) completa(s): ${pricing.prices.week} EUR/semana")
         }
         if (pricing.individualDays > 0) {
-            labels.add("${pricing.individualDays} dia(s) avulso(s): ${pricing.dayPrice} EUR/dia")
+            labels.add("${pricing.individualDays} dia(s) avulso(s): ${pricing.prices.day} EUR/dia")
         }
         labels.add("Dias: ${days.sorted().joinToString(", ") { it.format(formatter) }}")
-        labels.add("Total: ${pricing.totalAmount} EUR")
+        labels.add("Total: ${pricing.total} EUR")
         return labels
     }
 
@@ -433,52 +342,4 @@ class FeriasDesportivasEnrollmentService(
         )
 }
 
-/** The edition's fixed price when every one of its weekdays is selected, else null. */
-private fun fixedEditionPricing(
-    edition: FeriasDesportivasEdition,
-    selectedDays: List<LocalDate>,
-    isAdccaAthlete: Boolean,
-    dayPrice: BigDecimal,
-    weekPrice: BigDecimal?,
-): DayBasedPricingResult? {
-    val price = (if (isAdccaAthlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete)
-        ?: return null
-    if (selectedDays.toSet() != weekdaysOf(edition)) return null
-    return DayBasedPricingResult(
-        totalAmount = price,
-        fullWeeks = 0,
-        individualDays = 0,
-        dayPrice = dayPrice,
-        weekPrice = weekPrice,
-        legacyTiers = listOf(
-            SelectedTier(tierId = "edition", label = "Edição completa", quantity = 1, unitPrice = price),
-        ),
-        weekBreakdown = emptyList(),
-        fullEdition = true,
-    )
-}
-
-/** Every weekday (Mon-Fri) of the edition. */
-private fun weekdaysOf(edition: FeriasDesportivasEdition): Set<LocalDate> =
-    generateSequence(edition.startDate) { it.plusDays(1) }
-        .takeWhile { !it.isAfter(edition.endDate) }
-        .filter { it.dayOfWeek != DayOfWeek.SATURDAY && it.dayOfWeek != DayOfWeek.SUNDAY }
-        .toSet()
-
-data class DayBasedPricingResult(
-    val totalAmount: BigDecimal,
-    val fullWeeks: Int,
-    val individualDays: Int,
-    val dayPrice: BigDecimal,
-    val weekPrice: BigDecimal?,
-    val legacyTiers: List<SelectedTier>,
-    val weekBreakdown: List<WeekPricingBreakdown>,
-    val fullEdition: Boolean = false,
-)
-
-data class WeekPricingBreakdown(
-    val weekNumber: Int,
-    val days: List<LocalDate>,
-    val isFullWeek: Boolean,
-    val amount: BigDecimal,
-)
+private val DAY_FORMAT: DateTimeFormatter = DateTimeFormatter.ofPattern("dd/MM/yyyy")

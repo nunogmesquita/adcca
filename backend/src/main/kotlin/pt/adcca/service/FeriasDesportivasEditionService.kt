@@ -67,6 +67,7 @@ class FeriasDesportivasEditionService(
                     edition = edition,
                     date = dp.date,
                     programName = dp.programName?.trim()?.ifBlank { null },
+                    closed = dp.closed,
                 ),
             )
         }
@@ -117,6 +118,7 @@ class FeriasDesportivasEditionService(
                     edition = edition,
                     date = dp.date,
                     programName = dp.programName?.trim()?.ifBlank { null },
+                    closed = dp.closed,
                 ),
             )
         }
@@ -187,4 +189,5 @@ class FeriasDesportivasEditionService(
 data class DailyProgramInput(
     val date: LocalDate,
     val programName: String?,
+    val closed: Boolean = false,
 )

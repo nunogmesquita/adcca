@@ -1294,9 +1294,11 @@ export const pt = {
 		stepDaySelect: {
 			selectDays: "Escolha os dias",
 			selectDaysHint:
-				"Escolha os dias que pretende. Se escolher todos os dias de uma semana, aplica-se o preço semanal.",
+				"Escolha os dias que pretende. Se escolher todos os dias de uma semana, aplica-se o preço semanal quando for mais barato.",
 			selectAll: "Selecionar todos os dias",
 			tbd: "Por definir",
+			closed: "Encerrado",
+			holiday: "Feriado ({{name}})",
 			weekPrefix: "Semana",
 			fullEdition: "Edição completa",
 			weekPriceLabel: "{{price}} (semana)",
@@ -2714,6 +2716,7 @@ export const pt = {
 				sectionDailyProgram: "Programa Diário",
 				dailyProgramHint: 'Indique a atividade para cada dia. Deixe em branco para "Por definir".',
 				dailyProgramPlaceholder: "Por definir",
+				closedDay: "Encerrado",
 				derivedName: "Férias Desportivas {{type}} {{season}}",
 				pricingHint:
 					"Se todas os 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal, se estiver definido. Caso contrário, aplica-se o preço diário por cada dia, ou seja, a semana é a soma dos dias. Se definir o preço da edição completa, esse valor aplica-se a quem se inscrever em todos os dias.",

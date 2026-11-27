@@ -29,6 +29,10 @@ class FeriasDesportivasDailyProgram(
 
     @Column(name = "program_name")
     var programName: String? = null,
+
+    /** Closed by the club: not bookable, and not counted towards a full week or the full edition. */
+    @Column(nullable = false)
+    var closed: Boolean = false,
 ) {
     @Id
     @GeneratedValue(strategy = GenerationType.UUID)

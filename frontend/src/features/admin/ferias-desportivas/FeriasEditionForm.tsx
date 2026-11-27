@@ -7,6 +7,7 @@ import {
 	deleteFeriasEdition,
 	deleteFeriasPoster,
 	fetchAdminFeriasEdition,
+	fetchFeriasHolidays,
 	updateFeriasEdition,
 	uploadFeriasPoster,
 } from "@/api/adminFeriasDesportivas";
@@ -14,6 +15,7 @@ import {
 	FERIAS_TYPE_LABELS,
 	FERIAS_TYPES,
 	type FeriasDesportivasType,
+	type Holiday,
 } from "@/api/feriasDesportivas";
 import { CheckboxField, Field, FileField, FormSection, SelectField } from "@/components/form";
 import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
@@ -40,6 +42,7 @@ interface EditionDraft {
 	pricePerEditionAthlete: string;
 	pricePerEditionNonAthlete: string;
 	dailyPrograms: Record<string, string>;
+	closedDays?: string[];
 }
 
 export function FeriasEditionForm() {
@@ -65,8 +68,10 @@ export function FeriasEditionForm() {
 	const [pricePerEditionAthlete, setPricePerEditionAthlete] = useState("");
 	const [pricePerEditionNonAthlete, setPricePerEditionNonAthlete] = useState("");
 
-	// Daily programs
+	// Daily programs, the days the club closes, and the national holidays in the dates
 	const [dailyPrograms, setDailyPrograms] = useState<Record<string, string>>({});
+	const [closedDays, setClosedDays] = useState<string[]>([]);
+	const [holidays, setHolidays] = useState<Holiday[]>([]);
 
 	// A new edition is kept as a draft in this browser tab, so a failed save, a reload or a step
 	// back doesn't cost what was typed.
@@ -86,6 +91,7 @@ export function FeriasEditionForm() {
 		pricePerEditionAthlete,
 		pricePerEditionNonAthlete,
 		dailyPrograms,
+		closedDays,
 	};
 	const applyDraft = useCallback((d: EditionDraft) => {
 		setType(d.type);
@@ -102,6 +108,7 @@ export function FeriasEditionForm() {
 		setPricePerEditionAthlete(d.pricePerEditionAthlete);
 		setPricePerEditionNonAthlete(d.pricePerEditionNonAthlete);
 		setDailyPrograms(d.dailyPrograms);
+		setClosedDays(d.closedDays ?? []);
 		// Only worth announcing when something was actually typed (the season is pre-filled).
 		setDraftRestored(
 			[d.startDate, d.endDate, d.maxCapacity, d.observations, d.pricePerDayAthlete].some(Boolean),
@@ -151,6 +158,29 @@ export function FeriasEditionForm() {
 		}
 	}, [weekdays, isEdit]);
 
+	// The national holidays in the dates: shown in the day list, never bookable.
+	useEffect(() => {
+		if (!startDate || !endDate || endDate < startDate) {
+			setHolidays([]);
+			return;
+		}
+		let cancelled = false;
+		fetchFeriasHolidays(startDate, endDate)
+			.then((result) => {
+				if (!cancelled) setHolidays(result);
+			})
+			.catch(() => {
+				if (!cancelled) setHolidays([]);
+			});
+		return () => {
+			cancelled = true;
+		};
+	}, [startDate, endDate]);
+
+	function toggleClosed(date: string, closed: boolean) {
+		setClosedDays((prev) => (closed ? [...prev, date] : prev.filter((d) => d !== date)));
+	}
+
 	// Load existing edition for edit mode
 	useEffect(() => {
 		if (!id) return;
@@ -178,6 +208,7 @@ export function FeriasEditionForm() {
 					programs[dp.date] = dp.programName ?? "";
 				}
 				setDailyPrograms(programs);
+				setClosedDays((edition.dailyPrograms ?? []).filter((dp) => dp.closed).map((dp) => dp.date));
 			})
 			.catch((err) => setError(err.message))
 			.finally(() => setLoadingData(false));
@@ -201,6 +232,7 @@ export function FeriasEditionForm() {
 		const programsPayload: DailyProgramInput[] = weekdays.map((date) => ({
 			date,
 			programName: dailyPrograms[date]?.trim() || null,
+			closed: closedDays.includes(date),
 		}));
 
 		const payload = {
@@ -438,20 +470,41 @@ export function FeriasEditionForm() {
 							{t("admin.feriasDesportivas.editionForm.dailyProgramHint")}
 						</p>
 						<div className="space-y-2">
-							{weekdays.map((date) => (
-								<div key={date} className="flex items-center gap-3">
-									<span className="w-32 shrink-0 text-sm font-medium text-on-surface-variant">
-										{formatDayLabel(date)}
-									</span>
-									<input
-										type="text"
-										value={dailyPrograms[date] ?? ""}
-										onChange={(e) => updateDailyProgram(date, e.target.value)}
-										placeholder={t("admin.feriasDesportivas.editionForm.dailyProgramPlaceholder")}
-										className="form-input flex-1"
-									/>
-								</div>
-							))}
+							{weekdays.map((date) => {
+								const holiday = holidays.find((h) => h.date === date);
+								const closed = closedDays.includes(date);
+								return (
+									<div key={date} className="flex flex-wrap items-center gap-3">
+										<span className="w-32 shrink-0 text-sm font-medium text-on-surface-variant">
+											{formatDayLabel(date)}
+										</span>
+										{holiday ? (
+											<span className="flex-1 text-sm text-text-muted">
+												{t("ferias.stepDaySelect.holiday", { name: holiday.name })}
+											</span>
+										) : (
+											<>
+												<input
+													type="text"
+													value={dailyPrograms[date] ?? ""}
+													disabled={closed}
+													onChange={(e) => updateDailyProgram(date, e.target.value)}
+													placeholder={t(
+														"admin.feriasDesportivas.editionForm.dailyProgramPlaceholder",
+													)}
+													aria-label={formatDayLabel(date)}
+													className="form-input min-w-0 flex-1"
+												/>
+												<CheckboxField
+													label={t("admin.feriasDesportivas.editionForm.closedDay")}
+													checked={closed}
+													onChange={(v) => toggleClosed(date, v)}
+												/>
+											</>
+										)}
+									</div>
+								);
+							})}
 						</div>
 					</FormSection>
 				)}

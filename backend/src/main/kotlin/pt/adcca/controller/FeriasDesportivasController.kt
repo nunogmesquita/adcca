@@ -21,6 +21,7 @@ import pt.adcca.controller.dto.CreateFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.DailyProgramResponse
 import pt.adcca.controller.dto.FeriasDesportivasEditionResponse
 import pt.adcca.controller.dto.FeriasDesportivasEnrollmentResponse
+import pt.adcca.controller.dto.HolidayResponse
 import pt.adcca.controller.dto.PublicEditionEnrollmentResponse
 import pt.adcca.controller.dto.PublicFeriasDesportivasEnrollmentRequest
 import pt.adcca.controller.dto.SelectedTierResponse
@@ -36,6 +37,7 @@ import pt.adcca.service.DailyProgramInput
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
+import pt.adcca.service.FeriasCalendar
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
 import pt.adcca.service.ParentService
@@ -78,6 +80,11 @@ class FeriasDesportivasController(
         return editions.map { it.toResponse() }
     }
 
+    /** The national holidays on weekdays between [from] and [to], for the edition form's day list. */
+    @GetMapping("/admin/ferias-desportivas/holidays")
+    fun holidays(@RequestParam from: LocalDate, @RequestParam to: LocalDate): List<HolidayResponse> =
+        FeriasCalendar.holidays(from, to).map { HolidayResponse(it.date.toString(), it.name) }
+
     @GetMapping("/admin/ferias-desportivas/editions/{id}")
     fun getEdition(@PathVariable id: UUID): FeriasDesportivasEditionResponse {
         return editionService.findById(id).toResponse()
@@ -104,7 +111,7 @@ class FeriasDesportivasController(
             pricePerEditionAthlete = request.pricePerEditionAthlete,
             pricePerEditionNonAthlete = request.pricePerEditionNonAthlete,
             dailyPrograms = request.dailyPrograms.orEmpty().map {
-                DailyProgramInput(date = it.date, programName = it.programName)
+                DailyProgramInput(date = it.date, programName = it.programName, closed = it.closed)
             },
             waitlistEnabled = request.waitlistEnabled ?: false,
         )
@@ -140,7 +147,7 @@ class FeriasDesportivasController(
             pricePerEditionAthlete = request.pricePerEditionAthlete,
             pricePerEditionNonAthlete = request.pricePerEditionNonAthlete,
             dailyPrograms = request.dailyPrograms.orEmpty().map {
-                DailyProgramInput(date = it.date, programName = it.programName)
+                DailyProgramInput(date = it.date, programName = it.programName, closed = it.closed)
             },
             waitlistEnabled = request.waitlistEnabled,
         )
@@ -375,8 +382,10 @@ class FeriasDesportivasController(
                     id = it.id.toString(),
                     date = it.date.toString(),
                     programName = it.programName,
+                    closed = it.closed,
                 )
             },
+            holidays = FeriasCalendar.holidays(this).map { HolidayResponse(it.date.toString(), it.name) },
             posterUrl = documentService
                 .getNewestUrls(EntityType.FERIAS_EDITION, listOf(id!!), DocumentType.FERIAS_POSTER)[id],
             createdAt = createdAt?.toString(),

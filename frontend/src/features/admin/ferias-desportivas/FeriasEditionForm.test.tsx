@@ -11,6 +11,7 @@ const api = vi.hoisted(() => ({
 	updateFeriasEdition: vi.fn(),
 	uploadFeriasPoster: vi.fn(),
 	deleteFeriasPoster: vi.fn(),
+	fetchFeriasHolidays: vi.fn(() => Promise.resolve([])),
 }));
 
 vi.mock("@/api/adminFeriasDesportivas", () => api);

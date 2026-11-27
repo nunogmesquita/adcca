@@ -91,6 +91,7 @@ data class UpdateFeriasDesportivasEditionRequest(
 data class DailyProgramDto(
     val date: LocalDate,
     val programName: String? = null,
+    val closed: Boolean = false,
 )
 
 data class FeriasDesportivasEditionResponse(
@@ -115,6 +116,7 @@ data class FeriasDesportivasEditionResponse(
     val pricePerEditionAthlete: BigDecimal?,
     val pricePerEditionNonAthlete: BigDecimal?,
     val dailyPrograms: List<DailyProgramResponse>,
+    val holidays: List<HolidayResponse>,
     /** A signed link to the Cartaz; null when the edition has none. */
     val posterUrl: String?,
     val createdAt: String?,
@@ -124,6 +126,13 @@ data class DailyProgramResponse(
     val id: String,
     val date: String,
     val programName: String?,
+    val closed: Boolean,
+)
+
+/** A national holiday on a weekday of the edition: never bookable. */
+data class HolidayResponse(
+    val date: String,
+    val name: String,
 )
 
 // --- Enrollment DTOs ---

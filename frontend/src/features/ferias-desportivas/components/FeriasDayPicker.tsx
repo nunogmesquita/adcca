@@ -3,7 +3,7 @@ import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { t } from "@/i18n";
 import { formatDayLabel, parseLocalDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { editionWeeks, feriasPricing } from "../feriasPricing";
+import { editionWeeks, feriasPricing, openDays, shutReason } from "../feriasPricing";
 
 interface FeriasDayPickerProps {
 	edition: FeriasDesportivasEdition;
@@ -14,7 +14,7 @@ interface FeriasDayPickerProps {
 
 interface WeekGroup {
 	weekLabel: string;
-	days: { date: string; programName: string | null; dayLabel: string }[];
+	days: { date: string; programName: string | null; dayLabel: string; shut: string | null }[];
 }
 
 function formatWeekLabel(days: string[]): string {
@@ -39,11 +39,18 @@ export function FeriasDayPicker({
 		const programs = new Map((edition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]));
 		return editionWeeks(edition).map((days) => ({
 			weekLabel: formatWeekLabel(days),
-			days: days.map((date) => ({
-				date,
-				programName: programs.get(date) ?? null,
-				dayLabel: formatDayLabel(date),
-			})),
+			days: days.map((date) => {
+				const reason = shutReason(edition, date);
+				let shut: string | null = null;
+				if (reason === "closed") shut = t("ferias.stepDaySelect.closed");
+				else if (reason) shut = t("ferias.stepDaySelect.holiday", { name: reason.holiday });
+				return {
+					date,
+					programName: programs.get(date) ?? null,
+					dayLabel: formatDayLabel(date),
+					shut,
+				};
+			}),
 		}));
 	}, [edition]);
 
@@ -70,8 +77,8 @@ export function FeriasDayPicker({
 		}
 	}
 
-	const allDates = weekGroups.flatMap((g) => g.days.map((d) => d.date));
-	const allSelected = allDates.every((d) => selectedDays.includes(d));
+	const allDates = useMemo(() => openDays(edition), [edition]);
+	const allSelected = allDates.length > 0 && allDates.every((d) => selectedDays.includes(d));
 
 	function toggleAll() {
 		setSelectedDays(allSelected ? [] : allDates);
@@ -99,9 +106,10 @@ export function FeriasDayPicker({
 			</label>
 
 			{weekGroups.map((group) => {
-				const weekDates = group.days.map((d) => d.date);
-				const allWeekSelected = weekDates.every((d) => selectedDays.includes(d));
-				const isFullWeekPossible = weekDates.length === 5;
+				const weekDates = group.days.filter((d) => d.shut === null).map((d) => d.date);
+				const allWeekSelected =
+					weekDates.length > 0 && weekDates.every((d) => selectedDays.includes(d));
+				const isFullWeekPossible = weekDates.length > 0;
 
 				return (
 					<div key={group.weekLabel} className="space-y-1">
@@ -116,30 +124,38 @@ export function FeriasDayPicker({
 								/>
 							)}
 							<span className="text-sm font-medium text-on-surface-variant">{group.weekLabel}</span>
-							{isFullWeekPossible && allWeekSelected && pricing?.weekPrice != null && (
-								<span className="ml-auto text-xs font-medium text-status-success-text">
-									{t("ferias.stepDaySelect.weekPriceLabel", {
-										price: money(pricing.weekPrice),
-									})}
-								</span>
-							)}
+							{isFullWeekPossible &&
+								allWeekSelected &&
+								(pricing?.fullWeeks ?? 0) > 0 &&
+								pricing?.weekPrice != null && (
+									<span className="ml-auto text-xs font-medium text-status-success-text">
+										{t("ferias.stepDaySelect.weekPriceLabel", {
+											price: money(pricing.weekPrice),
+										})}
+									</span>
+								)}
 						</div>
 
 						{/* Individual days */}
 						{group.days.map((day) => (
 							<label
 								key={day.date}
-								className="flex cursor-pointer items-center gap-3 rounded px-3 py-1.5 hover:bg-surface-dim"
+								className={`flex items-center gap-3 rounded px-3 py-1.5 ${
+									day.shut === null
+										? "cursor-pointer hover:bg-surface-dim"
+										: "cursor-not-allowed opacity-60"
+								}`}
 							>
 								<input
 									type="checkbox"
 									checked={selectedDays.includes(day.date)}
+									disabled={day.shut !== null}
 									onChange={() => toggleDay(day.date)}
 									className="h-4 w-4 shrink-0 rounded border-gray-300 text-primary focus:ring-primary"
 								/>
 								<span className="w-36 shrink-0 text-sm text-on-surface">{day.dayLabel}</span>
 								<span className="min-w-0 text-xs text-text-muted">
-									{day.programName ?? t("ferias.stepDaySelect.tbd")}
+									{day.shut ?? day.programName ?? t("ferias.stepDaySelect.tbd")}
 								</span>
 							</label>
 						))}

@@ -49,3 +49,27 @@ describe("FeriasDayPicker select all", () => {
 		expect(set).toHaveBeenCalledWith([]);
 	});
 });
+
+describe("FeriasDayPicker shut days", () => {
+	afterEach(cleanup);
+
+	it("disables holidays and closed days and leaves them out of select all", async () => {
+		const set = vi.fn();
+		render(
+			<FeriasDayPicker
+				edition={{
+					...edition,
+					holidays: [{ date: "2026-12-18", name: "Teste" }],
+					dailyPrograms: [{ id: "p", date: "2026-12-17", programName: null, closed: true }],
+				}}
+				isAdccaAthlete={false}
+				selectedDays={[]}
+				setSelectedDays={set}
+			/>,
+		);
+		expect(screen.getByText("Feriado (Teste)")).toBeInTheDocument();
+		expect(screen.getByText("Encerrado")).toBeInTheDocument();
+		await userEvent.click(screen.getByLabelText("Selecionar todos os dias"));
+		expect(set).toHaveBeenCalledWith(["2026-12-16"]);
+	});
+});

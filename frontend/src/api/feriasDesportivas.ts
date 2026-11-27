@@ -27,6 +27,14 @@ export interface DailyProgram {
 	id: string;
 	date: string;
 	programName: string | null;
+	/** Closed by the club: not bookable. */
+	closed: boolean;
+}
+
+/** A national holiday on a weekday of the edition: never bookable. */
+export interface Holiday {
+	date: string;
+	name: string;
 }
 
 export interface FeriasDesportivasEdition {
@@ -48,6 +56,7 @@ export interface FeriasDesportivasEdition {
 	pricePerEditionAthlete: number | null;
 	pricePerEditionNonAthlete: number | null;
 	dailyPrograms: DailyProgram[];
+	holidays: Holiday[];
 	/** A signed link to the edition's Cartaz; null when it has none. */
 	posterUrl: string | null;
 	createdAt: string | null;

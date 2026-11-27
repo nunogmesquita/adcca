@@ -302,6 +302,9 @@ object Messages {
     const val FERIAS_CHILD_NIF_REQUIRED = "O NIF da criança é obrigatório"
     const val FERIAS_CHILD_AGE =
         "As Férias Desportivas destinam-se a crianças dos 6 anos (1.º ano) aos 13 anos (7.º ano)"
+    const val FERIAS_DAY_NOT_OPEN =
+        "O dia %s não tem Férias Desportivas: está fora da edição, é fim de semana, feriado ou dia encerrado"
+    const val FERIAS_DAY_PRICE_MISSING = "Preço por dia não configurado para esta edição"
     const val FERIAS_ENROLLMENT_NOT_FOUND = "Inscrição de férias desportivas não encontrada: %s"
 
     // Colónias

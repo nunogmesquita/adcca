@@ -148,8 +148,9 @@ class FeriasDesportivasEnrollmentServiceTest {
             observations = null,
         )
 
-        // 110 * 2 = 220
-        assertEquals(0, BigDecimal("220.00").compareTo(result.totalAmount))
+        // The 6-10 July week costs the week price (110). 13-15 July are all the edition's days that week, but
+        // the week price would be dearer than 3 x 30 = 90, so they are charged by the day.
+        assertEquals(0, BigDecimal("200.00").compareTo(result.totalAmount))
     }
 
     @Test
@@ -165,7 +166,7 @@ class FeriasDesportivasEnrollmentServiceTest {
         )
 
         // 5 x 25, charged as individual days rather than a week.
-        assertEquals(0, BigDecimal("125.00").compareTo(pricing.totalAmount))
+        assertEquals(0, BigDecimal("125.00").compareTo(pricing.total))
         assertEquals(0, pricing.fullWeeks)
         assertEquals(5, pricing.individualDays)
     }
@@ -178,9 +179,9 @@ class FeriasDesportivasEnrollmentServiceTest {
             .filter { it.dayOfWeek.value <= 5 }
 
         val all = service.calculateDayBasedPricing(edition, everyWeekday, isAdccaAthlete = true)
-        assertEquals(0, BigDecimal("150.00").compareTo(all.totalAmount))
+        assertEquals(0, BigDecimal("150.00").compareTo(all.total))
         assertTrue(all.fullEdition)
-        assertEquals(listOf("edition"), all.legacyTiers.map { it.tierId })
+        assertEquals(listOf("edition"), all.tiers.map { it.tierId })
 
         // One day short: the normal day and week prices apply.
         val almost = service.calculateDayBasedPricing(edition, everyWeekday.dropLast(1), isAdccaAthlete = true)

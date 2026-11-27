@@ -4,6 +4,7 @@ import type {
 	CreateFeriasDesportivasEnrollmentRequest,
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
+	Holiday,
 } from "./feriasDesportivas";
 import { API_BASE_URL } from "./http";
 
@@ -12,6 +13,7 @@ import { API_BASE_URL } from "./http";
 export interface DailyProgramInput {
 	date: string;
 	programName: string | null;
+	closed: boolean;
 }
 
 export interface CreateFeriasEditionRequest {
@@ -71,6 +73,15 @@ export async function fetchAdminFeriasEditions(
 	const query = params.toString() ? `?${params.toString()}` : "";
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions${query}`,
+	);
+	return response.json();
+}
+
+/** The national holidays on weekdays between [from] and [to] (ISO dates), for the edition form. */
+export async function fetchFeriasHolidays(from: string, to: string): Promise<Holiday[]> {
+	const params = new URLSearchParams({ from, to });
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/holidays?${params.toString()}`,
 	);
 	return response.json();
 }

@@ -1,18 +1,45 @@
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { getISOWeekNumber, getWeekdaysInRange } from "@/utils/dateUtils";
 
-/** The edition's weekdays grouped by ISO week, in date order. */
-export function editionWeeks(
-	edition: Pick<FeriasDesportivasEdition, "startDate" | "endDate">,
-): string[][] {
-	const weeks = new Map<number, string[]>();
+type EditionDays = Pick<FeriasDesportivasEdition, "startDate" | "endDate"> &
+	Partial<Pick<FeriasDesportivasEdition, "holidays" | "dailyPrograms">>;
+
+/** The ISO week of a day, told apart across years (the last days of December can be week 1). */
+function weekKey(day: string): string {
+	const week = getISOWeekNumber(day);
+	const month = Number(day.slice(5, 7));
+	const year = Number(day.slice(0, 4));
+	const weekYear =
+		month === 12 && week === 1 ? year + 1 : month === 1 && week >= 52 ? year - 1 : year;
+	return `${weekYear}-${week}`;
+}
+
+/** The edition's weekdays grouped by ISO week, in date order (holidays and closed days included). */
+export function editionWeeks(edition: EditionDays): string[][] {
+	const weeks = new Map<string, string[]>();
 	for (const day of getWeekdaysInRange(edition.startDate, edition.endDate)) {
-		const week = getISOWeekNumber(day);
-		const days = weeks.get(week) ?? [];
-		days.push(day);
-		weeks.set(week, days);
+		const key = weekKey(day);
+		weeks.set(key, [...(weeks.get(key) ?? []), day]);
 	}
 	return [...weeks.values()];
+}
+
+/** Why a weekday of the edition can't be booked: a holiday's name, "closed", or null when open. */
+export function shutReason(
+	edition: EditionDays,
+	day: string,
+): { holiday: string } | "closed" | null {
+	const holiday = edition.holidays?.find((h) => h.date === day);
+	if (holiday) return { holiday: holiday.name };
+	if (edition.dailyPrograms?.some((p) => p.date === day && p.closed)) return "closed";
+	return null;
+}
+
+/** The days that can be booked: weekdays that are neither holidays nor closed, as the backend counts them. */
+export function openDays(edition: EditionDays): string[] {
+	return getWeekdaysInRange(edition.startDate, edition.endDate).filter(
+		(day) => shutReason(edition, day) === null,
+	);
 }
 
 export interface FeriasPricing {
@@ -20,17 +47,16 @@ export interface FeriasPricing {
 	fullWeeks: number;
 	individualDays: number;
 	dayPrice: number;
-	/** True when every day was booked and the edition's fixed price applied. */
+	/** True when every open day was booked and the edition's fixed price was the cheaper. */
 	fullEdition: boolean;
 	/** Null when the edition has no week price: a full week is just its days added up. */
 	weekPrice: number | null;
 }
 
 /**
- * The price of [selectedDays], as the backend charges it (calculateDayBasedPricing): a week whose
- * five weekdays are all selected costs the week price (when the edition has one), any other selected day the day price.
- * Every day of the edition costs the fixed edition price, when it has one. ADCCA athletes pay the
- * athlete rates.
+ * The price of [selectedDays], as the backend charges it (FeriasPricing): a week whose open days are
+ * all booked costs the week price and every open day of the edition the edition price, each only when
+ * cheaper than the days added up. ADCCA athletes pay the athlete rates.
  */
 export function feriasPricing(
 	edition: FeriasDesportivasEdition,
@@ -44,9 +70,35 @@ export function feriasPricing(
 	const editionPrice =
 		(isAdccaAthlete ? edition.pricePerEditionAthlete : edition.pricePerEditionNonAthlete) ?? null;
 	const selected = new Set(selectedDays);
+	const open = openDays(edition);
 
-	const allDays = editionWeeks(edition).flat();
-	if (editionPrice !== null && allDays.length > 0 && allDays.every((d) => selected.has(d))) {
+	const openByWeek = new Map<string, string[]>();
+	for (const day of open)
+		openByWeek.set(weekKey(day), [...(openByWeek.get(weekKey(day)) ?? []), day]);
+	const bookedByWeek = new Map<string, number>();
+	for (const day of selected)
+		bookedByWeek.set(weekKey(day), (bookedByWeek.get(weekKey(day)) ?? 0) + 1);
+
+	let total = 0;
+	let fullWeeks = 0;
+	let individualDays = 0;
+	for (const [week, booked] of bookedByWeek) {
+		const weekOpen = openByWeek.get(week) ?? [];
+		const byDay = booked * dayPrice;
+		const isFull =
+			weekOpen.length > 0 && weekOpen.every((d) => selected.has(d)) && booked === weekOpen.length;
+		if (weekPrice !== null && isFull && weekPrice < byDay) {
+			total += weekPrice;
+			fullWeeks++;
+		} else {
+			total += byDay;
+			individualDays += booked;
+		}
+	}
+
+	const everyDay =
+		open.length > 0 && open.length === selected.size && open.every((d) => selected.has(d));
+	if (editionPrice !== null && everyDay && editionPrice < total) {
 		return {
 			total: editionPrice,
 			fullWeeks: 0,
@@ -55,20 +107,6 @@ export function feriasPricing(
 			weekPrice,
 			fullEdition: true,
 		};
-	}
-
-	let total = 0;
-	let fullWeeks = 0;
-	let individualDays = 0;
-	for (const weekDays of editionWeeks(edition)) {
-		const picked = weekDays.filter((d) => selected.has(d)).length;
-		if (weekPrice !== null && picked === 5 && weekDays.length === 5) {
-			total += weekPrice;
-			fullWeeks++;
-		} else {
-			total += picked * dayPrice;
-			individualDays += picked;
-		}
 	}
 	return { total, fullWeeks, individualDays, dayPrice, weekPrice, fullEdition: false };
 }
