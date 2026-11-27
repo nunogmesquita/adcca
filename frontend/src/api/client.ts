@@ -117,6 +117,7 @@ export interface CreateEnrollmentRequest {
 		height?: number;
 		weight?: number;
 		isCaldinhasStudent: boolean;
+		isEducatorChild: boolean;
 	};
 	parent: {
 		name: string;
@@ -314,6 +315,7 @@ export interface AthleteRenewalData {
 	height: number | null;
 	weight: number | null;
 	caldinhasStudent: boolean;
+	educatorChild?: boolean;
 	parent: ParentRenewalData;
 	documents: DocumentSummary[];
 	alreadyEnrolledInActiveSeason: boolean;

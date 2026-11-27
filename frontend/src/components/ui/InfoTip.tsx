@@ -40,7 +40,10 @@ function place(trigger: DOMRect, panelHeight: number): Placement {
 function TipBody({ children, example }: Readonly<Pick<InfoTipProps, "children" | "example">>) {
 	return (
 		<>
-			<div className="text-sm leading-[22px] text-on-surface">{children}</div>
+			{/* Justified, with hyphenation (lang="pt"), as the tips are short paragraphs. */}
+			<div className="hyphens-auto text-justify text-sm leading-[22px] text-on-surface">
+				{children}
+			</div>
 			{example && (
 				<div className="mt-3 rounded-md bg-surface-dim px-3 py-2.5 text-[13px] leading-5 text-on-surface">
 					{example}

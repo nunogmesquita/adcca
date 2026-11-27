@@ -620,6 +620,7 @@ class EnrollmentService(
             height = athlete.height,
             weight = athlete.weight,
             caldinhasStudent = athlete.isCaldinhasStudent,
+            educatorChild = athlete.isEducatorChild,
             parent = ParentRenewalResponse(
                 name = parent.name,
                 email = parent.email,

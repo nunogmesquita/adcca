@@ -4,7 +4,6 @@ import { useNavigate, useParams, useSearchParams } from "react-router";
 import type { DailyProgramInput } from "@/api/adminFeriasDesportivas";
 import {
 	createFeriasEdition,
-	deleteFeriasEdition,
 	deleteFeriasPoster,
 	fetchAdminFeriasEdition,
 	fetchFeriasHolidays,
@@ -19,7 +18,9 @@ import {
 } from "@/api/feriasDesportivas";
 import { fetchSeasons } from "@/api/seasons";
 import { CheckboxField, Field, FileField, FormSection, SelectField } from "@/components/form";
-import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
+import { PercentToggle } from "@/components/form/PercentToggle";
+import { Button, LoadingState } from "@/components/ui";
+import { InfoTip } from "@/components/ui/InfoTip";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { useFormPersistence } from "@/hooks/useFormPersistence";
 import { t } from "@/i18n";
@@ -45,6 +46,7 @@ interface EditionDraft {
 	dailyPrograms: Record<string, string>;
 	closedDays?: string[];
 	siblingDiscountPercent?: string;
+	educatorDiscountPercent?: string;
 }
 
 export function FeriasEditionForm() {
@@ -72,6 +74,8 @@ export function FeriasEditionForm() {
 	// Sibling discount: off when empty
 	const [siblingDiscountOn, setSiblingDiscountOn] = useState(false);
 	const [siblingDiscountPercent, setSiblingDiscountPercent] = useState("");
+	const [educatorDiscountOn, setEducatorDiscountOn] = useState(false);
+	const [educatorDiscountPercent, setEducatorDiscountPercent] = useState("");
 
 	// Daily programs, the days the club closes, and the national holidays in the dates
 	const [dailyPrograms, setDailyPrograms] = useState<Record<string, string>>({});
@@ -98,6 +102,7 @@ export function FeriasEditionForm() {
 		dailyPrograms,
 		closedDays,
 		siblingDiscountPercent: siblingDiscountOn ? siblingDiscountPercent : "",
+		educatorDiscountPercent: educatorDiscountOn ? educatorDiscountPercent : "",
 	};
 	const applyDraft = useCallback((d: EditionDraft) => {
 		setType(d.type);
@@ -117,6 +122,8 @@ export function FeriasEditionForm() {
 		setClosedDays(d.closedDays ?? []);
 		setSiblingDiscountOn(Boolean(d.siblingDiscountPercent));
 		setSiblingDiscountPercent(d.siblingDiscountPercent ?? "");
+		setEducatorDiscountOn(Boolean(d.educatorDiscountPercent));
+		setEducatorDiscountPercent(d.educatorDiscountPercent ?? "");
 		// Only worth announcing when something was actually typed (the season is pre-filled).
 		setDraftRestored(
 			[d.startDate, d.endDate, d.maxCapacity, d.observations, d.pricePerDayAthlete].some(Boolean),
@@ -140,7 +147,6 @@ export function FeriasEditionForm() {
 	const [loading, setLoading] = useState(false);
 	const [loadingData, setLoadingData] = useState(isEdit);
 	const [error, setError] = useState<string | null>(null);
-	const [showDelete, setShowDelete] = useState(false);
 
 	// The season is picked from the seasons that exist: a typed one that differs from the active
 	// season's name would hide the edition from the public page.
@@ -223,6 +229,8 @@ export function FeriasEditionForm() {
 				setPricePerEditionNonAthlete(edition.pricePerEditionNonAthlete?.toString() ?? "");
 				setSiblingDiscountOn(edition.siblingDiscountPercent != null);
 				setSiblingDiscountPercent(edition.siblingDiscountPercent?.toString() ?? "");
+				setEducatorDiscountOn(edition.educatorDiscountPercent != null);
+				setEducatorDiscountPercent(edition.educatorDiscountPercent?.toString() ?? "");
 				setPosterUrl(edition.posterUrl);
 
 				// Load daily programs
@@ -276,6 +284,8 @@ export function FeriasEditionForm() {
 				: undefined,
 			siblingDiscountPercent:
 				siblingDiscountOn && siblingDiscountPercent ? Number(siblingDiscountPercent) : undefined,
+			educatorDiscountPercent:
+				educatorDiscountOn && educatorDiscountPercent ? Number(educatorDiscountPercent) : undefined,
 			dailyPrograms: programsPayload,
 		};
 
@@ -309,20 +319,6 @@ export function FeriasEditionForm() {
 		}
 	}
 
-	async function handleDelete() {
-		if (!id) return;
-		try {
-			await deleteFeriasEdition(id);
-			navigate("/admin/ferias-desportivas");
-		} catch (err) {
-			setError(
-				err instanceof Error
-					? err.message
-					: t("common.errorGeneric", { action: t("common.errorActions.delete") }),
-			);
-		}
-	}
-
 	if (loadingData) {
 		return (
 			<div className="max-w-4xl">
@@ -337,271 +333,249 @@ export function FeriasEditionForm() {
 	}));
 
 	return (
-		<>
-			<AdminEntityForm
-				title={
-					isEdit
-						? t("admin.feriasDesportivas.editionForm.editTitle")
-						: t("admin.feriasDesportivas.editionForm.createTitle")
-				}
-				backLabel={t("admin.feriasDesportivas.editionForm.backLabel")}
-				onBack={() => navigate("/admin/ferias-desportivas")}
-				onSubmit={handleSubmit}
-				submitLabel={
-					isEdit
-						? t("admin.feriasDesportivas.editionForm.submitEdit")
-						: t("admin.feriasDesportivas.editionForm.submitCreate")
-				}
-				loading={loading}
-				error={error}
-			>
-				{draftRestored && !isEdit && (
-					<div className="flex flex-wrap items-center justify-between gap-2 rounded border border-outline bg-surface-dim px-3 py-2 text-sm text-on-surface-variant">
-						<span>{t("admin.feriasDesportivas.editionForm.draftRestored")}</span>
-						<Button type="button" variant="secondary" size="sm" onClick={discardDraft}>
-							{t("admin.feriasDesportivas.editionForm.draftDiscard")}
-						</Button>
-					</div>
-				)}
-				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionDetails")}>
-					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
-						{!isEdit && (
-							<SelectField
-								label={t("admin.feriasDesportivas.editionForm.type")}
-								value={type}
-								options={typeOptions}
-								onChange={setType}
-								required
-							/>
-						)}
+		<AdminEntityForm
+			title={
+				isEdit
+					? t("admin.feriasDesportivas.editionForm.editTitle")
+					: t("admin.feriasDesportivas.editionForm.createTitle")
+			}
+			backLabel={t("admin.feriasDesportivas.editionForm.backLabel")}
+			onBack={() => navigate("/admin/ferias-desportivas")}
+			onSubmit={handleSubmit}
+			submitLabel={
+				isEdit
+					? t("admin.feriasDesportivas.editionForm.submitEdit")
+					: t("admin.feriasDesportivas.editionForm.submitCreate")
+			}
+			loading={loading}
+			error={error}
+		>
+			{draftRestored && !isEdit && (
+				<div className="flex flex-wrap items-center justify-between gap-2 rounded border border-outline bg-surface-dim px-3 py-2 text-sm text-on-surface-variant">
+					<span>{t("admin.feriasDesportivas.editionForm.draftRestored")}</span>
+					<Button type="button" variant="secondary" size="sm" onClick={discardDraft}>
+						{t("admin.feriasDesportivas.editionForm.draftDiscard")}
+					</Button>
+				</div>
+			)}
+			<FormSection title={t("admin.feriasDesportivas.editionForm.sectionDetails")}>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
+					{!isEdit && (
 						<SelectField
-							label={t("admin.feriasDesportivas.editionForm.season")}
-							value={season}
-							options={seasonOptions}
-							onChange={setSeason}
+							label={t("admin.feriasDesportivas.editionForm.type")}
+							value={type}
+							options={typeOptions}
+							onChange={setType}
 							required
 						/>
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.startDate")}
-							value={startDate}
-							type="date"
-							onChange={setStartDate}
-							required
-						/>
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.endDate")}
-							value={endDate}
-							type="date"
-							onChange={setEndDate}
-							required
-						/>
-						<div>
-							<Field
-								label={t("admin.feriasDesportivas.editionForm.maxCapacity")}
-								value={maxCapacity}
-								type="number"
-								onChange={setMaxCapacity}
-							/>
-							<p className="mt-1 text-xs text-text-light">
-								{t("admin.feriasDesportivas.editionForm.maxCapacityHint")}
-							</p>
-						</div>
-						{/* Same layout as the field beside it (label line, then the input's height), so the
-						    checkbox lines up with the input and not with the hint below it. */}
-						<div className="flex flex-col gap-1.5 self-start">
-							<span aria-hidden="true" className="text-label invisible">
-								&nbsp;
-							</span>
-							<div className="flex min-h-[2.625rem] items-center [&>div]:pt-0">
-								<CheckboxField
-									label={t("admin.feriasDesportivas.editionForm.waitlistLabel")}
-									checked={waitlistEnabled}
-									onChange={setWaitlistEnabled}
-								/>
-							</div>
-						</div>
-					</div>
-					<div className="mt-4">
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.observations")}
-							value={observations}
-							onChange={setObservations}
-						/>
-					</div>
-				</FormSection>
-
-				{/* Pricing */}
-				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionPricing")}>
-					<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.pricePerDayAthlete")}
-							value={pricePerDayAthlete}
-							type="number"
-							step="0.01"
-							min="0"
-							onChange={setPricePerDayAthlete}
-							required
-						/>
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.pricePerDayNonAthlete")}
-							value={pricePerDayNonAthlete}
-							type="number"
-							step="0.01"
-							min="0"
-							onChange={setPricePerDayNonAthlete}
-							required
-						/>
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.pricePerWeekAthlete")}
-							value={pricePerWeekAthlete}
-							type="number"
-							step="0.01"
-							min="0"
-							onChange={setPricePerWeekAthlete}
-						/>
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.pricePerWeekNonAthlete")}
-							value={pricePerWeekNonAthlete}
-							type="number"
-							step="0.01"
-							min="0"
-							onChange={setPricePerWeekNonAthlete}
-						/>
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.pricePerEditionAthlete")}
-							value={pricePerEditionAthlete}
-							type="number"
-							step="0.01"
-							min="0"
-							onChange={setPricePerEditionAthlete}
-						/>
-						<Field
-							label={t("admin.feriasDesportivas.editionForm.pricePerEditionNonAthlete")}
-							value={pricePerEditionNonAthlete}
-							type="number"
-							step="0.01"
-							min="0"
-							onChange={setPricePerEditionNonAthlete}
-						/>
-					</div>
-					<p className="mt-2 text-xs text-text-light">
-						{t("admin.feriasDesportivas.editionForm.pricingHint")}
-					</p>
-					<div className="mt-4 flex flex-wrap items-end gap-4">
-						<CheckboxField
-							label={t("admin.feriasDesportivas.editionForm.siblingDiscount")}
-							checked={siblingDiscountOn}
-							onChange={setSiblingDiscountOn}
-						/>
-						{siblingDiscountOn && (
-							<Field
-								label={t("admin.feriasDesportivas.editionForm.siblingDiscountPercent")}
-								value={siblingDiscountPercent}
-								type="number"
-								step="1"
-								min="1"
-								max="100"
-								onChange={setSiblingDiscountPercent}
-								required
-							/>
-						)}
-					</div>
-					{siblingDiscountOn && (
-						<p className="mt-1 text-xs text-text-light">
-							{t("admin.feriasDesportivas.editionForm.siblingDiscountHint")}
-						</p>
 					)}
-				</FormSection>
-
-				{/* Daily Programs */}
-				{weekdays.length > 0 && (
-					<FormSection title={t("admin.feriasDesportivas.editionForm.sectionDailyProgram")}>
-						<p className="mb-3 text-xs text-text-light">
-							{t("admin.feriasDesportivas.editionForm.dailyProgramHint")}
+					<SelectField
+						label={t("admin.feriasDesportivas.editionForm.season")}
+						value={season}
+						options={seasonOptions}
+						onChange={setSeason}
+						required
+					/>
+					<Field
+						label={t("admin.feriasDesportivas.editionForm.startDate")}
+						value={startDate}
+						type="date"
+						onChange={setStartDate}
+						required
+					/>
+					<Field
+						label={t("admin.feriasDesportivas.editionForm.endDate")}
+						value={endDate}
+						type="date"
+						onChange={setEndDate}
+						required
+					/>
+					<div>
+						<Field
+							label={t("admin.feriasDesportivas.editionForm.maxCapacity")}
+							value={maxCapacity}
+							type="number"
+							onChange={setMaxCapacity}
+						/>
+						<p className="mt-1 text-xs text-text-light">
+							{t("admin.feriasDesportivas.editionForm.maxCapacityHint")}
 						</p>
-						<div className="space-y-2">
-							{weekdays.map((date) => {
-								const holiday = holidays.find((h) => h.date === date);
-								const closed = closedDays.includes(date);
-								return (
-									<div key={date} className="flex flex-wrap items-center gap-3">
-										<span className="w-32 shrink-0 text-sm font-medium text-on-surface-variant">
-											{formatDayLabel(date)}
+					</div>
+					{/* Same layout as the field beside it (label line, then the input's height), so the
+						    checkbox lines up with the input and not with the hint below it. */}
+					<div className="flex flex-col gap-1.5 self-start">
+						<span aria-hidden="true" className="text-label invisible">
+							&nbsp;
+						</span>
+						<div className="flex min-h-[2.625rem] items-center [&>div]:pt-0">
+							<CheckboxField
+								label={t("admin.feriasDesportivas.editionForm.waitlistLabel")}
+								checked={waitlistEnabled}
+								onChange={setWaitlistEnabled}
+							/>
+						</div>
+					</div>
+				</div>
+				<div className="mt-4">
+					<Field
+						label={t("admin.feriasDesportivas.editionForm.observations")}
+						value={observations}
+						onChange={setObservations}
+					/>
+				</div>
+			</FormSection>
+
+			{/* Pricing */}
+			<FormSection
+				title={t("admin.feriasDesportivas.editionForm.sectionPricing")}
+				info={
+					<InfoTip title={t("admin.feriasDesportivas.editionForm.sectionPricing")}>
+						{t("admin.feriasDesportivas.editionForm.pricingHint")}
+					</InfoTip>
+				}
+			>
+				<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+					<Field
+						label={t("admin.feriasDesportivas.editionForm.pricePerDayAthlete")}
+						value={pricePerDayAthlete}
+						type="number"
+						step="0.01"
+						min="0"
+						onChange={setPricePerDayAthlete}
+						required
+					/>
+					<Field
+						label={t("admin.feriasDesportivas.editionForm.pricePerDayNonAthlete")}
+						value={pricePerDayNonAthlete}
+						type="number"
+						step="0.01"
+						min="0"
+						onChange={setPricePerDayNonAthlete}
+						required
+					/>
+					<Field
+						label={t("admin.feriasDesportivas.editionForm.pricePerWeekAthlete")}
+						value={pricePerWeekAthlete}
+						type="number"
+						step="0.01"
+						min="0"
+						onChange={setPricePerWeekAthlete}
+					/>
+					<Field
+						label={t("admin.feriasDesportivas.editionForm.pricePerWeekNonAthlete")}
+						value={pricePerWeekNonAthlete}
+						type="number"
+						step="0.01"
+						min="0"
+						onChange={setPricePerWeekNonAthlete}
+					/>
+					<Field
+						label={t("admin.feriasDesportivas.editionForm.pricePerEditionAthlete")}
+						value={pricePerEditionAthlete}
+						type="number"
+						step="0.01"
+						min="0"
+						onChange={setPricePerEditionAthlete}
+					/>
+					<Field
+						label={t("admin.feriasDesportivas.editionForm.pricePerEditionNonAthlete")}
+						value={pricePerEditionNonAthlete}
+						type="number"
+						step="0.01"
+						min="0"
+						onChange={setPricePerEditionNonAthlete}
+					/>
+				</div>
+				<div className="mt-4 space-y-2">
+					<PercentToggle
+						label={t("admin.feriasDesportivas.editionForm.siblingDiscount")}
+						hint={t("admin.feriasDesportivas.editionForm.siblingDiscountHint")}
+						enabled={siblingDiscountOn}
+						onEnabledChange={setSiblingDiscountOn}
+						value={siblingDiscountPercent}
+						onValueChange={setSiblingDiscountPercent}
+					/>
+					<PercentToggle
+						label={t("admin.feriasDesportivas.editionForm.educatorDiscount")}
+						hint={t("admin.feriasDesportivas.editionForm.educatorDiscountHint")}
+						enabled={educatorDiscountOn}
+						onEnabledChange={setEducatorDiscountOn}
+						value={educatorDiscountPercent}
+						onValueChange={setEducatorDiscountPercent}
+					/>
+				</div>
+			</FormSection>
+
+			{/* Daily Programs */}
+			{weekdays.length > 0 && (
+				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionDailyProgram")}>
+					<p className="mb-3 text-xs text-text-light">
+						{t("admin.feriasDesportivas.editionForm.dailyProgramHint")}
+					</p>
+					<div className="space-y-2">
+						{weekdays.map((date) => {
+							const holiday = holidays.find((h) => h.date === date);
+							const closed = closedDays.includes(date);
+							return (
+								<div key={date} className="flex flex-wrap items-center gap-3">
+									<span className="w-32 shrink-0 text-sm font-medium text-on-surface-variant">
+										{formatDayLabel(date)}
+									</span>
+									{holiday ? (
+										<span className="flex-1 text-sm text-text-muted">
+											{t("ferias.stepDaySelect.holiday", { name: holiday.name })}
 										</span>
-										{holiday ? (
-											<span className="flex-1 text-sm text-text-muted">
-												{t("ferias.stepDaySelect.holiday", { name: holiday.name })}
-											</span>
-										) : (
-											<>
-												<input
-													type="text"
-													value={dailyPrograms[date] ?? ""}
-													disabled={closed}
-													onChange={(e) => updateDailyProgram(date, e.target.value)}
-													placeholder={t(
-														"admin.feriasDesportivas.editionForm.dailyProgramPlaceholder",
-													)}
-													aria-label={formatDayLabel(date)}
-													className="form-input min-w-0 flex-1"
-												/>
+									) : (
+										<>
+											<input
+												type="text"
+												value={dailyPrograms[date] ?? ""}
+												disabled={closed}
+												onChange={(e) => updateDailyProgram(date, e.target.value)}
+												placeholder={t(
+													"admin.feriasDesportivas.editionForm.dailyProgramPlaceholder",
+												)}
+												aria-label={formatDayLabel(date)}
+												className="form-input min-w-0 flex-1"
+											/>
+											{/* No top padding: the box sits level with the day's input. */}
+											<div className="shrink-0 [&>div]:pt-0">
 												<CheckboxField
 													label={t("admin.feriasDesportivas.editionForm.closedDay")}
 													checked={closed}
 													onChange={(v) => toggleClosed(date, v)}
 												/>
-											</>
-										)}
-									</div>
-								);
-							})}
-						</div>
-					</FormSection>
-				)}
-
-				{/* After the day programs, so those show right under the dates and prices */}
-				<FormSection title={t("admin.feriasDesportivas.editionForm.sectionPoster")}>
-					<p className="mb-3 text-xs text-text-light">
-						{t("admin.feriasDesportivas.editionForm.posterHint")}
-					</p>
-					<FileField
-						label={t("admin.feriasDesportivas.editionForm.poster")}
-						kind="image"
-						file={posterFile}
-						current={!posterRemoved && posterUrl ? { url: posterUrl } : null}
-						onPick={(file) => {
-							setPosterFile(file);
-							setPosterRemoved(false);
-						}}
-						onRemove={() => {
-							setPosterFile(null);
-							setPosterRemoved(true);
-						}}
-						previewAlt={t("admin.feriasDesportivas.editionForm.posterPreview")}
-					/>
-				</FormSection>
-
-				{/* Delete button for edit mode */}
-				{isEdit && (
-					<div className="border-t border-border pt-6">
-						<Button variant="danger" onClick={() => setShowDelete(true)}>
-							{t("common.delete")}
-						</Button>
+											</div>
+										</>
+									)}
+								</div>
+							);
+						})}
 					</div>
-				)}
-			</AdminEntityForm>
-
-			{showDelete && (
-				<ConfirmDialog
-					open={showDelete}
-					title={t("admin.feriasDesportivas.editionForm.deleteTitle")}
-					message={t("admin.feriasDesportivas.editionForm.deleteMessage")}
-					confirmLabel={t("admin.feriasDesportivas.editionForm.deleteConfirm")}
-					variant="danger"
-					onConfirm={handleDelete}
-					onCancel={() => setShowDelete(false)}
-				/>
+				</FormSection>
 			)}
-		</>
+
+			{/* After the day programs, so those show right under the dates and prices */}
+			<FormSection title={t("admin.feriasDesportivas.editionForm.sectionPoster")}>
+				<p className="mb-3 text-xs text-text-light">
+					{t("admin.feriasDesportivas.editionForm.posterHint")}
+				</p>
+				<FileField
+					label={t("admin.feriasDesportivas.editionForm.poster")}
+					kind="image"
+					file={posterFile}
+					current={!posterRemoved && posterUrl ? { url: posterUrl } : null}
+					onPick={(file) => {
+						setPosterFile(file);
+						setPosterRemoved(false);
+					}}
+					onRemove={() => {
+						setPosterFile(null);
+						setPosterRemoved(true);
+					}}
+					previewAlt={t("admin.feriasDesportivas.editionForm.posterPreview")}
+				/>
+			</FormSection>
+		</AdminEntityForm>
 	);
 }

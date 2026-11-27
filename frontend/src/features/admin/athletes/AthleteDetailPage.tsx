@@ -77,6 +77,7 @@ function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 		height: a.height,
 		weight: a.weight,
 		isCaldinhasStudent: a.isCaldinhasStudent,
+		isEducatorChild: a.isEducatorChild ?? false,
 		imageConsent: a.imageConsent ?? null,
 		parent: {
 			name: a.parent.name,

@@ -1,4 +1,5 @@
 import { Field, FormStep, NavButtons } from "@/components/form";
+import { YesNoField } from "@/components/form/YesNoField";
 import { Button } from "@/components/ui";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
@@ -18,6 +19,10 @@ interface StepChildInfoProps {
 	editionStartDate?: string;
 	/** Back to the start, to sign up as an existing ADCCA athlete. */
 	onUseAthlete: () => void;
+	/** The edition's educator discount; the question shows only when it offers one. */
+	educatorDiscountPercent?: number | null;
+	educatorChild?: boolean | null;
+	setEducatorChild?: (v: boolean) => void;
 }
 
 export function StepChildInfo({
@@ -31,6 +36,9 @@ export function StepChildInfo({
 	onNext,
 	editionStartDate,
 	onUseAthlete,
+	educatorDiscountPercent = null,
+	educatorChild = null,
+	setEducatorChild,
 }: Readonly<StepChildInfoProps>) {
 	// Matched on the NIF, as the submit is: a name and birth date alone never decide that a child is
 	// an athlete. The endpoint asks for the birth date too, so a stranger can't probe a NIF.
@@ -50,7 +58,8 @@ export function StepChildInfo({
 		childBirthDate.length > 0 &&
 		ageOk(childBirthDate) &&
 		validateNif(childNif) &&
-		!athleteMatch;
+		!athleteMatch &&
+		(educatorDiscountPercent == null || educatorChild !== null);
 
 	return (
 		<FormStep title={t("ferias.stepChildInfo.title")}>
@@ -85,6 +94,17 @@ export function StepChildInfo({
 					required
 				/>
 			</div>
+			{educatorDiscountPercent != null && setEducatorChild && (
+				<YesNoField
+					question={t("ferias.stepChildInfo.educatorQuestion", {
+						percent: String(educatorDiscountPercent),
+					})}
+					name="ferias-educator-child"
+					value={educatorChild}
+					onChange={setEducatorChild}
+					className="mt-4"
+				/>
+			)}
 			{athleteMatch && (
 				<div
 					role="status"

@@ -68,6 +68,7 @@ export interface CreateAdminEnrollmentRequest {
 		height?: number;
 		weight?: number;
 		isCaldinhasStudent: boolean;
+		isEducatorChild?: boolean;
 	};
 	parent: {
 		name: string;

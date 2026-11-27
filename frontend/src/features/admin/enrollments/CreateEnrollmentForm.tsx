@@ -51,6 +51,7 @@ export function CreateEnrollmentForm({
 	const [height, setHeight] = useState("");
 	const [weight, setWeight] = useState("");
 	const [isCaldinhasStudent, setIsCaldinhasStudent] = useState(false);
+	const [isEducatorChild, setIsEducatorChild] = useState<boolean | null>(null);
 
 	// Parent fields
 	const [parentName, setParentName] = useState("");
@@ -120,6 +121,7 @@ export function CreateEnrollmentForm({
 				setHeight(athlete.height ? String(athlete.height) : "");
 				setWeight(athlete.weight ? String(athlete.weight) : "");
 				setIsCaldinhasStudent(athlete.isCaldinhasStudent);
+				setIsEducatorChild(athlete.isEducatorChild ?? false);
 				// Parent
 				setParentName(athlete.parent.name);
 				setParentEmail(athlete.parent.email);
@@ -154,6 +156,10 @@ export function CreateEnrollmentForm({
 			setError(msg.formHasErrors);
 			return;
 		}
+		if (isEducatorChild === null) {
+			setError(t("admin.athletes.form.educatorChildRequired"));
+			return;
+		}
 		setLoading(true);
 		setError(null);
 
@@ -171,6 +177,7 @@ export function CreateEnrollmentForm({
 			height,
 			weight,
 			isCaldinhasStudent,
+			isEducatorChild,
 			parentName,
 			parentEmail,
 			parentPhone,
@@ -253,6 +260,8 @@ export function CreateEnrollmentForm({
 					onHeight={setHeight}
 					onWeight={setWeight}
 					onIsCaldinhasStudent={setIsCaldinhasStudent}
+					isEducatorChild={isEducatorChild}
+					onIsEducatorChild={setIsEducatorChild}
 				/>
 			</FormSection>
 

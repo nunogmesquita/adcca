@@ -107,6 +107,9 @@ class FeriasDesportivasEnrollmentServiceTest {
         whenever(enrollmentRepository.findBySiblingGroupId(any())).thenAnswer { call ->
             store.filter { it.siblingGroupId == call.arguments[0] }
         }
+        whenever(enrollmentRepository.findByEducatorClaimStatus(any())).thenAnswer { call ->
+            store.filter { it.educatorClaimStatus == call.arguments[0] }
+        }
         whenever(enrollmentRepository.findBySiblingClaimStatus(any())).thenAnswer { call ->
             store.filter { it.siblingClaimStatus == call.arguments[0] }
         }
@@ -150,6 +153,8 @@ class FeriasDesportivasEnrollmentServiceTest {
         days: List<LocalDate> = july(6, 7, 8),
         athlete: Boolean = false,
         sibling: Boolean = false,
+        educator: Boolean? = null,
+        fromPublicForm: Boolean = false,
     ) = service.enrollWithDays(
         editionId = edition.id!!,
         parentId = parent.id!!,
@@ -161,6 +166,8 @@ class FeriasDesportivasEnrollmentServiceTest {
         selectedDays = days,
         observations = null,
         siblingDiscount = sibling,
+        educatorChild = educator,
+        fromPublicForm = fromPublicForm,
     )
 
     @Test
@@ -474,5 +481,35 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         book(days = july(7), sibling = true)
         assertFalse(joao.siblingDiscount)
+    }
+
+    @Test
+    fun `the educator and sibling discounts never add up, the bigger one applies`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+        edition.educatorDiscountPercent = BigDecimal("15")
+
+        val booking = book(days = july(6, 7, 8), sibling = true, educator = true).confirmed!!
+
+        assertEquals(0, BigDecimal("76.50").compareTo(booking.totalAmount)) // 90 less 15%, not 25%
+        assertEquals(pt.adcca.model.EducatorClaimStatus.CONFIRMED, booking.educatorClaimStatus) // the admin's answer
+    }
+
+    @Test
+    fun `a parent's educator answer waits for the admin, who can turn it down`() {
+        edition.educatorDiscountPercent = BigDecimal("15")
+        val today = LocalDate.now()
+        edition.startDate = today.plusDays(30)
+        edition.endDate = today.plusDays(40)
+        val day = generateSequence(today.plusDays(31)) { it.plusDays(1) }.first { it.dayOfWeek.value <= 5 }
+
+        val booking = book(days = listOf(day), educator = true, fromPublicForm = true).confirmed!!
+
+        assertEquals(pt.adcca.model.EducatorClaimStatus.PENDING, booking.educatorClaimStatus)
+        assertEquals(listOf(booking), siblings.pendingEducatorClaims())
+
+        siblings.rejectEducator(booking.id!!)
+
+        assertFalse(booking.educatorDiscount)
+        assertEquals(0, BigDecimal("30.00").compareTo(booking.totalAmount))
     }
 }

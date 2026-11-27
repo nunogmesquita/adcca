@@ -15,6 +15,8 @@ export interface AthleteFormState {
 	height: string;
 	weight: string;
 	isCaldinhasStudent: boolean | null;
+	/** Son or daughter of an educator of the Colégio: answered explicitly, no default. */
+	isEducatorChild: boolean | null;
 }
 
 const INITIAL_STATE: AthleteFormState = {
@@ -32,6 +34,7 @@ const INITIAL_STATE: AthleteFormState = {
 	height: "",
 	weight: "",
 	isCaldinhasStudent: null,
+	isEducatorChild: null,
 };
 
 export function useAthleteForm(initial?: Partial<AthleteFormState>) {
@@ -60,6 +63,11 @@ export function useAthleteForm(initial?: Partial<AthleteFormState>) {
 	const setWeight = useCallback((v: string) => setField("weight", v), [setField]);
 	const setIsCaldinhasStudent = useCallback(
 		(v: boolean | null) => setField("isCaldinhasStudent", v),
+		[setField],
+	);
+
+	const setIsEducatorChild = useCallback(
+		(v: boolean | null) => setField("isEducatorChild", v),
 		[setField],
 	);
 
@@ -97,5 +105,7 @@ export function useAthleteForm(initial?: Partial<AthleteFormState>) {
 		setWeight,
 		isCaldinhasStudent: form.isCaldinhasStudent,
 		setIsCaldinhasStudent,
+		isEducatorChild: form.isEducatorChild,
+		setIsEducatorChild,
 	};
 }

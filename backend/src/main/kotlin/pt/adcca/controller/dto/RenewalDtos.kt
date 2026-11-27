@@ -29,6 +29,7 @@ data class AthleteRenewalResponse(
     val height: Int?,
     val weight: Int?,
     val caldinhasStudent: Boolean,
+    val educatorChild: Boolean = false,
     val parent: ParentRenewalResponse,
     val documents: List<DocumentSummary>,
     val alreadyEnrolledInActiveSeason: Boolean,

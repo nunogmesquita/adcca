@@ -8,6 +8,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEnrollment
+import pt.adcca.model.EducatorClaimStatus
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.SiblingClaimStatus
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
@@ -23,6 +24,33 @@ class FeriasSiblingService(
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val eventPublisher: ApplicationEventPublisher,
 ) {
+
+    /** "Child of an educator" claims made on the form, for the admin to check. */
+    @Transactional(readOnly = true)
+    fun pendingEducatorClaims(): List<FeriasDesportivasEnrollment> =
+        enrollmentRepository.findByEducatorClaimStatus(EducatorClaimStatus.PENDING).filter(::isLive)
+
+    /** The admin confirms the child is an educator's: the claim stops waiting. */
+    @Transactional
+    fun confirmEducator(bookingId: UUID): List<FeriasDesportivasEnrollment> =
+        bookingsOfChild(find(bookingId)).onEach {
+            it.educatorClaimStatus = EducatorClaimStatus.CONFIRMED
+            enrollmentRepository.save(it)
+        }
+
+    /** The admin turns the educator claim down: the child pays without it (or with the sibling discount). */
+    @Transactional
+    fun rejectEducator(bookingId: UUID): List<FeriasDesportivasEnrollment> {
+        val bookings = bookingsOfChild(find(bookingId)).onEach {
+            it.educatorClaimStatus = EducatorClaimStatus.REJECTED
+            it.educatorDiscount = false
+            it.educatorDiscountPercent = null
+            FeriasBookingPrices.reprice(it)
+            enrollmentRepository.save(it)
+        }
+        announce(bookings, FeriasChange.DISCOUNT_REMOVED)
+        return bookings
+    }
 
     /** Claims the admin still has to check. */
     @Transactional(readOnly = true)
@@ -42,7 +70,7 @@ class FeriasSiblingService(
 
     /** Links the child of [bookingId] with the children of [siblingIds]: all of them get the discount. */
     @Transactional
-    fun link(bookingId: UUID, siblingIds: List<UUID>): List<FeriasDesportivasEnrollment> {
+    fun link(bookingId: UUID, siblingIds: List<UUID>, announce: Boolean = true): List<FeriasDesportivasEnrollment> {
         val booking = find(bookingId)
         val edition = booking.edition
         val percent = edition.siblingDiscountPercent ?: throw BadRequestException(Messages.FERIAS_NO_SIBLING_DISCOUNT)
@@ -65,7 +93,7 @@ class FeriasSiblingService(
             enrollmentRepository.save(member)
             member.totalAmount.compareTo(before) != 0
         }
-        announce(changed, FeriasChange.CHANGED)
+        if (announce) announce(changed, FeriasChange.CHANGED) else enrollmentRepository.flush()
         return group
     }
 

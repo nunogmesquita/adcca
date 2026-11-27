@@ -43,11 +43,13 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
 import pt.adcca.service.FeriasAvailability
 import pt.adcca.service.AthleteEventService
+import pt.adcca.service.ChildIdentity
 import pt.adcca.service.FeriasBillingService
 import pt.adcca.service.FeriasBookingResult
 import pt.adcca.service.FeriasSiblingService
 import pt.adcca.controller.dto.FeriasLinkSiblingsRequest
 import pt.adcca.controller.dto.FeriasSiblingRef
+import pt.adcca.controller.dto.PublicFeriasSibling
 import pt.adcca.controller.dto.FeriasWaitingResponse
 import pt.adcca.service.FeriasPaymentPreview
 import pt.adcca.controller.dto.FeriasChangeRequest
@@ -137,6 +139,7 @@ class FeriasDesportivasController(
             },
             waitlistEnabled = request.waitlistEnabled ?: false,
             siblingDiscountPercent = request.siblingDiscountPercent,
+            educatorDiscountPercent = request.educatorDiscountPercent,
         )
         return edition.toResponse()
     }
@@ -174,6 +177,7 @@ class FeriasDesportivasController(
             },
             waitlistEnabled = request.waitlistEnabled,
             siblingDiscountPercent = request.siblingDiscountPercent,
+            educatorDiscountPercent = request.educatorDiscountPercent,
         )
         return edition.toResponse()
     }
@@ -235,6 +239,7 @@ class FeriasDesportivasController(
             selectedDays = request.selectedDays,
             observations = request.observations,
             siblingDiscount = request.siblingDiscount,
+            educatorChild = request.educatorChild,
         )
         return (result.confirmed ?: result.waitlisted!!).toResponse()
     }
@@ -322,6 +327,22 @@ class FeriasDesportivasController(
     fun confirmWaiting(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse =
         waitlistService.confirmDirectly(id).toResponse()
 
+    /** The admin confirms a new child is an educator's: the discount stays. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/educator/confirm")
+    @Transactional
+    fun confirmEducator(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        siblingService.confirmEducator(id)
+        return enrollmentService.findById(id).toResponse()
+    }
+
+    /** The admin turns the educator claim down: the child pays without that discount. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/educator/reject")
+    @Transactional
+    fun rejectEducator(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
+        siblingService.rejectEducator(id)
+        return enrollmentService.findById(id).toResponse()
+    }
+
     /** Refunds still to make by hand, all of them or one edition's. */
     @GetMapping("/admin/ferias-desportivas/refunds")
     fun pendingRefunds(@RequestParam(required = false) editionId: UUID?): List<FeriasRefundResponse> =
@@ -373,6 +394,7 @@ class FeriasDesportivasController(
         }
 
         val athlete = submitter.athleteId?.let { findAthlete(it) }
+        refuseRepeatedChildren(request, athlete?.nif)
         val result = performEnrollment(
             editionId = request.editionId,
             parentId = submitter.parentId,
@@ -387,9 +409,69 @@ class FeriasDesportivasController(
             observations = request.observations,
             healthDeclared = request.healthDeclaration,
             fromPublicForm = true,
-            siblingDiscount = request.siblingDiscount,
+            // Siblings on the same form are linked here, with nothing for the admin to check.
+            siblingDiscount = request.siblingDiscount && request.siblings.isNullOrEmpty(),
+            educatorChild = request.educatorChild,
+            announce = request.siblings.isNullOrEmpty(),
         )
+        if (!request.siblings.isNullOrEmpty()) {
+            val siblings = request.siblings.orEmpty().map { bookSibling(request, submitter.parentId, it) }
+            enrollmentService.announceTogether(listOf(result) + siblings)
+        }
         return result.toPublicResponse()
+    }
+
+    /**
+     * Each child on the form must be a different child: a brother or sister can't have the first
+     * child's (or another sibling's) NIF, or the same name and birth date. Checked before anything is
+     * booked, since the same child would otherwise just have their days merged.
+     */
+    private fun refuseRepeatedChildren(request: PublicFeriasDesportivasEnrollmentRequest, athleteNif: String?) {
+        val siblings = request.siblings.orEmpty()
+        if (siblings.isEmpty()) return
+        val nifs = listOfNotNull(request.childNif?.trim()?.ifBlank { null } ?: athleteNif) +
+            siblings.map { it.childNif.trim() }
+        val children = listOf(request.childName to request.childBirthDate) +
+            siblings.map { it.childName to it.childBirthDate }
+        val people = children.map { (name, birth) -> "${ChildIdentity.normalize(name)}|$birth" }
+        if (nifs.size != nifs.toSet().size || people.size != people.toSet().size) {
+            throw BadRequestException(Messages.FERIAS_SIBLING_REPEATED)
+        }
+    }
+
+    /**
+     * A brother or sister on the same form, billed to the same verified guardian. One who is already
+     * that guardian's athlete (by NIF) is booked as the athlete; another guardian's athlete is refused.
+     */
+    private fun bookSibling(
+        request: PublicFeriasDesportivasEnrollmentRequest,
+        parentId: UUID,
+        sibling: PublicFeriasSibling,
+    ): FeriasBookingResult {
+        val athlete = athleteMatchService.findMatches(cc = null, nif = sibling.childNif, name = null, birthDate = null)
+            .filter { it.tier == MatchTier.CONFIDENT && it.athlete.deletedAt == null }
+            .map { it.athlete }
+            .firstOrNull()
+        if (athlete != null && athlete.parent.id != parentId) {
+            throw BadRequestException(
+                Messages.FERIAS_CHILD_IS_ATHLETE,
+            )
+        }
+        return performEnrollment(
+            editionId = request.editionId,
+            parentId = parentId,
+            athleteId = athlete?.id?.toString(),
+            childName = athlete?.name ?: sibling.childName,
+            childBirthDate = athlete?.birthDate ?: sibling.childBirthDate,
+            childNif = sibling.childNif,
+            isAdccaAthlete = athlete != null,
+            selectedDays = sibling.selectedDays,
+            observations = null,
+            healthDeclared = request.healthDeclaration,
+            fromPublicForm = true,
+            educatorChild = if (athlete != null) null else sibling.educatorChild,
+            announce = false,
+        )
     }
 
     // --- Public: Open editions ---
@@ -428,6 +510,8 @@ class FeriasDesportivasController(
         healthDeclared: Boolean = false,
         fromPublicForm: Boolean = false,
         siblingDiscount: Boolean = false,
+        educatorChild: Boolean? = null,
+        announce: Boolean = true,
     ): FeriasBookingResult {
         return enrollmentService.enrollWithDays(
             editionId = UUID.fromString(editionId),
@@ -442,6 +526,8 @@ class FeriasDesportivasController(
             healthDeclared = healthDeclared,
             fromPublicForm = fromPublicForm,
             siblingDiscount = siblingDiscount,
+            educatorChild = educatorChild,
+            announce = announce,
         )
     }
 
@@ -494,6 +580,7 @@ class FeriasDesportivasController(
             pricePerEditionAthlete = pricePerEditionAthlete,
             pricePerEditionNonAthlete = pricePerEditionNonAthlete,
             siblingDiscountPercent = siblingDiscountPercent,
+            educatorDiscountPercent = educatorDiscountPercent,
             dailyPrograms = dailyPrograms.sortedBy { it.date }.map {
                 DailyProgramResponse(
                     id = it.id.toString(),
@@ -568,6 +655,9 @@ class FeriasDesportivasController(
                 ?.let { group -> enrollmentService.siblingsOf(this, group) }
                 .orEmpty()
                 .map { it.toSiblingRef() },
+            educatorDiscount = educatorDiscount,
+            educatorDiscountPercent = educatorDiscountPercent,
+            educatorClaimStatus = educatorClaimStatus?.name,
         )
     }
 

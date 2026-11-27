@@ -57,10 +57,14 @@ class FeriasNotifier(
     fun notify(change: FeriasChange, outcomes: Map<UUID, FeriasBillingOutcome?>) {
         enrollmentRepository.findAllById(outcomes.keys).groupBy { it.parent.id }.values.forEach { family ->
             val parent = family.first().parent
-            val payments = family.mapNotNull { booking ->
-                outcomes[booking.id]?.let { outcome -> payment(booking, outcome) }
-            }
-            val notices = family.mapNotNull { outcomes[it.id]?.notice }
+            // Siblings booked together share one invoice: one payment, naming all of them.
+            val payments = family.filter { outcomes[it.id]?.invoiceToPay != null }
+                .groupBy { outcomes[it.id]!!.invoiceToPay!!.id }
+                .values.mapNotNull { sharing ->
+                    payment(sharing.first(), outcomes[sharing.first().id]!!)
+                        ?.copy(childName = sharing.map { it.childName }.distinct().joinToString(" e "))
+                }
+            val notices = family.mapNotNull { outcomes[it.id]?.notice }.distinctBy { it.noteNumber }
             val refund = family.sumOf { outcomes[it.id]?.refund ?: BigDecimal.ZERO }
             val live = family.filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
             val kind = when {
@@ -98,8 +102,7 @@ class FeriasNotifier(
                 weeks = weeks(live.filter { !it.waitlisted }.flatMap { it.days() }),
                 waitingWeeks = weeks(live.filter { it.waitlisted }.flatMap { it.days() } - offered.toSet()),
                 cancelled = live.isEmpty(),
-                discount = live.firstOrNull { it.siblingDiscount }?.discountPercent
-                    ?.let { "Desconto de irmãos de ${it.stripTrailingZeros().toPlainString().replace('.', ',')}%" },
+                discount = live.firstNotNullOfOrNull(::discountLabel),
                 offeredWeeks = weeks(offered),
                 offerDeadline = offer?.expiresAt?.atZone(clock.zone)?.format(DEADLINE),
             )
@@ -118,6 +121,15 @@ class FeriasNotifier(
             payLink = outcome.notice?.instruments?.mbwayLink?.payLinkUrl,
             noteNumber = outcome.notice?.noteNumber,
         )
+    }
+
+    /** "Desconto de irmãos de 10%" or "Desconto de filho de educador de 15%": the one that applies. */
+    private fun discountLabel(booking: FeriasDesportivasEnrollment): String? {
+        val percent = booking.effectiveDiscountPercent() ?: return null
+        val shown = percent.stripTrailingZeros().toPlainString().replace('.', ',')
+        val educator = booking.educatorDiscount &&
+            booking.educatorDiscountPercent?.compareTo(percent) == 0
+        return if (educator) "Desconto de filho de educador de $shown%" else "Desconto de irmãos de $shown%"
     }
 
     companion object {

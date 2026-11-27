@@ -20,4 +20,7 @@ interface AthleteFieldsRequest {
     val height: Int?
     val weight: Int?
     val isCaldinhasStudent: Boolean
+
+    /** Null leaves the athlete's answer as it is (a form that doesn't ask it); "no" for a new athlete. */
+    val isEducatorChild: Boolean?
 }

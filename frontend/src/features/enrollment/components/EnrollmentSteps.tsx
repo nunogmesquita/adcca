@@ -52,6 +52,8 @@ interface Props {
 		setWeight: (v: string) => void;
 		isColegioStudent: boolean | null;
 		setIsColegioStudent: (v: boolean | null) => void;
+		isEducatorChild: boolean | null;
+		setIsEducatorChild: (v: boolean | null) => void;
 		phone: string;
 		setPhone: (v: string) => void;
 		shortName: string;
@@ -210,6 +212,8 @@ export function EnrollmentSteps({
 					setWeight={athlete.setWeight}
 					isColegioStudent={athlete.isColegioStudent}
 					setIsColegioStudent={athlete.setIsColegioStudent}
+					isEducatorChild={athlete.isEducatorChild}
+					setIsEducatorChild={athlete.setIsEducatorChild}
 					athletePhone={athlete.phone}
 					setAthletePhone={athlete.setPhone}
 					onBack={() => onStepBack("athlete")}

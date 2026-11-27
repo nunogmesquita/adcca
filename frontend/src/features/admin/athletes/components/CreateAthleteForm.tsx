@@ -14,6 +14,7 @@ import {
 	ParentTypeahead,
 	SelectField,
 } from "@/components/form";
+import { YesNoField } from "@/components/form/YesNoField";
 import { Alert, Avatar, ICONS, Icon } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
 import { IconButton } from "@/components/ui/IconButton";
@@ -79,6 +80,8 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 		setWeight,
 		isCaldinhasStudent,
 		setIsCaldinhasStudent,
+		isEducatorChild,
+		setIsEducatorChild,
 	} = useAthleteForm();
 
 	// Parent mode
@@ -138,6 +141,10 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 			setError(msg.formHasErrors);
 			return;
 		}
+		if (isEducatorChild === null) {
+			setError(t("admin.athletes.form.educatorChildRequired"));
+			return;
+		}
 
 		// Validate parent selection in link mode
 		if (parentMode === "link" && !selectedParent) {
@@ -163,6 +170,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				height: height ? Number(height) : null,
 				weight: weight ? Number(weight) : null,
 				isCaldinhasStudent: isCaldinhasStudent ?? false,
+				isEducatorChild,
 				parentId: parentMode === "link" ? selectedParent?.id : undefined,
 				parent:
 					parentMode === "create"
@@ -382,6 +390,13 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							onChange={setIsCaldinhasStudent}
 						/>
 					</div>
+					<YesNoField
+						question={t("enrollment.stepAthlete.educatorQuestion")}
+						name="educator-child"
+						value={isEducatorChild}
+						onChange={setIsEducatorChild}
+						className="mt-4"
+					/>
 				</FormSection>
 
 				<FormSection title={t("admin.shared.sectionLabels.parent")}>

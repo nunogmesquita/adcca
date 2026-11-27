@@ -104,7 +104,27 @@ class FeriasDesportivasEnrollment(
     /** Bookings of brothers and sisters in the same edition share it. */
     @Column(name = "sibling_group_id")
     var siblingGroupId: java.util.UUID? = null
+
+    /** Whether the educator discount applies; only the bigger of it and the sibling one counts. */
+    @Column(name = "educator_discount", nullable = false)
+    var educatorDiscount: Boolean = false
+
+    @Column(name = "educator_discount_percent", precision = 5, scale = 2)
+    var educatorDiscountPercent: BigDecimal? = null
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "educator_claim_status", length = 20)
+    var educatorClaimStatus: EducatorClaimStatus? = null
+
+    /** The discount that applies: the bigger of sibling and educator, or null. */
+    fun effectiveDiscountPercent(): BigDecimal? = listOfNotNull(
+        discountPercent?.takeIf { siblingDiscount },
+        educatorDiscountPercent?.takeIf { educatorDiscount },
+    ).maxOrNull()
 }
+
+/** A new child's "child of an educator" answer: not checked yet, confirmed, or turned down. */
+enum class EducatorClaimStatus { PENDING, CONFIRMED, REJECTED }
 
 data class SelectedTier(
     val tierId: String,

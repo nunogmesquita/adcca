@@ -33,6 +33,7 @@ export interface CreateFeriasEditionRequest {
 	pricePerEditionAthlete?: number;
 	pricePerEditionNonAthlete?: number;
 	siblingDiscountPercent?: number;
+	educatorDiscountPercent?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 
@@ -51,6 +52,7 @@ export interface UpdateFeriasEditionRequest {
 	pricePerEditionAthlete?: number;
 	pricePerEditionNonAthlete?: number;
 	siblingDiscountPercent?: number;
+	educatorDiscountPercent?: number;
 	dailyPrograms?: DailyProgramInput[];
 }
 
@@ -320,6 +322,18 @@ export async function confirmFeriasWaiting(
 ): Promise<FeriasDesportivasEnrollmentResponse> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/waitlist/confirm`,
+		{ method: "POST" },
+	);
+	return response.json();
+}
+
+/** The admin confirms (or turns down) a new child's "son or daughter of an educator" answer. */
+export async function decideFeriasEducator(
+	id: string,
+	confirm: boolean,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/educator/${confirm ? "confirm" : "reject"}`,
 		{ method: "POST" },
 	);
 	return response.json();

@@ -50,6 +50,8 @@ export function buildEnrollmentStepsProps({
 		setWeight: setAthleteWeight,
 		isCaldinhasStudent: isColegioStudent,
 		setIsCaldinhasStudent: setIsColegioStudent,
+		isEducatorChild,
+		setIsEducatorChild,
 		phone: athletePhone,
 		setPhone: setAthletePhone,
 	} = athleteForm;
@@ -132,6 +134,8 @@ export function buildEnrollmentStepsProps({
 			setWeight: setAthleteWeight,
 			isColegioStudent,
 			setIsColegioStudent,
+			isEducatorChild,
+			setIsEducatorChild,
 			phone: athletePhone,
 			setPhone: setAthletePhone,
 			shortName: athleteShortName,
@@ -193,6 +197,7 @@ export function buildEnrollmentStepsProps({
 					height: athleteHeight,
 					weight: athleteWeight,
 					isCaldinhasStudent: isColegioStudent,
+					isEducatorChild,
 				},
 				parent: {
 					name: parentName,

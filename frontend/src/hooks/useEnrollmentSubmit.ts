@@ -27,6 +27,7 @@ interface AthleteFields {
 	height: string;
 	weight: string;
 	isCaldinhasStudent: boolean | null;
+	isEducatorChild: boolean | null;
 }
 
 interface ParentFields {
@@ -92,6 +93,7 @@ export function useEnrollmentSubmit(
 				height: a.height ? Number.parseInt(a.height, 10) : undefined,
 				weight: a.weight ? Number.parseInt(a.weight, 10) : undefined,
 				isCaldinhasStudent: a.isCaldinhasStudent === true,
+				isEducatorChild: a.isEducatorChild === true,
 			},
 			parent: {
 				name: p.name.trim(),

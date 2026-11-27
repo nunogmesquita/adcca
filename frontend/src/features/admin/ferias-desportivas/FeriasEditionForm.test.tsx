@@ -123,4 +123,14 @@ describe("FeriasEditionForm draft", () => {
 		expect(api.updateFeriasEdition).toHaveBeenCalledWith("ed-1", expect.anything());
 		expect(api.uploadFeriasPoster).toHaveBeenCalledTimes(2);
 	});
+
+	it("offers the educator discount on its own, without the sibling one", async () => {
+		const user = userEvent.setup();
+		renderForm();
+
+		await user.click(await screen.findByLabelText("Desconto de filho de educador"));
+
+		expect(screen.getByLabelText("Desconto de filho de educador (%)")).toBeInTheDocument();
+		expect(screen.queryByLabelText("Desconto de irmãos (%)")).toBeNull();
+	});
 });

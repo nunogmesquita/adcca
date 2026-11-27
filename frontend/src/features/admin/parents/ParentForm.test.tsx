@@ -1,4 +1,5 @@
 import { cleanup, render, screen } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { UpdateParentRequest } from "@/api/parents";
 import { ParentFields as ParentForm } from "./ParentForm";
@@ -13,13 +14,16 @@ const form: UpdateParentRequest = {
 afterEach(cleanup);
 
 describe("ParentForm coach-child discount", () => {
-	it("shows the discount as decided, never as a box to tick", () => {
+	it("shows the discount as decided, never as a box to tick, with its rule in a tooltip", async () => {
 		render(<ParentForm form={form} editing onChange={vi.fn()} coachChild />);
 
-		expect(screen.queryByLabelText("Desconto filho de treinador")).toBeNull();
+		expect(screen.queryByRole("checkbox", { name: "Desconto filho de treinador" })).toBeNull();
 		expect(screen.getByText("Desconto filho de treinador")).toBeInTheDocument();
 		expect(screen.getByText("Sim")).toBeInTheDocument();
-		expect(screen.getByText(/associado a um treinador ativo/)).toBeInTheDocument();
+		expect(screen.queryByText(/associado a um treinador ativo/)).toBeNull();
+
+		await userEvent.click(screen.getByRole("button", { name: /Desconto filho de treinador/ }));
+		expect(await screen.findByText(/associado a um treinador ativo/)).toBeInTheDocument();
 	});
 
 	it("says no when neither a coach match nor a link applies", () => {

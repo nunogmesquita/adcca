@@ -1,4 +1,5 @@
 import { CheckboxField, Field, SelectField } from "@/components/form";
+import { YesNoField } from "@/components/form/YesNoField";
 import { GENDERS, SCHOOL_YEARS } from "@/data/constants.ts";
 import { t } from "@/i18n";
 import {
@@ -24,6 +25,8 @@ interface AthleteFieldsGridProps {
 	height: string;
 	weight: string;
 	isCaldinhasStudent: boolean;
+	/** Son or daughter of an educator of the Colégio; null until answered (a new athlete). */
+	isEducatorChild?: boolean | null;
 	editing?: boolean;
 	/** Two columns at most, for the narrower edit dialog. */
 	inDialog?: boolean;
@@ -40,6 +43,7 @@ interface AthleteFieldsGridProps {
 	onHeight: (v: string) => void;
 	onWeight: (v: string) => void;
 	onIsCaldinhasStudent: (v: boolean) => void;
+	onIsEducatorChild?: (v: boolean) => void;
 }
 
 export function AthleteFieldsGrid({
@@ -56,6 +60,7 @@ export function AthleteFieldsGrid({
 	height,
 	weight,
 	isCaldinhasStudent,
+	isEducatorChild,
 	editing,
 	inDialog = false,
 	onAthleteName,
@@ -71,6 +76,7 @@ export function AthleteFieldsGrid({
 	onHeight,
 	onWeight,
 	onIsCaldinhasStudent,
+	onIsEducatorChild,
 }: Readonly<AthleteFieldsGridProps>) {
 	return (
 		<div className={`grid grid-cols-1 gap-4 sm:grid-cols-2 ${inDialog ? "" : "lg:grid-cols-3"}`}>
@@ -175,6 +181,14 @@ export function AthleteFieldsGrid({
 				editing={editing}
 				onChange={onIsCaldinhasStudent}
 			/>
+			{onIsEducatorChild && (
+				<YesNoField
+					question={t("enrollment.stepAthlete.educatorQuestion")}
+					name="admin-educator-child"
+					value={isEducatorChild ?? null}
+					onChange={onIsEducatorChild}
+				/>
+			)}
 		</div>
 	);
 }

@@ -947,6 +947,7 @@ export const pt = {
 			height: "Altura (cm)",
 			weight: "Peso (kg)",
 			colegioQuestion: "É aluno/a de alguma escola do Colégio das Caldinhas?",
+			educatorQuestion: "É filho(a) de educador(a) do Colégio das Caldinhas?",
 			noBirthYearActivities: "Não existem atividades disponíveis para esta data de nascimento.",
 		},
 
@@ -1266,8 +1267,10 @@ export const pt = {
 			fullName: "Nome completo",
 			birthDate: "Data de nascimento",
 			birthDateHint: "Dos 6 (1.º ano) aos 13 anos (7.º ano).",
+			educatorQuestion:
+				"É filho(a) de educador(a) do Colégio das Caldinhas? (desconto de {{percent}}%, confirmado pelo clube)",
 			ageOutOfRange:
-				"As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano), a idade que fazem no ano da edição.",
+				"As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano).",
 			nif: "NIF da criança",
 			athleteMatch:
 				"Este NIF corresponde a um atleta da ADCCA. Se for o caso, inscreva-o como atleta para ter o preço de atleta.",
@@ -1281,6 +1284,19 @@ export const pt = {
 			subtitle: "Escolha os dias ou semanas que lhe dão jeito.",
 			closed: "Inscrições encerradas",
 			availablePeriods: "Períodos disponíveis",
+		},
+		siblings: {
+			title: "Irmão(ã) {{number}}",
+			add: "Inscrever também um irmão ou irmã",
+			remove: "Retirar",
+			price: "Preço: {{amount}}",
+			familyTotal: "Total da família",
+			hint: "Os irmãos inscritos aqui ficam na mesma nota de pagamento.",
+			hintDiscount:
+				"Os irmãos inscritos aqui têm o desconto de irmãos de {{percent}}% e ficam na mesma nota de pagamento.",
+			declarationsAll: "As declarações valem para todas as crianças desta inscrição.",
+			repeated:
+				"Esta criança já está nesta inscrição (mesmo NIF, ou mesmo nome e data de nascimento).",
 		},
 		editionCards: {
 			title: "Escolha a edição",
@@ -1324,6 +1340,7 @@ export const pt = {
 			siblingDiscount:
 				"Tenho outro filho inscrito nesta edição das Férias Desportivas (desconto de irmãos de {{percent}}%, confirmado pelo clube)",
 			siblingDiscountLine: "Desconto de irmãos ({{percent}}%)",
+			educatorDiscountLine: "Desconto de filho de educador ({{percent}}%)",
 			submitButton: "Confirmar inscrição",
 			submitting: "A submeter...",
 			successTitle: "Inscrição efetuada!",
@@ -1371,6 +1388,9 @@ export const pt = {
 			gamesMissingResultTitle: "Jogos sem resultado",
 			feriasRefundsTitle: "Reembolsos de Férias por fazer",
 			feriasSiblingClaimsTitle: "Irmãos nas Férias por confirmar",
+			feriasEducatorClaimsTitle: "Filhos de educadores nas Férias por confirmar",
+			feriasEducatorClaimLine:
+				"{{parent}} indicou ser filho(a) de educador(a) em {{edition}}. Confirme ou retire o desconto.",
 			feriasSiblingClaimLine:
 				"{{parent}} indicou um irmão inscrito em {{edition}}. Ligue os irmãos ou retire o desconto.",
 			feriasRefundLine: "Devolver {{amount}} · {{edition}}",
@@ -1787,6 +1807,8 @@ export const pt = {
 				parent: "Encarregado de educação",
 				openParent: "Abrir a ficha do encarregado de educação",
 				caldinhasStudent: "Aluno das Caldinhas",
+				educatorChild: "Filho(a) de educador(a) do Colégio",
+				educatorChildRequired: "Indique se é filho(a) de educador(a) do Colégio das Caldinhas.",
 				imageConsent: "Autorização de imagem",
 				imageConsentNoEnrollment:
 					"Fica guardada na inscrição: disponível depois da primeira inscrição.",
@@ -2676,6 +2698,13 @@ export const pt = {
 				confirmChangeMessage: "A inscrição passa a ter {{count}} dia(s).",
 				confirmChange: "Confirmar alteração",
 				rateLabel: "Preço de atleta ADCCA",
+				sectionEducator: "Filho(a) de educador(a)",
+				educatorStatus: "Desconto de educador",
+				educatorPENDING: "{{percent}}% — por confirmar",
+				educatorCONFIRMED: "{{percent}}% — confirmado",
+				educatorREJECTED: "Recusado",
+				educatorConfirm: "Confirmar",
+				educatorReject: "Retirar desconto",
 				sectionSiblings: "Irmãos",
 				siblingStatus: "Desconto de irmãos",
 				siblingNone: "Sem desconto",
@@ -2726,6 +2755,7 @@ export const pt = {
 				sectionParent: "Encarregado de educação",
 				sectionDays: "Dias",
 				sectionSibling: "Irmãos",
+				sectionEducator: "Filho(a) de educador(a)",
 				siblingDiscount: "Tem outro filho inscrito nesta edição (desconto de {{percent}}%)",
 				noDaysSelected: "Selecione pelo menos um dia.",
 				childName: "Nome da criança",
@@ -2796,11 +2826,15 @@ export const pt = {
 				closedDay: "Encerrado",
 				siblingDiscount: "Desconto de irmãos",
 				siblingDiscountPercent: "Desconto (%)",
+				educatorDiscount: "Desconto de filho de educador",
+				educatorDiscountPercent: "Desconto de educador (%)",
+				educatorDiscountHint:
+					"Para filhos de educadores do Colégio das Caldinhas. A resposta de um atleta vem da sua ficha; a de uma criança nova aplica-se logo e o clube confirma-a no sino. Não acumula com o desconto de irmãos: aplica-se o maior.",
 				siblingDiscountHint:
-					"Os pais indicam no formulário que têm outro filho inscrito nesta edição; o desconto aplica-se logo e confirma os irmãos no sino.",
+					"Para irmãos inscritos na mesma edição. Os irmãos inscritos no mesmo formulário ficam ligados logo; quem indicar um irmão inscrito antes tem o desconto de imediato e o clube confirma os irmãos no sino. Não acumula com o desconto de filho de educador: aplica-se o maior.",
 				derivedName: "Férias Desportivas {{type}} {{season}}",
 				pricingHint:
-					"Se todas os 5 dias úteis de uma semana forem selecionados, aplica-se o preço semanal, se estiver definido. Caso contrário, aplica-se o preço diário por cada dia, ou seja, a semana é a soma dos dias. Se definir o preço da edição completa, esse valor aplica-se a quem se inscrever em todos os dias.",
+					"Cada dia escolhido paga o preço diário. Quem escolher todos os dias abertos de uma semana (sem feriados nem dias encerrados) paga o preço semanal, se estiver definido e for mais barato do que os dias somados. Quem escolher todos os dias da edição paga o preço da edição completa, se estiver definido e for mais barato. Os atletas da ADCCA pagam os preços de atleta.",
 			},
 			attendance: {
 				exportTitle: "Exportar Mapa de Presenças",

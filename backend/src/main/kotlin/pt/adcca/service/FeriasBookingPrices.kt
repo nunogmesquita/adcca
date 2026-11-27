@@ -52,8 +52,9 @@ object FeriasBookingPrices {
     private fun quote(booking: FeriasDesportivasEnrollment, days: List<LocalDate>, prices: FeriasPrices) =
         FeriasPricing.quote(FeriasCalendar.openDays(booking.edition), days, prices)
 
+    /** The bigger of the sibling and educator discounts; they never add up. */
     private fun net(booking: FeriasDesportivasEnrollment, gross: BigDecimal): BigDecimal {
-        val percent = booking.discountPercent?.takeIf { booking.siblingDiscount } ?: return gross
+        val percent = booking.effectiveDiscountPercent() ?: return gross
         return gross.multiply(HUNDRED.subtract(percent)).divide(HUNDRED, 2, RoundingMode.HALF_UP)
     }
 }

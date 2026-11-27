@@ -337,6 +337,9 @@ data class AdminAthleteRequest(
 
     @JsonProperty("isCaldinhasStudent")
     override val isCaldinhasStudent: Boolean = false,
+
+    @JsonProperty("isEducatorChild")
+    override val isEducatorChild: Boolean? = null,
 ) : AthleteFieldsRequest
 
 data class AdminParentRequest(

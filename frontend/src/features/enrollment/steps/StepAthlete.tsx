@@ -45,6 +45,9 @@ interface StepAthleteProps {
 	setWeight: (v: string) => void;
 	isColegioStudent: boolean | null;
 	setIsColegioStudent: (v: boolean) => void;
+	/** Son or daughter of an educator of the Colégio; must be answered. */
+	isEducatorChild?: boolean | null;
+	setIsEducatorChild?: (v: boolean) => void;
 	athletePhone: string;
 	setAthletePhone: (v: string) => void;
 	onBack: () => void;
@@ -81,6 +84,8 @@ export function StepAthlete({
 	setWeight,
 	isColegioStudent,
 	setIsColegioStudent,
+	isEducatorChild = false,
+	setIsEducatorChild,
 	athletePhone,
 	setAthletePhone,
 	onBack,
@@ -107,6 +112,7 @@ export function StepAthlete({
 		name.trim() &&
 		gender &&
 		isColegioStudent !== null &&
+		isEducatorChild !== null &&
 		nifValid &&
 		ccValid &&
 		zipValid &&
@@ -155,6 +161,15 @@ export function StepAthlete({
 					onChange={setIsColegioStudent}
 					className="sm:col-span-2"
 				/>
+				{setIsEducatorChild && (
+					<YesNoField
+						question={t("enrollment.stepAthlete.educatorQuestion")}
+						name="educator-child"
+						value={isEducatorChild}
+						onChange={setIsEducatorChild}
+						className="sm:col-span-2"
+					/>
+				)}
 			</FieldGroup>
 
 			<FieldGroup legend={t("enrollment.stepAthlete.groupDocuments")} className="sm:grid-cols-2">

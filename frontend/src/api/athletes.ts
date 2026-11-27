@@ -14,6 +14,7 @@ export interface AthleteListItem {
 	schoolYear: string | null;
 	phone: string | null;
 	isCaldinhasStudent: boolean;
+	isEducatorChild?: boolean;
 	parentName: string;
 	parentEmail: string;
 	enrollmentCount: number;
@@ -112,6 +113,8 @@ export interface AthleteDetail {
 	height: number | null;
 	weight: number | null;
 	isCaldinhasStudent: boolean;
+	/** Son or daughter of an educator of the Colégio. */
+	isEducatorChild?: boolean;
 	parent: AthleteParent;
 	siblings: AthleteSibling[];
 	enrollmentHistory: AthleteEnrollmentHistoryEntry[];
@@ -144,6 +147,7 @@ export interface UpdateAthleteRequest {
 	height?: number | null;
 	weight?: number | null;
 	isCaldinhasStudent: boolean;
+	isEducatorChild?: boolean;
 	/** On the record's edit: the image consent, kept on the latest enrolment. Null or absent leaves it. */
 	imageConsent?: boolean | null;
 	parentId?: string;

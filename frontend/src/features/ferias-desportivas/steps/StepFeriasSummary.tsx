@@ -4,7 +4,16 @@ import { ConsentCheckbox, FieldGroup, FormStep, NavButtons } from "@/components/
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { FeriasSiblingsEditor } from "../components/FeriasSiblingsEditor";
 import { feriasPricing } from "../feriasPricing";
+import {
+	bestDiscount,
+	type FeriasSiblingDraft,
+	repeatedSiblings,
+	siblingReady,
+} from "../siblingDrafts";
+
+const NO_SIBLINGS: FeriasSiblingDraft[] = [];
 
 interface StepFeriasSummaryProps {
 	childName: string;
@@ -25,6 +34,11 @@ interface StepFeriasSummaryProps {
 	/** The family has another child booked in the edition (only when it offers a sibling discount). */
 	siblingDiscount?: boolean;
 	setSiblingDiscount?: (v: boolean) => void;
+	/** A new child said to be an educator's: the bigger of that and the sibling discount applies. */
+	educatorChild?: boolean;
+	/** Brothers and sisters signed up on the same form. */
+	siblings?: FeriasSiblingDraft[];
+	setSiblings?: (siblings: FeriasSiblingDraft[]) => void;
 	submitting: boolean;
 	submitError: string | null;
 	onBack: () => void;
@@ -48,21 +62,29 @@ export function StepFeriasSummary({
 	setHealthNoContraindication,
 	siblingDiscount = false,
 	setSiblingDiscount,
+	educatorChild = false,
+	siblings = NO_SIBLINGS,
+	setSiblings,
 	submitting,
 	submitError,
 	onBack,
 	onSubmit,
 }: Readonly<StepFeriasSummaryProps>) {
 	const siblingPercent = edition?.siblingDiscountPercent ?? null;
+	const repeated = useMemo(
+		() => repeatedSiblings({ childName, childBirthDate, childNif }, siblings),
+		[childName, childBirthDate, childNif, siblings],
+	);
+	const educatorPercent = educatorChild ? (edition?.educatorDiscountPercent ?? null) : null;
+	// Siblings on the form count as siblings: the first child gets the sibling discount too.
+	const withSibling = siblingDiscount || siblings.length > 0;
+	const appliedPercent =
+		Math.max(withSibling ? (siblingPercent ?? 0) : 0, educatorPercent ?? 0) || null;
+	const appliedIsEducator = appliedPercent != null && appliedPercent === educatorPercent;
 	const pricing = useMemo(
 		() =>
 			edition
-				? feriasPricing(
-						edition,
-						selectedDays,
-						isAdccaAthlete,
-						siblingDiscount ? siblingPercent : null,
-					)
+				? feriasPricing(edition, selectedDays, isAdccaAthlete, appliedPercent)
 				: {
 						total: 0,
 						fullWeeks: 0,
@@ -72,7 +94,7 @@ export function StepFeriasSummary({
 						fullEdition: false,
 						discount: 0,
 					},
-		[edition, selectedDays, isAdccaAthlete, siblingDiscount, siblingPercent],
+		[edition, selectedDays, isAdccaAthlete, appliedPercent],
 	);
 
 	return (
@@ -135,7 +157,9 @@ export function StepFeriasSummary({
 				{pricing.discount > 0 && (
 					<div className="flex justify-between text-sm">
 						<span>
-							{t("ferias.stepSummary.siblingDiscountLine", { percent: String(siblingPercent) })}
+							{appliedIsEducator
+								? t("ferias.stepSummary.educatorDiscountLine", { percent: String(appliedPercent) })
+								: t("ferias.stepSummary.siblingDiscountLine", { percent: String(appliedPercent) })}
 						</span>
 						<span>−{money(pricing.discount)}</span>
 					</div>
@@ -147,13 +171,48 @@ export function StepFeriasSummary({
 				</div>
 			</div>
 
-			{siblingPercent != null && setSiblingDiscount && (
+			{edition && setSiblings && (
+				<FeriasSiblingsEditor
+					edition={edition}
+					siblings={siblings}
+					setSiblings={setSiblings}
+					defaultDays={selectedDays}
+					repeated={repeated}
+				/>
+			)}
+
+			{edition && siblings.length > 0 && (
+				<div className="flex justify-between border-t border-outline pt-3 text-base font-semibold">
+					<span>{t("ferias.siblings.familyTotal")}</span>
+					<span>
+						{money(
+							pricing.total +
+								siblings.reduce(
+									(sum, s) =>
+										sum +
+										feriasPricing(
+											edition,
+											s.selectedDays,
+											false,
+											bestDiscount(edition, true, s.educatorChild === true),
+										).total,
+									0,
+								),
+						)}
+					</span>
+				</div>
+			)}
+
+			{siblingPercent != null && setSiblingDiscount && siblings.length === 0 && (
 				<ConsentCheckbox checked={siblingDiscount} onChange={setSiblingDiscount}>
 					{t("ferias.stepSummary.siblingDiscount", { percent: String(siblingPercent) })}
 				</ConsentCheckbox>
 			)}
 
 			<FieldGroup legend={t("ferias.stepSummary.declarations")}>
+				{siblings.length > 0 && (
+					<p className="text-xs text-text-muted">{t("ferias.siblings.declarationsAll")}</p>
+				)}
 				<ConsentCheckbox checked={healthFit} onChange={setHealthFit}>
 					{t("ferias.stepSummary.healthFit")}
 				</ConsentCheckbox>
@@ -188,7 +247,12 @@ export function StepFeriasSummary({
 				onNext={onSubmit}
 				loading={submitting}
 				loadingText={t("ferias.stepSummary.submitting")}
-				canProceed={healthFit && healthNoContraindication}
+				canProceed={
+					healthFit &&
+					healthNoContraindication &&
+					(edition == null || siblings.every((s) => siblingReady(s, edition))) &&
+					repeated.size === 0
+				}
 				nextLabel={t("ferias.stepSummary.submitButton")}
 			/>
 		</FormStep>
