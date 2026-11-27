@@ -70,6 +70,16 @@ class FeriasDesportivasEnrollment(
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 
+    /** The day rate the booking was made at; with the week and edition rates, a snapshot (see V34). */
+    @Column(name = "price_per_day", precision = 10, scale = 2)
+    var pricePerDay: BigDecimal? = null,
+
+    @Column(name = "price_per_week", precision = 10, scale = 2)
+    var pricePerWeek: BigDecimal? = null,
+
+    @Column(name = "price_per_edition", precision = 10, scale = 2)
+    var pricePerEdition: BigDecimal? = null,
+
     /** When the guardian declared the child fit for sport, with no contraindications (public form). */
     @Column(name = "health_declared_at")
     var healthDeclaredAt: java.time.Instant? = null,

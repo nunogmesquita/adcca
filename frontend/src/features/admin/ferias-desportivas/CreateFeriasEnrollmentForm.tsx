@@ -96,7 +96,7 @@ export function CreateFeriasEnrollmentForm() {
 		try {
 			await createAdminFeriasEnrollment({
 				editionId,
-				// For athletes, the backend resolves the parent from the athlete's linked parent
+				// An athlete is billed to their own guardian, whom the backend takes from the record.
 				athleteId: selectedAthleteId ?? undefined,
 				childName,
 				childBirthDate,
@@ -105,9 +105,9 @@ export function CreateFeriasEnrollmentForm() {
 				isAdccaAthlete,
 				selectedDays,
 				observations: observations || undefined,
-				// Parent info: for athletes it's resolved from the athlete; for non-athletes we send it
-				parentName: isAdccaAthlete ? selectedAthlete?.parentName : parentName,
-				parentEmail: isAdccaAthlete ? selectedAthlete?.parentEmail : parentEmail,
+				// Anyone else's EE is the one typed in; an existing EE is reused, never overwritten.
+				parentName: isAdccaAthlete ? undefined : parentName,
+				parentEmail: isAdccaAthlete ? undefined : parentEmail,
 				parentPhone: !isAdccaAthlete && parentPhone ? parentPhone : undefined,
 			});
 			navigate("/admin/ferias-desportivas");

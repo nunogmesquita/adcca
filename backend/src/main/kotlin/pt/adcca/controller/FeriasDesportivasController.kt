@@ -1,6 +1,7 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
+import java.math.BigDecimal
 import java.time.LocalDate
 import java.util.UUID
 import org.springframework.http.HttpStatus
@@ -34,11 +35,14 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
 import pt.adcca.model.enums.ParentRelation
+import pt.adcca.repository.AthleteRepository
+import pt.adcca.error.NotFoundException
 import pt.adcca.service.DailyProgramInput
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
 import pt.adcca.service.FeriasAvailability
+import pt.adcca.service.FeriasBookingResult
 import pt.adcca.service.FeriasCalendar
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
@@ -62,6 +66,7 @@ class FeriasDesportivasController(
     private val athleteMatchService: AthleteMatchService,
     private val documentService: DocumentService,
     private val feriasAvailability: FeriasAvailability,
+    private val athleteRepository: AthleteRepository,
 ) {
 
     // --- Admin: Editions ---
@@ -194,14 +199,16 @@ class FeriasDesportivasController(
     fun createAdminEnrollment(
         @Valid @RequestBody request: CreateFeriasDesportivasEnrollmentRequest,
     ): FeriasDesportivasEnrollmentResponse {
-        val parentId = resolveParentId(
+        // An athlete is billed to their own guardian; anyone else to the EE typed in, never overwritten.
+        val athlete = request.athleteId?.let { findAthlete(UUID.fromString(it)) }
+        val parentId = athlete?.parent?.id ?: resolveParentId(
             request.parentId,
             request.parentName,
             request.parentEmail,
             request.parentPhone,
         )
 
-        return performEnrollment(
+        val result = performEnrollment(
             editionId = request.editionId,
             parentId = parentId,
             athleteId = request.athleteId,
@@ -211,7 +218,8 @@ class FeriasDesportivasController(
             isAdccaAthlete = request.isAdccaAthlete,
             selectedDays = request.selectedDays,
             observations = request.observations,
-        ).toResponse()
+        )
+        return (result.confirmed ?: result.waitlisted!!).toResponse()
     }
 
     @PutMapping("/admin/ferias-desportivas/enrollments/{id}")
@@ -271,20 +279,23 @@ class FeriasDesportivasController(
             throw BadRequestException(Messages.FERIAS_CHILD_IS_ATHLETE)
         }
 
-        return performEnrollment(
+        val athlete = submitter.athleteId?.let { findAthlete(it) }
+        val result = performEnrollment(
             editionId = request.editionId,
             parentId = submitter.parentId,
             athleteId = submitter.athleteId?.toString(),
             childName = request.childName,
             childBirthDate = request.childBirthDate,
             childNif = request.childNif,
-            // The athlete rate is only for an existing ADCCA athlete whose parent has verified;
-            // the form can't claim it.
-            isAdccaAthlete = submitter.athleteId != null,
+            // The athlete rate is only for a current ADCCA athlete whose parent has verified; the form
+            // can't claim it, and an archived athlete pays like anyone else.
+            isAdccaAthlete = athlete != null && athlete.deletedAt == null,
             selectedDays = request.selectedDays,
             observations = request.observations,
             healthDeclared = request.healthDeclaration,
-        ).toPublicResponse()
+            fromPublicForm = true,
+        )
+        return result.toPublicResponse()
     }
 
     // --- Public: Open editions ---
@@ -302,6 +313,9 @@ class FeriasDesportivasController(
 
     // --- Helper Methods ---
 
+    private fun findAthlete(id: UUID) =
+        athleteRepository.findById(id).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
+
     private fun isActiveAthleteNif(nif: String?): Boolean =
         !nif.isNullOrBlank() &&
             athleteMatchService.findMatches(cc = null, nif = nif, name = null, birthDate = null)
@@ -318,7 +332,8 @@ class FeriasDesportivasController(
         selectedDays: List<LocalDate>?,
         observations: String?,
         healthDeclared: Boolean = false,
-    ): FeriasDesportivasEnrollment {
+        fromPublicForm: Boolean = false,
+    ): FeriasBookingResult {
         return enrollmentService.enrollWithDays(
             editionId = UUID.fromString(editionId),
             parentId = parentId,
@@ -330,6 +345,7 @@ class FeriasDesportivasController(
             selectedDays = selectedDays.orEmpty(),
             observations = observations,
             healthDeclared = healthDeclared,
+            fromPublicForm = fromPublicForm,
         )
     }
 
@@ -343,17 +359,18 @@ class FeriasDesportivasController(
             return UUID.fromString(parentId)
         }
         val name = parentName
-            ?: throw BadRequestException("parentName ou parentId é obrigatório")
+            ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
         val email = parentEmail
-            ?: throw BadRequestException("parentEmail ou parentId é obrigatório")
-        return parentService.findOrCreate(
-            email = email,
+            ?: throw BadRequestException(Messages.PARENT_DATA_REQUIRED)
+        // An EE who already exists is reused as they are: the admin form never overwrites their data.
+        return parentService.findOrCreateForVerifiedSubmission(
+            verifiedEmail = email,
             name = name,
             phone = parentPhone,
             nif = null,
             cc = null,
             ccValidity = null,
-            relation = ParentRelation.MAE,
+            relation = ParentRelation.OUTRO,
             whatsAppConsent = false,
         ).id!!
     }
@@ -397,16 +414,21 @@ class FeriasDesportivasController(
         )
     }
 
-    private fun FeriasDesportivasEnrollment.toPublicResponse() = PublicEditionEnrollmentResponse(
-        id = id.toString(),
-        editionName = edition.name,
-        childName = childName,
-        amount = totalAmount,
-        billingMonth = billingMonth,
-        status = status.name,
-        waitlisted = waitlisted,
-        selectedDays = selectedDays.orEmpty(),
-    )
+    private fun FeriasBookingResult.toPublicResponse(): PublicEditionEnrollmentResponse {
+        val booking = confirmed ?: waitlisted!!
+        return PublicEditionEnrollmentResponse(
+            id = booking.id.toString(),
+            editionName = booking.edition.name,
+            childName = booking.childName,
+            amount = confirmed?.totalAmount ?: BigDecimal.ZERO,
+            billingMonth = booking.billingMonth,
+            status = booking.status.name,
+            waitlisted = confirmed == null,
+            selectedDays = confirmed?.selectedDays.orEmpty(),
+            waitlistedDays = waitlistedDays.map { it.toString() },
+            merged = merged,
+        )
+    }
 
     private fun FeriasDesportivasEnrollment.toResponse(): FeriasDesportivasEnrollmentResponse {
         return FeriasDesportivasEnrollmentResponse(

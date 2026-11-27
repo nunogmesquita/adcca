@@ -20,7 +20,7 @@ import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 class FeriasDesportivasEditionService(
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val editionRepository: FeriasDesportivasEditionRepository,
-    private val waitlistPromotionService: WaitlistPromotionService,
+    private val bookingService: FeriasDesportivasEnrollmentService,
     private val documentService: DocumentService,
 ) {
 
@@ -125,7 +125,7 @@ class FeriasDesportivasEditionService(
 
         val saved = editionRepository.save(edition)
         if (capacityIncreased) {
-            waitlistPromotionService.promoteForFeriasEdition(saved.id!!)
+            bookingService.promoteFromWaitlist(saved.id!!)
         }
         return saved
     }

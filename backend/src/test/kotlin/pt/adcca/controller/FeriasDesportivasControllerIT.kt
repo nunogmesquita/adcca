@@ -54,8 +54,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     private fun createEditionBody(): Map<String, Any?> = mapOf(
         "name" to "Férias Verão IT ${System.nanoTime()}",
         "type" to "SUMMER",
-        "startDate" to "2026-07-01",
-        "endDate" to "2026-07-15",
+        "startDate" to "2027-07-01",
+        "endDate" to "2027-07-15",
         "season" to "2026/2027",
         "observations" to "Test",
         "maxCapacity" to 30,
@@ -75,7 +75,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     private fun createEnrollment(
         editionId: String? = null,
-        days: List<String> = listOf("2026-07-06", "2026-07-07"),
+        days: List<String> = listOf("2027-07-06", "2027-07-07"),
         birthDate: String = "2015-03-10",
     ): Pair<String, String> {
         val eid = editionId ?: createEdition()
@@ -113,8 +113,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         val body = mapOf(
             "name" to "Férias Verão IT ${System.nanoTime()}",
             "type" to "SUMMER",
-            "startDate" to "2026-07-01",
-            "endDate" to "2026-07-03",
+            "startDate" to "2027-07-01",
+            "endDate" to "2027-07-03",
             "season" to "2026/2027",
             "waitlistEnabled" to false,
             "pricePerDayAthlete" to 25,
@@ -124,8 +124,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "pricePerEditionAthlete" to 150,
             "pricePerEditionNonAthlete" to 180,
             "dailyPrograms" to listOf(
-                mapOf("date" to "2026-07-01", "programName" to null),
-                mapOf("date" to "2026-07-02", "programName" to "Praia"),
+                mapOf("date" to "2027-07-01", "programName" to null),
+                mapOf("date" to "2027-07-02", "programName" to "Praia"),
             ),
         )
         mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
@@ -223,7 +223,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "childBirthDate" to "2015-03-10",
             "healthDeclaration" to true,
             "childNif" to "123456789",
-            "selectedDays" to listOf("2026-07-06", "2026-07-07", "2026-07-08"),
+            "selectedDays" to listOf("2027-07-06", "2027-07-07", "2027-07-08"),
         )
 
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
@@ -234,7 +234,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             status { isCreated() }
             // A new child pays the non-athlete rate: 3 days x 30.00
             jsonPath("$.amount") { value(90.00) }
-            jsonPath("$.billingMonth") { value("2026-07") }
+            jsonPath("$.billingMonth") { value("2027-07") }
             jsonPath("$.childName") { value("João") }
             jsonPath("$.status") { value("PENDING") }
         }
@@ -257,7 +257,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 "childBirthDate" to "2015-03-10",
                 "healthDeclaration" to true,
                 "childNif" to "123456789",
-                "selectedDays" to listOf("2026-07-06"),
+                "selectedDays" to listOf("2027-07-06"),
             ),
         )
 
@@ -289,7 +289,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "healthDeclaration" to true,
             "childNif" to "123456789",
             "isAdccaAthlete" to true,
-            "selectedDays" to listOf("2026-07-06"),
+            "selectedDays" to listOf("2027-07-06"),
         )
 
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
@@ -305,7 +305,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `children turning 6 to 13 in the edition's year are taken, others refused`() {
-        val editionId = createEdition() // starts 2026-07-01
+        val editionId = createEdition() // starts 2027-07-01
         fun enrollWith(birthDate: String, nif: String = "123456789") = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(
@@ -317,14 +317,14 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "childBirthDate" to birthDate,
                     "healthDeclaration" to true,
                     "childNif" to nif,
-                    "selectedDays" to listOf("2026-07-06"),
+                    "selectedDays" to listOf("2027-07-06"),
                 ),
             )
             verifiedParent()
         }
 
-        // Turning 5 in 2026, and 14.
-        for (tooYoungOrOld in listOf("2021-01-01", "2012-12-31")) {
+        // Turning 5 in 2027, and 14.
+        for (tooYoungOrOld in listOf("2022-01-01", "2013-12-31")) {
             enrollWith(tooYoungOrOld).andExpect {
                 status { isBadRequest() }
                 jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("dos 6 anos (1.º ano) aos 13 anos (7.º ano)")) }
@@ -332,7 +332,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         }
         // Turning 6 only on 31 December, and turning 13 on 1 January.
         // Two different children, so two different NIFs.
-        for ((eligible, nif) in listOf("2020-12-31" to "123456789", "2013-01-01" to "234567899")) {
+        for ((eligible, nif) in listOf("2021-12-31" to "123456789", "2014-01-01" to "234567899")) {
             enrollWith(eligible, nif).andExpect { status { isCreated() } }
         }
     }
@@ -350,7 +350,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                 "childBirthDate" to "2015-03-10",
                 "healthDeclaration" to true,
                 "childNif" to nif,
-                "selectedDays" to listOf("2026-07-06"),
+                "selectedDays" to listOf("2027-07-06"),
             ),
         )
         val email = "fd-nif-${System.nanoTime()}@test.com"
@@ -404,7 +404,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "childBirthDate" to "2015-03-10",
                     "healthDeclaration" to true,
                     "childNif" to nif,
-                    "selectedDays" to listOf("2026-07-06"),
+                    "selectedDays" to listOf("2027-07-06"),
                 ),
             )
         }.andExpect {
@@ -414,7 +414,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the same NIF cannot book the same day twice, even from another parent`() {
+    fun `a child has one booking per edition, kept by the guardian who made it`() {
         val editionId = createEdition()
         fun book(email: String, name: String, day: String) = mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
             contentType = MediaType.APPLICATION_JSON
@@ -433,9 +433,17 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             )
         }
 
-        book("fd-a-${System.nanoTime()}@test.com", "Maria Silva", "2026-07-06").andExpect { status { isCreated() } }
-        book("fd-b-${System.nanoTime()}@test.com", "Maria S.", "2026-07-06").andExpect { status { isConflict() } }
-        book("fd-c-${System.nanoTime()}@test.com", "Maria S.", "2026-07-07").andExpect { status { isCreated() } }
+        val first = "fd-a-${System.nanoTime()}@test.com"
+        book(first, "Maria Silva", "2027-07-06").andExpect { status { isCreated() } }
+        book("fd-b-${System.nanoTime()}@test.com", "Maria S.", "2027-07-06").andExpect { status { isConflict() } }
+        // Another guardian can't add other days either: the same NIF is the same child.
+        book("fd-c-${System.nanoTime()}@test.com", "Maria S.", "2027-07-07").andExpect { status { isConflict() } }
+        // The guardian who booked can: the day joins the same booking.
+        book(first, "Maria Silva", "2027-07-07").andExpect {
+            status { isCreated() }
+            jsonPath("$.merged") { value(true) }
+            jsonPath("$.selectedDays.length()") { value(2) }
+        }
     }
 
     @Test
@@ -450,7 +458,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "parentEmail" to "fd-health-${System.nanoTime()}@test.com",
                     "childName" to "Health Child",
                     "childBirthDate" to "2015-03-10",
-                    "selectedDays" to listOf("2026-07-06"),
+                    "selectedDays" to listOf("2027-07-06"),
                 ),
             )
             verifiedParent()
@@ -505,7 +513,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "childBirthDate" to "2015-03-10",
             "healthDeclaration" to true,
             "childNif" to "123456789",
-            "selectedDays" to listOf("2026-07-01", "2026-07-01"),
+            "selectedDays" to listOf("2027-07-01", "2027-07-01"),
         )
 
         mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
@@ -616,8 +624,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         val body = mapOf(
             "name" to "Invalid",
             "type" to "INVALID_TYPE",
-            "startDate" to "2026-07-01",
-            "endDate" to "2026-07-15",
+            "startDate" to "2027-07-01",
+            "endDate" to "2027-07-15",
             "season" to "2026/2027",
             "pricePerDayAthlete" to 20.00,
             "pricePerDayNonAthlete" to 25.00,
@@ -680,7 +688,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             "healthDeclaration" to true,
             "childNif" to "123456789",
             "isAdccaAthlete" to false,
-            "selectedDays" to listOf("2026-07-06"),
+            "selectedDays" to listOf("2027-07-06"),
             "observations" to "Created by admin",
         )
 
@@ -793,7 +801,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     fun `a férias edition cannot end before it starts`() {
         mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(createEditionBody() + mapOf("endDate" to "2026-06-30"))
+            content = objectMapper.writeValueAsString(createEditionBody() + mapOf("endDate" to "2027-06-30"))
         }.andExpect { status { isBadRequest() } }
     }
 
@@ -811,7 +819,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
                     "childBirthDate" to "2015-03-10",
                     "healthDeclaration" to true,
                     "childNif" to "123456789",
-                    "selectedDays" to listOf("2026-07-06"),
+                    "selectedDays" to listOf("2027-07-06"),
                 ),
             )
             verifiedParent()

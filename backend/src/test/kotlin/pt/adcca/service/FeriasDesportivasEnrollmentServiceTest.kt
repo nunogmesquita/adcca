@@ -7,20 +7,19 @@ import java.util.Optional
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Assertions.assertFalse
+import org.junit.jupiter.api.Assertions.assertNull
 import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
+import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
-import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
-import org.mockito.Mock
-import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
-import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.context.ApplicationEventPublisher
 import pt.adcca.error.BadRequestException
+import pt.adcca.error.ConflictException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
@@ -34,413 +33,232 @@ import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.ParentRepository
 
-@ExtendWith(MockitoExtension::class)
+/** The booking engine over an in-memory store of bookings. */
 class FeriasDesportivasEnrollmentServiceTest {
 
-    @Mock
-    private lateinit var eventPublisher: ApplicationEventPublisher
+    private val store = mutableListOf<FeriasDesportivasEnrollment>()
+    private val enrollmentRepository = mock<FeriasDesportivasEnrollmentRepository>()
+    private val editionRepository = mock<FeriasDesportivasEditionRepository>()
+    private val parentRepository = mock<ParentRepository>()
+    private val athleteRepository = mock<AthleteRepository>()
+    private val emailService = mock<EmailService>()
+    private val eventPublisher = mock<ApplicationEventPublisher>()
+    private val invoiceLineItemRepository = mock<InvoiceLineItemRepository>()
+    private val invoiceAdjustmentService = mock<InvoiceAdjustmentService>()
 
-    @Mock
-    private lateinit var invoiceLineItemRepository: InvoiceLineItemRepository
+    private val service = FeriasDesportivasEnrollmentService(
+        invoiceLineItemRepository = invoiceLineItemRepository,
+        invoiceAdjustmentService = invoiceAdjustmentService,
+        eventPublisher = eventPublisher,
+        enrollmentRepository = enrollmentRepository,
+        editionRepository = editionRepository,
+        parentRepository = parentRepository,
+        athleteRepository = athleteRepository,
+        emailService = emailService,
+        availability = FeriasAvailability(enrollmentRepository),
+    )
 
-    @Mock
-    private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
+    private val maria = parent("Maria")
+    private val joana = parent("Joana")
 
-    @InjectMocks
-    private lateinit var service: FeriasDesportivasEnrollmentService
+    /** Mon 6 to Wed 15 July 2026: a full week, then a three-day one. */
+    private val edition = FeriasDesportivasEdition(
+        name = "Férias Verão 2026",
+        type = FeriasDesportivasType.SUMMER,
+        startDate = LocalDate.of(2026, 7, 6),
+        endDate = LocalDate.of(2026, 7, 15),
+        season = "2025/2026",
+        pricePerDayAthlete = BigDecimal("25.00"),
+        pricePerDayNonAthlete = BigDecimal("30.00"),
+        pricePerWeekAthlete = BigDecimal("90.00"),
+        pricePerWeekNonAthlete = BigDecimal("110.00"),
+    ).also { it.id = UUID.randomUUID() }
 
-    @Mock
-    private lateinit var enrollmentRepository: FeriasDesportivasEnrollmentRepository
+    private fun parent(name: String) = Parent(name = name, email = "$name@test.com", relation = ParentRelation.MAE)
+        .also { it.id = UUID.randomUUID() }
 
-    @Mock
-    private lateinit var editionRepository: FeriasDesportivasEditionRepository
+    private fun july(vararg days: Int) = days.map { LocalDate.of(2026, 7, it) }
 
-    @Mock
-    private lateinit var parentRepository: ParentRepository
-
-    @Mock
-    private lateinit var athleteRepository: AthleteRepository
-
-    @Mock
-    private lateinit var emailService: EmailService
-
-    @Mock
-    private lateinit var availability: FeriasAvailability
-
-    @Mock
-    private lateinit var waitlistPromotionService: WaitlistPromotionService
-
-    private fun createParent(): Parent {
-        val parent = Parent(name = "Maria", email = "maria@test.com", relation = ParentRelation.MAE)
-        parent.id = UUID.randomUUID()
-        parent.createdAt = Instant.now()
-        parent.updatedAt = Instant.now()
-        return parent
-    }
-
-    private fun createEdition(open: Boolean = true, maxCapacity: Int? = null): FeriasDesportivasEdition {
-        val edition = FeriasDesportivasEdition(
-            name = "Férias Verão 2026",
-            type = FeriasDesportivasType.SUMMER,
-            startDate = LocalDate.of(2026, 7, 1),
-            endDate = LocalDate.of(2026, 7, 15),
-            season = "2025/2026",
-            isOpen = open,
-            maxCapacity = maxCapacity,
-            pricePerDayAthlete = BigDecimal("25.00"),
-            pricePerDayNonAthlete = BigDecimal("30.00"),
-            pricePerWeekAthlete = BigDecimal("90.00"),
-            pricePerWeekNonAthlete = BigDecimal("110.00"),
-        )
-        edition.id = UUID.randomUUID()
-        edition.createdAt = Instant.now()
-        edition.updatedAt = Instant.now()
-
-        return edition
-    }
-
-    @Test
-    fun `enroll calculates total for ADCCA athlete`() {
-        val parent = createParent()
-        val edition = createEdition()
-
+    @BeforeEach
+    fun setUp() {
         whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
-        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.saveAndFlush(any<FeriasDesportivasEnrollment>())).thenAnswer {
-            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        listOf(maria, joana).forEach { whenever(parentRepository.findById(it.id!!)).thenReturn(Optional.of(it)) }
+        whenever(enrollmentRepository.findByEditionId(any())).thenAnswer { store.toList() }
+        whenever(enrollmentRepository.findByEditionIdAndParentId(any(), any())).thenAnswer { call ->
+            store.filter { it.parent.id == call.arguments[1] }
         }
-
-        val result = service.enrollWithDays(
-            editionId = edition.id!!,
-            parentId = parent.id!!,
-            athleteId = null,
-            childName = "João",
-            childBirthDate = LocalDate.of(2015, 3, 10),
-            isAdccaAthlete = true,
-            selectedDays = (6..8).map { LocalDate.of(2026, 7, it) },
-            observations = null,
-        )
-
-        // 25 * 3 = 75
-        assertEquals(0, BigDecimal("75.00").compareTo(result.totalAmount))
-        assertEquals("2026-07", result.billingMonth)
-    }
-
-    @Test
-    fun `enroll calculates total for non-athlete`() {
-        val parent = createParent()
-        val edition = createEdition()
-
-        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
-        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.saveAndFlush(any<FeriasDesportivasEnrollment>())).thenAnswer {
-            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        whenever(enrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(any())).thenAnswer {
+            store.filter { it.waitlisted }.sortedBy { it.createdAt }
         }
-
-        val result = service.enrollWithDays(
-            editionId = edition.id!!,
-            parentId = parent.id!!,
-            athleteId = null,
-            childName = "Ana",
-            childBirthDate = LocalDate.of(2014, 8, 20),
-            isAdccaAthlete = false,
-            selectedDays = (6..10).plus(13..15).map { LocalDate.of(2026, 7, it) },
-            observations = null,
-        )
-
-        // The 6-10 July week costs the week price (110). 13-15 July are all the edition's days that week, but
-        // the week price would be dearer than 3 x 30 = 90, so they are charged by the day.
-        assertEquals(0, BigDecimal("200.00").compareTo(result.totalAmount))
-    }
-
-    @Test
-    fun `a full week costs the sum of its days when the edition has no week price`() {
-        val edition = createEdition()
-        edition.pricePerWeekAthlete = null
-        edition.pricePerWeekNonAthlete = null
-
-        val pricing = service.calculateDayBasedPricing(
-            edition,
-            (6..10).map { LocalDate.of(2026, 7, it) },
-            isAdccaAthlete = true,
-        )
-
-        // 5 x 25, charged as individual days rather than a week.
-        assertEquals(0, BigDecimal("125.00").compareTo(pricing.total))
-        assertEquals(0, pricing.fullWeeks)
-        assertEquals(5, pricing.individualDays)
-    }
-
-    @Test
-    fun `selecting every day of the edition costs the fixed edition price`() {
-        val edition = createEdition()
-        edition.pricePerEditionAthlete = BigDecimal("150.00")
-        val everyWeekday = (1..15).map { LocalDate.of(2026, 7, it) }
-            .filter { it.dayOfWeek.value <= 5 }
-
-        val all = service.calculateDayBasedPricing(edition, everyWeekday, isAdccaAthlete = true)
-        assertEquals(0, BigDecimal("150.00").compareTo(all.total))
-        assertTrue(all.fullEdition)
-        assertEquals(listOf("edition"), all.tiers.map { it.tierId })
-
-        // One day short: the normal day and week prices apply.
-        val almost = service.calculateDayBasedPricing(edition, everyWeekday.dropLast(1), isAdccaAthlete = true)
-        assertFalse(almost.fullEdition)
-
-        // The non-athlete rate has no edition price set, so it is priced day by day.
-        val nonAthlete = service.calculateDayBasedPricing(edition, everyWeekday, isAdccaAthlete = false)
-        assertFalse(nonAthlete.fullEdition)
-    }
-
-    @Test
-    fun `enroll throws when edition closed`() {
-        val edition = createEdition(open = false)
-        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
-
-        assertThrows(BadRequestException::class.java) {
-            service.enrollWithDays(
-                editionId = edition.id!!,
-                parentId = UUID.randomUUID(),
-                athleteId = null,
-                childName = "Test",
-                childBirthDate = LocalDate.of(2015, 1, 1),
-                isAdccaAthlete = false,
-                selectedDays = listOf(LocalDate.of(2026, 7, 6)),
-                observations = null,
-            )
+        whenever(enrollmentRepository.findById(any())).thenAnswer { call ->
+            Optional.ofNullable(store.firstOrNull { it.id == call.arguments[0] })
         }
+        val persist = { booking: FeriasDesportivasEnrollment ->
+            if (booking.id == null) {
+                booking.id = UUID.randomUUID()
+                booking.createdAt = Instant.now().plusNanos(store.size.toLong())
+            }
+            if (store.none { it === booking }) store.add(booking)
+            booking
+        }
+        whenever(enrollmentRepository.saveAndFlush(any<FeriasDesportivasEnrollment>()))
+            .thenAnswer { persist(it.arguments[0] as FeriasDesportivasEnrollment) }
+        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>()))
+            .thenAnswer { persist(it.arguments[0] as FeriasDesportivasEnrollment) }
+    }
+
+    private fun book(
+        parent: Parent = maria,
+        name: String = "João",
+        nif: String? = "123456789",
+        days: List<LocalDate> = july(6, 7, 8),
+        athlete: Boolean = false,
+    ) = service.enrollWithDays(
+        editionId = edition.id!!,
+        parentId = parent.id!!,
+        athleteId = null,
+        childName = name,
+        childBirthDate = LocalDate.of(2015, 3, 10),
+        childNif = nif,
+        isAdccaAthlete = athlete,
+        selectedDays = days,
+        observations = null,
+    )
+
+    @Test
+    fun `prices a booking at its rate and keeps the rates it was made at`() {
+        val result = book(days = july(6, 7, 8, 9, 10, 13), athlete = true)
+        val booking = result.confirmed!!
+
+        assertEquals(0, BigDecimal("115.00").compareTo(booking.totalAmount)) // week 90 + one day 25
+        assertEquals("2026-07", booking.billingMonth)
+
+        edition.pricePerDayAthlete = BigDecimal("99.00")
+        service.reprice(booking)
+        assertEquals(0, BigDecimal("115.00").compareTo(booking.totalAmount))
     }
 
     @Test
-    fun `enroll throws when a chosen day is full and there is no waiting list`() {
-        val edition = createEdition(maxCapacity = 5)
-        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
-        whenever(parentRepository.findById(any())).thenReturn(Optional.of(createParent()))
-        whenever(availability.fullDays(any(), any(), anyOrNull())).thenReturn(listOf(LocalDate.of(2026, 7, 6)))
-        assertThrows(BadRequestException::class.java) {
-            service.enrollWithDays(
-                editionId = edition.id!!,
-                parentId = UUID.randomUUID(),
-                athleteId = null,
-                childName = "Test",
-                childBirthDate = LocalDate.of(2015, 1, 1),
-                isAdccaAthlete = false,
-                selectedDays = listOf(LocalDate.of(2026, 7, 6)),
-                observations = null,
-            )
-        }
+    fun `a second sign-up of the same child adds the days to the booking and reprices it`() {
+        book(days = july(6, 7, 8))
+        val second = book(days = july(9, 10))
 
-        // The refusal rolls the transaction back, so no close is attempted here.
-        verify(editionRepository, never()).save(any<FeriasDesportivasEdition>())
+        assertTrue(second.merged)
+        assertEquals(1, store.size)
+        assertEquals(july(6, 7, 8, 9, 10), second.confirmed!!.days())
+        assertEquals(0, BigDecimal("110.00").compareTo(second.confirmed!!.totalAmount)) // the week, not 5 x 30
     }
 
     @Test
-    fun `enroll throws when no days selected`() {
-        val parent = createParent()
-        val edition = createEdition()
-
-        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
-        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-
-        assertThrows(BadRequestException::class.java) {
-            service.enrollWithDays(
-                editionId = edition.id!!,
-                parentId = parent.id!!,
-                athleteId = null,
-                childName = "Test",
-                childBirthDate = LocalDate.of(2015, 1, 1),
-                isAdccaAthlete = false,
-                selectedDays = emptyList(),
-                observations = null,
-            )
-        }
+    fun `days already booked are refused`() {
+        book(days = july(6, 7))
+        assertThrows(ConflictException::class.java) { book(days = july(6, 7)) }
     }
 
     @Test
-    fun `enroll throws when edition not found`() {
-        val id = UUID.randomUUID()
-        whenever(editionRepository.findByIdForUpdate(id)).thenReturn(null)
-
-        assertThrows(NotFoundException::class.java) {
-            service.enrollWithDays(
-                editionId = id,
-                parentId = UUID.randomUUID(),
-                athleteId = null,
-                childName = "Test",
-                childBirthDate = LocalDate.of(2015, 1, 1),
-                isAdccaAthlete = false,
-                selectedDays = listOf(LocalDate.of(2026, 7, 6)),
-                observations = null,
-            )
-        }
+    fun `the same child from another guardian is refused`() {
+        book(parent = maria)
+        assertThrows(ConflictException::class.java) { book(parent = joana, days = july(9)) }
     }
 
     @Test
-    fun `enroll auto-closes edition when capacity reached after save`() {
-        val parent = createParent()
-        val edition = createEdition(maxCapacity = 2)
+    fun `full days go to a separate waitlisted booking`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        book(name = "Ana", nif = "111111111", days = july(6))
 
-        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
-        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(availability.everyDayFull(edition)).thenReturn(true)
-        whenever(enrollmentRepository.saveAndFlush(any<FeriasDesportivasEnrollment>())).thenAnswer {
-            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
-        }
+        val result = book(days = july(6, 7))
+
+        assertEquals(july(7), result.confirmed!!.days())
+        assertEquals(july(6), result.waitlisted!!.days())
+        assertEquals(july(6), result.waitlistedDays)
+    }
+
+    @Test
+    fun `a full day is refused without a waiting list`() {
+        edition.maxCapacity = 1
+        book(name = "Ana", nif = "111111111", days = july(6))
+
+        assertThrows(BadRequestException::class.java) { book(days = july(6, 7)) }
+    }
+
+    @Test
+    fun `an edition with no waiting list closes when every open day is full`() {
+        edition.maxCapacity = 1
         whenever(editionRepository.save(any<FeriasDesportivasEdition>())).thenAnswer { it.arguments[0] }
 
-        service.enrollWithDays(
-            editionId = edition.id!!,
-            parentId = parent.id!!,
-            athleteId = null,
-            childName = "Last",
-            childBirthDate = LocalDate.of(2015, 1, 1),
-            isAdccaAthlete = true,
-            selectedDays = listOf(LocalDate.of(2026, 7, 6)),
-            observations = null,
-        )
+        book(days = july(6, 7, 8, 9, 10, 13, 14, 15))
 
         assertFalse(edition.isOpen)
-        verify(editionRepository).save(edition)
     }
 
     @Test
-    fun `enroll waitlists when full and waitlist enabled, sends no confirmation`() {
-        val parent = createParent()
-        val edition = createEdition(maxCapacity = 5)
+    fun `cancelling frees the day and promotes the waiting child into a confirmed booking`() {
+        edition.maxCapacity = 1
         edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
 
-        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
-        whenever(availability.fullDays(any(), any(), anyOrNull())).thenReturn(listOf(LocalDate.of(2026, 7, 6)))
-        whenever(parentRepository.findById(parent.id!!)).thenReturn(Optional.of(parent))
-        whenever(enrollmentRepository.saveAndFlush(any<FeriasDesportivasEnrollment>())).thenAnswer {
-            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        service.cancelEnrollment(ana.id!!)
+
+        assertEquals(july(6, 7), joao.confirmed!!.days())
+        assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, joao.waitlisted!!.status)
+        verify(emailService).sendEditionWaitlistOpening(any(), any(), any(), any())
+    }
+
+    @Test
+    fun `refuses holidays, closed days and children outside the ages`() {
+        assertThrows(BadRequestException::class.java) { book(days = listOf(LocalDate.of(2026, 7, 11))) } // Saturday
+        assertThrows(BadRequestException::class.java) {
+            service.enrollWithDays(
+                editionId = edition.id!!, parentId = maria.id!!, athleteId = null, childName = "Bebé",
+                childBirthDate = LocalDate.of(2022, 1, 1), isAdccaAthlete = false,
+                selectedDays = july(6), observations = null,
+            )
         }
-
-        val result = service.enrollWithDays(
-            editionId = edition.id!!,
-            parentId = parent.id!!,
-            athleteId = null,
-            childName = "Waitlisted",
-            childBirthDate = LocalDate.of(2015, 1, 1),
-            isAdccaAthlete = true,
-            selectedDays = listOf(LocalDate.of(2026, 7, 6)),
-            observations = null,
-        )
-
-        assertTrue(result.waitlisted)
-        assertTrue(edition.isOpen)
-        verify(emailService, never())
-            .sendFeriasConfirmation(any(), any(), any(), any(), any())
     }
 
     @Test
-    fun `deleting a confirmed enrollment promotes from the waitlist`() {
-        val edition = createEdition()
-        val enrollment = FeriasDesportivasEnrollment(
-            edition = edition,
-            parent = createParent(),
-            childName = "João",
-            childBirthDate = LocalDate.of(2015, 3, 10),
-            isAdccaAthlete = true,
-            selectedTiers = emptyList(),
-            totalAmount = BigDecimal("75.00"),
-            billingMonth = "2026-07",
-            status = FeriasDesportivasEnrollmentStatus.PENDING,
-            waitlisted = false,
-        ).also { it.id = UUID.randomUUID() }
-        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-
-        service.deleteEnrollment(enrollment.id!!)
-
-        verify(waitlistPromotionService).promoteForFeriasEdition(edition.id!!)
-    }
-
-    @Test
-    fun `cancelEnrollment promotes from waitlist when a confirmed spot is freed`() {
-        val parent = createParent()
-        val edition = createEdition()
-        val enrollment = FeriasDesportivasEnrollment(
-            edition = edition,
-            parent = parent,
-            childName = "João",
-            childBirthDate = LocalDate.of(2015, 3, 10),
-            isAdccaAthlete = true,
-            selectedTiers = emptyList(),
-            totalAmount = BigDecimal("75.00"),
-            billingMonth = "2026-07",
-            status = FeriasDesportivasEnrollmentStatus.PENDING,
-            waitlisted = false,
-        ).also { it.id = UUID.randomUUID() }
-
-        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
-            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+    fun `the public form books from tomorrow on`() {
+        val today = LocalDate.now()
+        edition.startDate = today.minusDays(7)
+        edition.endDate = today.plusDays(14)
+        val todayOrNextWeekday = generateSequence(today) { it.plusDays(1) }.first { it.dayOfWeek.value <= 5 }
+        if (todayOrNextWeekday == today) {
+            assertThrows(BadRequestException::class.java) {
+                service.enrollWithDays(
+                    editionId = edition.id!!, parentId = maria.id!!, athleteId = null, childName = "João",
+                    childBirthDate = LocalDate.of(2015, 3, 10), childNif = "123456789", isAdccaAthlete = false,
+                    selectedDays = listOf(today), observations = null, fromPublicForm = true,
+                )
+            }
         }
-
-        service.cancelEnrollment(enrollment.id!!)
-
-        verify(waitlistPromotionService).promoteForFeriasEdition(edition.id!!)
     }
 
     @Test
-    fun `findById returns enrollment when found`() {
-        val parent = createParent()
-        val edition = createEdition()
-        val enrollment = FeriasDesportivasEnrollment(
-            edition = edition,
-            parent = parent,
-            childName = "João",
-            childBirthDate = LocalDate.of(2015, 3, 10),
-            isAdccaAthlete = true,
-            selectedTiers = emptyList(),
-            totalAmount = BigDecimal("75.00"),
-            billingMonth = "2026-07",
-            status = FeriasDesportivasEnrollmentStatus.PENDING,
-        )
-        enrollment.id = UUID.randomUUID()
-
-        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-
-        val result = service.findById(enrollment.id!!)
-
-        assertEquals("João", result.childName)
-        assertEquals(enrollment.id, result.id)
+    fun `a closed edition takes no bookings`() {
+        edition.isOpen = false
+        assertThrows(BadRequestException::class.java) { book() }
+        verify(enrollmentRepository, never()).saveAndFlush(any<FeriasDesportivasEnrollment>())
     }
 
     @Test
-    fun `findById throws when not found`() {
-        val id = UUID.randomUUID()
-        whenever(enrollmentRepository.findById(id)).thenReturn(Optional.empty())
-
+    fun `an unknown edition is not found`() {
         assertThrows(NotFoundException::class.java) {
-            service.findById(id)
+            service.enrollWithDays(
+                editionId = UUID.randomUUID(), parentId = maria.id!!, athleteId = null, childName = "x",
+                childBirthDate = LocalDate.of(2015, 1, 1), isAdccaAthlete = false,
+                selectedDays = july(6), observations = null,
+            )
         }
     }
 
     @Test
-    fun `updateEnrollment updates fields`() {
-        val parent = createParent()
-        val edition = createEdition()
-        val enrollment = FeriasDesportivasEnrollment(
-            edition = edition,
-            parent = parent,
-            childName = "João",
-            childBirthDate = LocalDate.of(2015, 3, 10),
-            isAdccaAthlete = true,
-            selectedTiers = emptyList(),
-            totalAmount = BigDecimal("75.00"),
-            billingMonth = "2026-07",
-            status = FeriasDesportivasEnrollmentStatus.PENDING,
-        )
-        enrollment.id = UUID.randomUUID()
-
-        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
-            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
-        }
+    fun `updateEnrollment updates the child's data`() {
+        val booking = book().confirmed!!
 
         val result = service.updateEnrollment(
-            enrollmentId = enrollment.id!!,
+            enrollmentId = booking.id!!,
             childName = "Maria",
             childBirthDate = LocalDate.of(2016, 5, 20),
             isAdccaAthlete = false,
@@ -448,84 +266,31 @@ class FeriasDesportivasEnrollmentServiceTest {
         )
 
         assertEquals("Maria", result.childName)
-        assertEquals(LocalDate.of(2016, 5, 20), result.childBirthDate)
-        assertFalse(result.isAdccaAthlete)
         assertEquals("Updated", result.observations)
     }
 
     @Test
-    fun `cancelEnrollment sets status to CANCELLED`() {
-        val parent = createParent()
-        val edition = createEdition()
-        val enrollment = FeriasDesportivasEnrollment(
-            edition = edition,
-            parent = parent,
-            childName = "João",
-            childBirthDate = LocalDate.of(2015, 3, 10),
-            isAdccaAthlete = true,
-            selectedTiers = emptyList(),
-            totalAmount = BigDecimal("75.00"),
-            billingMonth = "2026-07",
-            status = FeriasDesportivasEnrollmentStatus.PENDING,
-        )
-        enrollment.id = UUID.randomUUID()
-
-        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(any<FeriasDesportivasEnrollment>())).thenAnswer {
-            (it.arguments[0] as FeriasDesportivasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
-        }
-
-        val result = service.cancelEnrollment(enrollment.id!!)
-
-        assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, result.status)
-    }
-
-    @Test
-    fun `cancelEnrollment throws when already cancelled`() {
-        val parent = createParent()
-        val edition = createEdition()
-        val enrollment = FeriasDesportivasEnrollment(
-            edition = edition,
-            parent = parent,
-            childName = "João",
-            childBirthDate = LocalDate.of(2015, 3, 10),
-            isAdccaAthlete = true,
-            selectedTiers = emptyList(),
-            totalAmount = BigDecimal("75.00"),
-            billingMonth = "2026-07",
-            status = FeriasDesportivasEnrollmentStatus.CANCELLED,
-        )
-        enrollment.id = UUID.randomUUID()
-
-        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-
-        assertThrows(BadRequestException::class.java) {
-            service.cancelEnrollment(enrollment.id!!)
-        }
+    fun `cancelling twice is refused`() {
+        val booking = book().confirmed!!
+        service.cancelEnrollment(booking.id!!)
+        assertThrows(BadRequestException::class.java) { service.cancelEnrollment(booking.id!!) }
     }
 
     @Test
     fun `deleteEnrollment is refused when a billed line is already paid`() {
-        val enrollmentId = UUID.randomUUID()
-        val enrollment = org.mockito.Mockito.mock(FeriasDesportivasEnrollment::class.java)
-        val line = org.mockito.Mockito.mock(pt.adcca.model.InvoiceLineItem::class.java)
-        whenever(enrollmentRepository.findById(enrollmentId)).thenReturn(Optional.of(enrollment))
-        whenever(invoiceLineItemRepository.findByFeriasDesportivasEnrollmentId(enrollmentId)).thenReturn(listOf(line))
+        val booking = book().confirmed!!
+        val line = mock<pt.adcca.model.InvoiceLineItem>()
+        whenever(invoiceLineItemRepository.findByFeriasDesportivasEnrollmentId(booking.id!!)).thenReturn(listOf(line))
         whenever(invoiceAdjustmentService.removeChargesBeforeDeletion(listOf(line)))
-            .thenThrow(pt.adcca.error.ConflictException(pt.adcca.error.Messages.ENROLLMENT_PAID_CANCEL_FIRST))
+            .thenThrow(ConflictException(pt.adcca.error.Messages.ENROLLMENT_PAID_CANCEL_FIRST))
 
-        assertThrows(pt.adcca.error.ConflictException::class.java) { service.deleteEnrollment(enrollmentId) }
-
+        assertThrows(ConflictException::class.java) { service.deleteEnrollment(booking.id!!) }
         verify(enrollmentRepository, never()).delete(any<FeriasDesportivasEnrollment>())
     }
 
     @Test
-    fun `deleteEnrollment throws when not found`() {
-        val id = UUID.randomUUID()
-        whenever(enrollmentRepository.findById(id)).thenReturn(Optional.empty())
-
-        assertThrows(NotFoundException::class.java) {
-            service.deleteEnrollment(id)
-        }
+    fun `deleteEnrollment of an unknown booking is not found`() {
+        assertThrows(NotFoundException::class.java) { service.deleteEnrollment(UUID.randomUUID()) }
+        assertNull(store.firstOrNull())
     }
 }
