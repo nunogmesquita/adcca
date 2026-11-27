@@ -2702,6 +2702,11 @@ export const pt = {
 				emailNote:
 					"O encarregado de educação recebe um email com a alteração e, se for o caso, os dados de pagamento.",
 			},
+			waitlist: {
+				title: "Lista de espera",
+				offered: "Vaga oferecida para {{days}}, até {{deadline}}",
+				confirm: "Confirmar já",
+			},
 			refunds: {
 				title: "Reembolsos por fazer",
 				markDone: "Marcar como reembolsado",
@@ -3801,6 +3806,12 @@ export const pt = {
 			dates: "{{from}} a {{to}}",
 			signUpFerias: "Inscrever nas Férias Desportivas",
 			due: "Por pagar: {{amount}}.",
+			offerTitle: "Abriu vaga para {{child}} nas Férias Desportivas",
+			offerDeadline: "Guardamos a vaga até {{deadline}}. Escolha os dias que quer e responda.",
+			offerHint:
+				"Os dias que deixar por marcar saem da lista de espera e passam à criança seguinte.",
+			offerAccept: "Confirmar {{count}} dia(s)",
+			offerRefuseAll: "Não quero estes dias",
 			refund: "O clube vai devolver {{amount}}.",
 			signUpColonias: "Inscrever nas Colónias",
 		},

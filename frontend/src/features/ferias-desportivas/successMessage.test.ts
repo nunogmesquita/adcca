@@ -25,7 +25,10 @@ describe("successMessage", () => {
 	});
 
 	it("tells about days added and days waiting", () => {
-		const text = successMessage({ ...base, merged: true, waitlistedDays: ["2026-12-22"] }, "2026-12-21");
+		const text = successMessage(
+			{ ...base, merged: true, waitlistedDays: ["2026-12-22"] },
+			"2026-12-21",
+		);
 		expect(text).toContain("acrescentados");
 		expect(text).toContain("1 dia(s) estavam esgotados");
 	});

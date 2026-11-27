@@ -48,6 +48,7 @@ import pt.adcca.service.FeriasBookingResult
 import pt.adcca.service.FeriasSiblingService
 import pt.adcca.controller.dto.FeriasLinkSiblingsRequest
 import pt.adcca.controller.dto.FeriasSiblingRef
+import pt.adcca.controller.dto.FeriasWaitingResponse
 import pt.adcca.service.FeriasPaymentPreview
 import pt.adcca.controller.dto.FeriasChangeRequest
 import pt.adcca.controller.dto.FeriasPaymentPreviewResponse
@@ -79,6 +80,7 @@ class FeriasDesportivasController(
     private val athleteRepository: AthleteRepository,
     private val billingService: FeriasBillingService,
     private val siblingService: FeriasSiblingService,
+    private val waitlistService: pt.adcca.service.FeriasWaitlistService,
 ) {
 
     // --- Admin: Editions ---
@@ -298,6 +300,27 @@ class FeriasDesportivasController(
         siblingService.reject(id)
         return enrollmentService.findById(id).toResponse()
     }
+
+    /** The edition's waiting list, oldest first, with the places offered. */
+    @GetMapping("/admin/ferias-desportivas/editions/{id}/waitlist")
+    fun waitingList(@PathVariable id: UUID): List<FeriasWaitingResponse> =
+        waitlistService.waitingList(id).map { (booking, offer) ->
+            FeriasWaitingResponse(
+                enrollmentId = booking.id.toString(),
+                childName = booking.childName,
+                parentName = booking.parent.name,
+                days = booking.selectedDays,
+                offerDays = offer?.days.orEmpty(),
+                offerExpiresAt = offer?.expiresAt?.toString(),
+                createdAt = booking.createdAt?.toString(),
+            )
+        }
+
+    /** The admin confirms a waiting booking's days that have a place, ahead of the queue. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/waitlist/confirm")
+    @Transactional
+    fun confirmWaiting(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse =
+        waitlistService.confirmDirectly(id).toResponse()
 
     /** Refunds still to make by hand, all of them or one edition's. */
     @GetMapping("/admin/ferias-desportivas/refunds")

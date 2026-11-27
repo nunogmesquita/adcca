@@ -296,6 +296,35 @@ export async function rejectFeriasSiblings(
 	return response.json();
 }
 
+/** A child on the edition's waiting list, with the place offered to them if any. */
+export interface FeriasWaiting {
+	enrollmentId: string;
+	childName: string;
+	parentName: string;
+	days: string[];
+	offerDays: string[];
+	offerExpiresAt: string | null;
+	createdAt: string | null;
+}
+
+export async function fetchFeriasWaitlist(editionId: string): Promise<FeriasWaiting[]> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/editions/${editionId}/waitlist`,
+	);
+	return response.json();
+}
+
+/** Confirms the waiting days that have a place, ahead of the queue. */
+export async function confirmFeriasWaiting(
+	id: string,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/waitlist/confirm`,
+		{ method: "POST" },
+	);
+	return response.json();
+}
+
 export async function cancelFeriasEnrollment(
 	id: string,
 ): Promise<FeriasDesportivasEnrollmentResponse> {
