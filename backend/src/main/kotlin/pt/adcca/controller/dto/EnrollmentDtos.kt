@@ -94,6 +94,10 @@ data class AthleteRequest(
 
     @field:NotNull(message = Messages.ENROLLMENT_CALDINHAS_INFO_REQUIRED)
     override var isCaldinhasStudent: Boolean,
+
+    /** Son or daughter of an educator of the Colégio: the form asks it with no answer chosen. */
+    @com.fasterxml.jackson.annotation.JsonProperty("isEducatorChild")
+    override var isEducatorChild: Boolean? = null,
 ) : AthleteFieldsRequest
 
 data class ParentRequest(

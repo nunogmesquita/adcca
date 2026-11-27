@@ -22,6 +22,8 @@ data class AthleteListResponse(
     val phone: String?,
     @get:JsonProperty("isCaldinhasStudent")
     val isCaldinhasStudent: Boolean,
+    @get:JsonProperty("isEducatorChild")
+    val isEducatorChild: Boolean = false,
     val parentName: String,
     val parentEmail: String,
     val enrollmentCount: Int,
@@ -70,6 +72,8 @@ data class AthleteDetailResponse(
     val weight: Int?,
     @get:JsonProperty("isCaldinhasStudent")
     val isCaldinhasStudent: Boolean,
+    @get:JsonProperty("isEducatorChild")
+    val isEducatorChild: Boolean = false,
     val parent: AthleteParentResponse,
     val siblings: List<AthleteSiblingResponse>,
     val enrollmentHistory: List<AthleteEnrollmentHistoryEntry>,
@@ -197,6 +201,10 @@ data class UpdateAthleteRequest(
 
     @JsonProperty("isCaldinhasStudent")
     override val isCaldinhasStudent: Boolean = false,
+
+    /** Son or daughter of an educator of the Colégio; the admin form always asks it. */
+    @JsonProperty("isEducatorChild")
+    override val isEducatorChild: Boolean? = null,
 
     val parentId: java.util.UUID? = null,
 

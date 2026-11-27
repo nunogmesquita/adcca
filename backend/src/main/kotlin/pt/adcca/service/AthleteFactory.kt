@@ -31,6 +31,7 @@ object AthleteFactory {
         height = request.height,
         weight = request.weight,
         isCaldinhasStudent = request.isCaldinhasStudent,
+        isEducatorChild = request.isEducatorChild ?: false,
         parent = parent,
     )
 
@@ -50,6 +51,7 @@ object AthleteFactory {
         height: Int?,
         weight: Int?,
         isCaldinhasStudent: Boolean,
+        isEducatorChild: Boolean = false,
         parent: Parent,
     ): Athlete {
         return Athlete(
@@ -67,6 +69,7 @@ object AthleteFactory {
             height = height,
             weight = weight,
             isCaldinhasStudent = isCaldinhasStudent,
+            isEducatorChild = isEducatorChild,
             parent = parent,
         )
     }

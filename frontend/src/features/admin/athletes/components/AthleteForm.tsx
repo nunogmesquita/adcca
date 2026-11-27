@@ -201,6 +201,12 @@ export function AthletePersonalFields({
 				editing={editing}
 				onChange={(v) => set({ isCaldinhasStudent: v })}
 			/>
+			<CheckboxField
+				label={t("admin.athletes.form.educatorChild")}
+				checked={form.isEducatorChild === true}
+				editing={editing}
+				onChange={(v) => set({ isEducatorChild: v })}
+			/>
 			{form.imageConsent !== undefined && (
 				<div>
 					<CheckboxField

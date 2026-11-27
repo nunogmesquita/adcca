@@ -947,6 +947,7 @@ export const pt = {
 			height: "Altura (cm)",
 			weight: "Peso (kg)",
 			colegioQuestion: "É aluno/a de alguma escola do Colégio das Caldinhas?",
+			educatorQuestion: "É filho(a) de educador(a) do Colégio das Caldinhas?",
 			noBirthYearActivities: "Não existem atividades disponíveis para esta data de nascimento.",
 		},
 
@@ -1787,6 +1788,8 @@ export const pt = {
 				parent: "Encarregado de educação",
 				openParent: "Abrir a ficha do encarregado de educação",
 				caldinhasStudent: "Aluno das Caldinhas",
+				educatorChild: "Filho(a) de educador(a) do Colégio",
+				educatorChildRequired: "Indique se é filho(a) de educador(a) do Colégio das Caldinhas.",
 				imageConsent: "Autorização de imagem",
 				imageConsentNoEnrollment:
 					"Fica guardada na inscrição: disponível depois da primeira inscrição.",

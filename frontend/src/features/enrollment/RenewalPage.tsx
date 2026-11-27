@@ -80,6 +80,7 @@ export function RenewalPage() {
 					height: data.height?.toString() ?? "",
 					weight: data.weight?.toString() ?? "",
 					isCaldinhasStudent: data.caldinhasStudent,
+					isEducatorChild: data.educatorChild ?? false,
 				});
 				setParentName(data.parent.name);
 				setParentEmail(data.parent.email);

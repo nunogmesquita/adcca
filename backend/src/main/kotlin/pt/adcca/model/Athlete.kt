@@ -62,6 +62,10 @@ class Athlete(
     @Column(name = "is_caldinhas_student", nullable = false)
     var isCaldinhasStudent: Boolean = false,
 
+    /** Son or daughter of an educator of the Colégio das Caldinhas (Férias educator discount). */
+    @Column(name = "is_educator_child", nullable = false)
+    var isEducatorChild: Boolean = false,
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id", nullable = false)
     var parent: Parent,

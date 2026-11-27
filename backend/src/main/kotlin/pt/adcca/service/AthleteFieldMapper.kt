@@ -24,4 +24,5 @@ fun Athlete.applyFieldsFrom(request: AthleteFieldsRequest) {
     height = request.height
     weight = request.weight
     isCaldinhasStudent = request.isCaldinhasStudent
+    request.isEducatorChild?.let { isEducatorChild = it }
 }

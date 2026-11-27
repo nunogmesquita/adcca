@@ -29,10 +29,12 @@ afterEach(() => {
 	cleanup();
 });
 
-/** Skips the browser's required-field check, which is not what these tests are about. */
-function submit() {
+/** Answers the educator question and skips the browser's required-field check, which is not what these tests are about. */
+async function submit() {
 	const form = document.querySelector("form") as HTMLFormElement;
 	form.noValidate = true;
+	const educator = form.querySelector<HTMLInputElement>('input[name="educator-child"][value="no"]');
+	if (educator && !educator.checked) await userEvent.click(educator);
 	return userEvent.click(screen.getByRole("button", { name: "Criar atleta" }));
 }
 

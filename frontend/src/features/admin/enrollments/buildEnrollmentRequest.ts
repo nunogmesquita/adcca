@@ -15,6 +15,8 @@ export interface EnrollmentFormFields {
 	height: string;
 	weight: string;
 	isCaldinhasStudent: boolean;
+	/** Null leaves an existing athlete's answer as it is. */
+	isEducatorChild?: boolean | null;
 	parentName: string;
 	parentEmail: string;
 	parentPhone: string;
@@ -50,6 +52,7 @@ export function buildEnrollmentRequest(fields: EnrollmentFormFields): CreateAdmi
 			height: fields.height ? Number.parseInt(fields.height, 10) : undefined,
 			weight: fields.weight ? Number.parseInt(fields.weight, 10) : undefined,
 			isCaldinhasStudent: fields.isCaldinhasStudent,
+			isEducatorChild: fields.isEducatorChild ?? undefined,
 		},
 		parent: {
 			name: fields.parentName,
