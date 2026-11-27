@@ -2,7 +2,7 @@ import { Link } from "react-router";
 import type { PortalInvoiceSummary } from "@/api/parentPortal";
 import { buttonClasses } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatDate, formatMonth } from "@/utils/dateUtils";
+import { formatDate, invoicePeriod } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { invoicePath } from "../portalLinks";
 
@@ -31,11 +31,11 @@ export function AmountDueCard({ unpaid }: Readonly<{ unpaid: readonly PortalInvo
 							? t("parent.home.dueMany", { count: unpaid.length })
 							: oldest.dueDate
 								? t("parent.home.dueOne", {
-										month: formatMonth(oldest.referenceMonth),
+										month: invoicePeriod(oldest),
 										date: formatDate(oldest.dueDate),
 									})
 								: t("parent.home.dueOneNoDate", {
-										month: formatMonth(oldest.referenceMonth),
+										month: invoicePeriod(oldest),
 									})}
 					</p>
 					<div className="mt-4 flex gap-2">

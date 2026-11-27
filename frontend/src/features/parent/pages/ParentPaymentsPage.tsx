@@ -12,7 +12,7 @@ import { ListRow, RowList } from "@/components/ui/ListRow";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
-import { formatDate, formatMonth } from "@/utils/dateUtils";
+import { formatDate, invoicePeriod } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { usePortalData } from "../hooks/usePortalData";
 import { useParentPortal } from "../layout/ParentPortalContext";
@@ -102,7 +102,7 @@ function InvoiceGroup({
 }
 
 function InvoiceRow({ invoice }: Readonly<{ invoice: PortalInvoiceSummary }>) {
-	const month = formatMonth(invoice.referenceMonth);
+	const month = invoicePeriod(invoice);
 	const detail =
 		invoice.status === "PAID"
 			? t("parent.payments.paidOn", { date: formatDate(invoice.paidAt) })

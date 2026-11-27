@@ -15,6 +15,15 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
 
     fun findByFeriasDesportivasEnrollmentId(feriasDesportivasEnrollmentId: UUID): List<InvoiceLineItem>
 
+    /** (invoice id, edition name) for the Férias invoices among [invoiceIds]: they bill nothing else. */
+    @Query(
+        """
+        SELECT DISTINCT li.invoice.id, li.feriasDesportivasEnrollment.edition.name FROM InvoiceLineItem li
+        WHERE li.invoice.id IN :invoiceIds AND li.feriasDesportivasEnrollment IS NOT NULL
+        """,
+    )
+    fun feriasEditionNames(invoiceIds: Collection<UUID>): List<Array<Any>>
+
     fun findByEquipmentOrderId(equipmentOrderId: UUID): List<InvoiceLineItem>
 
     /** Distinct invoices that carry at least one line item for the given enrollment. */

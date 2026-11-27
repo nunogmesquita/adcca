@@ -94,6 +94,7 @@ class ParentPortalService(
     private val documentService: DocumentService,
     private val auth: ParentPortalAuth,
     private val coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository,
+    private val feriasBillingService: pt.adcca.service.FeriasBillingService,
 ) {
 
     @Transactional(readOnly = true)
@@ -287,6 +288,12 @@ class ParentPortalService(
         }
     }
 
+    private fun PortalCamp.withPayment(payment: pt.adcca.service.FeriasPaymentSummary) = copy(
+        paymentStatus = payment.status.name,
+        amountDue = payment.due,
+        refundPending = payment.refundPending,
+    )
+
     @Transactional(readOnly = true)
     fun camps(parent: Parent): List<PortalCamp> {
         val coIds = auth.coChildIds(parent)
@@ -298,7 +305,7 @@ class ParentPortalService(
                 startDate = it.edition.startDate, endDate = it.edition.endDate,
                 childName = it.athlete?.name ?: it.childName, athleteId = it.athlete?.id,
                 status = it.status.name, waitlisted = it.waitlisted, amount = it.totalAmount,
-            )
+            ).withPayment(feriasBillingService.summary(it.id!!))
         }
         val colonias = (
             coloniasRepository.findByParentId(parent.id!!) + coIds.flatMap { coloniasRepository.findByAthleteId(it) }

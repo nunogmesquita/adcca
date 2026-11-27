@@ -9,7 +9,7 @@ import { Alert, BackLink, Button, Icon, PageHeader, Panel } from "@/components/u
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
-import { formatDate, formatMonth } from "@/utils/dateUtils";
+import { formatDate, invoicePeriod } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { PaymentInstructions } from "../components/PaymentInstructions";
 import { usePortalData } from "../hooks/usePortalData";
@@ -42,7 +42,7 @@ function InvoiceBody({ detail }: Readonly<{ detail: PortalInvoiceDetail }>) {
 		<>
 			<PageHeader
 				compact
-				title={t("parent.invoice.title", { month: formatMonth(summary.referenceMonth) })}
+				title={t("parent.invoice.title", { month: invoicePeriod(summary) })}
 				titleAside={<StatusBadge kind="invoice" status={summary.status} />}
 				subtitle={
 					open && summary.dueDate

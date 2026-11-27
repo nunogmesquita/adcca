@@ -172,3 +172,12 @@ export function formatDayShort(dateStr: string): string {
  */
 export const DATE_INPUT_MIN = "1900-01-01";
 export const DATE_INPUT_MAX = "9999-12-31";
+
+/** What an invoice is for: "Férias Desportivas Natal 2026/2027" for a Férias one, else its month. */
+export function invoicePeriod(
+	invoice: Readonly<{ referenceMonth: string; feriasEdition?: string | null }>,
+): string {
+	return invoice.feriasEdition
+		? `Férias Desportivas ${invoice.feriasEdition}`
+		: formatMonth(invoice.referenceMonth);
+}

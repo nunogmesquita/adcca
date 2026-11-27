@@ -7,7 +7,21 @@ import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
+import { shortName } from "@/utils/shortName";
 import type { AdminListConfig } from "../shared/useAdminList";
+
+const PAYMENT_BADGE: Record<string, "green" | "amber" | "gray" | "red"> = {
+	PAID: "green",
+	PARTIAL: "amber",
+	UNPAID: "amber",
+	UNBILLED: "gray",
+};
+
+function paymentLabel(status: string): string {
+	return t(
+		`admin.feriasDesportivas.paymentStatus.${status}` as "admin.feriasDesportivas.paymentStatus.PAID",
+	);
+}
 
 export type FeriasEnrollmentSortField =
 	| "childName"
@@ -16,6 +30,7 @@ export type FeriasEnrollmentSortField =
 	| "parentEmail"
 	| "isAdccaAthlete"
 	| "totalAmount"
+	| "payment"
 	| "status"
 	| "createdAt";
 
@@ -41,6 +56,7 @@ export const FERIAS_ENROLLMENT_COLUMNS: AdminListConfig<
 		label: t("admin.feriasDesportivas.columns.isAdccaAthlete"),
 	},
 	{ key: "totalAmount", card: "amount", label: t("admin.feriasDesportivas.columns.totalAmount") },
+	{ key: "payment", label: t("admin.feriasDesportivas.columns.payment") },
 	{ key: "status", card: "badge", label: t("admin.feriasDesportivas.columns.status") },
 	{ key: "createdAt", card: "hidden", label: t("admin.feriasDesportivas.columns.createdAt") },
 ];
@@ -95,6 +111,18 @@ export function createFeriasEnrollmentsConfig(
 				],
 			},
 			{
+				key: "payment",
+				label: t("admin.feriasDesportivas.filters.payment"),
+				placeholder: t("admin.feriasDesportivas.filters.paymentAll"),
+				options: [
+					...(["UNPAID", "PARTIAL", "PAID", "UNBILLED"] as const).map((status) => ({
+						value: status,
+						label: t(`admin.feriasDesportivas.paymentStatus.${status}`),
+					})),
+					{ value: "REFUND", label: t("admin.feriasDesportivas.filters.refundPending") },
+				],
+			},
+			{
 				key: "isAdccaAthlete",
 				label: t("admin.feriasDesportivas.filters.isAdccaAthlete"),
 				placeholder: t("admin.feriasDesportivas.filters.isAdccaAthleteAll"),
@@ -111,6 +139,8 @@ export function createFeriasEnrollmentsConfig(
 					return e.status === value;
 				case "isAdccaAthlete":
 					return value === "yes" ? e.isAdccaAthlete : !e.isAdccaAthlete;
+				case "payment":
+					return value === "REFUND" ? e.refundPending > 0 : e.paymentStatus === value;
 				default:
 					return true;
 			}
@@ -129,6 +159,8 @@ export function createFeriasEnrollmentsConfig(
 					return e.isAdccaAthlete ? "1" : "0";
 				case "totalAmount":
 					return String(e.totalAmount).padStart(8, "0");
+				case "payment":
+					return e.paymentStatus;
 				case "status":
 					return e.status;
 				case "createdAt":
@@ -146,6 +178,7 @@ export function createFeriasEnrollmentsConfig(
 					? t("admin.feriasDesportivas.daysCount", { count: String(e.selectedDays.length) })
 					: "-",
 			totalAmount: money(e.totalAmount),
+			payment: paymentLabel(e.paymentStatus),
 			status: statusLabel("camp", e.status),
 			createdAt: formatDateTime(e.createdAt),
 		}),
@@ -158,11 +191,16 @@ export function renderFeriasEnrollmentCell(
 ) {
 	switch (field) {
 		case "childName":
-			return <span className="font-medium text-on-surface">{e.childName}</span>;
+			// First and last name in the table; the search still finds the middle names.
+			return (
+				<span className="font-medium text-on-surface" title={e.childName}>
+					{shortName(e.childName)}
+				</span>
+			);
 		case "childBirthDate":
 			return <span className="text-text-light">{formatDate(e.childBirthDate)}</span>;
 		case "parentName":
-			return e.parentName;
+			return <span title={e.parentName}>{shortName(e.parentName)}</span>;
 		case "parentEmail":
 			return (
 				<span className="block truncate text-text-light" title={e.parentEmail}>
@@ -177,6 +215,19 @@ export function renderFeriasEnrollmentCell(
 			);
 		case "totalAmount":
 			return <span className="font-medium">{money(e.totalAmount)}</span>;
+		case "payment":
+			return (
+				<span className="flex flex-wrap gap-1">
+					<Badge variant={PAYMENT_BADGE[e.paymentStatus] ?? "gray"}>
+						{paymentLabel(e.paymentStatus)}
+					</Badge>
+					{e.refundPending > 0 && (
+						<Badge variant="red">
+							{t("admin.feriasDesportivas.refundBadge", { amount: money(e.refundPending) })}
+						</Badge>
+					)}
+				</span>
+			);
 		case "status":
 			return <StatusBadge kind="camp" status={campStatus(e)} />;
 		case "createdAt":

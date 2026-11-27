@@ -21,6 +21,8 @@ export interface InvoiceListItem {
 	createdAt: string | null;
 	/** How many invoice files (the certified fatura, say) are attached. */
 	attachmentCount: number;
+	/** The Férias edition a Férias invoice is for; null for any other invoice. */
+	feriasEdition?: string | null;
 }
 
 export interface InvoiceLineItem {

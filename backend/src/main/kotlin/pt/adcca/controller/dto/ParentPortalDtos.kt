@@ -190,6 +190,8 @@ data class PortalInvoiceSummary(
     val sharedView: Boolean = false,
     /** Shared view billing more than the lines shown: the whole amount, which the reference pays. */
     val invoiceTotal: BigDecimal? = null,
+    /** The Férias edition a Férias invoice is for, shown in place of the month; null otherwise. */
+    val feriasEdition: String? = null,
 )
 
 data class PortalInvoiceDetail(
@@ -251,6 +253,11 @@ data class PortalCamp(
     val status: String,
     val waitlisted: Boolean,
     val amount: BigDecimal,
+    /** Férias: UNBILLED, UNPAID, PARTIAL or PAID; null for Colónias. */
+    val paymentStatus: String? = null,
+    /** Férias: still to pay, and owed back by the club. */
+    val amountDue: BigDecimal? = null,
+    val refundPending: BigDecimal? = null,
 )
 
 /** What the family can do about the holiday camps now; the portal shows the section only if any. */

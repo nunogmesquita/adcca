@@ -32,6 +32,22 @@ import {
 	renderFeriasEnrollmentCell,
 } from "./feriasEnrollments.config";
 
+/**
+ * The tab to open on: the open edition (the earliest, if several), else the next one to start,
+ * else the first that exists.
+ */
+export function defaultTab(
+	editions: FeriasDesportivasEdition[],
+	today: string = new Date().toISOString().slice(0, 10),
+): FeriasDesportivasType {
+	const byStart = [...editions].sort((a, b) => a.startDate.localeCompare(b.startDate));
+	const pick =
+		byStart.find((e) => e.isOpen) ??
+		byStart.find((e) => e.startDate >= today) ??
+		FERIAS_TYPES.map((type) => editions.find((e) => e.type === type)).find(Boolean);
+	return (pick?.type as FeriasDesportivasType | undefined) ?? "SEPTEMBER";
+}
+
 export function FeriasDesportivasAdminPage() {
 	const navigate = useNavigate();
 	const { seasons, selectedSeason, setSelectedSeason } = useRememberedSeasonSelection("ferias");
@@ -45,7 +61,10 @@ export function FeriasDesportivasAdminPage() {
 		if (!selectedSeason) return;
 		setLoadingEditions(true);
 		fetchAdminFeriasEditions(selectedSeason)
-			.then(setEditions)
+			.then((loaded) => {
+				setEditions(loaded);
+				setActiveTab(defaultTab(loaded));
+			})
 			.catch(reportRequestFailure)
 			.finally(() => setLoadingEditions(false));
 	}, [selectedSeason]);

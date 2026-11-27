@@ -31,7 +31,7 @@ describe("phone list fields", () => {
 		[
 			"férias desportivas",
 			FERIAS_ENROLLMENT_COLUMNS,
-			["childName", "parentName", "totalAmount", "status"],
+			["childName", "parentName", "totalAmount", "payment", "status"],
 		],
 		[
 			"equipment orders",
