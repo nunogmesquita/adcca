@@ -43,6 +43,7 @@ import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
 import pt.adcca.service.FeriasAvailability
 import pt.adcca.service.AthleteEventService
+import pt.adcca.service.ChildIdentity
 import pt.adcca.service.FeriasBillingService
 import pt.adcca.service.FeriasBookingResult
 import pt.adcca.service.FeriasSiblingService
@@ -393,6 +394,7 @@ class FeriasDesportivasController(
         }
 
         val athlete = submitter.athleteId?.let { findAthlete(it) }
+        refuseRepeatedChildren(request, athlete?.nif)
         val result = performEnrollment(
             editionId = request.editionId,
             parentId = submitter.parentId,
@@ -417,6 +419,24 @@ class FeriasDesportivasController(
             enrollmentService.announceTogether(listOf(result) + siblings)
         }
         return result.toPublicResponse()
+    }
+
+    /**
+     * Each child on the form must be a different child: a brother or sister can't have the first
+     * child's (or another sibling's) NIF, or the same name and birth date. Checked before anything is
+     * booked, since the same child would otherwise just have their days merged.
+     */
+    private fun refuseRepeatedChildren(request: PublicFeriasDesportivasEnrollmentRequest, athleteNif: String?) {
+        val siblings = request.siblings.orEmpty()
+        if (siblings.isEmpty()) return
+        val nifs = listOfNotNull(request.childNif?.trim()?.ifBlank { null } ?: athleteNif) +
+            siblings.map { it.childNif.trim() }
+        val children = listOf(request.childName to request.childBirthDate) +
+            siblings.map { it.childName to it.childBirthDate }
+        val people = children.map { (name, birth) -> "${ChildIdentity.normalize(name)}|$birth" }
+        if (nifs.size != nifs.toSet().size || people.size != people.toSet().size) {
+            throw BadRequestException(Messages.FERIAS_SIBLING_REPEATED)
+        }
     }
 
     /**

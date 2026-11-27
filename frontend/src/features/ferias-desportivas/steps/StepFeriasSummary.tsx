@@ -6,7 +6,12 @@ import { formatDayShort } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { FeriasSiblingsEditor } from "../components/FeriasSiblingsEditor";
 import { feriasPricing } from "../feriasPricing";
-import { bestDiscount, type FeriasSiblingDraft, siblingReady } from "../siblingDrafts";
+import {
+	bestDiscount,
+	type FeriasSiblingDraft,
+	repeatedSiblings,
+	siblingReady,
+} from "../siblingDrafts";
 
 const NO_SIBLINGS: FeriasSiblingDraft[] = [];
 
@@ -66,6 +71,10 @@ export function StepFeriasSummary({
 	onSubmit,
 }: Readonly<StepFeriasSummaryProps>) {
 	const siblingPercent = edition?.siblingDiscountPercent ?? null;
+	const repeated = useMemo(
+		() => repeatedSiblings({ childName, childBirthDate, childNif }, siblings),
+		[childName, childBirthDate, childNif, siblings],
+	);
 	const educatorPercent = educatorChild ? (edition?.educatorDiscountPercent ?? null) : null;
 	// Siblings on the form count as siblings: the first child gets the sibling discount too.
 	const withSibling = siblingDiscount || siblings.length > 0;
@@ -168,6 +177,7 @@ export function StepFeriasSummary({
 					siblings={siblings}
 					setSiblings={setSiblings}
 					defaultDays={selectedDays}
+					repeated={repeated}
 				/>
 			)}
 
@@ -240,7 +250,8 @@ export function StepFeriasSummary({
 				canProceed={
 					healthFit &&
 					healthNoContraindication &&
-					(edition == null || siblings.every((s) => siblingReady(s, edition)))
+					(edition == null || siblings.every((s) => siblingReady(s, edition))) &&
+					repeated.size === 0
 				}
 				nextLabel={t("ferias.stepSummary.submitButton")}
 			/>

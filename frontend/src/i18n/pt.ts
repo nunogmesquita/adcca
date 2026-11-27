@@ -1295,6 +1295,8 @@ export const pt = {
 			hintDiscount:
 				"Os irmãos inscritos aqui têm o desconto de irmãos de {{percent}}% e ficam na mesma nota de pagamento.",
 			declarationsAll: "As declarações valem para todas as crianças desta inscrição.",
+			repeated:
+				"Esta criança já está nesta inscrição (mesmo NIF, ou mesmo nome e data de nascimento).",
 		},
 		editionCards: {
 			title: "Escolha a edição",

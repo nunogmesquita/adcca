@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { bestDiscount, newSiblingDraft, siblingReady } from "./siblingDrafts";
+import { bestDiscount, newSiblingDraft, repeatedSiblings, siblingReady } from "./siblingDrafts";
 
 const edition = {
 	startDate: "2026-12-21",
@@ -31,5 +31,37 @@ describe("siblingDrafts", () => {
 		expect(bestDiscount(edition, true, false)).toBe(10);
 		expect(bestDiscount(edition, true, true)).toBe(15);
 		expect(bestDiscount(edition, false, false)).toBeNull();
+	});
+
+	it("flags a sibling who repeats a child of the form", () => {
+		const first = { childName: "Pedro Silva", childBirthDate: "2015-03-10", childNif: "123456789" };
+		const sameNif = {
+			...newSiblingDraft([]),
+			key: "a",
+			childName: "Ana",
+			childBirthDate: "2017-01-01",
+			childNif: "123456789",
+		};
+		const samePerson = {
+			...newSiblingDraft([]),
+			key: "b",
+			childName: "pedro  silva",
+			childBirthDate: "2015-03-10",
+			childNif: "234567899",
+		};
+		const other = {
+			...newSiblingDraft([]),
+			key: "c",
+			childName: "Rui",
+			childBirthDate: "2018-01-01",
+			childNif: "345678907",
+		};
+		const twice = { ...other, key: "d" };
+
+		expect([...repeatedSiblings(first, [sameNif, samePerson, other, twice])]).toEqual([
+			"a",
+			"b",
+			"d",
+		]);
 	});
 });

@@ -16,6 +16,8 @@ interface FeriasSiblingsEditorProps {
 	setSiblings: (siblings: FeriasSiblingDraft[]) => void;
 	/** The first child's days, which a new sibling starts with. */
 	defaultDays: string[];
+	/** Siblings that repeat a child of the form (same NIF, or same name and birth date). */
+	repeated?: Set<string>;
 }
 
 /**
@@ -27,6 +29,7 @@ export function FeriasSiblingsEditor({
 	siblings,
 	setSiblings,
 	defaultDays,
+	repeated,
 }: Readonly<FeriasSiblingsEditorProps>) {
 	function update(key: string, change: Partial<FeriasSiblingDraft>) {
 		setSiblings(siblings.map((s) => (s.key === key ? { ...s, ...change } : s)));
@@ -84,6 +87,11 @@ export function FeriasSiblingsEditor({
 								required
 							/>
 						</div>
+						{repeated?.has(sibling.key) && (
+							<p role="alert" className="text-sm text-status-danger-text">
+								{t("ferias.siblings.repeated")}
+							</p>
+						)}
 						{edition.educatorDiscountPercent != null && (
 							<YesNoField
 								question={t("ferias.stepChildInfo.educatorQuestion", {

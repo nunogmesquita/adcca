@@ -320,6 +320,9 @@ object Messages {
     const val FERIAS_BOOKING_NOT_EDITABLE =
         "Esta inscrição está cancelada ou em lista de espera e não pode ser alterada"
     const val FERIAS_EDUCATOR_PERCENT = "O desconto de filho de educador deve estar entre 1% e 100%"
+    const val FERIAS_SIBLING_REPEATED =
+        "Cada criança da inscrição tem de ser diferente: os irmãos não podem repetir o NIF " +
+            "nem o nome e a data de nascimento"
     const val FERIAS_SIBLING_PERCENT = "O desconto de irmãos deve estar entre 1% e 100%"
     const val FERIAS_NO_SIBLING_DISCOUNT = "Esta edição não tem desconto de irmãos"
     const val FERIAS_SIBLINGS_SAME_EDITION = "Escolha pelo menos um irmão inscrito na mesma edição"

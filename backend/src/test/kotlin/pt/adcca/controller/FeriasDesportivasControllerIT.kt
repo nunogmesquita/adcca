@@ -330,7 +330,7 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         for (tooYoungOrOld in listOf("2022-01-01", "2013-12-31")) {
             enrollWith(tooYoungOrOld).andExpect {
                 status { isBadRequest() }
-                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("dos 6 anos (1.º ano) aos 13 anos (7.º ano)")) }
+                jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("dos 6 (1.º ano) aos 13 anos (7.º ano)")) }
             }
         }
         // Turning 6 only on 31 December, and turning 13 on 1 January.
@@ -988,5 +988,38 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             jsonPath("$.siblingClaimStatus") { value("LINKED") }
             jsonPath("$.siblings[0].childName") { value("Irmã Dois") }
         }
+    }
+
+    @Test
+    fun `a sibling can't repeat a child of the same form, and nothing is booked`() {
+        val editionId = createEdition(mapOf("siblingDiscountPercent" to 10))
+        val email = "fd-rep-${System.nanoTime()}@test.com"
+        fun signUp(siblingNif: String, siblingName: String, siblingBirth: String) =
+            mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+                contentType = MediaType.APPLICATION_JSON
+                header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
+                content = objectMapper.writeValueAsString(
+                    mapOf(
+                        "editionId" to editionId, "parentName" to "Rep Parent", "parentEmail" to email,
+                        "childName" to "Irmão Um", "childBirthDate" to "2015-03-10", "healthDeclaration" to true,
+                        "childNif" to "123456789", "selectedDays" to listOf("2027-07-06"),
+                        "siblings" to listOf(
+                            mapOf(
+                                "childName" to siblingName, "childBirthDate" to siblingBirth,
+                                "childNif" to siblingNif, "selectedDays" to listOf("2027-07-07"),
+                            ),
+                        ),
+                    ),
+                )
+            }
+
+        signUp("123456789", "Irmã Dois", "2017-05-05").andExpect {
+            status { isBadRequest() }
+            jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("tem de ser diferente")) }
+        }
+        signUp("234567899", "irmão  um", "2015-03-10").andExpect { status { isBadRequest() } }
+
+        mockMvc.get("/api/v1/admin/ferias-desportivas/editions/$editionId/enrollments")
+            .andExpect { jsonPath("$.length()") { value(0) } }
     }
 }

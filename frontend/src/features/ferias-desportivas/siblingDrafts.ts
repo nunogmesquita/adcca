@@ -40,6 +40,43 @@ export function siblingReady(
 	);
 }
 
+/** The first child as the form has them, to tell siblings apart from them. */
+export interface FirstChild {
+	childName: string;
+	childBirthDate: string;
+	/** Empty for an existing athlete, whose NIF is on their record. */
+	childNif: string;
+}
+
+function personKey(name: string, birthDate: string): string {
+	const plain = name
+		.normalize("NFD")
+		.replace(/\p{M}+/gu, "")
+		.toLowerCase()
+		.trim()
+		.replace(/\s+/g, " ");
+	return `${plain}|${birthDate}`;
+}
+
+/**
+ * The keys of the siblings that repeat a child of the form: the same NIF, or the same name and
+ * birth date, as the first child or an earlier sibling. Each child must be a different one.
+ */
+export function repeatedSiblings(first: FirstChild, siblings: FeriasSiblingDraft[]): Set<string> {
+	const nifs = new Set(first.childNif ? [first.childNif] : []);
+	const people = new Set([personKey(first.childName, first.childBirthDate)]);
+	const repeated = new Set<string>();
+	for (const s of siblings) {
+		const person = personKey(s.childName, s.childBirthDate);
+		const nifTaken = s.childNif.length === 9 && nifs.has(s.childNif);
+		const personTaken = s.childName.trim() !== "" && s.childBirthDate !== "" && people.has(person);
+		if (nifTaken || personTaken) repeated.add(s.key);
+		if (s.childNif) nifs.add(s.childNif);
+		people.add(person);
+	}
+	return repeated;
+}
+
 /** The discount a child gets: the bigger of the sibling and educator ones, never both. */
 export function bestDiscount(
 	edition: FeriasDesportivasEdition,
