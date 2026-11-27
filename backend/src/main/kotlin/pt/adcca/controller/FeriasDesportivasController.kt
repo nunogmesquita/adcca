@@ -42,7 +42,14 @@ import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.service.DocumentService
 import pt.adcca.service.FeriasAvailability
+import pt.adcca.service.AthleteEventService
+import pt.adcca.service.FeriasBillingService
 import pt.adcca.service.FeriasBookingResult
+import pt.adcca.service.FeriasPaymentPreview
+import pt.adcca.controller.dto.FeriasChangeRequest
+import pt.adcca.controller.dto.FeriasPaymentPreviewResponse
+import pt.adcca.controller.dto.FeriasRefundResponse
+import pt.adcca.model.FeriasRefund
 import pt.adcca.service.FeriasCalendar
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
@@ -67,6 +74,7 @@ class FeriasDesportivasController(
     private val documentService: DocumentService,
     private val feriasAvailability: FeriasAvailability,
     private val athleteRepository: AthleteRepository,
+    private val billingService: FeriasBillingService,
 ) {
 
     // --- Admin: Editions ---
@@ -233,11 +241,42 @@ class FeriasDesportivasController(
             childName = request.childName,
             childBirthDate = request.childBirthDate,
             childNif = request.childNif,
-            isAdccaAthlete = request.isAdccaAthlete,
             observations = request.observations,
         )
         return enrollment.toResponse()
     }
+
+    /** What new days (and rate) would do to the booking's payments, before the admin confirms. */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/changes/preview")
+    fun previewChange(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: FeriasChangeRequest,
+    ): FeriasPaymentPreviewResponse {
+        val preview = enrollmentService.previewChange(id, request.selectedDays, request.isAdccaAthlete)
+        return preview.payment.toResponse(preview.fullDays)
+    }
+
+    @PutMapping("/admin/ferias-desportivas/enrollments/{id}/changes")
+    @Transactional
+    fun applyChange(
+        @PathVariable id: UUID,
+        @Valid @RequestBody request: FeriasChangeRequest,
+    ): FeriasDesportivasEnrollmentResponse =
+        enrollmentService.applyChange(id, request.selectedDays, request.isAdccaAthlete).toResponse()
+
+    @GetMapping("/admin/ferias-desportivas/enrollments/{id}/cancel/preview")
+    fun previewCancel(@PathVariable id: UUID): FeriasPaymentPreviewResponse =
+        enrollmentService.previewCancel(id).toResponse(emptyList())
+
+    /** Refunds still to make by hand, all of them or one edition's. */
+    @GetMapping("/admin/ferias-desportivas/refunds")
+    fun pendingRefunds(@RequestParam(required = false) editionId: UUID?): List<FeriasRefundResponse> =
+        billingService.pendingRefunds(editionId).map { it.toResponse() }
+
+    @PutMapping("/admin/ferias-desportivas/refunds/{id}/done")
+    @Transactional
+    fun markRefunded(@PathVariable id: UUID): FeriasRefundResponse =
+        billingService.markRefunded(id, AthleteEventService.currentActor()).toResponse()
 
     @PutMapping("/admin/ferias-desportivas/enrollments/{id}/cancel")
     @Transactional
@@ -431,6 +470,7 @@ class FeriasDesportivasController(
     }
 
     private fun FeriasDesportivasEnrollment.toResponse(): FeriasDesportivasEnrollmentResponse {
+        val payment = billingService.summary(id!!)
         return FeriasDesportivasEnrollmentResponse(
             id = id.toString(),
             editionId = edition.id.toString(),
@@ -458,6 +498,33 @@ class FeriasDesportivasController(
             waitlisted = waitlisted,
             observations = observations,
             createdAt = createdAt?.toString(),
+            paymentStatus = payment.status.name,
+            amountPaid = payment.paid,
+            amountDue = payment.due,
+            refundPending = payment.refundPending,
         )
     }
+
+    private fun FeriasPaymentPreview.toResponse(fullDays: List<LocalDate>) = FeriasPaymentPreviewResponse(
+        oldTotal = oldTotal,
+        newTotal = newTotal,
+        paid = paid,
+        unpaidBefore = unpaidBefore,
+        unpaidAfter = unpaidAfter,
+        newInvoice = newInvoice,
+        refund = refund,
+        fullDays = fullDays.map { it.toString() },
+    )
+
+    private fun FeriasRefund.toResponse() = FeriasRefundResponse(
+        id = id.toString(),
+        enrollmentId = enrollment.id.toString(),
+        childName = enrollment.childName,
+        parentName = enrollment.parent.name,
+        editionName = enrollment.edition.name,
+        amount = amount,
+        reason = reason,
+        createdAt = createdAt?.toString(),
+        refundedAt = refundedAt?.toString(),
+    )
 }

@@ -37,6 +37,7 @@ class FeriasDesportivasEnrollmentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val availability: FeriasAvailability,
+    private val billing: FeriasBillingService,
 ) {
 
     private data class EnrollmentContext(
@@ -237,12 +238,19 @@ class FeriasDesportivasEnrollmentService(
     }
 
     private fun snapshotPrices(booking: FeriasDesportivasEnrollment, edition: FeriasDesportivasEdition) {
-        val athlete = booking.isAdccaAthlete
-        booking.pricePerDay = (if (athlete) edition.pricePerDayAthlete else edition.pricePerDayNonAthlete)
-            ?: throw BadRequestException(Messages.FERIAS_DAY_PRICE_MISSING)
-        booking.pricePerWeek = if (athlete) edition.pricePerWeekAthlete else edition.pricePerWeekNonAthlete
-        booking.pricePerEdition = if (athlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete
+        val prices = ratePrices(edition, booking.isAdccaAthlete)
+        booking.pricePerDay = prices.day
+        booking.pricePerWeek = prices.week
+        booking.pricePerEdition = prices.edition
     }
+
+    /** The edition's current rates for an athlete or anyone else. */
+    private fun ratePrices(edition: FeriasDesportivasEdition, athlete: Boolean) = FeriasPrices(
+        day = (if (athlete) edition.pricePerDayAthlete else edition.pricePerDayNonAthlete)
+            ?: throw BadRequestException(Messages.FERIAS_DAY_PRICE_MISSING),
+        week = if (athlete) edition.pricePerWeekAthlete else edition.pricePerWeekNonAthlete,
+        edition = if (athlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete,
+    )
 
     /**
      * Moves waitlisted days that now have a place into the child's confirmed booking, oldest waiting
@@ -321,6 +329,64 @@ class FeriasDesportivasEnrollmentService(
         return FeriasPricing.quote(FeriasCalendar.openDays(edition), selectedDays, prices)
     }
 
+    // --- Admin changes ---
+
+    /** What changing the booking's days (and rate) would cost or give back, without changing it. */
+    @Transactional(readOnly = true)
+    fun previewChange(bookingId: UUID, days: List<LocalDate>, isAdccaAthlete: Boolean): FeriasChangePreview {
+        val booking = editableBooking(bookingId)
+        val newDays = days.distinct().sorted()
+        validateSelectedDays(newDays, booking.edition)
+        val full = availability.fullDays(booking.edition, newDays - booking.days().toSet(), excluding = booking.id)
+        val sameRate = isAdccaAthlete == booking.isAdccaAthlete
+        val prices = if (sameRate) pricesOf(booking) else ratePrices(booking.edition, isAdccaAthlete)
+        val total = FeriasPricing.quote(FeriasCalendar.openDays(booking.edition), newDays, prices).total
+        return FeriasChangePreview(payment = billing.preview(booking, total), fullDays = full)
+    }
+
+    /**
+     * The admin changes a confirmed booking's days or rate: days can be added (when there is a place)
+     * or removed, the whole booking is repriced, the difference billed or owed back after commit,
+     * and the family emailed. Days freed go to the waiting list.
+     */
+    @Transactional
+    fun applyChange(bookingId: UUID, days: List<LocalDate>, isAdccaAthlete: Boolean): FeriasDesportivasEnrollment {
+        editionRepository.findByIdForUpdate(findById(bookingId).edition.id!!)
+        val booking = editableBooking(bookingId)
+        val newDays = days.distinct().sorted()
+        if (newDays.isEmpty()) throw BadRequestException(Messages.FERIAS_NO_DAYS_LEFT)
+        validateSelectedDays(newDays, booking.edition)
+        val full = availability.fullDays(booking.edition, newDays - booking.days().toSet(), excluding = booking.id)
+        if (full.isNotEmpty()) {
+            throw BadRequestException(
+                Messages.FERIAS_DAYS_FULL.format(full.joinToString(", ") { it.format(DAY_FORMAT) }),
+            )
+        }
+        val freed = booking.days() - newDays.toSet()
+        if (isAdccaAthlete != booking.isAdccaAthlete) {
+            booking.isAdccaAthlete = isAdccaAthlete
+            snapshotPrices(booking, booking.edition)
+        }
+        booking.selectedDays = newDays.map { it.toString() }
+        reprice(booking)
+        val saved = enrollmentRepository.saveAndFlush(booking)
+        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(saved.id!!), FeriasChange.CHANGED))
+        if (freed.isNotEmpty()) promoteFromWaitlist(booking.edition.id!!)
+        return saved
+    }
+
+    /** What cancelling the booking would give back or stop asking for. */
+    @Transactional(readOnly = true)
+    fun previewCancel(bookingId: UUID): FeriasPaymentPreview = billing.preview(findById(bookingId), BigDecimal.ZERO)
+
+    private fun editableBooking(bookingId: UUID): FeriasDesportivasEnrollment {
+        val booking = findById(bookingId)
+        if (booking.waitlisted || booking.status == FeriasDesportivasEnrollmentStatus.CANCELLED) {
+            throw BadRequestException(Messages.FERIAS_BOOKING_NOT_EDITABLE)
+        }
+        return booking
+    }
+
     // --- Read / Update / Delete ---
 
     @Transactional(readOnly = true)
@@ -338,14 +404,12 @@ class FeriasDesportivasEnrollmentService(
         childName: String,
         childBirthDate: LocalDate,
         childNif: String? = null,
-        isAdccaAthlete: Boolean,
         observations: String?,
     ): FeriasDesportivasEnrollment {
         val enrollment = findById(enrollmentId)
         enrollment.childName = childName.trim()
         enrollment.childBirthDate = childBirthDate
         enrollment.childNif = childNif?.trim()?.ifBlank { null }
-        enrollment.isAdccaAthlete = isAdccaAthlete
         enrollment.observations = observations?.trim()?.ifBlank { null }
         return enrollmentRepository.save(enrollment)
     }
@@ -422,4 +486,10 @@ data class FeriasBookingResult(
     val waitlistedDays: List<LocalDate>,
     /** True when the days were added to a booking the child already had. */
     val merged: Boolean,
+)
+
+/** A change the admin is about to make: what it does to the payments, and any added day that is full. */
+data class FeriasChangePreview(
+    val payment: FeriasPaymentPreview,
+    val fullDays: List<LocalDate>,
 )

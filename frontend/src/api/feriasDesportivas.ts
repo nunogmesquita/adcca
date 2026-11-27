@@ -115,6 +115,12 @@ export interface FeriasDesportivasEnrollmentResponse {
 	waitlisted: boolean;
 	observations: string | null;
 	createdAt: string | null;
+	/** UNBILLED, UNPAID, PARTIAL or PAID, from the booking's own invoices. */
+	paymentStatus: string;
+	amountPaid: number;
+	amountDue: number;
+	/** Owed back by hand and not refunded yet. */
+	refundPending: number;
 }
 
 // --- API functions ---

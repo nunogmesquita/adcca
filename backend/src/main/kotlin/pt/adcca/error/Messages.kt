@@ -307,6 +307,10 @@ object Messages {
     const val FERIAS_DAY_TOO_LATE = "Pelo formulário só pode inscrever a partir de amanhã. Contacte o clube."
     const val FERIAS_CHILD_OTHER_GUARDIAN =
         "Esta criança já foi inscrita nesta edição por outro encarregado de educação. Contacte o clube."
+    const val FERIAS_REFUND_NOT_FOUND = "Reembolso não encontrado: %s"
+    const val FERIAS_NO_DAYS_LEFT = "Uma inscrição tem de ter pelo menos um dia. Para a retirar, cancele-a."
+    const val FERIAS_BOOKING_NOT_EDITABLE =
+        "Esta inscrição está cancelada ou em lista de espera e não pode ser alterada"
     const val FERIAS_DAYS_FULL = "Já não há vagas para: %s"
     const val FERIAS_DAY_PRICE_MISSING = "Preço por dia não configurado para esta edição"
     const val FERIAS_ENROLLMENT_NOT_FOUND = "Inscrição de férias desportivas não encontrada: %s"

@@ -105,6 +105,17 @@ export interface AdminNotifications {
 	coachChildClaims?: NotificationSection<DiscountClaimNotification>;
 	/** Games that ended more than three hours ago without a score. */
 	gamesMissingResult?: NotificationSection<GameResultMissingNotification>;
+	/** Férias money owed back by hand. */
+	feriasRefunds?: NotificationSection<FeriasRefundNotification>;
+}
+
+/** A Férias refund the club still has to make; it clears once marked refunded. */
+export interface FeriasRefundNotification {
+	refundId: string;
+	enrollmentId: string;
+	childName: string;
+	editionName: string;
+	amount: number;
 }
 
 /** A game played with no result typed yet; it clears once someone saves the score. */

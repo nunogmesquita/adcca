@@ -724,7 +724,8 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$.childName") { value("Updated Name") }
             jsonPath("$.childBirthDate") { value("2016-01-15") }
-            jsonPath("$.isAdccaAthlete") { value(false) }
+            // The rate changes only through a change of days, which reprices the booking.
+            jsonPath("$.isAdccaAthlete") { value(true) }
             jsonPath("$.observations") { value("Updated obs") }
         }
     }
@@ -833,5 +834,47 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     private fun MockHttpServletRequestDsl.verifiedParent() {
         val email = objectMapper.readTree(content as String)["parentEmail"]?.asText() ?: return
         header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
+    }
+
+    @Test
+    fun `the admin previews and applies a change of days, and previews a cancellation`() {
+        val (_, enrollmentId) = createEnrollment(days = listOf("2027-07-06", "2027-07-07"))
+        val change = objectMapper.writeValueAsString(
+            mapOf("selectedDays" to listOf("2027-07-06", "2027-07-07", "2027-07-08"), "isAdccaAthlete" to true),
+        )
+
+        mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId/changes/preview") {
+            contentType = MediaType.APPLICATION_JSON
+            content = change
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.oldTotal") { value(50.00) }
+            jsonPath("$.newTotal") { value(75.00) }
+            jsonPath("$.fullDays.length()") { value(0) }
+        }
+
+        mockMvc.put("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId/changes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = change
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.selectedDays.length()") { value(3) }
+            jsonPath("$.totalAmount") { value(75.00) }
+        }
+
+        mockMvc.get("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId/cancel/preview").andExpect {
+            status { isOk() }
+            jsonPath("$.newTotal") { value(0) }
+        }
+
+        mockMvc.put("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId/changes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(mapOf("selectedDays" to emptyList<String>(), "isAdccaAthlete" to true))
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `pending refunds are listed`() {
+        mockMvc.get("/api/v1/admin/ferias-desportivas/refunds").andExpect { status { isOk() } }
     }
 }

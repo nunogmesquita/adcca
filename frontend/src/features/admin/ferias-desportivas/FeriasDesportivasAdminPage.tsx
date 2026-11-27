@@ -25,6 +25,7 @@ import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { AttendanceExportDialog } from "./AttendanceExportDialog";
+import { FeriasRefundsPanel } from "./FeriasRefundsPanel";
 import {
 	createFeriasEnrollmentsConfig,
 	type FeriasEnrollmentSortField,
@@ -246,6 +247,8 @@ export function FeriasDesportivasAdminPage() {
 					onEdit={() => navigate(`/admin/ferias-desportivas/editions/${currentEdition.id}/edit`)}
 				/>
 			)}
+
+			{currentEdition && <FeriasRefundsPanel editionId={currentEdition.id} />}
 
 			{content}
 

@@ -45,6 +45,7 @@ class FeriasDesportivasEnrollmentServiceTest {
     private val eventPublisher = mock<ApplicationEventPublisher>()
     private val invoiceLineItemRepository = mock<InvoiceLineItemRepository>()
     private val invoiceAdjustmentService = mock<InvoiceAdjustmentService>()
+    private val billing = mock<FeriasBillingService>()
 
     private val service = FeriasDesportivasEnrollmentService(
         invoiceLineItemRepository = invoiceLineItemRepository,
@@ -55,6 +56,7 @@ class FeriasDesportivasEnrollmentServiceTest {
         parentRepository = parentRepository,
         athleteRepository = athleteRepository,
         availability = FeriasAvailability(enrollmentRepository),
+        billing = billing,
     )
 
     private val maria = parent("Maria")
@@ -262,7 +264,6 @@ class FeriasDesportivasEnrollmentServiceTest {
             enrollmentId = booking.id!!,
             childName = "Maria",
             childBirthDate = LocalDate.of(2016, 5, 20),
-            isAdccaAthlete = false,
             observations = "Updated",
         )
 
@@ -293,5 +294,40 @@ class FeriasDesportivasEnrollmentServiceTest {
     fun `deleteEnrollment of an unknown booking is not found`() {
         assertThrows(NotFoundException::class.java) { service.deleteEnrollment(UUID.randomUUID()) }
         assertNull(store.firstOrNull())
+    }
+
+    @Test
+    fun `the admin changes a booking's days, repriced, and freed days promote the waitlist`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val joao = book(days = july(6, 7, 8, 9, 10)).confirmed!!
+        val ana = book(name = "Ana", nif = "111111111", days = july(6))
+
+        val changed = service.applyChange(joao.id!!, july(7, 8, 9, 10, 13), isAdccaAthlete = false)
+
+        assertEquals(july(7, 8, 9, 10, 13), changed.days())
+        assertEquals(0, BigDecimal("150.00").compareTo(changed.totalAmount)) // 5 days x 30, no full week
+        assertEquals(july(6), store.first { it.childName == "Ana" && !it.waitlisted }.days())
+        assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, ana.waitlisted!!.status)
+    }
+
+    @Test
+    fun `the admin can't add a full day or leave a booking with none`() {
+        edition.maxCapacity = 1
+        book(name = "Ana", nif = "111111111", days = july(6))
+        val joao = book(days = july(7)).confirmed!!
+
+        assertThrows(BadRequestException::class.java) { service.applyChange(joao.id!!, july(6, 7), false) }
+        assertThrows(BadRequestException::class.java) { service.applyChange(joao.id!!, emptyList(), false) }
+    }
+
+    @Test
+    fun `changing the rate prices the booking at the edition's other rate`() {
+        val joao = book(days = july(6)).confirmed!!
+
+        val changed = service.applyChange(joao.id!!, july(6), isAdccaAthlete = true)
+
+        assertTrue(changed.isAdccaAthlete)
+        assertEquals(0, BigDecimal("25.00").compareTo(changed.totalAmount))
     }
 }

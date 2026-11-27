@@ -230,6 +230,45 @@ data class FeriasDesportivasEnrollmentResponse(
     @field:Size(max = 2000)
     val observations: String?,
     val createdAt: String?,
+    /** UNBILLED, UNPAID, PARTIAL or PAID, from the booking's own invoices. */
+    val paymentStatus: String,
+    val amountPaid: BigDecimal,
+    val amountDue: BigDecimal,
+    /** Owed back by hand and not refunded yet. */
+    val refundPending: BigDecimal,
+)
+
+/** The admin's new days (and rate) for a booking. */
+data class FeriasChangeRequest(
+    @field:jakarta.validation.constraints.NotEmpty(message = Messages.FERIAS_NO_DAYS_LEFT)
+    val selectedDays: List<LocalDate>,
+    @get:JsonProperty("isAdccaAthlete")
+    val isAdccaAthlete: Boolean,
+)
+
+/** What a change or a cancellation would do to the booking's payments. */
+data class FeriasPaymentPreviewResponse(
+    val oldTotal: BigDecimal,
+    val newTotal: BigDecimal,
+    val paid: BigDecimal,
+    val unpaidBefore: BigDecimal,
+    val unpaidAfter: BigDecimal,
+    val newInvoice: BigDecimal,
+    val refund: BigDecimal,
+    /** Added days with no place left: the change would be refused. */
+    val fullDays: List<String> = emptyList(),
+)
+
+data class FeriasRefundResponse(
+    val id: String,
+    val enrollmentId: String,
+    val childName: String,
+    val parentName: String,
+    val editionName: String,
+    val amount: BigDecimal,
+    val reason: String,
+    val createdAt: String?,
+    val refundedAt: String?,
 )
 
 data class UpdateFeriasDesportivasEnrollmentRequest(
@@ -243,8 +282,6 @@ data class UpdateFeriasDesportivasEnrollmentRequest(
     @field:Size(max = 9)
     @field:PtNif
     val childNif: String? = null,
-
-    val isAdccaAthlete: Boolean = false,
 
     @field:Size(max = 2000)
     val observations: String? = null,

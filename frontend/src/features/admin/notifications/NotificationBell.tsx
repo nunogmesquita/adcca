@@ -51,6 +51,7 @@ export function NotificationBell() {
 		siblingClaims = NO_ITEMS,
 		coachChildClaims = NO_ITEMS,
 		gamesMissingResult = NO_ITEMS,
+		feriasRefunds = NO_ITEMS,
 	} = notifications;
 	const isEmpty =
 		duplicates.total === 0 &&
@@ -65,7 +66,8 @@ export function NotificationBell() {
 		emailChangeRequests.total === 0 &&
 		siblingClaims.total === 0 &&
 		coachChildClaims.total === 0 &&
-		gamesMissingResult.total === 0;
+		gamesMissingResult.total === 0 &&
+		feriasRefunds.total === 0;
 	const close = () => setOpen(false);
 	useEscapeKey(open, close);
 
@@ -272,6 +274,33 @@ export function NotificationBell() {
 																month: "long",
 																timeZone: "Europe/Lisbon",
 															}).format(new Date(game.startsAt)),
+														})}
+													</p>
+												</li>
+											))}
+										</ul>
+									</section>
+								)}
+								{feriasRefunds.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.feriasRefundsTitle")}
+											total={feriasRefunds.total}
+										/>
+										<ul className="divide-y divide-border">
+											{feriasRefunds.items.map((refund) => (
+												<li key={refund.refundId} className="px-4 py-3 text-sm">
+													<Link
+														to={`/admin/ferias-desportivas/${refund.enrollmentId}`}
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{refund.childName}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.feriasRefundLine", {
+															amount: money(refund.amount),
+															edition: refund.editionName,
 														})}
 													</p>
 												</li>
