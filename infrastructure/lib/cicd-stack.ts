@@ -11,7 +11,7 @@ export interface CicdStackProps extends cdk.StackProps {
 	 * deleted-and-recreated repository with the same name cannot assume the role.
 	 * Check the current value with:
 	 *   gh api repos/<owner>/<repo>/actions/oidc/customization/sub
-	 * @default "repo:nunogmesquita@120526748/adcca@1306470162"
+	 * @default "repo:nunogmesquita@120526748/adcca@1478197267"
 	 */
 	githubSubjectPrefix?: string;
 
@@ -40,7 +40,7 @@ export class CicdStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props: CicdStackProps) {
 		super(scope, id, props);
 
-		const subjectPrefix = props.githubSubjectPrefix ?? "repo:nunogmesquita@120526748/adcca@1306470162";
+		const subjectPrefix = props.githubSubjectPrefix ?? "repo:nunogmesquita@120526748/adcca@1478197267";
 
 		const provider = new iam.OpenIdConnectProvider(this, "GitHubOidcProvider", {
 			url: "https://token.actions.githubusercontent.com",
