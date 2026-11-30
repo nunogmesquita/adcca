@@ -39,7 +39,7 @@ describe("SeasonsSection", () => {
 			"Não copiar",
 			"2026/2027",
 		]);
-		expect(api.fetchAdminActivities).toHaveBeenCalledWith("2026/2027");
+		await waitFor(() => expect(api.fetchAdminActivities).toHaveBeenCalledWith("2026/2027"));
 
 		await userEvent.click(await screen.findByRole("checkbox"));
 		await userEvent.click(create);

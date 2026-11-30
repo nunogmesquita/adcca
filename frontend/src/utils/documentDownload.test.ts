@@ -77,7 +77,11 @@ describe("downloadDocumentsZip", () => {
 describe("downloadDocument", () => {
 	it("fetches past the image cache and saves the file with its extension", async () => {
 		const { downloadDocument } = await import("./documentDownload");
-		const fetchMock = vi.fn().mockResolvedValue(new Response(new Blob(["x"]), { status: 200 }));
+		const fetchMock = vi.fn().mockResolvedValue({
+			ok: true,
+			status: 200,
+			blob: async () => new Blob(["x"]),
+		} as unknown as Response);
 		vi.stubGlobal("fetch", fetchMock);
 
 		await downloadDocument(
