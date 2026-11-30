@@ -4,4 +4,4 @@
 #
 # Pinned by digest of the multi-arch index, so the instance runs the same image after a
 # replacement as before it, and an upstream tag move cannot change production unreviewed.
-FROM caddy:2-alpine@sha256:d8542f48d34a9cf4e4c11a478865229840e87e4c96ea3f439101f31a5d35f75f
+FROM caddy:2-alpine@sha256:003a97808e781aa9f7e75cc2f43d34d461099031faf5e20faefb9f61126836f0
