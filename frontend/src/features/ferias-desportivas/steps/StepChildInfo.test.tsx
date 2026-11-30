@@ -72,7 +72,11 @@ describe("StepChildInfo", () => {
 			childNif: "123456789",
 			editionStartDate: "2026-07-01",
 		});
-		expect(screen.getByText("As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano).")).toBeInTheDocument();
+		expect(
+			screen.getByText(
+				"As Férias Desportivas destinam-se a crianças dos 6 (1.º ano) aos 13 anos (7.º ano).",
+			),
+		).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Continuar" })).toHaveAttribute(
 			"data-complete",
 			"false",
