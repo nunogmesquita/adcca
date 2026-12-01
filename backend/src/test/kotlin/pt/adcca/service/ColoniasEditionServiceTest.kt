@@ -91,4 +91,32 @@ class ColoniasEditionServiceTest {
 
         verify(editionRepository).deleteById(id)
     }
+
+    private fun update(edition: ColoniasEdition, start: LocalDate) = service.updateEdition(
+        editionId = edition.id!!,
+        name = edition.name,
+        startDate = start,
+        endDate = start.plusDays(4),
+        season = edition.season,
+        price = edition.price,
+        maxCapacity = edition.maxCapacity,
+        observations = null,
+    )
+
+    @Test
+    fun `an edition with places can move within its month, not to another`() {
+        val edition = createEdition()
+        val place = org.mockito.Mockito.mock(pt.adcca.model.ColoniasEnrollment::class.java)
+        whenever(place.status).thenReturn(pt.adcca.model.ColoniasEnrollmentStatus.PENDING)
+        whenever(editionRepository.findById(edition.id!!)).thenReturn(Optional.of(edition))
+        whenever(enrollmentRepository.findByEditionId(edition.id!!)).thenReturn(listOf(place))
+        whenever(editionRepository.save(any<ColoniasEdition>())).thenAnswer { it.arguments[0] }
+
+        val sameMonth = edition.startDate.withDayOfMonth(1).plusDays(9)
+        update(edition, sameMonth)
+
+        assertThrows(pt.adcca.error.BadRequestException::class.java) {
+            update(edition, edition.startDate.plusMonths(1))
+        }
+    }
 }

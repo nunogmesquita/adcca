@@ -40,6 +40,7 @@ class ColoniasEditionService(
     ): ColoniasEdition {
         requireValidDates(startDate, endDate)
         val edition = findById(editionId)
+        refuseBillingMonthChange(edition, startDate)
         val capacityIncreased = isCapacityIncreased(old = edition.maxCapacity, new = maxCapacity)
         edition.name = name.trim()
         edition.startDate = startDate
@@ -56,6 +57,18 @@ class ColoniasEditionService(
             waitlistPromotionService.promoteForColoniasEdition(saved.id!!)
         }
         return saved
+    }
+
+    /**
+     * Places are billed in the edition's month, fixed when they are booked: once it has places, the
+     * edition can't move to another month (dates within the month can still change).
+     */
+    private fun refuseBillingMonthChange(edition: ColoniasEdition, startDate: LocalDate) {
+        val month = BillingUtils.calculateBillingMonth(startDate)
+        if (month == BillingUtils.calculateBillingMonth(edition.startDate)) return
+        val hasPlaces = enrollmentRepository.findByEditionId(edition.id!!)
+            .any { it.status != pt.adcca.model.ColoniasEnrollmentStatus.CANCELLED }
+        if (hasPlaces) throw BadRequestException(Messages.COLONIAS_EDITION_MONTH_LOCKED)
     }
 
     private fun requireValidDates(startDate: LocalDate, endDate: LocalDate) {
