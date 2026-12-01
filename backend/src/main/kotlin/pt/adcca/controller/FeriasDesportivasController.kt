@@ -147,6 +147,7 @@ class FeriasDesportivasController(
     /** Removes the edition's poster (Cartaz) and its file. */
     @DeleteMapping("/admin/ferias-desportivas/editions/{id}/poster")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     fun deletePoster(@PathVariable id: UUID) {
         editionService.findById(id)
         documentService.deleteAllOf(EntityType.FERIAS_EDITION, id)

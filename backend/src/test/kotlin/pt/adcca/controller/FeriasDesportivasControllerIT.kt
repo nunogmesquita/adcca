@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.assertj.core.api.Assertions.assertThat
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockHttpServletRequestDsl
@@ -42,6 +44,12 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var seasonRepository: SeasonRepository
+
+    @Autowired
+    private lateinit var documentRepository: pt.adcca.repository.DocumentRepository
+
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    private lateinit var storageService: pt.adcca.service.StorageService
 
     @BeforeEach
     fun ensureActiveSeason() {
@@ -171,9 +179,27 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `an admin can remove an edition's poster`() {
+        org.mockito.kotlin.doNothing().whenever(storageService).deleteObject(org.mockito.kotlin.any())
         val editionId = createEdition()
+        documentRepository.save(
+            pt.adcca.model.Document(
+                entityType = pt.adcca.model.enums.EntityType.FERIAS_EDITION,
+                entityId = java.util.UUID.fromString(editionId),
+                docType = pt.adcca.model.enums.DocumentType.FERIAS_POSTER,
+                fileName = "cartaz.png",
+                contentType = "image/png",
+                s3Key = "documents/FERIAS_EDITION/$editionId/FERIAS_POSTER/cartaz.png",
+                status = pt.adcca.model.enums.DocumentStatus.ACTIVE,
+            ),
+        )
         mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/$editionId/poster")
             .andExpect { status { isNoContent() } }
+        assertThat(
+            documentRepository.findByEntityTypeAndEntityId(
+                pt.adcca.model.enums.EntityType.FERIAS_EDITION,
+                java.util.UUID.fromString(editionId),
+            ),
+        ).isEmpty()
         mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/${java.util.UUID.randomUUID()}/poster")
             .andExpect { status { isNotFound() } }
     }
