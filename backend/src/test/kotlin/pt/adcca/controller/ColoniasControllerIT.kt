@@ -43,6 +43,9 @@ class ColoniasControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var invoiceRepository: InvoiceRepository
 
+    @Autowired
+    private lateinit var coloniasEnrollmentRepository: pt.adcca.repository.ColoniasEnrollmentRepository
+
     private fun editionBody(): Map<String, Any?> = mapOf(
         "name" to "Colónias IT ${System.nanoTime()}",
         "startDate" to "2026-07-20",
@@ -490,6 +493,9 @@ class ColoniasControllerIT : IntegrationTestBase() {
         assertEquals(1, invoices.size)
         assertEquals(true, invoices.single().offCycle)
         assertEquals(0, java.math.BigDecimal("130.00").compareTo(invoices.single().grossAmount))
+        // Billed: no longer a pending purchase of the EE.
+        val place = coloniasEnrollmentRepository.findAll().single { it.parent.id == parent.id }
+        assertEquals(pt.adcca.model.ColoniasEnrollmentStatus.INVOICED, place.status)
     }
 
     private companion object {
