@@ -1474,6 +1474,8 @@ export const pt = {
 			settleInvoices: "{{count}} fatura(s) ainda com esta inscrição",
 			settleAction: "Acertar faturas",
 			parentArchivedTitle: "Arquivados pelo encarregado de educação",
+			parentReactivatedTitle: "EE reativados por uma nova inscrição",
+			parentReactivatedLine: "Estava arquivado e voltou a inscrever-se a {{date}}.",
 			parentChangesTitle: "Alterações feitas pelos encarregados de educação",
 			parentChangeLine: "{{who}} alterou: {{fields}}",
 			parentChangeConsent: "{{who}} mudou autorizações",

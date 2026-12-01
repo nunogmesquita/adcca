@@ -46,6 +46,7 @@ export function NotificationBell() {
 		waitlist,
 		cancelledToSettle,
 		parentArchived,
+		parentReactivated = NO_ITEMS,
 		kitsAbovePrice,
 		parentChanges = NO_ITEMS,
 		emailChangeRequests = NO_ITEMS,
@@ -65,6 +66,7 @@ export function NotificationBell() {
 		waitlist.total === 0 &&
 		cancelledToSettle.total === 0 &&
 		parentArchived.total === 0 &&
+		parentReactivated.total === 0 &&
 		kitsAbovePrice.total === 0 &&
 		parentChanges.total === 0 &&
 		emailChangeRequests.total === 0 &&
@@ -415,6 +417,32 @@ export function NotificationBell() {
 													<p className="text-xs text-text-light">
 														{t("admin.notifications.parentArchivedLine", {
 															date: formatDate(item.archivedAt),
+														})}
+													</p>
+												</li>
+											))}
+										</ul>
+									</section>
+								)}
+								{parentReactivated.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.parentReactivatedTitle")}
+											total={parentReactivated.total}
+										/>
+										<ul className="divide-y divide-border">
+											{parentReactivated.items.map((item) => (
+												<li key={item.parentId} className="px-4 py-3 text-sm">
+													<Link
+														to={`/admin/encarregados-educacao/${item.parentId}`}
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{item.parentName}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.parentReactivatedLine", {
+															date: formatDate(item.reactivatedAt),
 														})}
 													</p>
 												</li>

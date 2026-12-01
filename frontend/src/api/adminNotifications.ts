@@ -94,6 +94,8 @@ export interface AdminNotifications {
 	cancelledToSettle: NotificationSection<CancelledToSettleNotification>;
 	/** Informative only: not counted in the badge. */
 	parentArchived: NotificationSection<ParentArchivedNotification>;
+	/** Archived EEs brought back by a new sign-up. Informative only: not counted in the badge. */
+	parentReactivated?: NotificationSection<ParentReactivatedNotification>;
 	kitsAbovePrice: NotificationSection<KitAbovePriceNotification>;
 	parentChanges: NotificationSection<ParentChangeNotification>;
 	emailChangeRequests: NotificationSection<EmailChangeRequestNotification>;
@@ -267,4 +269,11 @@ export async function rejectDiscountClaim(
 			method: "POST",
 		},
 	);
+}
+
+/** An archived EE who signed up again with the same email and is active again. */
+export interface ParentReactivatedNotification {
+	parentId: string;
+	parentName: string;
+	reactivatedAt: string;
 }

@@ -438,4 +438,24 @@ describe("NotificationBell", () => {
 			"/admin/ferias-desportivas/enr-9",
 		);
 	});
+
+	it("lists archived EEs brought back by a new sign-up, linking to them", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			parentReactivated: {
+				total: 1,
+				items: [
+					{ parentId: "p-7", parentName: "Rosa Dias", reactivatedAt: "2026-11-30T10:00:00Z" },
+				],
+			},
+		});
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByText("EE reativados por uma nova inscrição")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Rosa Dias" })).toHaveAttribute(
+			"href",
+			"/admin/encarregados-educacao/p-7",
+		);
+	});
 });
