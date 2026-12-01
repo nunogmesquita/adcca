@@ -1,7 +1,7 @@
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { Field } from "@/components/form";
 import { YesNoField } from "@/components/form/YesNoField";
-import { Button } from "@/components/ui";
+import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { tomorrowIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -88,11 +88,7 @@ export function FeriasSiblingsEditor({
 								required
 							/>
 						</div>
-						{repeated?.has(sibling.key) && (
-							<p role="alert" className="text-sm text-status-danger-text">
-								{t("ferias.siblings.repeated")}
-							</p>
-						)}
+						{repeated?.has(sibling.key) && <Alert>{t("ferias.siblings.repeated")}</Alert>}
 						{edition.educatorDiscountPercent != null && (
 							<YesNoField
 								question={t("ferias.stepChildInfo.educatorQuestion", {

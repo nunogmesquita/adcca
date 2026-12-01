@@ -1,5 +1,6 @@
 import type { ColoniasEdition } from "@/api/colonias";
 import { FormStep, NavButtons, SummaryRow } from "@/components/form";
+import { Alert } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -76,11 +77,7 @@ export function StepColoniasSummary({
 				</label>
 			</div>
 
-			{submitError && (
-				<p role="alert" className="text-body-sm text-status-danger-text">
-					{submitError}
-				</p>
-			)}
+			{submitError && <Alert>{submitError}</Alert>}
 
 			<NavButtons
 				onBack={onBack}

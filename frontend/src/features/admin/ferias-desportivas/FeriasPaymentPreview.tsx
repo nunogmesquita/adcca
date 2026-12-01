@@ -1,5 +1,6 @@
 import type { FeriasPaymentPreview as Preview } from "@/api/adminFeriasDesportivas";
 import { SummaryRow } from "@/components/form";
+import { Alert } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDayShort } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -37,11 +38,11 @@ export function FeriasPaymentPreview({ preview }: Readonly<{ preview: Preview }>
 				/>
 			)}
 			{preview.fullDays.length > 0 ? (
-				<p role="alert" className="text-sm text-status-danger-text">
+				<Alert>
 					{t("admin.feriasDesportivas.preview.fullDays", {
 						days: preview.fullDays.map(formatDayShort).join(", "),
 					})}
-				</p>
+				</Alert>
 			) : (
 				<p className="text-xs text-text-muted">{t("admin.feriasDesportivas.preview.emailNote")}</p>
 			)}

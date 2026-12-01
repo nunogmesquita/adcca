@@ -23,7 +23,14 @@ import type {
 } from "@/api/feriasDesportivas";
 import { CheckboxField, Field } from "@/components/form";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { Button, ConfirmDialog, DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
+import {
+	Alert,
+	Button,
+	ConfirmDialog,
+	DetailSection,
+	EditDialog,
+	useSectionEdit,
+} from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { DetailField } from "@/components/ui/DetailField";
 import { campStatus, statusLabel } from "@/components/ui/status";
@@ -461,11 +468,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 							value={enrollment.siblings.map((s) => s.childName).join(", ")}
 						/>
 					)}
-					{error && (
-						<p role="alert" className="text-sm text-status-danger-text">
-							{error}
-						</p>
-					)}
+					{error && <Alert>{error}</Alert>}
 					{live && (
 						<div className="flex flex-wrap gap-2">
 							<Button variant="outline" size="sm" onClick={openLink}>
@@ -552,11 +555,7 @@ function EducatorSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 		<DetailSection title={t("admin.feriasDesportivas.detail.sectionEducator")}>
 			<div className="space-y-3">
 				<DetailField label={t("admin.feriasDesportivas.detail.educatorStatus")} value={status} />
-				{error && (
-					<p role="alert" className="text-sm text-status-danger-text">
-						{error}
-					</p>
-				)}
+				{error && <Alert>{error}</Alert>}
 				{enrollment.educatorClaimStatus === "PENDING" && enrollment.status !== "CANCELLED" && (
 					<div className="flex flex-wrap gap-2">
 						<Button variant="outline" size="sm" onClick={() => decide(true)}>
