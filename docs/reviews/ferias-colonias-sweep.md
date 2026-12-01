@@ -288,7 +288,7 @@ Not merged or deployed yet. Merge in order (each PR is stacked on the one before
 | [#12](https://github.com/nunogmesquita/adcca/pull/12) | `fix/ferias-money` | This report; V41 `camp_refunds`; B1, B2 (email, bell, "Faturar novamente"); M1–M6; H1 (backend and the "Ligar irmãos" dialog); H7; L1; L4 |
 | [#13](https://github.com/nunogmesquita/adcca/pull/13) | `fix/camps-ee-and-colonias-billing` | H2 (camp-only EEs, with a filter); H3 + V42; H4; shared refunds panel and bell; M7–M14; V43 (reactivated EE); Colónias emails; L5; L6; L8 |
 | [#14](https://github.com/nunogmesquita/adcca/pull/14) | `fix/camps-frontend` | H5; H6; M15–M25; L10–L26 where touched |
-| PR D | `refactor/camps-shared-ui` | Shared camp status grouping and filter; `SummaryRow`; `ParentDetailSection`; `Alert` in place of inline error paragraphs |
+| [#17](https://github.com/nunogmesquita/adcca/pull/17) | `refactor/camps-shared-ui` | Shared camp status grouping and filter; `SummaryRow`; `ParentDetailSection`; `Alert` in place of inline error paragraphs |
 
 **Changes from the plan:**
 - **H2:** camp-only EEs stay in EE *search*, marked `campOnly`. Search feeds the athlete-creation picker and the Colónias form, so hiding them there would lead to duplicate EEs.
