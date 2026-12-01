@@ -1315,6 +1315,8 @@ export const pt = {
 			holiday: "Feriado ({{name}})",
 			full: "Esgotado",
 			fullWaitlist: "Esgotado · lista de espera",
+			past: "Já passou",
+			selectWeek: "Escolher a {{week}}",
 			placesLeft: "{{count}} vagas",
 			weekPrefix: "Semana",
 			fullEdition: "Edição completa",
@@ -1323,6 +1325,7 @@ export const pt = {
 			individualDays: "{{count}} dia(s) avulso(s)",
 		},
 		stepSummary: {
+			selectedDays: "Dias escolhidos",
 			title: "Resumo da inscrição",
 			child: "Criança",
 			birthDate: "Data de nascimento",
@@ -2768,6 +2771,7 @@ export const pt = {
 				sectionEducator: "Filho(a) de educador(a)",
 				siblingDiscount: "Tem outro filho inscrito nesta edição (desconto de {{percent}}%)",
 				noDaysSelected: "Selecione pelo menos um dia.",
+				athleteRequired: 'Escolha o atleta, ou desmarque "Atleta ADCCA".',
 				childName: "Nome da criança",
 				childBirthDate: "Data de nascimento",
 				childNif: "NIF da criança",
@@ -2870,6 +2874,7 @@ export const pt = {
 			daysCount: "{{count}} dia(s)",
 		},
 		colonias: {
+			searchPlaceholder: "Nome da criança ou EE...",
 			title: "Colónias",
 			subtitle: "Gestão de inscrições nas colónias de férias",
 			createLabel: "Nova Inscrição",
@@ -3856,6 +3861,9 @@ export const pt = {
 				"Os dias que deixar por marcar saem da lista de espera e passam à criança seguinte.",
 			offerAccept: "Confirmar {{count}} dia(s)",
 			offerRefuseAll: "Não quero estes dias",
+			offerRefuseTitle: "Recusar a vaga",
+			offerRefuseMessage:
+				"Estes dias saem da lista de espera e passam à criança seguinte. Não é possível voltar atrás.",
 			refund: "O clube vai devolver {{amount}}.",
 			signUpColonias: "Inscrever nas Colónias",
 		},
@@ -4119,6 +4127,9 @@ export const pt = {
 			successTitle: "Inscrição efetuada!",
 			successMessage:
 				"A inscrição foi registada com sucesso. Receberá uma nota de liquidação via email.",
+			waitlistedTitle: "Inscrição em lista de espera",
+			waitlistedMessage:
+				"A edição está completa: a criança ficou em lista de espera. Avisamos por email se abrir vaga; até lá não há nada a pagar.",
 			submitError: "Erro ao submeter inscrição",
 		},
 	},

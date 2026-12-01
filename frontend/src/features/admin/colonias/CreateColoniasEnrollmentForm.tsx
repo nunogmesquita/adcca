@@ -10,8 +10,9 @@ import {
 } from "@/api/athletes";
 import type { ColoniasEdition } from "@/api/colonias";
 import { fetchParents, type ParentListItem } from "@/api/parents";
-import { Field, FormSection } from "@/components/form";
-import { LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
+import { Field, FormSection, SelectField } from "@/components/form";
+import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
+import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
@@ -41,17 +42,23 @@ export function CreateColoniasEnrollmentForm() {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	// Load edition, athletes, parents
+	const [loadFailed, setLoadFailed] = useState(false);
+	const [attempt, setAttempt] = useState(0);
+
+	// Load edition, athletes, parents; a failure shows a retry instead of an endless spinner.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load
 	useEffect(() => {
+		setLoadFailed(false);
+		const failed = () => setLoadFailed(true);
 		if (editionId) {
-			fetchAdminColoniasEdition(editionId).then(setEdition);
+			fetchAdminColoniasEdition(editionId).then(setEdition).catch(failed);
 		}
-		fetchAthletes().then(setAthletes);
+		fetchAthletes().then(setAthletes).catch(failed);
 		// Camp families too: an EE known only from an earlier camp can book again.
-		Promise.all([fetchParents(), fetchParents(false, undefined, true)]).then(([club, camps]) =>
-			setParents([...club, ...camps]),
-		);
-	}, [editionId]);
+		Promise.all([fetchParents(), fetchParents(false, undefined, true)])
+			.then(([club, camps]) => setParents([...club, ...camps]))
+			.catch(failed);
+	}, [editionId, attempt]);
 
 	const selectedAthlete = selectedAthleteId
 		? athletes.find((a) => a.id === selectedAthleteId)
@@ -159,10 +166,10 @@ export function CreateColoniasEnrollmentForm() {
 	// Without an edition (a reload or a typed address) there is nothing to load: back to the list.
 	if (!editionId) return <Navigate to="/admin/colonias" replace />;
 
-	if (!edition) {
+	if (!edition || loadFailed) {
 		return (
 			<div className="max-w-4xl">
-				<LoadingState />
+				{loadFailed ? <LoadError onRetry={() => setAttempt((n) => n + 1)} /> : <LoadingState />}
 			</div>
 		);
 	}
@@ -252,10 +259,12 @@ export function CreateColoniasEnrollmentForm() {
 							max={yesterdayIso()}
 							required
 						/>
-						<Field
+						<SelectField
 							label={t("admin.shared.fieldLabels.schoolYear")}
 							value={schoolYear}
+							options={SCHOOL_YEAR_OPTIONS}
 							onChange={setSchoolYear}
+							nullable
 						/>
 					</div>
 				</FormSection>

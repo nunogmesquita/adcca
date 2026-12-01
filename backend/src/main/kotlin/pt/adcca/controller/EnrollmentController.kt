@@ -84,6 +84,7 @@ class EnrollmentController(
                 name = it.name,
                 birthDate = it.birthDate,
                 archived = it.deletedAt != null,
+                isEducatorChild = it.isEducatorChild,
             )
         }
     }

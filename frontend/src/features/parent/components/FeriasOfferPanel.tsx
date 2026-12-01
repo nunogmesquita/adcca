@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { answerFeriasOffer, type PortalFeriasOffer } from "@/api/parentPortal";
 import { CheckboxField } from "@/components/form";
-import { Button } from "@/components/ui";
+import { Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDateTime, formatDayShort } from "@/utils/dateUtils";
 
@@ -25,8 +25,11 @@ export function FeriasOfferPanel({
 	const [accepted, setAccepted] = useState<string[]>(offer.days);
 	const [sending, setSending] = useState(false);
 	const [error, setError] = useState<string | null>(null);
+	// Refusing every day can't be undone (the days leave the waiting list): asked first.
+	const [confirmingRefusal, setConfirmingRefusal] = useState(false);
 
 	async function answer() {
+		setConfirmingRefusal(false);
 		setSending(true);
 		setError(null);
 		try {
@@ -65,11 +68,27 @@ export function FeriasOfferPanel({
 					{error}
 				</p>
 			)}
-			<Button className="mt-3" size="sm" onClick={answer} loading={sending}>
+			<Button
+				className="mt-3"
+				size="sm"
+				onClick={accepted.length > 0 ? answer : () => setConfirmingRefusal(true)}
+				loading={sending}
+			>
 				{accepted.length > 0
 					? t("parent.camps.offerAccept", { count: String(accepted.length) })
 					: t("parent.camps.offerRefuseAll")}
 			</Button>
+			{confirmingRefusal && (
+				<ConfirmDialog
+					open
+					title={t("parent.camps.offerRefuseTitle")}
+					message={t("parent.camps.offerRefuseMessage")}
+					confirmLabel={t("parent.camps.offerRefuseAll")}
+					variant="danger"
+					onConfirm={answer}
+					onCancel={() => setConfirmingRefusal(false)}
+				/>
+			)}
 		</section>
 	);
 }

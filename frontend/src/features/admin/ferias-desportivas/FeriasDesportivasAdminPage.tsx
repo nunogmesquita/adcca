@@ -15,7 +15,15 @@ import {
 	type FeriasDesportivasType,
 } from "@/api/feriasDesportivas";
 import { DataTable } from "@/components/table/DataTable";
-import { Button, ConfirmDialog, EmptyState, ICONS, Icon, LoadingState } from "@/components/ui";
+import {
+	Button,
+	ConfirmDialog,
+	EmptyState,
+	ICONS,
+	Icon,
+	LoadingState,
+	type MenuAction,
+} from "@/components/ui";
 import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
@@ -26,6 +34,7 @@ import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 import { AttendanceExportDialog } from "./AttendanceExportDialog";
 import { FeriasWaitlistPanel } from "./FeriasWaitlistPanel";
 import {
@@ -40,7 +49,7 @@ import {
  */
 export function defaultTab(
 	editions: FeriasDesportivasEdition[],
-	today: string = new Date().toISOString().slice(0, 10),
+	today: string = todayIso(),
 ): FeriasDesportivasType {
 	const byStart = [...editions].sort((a, b) => a.startDate.localeCompare(b.startDate));
 	const pick =
@@ -94,10 +103,14 @@ export function FeriasDesportivasAdminPage() {
 
 	const handleToggleOpen = useCallback(async () => {
 		if (!currentEdition) return;
-		const updated = currentEdition.isOpen
-			? await closeFeriasEdition(currentEdition.id)
-			: await openFeriasEdition(currentEdition.id);
-		setEditions((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+		try {
+			const updated = currentEdition.isOpen
+				? await closeFeriasEdition(currentEdition.id)
+				: await openFeriasEdition(currentEdition.id);
+			setEditions((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+		} catch (err) {
+			reportRequestFailure(err);
+		}
 	}, [currentEdition]);
 
 	const bulk = useBulkDelete({
@@ -166,38 +179,59 @@ export function FeriasDesportivasAdminPage() {
 					onBulkDelete={bulk.onBulkDelete}
 				/>
 				{bulk.resultDialog}
+			</div>
+		);
+	}
 
-				{list.items.length > 0 && (
-					<div className="mt-3 flex justify-end gap-2">
+	const hasBookings = list.items.length > 0;
+
+	function emailGuardians() {
+		const emails = [
+			...new Set(list.items.filter((e) => e.status !== "CANCELLED").map((e) => e.parentEmail)),
+		];
+		if (emails.length === 0) return;
+		window.open(`mailto:?bcc=${emails.join(",")}`, "_blank");
+	}
+
+	const pageMenuActions: MenuAction[] = hasBookings
+		? [
+				{
+					key: "email",
+					label: t("admin.feriasDesportivas.emailGuardians"),
+					icon: ICONS.email,
+					onSelect: emailGuardians,
+				},
+				{
+					key: "attendance",
+					label: t("admin.feriasDesportivas.exportAttendance"),
+					icon: ICONS.download,
+					onSelect: () => setShowAttendanceExport(true),
+				},
+			]
+		: [];
+
+	return (
+		<AdminListPage
+			actions={
+				hasBookings && (
+					<>
 						<Button
 							variant="outline"
-							size="sm"
-							onClick={() => {
-								const emails = [
-									...new Set(
-										list.items.filter((e) => e.status !== "CANCELLED").map((e) => e.parentEmail),
-									),
-								];
-								if (emails.length === 0) return;
-								window.open(`mailto:?bcc=${emails.join(",")}`, "_blank");
-							}}
+							onClick={emailGuardians}
 							title={t("admin.feriasDesportivas.emailGuardiansTitle")}
 						>
 							<Icon name={ICONS.email} size={18} />
 							{t("admin.feriasDesportivas.emailGuardians")}
 						</Button>
-						<Button variant="outline" size="sm" onClick={() => setShowAttendanceExport(true)}>
+						<Button variant="outline" onClick={() => setShowAttendanceExport(true)}>
 							<Icon name={ICONS.download} size={18} />
 							{t("admin.feriasDesportivas.exportAttendance")}
 						</Button>
-					</div>
-				)}
-			</div>
-		);
-	}
-
-	return (
-		<AdminListPage
+					</>
+				)
+			}
+			// On phones the page's chrome lives in the header menu.
+			menuActions={pageMenuActions}
 			title={t("admin.feriasDesportivas.title")}
 			subtitle={t("admin.feriasDesportivas.subtitle")}
 			createLabel={currentEdition ? t("admin.feriasDesportivas.createLabel") : undefined}

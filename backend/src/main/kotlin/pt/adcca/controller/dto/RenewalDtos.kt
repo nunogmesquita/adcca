@@ -10,6 +10,9 @@ data class AthleteSearchResult(
     val archived: Boolean = false,
     /** Signed link to the athlete's photo; set only by the admin search, null when there is none. */
     val photoUrl: String? = null,
+    /** Son or daughter of an educator of the Colégio: the Férias educator discount applies. */
+    @get:com.fasterxml.jackson.annotation.JsonProperty("isEducatorChild")
+    val isEducatorChild: Boolean = false,
 )
 
 data class AthleteRenewalResponse(

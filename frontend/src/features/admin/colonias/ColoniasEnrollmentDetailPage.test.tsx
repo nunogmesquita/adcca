@@ -54,6 +54,17 @@ describe("ColoniasEnrollmentDetailPage", () => {
 		api.fetchColoniasEnrollment.mockResolvedValue(enrollment);
 	});
 
+	it("says a failed load is a failure, not a missing place, and retries", async () => {
+		api.fetchColoniasEnrollment
+			.mockRejectedValueOnce(new Error("HTTP 500"))
+			.mockResolvedValueOnce(enrollment);
+		renderPage();
+
+		await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+		expect(await screen.findByRole("heading", { name: enrollment.childName })).toBeInTheDocument();
+	});
+
 	it("edits the child in a dialog and keeps the observations", async () => {
 		// Given
 		const user = userEvent.setup();

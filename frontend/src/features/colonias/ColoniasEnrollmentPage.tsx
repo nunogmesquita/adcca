@@ -129,6 +129,9 @@ export function ColoniasEnrollmentPage() {
 		{ enabled: step !== "childType" },
 	);
 
+	// The edition was full: the family is told the child waits, not that the place is theirs.
+	const [waitlisted, setWaitlisted] = useState(false);
+
 	async function handleSubmit() {
 		if (!selectedEditionId) return;
 		setSubmitting(true);
@@ -136,7 +139,7 @@ export function ColoniasEnrollmentPage() {
 		try {
 			// An existing athlete is enrolled by its verified parent; a new child carries the
 			// parent's details, whose email the token verifies.
-			await submitColoniasEnrollment(
+			const result = await submitColoniasEnrollment(
 				{
 					editionId: selectedEditionId,
 					childName,
@@ -150,6 +153,7 @@ export function ColoniasEnrollmentPage() {
 				getParentVerificationToken(),
 			);
 			clearPersistedState();
+			setWaitlisted(result.waitlisted === true);
 			setStep("success");
 		} catch (err) {
 			setSubmitError(err instanceof Error ? err.message : t("colonias.stepSummary.submitError"));
@@ -277,15 +281,24 @@ export function ColoniasEnrollmentPage() {
 						<VerifyEmailDialog {...verified.dialog} />
 
 						{step === "success" && (
-							<EnrollmentSuccess
-								title={t("colonias.stepSummary.successTitle")}
-								subtitle={t("colonias.stepSummary.successMessage")}
-								onConclude={() => navigate("/")}
-							/>
+							<EnrollmentSuccess {...successCopy(waitlisted)} onConclude={() => navigate("/")} />
 						)}
 					</>
 				)}
 			</div>
 		</div>
 	);
+}
+
+/** What the family is told once the form is sent: a place, or a place on the waiting list. */
+export function successCopy(waitlisted: boolean): { title: string; subtitle: string } {
+	return waitlisted
+		? {
+				title: t("colonias.stepSummary.waitlistedTitle"),
+				subtitle: t("colonias.stepSummary.waitlistedMessage"),
+			}
+		: {
+				title: t("colonias.stepSummary.successTitle"),
+				subtitle: t("colonias.stepSummary.successMessage"),
+			};
 }

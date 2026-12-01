@@ -7,9 +7,10 @@ import {
 	updateColoniasEnrollment,
 } from "@/api/adminColonias";
 import type { ColoniasEnrollmentResponse } from "@/api/colonias";
-import { Field } from "@/components/form";
+import { Field, SelectField } from "@/components/form";
 import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
+import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { CampBillingGap } from "@/features/admin/shared/CampBillingGap";
 import {
 	EnrollmentDetailShell,
@@ -166,12 +167,14 @@ function ChildSection({
 							}
 							required
 						/>
-						<Field
+						<SelectField
 							label={t("admin.colonias.detail.labelSchoolYear")}
-							value={child.draft.schoolYear}
+							value={child.draft.schoolYear ?? ""}
+							options={SCHOOL_YEAR_OPTIONS}
 							onChange={(schoolYear) =>
 								child.draft && child.setDraft({ ...child.draft, schoolYear })
 							}
+							nullable
 						/>
 					</div>
 				)}

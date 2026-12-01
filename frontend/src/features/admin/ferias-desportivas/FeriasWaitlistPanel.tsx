@@ -26,13 +26,19 @@ export function FeriasWaitlistPanel({
 
 	useEffect(load, [load]);
 
+	// One click at a time: a double click would confirm twice.
+	const [busy, setBusy] = useState<string | null>(null);
+
 	async function confirm(id: string) {
+		setBusy(id);
 		try {
 			await confirmFeriasWaiting(id);
 			load();
 			onChanged();
 		} catch (err) {
 			reportRequestFailure(err);
+		} finally {
+			setBusy(null);
 		}
 	}
 
@@ -65,7 +71,12 @@ export function FeriasWaitlistPanel({
 								</span>
 							)}
 						</span>
-						<Button variant="outline" size="sm" onClick={() => confirm(w.enrollmentId)}>
+						<Button
+							variant="outline"
+							size="sm"
+							disabled={busy !== null}
+							onClick={() => confirm(w.enrollmentId)}
+						>
 							{t("admin.feriasDesportivas.waitlist.confirm")}
 						</Button>
 					</li>

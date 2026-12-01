@@ -3,6 +3,7 @@ import { FormStep, NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
 import { spotsLeft } from "@/utils/capacity";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 
 interface StepEditionSelectProps {
@@ -29,12 +30,15 @@ export function StepEditionSelect({
 			<div className="space-y-3">
 				{editions.map((edition) => {
 					const remaining = spotsLeft(edition.maxCapacity, edition.enrollmentCount);
+					// Full with no waiting list: the server refuses it, so it can't be picked.
+					const unavailable = remaining === 0 && !edition.waitlistEnabled;
 					return (
 						<button
 							key={edition.id}
 							type="button"
+							disabled={unavailable}
 							onClick={() => setSelectedEditionId(edition.id)}
-							className={`w-full border-2 p-4 text-start transition cursor-pointer ${
+							className={`w-full border-2 p-4 text-start transition cursor-pointer disabled:cursor-not-allowed disabled:opacity-60 ${
 								selectedEditionId === edition.id
 									? "border-primary bg-primary/5"
 									: "border-outline bg-surface hover:border-primary/50"
@@ -44,7 +48,7 @@ export function StepEditionSelect({
 								{edition.name}
 							</div>
 							<div className="mt-1 text-xs text-text-muted">
-								{edition.startDate} — {edition.endDate}
+								{formatDate(edition.startDate)} — {formatDate(edition.endDate)}
 							</div>
 							<div className="mt-1 flex items-center gap-3">
 								<span className="text-sm font-semibold text-on-surface">
