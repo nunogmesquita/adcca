@@ -1358,6 +1358,10 @@ export const pt = {
 	},
 
 	admin: {
+		campRefunds: {
+			title: "Devoluções por fazer",
+			markDone: "Marcar como reembolsado",
+		},
 		documentsDropdown: {
 			label: "Documentos",
 			fotos: "Fotos",
@@ -1386,14 +1390,14 @@ export const pt = {
 			noSibling: "Não tem irmãos",
 			coachChildClaimsTitle: "Declarou ser filho(a) de treinador",
 			gamesMissingResultTitle: "Jogos sem resultado",
-			feriasRefundsTitle: "Reembolsos de Férias por fazer",
+			campRefundsTitle: "Devoluções pendentes",
 			feriasSiblingClaimsTitle: "Irmãos nas Férias por confirmar",
 			feriasEducatorClaimsTitle: "Filhos de educadores nas Férias por confirmar",
 			feriasEducatorClaimLine:
 				"{{parent}} indicou ser filho(a) de educador(a) em {{edition}}. Confirme ou retire o desconto.",
 			feriasSiblingClaimLine:
 				"{{parent}} indicou um irmão inscrito em {{edition}}. Ligue os irmãos ou retire o desconto.",
-			feriasRefundLine: "Devolver {{amount}} · {{edition}}",
+			campRefundLine: "Devolver {{amount}} · {{edition}}",
 			campBillingGapsTitle: "Faturação por acertar",
 			campBillingGapLine: "{{parent}} · {{edition}}. A faturação falhou: fature novamente.",
 			gamesMissingResultLine: "Contra {{opponent}}, {{date}}. Registe o resultado.",
@@ -2745,12 +2749,6 @@ export const pt = {
 				title: "Lista de espera",
 				offered: "Vaga oferecida para {{days}}, até {{deadline}}",
 				confirm: "Confirmar já",
-			},
-			refunds: {
-				title: "Reembolsos por fazer",
-				markDone: "Marcar como reembolsado",
-				empty: "Sem reembolsos por fazer.",
-				line: "{{child}} · {{amount}} · {{reason}}",
 			},
 			paymentStatus: {
 				UNBILLED: "Sem fatura",

@@ -107,8 +107,8 @@ export interface AdminNotifications {
 	gamesMissingResult?: NotificationSection<GameResultMissingNotification>;
 	/** Camp places whose billing failed, to bill again. */
 	campBillingGaps?: NotificationSection<CampBillingGapNotification>;
-	/** Férias money owed back by hand. */
-	feriasRefunds?: NotificationSection<FeriasRefundNotification>;
+	/** Camp money owed back by hand (Férias and Colónias). */
+	campRefunds?: NotificationSection<CampRefundNotification>;
 	/** Férias sibling discounts claimed on the form, to link or turn down. */
 	feriasSiblingClaims?: NotificationSection<FeriasSiblingClaimNotification>;
 	/** Férias "child of an educator" answers from the form, to confirm or turn down. */
@@ -133,9 +133,11 @@ export interface CampBillingGapNotification {
 	amount: number;
 }
 
-/** A Férias refund the club still has to make; it clears once marked refunded. */
-export interface FeriasRefundNotification {
+/** A camp refund the club still has to make; it clears once marked refunded. */
+export interface CampRefundNotification {
 	refundId: string;
+	/** FERIAS or COLONIAS. */
+	kind: string;
 	enrollmentId: string;
 	childName: string;
 	editionName: string;

@@ -6,6 +6,7 @@ import {
 	type TeamCcExpiryNotification,
 } from "@/api/adminNotifications";
 import type { CcExpiryStatus } from "@/api/athletes";
+import { campEnrollmentPath } from "@/api/campRefunds";
 import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
@@ -51,7 +52,7 @@ export function NotificationBell() {
 		siblingClaims = NO_ITEMS,
 		coachChildClaims = NO_ITEMS,
 		gamesMissingResult = NO_ITEMS,
-		feriasRefunds = NO_ITEMS,
+		campRefunds = NO_ITEMS,
 		campBillingGaps = NO_ITEMS,
 		feriasSiblingClaims = NO_ITEMS,
 		feriasEducatorClaims = NO_ITEMS,
@@ -70,7 +71,7 @@ export function NotificationBell() {
 		siblingClaims.total === 0 &&
 		coachChildClaims.total === 0 &&
 		gamesMissingResult.total === 0 &&
-		feriasRefunds.total === 0 &&
+		campRefunds.total === 0 &&
 		campBillingGaps.total === 0 &&
 		feriasSiblingClaims.total === 0 &&
 		feriasEducatorClaims.total === 0;
@@ -368,24 +369,24 @@ export function NotificationBell() {
 										</ul>
 									</section>
 								)}
-								{feriasRefunds.total > 0 && (
+								{campRefunds.total > 0 && (
 									<section>
 										<SectionHeader
-											title={t("admin.notifications.feriasRefundsTitle")}
-											total={feriasRefunds.total}
+											title={t("admin.notifications.campRefundsTitle")}
+											total={campRefunds.total}
 										/>
 										<ul className="divide-y divide-border">
-											{feriasRefunds.items.map((refund) => (
+											{campRefunds.items.map((refund) => (
 												<li key={refund.refundId} className="px-4 py-3 text-sm">
 													<Link
-														to={`/admin/ferias-desportivas/${refund.enrollmentId}`}
+														to={campEnrollmentPath(refund.kind, refund.enrollmentId)}
 														className="font-medium text-primary hover:underline"
 														onClick={close}
 													>
 														{refund.childName}
 													</Link>
 													<p className="text-xs text-text-light">
-														{t("admin.notifications.feriasRefundLine", {
+														{t("admin.notifications.campRefundLine", {
 															amount: money(refund.amount),
 															edition: refund.editionName,
 														})}

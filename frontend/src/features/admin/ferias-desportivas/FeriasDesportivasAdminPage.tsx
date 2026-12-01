@@ -20,13 +20,13 @@ import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { CampRefundsPanel } from "@/features/admin/shared/CampRefundsPanel";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
 import { AttendanceExportDialog } from "./AttendanceExportDialog";
-import { FeriasRefundsPanel } from "./FeriasRefundsPanel";
 import { FeriasWaitlistPanel } from "./FeriasWaitlistPanel";
 import {
 	createFeriasEnrollmentsConfig,
@@ -272,7 +272,7 @@ export function FeriasDesportivasAdminPage() {
 				/>
 			)}
 
-			{currentEdition && <FeriasRefundsPanel editionId={currentEdition.id} />}
+			{currentEdition && <CampRefundsPanel kind="FERIAS" editionId={currentEdition.id} />}
 			{currentEdition && (
 				<FeriasWaitlistPanel editionId={currentEdition.id} onChanged={list.refresh} />
 			)}

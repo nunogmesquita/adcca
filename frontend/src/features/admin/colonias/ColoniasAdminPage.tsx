@@ -13,6 +13,7 @@ import { reportRequestFailure } from "@/components/ui/ErrorToast";
 import { SeasonSelector } from "@/components/ui/SeasonSelector";
 import { AdminFilterBar } from "@/features/admin/shared/AdminFilterBar";
 import { AdminListPage } from "@/features/admin/shared/AdminListPage";
+import { CampRefundsPanel } from "@/features/admin/shared/CampRefundsPanel";
 import { EditionInfoBar } from "@/features/admin/shared/EditionInfoBar";
 import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
@@ -170,6 +171,8 @@ export function ColoniasAdminPage() {
 					onEdit={() => navigate(`/admin/colonias/editions/${currentEdition.id}/edit`)}
 				/>
 			)}
+
+			{currentEdition && <CampRefundsPanel kind="COLONIAS" editionId={currentEdition.id} />}
 
 			{content}
 		</AdminListPage>
