@@ -474,6 +474,36 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `a new NIF typed on one booking goes to the child's waiting booking too`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        book(name = "Ana", nif = "111111111", days = july(6))
+        val joao = book(days = july(6, 7))
+
+        service.updateEnrollment(joao.confirmed!!.id!!, "João Silva", LocalDate.of(2015, 3, 10), "999999990", null)
+
+        assertEquals("999999990", joao.waitlisted!!.childNif)
+        assertEquals("João Silva", joao.waitlisted!!.childName)
+        assertEquals(
+            FeriasSiblingService.childKey(joao.confirmed!!),
+            FeriasSiblingService.childKey(joao.waitlisted!!),
+        )
+    }
+
+    @Test
+    fun `an edit can't give a booking another child's NIF, nor an age outside the camps`() {
+        book(name = "Ana", nif = "111111111", days = july(6))
+        val joao = book(days = july(7)).confirmed!!
+
+        assertThrows(ConflictException::class.java) {
+            service.updateEnrollment(joao.id!!, "João", LocalDate.of(2015, 3, 10), "111111111", null)
+        }
+        assertThrows(BadRequestException::class.java) {
+            service.updateEnrollment(joao.id!!, "João", LocalDate.of(2023, 3, 10), "123456789", null)
+        }
+    }
+
+    @Test
     fun `deleteEnrollment of an unknown booking is not found`() {
         assertThrows(NotFoundException::class.java) { service.deleteEnrollment(UUID.randomUUID()) }
         assertNull(store.firstOrNull())

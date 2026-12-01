@@ -506,11 +506,28 @@ class FeriasDesportivasEnrollmentService(
         observations: String?,
     ): FeriasDesportivasEnrollment {
         val enrollment = findById(enrollmentId)
-        enrollment.childName = childName.trim()
-        enrollment.childBirthDate = childBirthDate
-        enrollment.childNif = childNif?.trim()?.ifBlank { null }
+        requireEligibleAge(childBirthDate, enrollment.edition.startDate)
+        val nif = childNif?.trim()?.ifBlank { null }
+        val inEdition = enrollmentRepository.findByEditionId(enrollment.edition.id!!)
+            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+        // The child's other booking (days waiting for a place) changes with it, or it would count
+        // as another child (and keep a sibling discount with no sibling).
+        val key = FeriasSiblingService.childKey(enrollment)
+        val sameChild = (listOf(enrollment) + inEdition.filter { FeriasSiblingService.childKey(it) == key })
+            .distinctBy { it.id }
+        if (nif != null &&
+            inEdition.any { it !in sameChild && (it.childNif ?: it.athlete?.nif) == nif }
+        ) {
+            throw ConflictException(Messages.CAMP_CHILD_ALREADY_ENROLLED)
+        }
+        sameChild.forEach {
+            it.childName = childName.trim()
+            it.childBirthDate = childBirthDate
+            it.childNif = nif
+        }
         enrollment.observations = observations?.trim()?.ifBlank { null }
-        return enrollmentRepository.save(enrollment)
+        enrollmentRepository.saveAll(sameChild)
+        return enrollment
     }
 
     @Transactional
