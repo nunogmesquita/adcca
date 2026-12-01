@@ -16,7 +16,15 @@ class FeriasOfferScheduler(
     @Scheduled(fixedDelayString = "PT10M", initialDelayString = "PT1M")
     @SchedulerLock(name = "feriasOfferExpiry", lockAtLeastFor = "1m", lockAtMostFor = "10m")
     fun run() {
-        val expired = waitlistService.expireOffers()
+        val expired = waitlistService.expiredOfferIds().count { id ->
+            try {
+                waitlistService.expire(id)
+            } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+                // Left open: retried in 10 minutes, without holding back the other offers.
+                log.error("Failed to expire Férias offer {}: {}", id, e.message, e)
+                false
+            }
+        }
         if (expired > 0) log.info("{} Férias waiting-list offers expired", expired)
     }
 }

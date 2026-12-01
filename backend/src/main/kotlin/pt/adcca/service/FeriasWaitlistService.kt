@@ -9,6 +9,7 @@ import java.util.UUID
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.context.event.EventListener
 import org.springframework.stereotype.Service
+import org.springframework.transaction.annotation.Propagation
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.BusinessTime
 import pt.adcca.error.BadRequestException
@@ -88,8 +89,7 @@ class FeriasWaitlistService(
      */
     @Transactional
     fun answer(offerId: UUID, parent: Parent, acceptedDays: List<LocalDate>): FeriasOffer {
-        val offer = offerRepository.findById(offerId)
-            .orElseThrow { NotFoundException(Messages.FERIAS_OFFER_NOT_FOUND) }
+        val offer = lockedOffer(offerId) ?: throw NotFoundException(Messages.FERIAS_OFFER_NOT_FOUND)
         val waiting = offer.waitlistedEnrollment
         if (waiting.parent.id != parent.id) throw NotFoundException(Messages.FERIAS_OFFER_NOT_FOUND)
         if (offer.status != FeriasOfferStatus.OPEN || !offer.expiresAt.isAfter(clock.instant())) {
@@ -97,7 +97,6 @@ class FeriasWaitlistService(
         }
         val offered = offer.days.map(LocalDate::parse)
         val accepted = acceptedDays.distinct().filter { it in offered }
-        editionRepository.findByIdForUpdate(waiting.edition.id!!)
         offer.status = FeriasOfferStatus.ANSWERED
         offer.answeredAt = clock.instant()
         offer.acceptedDays = accepted.sorted().map { it.toString() }
@@ -115,20 +114,31 @@ class FeriasWaitlistService(
         return offer
     }
 
-    /** Offers past their deadline: the days leave the waiting list and go to the next child. */
-    @Transactional
-    fun expireOffers(): Int {
-        val expired = offerRepository.findByStatusAndExpiresAtBefore(FeriasOfferStatus.OPEN, clock.instant())
-        expired.forEach { offer ->
-            offer.status = FeriasOfferStatus.EXPIRED
-            offerRepository.saveAndFlush(offer)
-            val waiting = offer.waitlistedEnrollment
-            bookingService.removeWaitingDays(waiting, offer.days.map(LocalDate::parse))
-            val changed = listOf(waiting.id!!) + leftTheEdition(waiting)
-            eventPublisher.publishEvent(FeriasBookingChangedEvent(changed, FeriasChange.OFFER_EXPIRED))
+    /** The open offers past their deadline, for [expire] one by one. */
+    @Transactional(readOnly = true)
+    fun expiredOfferIds(): List<UUID> =
+        offerRepository.findIdsByStatusAndExpiresAtBefore(FeriasOfferStatus.OPEN, clock.instant())
+
+    /**
+     * Ends one offer past its deadline, in its own transaction so one failing doesn't hold back the
+     * others: the days leave the waiting list and go to the next child. False when it was answered
+     * meanwhile.
+     */
+    @Transactional(propagation = Propagation.REQUIRES_NEW)
+    fun expire(offerId: UUID): Boolean {
+        val offer = lockedOffer(offerId)
+        if (offer == null || offer.status != FeriasOfferStatus.OPEN || offer.expiresAt.isAfter(clock.instant())) {
+            return false
         }
-        expired.map { it.waitlistedEnrollment.edition.id!! }.distinct().forEach(::offerFreedPlaces)
-        return expired.size
+        val editionId = offer.waitlistedEnrollment.edition.id!!
+        offer.status = FeriasOfferStatus.EXPIRED
+        offerRepository.saveAndFlush(offer)
+        val waiting = offer.waitlistedEnrollment
+        bookingService.removeWaitingDays(waiting, offer.days.map(LocalDate::parse))
+        val changed = listOf(waiting.id!!) + leftTheEdition(waiting)
+        eventPublisher.publishEvent(FeriasBookingChangedEvent(changed, FeriasChange.OFFER_EXPIRED))
+        offerFreedPlaces(editionId)
+        return true
     }
 
     /**
@@ -173,6 +183,16 @@ class FeriasWaitlistService(
         val now = clock.instant()
         val dayBefore = firstDay.minusDays(1).atTime(DAY_BEFORE_DEADLINE).atZone(clock.zone).toInstant()
         return maxOf(minOf(now.plus(OFFER_HOURS), dayBefore), now.plus(MIN_TIME_TO_ANSWER))
+    }
+
+    /**
+     * The offer read under its edition's lock, then its own: answers and expiry take the locks in
+     * the same order, so they can't both act on an open offer.
+     */
+    private fun lockedOffer(offerId: UUID): FeriasOffer? {
+        val editionId = offerRepository.findEditionIdById(offerId) ?: return null
+        editionRepository.findByIdForUpdate(editionId)
+        return offerRepository.findByIdForUpdate(offerId)
     }
 
     /** A cancelled waiting booking lets go of its offer, so the places go to the next child. */

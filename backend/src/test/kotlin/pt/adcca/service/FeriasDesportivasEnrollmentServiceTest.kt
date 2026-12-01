@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -123,6 +124,14 @@ class FeriasDesportivasEnrollmentServiceTest {
             offers.filter { it.status == call.arguments[0] && it.expiresAt.isBefore(call.arguments[1] as java.time.Instant) }
         }
         whenever(offerRepository.findById(any())).thenAnswer { call -> Optional.ofNullable(offers.firstOrNull { it.id == call.arguments[0] }) }
+        whenever(offerRepository.findByIdForUpdate(any())).thenAnswer { call -> offers.firstOrNull { it.id == call.arguments[0] } }
+        whenever(offerRepository.findEditionIdById(any())).thenAnswer { call ->
+            offers.firstOrNull { it.id == call.arguments[0] }?.waitlistedEnrollment?.edition?.id
+        }
+        whenever(offerRepository.findIdsByStatusAndExpiresAtBefore(any(), any())).thenAnswer { call ->
+            offers.filter { it.status == call.arguments[0] && it.expiresAt.isBefore(call.arguments[1] as java.time.Instant) }
+                .map { it.id!! }
+        }
         whenever(offerRepository.saveAndFlush(any<pt.adcca.model.FeriasOffer>())).thenAnswer { call ->
             (call.arguments[0] as pt.adcca.model.FeriasOffer).also {
                 if (it.id == null) it.id = UUID.randomUUID()
@@ -286,10 +295,42 @@ class FeriasDesportivasEnrollmentServiceTest {
         val offer = waitlist.offerFreedPlaces(edition.id!!).single()
         offer.expiresAt = java.time.Instant.parse("2026-06-30T00:00:00Z")
 
-        assertEquals(1, waitlist.expireOffers())
+        FeriasOfferScheduler(waitlist).run()
 
         assertEquals(pt.adcca.model.FeriasOfferStatus.EXPIRED, offer.status)
         assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, joao.waitlisted!!.status)
+    }
+
+    @Test
+    fun `an offer answered while it expires stays answered, and can't be answered twice`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
+        service.cancelEnrollment(ana.id!!)
+        val offer = waitlist.offerFreedPlaces(edition.id!!).single()
+
+        waitlist.answer(offer.id!!, maria, july(6))
+        offer.expiresAt = java.time.Instant.parse("2026-06-30T00:00:00Z")
+
+        assertEquals(false, waitlist.expire(offer.id!!))
+        assertEquals(pt.adcca.model.FeriasOfferStatus.ANSWERED, offer.status)
+        assertEquals(july(6, 7), joao.confirmed!!.days())
+        assertThrows<pt.adcca.error.BadRequestException> { waitlist.answer(offer.id!!, maria, july(6)) }
+    }
+
+    @Test
+    fun `an offer that fails to expire doesn't hold back the others`() {
+        val broken = mock<FeriasWaitlistService>()
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+        whenever(broken.expiredOfferIds()).thenReturn(listOf(first, second))
+        whenever(broken.expire(first)).thenThrow(IllegalStateException("bad booking"))
+        whenever(broken.expire(second)).thenReturn(true)
+
+        FeriasOfferScheduler(broken).run()
+
+        verify(broken).expire(second)
     }
 
     @Test
