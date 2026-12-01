@@ -22,7 +22,7 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.FeriasDesportivasType
-import pt.adcca.model.FeriasRefund
+import pt.adcca.model.CampRefund
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
@@ -30,7 +30,7 @@ import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
-import pt.adcca.repository.FeriasRefundRepository
+import pt.adcca.repository.CampRefundRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 
@@ -39,7 +39,7 @@ class FeriasBillingServiceTest {
     private val enrollmentRepository = mock<FeriasDesportivasEnrollmentRepository>()
     private val lineRepository = mock<InvoiceLineItemRepository>()
     private val invoiceRepository = mock<InvoiceRepository>()
-    private val refundRepository = mock<FeriasRefundRepository>()
+    private val refundRepository = mock<CampRefundRepository>()
     private val creditService = mock<ParentCreditService>()
     private val instruments = mock<PaymentInstrumentService>()
     private val cancellation = mock<InvoiceCancellationService>()
@@ -154,7 +154,7 @@ class FeriasBillingServiceTest {
 
         assertEquals(0, BigDecimal("100.00").compareTo(invoice.netAmount))
         assertEquals(0, outcome.refund.signum())
-        verify(refundRepository, never()).save(any<FeriasRefund>())
+        verify(refundRepository, never()).save(any<CampRefund>())
     }
 
     @Test
@@ -176,7 +176,7 @@ class FeriasBillingServiceTest {
         val outcome = service.bill(booking.id!!)
 
         assertEquals(0, BigDecimal("100.00").compareTo(outcome.refund))
-        val refund = argumentCaptor<FeriasRefund>().also { verify(refundRepository).save(it.capture()) }.firstValue
+        val refund = argumentCaptor<CampRefund>().also { verify(refundRepository).save(it.capture()) }.firstValue
         assertEquals("Inscrição cancelada depois de paga", refund.reason)
     }
 

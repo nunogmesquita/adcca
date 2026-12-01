@@ -34,7 +34,7 @@ class PaymentSettlementServiceTest {
     private val parentCreditService: ParentCreditService = mock()
     private val emailService: EmailService = mock()
     private val entityManager: EntityManager = mock()
-    private val feriasRefundRepository: pt.adcca.repository.FeriasRefundRepository = mock()
+    private val feriasRefundRepository: pt.adcca.repository.CampRefundRepository = mock()
 
     private val service = PaymentSettlementService(
         transactionRepository, invoiceRepository, failureRecorder, receiptNumberService,
@@ -138,7 +138,7 @@ class PaymentSettlementServiceTest {
         given(invoice, instrument(invoice, amount = "50.00", status = TransactionStatus.SUPERSEDED))
 
         assertEquals(SettlementOutcome.CREDITED, settle().outcome)
-        verify(feriasRefundRepository).save(any<pt.adcca.model.FeriasRefund>())
+        verify(feriasRefundRepository).save(any<pt.adcca.model.CampRefund>())
         verify(parentCreditService, never()).addCredit(any(), any(), any())
     }
 

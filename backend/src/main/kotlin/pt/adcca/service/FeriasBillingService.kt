@@ -12,13 +12,14 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
-import pt.adcca.model.FeriasRefund
+import pt.adcca.model.CampRefund
+import pt.adcca.model.CampRefundSource
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
-import pt.adcca.repository.FeriasRefundRepository
+import pt.adcca.repository.CampRefundRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 
@@ -73,7 +74,7 @@ class FeriasBillingService(
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val invoiceRepository: InvoiceRepository,
-    private val refundRepository: FeriasRefundRepository,
+    private val refundRepository: CampRefundRepository,
     private val invoiceRecalculator: InvoiceRecalculator,
     private val invoiceCancellationService: InvoiceCancellationService,
     private val invoiceDeliveryService: InvoiceDeliveryService,
@@ -130,7 +131,7 @@ class FeriasBillingService(
         val lines = liveLines(bookingId)
         val paid = lines.filter { it.invoice.status == InvoiceStatus.PAID }.sumOf { it.netAmount }
         val due = lines.filter { isUnpaid(it.invoice) }.sumOf { it.netAmount }
-        val refundPending = refundRepository.findByEnrollmentId(bookingId)
+        val refundPending = refundRepository.findByFeriasEnrollmentId(bookingId)
             .filter { it.refundedAt == null }.sumOf { it.amount }
         val status = when {
             lines.isEmpty() -> FeriasPaymentStatus.UNBILLED
@@ -143,13 +144,16 @@ class FeriasBillingService(
 
     /** Refunds still to make, oldest first; only [editionId]'s when given. */
     @Transactional(readOnly = true)
-    fun pendingRefunds(editionId: UUID? = null): List<FeriasRefund> =
+    fun pendingRefunds(editionId: UUID? = null): List<CampRefund> =
         refundRepository.findByRefundedAtIsNullOrderByCreatedAtAsc()
-            .filter { editionId == null || it.enrollment.edition.id == editionId }
+            .filter { refund ->
+                val booking = refund.feriasEnrollment
+                booking != null && (editionId == null || booking.edition.id == editionId)
+            }
 
     /** The club refunded it by hand. */
     @Transactional
-    fun markRefunded(refundId: UUID, by: String): FeriasRefund {
+    fun markRefunded(refundId: UUID, by: String): CampRefund {
         val refund = refundRepository.findById(refundId)
             .orElseThrow { NotFoundException(Messages.FERIAS_REFUND_NOT_FOUND.format(refundId)) }
         if (refund.refundedAt == null) {
@@ -278,7 +282,12 @@ class FeriasBillingService(
         }
         if (remaining.signum() > 0) {
             refundRepository.save(
-                FeriasRefund(enrollment = booking, amount = remaining, reason = refundReason(booking)),
+                CampRefund(
+                    feriasEnrollment = booking,
+                    source = CampRefundSource.REDUCTION,
+                    amount = remaining,
+                    reason = refundReason(booking),
+                ),
             )
             log.info("Férias booking {} owes {} back by hand", booking.id, remaining)
         }

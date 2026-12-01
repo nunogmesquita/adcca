@@ -55,7 +55,7 @@ import pt.adcca.service.FeriasPaymentPreview
 import pt.adcca.controller.dto.FeriasChangeRequest
 import pt.adcca.controller.dto.FeriasPaymentPreviewResponse
 import pt.adcca.controller.dto.FeriasRefundResponse
-import pt.adcca.model.FeriasRefund
+import pt.adcca.model.CampRefund
 import pt.adcca.service.FeriasCalendar
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
@@ -676,7 +676,12 @@ class FeriasDesportivasController(
         fullDays = fullDays.map { it.toString() },
     )
 
-    private fun FeriasRefund.toResponse() = FeriasRefundResponse(
+    private fun CampRefund.toResponse(): FeriasRefundResponse {
+        val enrollment = requireNotNull(feriasEnrollment) { "Refund $id is not for a Férias booking" }
+        return toResponse(enrollment)
+    }
+
+    private fun CampRefund.toResponse(enrollment: FeriasDesportivasEnrollment) = FeriasRefundResponse(
         id = id.toString(),
         enrollmentId = enrollment.id.toString(),
         childName = enrollment.childName,

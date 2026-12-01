@@ -102,13 +102,14 @@ class AdminNotificationService(
                 editionName = it.edition.name,
             )
         }
-        val feriasRefunds = feriasBillingService.pendingRefunds().map {
+        val feriasRefunds = feriasBillingService.pendingRefunds().mapNotNull { refund ->
+            val booking = refund.feriasEnrollment ?: return@mapNotNull null
             FeriasRefundNotification(
-                refundId = it.id.toString(),
-                enrollmentId = it.enrollment.id.toString(),
-                childName = it.enrollment.childName,
-                editionName = it.enrollment.edition.name,
-                amount = it.amount,
+                refundId = refund.id.toString(),
+                enrollmentId = booking.id.toString(),
+                childName = booking.childName,
+                editionName = booking.edition.name,
+                amount = refund.amount,
             )
         }
 
