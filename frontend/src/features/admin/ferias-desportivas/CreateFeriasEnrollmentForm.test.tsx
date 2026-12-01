@@ -74,4 +74,31 @@ describe("CreateFeriasEnrollmentForm", () => {
 		);
 		expect(await screen.findByText("Lista")).toBeInTheDocument();
 	});
+
+	it("refuses a child outside the camps' ages, and an athlete not picked, before sending", async () => {
+		const user = userEvent.setup();
+		render(
+			<MemoryRouter initialEntries={["/admin/ferias-desportivas/new?edition=ed1"]}>
+				<CreateFeriasEnrollmentForm />
+			</MemoryRouter>,
+		);
+
+		await user.type(await screen.findByLabelText(/Nome da criança/), "Rita");
+		fireEvent.change(screen.getByLabelText(/Data de nascimento/), {
+			target: { value: "2010-03-01" },
+		});
+		await user.type(screen.getByLabelText(/Nome do EE/), "Joana");
+		await user.type(screen.getByLabelText(/Email do EE/), "joana@example.pt");
+		const [weekCheckbox] = screen.getAllByRole("checkbox", { name: /^Escolher a Semana/ });
+		await user.click(weekCheckbox as HTMLElement);
+		await user.click(screen.getByRole("button", { name: "Criar inscrição" }));
+
+		expect(await screen.findByText(/destinam-se a crianças/)).toBeInTheDocument();
+
+		await user.click(screen.getByLabelText("Atleta ADCCA"));
+		await user.click(screen.getByRole("button", { name: "Criar inscrição" }));
+
+		expect(await screen.findByText(/Escolha o atleta/)).toBeInTheDocument();
+		expect(mockCreate).not.toHaveBeenCalled();
+	});
 });

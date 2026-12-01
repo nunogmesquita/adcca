@@ -2770,6 +2770,7 @@ export const pt = {
 				sectionEducator: "Filho(a) de educador(a)",
 				siblingDiscount: "Tem outro filho inscrito nesta edição (desconto de {{percent}}%)",
 				noDaysSelected: "Selecione pelo menos um dia.",
+				athleteRequired: 'Escolha o atleta, ou desmarque "Atleta ADCCA".',
 				childName: "Nome da criança",
 				childBirthDate: "Data de nascimento",
 				childNif: "NIF da criança",

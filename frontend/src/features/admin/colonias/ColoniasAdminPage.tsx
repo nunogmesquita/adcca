@@ -60,10 +60,14 @@ export function ColoniasAdminPage() {
 
 	const handleToggleOpen = useCallback(async () => {
 		if (!currentEdition) return;
-		const updated = currentEdition.isOpen
-			? await closeColoniasEdition(currentEdition.id)
-			: await openColoniasEdition(currentEdition.id);
-		setEditions((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+		try {
+			const updated = currentEdition.isOpen
+				? await closeColoniasEdition(currentEdition.id)
+				: await openColoniasEdition(currentEdition.id);
+			setEditions((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+		} catch (err) {
+			reportRequestFailure(err);
+		}
 	}, [currentEdition]);
 
 	const bulk = useBulkDelete({

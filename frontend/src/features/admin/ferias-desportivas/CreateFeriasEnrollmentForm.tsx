@@ -6,9 +6,10 @@ import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/a
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { CheckboxField, Field, FormSection } from "@/components/form";
 import { YesNoField } from "@/components/form/YesNoField";
-import { LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
+import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
+import { isFeriasAge } from "@/features/ferias-desportivas/feriasAge";
 import { t } from "@/i18n";
 import { validateNif, yesterdayIso } from "@/utils/validation";
 
@@ -40,13 +41,22 @@ export function CreateFeriasEnrollmentForm() {
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	// Load edition and athletes
+	const [loadFailed, setLoadFailed] = useState(false);
+	const [attempt, setAttempt] = useState(0);
+
+	// Load edition and athletes; a failure shows a retry instead of an endless spinner.
+	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load
 	useEffect(() => {
+		setLoadFailed(false);
 		if (editionId) {
-			fetchAdminFeriasEdition(editionId).then(setEdition);
+			fetchAdminFeriasEdition(editionId)
+				.then(setEdition)
+				.catch(() => setLoadFailed(true));
 		}
-		fetchAthletes().then(setAthletes);
-	}, [editionId]);
+		fetchAthletes()
+			.then(setAthletes)
+			.catch(() => setLoadFailed(true));
+	}, [editionId, attempt]);
 
 	const selectedAthlete = selectedAthleteId
 		? athletes.find((a) => a.id === selectedAthleteId)
@@ -89,6 +99,15 @@ export function CreateFeriasEnrollmentForm() {
 	async function handleSubmit(e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) {
 		e.preventDefault();
 		if (!editionId) return;
+		if (isAdccaAthlete && !selectedAthleteId) {
+			setError(t("admin.feriasDesportivas.form.athleteRequired"));
+			return;
+		}
+		// The camps take children from 6 to 13: told here rather than by the server.
+		if (edition && childBirthDate && !isFeriasAge(childBirthDate, edition.startDate)) {
+			setError(t("ferias.stepChildInfo.ageOutOfRange"));
+			return;
+		}
 		if (selectedDays.length === 0) {
 			setError(t("admin.feriasDesportivas.form.noDaysSelected"));
 			return;
@@ -135,10 +154,10 @@ export function CreateFeriasEnrollmentForm() {
 	// Without an edition (a reload or a typed address) there is nothing to load: back to the list.
 	if (!editionId) return <Navigate to="/admin/ferias-desportivas" replace />;
 
-	if (!edition) {
+	if (!edition || loadFailed) {
 		return (
 			<div className="max-w-4xl">
-				<LoadingState />
+				{loadFailed ? <LoadError onRetry={() => setAttempt((n) => n + 1)} /> : <LoadingState />}
 			</div>
 		);
 	}

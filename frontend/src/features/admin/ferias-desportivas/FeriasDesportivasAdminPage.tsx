@@ -94,10 +94,14 @@ export function FeriasDesportivasAdminPage() {
 
 	const handleToggleOpen = useCallback(async () => {
 		if (!currentEdition) return;
-		const updated = currentEdition.isOpen
-			? await closeFeriasEdition(currentEdition.id)
-			: await openFeriasEdition(currentEdition.id);
-		setEditions((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+		try {
+			const updated = currentEdition.isOpen
+				? await closeFeriasEdition(currentEdition.id)
+				: await openFeriasEdition(currentEdition.id);
+			setEditions((prev) => prev.map((e) => (e.id === updated.id ? updated : e)));
+		} catch (err) {
+			reportRequestFailure(err);
+		}
 	}, [currentEdition]);
 
 	const bulk = useBulkDelete({
