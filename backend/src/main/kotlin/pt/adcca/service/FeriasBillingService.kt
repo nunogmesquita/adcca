@@ -173,6 +173,10 @@ class FeriasBillingService(
         }
     }
 
+    /** Whether money was ever owed back for the booking (made or not). */
+    @Transactional(readOnly = true)
+    fun hasRefunds(bookingId: UUID): Boolean = refundRepository.findByFeriasEnrollmentId(bookingId).isNotEmpty()
+
     /** Refunds still to make, oldest first; only [editionId]'s when given. */
     @Transactional(readOnly = true)
     fun pendingRefunds(editionId: UUID? = null): List<CampRefund> =

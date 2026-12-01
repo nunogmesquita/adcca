@@ -313,6 +313,8 @@ object Messages {
         "Há inscrições com dias que a edição deixaria de ter (%s). Retire esses dias das inscrições primeiro."
     const val FERIAS_OFFER_NOT_FOUND = "Oferta de vaga não encontrada"
     const val FERIAS_OFFER_CLOSED = "Esta oferta de vaga já não está aberta"
+    const val FERIAS_ENROLLMENT_HAS_REFUNDS =
+        "Esta inscrição tem reembolsos registados e não pode ser apagada. Cancele-a em vez disso."
     const val FERIAS_NOT_WAITING = "Esta inscrição não está em lista de espera"
     const val FERIAS_NO_PLACE_FOR_WAITING = "Ainda não há vaga para nenhum dos dias em lista de espera"
     const val FERIAS_REFUND_NOT_FOUND = "Reembolso não encontrado: %s"

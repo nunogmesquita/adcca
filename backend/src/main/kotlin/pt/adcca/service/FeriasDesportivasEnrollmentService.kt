@@ -41,6 +41,7 @@ class FeriasDesportivasEnrollmentService(
     private val availability: FeriasAvailability,
     private val billing: FeriasBillingService,
     private val siblings: FeriasSiblingService,
+    private val offerRepository: pt.adcca.repository.FeriasOfferRepository,
 ) {
 
     private data class EnrollmentContext(
@@ -538,12 +539,17 @@ class FeriasDesportivasEnrollmentService(
     fun deleteEnrollment(enrollmentId: UUID) {
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        // Money owed back would go with the booking: it has to be cancelled instead.
+        if (billing.hasRefunds(enrollmentId)) throw BadRequestException(Messages.FERIAS_ENROLLMENT_HAS_REFUNDS)
         invoiceAdjustmentService.removeChargesBeforeDeletion(
             invoiceLineItemRepository.findByFeriasDesportivasEnrollmentId(enrollmentId),
         )
         // Like a cancellation, removing a confirmed enrollment frees a spot for the waitlist.
         val freedConfirmedSpot = !enrollment.waitlisted &&
             enrollment.status != FeriasDesportivasEnrollmentStatus.CANCELLED
+        // A waiting booking holding an offer frees the held places too (the offer goes with it).
+        val heldPlaces = offerRepository
+            .findByWaitlistedEnrollmentIdAndStatus(enrollmentId, pt.adcca.model.FeriasOfferStatus.OPEN).isNotEmpty()
         val editionId = enrollment.edition.id!!
         enrollmentRepository.delete(enrollment)
         enrollmentRepository.flush()
@@ -553,7 +559,7 @@ class FeriasDesportivasEnrollmentService(
                 FeriasBookingChangedEvent(repriced.map { it.id!! }, FeriasChange.DISCOUNT_REMOVED),
             )
         }
-        if (freedConfirmedSpot) {
+        if (freedConfirmedSpot || heldPlaces) {
             promoteFromWaitlist(editionId)
         }
     }

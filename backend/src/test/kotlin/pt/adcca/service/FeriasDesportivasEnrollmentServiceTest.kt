@@ -67,6 +67,7 @@ class FeriasDesportivasEnrollmentServiceTest {
         availability = availability,
         billing = billing,
         siblings = siblings,
+        offerRepository = offerRepository,
     )
 
     private val waitlist = FeriasWaitlistService(
@@ -446,6 +447,30 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         assertThrows(ConflictException::class.java) { service.deleteEnrollment(booking.id!!) }
         verify(enrollmentRepository, never()).delete(any<FeriasDesportivasEnrollment>())
+    }
+
+    @Test
+    fun `deleteEnrollment is refused while money is owed back for the booking`() {
+        val booking = book().confirmed!!
+        whenever(billing.hasRefunds(booking.id!!)).thenReturn(true)
+
+        assertThrows(BadRequestException::class.java) { service.deleteEnrollment(booking.id!!) }
+        verify(enrollmentRepository, never()).delete(any<FeriasDesportivasEnrollment>())
+    }
+
+    @Test
+    fun `deleting a waiting booking that held an offer offers its places again`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
+        service.cancelEnrollment(ana.id!!)
+        waitlist.offerFreedPlaces(edition.id!!).single()
+        org.mockito.Mockito.clearInvocations(eventPublisher)
+
+        service.deleteEnrollment(joao.waitlisted!!.id!!)
+
+        verify(eventPublisher).publishEvent(FeriasPlacesFreedEvent(edition.id!!))
     }
 
     @Test
