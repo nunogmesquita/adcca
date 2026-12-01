@@ -2723,6 +2723,7 @@ export const pt = {
 				linkSiblingsHint:
 					"Escolha os irmãos inscritos nesta edição. Todos passam a ter o desconto e os EE recebem email.",
 				noCandidates: "Não há outras crianças inscritas nesta edição.",
+				alreadyLinked: "{{name}} — já ligado",
 				rejectSiblings: "Retirar desconto",
 				rejectTitle: "Retirar o desconto de irmãos",
 				rejectMessage:

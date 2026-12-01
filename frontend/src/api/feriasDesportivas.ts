@@ -169,6 +169,8 @@ export interface FeriasSiblingRef {
 	enrollmentId: string;
 	childName: string;
 	parentName: string;
+	/** As a link candidate: already in this child's sibling group. */
+	linked?: boolean;
 }
 
 // --- API functions ---

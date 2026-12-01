@@ -422,6 +422,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 		setError(null);
 		setPicked([]);
 		try {
+			// Siblings already linked show ticked and can't be unticked here ("Retirar desconto" does that).
 			setCandidates(await fetchFeriasSiblingCandidates(enrollment.id));
 		} catch (err) {
 			setError(err instanceof Error ? err.message : String(err));
@@ -482,7 +483,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 			<EditDialog
 				open={candidates !== null}
 				title={t("admin.feriasDesportivas.detail.linkSiblings")}
-				dirty
+				dirty={picked.length > 0}
 				error={error}
 				saveDisabled={picked.length === 0}
 				onSave={link}
@@ -497,8 +498,15 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 				{candidates?.map((c) => (
 					<CheckboxField
 						key={c.enrollmentId}
-						label={`${c.childName} (${c.parentName})`}
-						checked={picked.includes(c.enrollmentId)}
+						label={
+							c.linked
+								? t("admin.feriasDesportivas.detail.alreadyLinked", {
+										name: `${c.childName} (${c.parentName})`,
+									})
+								: `${c.childName} (${c.parentName})`
+						}
+						checked={c.linked === true || picked.includes(c.enrollmentId)}
+						disabled={c.linked === true}
 						onChange={(on) =>
 							setPicked((prev) =>
 								on ? [...prev, c.enrollmentId] : prev.filter((id) => id !== c.enrollmentId),

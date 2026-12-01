@@ -113,6 +113,37 @@ describe("FeriasEnrollmentDetailPage", () => {
 		expect(api.linkFeriasSiblings).toHaveBeenCalledWith("enr-2", ["enr-3"]);
 	});
 
+	it("opens with the siblings already linked ticked, and saves only new ones", async () => {
+		const user = userEvent.setup();
+		const linked = { enrollmentId: "enr-3", childName: "Tomás Silva", parentName: "Ana Silva" };
+		api.fetchFeriasEnrollment.mockResolvedValue({
+			...enrollment,
+			siblingDiscount: true,
+			discountPercent: 10,
+			siblingClaimStatus: "LINKED",
+			siblings: [linked],
+		});
+		api.fetchFeriasSiblingCandidates.mockResolvedValue([
+			{ ...linked, linked: true },
+			{ enrollmentId: "enr-4", childName: "Rui Costa", parentName: "Pedro Costa", linked: false },
+		]);
+		api.linkFeriasSiblings.mockResolvedValue({ ...enrollment, siblings: [linked] });
+		renderPage();
+		await screen.findByText("10% — irmãos ligados");
+
+		await user.click(screen.getByRole("button", { name: "Ligar irmãos" }));
+		const dialog = await screen.findByRole("dialog");
+		const tomas = within(dialog).getByLabelText("Tomás Silva (Ana Silva) — já ligado");
+		expect(tomas).toBeChecked();
+		expect(tomas).toBeDisabled();
+		expect(within(dialog).getByRole("button", { name: "Guardar" })).toBeDisabled();
+
+		await user.click(within(dialog).getByLabelText("Rui Costa (Pedro Costa)"));
+		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
+
+		expect(api.linkFeriasSiblings).toHaveBeenCalledWith("enr-2", ["enr-4"]);
+	});
+
 	afterEach(cleanup);
 
 	beforeEach(() => {
