@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
+import { campStatusFilter, campStatusGrouping, matchesCampStatus } from "../shared/campStatusList";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type ColoniasEnrollmentSortField =
@@ -41,48 +42,20 @@ export function createColoniasEnrollmentsConfig(
 			return fetchColoniasEnrollmentsByEdition(editionId);
 		},
 		columns: COLONIAS_ENROLLMENT_COLUMNS,
-		grouping: {
-			of: (e) => campStatus(e),
-			column: "status",
-			groups: [
-				{ key: "PENDING", label: statusLabel("camp", "PENDING"), tone: "warning" },
-				{ key: "WAITLISTED", label: statusLabel("camp", "WAITLISTED"), tone: "warning" },
-				{
-					key: "INVOICED",
-					label: statusLabel("camp", "INVOICED"),
-					tone: "success",
-					collapsed: true,
-				},
-				{
-					key: "CANCELLED",
-					label: statusLabel("camp", "CANCELLED"),
-					tone: "neutral",
-					collapsed: true,
-				},
-			],
-			summary: (enrollments) => money(enrollments.reduce((sum, e) => sum + (e.amount ?? 0), 0)),
-		},
+		grouping: campStatusGrouping((enrollments) =>
+			money(enrollments.reduce((sum, e) => sum + (e.amount ?? 0), 0)),
+		),
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
 		searchPlaceholder: t("admin.colonias.searchPlaceholder"),
 		useSeasons: false,
 		filters: [
-			{
-				key: "status",
-				label: t("admin.colonias.filters.status"),
-				placeholder: t("admin.colonias.filters.statusAll"),
-				options: [
-					{ value: "PENDING", label: statusLabel("camp", "PENDING") },
-					{ value: "WAITLISTED", label: statusLabel("camp", "WAITLISTED") },
-					{ value: "INVOICED", label: statusLabel("camp", "INVOICED") },
-					{ value: "CANCELLED", label: statusLabel("camp", "CANCELLED") },
-				],
-			},
+			campStatusFilter(t("admin.colonias.filters.status"), t("admin.colonias.filters.statusAll")),
 		],
 		matchesSearch: (e, q) => matchesWords(q, e.childName, e.parentName),
 		matchesFilter: (e, key, value) => {
 			if (key === "status") {
-				return campStatus(e) === value;
+				return matchesCampStatus(e, value);
 			}
 			return true;
 		},

@@ -8,6 +8,7 @@ import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { shortName } from "@/utils/shortName";
+import { campStatusFilter, campStatusGrouping, matchesCampStatus } from "../shared/campStatusList";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 const PAYMENT_BADGE: Record<string, "green" | "amber" | "gray" | "red"> = {
@@ -70,48 +71,18 @@ export function createFeriasEnrollmentsConfig(
 			return fetchFeriasEnrollmentsByEdition(editionId);
 		},
 		columns: FERIAS_ENROLLMENT_COLUMNS,
-		grouping: {
-			of: (e) => campStatus(e),
-			column: "status",
-			groups: [
-				{
-					key: "PENDING",
-					label: statusLabel("camp", "PENDING"),
-					tone: "warning",
-				},
-				{ key: "WAITLISTED", label: statusLabel("camp", "WAITLISTED"), tone: "warning" },
-				{
-					key: "INVOICED",
-					label: statusLabel("camp", "INVOICED"),
-					tone: "success",
-					collapsed: true,
-				},
-				{
-					key: "CANCELLED",
-					label: statusLabel("camp", "CANCELLED"),
-					tone: "neutral",
-					collapsed: true,
-				},
-			],
-			summary: (enrollments) =>
-				money(enrollments.reduce((sum, e) => sum + (e.totalAmount ?? 0), 0)),
-		},
+		grouping: campStatusGrouping((enrollments) =>
+			money(enrollments.reduce((sum, e) => sum + (e.totalAmount ?? 0), 0)),
+		),
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
 		searchPlaceholder: t("admin.feriasDesportivas.searchPlaceholder"),
 		useSeasons: false,
 		filters: [
-			{
-				key: "status",
-				label: t("admin.feriasDesportivas.filters.status"),
-				placeholder: t("admin.feriasDesportivas.filters.statusAll"),
-				options: [
-					{ value: "PENDING", label: statusLabel("camp", "PENDING") },
-					{ value: "WAITLISTED", label: statusLabel("camp", "WAITLISTED") },
-					{ value: "INVOICED", label: statusLabel("camp", "INVOICED") },
-					{ value: "CANCELLED", label: statusLabel("camp", "CANCELLED") },
-				],
-			},
+			campStatusFilter(
+				t("admin.feriasDesportivas.filters.status"),
+				t("admin.feriasDesportivas.filters.statusAll"),
+			),
 			{
 				key: "payment",
 				label: t("admin.feriasDesportivas.filters.payment"),
@@ -138,7 +109,7 @@ export function createFeriasEnrollmentsConfig(
 		matchesFilter: (e, key, value) => {
 			switch (key) {
 				case "status":
-					return campStatus(e) === value;
+					return matchesCampStatus(e, value);
 				case "isAdccaAthlete":
 					return value === "yes" ? e.isAdccaAthlete : !e.isAdccaAthlete;
 				case "payment":
