@@ -80,9 +80,10 @@ class EmailTemplatesPreviewTest {
             "added" to listOf("Xadrez"), "removed" to listOf("Futsal - Petizes"),
             "cancelledMonths" to listOf("Novembro 2026"), "creditRestored" to "5.00",
         ),
-        EmailService.TEMPLATE_COLONIAS_CONFIRMATION to mapOf(
-            "parentName" to "Maria Silva", "childName" to "João Silva",
-            "editionName" to "Colónias Semana 1", "dates" to "14-18 Jul 2026",
+        EmailService.TEMPLATE_COLONIAS_PLACE to mapOf(
+            "parentName" to "Maria Silva", "change" to "CONFIRMED", "childName" to "João Silva",
+            "editionName" to "Colónias Semana 1", "dates" to "20/07/2026 a 24/07/2026",
+            "amount" to "130,00 €", "billingMonth" to "julho de 2026", "refund" to null,
         ),
         EmailService.TEMPLATE_FERIAS_BOOKING to mapOf(
             "parentName" to "Maria Silva", "change" to "CONFIRMED", "editionName" to "Natal 2026/2027",

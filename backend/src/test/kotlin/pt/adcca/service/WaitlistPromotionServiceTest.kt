@@ -191,7 +191,10 @@ class WaitlistPromotionServiceTest {
         assertEquals(1, promoted)
         assertFalse(w1.waitlisted)
         org.junit.jupiter.api.Assertions.assertTrue(w2.waitlisted)
-        verify(emailService).sendEditionWaitlistOpening(any(), any(), any(), any())
+        verify(emailService).sendColoniasPlace(
+            any(), any(), org.mockito.kotlin.eq(ColoniasChange.PROMOTED),
+            any(), any(), any(), any(), any(), any(), org.mockito.kotlin.anyOrNull(),
+        )
     }
 
     @Test
@@ -235,6 +238,9 @@ class WaitlistPromotionServiceTest {
         // The cancelled family is not told a place opened; the next real one gets it.
         assertEquals(true, w1.waitlisted)
         assertFalse(w2.waitlisted)
-        verify(emailService).sendEditionWaitlistOpening(any(), any(), org.mockito.kotlin.eq("Bruno"), any())
+        verify(emailService).sendColoniasPlace(
+            any(), any(), org.mockito.kotlin.eq(ColoniasChange.PROMOTED),
+            org.mockito.kotlin.eq("Bruno"), any(), any(), any(), any(), any(), org.mockito.kotlin.anyOrNull(),
+        )
     }
 }

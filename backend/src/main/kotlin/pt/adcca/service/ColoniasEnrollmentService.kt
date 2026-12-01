@@ -94,10 +94,8 @@ class ColoniasEnrollmentService(
             editionRepository.save(edition)
         }
 
-        // Confirmed enrollments get the confirmation email; waitlisted ones are notified on promotion.
+        notify(saved, if (waitlisted) ColoniasChange.WAITLISTED else ColoniasChange.CONFIRMED)
         if (!waitlisted) {
-            val dates = "${edition.startDate} - ${edition.endDate}"
-            emailService.sendColoniasConfirmation(parent.email, parent.name, childName.trim(), edition.name, dates)
             eventPublisher.publishEvent(
                 CampEnrollmentConfirmedEvent(CampProgram.COLONIAS, saved.id!!, saved.billingMonth),
             )
@@ -185,6 +183,7 @@ class ColoniasEnrollmentService(
         val (paid, unpaid) = lines.partition { it.invoice.status == InvoiceStatus.PAID }
         invoiceAdjustmentService.removeChargesBeforeDeletion(unpaid)
         val owed = paid.sumOf { it.netAmount }
+        notify(enrollment, ColoniasChange.CANCELLED, refund = owed)
         if (owed.signum() > 0) {
             refundRepository.save(
                 pt.adcca.model.CampRefund(
@@ -195,6 +194,21 @@ class ColoniasEnrollmentService(
                 ),
             )
         }
+    }
+
+    private fun notify(place: ColoniasEnrollment, change: ColoniasChange, refund: java.math.BigDecimal? = null) {
+        emailService.sendColoniasPlace(
+            email = place.parent.email,
+            parentName = place.parent.name,
+            change = change,
+            childName = place.childName,
+            editionName = place.edition.name,
+            startDate = place.edition.startDate,
+            endDate = place.edition.endDate,
+            amount = place.amount,
+            billingMonth = place.billingMonth,
+            refund = refund,
+        )
     }
 
     @Transactional

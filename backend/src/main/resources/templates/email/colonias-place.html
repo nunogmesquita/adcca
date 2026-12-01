@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
+<head>
+    <title th:switch="${change}">
+        <th:block th:case="'WAITLISTED'">ADCCA - Lista de espera das Colónias</th:block>
+        <th:block th:case="'PROMOTED'">ADCCA - Vaga nas Colónias</th:block>
+        <th:block th:case="'CANCELLED'">ADCCA - Cancelamento da inscrição nas Colónias</th:block>
+        <th:block th:case="*">ADCCA - Confirmação de inscrição nas Colónias</th:block>
+    </title>
+</head>
+<body>
+<th:block th:fragment="content">
+    <h2>Olá <span th:text="${parentGreetingName}">Maria</span>,</h2>
+    <p th:switch="${change}">
+        <th:block th:case="'WAITLISTED'">A edição está completa: <strong th:text="${childName}">João</strong> ficou em lista de espera nas Colónias. Avisamos assim que houver vaga.</th:block>
+        <th:block th:case="'PROMOTED'">Abriu vaga nas Colónias: a inscrição de <strong th:text="${childName}">João</strong> está confirmada.</th:block>
+        <th:block th:case="'CANCELLED'">A inscrição de <strong th:text="${childName}">João</strong> nas Colónias foi cancelada.</th:block>
+        <th:block th:case="*">A inscrição de <strong th:text="${childName}">João</strong> nas Colónias foi registada com sucesso.</th:block>
+    </p>
+    <h3>Detalhes:</h3>
+    <ul>
+        <li><strong>Edição:</strong> <span th:text="${editionName}">Semana 1</span></li>
+        <li><strong>Datas:</strong> <span th:text="${dates}">20/07/2026 a 24/07/2026</span></li>
+    </ul>
+    <p th:if="${change == 'CONFIRMED' or change == 'PROMOTED'}">O valor de <strong th:text="${amount}">130,00 €</strong> é pedido na fatura de <span th:text="${billingMonth}">julho de 2026</span>, que recebe por email.</p>
+    <p th:if="${change == 'CANCELLED' and refund != null}">O clube vai devolver-lhe <strong th:text="${refund}">130,00 €</strong> já pagos. Entraremos em contacto para combinar a devolução.</p>
+    <p th:if="${change == 'CANCELLED' and refund == null}">Se tinha uma fatura por pagar com esta inscrição, foi corrigida.</p>
+    <th:block th:replace="~{email/fragments :: portalLink}"></th:block>
+    <p>Obrigado,<br>ADCCA</p>
+</th:block>
+</body>
+</html>

@@ -112,11 +112,16 @@ class WaitlistPromotionService(
         eventPublisher.publishEvent(
             CampEnrollmentConfirmedEvent(CampProgram.COLONIAS, enrollment.id!!, enrollment.billingMonth),
         )
-        emailService.sendEditionWaitlistOpening(
+        emailService.sendColoniasPlace(
             email = enrollment.parent.email,
             parentName = enrollment.parent.name,
+            change = ColoniasChange.PROMOTED,
             childName = enrollment.childName,
             editionName = edition.name,
+            startDate = edition.startDate,
+            endDate = edition.endDate,
+            amount = enrollment.amount,
+            billingMonth = enrollment.billingMonth,
         )
     }
 }

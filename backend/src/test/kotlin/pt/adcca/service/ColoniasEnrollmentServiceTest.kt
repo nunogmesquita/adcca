@@ -292,10 +292,12 @@ class ColoniasEnrollmentServiceTest {
         )
 
         assertTrue(result.waitlisted)
-        // Edition stays open and no confirmation email for waitlisted enrollment
+        // Edition stays open, and the family is told the place is waiting, not confirmed
         assertTrue(edition.isOpen)
-        verify(emailService, never())
-            .sendColoniasConfirmation(any(), any(), any(), any(), any())
+        verify(emailService).sendColoniasPlace(
+            any(), any(), org.mockito.kotlin.eq(pt.adcca.service.ColoniasChange.WAITLISTED),
+            any(), any(), any(), any(), any(), any(), org.mockito.kotlin.anyOrNull(),
+        )
     }
 
     @Test
