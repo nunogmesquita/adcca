@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedCoachTeam, seedGame, signInAsCoach } from "../fixtures/coach";
+import { seedCoachTeam, seedGame, shortName, signInAsCoach } from "../fixtures/coach";
 
 const tab = (page: import("@playwright/test").Page, name: string) =>
 	page.getByRole("link", { name, exact: true });
@@ -64,8 +64,13 @@ test("a volleyball game's effort is typed with the minutes each player played", 
 	await expect(page.getByRole("textbox", { name: `Minutos: ${first.name}` })).toHaveValue("120");
 	await page.getByRole("textbox", { name: `Minutos: ${first.name}` }).fill("45");
 	await page.getByRole("combobox", { name: `Esforço: ${first.name}` }).selectOption("6");
+	// The panel is re-rendered once the save lands, so the "saved" note can't be relied on; the
+	// reload below proves the values were kept.
+	const saved = page.waitForResponse(
+		(response) => response.url().endsWith("/effort") && response.request().method() === "PUT",
+	);
 	await page.getByRole("button", { name: "Guardar esforço" }).click();
-	await expect(page.getByText("Esforço guardado")).toBeVisible();
+	expect((await saved).ok()).toBe(true);
 
 	await page.reload();
 	await expect(page.getByRole("textbox", { name: `Minutos: ${first.name}` })).toHaveValue("45");
@@ -81,7 +86,7 @@ test("volleyball positions are offered from the Infantis, and not to the Minis",
 
 	await page.goto(`${infantis.teamUrl}/plantel`);
 	await page
-		.getByText(infantis.athletes[0]?.name ?? "")
+		.getByText(shortName(infantis.athletes[0]?.name ?? ""))
 		.first()
 		.click();
 	await expect(page.getByRole("option", { name: "Líbero" })).toBeAttached();
@@ -89,7 +94,7 @@ test("volleyball positions are offered from the Infantis, and not to the Minis",
 
 	await page.goto(`${minis.teamUrl}/plantel`);
 	await page
-		.getByText(minis.athletes[0]?.name ?? "")
+		.getByText(shortName(minis.athletes[0]?.name ?? ""))
 		.first()
 		.click();
 	await expect(page.getByRole("combobox", { name: /Posição/ })).toHaveCount(0);
@@ -101,7 +106,7 @@ test("a team of a sport without the whole portal has only its plans and roster",
 	const team = seedCoachTeam("Iniciação", 1, "Xadrez");
 	await signInAsCoach(page);
 	await page.goto(`${team.teamUrl}/fisico`);
-	await expect(page).toHaveURL(new RegExp(`${team.teamUrl}/planos/microciclo$`));
+	await expect(page).toHaveURL(new RegExp(`${team.teamUrl}/planos$`));
 	await expect(tab(page, "Plantel")).toBeVisible();
 	await expect(tab(page, "Jogos")).toHaveCount(0);
 	await expect(tab(page, "Físico")).toHaveCount(0);

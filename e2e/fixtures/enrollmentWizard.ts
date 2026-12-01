@@ -1,7 +1,7 @@
 import { expect, type Page } from "@playwright/test";
 import { readOtp } from "./backend";
 
-const next = (page: Page) => page.getByRole("button", { name: "Continuar →" });
+const next = (page: Page) => page.getByRole("button", { name: "Continuar" });
 
 /** The wizard opens on the activities step; chooses an activity and moves on to the athlete. */
 export async function pickActivity(page: Page, sport: RegExp): Promise<void> {

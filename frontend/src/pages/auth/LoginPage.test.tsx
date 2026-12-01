@@ -47,7 +47,7 @@ describe("LoginPage", () => {
 		["expirada", "A sessão expirou. Inicie sessão novamente."],
 	])("explains why the session ended (motivo=%s)", (motivo, message) => {
 		render(
-			<MemoryRouter initialEntries={[`/login?motivo=${motivo}`]}>
+			<MemoryRouter initialEntries={[`/login?motivo=${motivo}&festa=nenhuma`]}>
 				<LoginPage />
 			</MemoryRouter>,
 		);
@@ -57,7 +57,7 @@ describe("LoginPage", () => {
 
 	it("shows no session message for an unknown or missing reason", () => {
 		render(
-			<MemoryRouter initialEntries={["/login?motivo=outro"]}>
+			<MemoryRouter initialEntries={["/login?motivo=outro&festa=nenhuma"]}>
 				<LoginPage />
 			</MemoryRouter>,
 		);
@@ -90,7 +90,7 @@ describe("LoginPage", () => {
 
 	it("tells staff the password was changed after a reset", () => {
 		render(
-			<MemoryRouter initialEntries={["/login?palavra-passe=alterada"]}>
+			<MemoryRouter initialEntries={["/login?palavra-passe=alterada&festa=nenhuma"]}>
 				<LoginPage />
 			</MemoryRouter>,
 		);
@@ -117,7 +117,7 @@ describe("LoginPage", () => {
 
 	it("says the portal session ended when sent back from it", () => {
 		render(
-			<MemoryRouter initialEntries={["/login?perfil=encarregado&sessao=terminou"]}>
+			<MemoryRouter initialEntries={["/login?perfil=encarregado&sessao=terminou&festa=nenhuma"]}>
 				<LoginPage />
 			</MemoryRouter>,
 		);
@@ -127,7 +127,9 @@ describe("LoginPage", () => {
 
 	it("says the email has no enrolments, not that the session ended, when it has no family", () => {
 		render(
-			<MemoryRouter initialEntries={["/login?perfil=encarregado&sessao=sem-inscricoes"]}>
+			<MemoryRouter
+				initialEntries={["/login?perfil=encarregado&sessao=sem-inscricoes&festa=nenhuma"]}
+			>
 				<LoginPage />
 			</MemoryRouter>,
 		);

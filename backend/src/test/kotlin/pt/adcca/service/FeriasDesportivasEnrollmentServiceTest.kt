@@ -500,7 +500,8 @@ class FeriasDesportivasEnrollmentServiceTest {
         val today = LocalDate.now()
         edition.startDate = today.plusDays(30)
         edition.endDate = today.plusDays(40)
-        val day = generateSequence(today.plusDays(31)) { it.plusDays(1) }.first { it.dayOfWeek.value <= 5 }
+        // An open day of the edition: a plain weekday can be a holiday (1 Jan, 25 Dec...).
+        val day = FeriasCalendar.openDays(edition).first()
 
         val booking = book(days = listOf(day), educator = true, fromPublicForm = true).confirmed!!
 

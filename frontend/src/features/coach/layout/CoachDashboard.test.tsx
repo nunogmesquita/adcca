@@ -40,7 +40,9 @@ function team(id: string, name: string, athleteCount: number): MyTeam {
 
 function show() {
 	render(
-		<MemoryRouter>
+		// Without a festivity, so the festive greeting's own status note doesn't join the page in
+		// December or around Easter.
+		<MemoryRouter initialEntries={["/?festa=nenhuma"]}>
 			<CoachDashboard />
 		</MemoryRouter>,
 	);

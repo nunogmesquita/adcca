@@ -3,6 +3,15 @@ import { confirmEmailInDialog } from "../fixtures/enrollmentWizard";
 
 const next = /Continuar/;
 
+/** A valid NIF that differs on every run: a child is identified by it, so a fixed one is refused
+ * as "already with another guardian" the second time the suite meets the same database. */
+function uniqueNif(): string {
+	const digits = [2, ...Array.from({ length: 7 }, () => Math.floor(Math.random() * 10))];
+	const sum = digits.reduce((total, digit, index) => total + digit * (9 - index), 0);
+	const check = 11 - (sum % 11);
+	return [...digits, check >= 10 ? 0 : check].join("");
+}
+
 test("a new child is signed up for Férias Desportivas after the parent verifies their email", async ({
 	page,
 }) => {
@@ -15,7 +24,7 @@ test("a new child is signed up for Férias Desportivas after the parent verifies
 
 	await page.getByLabel("Nome completo").fill(`Criança Férias ${suffix}`);
 	await page.getByLabel("Data de nascimento").fill("2016-05-10");
-	await page.getByLabel("NIF da criança").fill("123456789");
+	await page.getByLabel("NIF da criança").fill(uniqueNif());
 	await page.getByRole("button", { name: next }).click();
 
 	await page.getByLabel("Nome", { exact: true }).fill("Encarregado Férias E2E");
