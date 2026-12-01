@@ -63,7 +63,10 @@ class FeriasWaitlistService(
         enrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
             .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED && openOffer(it) == null }
             .forEach { waiting ->
-                val free = waiting.days() - availability.fullDays(edition, waiting.days()).toSet()
+                // Today's place is no use any more, and past days can't be offered.
+                val today = LocalDate.now(clock)
+                val free = (waiting.days() - availability.fullDays(edition, waiting.days()).toSet())
+                    .filter { it.isAfter(today) }
                 if (free.isEmpty()) return@forEach
                 val offer = offerRepository.saveAndFlush(
                     FeriasOffer(

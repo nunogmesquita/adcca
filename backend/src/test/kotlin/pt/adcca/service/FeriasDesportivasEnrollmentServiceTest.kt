@@ -334,6 +334,21 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `a place freed today is not offered for today, only for the days ahead`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
+        service.cancelEnrollment(ana.id!!)
+        // Joao's waiting days now include today (1 July), which is no use any more.
+        joao.waitlisted!!.selectedDays = listOf("2026-07-01", "2026-07-06")
+
+        val offer = waitlist.offerFreedPlaces(edition.id!!).single()
+
+        assertEquals(listOf("2026-07-06"), offer.days)
+    }
+
+    @Test
     fun `an offer is answered within 48 hours, or by 18h the day before`() {
         assertEquals(java.time.Instant.parse("2026-07-03T09:00:00Z"), waitlist.deadline(july(10).single()))
         assertEquals(java.time.Instant.parse("2026-07-01T17:00:00Z"), waitlist.deadline(july(2).single()))
