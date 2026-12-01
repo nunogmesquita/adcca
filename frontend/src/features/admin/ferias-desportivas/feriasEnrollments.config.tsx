@@ -79,6 +79,7 @@ export function createFeriasEnrollmentsConfig(
 					label: statusLabel("camp", "PENDING"),
 					tone: "warning",
 				},
+				{ key: "WAITLISTED", label: statusLabel("camp", "WAITLISTED"), tone: "warning" },
 				{
 					key: "INVOICED",
 					label: statusLabel("camp", "INVOICED"),
