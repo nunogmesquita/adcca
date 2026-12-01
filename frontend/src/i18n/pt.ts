@@ -1358,6 +1358,15 @@ export const pt = {
 	},
 
 	admin: {
+		campBillingGap: {
+			message: "A faturação desta inscrição falhou: falta acertar {{amount}}.",
+			billAgain: "Faturar novamente",
+			done: "Faturada. O EE recebe os dados de pagamento por email.",
+		},
+		campRefunds: {
+			title: "Devoluções por fazer",
+			markDone: "Marcar como reembolsado",
+		},
 		documentsDropdown: {
 			label: "Documentos",
 			fotos: "Fotos",
@@ -1386,14 +1395,14 @@ export const pt = {
 			noSibling: "Não tem irmãos",
 			coachChildClaimsTitle: "Declarou ser filho(a) de treinador",
 			gamesMissingResultTitle: "Jogos sem resultado",
-			feriasRefundsTitle: "Reembolsos de Férias por fazer",
+			campRefundsTitle: "Devoluções pendentes",
 			feriasSiblingClaimsTitle: "Irmãos nas Férias por confirmar",
 			feriasEducatorClaimsTitle: "Filhos de educadores nas Férias por confirmar",
 			feriasEducatorClaimLine:
 				"{{parent}} indicou ser filho(a) de educador(a) em {{edition}}. Confirme ou retire o desconto.",
 			feriasSiblingClaimLine:
 				"{{parent}} indicou um irmão inscrito em {{edition}}. Ligue os irmãos ou retire o desconto.",
-			feriasRefundLine: "Devolver {{amount}} · {{edition}}",
+			campRefundLine: "Devolver {{amount}} · {{edition}}",
 			campBillingGapsTitle: "Faturação por acertar",
 			campBillingGapLine: "{{parent}} · {{edition}}. A faturação falhou: fature novamente.",
 			gamesMissingResultLine: "Contra {{opponent}}, {{date}}. Registe o resultado.",
@@ -1465,6 +1474,8 @@ export const pt = {
 			settleInvoices: "{{count}} fatura(s) ainda com esta inscrição",
 			settleAction: "Acertar faturas",
 			parentArchivedTitle: "Arquivados pelo encarregado de educação",
+			parentReactivatedTitle: "EE reativados por uma nova inscrição",
+			parentReactivatedLine: "Estava arquivado e voltou a inscrever-se a {{date}}.",
 			parentChangesTitle: "Alterações feitas pelos encarregados de educação",
 			parentChangeLine: "{{who}} alterou: {{fields}}",
 			parentChangeConsent: "{{who}} mudou autorizações",
@@ -2146,6 +2157,8 @@ export const pt = {
 			archivedBanner: "Este encarregado de educação foi arquivado.",
 			showArchived: "Mostrar arquivados",
 			showActive: "Mostrar ativos",
+			showCampOnly: "Só campos de férias",
+			showClub: "Mostrar EE do clube",
 			columns: {
 				name: "Nome",
 				email: "Email",
@@ -2657,11 +2670,6 @@ export const pt = {
 				refundPending: "Reembolso por fazer",
 			},
 			refundBadge: "Reembolso {{amount}}",
-			billingGap: {
-				message: "A faturação desta inscrição falhou: falta acertar {{amount}}.",
-				billAgain: "Faturar novamente",
-				done: "Faturada. O EE recebe os dados de pagamento por email.",
-			},
 			searchPlaceholder: "Nome da criança ou EE...",
 			detail: {
 				backLabel: "Voltar às Férias Desportivas",
@@ -2743,12 +2751,6 @@ export const pt = {
 				title: "Lista de espera",
 				offered: "Vaga oferecida para {{days}}, até {{deadline}}",
 				confirm: "Confirmar já",
-			},
-			refunds: {
-				title: "Reembolsos por fazer",
-				markDone: "Marcar como reembolsado",
-				empty: "Sem reembolsos por fazer.",
-				line: "{{child}} · {{amount}} · {{reason}}",
 			},
 			paymentStatus: {
 				UNBILLED: "Sem fatura",

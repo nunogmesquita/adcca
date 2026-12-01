@@ -585,34 +585,57 @@ class EmailServiceTest {
         assertTrue(sent.firstValue.html.contains("para a época"))
     }
 
+    private fun sendColonias(change: ColoniasChange, refund: java.math.BigDecimal? = null) =
+        createService().sendColoniasPlace(
+            email = "maria@test.com",
+            parentName = "Maria",
+            change = change,
+            childName = "João",
+            editionName = "Semana 1",
+            startDate = java.time.LocalDate.of(2027, 7, 19),
+            endDate = java.time.LocalDate.of(2027, 7, 23),
+            amount = java.math.BigDecimal("130.00"),
+            billingMonth = "2027-07",
+            refund = refund,
+        )
+
     @Test
-    fun `sendEditionWaitlistOpening leaves out the season clause`() {
+    fun `the Colónias confirmation shows the dates and the month of its invoice`() {
         val sent = captureSent()
 
-        createService().sendEditionWaitlistOpening("maria@test.com", "Maria", "João", "Colónias Semana 1")
-
-        assertEquals("ADCCA - Vaga disponível para João", sent.firstValue.subject)
-        assertTrue(sent.firstValue.html.contains("Colónias Semana 1"))
-        assertFalse(sent.firstValue.html.contains("para a época"))
-    }
-
-    @Test
-    fun `sendColoniasConfirmation renders edition and dates`() {
-        val sent = captureSent()
-
-        createService().sendColoniasConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+        sendColonias(ColoniasChange.CONFIRMED)
 
         assertEquals("ADCCA - Confirmação de inscrição nas Colónias", sent.firstValue.subject)
-        assertTrue(sent.firstValue.html.contains("Semana 1"))
-        assertTrue(sent.firstValue.html.contains("14-18 Jul"))
+        val html = sent.firstValue.html
+        assertTrue(html.contains("19/07/2027 a 23/07/2027"))
+        assertTrue(html.contains("julho de 2027"))
+        assertFalse(html.contains("próxima fatura mensal"))
     }
 
     @Test
-    fun `sendColoniasConfirmation does not throw when SES fails`() {
+    fun `a Colónias waiting list, a freed place and a paid cancellation each get their email`() {
+        val sent = captureSent()
+
+        sendColonias(ColoniasChange.WAITLISTED)
+        sendColonias(ColoniasChange.PROMOTED)
+        sendColonias(ColoniasChange.CANCELLED, refund = java.math.BigDecimal("130.00"))
+
+        assertEquals(
+            listOf(
+                "ADCCA - Lista de espera das Colónias",
+                "ADCCA - Vaga nas Colónias",
+                "ADCCA - Cancelamento da inscrição nas Colónias",
+            ),
+            sent.allValues.map { it.subject },
+        )
+        assertTrue(sent.allValues[2].html.contains("devolver-lhe <strong>130,00 €</strong>"))
+    }
+
+    @Test
+    fun `the Colónias email does not throw when SES fails`() {
         whenever(sesClient.sendEmail(any<SendEmailRequest>())).thenThrow(RuntimeException("SES connection timeout"))
 
-        // Should not throw
-        createService().sendColoniasConfirmation("maria@test.com", "Maria", "João", "Semana 1", "14-18 Jul")
+        sendColonias(ColoniasChange.CONFIRMED)
     }
 
     @Test

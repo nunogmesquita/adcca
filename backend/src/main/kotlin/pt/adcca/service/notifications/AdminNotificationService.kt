@@ -16,11 +16,12 @@ import pt.adcca.controller.dto.CancelledToSettleNotification
 import pt.adcca.controller.dto.CcExpiryNotification
 import pt.adcca.controller.dto.GuardianCcExpiryNotification
 import pt.adcca.controller.dto.DiscountClaimNotification
-import pt.adcca.controller.dto.FeriasRefundNotification
+import pt.adcca.controller.dto.CampRefundNotification
 import pt.adcca.controller.dto.KitAbovePriceNotification
 import pt.adcca.controller.dto.NotificationSection
 import pt.adcca.controller.dto.TeamCcExpiryNotification
 import pt.adcca.controller.dto.ParentArchivedNotification
+import pt.adcca.controller.dto.ParentReactivatedNotification
 import pt.adcca.controller.dto.UnplacedAthleteNotification
 import pt.adcca.controller.dto.WaitlistNotification
 import pt.adcca.model.ArchivedReason
@@ -59,6 +60,8 @@ class AdminNotificationService(
     private val adminGamesService: AdminGamesService,
     private val feriasBillingService: pt.adcca.service.FeriasBillingService,
     private val feriasSiblingService: pt.adcca.service.FeriasSiblingService,
+    private val campRefundService: pt.adcca.service.CampRefundService,
+    private val coloniasBillingGaps: pt.adcca.service.ColoniasBillingGaps,
 ) {
 
     @Transactional(readOnly = true)
@@ -79,6 +82,8 @@ class AdminNotificationService(
         val waitlist = waitlistItems()
         val cancelledToSettle = cancelledToSettleItems()
         val parentArchived = parentArchivedItems()
+        val parentReactivated = parentRepository.findReactivatedSince(Instant.now().minus(PARENT_ARCHIVED_WINDOW))
+            .map { ParentReactivatedNotification(it.id.toString(), it.name, it.reactivatedAt.toString()) }
         val kitsAbovePrice = kitsAbovePriceItems()
         val parentChanges = parentChangeItems()
         val emailChangeRequests = emailChangeRequestItems()
@@ -111,15 +116,24 @@ class AdminNotificationService(
                 editionName = gap.booking.edition.name,
                 amount = gap.toSettle,
             )
+        } + coloniasBillingGaps.gaps().map { place ->
+            pt.adcca.controller.dto.CampBillingGapNotification(
+                kind = "COLONIAS",
+                enrollmentId = place.id.toString(),
+                childName = place.childName,
+                parentName = place.parent.name,
+                editionName = place.edition.name,
+                amount = place.amount,
+            )
         }
-        val feriasRefunds = feriasBillingService.pendingRefunds().mapNotNull { refund ->
-            val booking = refund.feriasEnrollment ?: return@mapNotNull null
-            FeriasRefundNotification(
-                refundId = refund.id.toString(),
-                enrollmentId = booking.id.toString(),
-                childName = booking.childName,
-                editionName = booking.edition.name,
-                amount = refund.amount,
+        val campRefunds = campRefundService.pending().map {
+            CampRefundNotification(
+                refundId = it.refund.id.toString(),
+                kind = it.kind.name,
+                enrollmentId = it.enrollmentId.toString(),
+                childName = it.childName,
+                editionName = it.editionName,
+                amount = it.refund.amount,
             )
         }
 
@@ -127,16 +141,17 @@ class AdminNotificationService(
             badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + guardianCcExpiry.size +
                 waitlist.size + cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size +
                 emailChangeRequests.size + siblingClaims.size + coachChildClaims.size + gamesMissingResult.size +
-                feriasRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size + campBillingGaps.size,
+                campRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size + campBillingGaps.size,
             campBillingGaps = NotificationSection(campBillingGaps.size, campBillingGaps),
             feriasEducatorClaims = NotificationSection(feriasEducatorClaims.size, feriasEducatorClaims),
-            feriasRefunds = NotificationSection(feriasRefunds.size, feriasRefunds),
+            campRefunds = NotificationSection(campRefunds.size, campRefunds),
             feriasSiblingClaims = NotificationSection(feriasSiblingClaims.size, feriasSiblingClaims),
             siblingClaims = NotificationSection(siblingClaims.size, siblingClaims),
             coachChildClaims = NotificationSection(coachChildClaims.size, coachChildClaims),
             gamesMissingResult = NotificationSection(gamesMissingResult.size, gamesMissingResult.take(MAX_MISSING)),
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),
+            parentReactivated = NotificationSection(parentReactivated.size, parentReactivated),
             kitsAbovePrice = NotificationSection(kitsAbovePrice.size, kitsAbovePrice),
             unplaced = NotificationSection(unplaced.size, unplaced.take(MAX_UNPLACED_ITEMS)),
             parentChanges = NotificationSection(parentChanges.size, parentChanges.take(MAX_PARENT_CHANGES)),

@@ -13,7 +13,6 @@ interface FeriasDesportivasEnrollmentRepository : JpaRepository<FeriasDesportiva
     fun findByParentId(parentId: UUID): List<FeriasDesportivasEnrollment>
     fun findByEditionIdAndParentId(editionId: UUID, parentId: UUID): List<FeriasDesportivasEnrollment>
     fun findByAthleteId(athleteId: UUID): List<FeriasDesportivasEnrollment>
-    fun findByParentIdAndBillingMonth(parentId: UUID, billingMonth: String): List<FeriasDesportivasEnrollment>
     fun countByEditionId(editionId: UUID): Long
     fun findBySiblingClaimStatus(status: pt.adcca.model.SiblingClaimStatus): List<FeriasDesportivasEnrollment>
     fun findBySiblingGroupId(groupId: UUID): List<FeriasDesportivasEnrollment>

@@ -67,6 +67,16 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
         type: LineItemType,
     ): BigDecimal
 
+    /** Colónias places on an invoice that isn't cancelled. */
+    @Query(
+        """
+        SELECT li.coloniasEnrollment.id FROM InvoiceLineItem li
+        WHERE li.coloniasEnrollment IS NOT NULL
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+        """,
+    )
+    fun coloniasBilled(): List<UUID>
+
     /** Enrollments whose monthly fee for [referenceMonth] is already on one of the parent's live invoices. */
     @Query(
         """

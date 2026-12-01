@@ -86,18 +86,6 @@ export interface FeriasPaymentPreview {
 	fullDays: string[];
 }
 
-export interface FeriasRefund {
-	id: string;
-	enrollmentId: string;
-	childName: string;
-	parentName: string;
-	editionName: string;
-	amount: number;
-	reason: string;
-	createdAt: string | null;
-	refundedAt: string | null;
-}
-
 // --- Edition API ---
 
 export async function fetchAdminFeriasEditions(
@@ -246,23 +234,6 @@ export async function applyFeriasChange(
 export async function previewFeriasCancel(id: string): Promise<FeriasPaymentPreview> {
 	const response = await authFetch(
 		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/cancel/preview`,
-	);
-	return response.json();
-}
-
-/** Refunds still to make by hand, all of them or one edition's. */
-export async function fetchFeriasRefunds(editionId?: string): Promise<FeriasRefund[]> {
-	const query = editionId ? `?editionId=${encodeURIComponent(editionId)}` : "";
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/refunds${query}`,
-	);
-	return response.json();
-}
-
-export async function markFeriasRefunded(id: string): Promise<FeriasRefund> {
-	const response = await authFetch(
-		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/refunds/${id}/done`,
-		{ method: "PUT" },
 	);
 	return response.json();
 }

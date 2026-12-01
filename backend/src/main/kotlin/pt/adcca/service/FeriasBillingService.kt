@@ -8,8 +8,6 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.BusinessTime
-import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.CampRefund
@@ -176,27 +174,6 @@ class FeriasBillingService(
     /** Whether money was ever owed back for the booking (made or not). */
     @Transactional(readOnly = true)
     fun hasRefunds(bookingId: UUID): Boolean = refundRepository.findByFeriasEnrollmentId(bookingId).isNotEmpty()
-
-    /** Refunds still to make, oldest first; only [editionId]'s when given. */
-    @Transactional(readOnly = true)
-    fun pendingRefunds(editionId: UUID? = null): List<CampRefund> =
-        refundRepository.findByRefundedAtIsNullOrderByCreatedAtAsc()
-            .filter { refund ->
-                val booking = refund.feriasEnrollment
-                booking != null && (editionId == null || booking.edition.id == editionId)
-            }
-
-    /** The club refunded it by hand. */
-    @Transactional
-    fun markRefunded(refundId: UUID, by: String): CampRefund {
-        val refund = refundRepository.findById(refundId)
-            .orElseThrow { NotFoundException(Messages.FERIAS_REFUND_NOT_FOUND.format(refundId)) }
-        if (refund.refundedAt == null) {
-            refund.refundedAt = clock.instant()
-            refund.refundedBy = by
-        }
-        return refundRepository.save(refund)
-    }
 
     /**
      * Bills siblings booked together on one form: their first charges go on one invoice, one line

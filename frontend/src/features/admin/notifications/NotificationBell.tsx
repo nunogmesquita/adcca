@@ -6,6 +6,7 @@ import {
 	type TeamCcExpiryNotification,
 } from "@/api/adminNotifications";
 import type { CcExpiryStatus } from "@/api/athletes";
+import { campEnrollmentPath } from "@/api/campRefunds";
 import { apiErrorMessage } from "@/api/http";
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
@@ -45,13 +46,14 @@ export function NotificationBell() {
 		waitlist,
 		cancelledToSettle,
 		parentArchived,
+		parentReactivated = NO_ITEMS,
 		kitsAbovePrice,
 		parentChanges = NO_ITEMS,
 		emailChangeRequests = NO_ITEMS,
 		siblingClaims = NO_ITEMS,
 		coachChildClaims = NO_ITEMS,
 		gamesMissingResult = NO_ITEMS,
-		feriasRefunds = NO_ITEMS,
+		campRefunds = NO_ITEMS,
 		campBillingGaps = NO_ITEMS,
 		feriasSiblingClaims = NO_ITEMS,
 		feriasEducatorClaims = NO_ITEMS,
@@ -64,13 +66,14 @@ export function NotificationBell() {
 		waitlist.total === 0 &&
 		cancelledToSettle.total === 0 &&
 		parentArchived.total === 0 &&
+		parentReactivated.total === 0 &&
 		kitsAbovePrice.total === 0 &&
 		parentChanges.total === 0 &&
 		emailChangeRequests.total === 0 &&
 		siblingClaims.total === 0 &&
 		coachChildClaims.total === 0 &&
 		gamesMissingResult.total === 0 &&
-		feriasRefunds.total === 0 &&
+		campRefunds.total === 0 &&
 		campBillingGaps.total === 0 &&
 		feriasSiblingClaims.total === 0 &&
 		feriasEducatorClaims.total === 0;
@@ -351,7 +354,7 @@ export function NotificationBell() {
 											{campBillingGaps.items.map((gap) => (
 												<li key={gap.enrollmentId} className="px-4 py-3 text-sm">
 													<Link
-														to={`/admin/ferias-desportivas/${gap.enrollmentId}`}
+														to={campEnrollmentPath(gap.kind, gap.enrollmentId)}
 														className="font-medium text-primary hover:underline"
 														onClick={close}
 													>
@@ -368,24 +371,24 @@ export function NotificationBell() {
 										</ul>
 									</section>
 								)}
-								{feriasRefunds.total > 0 && (
+								{campRefunds.total > 0 && (
 									<section>
 										<SectionHeader
-											title={t("admin.notifications.feriasRefundsTitle")}
-											total={feriasRefunds.total}
+											title={t("admin.notifications.campRefundsTitle")}
+											total={campRefunds.total}
 										/>
 										<ul className="divide-y divide-border">
-											{feriasRefunds.items.map((refund) => (
+											{campRefunds.items.map((refund) => (
 												<li key={refund.refundId} className="px-4 py-3 text-sm">
 													<Link
-														to={`/admin/ferias-desportivas/${refund.enrollmentId}`}
+														to={campEnrollmentPath(refund.kind, refund.enrollmentId)}
 														className="font-medium text-primary hover:underline"
 														onClick={close}
 													>
 														{refund.childName}
 													</Link>
 													<p className="text-xs text-text-light">
-														{t("admin.notifications.feriasRefundLine", {
+														{t("admin.notifications.campRefundLine", {
 															amount: money(refund.amount),
 															edition: refund.editionName,
 														})}
@@ -414,6 +417,32 @@ export function NotificationBell() {
 													<p className="text-xs text-text-light">
 														{t("admin.notifications.parentArchivedLine", {
 															date: formatDate(item.archivedAt),
+														})}
+													</p>
+												</li>
+											))}
+										</ul>
+									</section>
+								)}
+								{parentReactivated.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.parentReactivatedTitle")}
+											total={parentReactivated.total}
+										/>
+										<ul className="divide-y divide-border">
+											{parentReactivated.items.map((item) => (
+												<li key={item.parentId} className="px-4 py-3 text-sm">
+													<Link
+														to={`/admin/encarregados-educacao/${item.parentId}`}
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{item.parentName}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.parentReactivatedLine", {
+															date: formatDate(item.reactivatedAt),
 														})}
 													</p>
 												</li>

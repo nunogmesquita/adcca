@@ -111,7 +111,11 @@ class ParentService(
         val normalizedEmail = verifiedEmail.trim().lowercase()
         val existing = parentRepository.findByEmail(normalizedEmail).orElse(null)
             ?: parentRepository.findByEmailIncludingDeleted(normalizedEmail).orElse(null)
-                ?.also { it.deletedAt = null }
+                ?.also {
+                    // Back from the archive by signing up again: the bell tells the admin.
+                    it.deletedAt = null
+                    it.reactivatedAt = java.time.Instant.now()
+                }
             ?: return parentRepository.save(
                 Parent(
                     name = name.trim(),
@@ -154,6 +158,8 @@ class ParentService(
         val words = NameSearch.words(query)
         val pool = if (includeDeleted) parentRepository.findAllIncludingDeleted() else parentRepository.findAllActive()
         val parents = pool.filter { NameSearch.matches(words, it.name, it.email) }.sortedBy { it.name }
+        // Still found (picking them avoids a duplicate EE), but marked as known from the camps only.
+        val campOnlyIds = parentRepository.findCampOnlyIds().toSet()
         val athletesByParent = athleteRepository.findByParentIdIn(parents.map { it.id!! }).groupBy { it.parent.id }
         val photos = documentService.getPhotoUrls(EntityType.ATHLETE, athletesByParent.values.flatten().map { it.id!! })
 
@@ -166,6 +172,7 @@ class ParentService(
                 phone = parent.phone,
                 relation = parent.relation.name,
                 athleteNames = parentAthletes.map { it.name },
+                campOnly = parent.id in campOnlyIds,
                 athletes = parentAthletes.map {
                     ParentSearchAthleteResponse(
                         id = it.id.toString(),
@@ -183,8 +190,11 @@ class ParentService(
         includeDeleted: Boolean = false,
         season: String? = null,
         historical: Boolean = false,
+        campOnly: Boolean = false,
     ): List<ParentListResponse> {
-        val parents = when {
+        val campOnlyIds = parentRepository.findCampOnlyIds().toSet()
+        // Camp-only EEs are listed on their own (the "Só campos de férias" filter), not with the club's.
+        val all = when {
             // The active season lists every current parent, with an enrollment in it yet or not.
             season != null && !historical && includeDeleted ->
                 (parentRepository.findAllActive() + parentRepository.findAllBySeason(season))
@@ -195,6 +205,7 @@ class ParentService(
             includeDeleted -> parentRepository.findAllIncludingDeleted()
             else -> parentRepository.findAllActive()
         }
+        val parents = all.filter { (it.id in campOnlyIds) == campOnly }
         val athletesByParent = athleteRepository.findByParentIdIn(parents.map { it.id!! }).groupBy { it.parent.id }
 
         val settings = settingsService.getSettings()
@@ -232,6 +243,7 @@ class ParentService(
                 postalCode = parent.postalCode,
                 city = parent.city,
                 isCoachChild = coachChildRule.applies(parent),
+                campOnly = parent.id in campOnlyIds,
             )
         }
     }

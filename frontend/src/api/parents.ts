@@ -23,6 +23,8 @@ export interface ParentListItem {
 	city?: string | null;
 	/** Whether the coach-child discount applies. */
 	isCoachChild?: boolean;
+	/** Known only from a Férias or Colónias booking: no athlete or club enrolment. */
+	campOnly?: boolean;
 }
 
 export interface CoGuardedAthlete {
@@ -122,13 +124,16 @@ export async function searchParents(query: string): Promise<ParentSearchResult[]
 	return response.json();
 }
 
+/** The EEs of the season; with [campOnly], only those known just from the summer camps. */
 export async function fetchParents(
 	includeDeleted = false,
 	season?: string,
+	campOnly = false,
 ): Promise<ParentListItem[]> {
 	const params = new URLSearchParams();
 	if (includeDeleted) params.set("includeDeleted", "true");
 	if (season) params.set("season", season);
+	if (campOnly) params.set("campOnly", "true");
 	const qs = params.toString();
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/parents${qs ? `?${qs}` : ""}`);
 	return response.json();

@@ -29,8 +29,10 @@ class ParentPortalCampOptionsService(
             .any { edition -> children.any { CampEligibility.feriasAge(it, edition.startDate) } }
         val colonias = coloniasEditionRepository.findByIsOpenTrue().isNotEmpty() &&
             children.any { CampEligibility.coloniasYear(it) }
+        // The camps page also shows co-guarded children's bookings.
         val bookings = feriasRepository.findByParentId(parent.id!!).isNotEmpty() ||
-            coloniasRepository.findByParentId(parent.id!!).isNotEmpty()
+            coloniasRepository.findByParentId(parent.id!!).isNotEmpty() ||
+            portalService.camps(parent).isNotEmpty()
         return PortalCampOptions(feriasDesportivas = ferias, colonias = colonias, hasBookings = bookings)
     }
 }

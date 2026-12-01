@@ -6,7 +6,6 @@ import java.util.UUID
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
@@ -24,15 +23,24 @@ import pt.adcca.model.enums.ParentRelation
 @MockitoSettings(strictness = Strictness.LENIENT)
 class CampCatchUpBillingListenerTest {
 
-    @InjectMocks
-    private lateinit var listener: CampCatchUpBillingListener
-
     @Mock
     private lateinit var settingsService: SettingsService
     @Mock
     private lateinit var invoiceGenerationService: InvoiceGenerationService
     @Mock
     private lateinit var invoiceDeliveryService: InvoiceDeliveryService
+
+    // Runs each step at once, as the real one would in its own transaction.
+    private val transactionManager = org.mockito.Mockito.mock(
+        org.springframework.transaction.PlatformTransactionManager::class.java,
+    ).also {
+        whenever(it.getTransaction(org.mockito.kotlin.anyOrNull()))
+            .thenReturn(org.springframework.transaction.support.SimpleTransactionStatus())
+    }
+
+    private val listener by lazy {
+        CampCatchUpBillingListener(settingsService, invoiceGenerationService, invoiceDeliveryService, transactionManager)
+    }
 
     private val paymentDay = 8
 

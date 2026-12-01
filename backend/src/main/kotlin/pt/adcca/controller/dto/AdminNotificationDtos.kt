@@ -14,6 +14,8 @@ data class AdminNotificationsResponse(
     val waitlist: NotificationSection<WaitlistNotification>,
     val cancelledToSettle: NotificationSection<CancelledToSettleNotification>,
     val parentArchived: NotificationSection<ParentArchivedNotification>,
+    /** Archived EEs brought back by a new sign-up (a camp or a club enrolment). Informative only. */
+    val parentReactivated: NotificationSection<ParentReactivatedNotification> = NotificationSection(0, emptyList()),
     val kitsAbovePrice: NotificationSection<KitAbovePriceNotification>,
     /** Athletes in an activity with teams but in none of them. Shown on the dashboard, not in the badge. */
     val unplaced: NotificationSection<UnplacedAthleteNotification>,
@@ -27,8 +29,8 @@ data class AdminNotificationsResponse(
     val gamesMissingResult: NotificationSection<GameResultMissingNotification>,
     /** Camp places whose billing failed, to bill again. */
     val campBillingGaps: NotificationSection<CampBillingGapNotification> = NotificationSection(0, emptyList()),
-    /** Férias money owed back by hand: days removed or bookings cancelled after paying. */
-    val feriasRefunds: NotificationSection<FeriasRefundNotification> = NotificationSection(0, emptyList()),
+    /** Camp money owed back by hand: Férias days removed, bookings or Colónias places cancelled after paying. */
+    val campRefunds: NotificationSection<CampRefundNotification> = NotificationSection(0, emptyList()),
     /** Férias sibling discounts claimed on the form, for the admin to link or turn down. */
     val feriasSiblingClaims: NotificationSection<FeriasSiblingClaimNotification> = NotificationSection(0, emptyList()),
     /** Férias "child of an educator" answers given on the form, for the admin to check. */
@@ -44,7 +46,7 @@ data class FeriasSiblingClaimNotification(
 
 /**
  * A camp place whose billing failed: [amount] still to charge (or to refund, when negative). It
- * clears once the admin bills it again. [kind] is FERIAS (Colónias later).
+ * clears once the admin bills it again. [kind] is FERIAS or COLONIAS.
  */
 data class CampBillingGapNotification(
     val kind: String,
@@ -55,9 +57,11 @@ data class CampBillingGapNotification(
     val amount: java.math.BigDecimal,
 )
 
-/** A Férias refund the club still has to make; it clears once marked refunded. */
-data class FeriasRefundNotification(
+/** A camp refund the club still has to make; it clears once marked refunded. */
+data class CampRefundNotification(
     val refundId: String,
+    /** FERIAS or COLONIAS. */
+    val kind: String,
     val enrollmentId: String,
     val childName: String,
     val editionName: String,
@@ -97,6 +101,13 @@ data class ParentArchivedNotification(
     val athleteId: String,
     val athleteName: String,
     val archivedAt: String,
+)
+
+/** An archived EE who signed up again with the same email and is active again. Informative only. */
+data class ParentReactivatedNotification(
+    val parentId: String,
+    val parentName: String,
+    val reactivatedAt: String,
 )
 
 /** A kit that costs more than its items would one by one. */

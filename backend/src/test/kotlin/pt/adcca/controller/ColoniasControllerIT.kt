@@ -43,10 +43,17 @@ class ColoniasControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var invoiceRepository: InvoiceRepository
 
+    @Autowired
+    private lateinit var coloniasEnrollmentRepository: pt.adcca.repository.ColoniasEnrollmentRepository
+
+    @Autowired
+    private lateinit var coloniasEditionRepository: pt.adcca.repository.ColoniasEditionRepository
+
     private fun editionBody(): Map<String, Any?> = mapOf(
         "name" to "Colónias IT ${System.nanoTime()}",
-        "startDate" to "2026-07-20",
-        "endDate" to "2026-07-24",
+        // Ahead, so the public form can still book it.
+        "startDate" to "2099-07-20",
+        "endDate" to "2099-07-24",
         "season" to "2026/2027",
         "price" to 130.00,
         "maxCapacity" to 45,
@@ -128,7 +135,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.amount") { value(130.00) }
-            jsonPath("$.billingMonth") { value("2026-07") }
+            jsonPath("$.billingMonth") { value("2099-07") }
             jsonPath("$.childName") { value("Ana") }
             jsonPath("$.status") { value("PENDING") }
             jsonPath("$.parentEmail") { doesNotExist() }
@@ -194,6 +201,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
                 "athleteId" to athlete.id.toString(),
                 "childName" to "Owned",
                 "childBirthDate" to "2016-03-15",
+                "schoolYear" to "ANO_4",
             ),
         )
 
@@ -411,6 +419,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
                 "editionId" to editionId,
                 "childName" to "Child",
                 "childBirthDate" to "2016-03-15",
+                "schoolYear" to "ANO_3",
                 "parentName" to "Parent",
                 "parentEmail" to "rules-${System.nanoTime()}@test.com",
             ),
@@ -422,7 +431,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
     fun `an edition cannot end before it starts`() {
         mockMvc.post("/api/v1/admin/colonias/editions") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(editionBody() + mapOf("endDate" to "2026-07-10"))
+            content = objectMapper.writeValueAsString(editionBody() + mapOf("endDate" to "2099-07-10"))
         }.andExpect { status { isBadRequest() } }
     }
 
@@ -468,28 +477,111 @@ class ColoniasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `a place confirmed after its billing month's run is invoiced off-cycle`() {
-        // The test edition starts in July 2026, so its billing month's run is already in the past.
-        val editionId = createEdition()
-        val email = "late-camp-${System.nanoTime()}@test.com"
-        mockMvc.post("/api/v1/colonias/enrollments") {
+        // An edition of July 2026: its billing month's run is already in the past. The public form
+        // can't book it any more, so the admin adds the late child.
+        val editionId = createEdition(mapOf("startDate" to "2026-07-20", "endDate" to "2026-07-24"))
+        val parent = parentRepository.save(
+            Parent(name = "Late Parent", email = "late-camp-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        mockMvc.post("/api/v1/admin/colonias/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(
                 mapOf(
                     "editionId" to editionId,
+                    "parentId" to parent.id.toString(),
                     "childName" to "Late Child",
                     "childBirthDate" to "2016-03-15",
-                    "parentName" to "Late Parent",
+                ),
+            )
+        }.andExpect { status { isCreated() } }
+
+        val invoices = invoiceRepository.findByParentId(parent.id!!)
+        assertEquals(1, invoices.size)
+        assertEquals(true, invoices.single().offCycle)
+        assertEquals(0, java.math.BigDecimal("130.00").compareTo(invoices.single().grossAmount))
+        // Billed: no longer a pending purchase of the EE.
+        val place = coloniasEnrollmentRepository.findAll().single { it.parent.id == parent.id }
+        assertEquals(pt.adcca.model.ColoniasEnrollmentStatus.INVOICED, place.status)
+    }
+
+    @Test
+    fun `the public form refuses an edition that has started, and a year the Colónias don't take`() {
+        val started = createEdition(mapOf("startDate" to "2026-07-20", "endDate" to "2026-07-24"))
+        publicEnroll(started).andExpect { status { isBadRequest() } }
+
+        val ahead = createEdition()
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to ahead,
+                    "childName" to "Older",
+                    "childBirthDate" to "2014-03-15",
+                    "schoolYear" to "ANO_6",
+                    "parentName" to "Parent",
+                    "parentEmail" to "year-${System.nanoTime()}@test.com",
+                ),
+            )
+            verifiedParent()
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a place whose billing failed shows what is left, and billing it again sends the invoice`() {
+        val editionId = createEdition(mapOf("startDate" to "2026-07-20", "endDate" to "2026-07-24"))
+        val parent = parentRepository.save(
+            Parent(name = "Gap Parent", email = "gap-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        // As if the off-cycle invoice had failed: a confirmed place of a past month, on no invoice.
+        val place = coloniasEnrollmentRepository.save(
+            pt.adcca.model.ColoniasEnrollment(
+                edition = coloniasEditionRepository.findById(java.util.UUID.fromString(editionId)).orElseThrow(),
+                parent = parent,
+                childName = "Gap Child",
+                childBirthDate = LocalDate.of(2016, 3, 15),
+                amount = java.math.BigDecimal("130.00"),
+                billingMonth = "2026-07",
+            ),
+        )
+
+        mockMvc.get("/api/v1/admin/colonias/enrollments/${place.id}")
+            .andExpect { jsonPath("$.billingToSettle") { value(130.0) } }
+        mockMvc.get("/api/v1/admin/notifications")
+            .andExpect { jsonPath("$.campBillingGaps.items[?(@.enrollmentId == '${place.id}')].kind") { value("COLONIAS") } }
+
+        mockMvc.post("/api/v1/admin/colonias/enrollments/${place.id}/bill").andExpect {
+            status { isOk() }
+            jsonPath("$.billingToSettle") { value(0) }
+        }
+        assertEquals(1, invoiceRepository.findByParentId(parent.id!!).size)
+        mockMvc.post("/api/v1/admin/colonias/enrollments/${place.id}/bill")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `an archived EE who signs up again is active and shown in the bell`() {
+        val email = "back-${System.nanoTime()}@test.com"
+        val archived = parentRepository.save(
+            Parent(name = "Back Again", email = email, relation = ParentRelation.MAE, deletedAt = java.time.Instant.now()),
+        )
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to createEdition(),
+                    "childName" to "Back Child",
+                    "childBirthDate" to "2016-03-15",
+                    "schoolYear" to "ANO_3",
+                    "parentName" to "Back Again",
                     "parentEmail" to email,
                 ),
             )
             verifiedParent()
         }.andExpect { status { isCreated() } }
 
-        val parent = parentRepository.findByEmail(email).orElseThrow()
-        val invoices = invoiceRepository.findByParentId(parent.id!!)
-        assertEquals(1, invoices.size)
-        assertEquals(true, invoices.single().offCycle)
-        assertEquals(0, java.math.BigDecimal("130.00").compareTo(invoices.single().grossAmount))
+        mockMvc.get("/api/v1/admin/notifications").andExpect {
+            jsonPath("$.parentReactivated.items[?(@.parentId == '${archived.id}')].parentName") { value("Back Again") }
+        }
     }
 
     private companion object {

@@ -11,6 +11,7 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniasEnrollment
 import pt.adcca.model.ColoniasEnrollmentStatus
+import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ColoniasEditionRepository
 import pt.adcca.repository.ColoniasEnrollmentRepository
@@ -22,7 +23,6 @@ class ColoniasEnrollmentService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val invoiceAdjustmentService: InvoiceAdjustmentService,
     private val eventPublisher: ApplicationEventPublisher,
-    private val editionService: ColoniasEditionService,
     private val editionRepository: ColoniasEditionRepository,
     private val enrollmentRepository: ColoniasEnrollmentRepository,
     private val parentRepository: ParentRepository,
@@ -30,6 +30,7 @@ class ColoniasEnrollmentService(
     private val emailService: EmailService,
     private val capacityHelper: CapacityHelper,
     private val waitlistPromotionService: WaitlistPromotionService,
+    private val refundRepository: pt.adcca.repository.CampRefundRepository,
 ) {
 
     @Transactional
@@ -41,10 +42,17 @@ class ColoniasEnrollmentService(
         childBirthDate: LocalDate,
         schoolYear: String?,
         observations: String?,
+        fromPublicForm: Boolean = false,
     ): ColoniasEnrollment {
-        val edition = editionService.findById(editionId)
-        // Lock the edition row so concurrent enrollments serialize on the capacity check.
-        editionRepository.findByIdForUpdate(edition.id!!)
+        // Lock the edition row first (and read it under the lock), so concurrent enrollments
+        // serialize on the capacity check and see an admin closing it.
+        val edition = editionRepository.findByIdForUpdate(editionId)
+            ?: throw NotFoundException(Messages.COLONIAS_EDITION_NOT_FOUND.format(editionId))
+        val athlete = athleteId?.let {
+            athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
+        }
+        val year = schoolYear?.trim()?.ifBlank { null } ?: athlete?.schoolYear
+        if (fromPublicForm) requirePublicSignUp(edition, year)
         val confirmedCount = enrollmentRepository
             .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniasEnrollmentStatus.CANCELLED)
         val decision = capacityHelper.validateCapacity(
@@ -55,19 +63,11 @@ class ColoniasEnrollmentService(
         )
         val waitlisted = decision == CapacityDecision.WAITLIST
 
-        val parent = parentRepository.findById(parentId)
+        // An athlete's place is billed to the athlete's EE, whoever is named.
+        val parent = athlete?.parent ?: parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
 
-        val athlete = athleteId?.let {
-            athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
-        }
-        // The edition row is locked, so a form sent twice sees the first place here.
-        val child = ChildIdentity.Child(athleteId, childName, childBirthDate)
-        val taken = enrollmentRepository.findByEditionIdAndParentId(edition.id!!, parentId).any {
-            it.status != ColoniasEnrollmentStatus.CANCELLED &&
-                ChildIdentity.same(ChildIdentity.Child(it.athlete?.id, it.childName, it.childBirthDate), child)
-        }
-        if (taken) throw ConflictException(Messages.COLONIAS_CHILD_ALREADY_ENROLLED)
+        requireNotBooked(edition.id!!, parent.id!!, ChildIdentity.Child(athleteId, childName, childBirthDate))
 
         val enrollment = ColoniasEnrollment(
             edition = edition,
@@ -75,7 +75,7 @@ class ColoniasEnrollmentService(
             parent = parent,
             childName = childName.trim(),
             childBirthDate = childBirthDate,
-            schoolYear = schoolYear?.trim()?.ifBlank { null },
+            schoolYear = year,
             amount = edition.price,
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = ColoniasEnrollmentStatus.PENDING,
@@ -94,16 +94,42 @@ class ColoniasEnrollmentService(
             editionRepository.save(edition)
         }
 
-        // Confirmed enrollments get the confirmation email; waitlisted ones are notified on promotion.
+        notify(saved, if (waitlisted) ColoniasChange.WAITLISTED else ColoniasChange.CONFIRMED)
         if (!waitlisted) {
-            val dates = "${edition.startDate} - ${edition.endDate}"
-            emailService.sendColoniasConfirmation(parent.email, parent.name, childName.trim(), edition.name, dates)
             eventPublisher.publishEvent(
                 CampEnrollmentConfirmedEvent(CampProgram.COLONIAS, saved.id!!, saved.billingMonth),
             )
         }
 
         return saved
+    }
+
+    /**
+     * One place per child and edition. The edition row is locked, so a form sent twice sees the first
+     * place here. The same athlete counts whoever booked them; a child by name and birth date only
+     * within one EE.
+     */
+    private fun requireNotBooked(editionId: UUID, parentId: UUID, child: ChildIdentity.Child) {
+        val taken = enrollmentRepository.findByEditionId(editionId).any { place ->
+            val booked = ChildIdentity.Child(place.athlete?.id, place.childName, place.childBirthDate)
+            val sameAthlete = child.athleteId != null && place.athlete?.id == child.athleteId
+            val sameChild = place.parent.id == parentId && ChildIdentity.same(booked, child)
+            place.status != ColoniasEnrollmentStatus.CANCELLED && (sameAthlete || sameChild)
+        }
+        if (taken) throw ConflictException(Messages.COLONIAS_CHILD_ALREADY_ENROLLED)
+    }
+
+    /**
+     * The public form books only the 3.º and 4.º ano, and only until the edition starts (Lisbon
+     * time); the admin can still add a late child or make an exception.
+     */
+    private fun requirePublicSignUp(edition: pt.adcca.model.ColoniasEdition, schoolYear: String?) {
+        if (LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID).isAfter(edition.startDate)) {
+            throw BadRequestException(Messages.COLONIAS_EDITION_STARTED)
+        }
+        if (!pt.adcca.service.parentportal.CampEligibility.coloniasYear(schoolYear)) {
+            throw BadRequestException(Messages.COLONIAS_SCHOOL_YEAR)
+        }
     }
 
     @Transactional(readOnly = true)
@@ -139,11 +165,50 @@ class ColoniasEnrollmentService(
 
         enrollment.status = ColoniasEnrollmentStatus.CANCELLED
         val saved = enrollmentRepository.save(enrollment)
+        settleCancelledPlace(saved)
 
         if (freedConfirmedSpot) {
             waitlistPromotionService.promoteForColoniasEdition(editionId)
         }
         return saved
+    }
+
+    /**
+     * A cancelled place leaves its unpaid invoice (lowered, or cancelled when nothing is left); what
+     * was already paid for it is owed back by hand, like Férias (never account credit).
+     */
+    private fun settleCancelledPlace(enrollment: ColoniasEnrollment) {
+        val lines = invoiceLineItemRepository.findByColoniasEnrollmentId(enrollment.id!!)
+            .filter { it.invoice.status != InvoiceStatus.CANCELLED }
+        val (paid, unpaid) = lines.partition { it.invoice.status == InvoiceStatus.PAID }
+        invoiceAdjustmentService.removeChargesBeforeDeletion(unpaid)
+        val owed = paid.sumOf { it.netAmount }
+        notify(enrollment, ColoniasChange.CANCELLED, refund = owed)
+        if (owed.signum() > 0) {
+            refundRepository.save(
+                pt.adcca.model.CampRefund(
+                    coloniasEnrollment = enrollment,
+                    source = pt.adcca.model.CampRefundSource.REDUCTION,
+                    amount = owed,
+                    reason = "Inscrição cancelada depois de paga",
+                ),
+            )
+        }
+    }
+
+    private fun notify(place: ColoniasEnrollment, change: ColoniasChange, refund: java.math.BigDecimal? = null) {
+        emailService.sendColoniasPlace(
+            email = place.parent.email,
+            parentName = place.parent.name,
+            change = change,
+            childName = place.childName,
+            editionName = place.edition.name,
+            startDate = place.edition.startDate,
+            endDate = place.edition.endDate,
+            amount = place.amount,
+            billingMonth = place.billingMonth,
+            refund = refund,
+        )
     }
 
     @Transactional

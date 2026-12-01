@@ -310,7 +310,8 @@ class ParentPortalService(
                 status = it.status.name, waitlisted = it.waitlisted, amount = it.totalAmount,
             ).withPayment(feriasBillingService.summary(it)).copy(
                 days = it.selectedDays.map(LocalDate::parse),
-                offer = if (it.waitlisted) {
+                // Only the main EE answers offers (co-guardians "edit and pay, no emails").
+                offer = if (it.waitlisted && it.parent.id == parent.id) {
                     feriasOfferRepository.findByWaitlistedEnrollmentIdAndStatus(it.id!!, FeriasOfferStatus.OPEN)
                         .firstOrNull()
                         ?.let { offer ->

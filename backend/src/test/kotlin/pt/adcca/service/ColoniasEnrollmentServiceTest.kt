@@ -49,9 +49,6 @@ class ColoniasEnrollmentServiceTest {
     private lateinit var service: ColoniasEnrollmentService
 
     @Mock
-    private lateinit var editionService: ColoniasEditionService
-
-    @Mock
     private lateinit var editionRepository: ColoniasEditionRepository
 
     @Mock
@@ -71,6 +68,9 @@ class ColoniasEnrollmentServiceTest {
 
     @Mock
     private lateinit var waitlistPromotionService: WaitlistPromotionService
+
+    @Mock
+    private lateinit var refundRepository: pt.adcca.repository.CampRefundRepository
 
     private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniasEdition {
         val edition = ColoniasEdition(
@@ -96,12 +96,70 @@ class ColoniasEnrollmentServiceTest {
         return parent
     }
 
+    private fun publicEnroll(edition: ColoniasEdition, parent: Parent, schoolYear: String?) = service.enroll(
+        editionId = edition.id!!,
+        parentId = parent.id!!,
+        athleteId = null,
+        childName = "João",
+        childBirthDate = LocalDate.of(2016, 3, 15),
+        schoolYear = schoolYear,
+        observations = null,
+        fromPublicForm = true,
+    )
+
+    @Test
+    fun `the public form can't book an edition that has started`() {
+        val edition = createEdition() // started in July 2026
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
+
+        val error = assertThrows(BadRequestException::class.java) { publicEnroll(edition, createParent(), "ANO_4") }
+
+        assertEquals(pt.adcca.error.Messages.COLONIAS_EDITION_STARTED, error.message)
+    }
+
+    @Test
+    fun `the public form books only the 3rd and 4th year`() {
+        val edition = createEdition().apply {
+            startDate = LocalDate.now().plusMonths(6)
+            endDate = startDate.plusDays(4)
+        }
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
+
+        listOf("ANO_5", null).forEach { year ->
+            val error = assertThrows(BadRequestException::class.java) { publicEnroll(edition, createParent(), year) }
+            assertEquals(pt.adcca.error.Messages.COLONIAS_SCHOOL_YEAR, error.message)
+        }
+    }
+
+    @Test
+    fun `an athlete's place goes to the athlete's EE, and the same athlete can't be booked twice by another`() {
+        val edition = createEdition()
+        val owner = createParent()
+        val other = createParent()
+        val athlete = pt.adcca.model.Athlete(
+            name = "Rui", birthDate = LocalDate.of(2016, 3, 15), gender = pt.adcca.model.enums.Gender.M, parent = owner,
+        ).apply { id = UUID.randomUUID() }
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
+        whenever(athleteRepository.findById(athlete.id!!)).thenReturn(Optional.of(athlete))
+        whenever(enrollmentRepository.save(any<ColoniasEnrollment>())).thenAnswer {
+            (it.arguments[0] as ColoniasEnrollment).also { e -> if (e.id == null) e.id = UUID.randomUUID() }
+        }
+
+        val place = service.enroll(edition.id!!, other.id!!, athlete.id, "Rui", athlete.birthDate, "ANO_4", null)
+        assertEquals(owner, place.parent)
+
+        whenever(enrollmentRepository.findByEditionId(edition.id!!)).thenReturn(listOf(place))
+        assertThrows(pt.adcca.error.ConflictException::class.java) {
+            service.enroll(edition.id!!, other.id!!, athlete.id, "Rui", athlete.birthDate, "ANO_4", null)
+        }
+    }
+
     @Test
     fun `enroll creates enrollment with edition price`() {
         val edition = createEdition()
         val parent = createParent()
 
-        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
         whenever(
             enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
                 edition.id!!,
@@ -132,7 +190,7 @@ class ColoniasEnrollmentServiceTest {
     @Test
     fun `enroll throws when edition closed`() {
         val edition = createEdition(open = false)
-        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
 
         assertThrows(BadRequestException::class.java) {
             service.enroll(
@@ -150,7 +208,7 @@ class ColoniasEnrollmentServiceTest {
     @Test
     fun `enroll throws when capacity reached`() {
         val edition = createEdition(maxCapacity = 5)
-        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
         whenever(
             enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
                 edition.id!!,
@@ -178,7 +236,7 @@ class ColoniasEnrollmentServiceTest {
         val edition = createEdition(maxCapacity = 2)
         val parent = createParent()
 
-        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
         whenever(
             enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
                 edition.id!!,
@@ -211,7 +269,7 @@ class ColoniasEnrollmentServiceTest {
         edition.waitlistEnabled = true
         val parent = createParent()
 
-        whenever(editionService.findById(edition.id!!)).thenReturn(edition)
+        whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)
         whenever(
             enrollmentRepository.countByEditionIdAndWaitlistedFalseAndStatusNot(
                 edition.id!!,
@@ -234,10 +292,12 @@ class ColoniasEnrollmentServiceTest {
         )
 
         assertTrue(result.waitlisted)
-        // Edition stays open and no confirmation email for waitlisted enrollment
+        // Edition stays open, and the family is told the place is waiting, not confirmed
         assertTrue(edition.isOpen)
-        verify(emailService, never())
-            .sendColoniasConfirmation(any(), any(), any(), any(), any())
+        verify(emailService).sendColoniasPlace(
+            any(), any(), org.mockito.kotlin.eq(pt.adcca.service.ColoniasChange.WAITLISTED),
+            any(), any(), any(), any(), any(), any(), org.mockito.kotlin.anyOrNull(),
+        )
     }
 
     @Test
@@ -403,6 +463,49 @@ class ColoniasEnrollmentServiceTest {
     }
 
     // --- Helper ---
+
+    private fun billedLine(enrollment: ColoniasEnrollment, status: pt.adcca.model.InvoiceStatus) =
+        pt.adcca.model.InvoiceLineItem(
+            invoice = pt.adcca.model.Invoice(
+                parent = enrollment.parent, referenceMonth = "2026-07", grossAmount = BigDecimal("130.00"),
+                netAmount = BigDecimal("130.00"), status = status,
+            ),
+            coloniasEnrollment = enrollment,
+            description = "Colónias",
+            amount = BigDecimal("130.00"),
+            type = pt.adcca.model.LineItemType.COLONIAS,
+        )
+
+    @Test
+    fun `cancelling an unpaid place takes it off its invoice, and nothing is owed back`() {
+        val enrollment = createTestEnrollment()
+        val line = billedLine(enrollment, pt.adcca.model.InvoiceStatus.SENT)
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(invoiceLineItemRepository.findByColoniasEnrollmentId(enrollment.id!!)).thenReturn(listOf(line))
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(invoiceAdjustmentService).removeChargesBeforeDeletion(listOf(line))
+        verify(refundRepository, never()).save(any<pt.adcca.model.CampRefund>())
+    }
+
+    @Test
+    fun `cancelling a paid place records the money owed back by hand`() {
+        val enrollment = createTestEnrollment()
+        val line = billedLine(enrollment, pt.adcca.model.InvoiceStatus.PAID)
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(invoiceLineItemRepository.findByColoniasEnrollmentId(enrollment.id!!)).thenReturn(listOf(line))
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(invoiceAdjustmentService).removeChargesBeforeDeletion(emptyList())
+        val refund = org.mockito.kotlin.argumentCaptor<pt.adcca.model.CampRefund>()
+            .also { verify(refundRepository).save(it.capture()) }.firstValue
+        assertEquals(0, BigDecimal("130.00").compareTo(refund.amount))
+        assertEquals(enrollment, refund.coloniasEnrollment)
+    }
 
     private fun createTestEnrollment(): ColoniasEnrollment {
         val edition = createEdition()

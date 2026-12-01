@@ -61,6 +61,18 @@ describe("ParentsPage", () => {
 		expect(mockedFetchParents).toHaveBeenCalledWith(false, "2026/2027");
 	});
 
+	it("lists the EEs known only from the summer camps on their own", async () => {
+		render(<ParentsPage />, { wrapper: MemoryRouter });
+		await screen.findByText("Ana Ferreira");
+
+		await userEvent.click(screen.getAllByRole("button", { name: "Só campos de férias" })[0]);
+
+		await waitFor(() => expect(mockedFetchParents).toHaveBeenCalledWith(false, "2026/2027", true));
+		expect(screen.getAllByRole("button", { name: "Mostrar EE do clube" }).length).toBeGreaterThan(
+			0,
+		);
+	});
+
 	it("archives the selected parents and reports the ones that could not be archived", async () => {
 		vi.mocked(deleteParent).mockRejectedValue(new Error("Tem atletas associados"));
 		render(<ParentsPage />, { wrapper: MemoryRouter });

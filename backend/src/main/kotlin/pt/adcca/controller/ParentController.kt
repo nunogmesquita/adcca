@@ -38,10 +38,16 @@ class ParentController(
     fun listParents(
         @RequestParam(required = false, defaultValue = "false") includeDeleted: Boolean,
         @RequestParam(required = false) season: String?,
+        @RequestParam(required = false, defaultValue = "false") campOnly: Boolean,
     ): List<ParentListResponse> {
         val activeSeason = seasonService.getActiveSeason().name
         val targetSeason = season ?: activeSeason
-        val parents = parentService.getParents(includeDeleted, targetSeason, historical = targetSeason != activeSeason)
+        val parents = parentService.getParents(
+            includeDeleted,
+            targetSeason,
+            historical = targetSeason != activeSeason,
+            campOnly = campOnly,
+        )
         val scope = coachScopeService.currentScope() ?: return parents
         return parents.filter { UUID.fromString(it.id) in scope.parentIds }.map { it.forCoach() }
     }

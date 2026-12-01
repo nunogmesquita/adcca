@@ -94,6 +94,8 @@ export interface AdminNotifications {
 	cancelledToSettle: NotificationSection<CancelledToSettleNotification>;
 	/** Informative only: not counted in the badge. */
 	parentArchived: NotificationSection<ParentArchivedNotification>;
+	/** Archived EEs brought back by a new sign-up. Informative only: not counted in the badge. */
+	parentReactivated?: NotificationSection<ParentReactivatedNotification>;
 	kitsAbovePrice: NotificationSection<KitAbovePriceNotification>;
 	parentChanges: NotificationSection<ParentChangeNotification>;
 	emailChangeRequests: NotificationSection<EmailChangeRequestNotification>;
@@ -107,8 +109,8 @@ export interface AdminNotifications {
 	gamesMissingResult?: NotificationSection<GameResultMissingNotification>;
 	/** Camp places whose billing failed, to bill again. */
 	campBillingGaps?: NotificationSection<CampBillingGapNotification>;
-	/** Férias money owed back by hand. */
-	feriasRefunds?: NotificationSection<FeriasRefundNotification>;
+	/** Camp money owed back by hand (Férias and Colónias). */
+	campRefunds?: NotificationSection<CampRefundNotification>;
 	/** Férias sibling discounts claimed on the form, to link or turn down. */
 	feriasSiblingClaims?: NotificationSection<FeriasSiblingClaimNotification>;
 	/** Férias "child of an educator" answers from the form, to confirm or turn down. */
@@ -133,9 +135,11 @@ export interface CampBillingGapNotification {
 	amount: number;
 }
 
-/** A Férias refund the club still has to make; it clears once marked refunded. */
-export interface FeriasRefundNotification {
+/** A camp refund the club still has to make; it clears once marked refunded. */
+export interface CampRefundNotification {
 	refundId: string;
+	/** FERIAS or COLONIAS. */
+	kind: string;
 	enrollmentId: string;
 	childName: string;
 	editionName: string;
@@ -265,4 +269,11 @@ export async function rejectDiscountClaim(
 			method: "POST",
 		},
 	);
+}
+
+/** An archived EE who signed up again with the same email and is active again. */
+export interface ParentReactivatedNotification {
+	parentId: string;
+	parentName: string;
+	reactivatedAt: string;
 }

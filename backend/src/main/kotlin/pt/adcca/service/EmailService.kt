@@ -503,22 +503,6 @@ class EmailService(
         log.info("Waitlist opening email sent to {}", maskEmail(parent.email))
     }
 
-    /**
-     * Edition (Colónias / Férias) variant of the waitlist-opening notification. Reuses the same
-     * template with the edition name as the activity and no season.
-     */
-    fun sendEditionWaitlistOpening(email: String, parentName: String, childName: String, editionName: String) {
-        if (!enabled) {
-            log.debug("Email disabled, skipping edition waitlist opening for {}", email)
-            return
-        }
-
-        val rendered = renderWaitlistOpening(parentName, childName, editionName, season = null) ?: return
-
-        sendEmail(email, rendered.subject, rendered.html)
-        log.info("Edition waitlist opening email sent to {}", maskEmail(email))
-    }
-
     private fun renderWaitlistOpening(parentName: String, athleteName: String, activity: String, season: String?) =
         emailRenderer.render(
             TEMPLATE_WAITLIST_OPENING,
@@ -530,30 +514,45 @@ class EmailService(
             ),
         )
 
-    fun sendColoniasConfirmation(
+    private val coloniasDate = java.time.format.DateTimeFormatter.ofPattern("dd/MM/yyyy")
+    private val coloniasMonth =
+        java.time.format.DateTimeFormatter.ofPattern("MMMM 'de' yyyy", java.util.Locale.of("pt", "PT"))
+
+    /** One email per change to a Colónias place: booked, waiting, given a place, or cancelled. */
+    @Suppress("LongParameterList")
+    fun sendColoniasPlace(
         email: String,
         parentName: String,
+        change: ColoniasChange,
         childName: String,
         editionName: String,
-        dates: String,
+        startDate: java.time.LocalDate,
+        endDate: java.time.LocalDate,
+        amount: java.math.BigDecimal,
+        billingMonth: String,
+        refund: java.math.BigDecimal? = null,
     ) {
         if (!enabled) {
-            log.debug("Email disabled, skipping colonias confirmation for {}", email)
+            log.debug("Email disabled, skipping Colónias {} email for {}", change, maskEmail(email))
             return
         }
-
+        val dates = "${startDate.format(coloniasDate)} a ${endDate.format(coloniasDate)}"
+        val month = java.time.YearMonth.parse(billingMonth).format(coloniasMonth)
         val rendered = emailRenderer.render(
-            TEMPLATE_COLONIAS_CONFIRMATION,
+            TEMPLATE_COLONIAS_PLACE,
             mapOf(
                 "parentName" to parentName,
+                "change" to change.name,
                 "childName" to childName,
                 "editionName" to editionName,
                 "dates" to dates,
+                "amount" to FeriasNotifier.money(amount),
+                "billingMonth" to month,
+                "refund" to refund?.takeIf { it.signum() > 0 }?.let(FeriasNotifier::money),
             ),
         ) ?: return
-
         sendEmail(email, rendered.subject, rendered.html)
-        log.info("Colonias confirmation email sent to {}", maskEmail(email))
+        log.info("Colónias {} email sent to {}", change, maskEmail(email))
     }
 
     /**
@@ -818,7 +817,7 @@ class EmailService(
         const val TEMPLATE_PAYMENT_CREDITED_CLUB = "payment-credited-club"
         const val TEMPLATE_ENROLLMENT_CONFIRMATION = "enrollment-confirmation"
         const val TEMPLATE_ENROLLMENT_CHANGES = "enrollment-changes"
-        const val TEMPLATE_COLONIAS_CONFIRMATION = "colonias-confirmation"
+        const val TEMPLATE_COLONIAS_PLACE = "colonias-place"
         const val TEMPLATE_FERIAS_BOOKING = "ferias-booking"
         const val TEMPLATE_EQUIPMENT_CONFIRMATION = "equipment-confirmation"
         const val TEMPLATE_EQUIPMENT_PICKUP_READY = "equipment-pickup-ready"

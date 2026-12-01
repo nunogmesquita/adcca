@@ -22,5 +22,8 @@ object CampEligibility {
         editionStart.year - child.birthDate.year in FERIAS_MIN_AGE..FERIAS_MAX_AGE
 
     /** Whether the child is in a school year the Colónias take; a child with no year on record is not. */
-    fun coloniasYear(child: Athlete): Boolean = child.schoolYear in COLONIAS_SCHOOL_YEARS
+    fun coloniasYear(child: Athlete): Boolean = coloniasYear(child.schoolYear)
+
+    /** Whether [schoolYear] (ANO_3...) is one the Colónias take. */
+    fun coloniasYear(schoolYear: String?): Boolean = schoolYear in COLONIAS_SCHOOL_YEARS
 }

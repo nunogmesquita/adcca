@@ -186,13 +186,17 @@ class InvoiceGenerationService(
         return finalizeInvoice(invoice, listOf(lineItem(invoice)), parent.id!!)
     }
 
-    private fun coloniasLineItem(invoice: Invoice, enrollment: pt.adcca.model.ColoniasEnrollment) = InvoiceLineItem(
-        invoice = invoice,
-        coloniasEnrollment = enrollment,
-        description = "Colónias - ${enrollment.childName}",
-        amount = enrollment.amount,
-        type = LineItemType.COLONIAS,
-    )
+    /** The place's line; the place is then INVOICED (no longer a pending purchase of the EE). */
+    private fun coloniasLineItem(invoice: Invoice, enrollment: pt.adcca.model.ColoniasEnrollment): InvoiceLineItem {
+        enrollment.status = pt.adcca.model.ColoniasEnrollmentStatus.INVOICED
+        return InvoiceLineItem(
+            invoice = invoice,
+            coloniasEnrollment = enrollment,
+            description = "Colónias - ${enrollment.childName}",
+            amount = enrollment.amount,
+            type = LineItemType.COLONIAS,
+        )
+    }
 
     private fun finalizeInvoice(
         invoice: Invoice,

@@ -140,6 +140,14 @@ export async function cancelColoniasEnrollment(id: string): Promise<ColoniasEnro
 	return response.json();
 }
 
+/** Bills again a place whose billing failed, and sends the invoice. */
+export async function billColoniasEnrollmentAgain(id: string): Promise<ColoniasEnrollmentResponse> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/enrollments/${id}/bill`, {
+		method: "POST",
+	});
+	return response.json();
+}
+
 export async function deleteColoniasEnrollment(id: string): Promise<void> {
 	await authFetch(`${API_BASE_URL}/api/v1/admin/colonias/enrollments/${id}`, {
 		method: "DELETE",
