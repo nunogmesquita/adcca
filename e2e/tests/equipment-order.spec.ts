@@ -125,7 +125,7 @@ test("an athlete in two activities buys both kits, each in full, though they sha
 	await page.getByLabel("Tamanho de Camisola jogo no kit Voleibol").selectOption("10");
 
 	// 25 + 22: the shared shirt does not make the second kit cheaper.
-	await expect(page.getByText("Total: 47.00 EUR")).toBeVisible();
+	await expect(page.getByText("Total: 47,00 €")).toBeVisible();
 	await expectCanContinue(page);
 	await page.getByRole("button", { name: "Confirmar encomenda" }).click();
 

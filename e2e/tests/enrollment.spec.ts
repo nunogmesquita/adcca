@@ -23,8 +23,9 @@ test("a new athlete can be enrolled after email verification and upload a docume
 
 	await page.getByLabel("Nome completo").fill(athleteName);
 	await page.getByLabel("Género").selectOption({ label: "Masculino" });
-	await answerYesNo(page, /Colégio das Caldinhas/, "Não");
-	await page.getByRole("button", { name: "Continuar →" }).click();
+	await answerYesNo(page, /aluno\/a de alguma escola/, "Não");
+	await answerYesNo(page, /filho\(a\) de educador/, "Não");
+	await page.getByRole("button", { name: "Continuar" }).click();
 	await answerExtraInfo(page);
 
 	await expect(page.getByRole("heading", { name: /encarregado\/a de educação/ })).toBeVisible();
@@ -34,7 +35,7 @@ test("a new athlete can be enrolled after email verification and upload a docume
 	await page.getByLabel("Email").fill(parentEmail);
 	await page.getByLabel("Telemóvel").fill("912345678");
 	await answerYesNo(page, /WhatsApp/, "Não");
-	await page.getByRole("button", { name: "Continuar →" }).click();
+	await page.getByRole("button", { name: "Continuar" }).click();
 
 	// The sign-up is sent only once the parent confirms the form's email with a code.
 	const response = await acceptAndSubmit(page, parentEmail);
