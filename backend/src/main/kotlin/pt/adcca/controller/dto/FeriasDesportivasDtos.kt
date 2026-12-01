@@ -339,6 +339,8 @@ data class FeriasSiblingRef(
     val enrollmentId: String,
     val childName: String,
     val parentName: String,
+    /** As a candidate: already in this child's sibling group. */
+    val linked: Boolean = false,
 )
 
 data class FeriasLinkSiblingsRequest(

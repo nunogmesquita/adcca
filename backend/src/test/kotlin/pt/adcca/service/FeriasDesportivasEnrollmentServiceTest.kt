@@ -582,6 +582,39 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `the candidates say who is already linked, by the same booking the linked list shows`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val joao = book(days = july(7), sibling = true).confirmed!!
+        // Ana has a confirmed day and a day waiting for a place: two bookings, one child.
+        book(parent = joana, name = "Rui", nif = "333333333", days = july(6))
+        val ana = book(parent = joana, name = "Ana", nif = "111111111", days = july(6, 8))
+        val tiago = book(name = "Tiago", nif = "222222222", days = july(9)).confirmed!!
+
+        siblings.link(joao.id!!, listOf(ana.waitlisted!!.id!!))
+
+        val candidates = siblings.candidates(joao.id!!).associateBy { it.booking.childName }
+        assertEquals(true, candidates.getValue("Ana").linked)
+        assertEquals(false, candidates.getValue("Tiago").linked)
+        assertEquals(ana.confirmed!!.id, candidates.getValue("Ana").booking.id)
+        assertEquals(listOf(ana.confirmed!!.id), service.siblingsOf(joao, joao.siblingGroupId!!).map { it.id })
+        assertEquals(tiago.id, candidates.getValue("Tiago").booking.id)
+    }
+
+    @Test
+    fun `a child can't be linked with a cancelled booking, nor with itself`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+        val joao = book(days = july(7), sibling = true).confirmed!!
+        val ana = book(parent = joana, name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        service.cancelEnrollment(ana.id!!)
+
+        assertThrows(BadRequestException::class.java) { siblings.link(joao.id!!, listOf(ana.id!!)) }
+        assertThrows(BadRequestException::class.java) { siblings.link(joao.id!!, listOf(joao.id!!)) }
+        assertFalse(joao.siblingDiscount && joao.siblingClaimStatus == pt.adcca.model.SiblingClaimStatus.LINKED)
+    }
+
+    @Test
     fun `a rejected claim removes the discount and is not asked again`() {
         edition.siblingDiscountPercent = BigDecimal("10")
         val joao = book(days = july(6), sibling = true).confirmed!!

@@ -286,7 +286,7 @@ class FeriasDesportivasController(
     /** Bookings of the edition the admin may link this child with as siblings, the same EE's first. */
     @GetMapping("/admin/ferias-desportivas/enrollments/{id}/siblings/candidates")
     fun siblingCandidates(@PathVariable id: UUID): List<FeriasSiblingRef> =
-        siblingService.candidates(id).map { it.toSiblingRef() }
+        siblingService.candidates(id).map { it.booking.toSiblingRef().copy(linked = it.linked) }
 
     /** Links the child with these siblings: every one of them gets the edition's discount. */
     @PostMapping("/admin/ferias-desportivas/enrollments/{id}/siblings")

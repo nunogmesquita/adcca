@@ -585,10 +585,9 @@ class FeriasDesportivasEnrollmentService(
     @Transactional(readOnly = true)
     fun siblingsOf(booking: FeriasDesportivasEnrollment, groupId: UUID): List<FeriasDesportivasEnrollment> {
         val mine = FeriasSiblingService.childKey(booking)
-        return enrollmentRepository.findBySiblingGroupId(groupId)
-            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
-            .filter { FeriasSiblingService.childKey(it) != mine }
-            .distinctBy(FeriasSiblingService::childKey)
+        return FeriasSiblingService.onePerChild(
+            enrollmentRepository.findBySiblingGroupId(groupId).filter { FeriasSiblingService.childKey(it) != mine },
+        )
     }
 
     @Transactional(readOnly = true)

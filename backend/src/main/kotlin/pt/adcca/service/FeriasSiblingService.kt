@@ -13,6 +13,9 @@ import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.SiblingClaimStatus
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 
+/** A child the admin may link as a sibling; [linked] when already in the same sibling group. */
+data class FeriasSiblingCandidate(val booking: FeriasDesportivasEnrollment, val linked: Boolean)
+
 /**
  * The Férias sibling discount. The parent claims it on the form and gets it at once; the admin then
  * links the brothers and sisters booked in the edition (any guardian) or turns the claim down. Every
@@ -61,15 +64,21 @@ class FeriasSiblingService(
     fun pendingClaims(): List<FeriasDesportivasEnrollment> =
         enrollmentRepository.findBySiblingClaimStatus(SiblingClaimStatus.PENDING).filter(::isLive)
 
-    /** The other live bookings of the edition the admin may link [bookingId] with, its own EE's first. */
+    /**
+     * The other children of the edition the admin may link [bookingId] with, its own EE's first, one
+     * booking each (the confirmed one, as [siblingsOf] shows it), saying who is already linked.
+     */
     @Transactional(readOnly = true)
-    fun candidates(bookingId: UUID): List<FeriasDesportivasEnrollment> {
+    fun candidates(bookingId: UUID): List<FeriasSiblingCandidate> {
         val booking = find(bookingId)
         val mine = childKey(booking)
-        return enrollmentRepository.findByEditionId(booking.edition.id!!)
-            .filter { isLive(it) && childKey(it) != mine }
-            .distinctBy(::childKey)
+        val group = bookingsOfChild(booking).firstNotNullOfOrNull { it.siblingGroupId }
+        return onePerChild(enrollmentRepository.findByEditionId(booking.edition.id!!).filter { childKey(it) != mine })
             .sortedWith(compareBy({ it.parent.id != booking.parent.id }, { it.childName }))
+            .map { candidate ->
+                val linked = group != null && bookingsOfChild(candidate).any { it.siblingGroupId == group }
+                FeriasSiblingCandidate(candidate, linked)
+            }
     }
 
     /** Links the child of [bookingId] with the children of [siblingIds]: all of them get the discount. */
@@ -79,10 +88,12 @@ class FeriasSiblingService(
         val edition = booking.edition
         val percent = edition.siblingDiscountPercent ?: throw BadRequestException(Messages.FERIAS_NO_SIBLING_DISCOUNT)
         val others = siblingIds.map(::find)
-        if (others.isEmpty() || others.any { it.edition.id != edition.id }) {
+        if (others.isEmpty() || others.any { it.edition.id != edition.id || !isLive(it) }) {
             throw BadRequestException(Messages.FERIAS_SIBLINGS_SAME_EDITION)
         }
         val children = (listOf(booking) + others).flatMap(::bookingsOfChild)
+        // Linking a child with its own other booking is not a sibling.
+        if (children.distinctBy(::childKey).size < 2) throw BadRequestException(Messages.FERIAS_SIBLINGS_SAME_EDITION)
         val groupId = children.firstNotNullOfOrNull { it.siblingGroupId } ?: UUID.randomUUID()
         val group = (children + children.mapNotNull { it.siblingGroupId }.distinct().flatMap(::groupBookings))
             .filter(::isLive)
@@ -163,6 +174,15 @@ class FeriasSiblingService(
         booking.status != FeriasDesportivasEnrollmentStatus.CANCELLED
 
     companion object {
+        /**
+         * One live booking per child, the confirmed one first: the candidates and the linked
+         * siblings list both show a child by the same booking, so their ids can be matched.
+         */
+        fun onePerChild(bookings: List<FeriasDesportivasEnrollment>): List<FeriasDesportivasEnrollment> =
+            bookings.filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+                .sortedBy { it.waitlisted }
+                .distinctBy(::childKey)
+
         /** One child whatever bookings they have: the athlete, else the NIF, else name and birth date. */
         fun childKey(booking: FeriasDesportivasEnrollment): String =
             booking.athlete?.id?.toString()
