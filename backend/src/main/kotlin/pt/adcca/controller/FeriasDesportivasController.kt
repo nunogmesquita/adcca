@@ -406,8 +406,9 @@ class FeriasDesportivasController(
             editionId = request.editionId,
             parentId = submitter.parentId,
             athleteId = submitter.athleteId?.toString(),
-            childName = request.childName,
-            childBirthDate = request.childBirthDate,
+            // An athlete's name and birth date are the club's, not what was typed (the age rule).
+            childName = athlete?.name ?: request.childName,
+            childBirthDate = athlete?.birthDate ?: request.childBirthDate,
             childNif = request.childNif,
             // The athlete rate is only for a current ADCCA athlete whose parent has verified; the form
             // can't claim it, and an archived athlete pays like anyone else.

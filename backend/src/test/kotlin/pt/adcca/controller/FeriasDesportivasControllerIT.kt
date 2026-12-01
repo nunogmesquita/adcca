@@ -322,6 +322,35 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an athlete signed up on the public form is booked with the club's birth date, not the typed one`() {
+        val editionId = createEdition()
+        val parent = parentRepository.save(
+            Parent(name = "Owner", email = "fd-age-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(name = "Club Name", birthDate = LocalDate.of(2005, 3, 10), gender = Gender.M, parent = parent),
+        )
+        val body = objectMapper.writeValueAsString(
+            mapOf(
+                "editionId" to editionId,
+                "athleteId" to athlete.id.toString(),
+                "childName" to "Typed",
+                "childBirthDate" to "2016-03-10",
+                "healthDeclaration" to true,
+                "childNif" to "123456789",
+                "selectedDays" to listOf("2027-07-06"),
+            ),
+        )
+
+        // 22 in 2027 by the club's record: too old, whatever the form said.
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(parent.email))
+            content = body
+        }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `a new child cannot claim the ADCCA athlete price`() {
         val editionId = createEdition()
         val body = mapOf(
