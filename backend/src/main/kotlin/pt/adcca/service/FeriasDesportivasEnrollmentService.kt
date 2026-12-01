@@ -42,6 +42,7 @@ class FeriasDesportivasEnrollmentService(
     private val billing: FeriasBillingService,
     private val siblings: FeriasSiblingService,
     private val offerRepository: pt.adcca.repository.FeriasOfferRepository,
+    private val clock: java.time.Clock = java.time.Clock.system(pt.adcca.config.BusinessTime.ZONE_ID),
 ) {
 
     private data class EnrollmentContext(
@@ -231,7 +232,8 @@ class FeriasDesportivasEnrollmentService(
         if (days.isEmpty()) throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
         requireEligibleAge(childBirthDate, edition.startDate)
         validateSelectedDays(days, edition)
-        if (fromPublicForm && days.any { !it.isAfter(LocalDate.now()) }) {
+        // Tomorrow in Lisbon, whatever the server's time zone.
+        if (fromPublicForm && days.any { !it.isAfter(LocalDate.now(clock)) }) {
             throw BadRequestException(Messages.FERIAS_DAY_TOO_LATE)
         }
     }
