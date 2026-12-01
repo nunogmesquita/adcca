@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { FeriasOfferPanel } from "./FeriasOfferPanel";
@@ -25,13 +25,17 @@ describe("FeriasOfferPanel", () => {
 		expect(api.answerFeriasOffer).toHaveBeenCalledWith("o1", ["2026-12-21"]);
 	});
 
-	it("refuses every day when none is ticked", async () => {
+	it("refuses every day when none is ticked, once the parent confirms", async () => {
 		const user = userEvent.setup();
 		api.answerFeriasOffer.mockResolvedValue([]);
 		render(<FeriasOfferPanel childName="Pedro" offer={offer} onAnswered={vi.fn()} />);
 
 		for (const box of screen.getAllByRole("checkbox")) await user.click(box);
 		await user.click(screen.getByRole("button", { name: "Não quero estes dias" }));
+		expect(api.answerFeriasOffer).not.toHaveBeenCalled();
+
+		const dialog = await screen.findByRole("dialog");
+		await user.click(within(dialog).getByRole("button", { name: "Não quero estes dias" }));
 
 		await waitFor(() => expect(api.answerFeriasOffer).toHaveBeenCalledWith("o1", []));
 	});

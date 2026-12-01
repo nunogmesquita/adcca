@@ -1325,6 +1325,7 @@ export const pt = {
 			individualDays: "{{count}} dia(s) avulso(s)",
 		},
 		stepSummary: {
+			selectedDays: "Dias escolhidos",
 			title: "Resumo da inscrição",
 			child: "Criança",
 			birthDate: "Data de nascimento",
@@ -3860,6 +3861,9 @@ export const pt = {
 				"Os dias que deixar por marcar saem da lista de espera e passam à criança seguinte.",
 			offerAccept: "Confirmar {{count}} dia(s)",
 			offerRefuseAll: "Não quero estes dias",
+			offerRefuseTitle: "Recusar a vaga",
+			offerRefuseMessage:
+				"Estes dias saem da lista de espera e passam à criança seguinte. Não é possível voltar atrás.",
 			refund: "O clube vai devolver {{amount}}.",
 			signUpColonias: "Inscrever nas Colónias",
 		},

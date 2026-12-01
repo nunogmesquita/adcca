@@ -34,6 +34,7 @@ import { useAdminList } from "@/features/admin/shared/useAdminList";
 import { useBulkDelete } from "@/features/admin/shared/useBulkDelete";
 import { useRememberedSeasonSelection } from "@/hooks/useRememberedSeasonSelection";
 import { t } from "@/i18n";
+import { todayIso } from "@/utils/dateUtils";
 import { AttendanceExportDialog } from "./AttendanceExportDialog";
 import { FeriasWaitlistPanel } from "./FeriasWaitlistPanel";
 import {
@@ -48,7 +49,7 @@ import {
  */
 export function defaultTab(
 	editions: FeriasDesportivasEdition[],
-	today: string = new Date().toISOString().slice(0, 10),
+	today: string = todayIso(),
 ): FeriasDesportivasType {
 	const byStart = [...editions].sort((a, b) => a.startDate.localeCompare(b.startDate));
 	const pick =

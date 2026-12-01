@@ -2,7 +2,7 @@ import { useMemo } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { ConsentCheckbox, FieldGroup, FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
-import { formatDayShort } from "@/utils/dateUtils";
+import { formatDate, formatDayShort } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { FeriasSiblingsEditor } from "../components/FeriasSiblingsEditor";
 import { feriasPricing } from "../feriasPricing";
@@ -101,7 +101,7 @@ export function StepFeriasSummary({
 		<FormStep title={t("ferias.stepSummary.title")}>
 			<div className="space-y-3 border border-outline bg-surface p-4">
 				<SummaryRow label={t("ferias.stepSummary.child")} value={childName} />
-				<SummaryRow label={t("ferias.stepSummary.birthDate")} value={childBirthDate} />
+				<SummaryRow label={t("ferias.stepSummary.birthDate")} value={formatDate(childBirthDate)} />
 				{childNif && <SummaryRow label={t("ferias.stepSummary.nif")} value={childNif} />}
 				<SummaryRow
 					label={t("ferias.stepSummary.adccaAthlete")}
@@ -115,7 +115,7 @@ export function StepFeriasSummary({
 
 				<div className="border-t border-outline pt-3">
 					<p className="text-xs font-semibold text-on-surface-variant uppercase mb-2">
-						{t("admin.feriasDesportivas.selectedDaysTitle")} ({selectedDays.length})
+						{t("ferias.stepSummary.selectedDays")} ({selectedDays.length})
 					</p>
 					<div className="flex flex-wrap gap-1.5 mb-3">
 						{selectedDays.map((day) => (
