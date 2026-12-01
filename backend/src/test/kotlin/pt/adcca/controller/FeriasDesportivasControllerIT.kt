@@ -48,6 +48,9 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var documentRepository: pt.adcca.repository.DocumentRepository
 
+    @Autowired
+    private lateinit var coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository
+
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
     private lateinit var storageService: pt.adcca.service.StorageService
 
@@ -1011,6 +1014,39 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isOk() }
             jsonPath("$[?(@.waitlisted == false)].days[0]") { value("2027-07-06") }
+        }
+    }
+
+    @Test
+    fun `a co-guardian sees a waiting child's booking but not its offer, which only the main EE answers`() {
+        val editionId = createEdition(mapOf("maxCapacity" to 1, "waitlistEnabled" to true))
+        val (_, firstId) = createEnrollment(editionId = editionId, days = listOf("2027-07-06"))
+        val stamp = System.nanoTime()
+        val main = parentRepository.save(Parent(name = "Main", email = "main-$stamp@test.com", relation = ParentRelation.MAE))
+        val co = parentRepository.save(Parent(name = "Co", email = "co-$stamp@test.com", relation = ParentRelation.PAI))
+        val athlete = athleteRepository.save(
+            Athlete(name = "Shared Kid", birthDate = LocalDate.of(2016, 2, 2), gender = Gender.M, parent = main),
+        )
+        coGuardianRepository.save(pt.adcca.model.AthleteCoGuardian(athlete = athlete, parent = co))
+        mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId, "athleteId" to athlete.id.toString(), "childName" to "Shared Kid",
+                    "childBirthDate" to "2016-02-02", "childNif" to "234567899", "selectedDays" to listOf("2027-07-06"),
+                ),
+            )
+        }.andExpect { jsonPath("$.waitlisted") { value(true) } }
+        mockMvc.put("/api/v1/admin/ferias-desportivas/enrollments/$firstId/cancel").andExpect { status { isOk() } }
+
+        mockMvc.get("/api/v1/parent/camps") {
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(main.email))
+        }.andExpect { jsonPath("$[?(@.waitlisted == true)].offer.id") { exists() } }
+        mockMvc.get("/api/v1/parent/camps") {
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(co.email))
+        }.andExpect {
+            jsonPath("$[?(@.waitlisted == true)].childName") { value("Shared Kid") }
+            jsonPath("$[?(@.waitlisted == true)].offer.id") { doesNotExist() }
         }
     }
 
