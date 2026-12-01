@@ -4123,6 +4123,9 @@ export const pt = {
 			successTitle: "Inscrição efetuada!",
 			successMessage:
 				"A inscrição foi registada com sucesso. Receberá uma nota de liquidação via email.",
+			waitlistedTitle: "Inscrição em lista de espera",
+			waitlistedMessage:
+				"A edição está completa: a criança ficou em lista de espera. Avisamos por email se abrir vaga; até lá não há nada a pagar.",
 			submitError: "Erro ao submeter inscrição",
 		},
 	},
