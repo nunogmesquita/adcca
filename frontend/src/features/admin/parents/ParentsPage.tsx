@@ -47,6 +47,8 @@ export function ParentsPage() {
 	const [showCreateForm, setShowCreateForm] = useState(false);
 	const [showCcDialog, setShowCcDialog] = useState(false);
 	const [showArchived, setShowArchived] = useState(false);
+	// EEs known only from Férias or Colónias bookings are listed on their own.
+	const [showCampOnly, setShowCampOnly] = useState(false);
 
 	const archivedConfig = useMemo(
 		() => ({
@@ -57,9 +59,28 @@ export function ParentsPage() {
 		[],
 	);
 
-	const list = useAdminList<ParentListItem, ParentSortField>(
-		showArchived ? archivedConfig : parentsConfig,
+	const campOnlyConfig = useMemo(
+		() => ({
+			...parentsConfig,
+			fetchFn: (season?: string) => fetchParents(false, season, true),
+		}),
+		[],
 	);
+
+	let listConfig = parentsConfig;
+	if (showArchived) listConfig = archivedConfig;
+	else if (showCampOnly) listConfig = campOnlyConfig;
+	const list = useAdminList<ParentListItem, ParentSortField>(listConfig);
+
+	function toggleArchived() {
+		setShowCampOnly(false);
+		setShowArchived(!showArchived);
+	}
+
+	function toggleCampOnly() {
+		setShowArchived(false);
+		setShowCampOnly(!showCampOnly);
+	}
 
 	const bulk = useBulkDelete({
 		remove: deleteParent,
@@ -159,17 +180,23 @@ export function ParentsPage() {
 			key: "archived",
 			label: showArchived ? t("admin.parents.showActive") : t("admin.parents.showArchived"),
 			icon: showArchived ? "group" : "inventory_2",
-			onSelect: () => setShowArchived(!showArchived),
+			onSelect: toggleArchived,
+		},
+		{
+			key: "campOnly",
+			label: showCampOnly ? t("admin.parents.showClub") : t("admin.parents.showCampOnly"),
+			icon: showCampOnly ? "group" : "beach_access",
+			onSelect: toggleCampOnly,
 		},
 		...documentMenuActions(documentItems),
 	];
 	const actions = (
 		<>
-			<Button
-				variant={showArchived ? "primary" : "outline"}
-				onClick={() => setShowArchived(!showArchived)}
-			>
+			<Button variant={showArchived ? "primary" : "outline"} onClick={toggleArchived}>
 				{showArchived ? t("admin.parents.showActive") : t("admin.parents.showArchived")}
+			</Button>
+			<Button variant={showCampOnly ? "primary" : "outline"} onClick={toggleCampOnly}>
+				{showCampOnly ? t("admin.parents.showClub") : t("admin.parents.showCampOnly")}
 			</Button>
 			<DocumentsDropdown items={documentItems} />
 		</>

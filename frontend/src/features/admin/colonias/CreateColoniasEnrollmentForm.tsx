@@ -47,7 +47,10 @@ export function CreateColoniasEnrollmentForm() {
 			fetchAdminColoniasEdition(editionId).then(setEdition);
 		}
 		fetchAthletes().then(setAthletes);
-		fetchParents().then(setParents);
+		// Camp families too: an EE known only from an earlier camp can book again.
+		Promise.all([fetchParents(), fetchParents(false, undefined, true)]).then(([club, camps]) =>
+			setParents([...club, ...camps]),
+		);
 	}, [editionId]);
 
 	const selectedAthlete = selectedAthleteId
