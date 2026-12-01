@@ -6,6 +6,7 @@ import { t } from "@/i18n";
 import { formatDate, formatDateTime } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
+import { formatSchoolYear } from "@/utils/schoolYear";
 import { campStatusFilter, campStatusGrouping, matchesCampStatus } from "../shared/campStatusList";
 import type { AdminListConfig } from "../shared/useAdminList";
 
@@ -84,7 +85,7 @@ export function createColoniasEnrollmentsConfig(
 			childBirthDate: formatDate(e.childBirthDate),
 			parentName: e.parentName,
 			parentEmail: e.parentEmail,
-			schoolYear: e.schoolYear ?? "",
+			schoolYear: formatSchoolYear(e.schoolYear),
 			amount: money(e.amount),
 			status: statusLabel("camp", campStatus(e)),
 			createdAt: formatDateTime(e.createdAt),
@@ -110,7 +111,7 @@ export function renderColoniasEnrollmentCell(
 				</span>
 			);
 		case "schoolYear":
-			return <span className="text-text-light">{e.schoolYear ?? "—"}</span>;
+			return <span className="text-text-light">{formatSchoolYear(e.schoolYear) || "—"}</span>;
 		case "amount":
 			return <span className="font-medium">{money(e.amount)}</span>;
 		case "status":
