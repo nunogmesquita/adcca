@@ -149,6 +149,8 @@ export interface FeriasDesportivasEnrollmentResponse {
 	amountDue: number;
 	/** Owed back by hand and not refunded yet. */
 	refundPending: number;
+	/** Not 0 when billing failed: still to charge (above 0) or to refund (below 0). */
+	billingToSettle?: number;
 	siblingDiscount: boolean;
 	discountPercent: number | null;
 	/** The price before the sibling discount. */
@@ -167,6 +169,8 @@ export interface FeriasSiblingRef {
 	enrollmentId: string;
 	childName: string;
 	parentName: string;
+	/** As a link candidate: already in this child's sibling group. */
+	linked?: boolean;
 }
 
 // --- API functions ---

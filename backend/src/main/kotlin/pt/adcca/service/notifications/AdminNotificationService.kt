@@ -102,13 +102,24 @@ class AdminNotificationService(
                 editionName = it.edition.name,
             )
         }
-        val feriasRefunds = feriasBillingService.pendingRefunds().map {
+        val campBillingGaps = feriasBillingService.gaps().map { gap ->
+            pt.adcca.controller.dto.CampBillingGapNotification(
+                kind = "FERIAS",
+                enrollmentId = gap.booking.id.toString(),
+                childName = gap.booking.childName,
+                parentName = gap.booking.parent.name,
+                editionName = gap.booking.edition.name,
+                amount = gap.toSettle,
+            )
+        }
+        val feriasRefunds = feriasBillingService.pendingRefunds().mapNotNull { refund ->
+            val booking = refund.feriasEnrollment ?: return@mapNotNull null
             FeriasRefundNotification(
-                refundId = it.id.toString(),
-                enrollmentId = it.enrollment.id.toString(),
-                childName = it.enrollment.childName,
-                editionName = it.enrollment.edition.name,
-                amount = it.amount,
+                refundId = refund.id.toString(),
+                enrollmentId = booking.id.toString(),
+                childName = booking.childName,
+                editionName = booking.edition.name,
+                amount = refund.amount,
             )
         }
 
@@ -116,7 +127,8 @@ class AdminNotificationService(
             badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + guardianCcExpiry.size +
                 waitlist.size + cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size +
                 emailChangeRequests.size + siblingClaims.size + coachChildClaims.size + gamesMissingResult.size +
-                feriasRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size,
+                feriasRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size + campBillingGaps.size,
+            campBillingGaps = NotificationSection(campBillingGaps.size, campBillingGaps),
             feriasEducatorClaims = NotificationSection(feriasEducatorClaims.size, feriasEducatorClaims),
             feriasRefunds = NotificationSection(feriasRefunds.size, feriasRefunds),
             feriasSiblingClaims = NotificationSection(feriasSiblingClaims.size, feriasSiblingClaims),

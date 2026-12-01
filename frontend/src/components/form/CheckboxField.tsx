@@ -8,6 +8,8 @@ interface CheckboxFieldProps {
 	onChange: (value: boolean) => void;
 	/** An explanation behind an "i" next to the label, for a flag whose name alone can mislead. */
 	info?: { title: string; text: string };
+	/** Shown but not changeable, e.g. a choice already saved that this form can't undo. */
+	disabled?: boolean;
 }
 
 export function CheckboxField({
@@ -16,6 +18,7 @@ export function CheckboxField({
 	editing = true,
 	onChange,
 	info,
+	disabled = false,
 }: Readonly<CheckboxFieldProps>) {
 	const tip = info && <InfoTip title={info.title}>{info.text}</InfoTip>;
 	if (!editing) {
@@ -32,10 +35,13 @@ export function CheckboxField({
 
 	return (
 		<div className="flex items-center gap-2 pt-5">
-			<label className="flex cursor-pointer items-center gap-2 text-sm text-on-surface">
+			<label
+				className={`flex items-center gap-2 text-sm text-on-surface ${disabled ? "cursor-not-allowed opacity-70" : "cursor-pointer"}`}
+			>
 				<input
 					type="checkbox"
 					checked={checked}
+					disabled={disabled}
 					onChange={(e) => onChange(e.target.checked)}
 					className="checkbox-primary"
 				/>

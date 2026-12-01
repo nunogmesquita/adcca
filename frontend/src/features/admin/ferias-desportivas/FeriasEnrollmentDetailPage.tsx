@@ -35,6 +35,7 @@ import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { validateNif, yesterdayIso } from "@/utils/validation";
+import { FeriasBillingGap } from "./FeriasBillingGap";
 import { FeriasPaymentPreview } from "./FeriasPaymentPreview";
 
 const config = {
@@ -92,6 +93,10 @@ export function FeriasEnrollmentDetailPage() {
 
 					{/* Edition + Payment */}
 					<DetailSection title={t("admin.feriasDesportivas.detail.sectionPayment")}>
+						<FeriasBillingGap
+							enrollment={section.enrollment}
+							onBilled={section.replaceEnrollment}
+						/>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.editionName")}
@@ -417,6 +422,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 		setError(null);
 		setPicked([]);
 		try {
+			// Siblings already linked show ticked and can't be unticked here ("Retirar desconto" does that).
 			setCandidates(await fetchFeriasSiblingCandidates(enrollment.id));
 		} catch (err) {
 			setError(err instanceof Error ? err.message : String(err));
@@ -477,7 +483,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 			<EditDialog
 				open={candidates !== null}
 				title={t("admin.feriasDesportivas.detail.linkSiblings")}
-				dirty
+				dirty={picked.length > 0}
 				error={error}
 				saveDisabled={picked.length === 0}
 				onSave={link}
@@ -492,8 +498,15 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 				{candidates?.map((c) => (
 					<CheckboxField
 						key={c.enrollmentId}
-						label={`${c.childName} (${c.parentName})`}
-						checked={picked.includes(c.enrollmentId)}
+						label={
+							c.linked
+								? t("admin.feriasDesportivas.detail.alreadyLinked", {
+										name: `${c.childName} (${c.parentName})`,
+									})
+								: `${c.childName} (${c.parentName})`
+						}
+						checked={c.linked === true || picked.includes(c.enrollmentId)}
+						disabled={c.linked === true}
 						onChange={(on) =>
 							setPicked((prev) =>
 								on ? [...prev, c.enrollmentId] : prev.filter((id) => id !== c.enrollmentId),

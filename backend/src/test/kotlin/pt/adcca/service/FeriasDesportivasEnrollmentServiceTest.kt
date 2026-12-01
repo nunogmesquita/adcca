@@ -12,6 +12,7 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.junit.jupiter.api.assertThrows
 import org.mockito.kotlin.any
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
@@ -66,6 +67,7 @@ class FeriasDesportivasEnrollmentServiceTest {
         availability = availability,
         billing = billing,
         siblings = siblings,
+        offerRepository = offerRepository,
     )
 
     private val waitlist = FeriasWaitlistService(
@@ -123,6 +125,14 @@ class FeriasDesportivasEnrollmentServiceTest {
             offers.filter { it.status == call.arguments[0] && it.expiresAt.isBefore(call.arguments[1] as java.time.Instant) }
         }
         whenever(offerRepository.findById(any())).thenAnswer { call -> Optional.ofNullable(offers.firstOrNull { it.id == call.arguments[0] }) }
+        whenever(offerRepository.findByIdForUpdate(any())).thenAnswer { call -> offers.firstOrNull { it.id == call.arguments[0] } }
+        whenever(offerRepository.findEditionIdById(any())).thenAnswer { call ->
+            offers.firstOrNull { it.id == call.arguments[0] }?.waitlistedEnrollment?.edition?.id
+        }
+        whenever(offerRepository.findIdsByStatusAndExpiresAtBefore(any(), any())).thenAnswer { call ->
+            offers.filter { it.status == call.arguments[0] && it.expiresAt.isBefore(call.arguments[1] as java.time.Instant) }
+                .map { it.id!! }
+        }
         whenever(offerRepository.saveAndFlush(any<pt.adcca.model.FeriasOffer>())).thenAnswer { call ->
             (call.arguments[0] as pt.adcca.model.FeriasOffer).also {
                 if (it.id == null) it.id = UUID.randomUUID()
@@ -286,10 +296,57 @@ class FeriasDesportivasEnrollmentServiceTest {
         val offer = waitlist.offerFreedPlaces(edition.id!!).single()
         offer.expiresAt = java.time.Instant.parse("2026-06-30T00:00:00Z")
 
-        assertEquals(1, waitlist.expireOffers())
+        FeriasOfferScheduler(waitlist).run()
 
         assertEquals(pt.adcca.model.FeriasOfferStatus.EXPIRED, offer.status)
         assertEquals(FeriasDesportivasEnrollmentStatus.CANCELLED, joao.waitlisted!!.status)
+    }
+
+    @Test
+    fun `an offer answered while it expires stays answered, and can't be answered twice`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
+        service.cancelEnrollment(ana.id!!)
+        val offer = waitlist.offerFreedPlaces(edition.id!!).single()
+
+        waitlist.answer(offer.id!!, maria, july(6))
+        offer.expiresAt = java.time.Instant.parse("2026-06-30T00:00:00Z")
+
+        assertEquals(false, waitlist.expire(offer.id!!))
+        assertEquals(pt.adcca.model.FeriasOfferStatus.ANSWERED, offer.status)
+        assertEquals(july(6, 7), joao.confirmed!!.days())
+        assertThrows<pt.adcca.error.BadRequestException> { waitlist.answer(offer.id!!, maria, july(6)) }
+    }
+
+    @Test
+    fun `an offer that fails to expire doesn't hold back the others`() {
+        val broken = mock<FeriasWaitlistService>()
+        val first = UUID.randomUUID()
+        val second = UUID.randomUUID()
+        whenever(broken.expiredOfferIds()).thenReturn(listOf(first, second))
+        whenever(broken.expire(first)).thenThrow(IllegalStateException("bad booking"))
+        whenever(broken.expire(second)).thenReturn(true)
+
+        FeriasOfferScheduler(broken).run()
+
+        verify(broken).expire(second)
+    }
+
+    @Test
+    fun `a place freed today is not offered for today, only for the days ahead`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
+        service.cancelEnrollment(ana.id!!)
+        // Joao's waiting days now include today (1 July), which is no use any more.
+        joao.waitlisted!!.selectedDays = listOf("2026-07-01", "2026-07-06")
+
+        val offer = waitlist.offerFreedPlaces(edition.id!!).single()
+
+        assertEquals(listOf("2026-07-06"), offer.days)
     }
 
     @Test
@@ -393,6 +450,60 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `deleteEnrollment is refused while money is owed back for the booking`() {
+        val booking = book().confirmed!!
+        whenever(billing.hasRefunds(booking.id!!)).thenReturn(true)
+
+        assertThrows(BadRequestException::class.java) { service.deleteEnrollment(booking.id!!) }
+        verify(enrollmentRepository, never()).delete(any<FeriasDesportivasEnrollment>())
+    }
+
+    @Test
+    fun `deleting a waiting booking that held an offer offers its places again`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val joao = book(days = july(6, 7))
+        service.cancelEnrollment(ana.id!!)
+        waitlist.offerFreedPlaces(edition.id!!).single()
+        org.mockito.Mockito.clearInvocations(eventPublisher)
+
+        service.deleteEnrollment(joao.waitlisted!!.id!!)
+
+        verify(eventPublisher).publishEvent(FeriasPlacesFreedEvent(edition.id!!))
+    }
+
+    @Test
+    fun `a new NIF typed on one booking goes to the child's waiting booking too`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        book(name = "Ana", nif = "111111111", days = july(6))
+        val joao = book(days = july(6, 7))
+
+        service.updateEnrollment(joao.confirmed!!.id!!, "João Silva", LocalDate.of(2015, 3, 10), "999999990", null)
+
+        assertEquals("999999990", joao.waitlisted!!.childNif)
+        assertEquals("João Silva", joao.waitlisted!!.childName)
+        assertEquals(
+            FeriasSiblingService.childKey(joao.confirmed!!),
+            FeriasSiblingService.childKey(joao.waitlisted!!),
+        )
+    }
+
+    @Test
+    fun `an edit can't give a booking another child's NIF, nor an age outside the camps`() {
+        book(name = "Ana", nif = "111111111", days = july(6))
+        val joao = book(days = july(7)).confirmed!!
+
+        assertThrows(ConflictException::class.java) {
+            service.updateEnrollment(joao.id!!, "João", LocalDate.of(2015, 3, 10), "111111111", null)
+        }
+        assertThrows(BadRequestException::class.java) {
+            service.updateEnrollment(joao.id!!, "João", LocalDate.of(2023, 3, 10), "123456789", null)
+        }
+    }
+
+    @Test
     fun `deleteEnrollment of an unknown booking is not found`() {
         assertThrows(NotFoundException::class.java) { service.deleteEnrollment(UUID.randomUUID()) }
         assertNull(store.firstOrNull())
@@ -471,6 +582,39 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `the candidates say who is already linked, by the same booking the linked list shows`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val joao = book(days = july(7), sibling = true).confirmed!!
+        // Ana has a confirmed day and a day waiting for a place: two bookings, one child.
+        book(parent = joana, name = "Rui", nif = "333333333", days = july(6))
+        val ana = book(parent = joana, name = "Ana", nif = "111111111", days = july(6, 8))
+        val tiago = book(name = "Tiago", nif = "222222222", days = july(9)).confirmed!!
+
+        siblings.link(joao.id!!, listOf(ana.waitlisted!!.id!!))
+
+        val candidates = siblings.candidates(joao.id!!).associateBy { it.booking.childName }
+        assertEquals(true, candidates.getValue("Ana").linked)
+        assertEquals(false, candidates.getValue("Tiago").linked)
+        assertEquals(ana.confirmed!!.id, candidates.getValue("Ana").booking.id)
+        assertEquals(listOf(ana.confirmed!!.id), service.siblingsOf(joao, joao.siblingGroupId!!).map { it.id })
+        assertEquals(tiago.id, candidates.getValue("Tiago").booking.id)
+    }
+
+    @Test
+    fun `a child can't be linked with a cancelled booking, nor with itself`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+        val joao = book(days = july(7), sibling = true).confirmed!!
+        val ana = book(parent = joana, name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        service.cancelEnrollment(ana.id!!)
+
+        assertThrows(BadRequestException::class.java) { siblings.link(joao.id!!, listOf(ana.id!!)) }
+        assertThrows(BadRequestException::class.java) { siblings.link(joao.id!!, listOf(joao.id!!)) }
+        assertFalse(joao.siblingDiscount && joao.siblingClaimStatus == pt.adcca.model.SiblingClaimStatus.LINKED)
+    }
+
+    @Test
     fun `a rejected claim removes the discount and is not asked again`() {
         edition.siblingDiscountPercent = BigDecimal("10")
         val joao = book(days = july(6), sibling = true).confirmed!!
@@ -512,5 +656,25 @@ class FeriasDesportivasEnrollmentServiceTest {
 
         assertFalse(booking.educatorDiscount)
         assertEquals(0, BigDecimal("30.00").compareTo(booking.totalAmount))
+    }
+
+    @Test
+    fun `turning a claim down emails why, and only when the price changes`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+        edition.educatorDiscountPercent = BigDecimal("10")
+        val joao = book(days = july(6), sibling = true).confirmed!!
+        org.mockito.Mockito.clearInvocations(eventPublisher)
+
+        siblings.reject(joao.id!!)
+
+        verify(eventPublisher).publishEvent(FeriasBookingChangedEvent(listOf(joao.id!!), FeriasChange.SIBLING_REJECTED))
+
+        val rita = book(name = "Rita", nif = "222222222", days = july(7), sibling = true, educator = true).confirmed!!
+        org.mockito.Mockito.clearInvocations(eventPublisher)
+
+        // The sibling discount is as big: the family pays the same, so no email.
+        siblings.rejectEducator(rita.id!!)
+
+        verify(eventPublisher, never()).publishEvent(any<FeriasBookingChangedEvent>())
     }
 }

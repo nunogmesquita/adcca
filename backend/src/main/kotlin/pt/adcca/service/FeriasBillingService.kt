@@ -12,13 +12,14 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
-import pt.adcca.model.FeriasRefund
+import pt.adcca.model.CampRefund
+import pt.adcca.model.CampRefundSource
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.LineItemType
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
-import pt.adcca.repository.FeriasRefundRepository
+import pt.adcca.repository.CampRefundRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 
@@ -47,7 +48,12 @@ data class FeriasPaymentSummary(
     val paid: BigDecimal,
     val due: BigDecimal,
     val refundPending: BigDecimal,
+    /** What billing hasn't caught up with yet (a failed billing): to charge if above 0, to refund if below. */
+    val toSettle: BigDecimal = BigDecimal.ZERO,
 )
+
+/** A booking whose invoices don't match what it costs, because billing it failed. */
+data class FeriasBillingGap(val booking: FeriasDesportivasEnrollment, val toSettle: BigDecimal)
 
 /** What billing a booking did. */
 data class FeriasBillingOutcome(
@@ -73,7 +79,7 @@ class FeriasBillingService(
     private val enrollmentRepository: FeriasDesportivasEnrollmentRepository,
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val invoiceRepository: InvoiceRepository,
-    private val refundRepository: FeriasRefundRepository,
+    private val refundRepository: CampRefundRepository,
     private val invoiceRecalculator: InvoiceRecalculator,
     private val invoiceCancellationService: InvoiceCancellationService,
     private val invoiceDeliveryService: InvoiceDeliveryService,
@@ -103,9 +109,13 @@ class FeriasBillingService(
     @Transactional(readOnly = true)
     fun preview(booking: FeriasDesportivasEnrollment, newTotal: BigDecimal): FeriasPaymentPreview {
         val lines = liveLines(booking.id!!)
+        val reductions = reductionRefunds(booking.id!!)
         val paid = lines.filter { it.invoice.status == InvoiceStatus.PAID }.sumOf { it.netAmount }
         val unpaid = lines.filter { isUnpaid(it.invoice) }.sumOf { it.netAmount }
-        val delta = newTotal.subtract(paid).subtract(unpaid)
+        val owedBack = reductions.filter { it.refundedAt == null }.sumOf { it.amount }
+        val rawDelta = newTotal.subtract(paid.subtract(reductions.sumOf { it.amount })).subtract(unpaid)
+        // A day put back while its refund is still to make takes the refund back first.
+        val delta = if (rawDelta.signum() > 0) rawDelta.subtract(rawDelta.min(owedBack)) else rawDelta
         val unpaidAfter = if (delta.signum() >= 0) {
             if (unpaid.signum() > 0 || paid.signum() == 0) unpaid.add(delta) else unpaid
         } else {
@@ -126,30 +136,59 @@ class FeriasBillingService(
 
     /** What the booking's family has paid and still owes for it. */
     @Transactional(readOnly = true)
-    fun summary(bookingId: UUID): FeriasPaymentSummary {
+    fun summary(booking: FeriasDesportivasEnrollment): FeriasPaymentSummary {
+        val bookingId = booking.id!!
         val lines = liveLines(bookingId)
         val paid = lines.filter { it.invoice.status == InvoiceStatus.PAID }.sumOf { it.netAmount }
         val due = lines.filter { isUnpaid(it.invoice) }.sumOf { it.netAmount }
-        val refundPending = refundRepository.findByEnrollmentId(bookingId)
-            .filter { it.refundedAt == null }.sumOf { it.amount }
+        val refunds = refundRepository.findByFeriasEnrollmentId(bookingId)
+        val refundPending = refunds.filter { it.refundedAt == null }.sumOf { it.amount }
+        val reductions = refunds.filter { it.source == CampRefundSource.REDUCTION }.sumOf { it.amount }
+        val toSettle = target(booking).subtract(lines.sumOf { it.netAmount }.subtract(reductions))
         val status = when {
             lines.isEmpty() -> FeriasPaymentStatus.UNBILLED
             due.signum() == 0 -> FeriasPaymentStatus.PAID
             paid.signum() > 0 -> FeriasPaymentStatus.PARTIAL
             else -> FeriasPaymentStatus.UNPAID
         }
-        return FeriasPaymentSummary(status, paid, due, refundPending)
+        return FeriasPaymentSummary(status, paid, due, refundPending, toSettle)
     }
+
+    /**
+     * Bookings whose billing failed: what they cost differs from what is billed (less refunds for
+     * cheaper bookings). The admin bills them again from the bell; they clear once billed.
+     */
+    @Transactional(readOnly = true)
+    fun gaps(): List<FeriasBillingGap> {
+        val billed = invoiceLineItemRepository.feriasBilledByBooking().associate { (id, sum) ->
+            id as UUID to sum as BigDecimal
+        }
+        val refunded = refundRepository.feriasReductionsByBooking().associate { (id, sum) ->
+            id as UUID to sum as BigDecimal
+        }
+        return enrollmentRepository.findAll().mapNotNull { booking ->
+            val net = (billed[booking.id] ?: BigDecimal.ZERO).subtract(refunded[booking.id] ?: BigDecimal.ZERO)
+            val gap = target(booking).subtract(net)
+            if (gap.signum() == 0) null else FeriasBillingGap(booking, gap)
+        }
+    }
+
+    /** Whether money was ever owed back for the booking (made or not). */
+    @Transactional(readOnly = true)
+    fun hasRefunds(bookingId: UUID): Boolean = refundRepository.findByFeriasEnrollmentId(bookingId).isNotEmpty()
 
     /** Refunds still to make, oldest first; only [editionId]'s when given. */
     @Transactional(readOnly = true)
-    fun pendingRefunds(editionId: UUID? = null): List<FeriasRefund> =
+    fun pendingRefunds(editionId: UUID? = null): List<CampRefund> =
         refundRepository.findByRefundedAtIsNullOrderByCreatedAtAsc()
-            .filter { editionId == null || it.enrollment.edition.id == editionId }
+            .filter { refund ->
+                val booking = refund.feriasEnrollment
+                booking != null && (editionId == null || booking.edition.id == editionId)
+            }
 
     /** The club refunded it by hand. */
     @Transactional
-    fun markRefunded(refundId: UUID, by: String): FeriasRefund {
+    fun markRefunded(refundId: UUID, by: String): CampRefund {
         val refund = refundRepository.findById(refundId)
             .orElseThrow { NotFoundException(Messages.FERIAS_REFUND_NOT_FOUND.format(refundId)) }
         if (refund.refundedAt == null) {
@@ -207,7 +246,10 @@ class FeriasBillingService(
         val booking = enrollmentRepository.findByIdForUpdate(bookingId)
             ?: return FeriasBillingOutcome(null, BigDecimal.ZERO)
         val lines = liveLines(bookingId)
-        val delta = target(booking).subtract(lines.sumOf { it.netAmount })
+        val reductions = reductionRefunds(bookingId)
+        val billed = lines.sumOf { it.netAmount }.subtract(reductions.sumOf { it.amount })
+        var delta = target(booking).subtract(billed)
+        if (delta.signum() > 0) delta = takeBackRefunds(reductions, delta)
         val outcome = when {
             delta.signum() > 0 -> charge(booking, lines, delta)
             delta.signum() < 0 -> giveBack(booking, lines, delta.negate())
@@ -219,6 +261,31 @@ class FeriasBillingService(
             enrollmentRepository.save(booking)
         }
         return outcome
+    }
+
+    /**
+     * Refunds owed for a cheaper booking, made or not: that money no longer counts as billed. A
+     * payment on a dead reference never reached a line, so it doesn't count here.
+     */
+    private fun reductionRefunds(bookingId: UUID) =
+        refundRepository.findByFeriasEnrollmentId(bookingId).filter { it.source == CampRefundSource.REDUCTION }
+
+    /** Lowers refunds still to make by up to [amount], newest first; returns what is left to charge. */
+    private fun takeBackRefunds(reductions: List<CampRefund>, amount: BigDecimal): BigDecimal {
+        var remaining = amount
+        reductions.filter { it.refundedAt == null }.sortedByDescending { it.createdAt }.forEach { refund ->
+            if (remaining.signum() == 0) return@forEach
+            val cut = remaining.min(refund.amount)
+            remaining = remaining.subtract(cut)
+            if (cut.compareTo(refund.amount) == 0) {
+                refundRepository.delete(refund)
+            } else {
+                refund.amount = refund.amount.subtract(cut)
+                refundRepository.save(refund)
+            }
+            log.info("Férias refund {} lowered by {}: the days came back before it was made", refund.id, cut)
+        }
+        return remaining
     }
 
     private fun charge(
@@ -278,7 +345,12 @@ class FeriasBillingService(
         }
         if (remaining.signum() > 0) {
             refundRepository.save(
-                FeriasRefund(enrollment = booking, amount = remaining, reason = refundReason(booking)),
+                CampRefund(
+                    feriasEnrollment = booking,
+                    source = CampRefundSource.REDUCTION,
+                    amount = remaining,
+                    reason = refundReason(booking),
+                ),
             )
             log.info("Férias booking {} owes {} back by hand", booking.id, remaining)
         }

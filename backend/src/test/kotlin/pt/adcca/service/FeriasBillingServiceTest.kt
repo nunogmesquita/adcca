@@ -22,7 +22,8 @@ import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasEnrollmentStatus
 import pt.adcca.model.FeriasDesportivasType
-import pt.adcca.model.FeriasRefund
+import pt.adcca.model.CampRefund
+import pt.adcca.model.CampRefundSource
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceLineItem
 import pt.adcca.model.InvoiceStatus
@@ -30,7 +31,7 @@ import pt.adcca.model.LineItemType
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
-import pt.adcca.repository.FeriasRefundRepository
+import pt.adcca.repository.CampRefundRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.InvoiceRepository
 
@@ -39,7 +40,7 @@ class FeriasBillingServiceTest {
     private val enrollmentRepository = mock<FeriasDesportivasEnrollmentRepository>()
     private val lineRepository = mock<InvoiceLineItemRepository>()
     private val invoiceRepository = mock<InvoiceRepository>()
-    private val refundRepository = mock<FeriasRefundRepository>()
+    private val refundRepository = mock<CampRefundRepository>()
     private val creditService = mock<ParentCreditService>()
     private val instruments = mock<PaymentInstrumentService>()
     private val cancellation = mock<InvoiceCancellationService>()
@@ -154,7 +155,7 @@ class FeriasBillingServiceTest {
 
         assertEquals(0, BigDecimal("100.00").compareTo(invoice.netAmount))
         assertEquals(0, outcome.refund.signum())
-        verify(refundRepository, never()).save(any<FeriasRefund>())
+        verify(refundRepository, never()).save(any<CampRefund>())
     }
 
     @Test
@@ -176,7 +177,7 @@ class FeriasBillingServiceTest {
         val outcome = service.bill(booking.id!!)
 
         assertEquals(0, BigDecimal("100.00").compareTo(outcome.refund))
-        val refund = argumentCaptor<FeriasRefund>().also { verify(refundRepository).save(it.capture()) }.firstValue
+        val refund = argumentCaptor<CampRefund>().also { verify(refundRepository).save(it.capture()) }.firstValue
         assertEquals("Inscrição cancelada depois de paga", refund.reason)
     }
 
@@ -190,6 +191,113 @@ class FeriasBillingServiceTest {
 
         verify(cancellation).cancel(supplement.id!!, notify = false)
         assertEquals(0, BigDecimal("10.00").compareTo(outcome.refund))
+    }
+
+    private val refunds = mutableListOf<CampRefund>()
+
+    private fun refunded(amount: String, done: Boolean = false, source: CampRefundSource = CampRefundSource.REDUCTION) =
+        CampRefund(
+            feriasEnrollment = booking, source = source, amount = BigDecimal(amount), reason = "x",
+            refundedAt = if (done) Instant.parse("2026-11-30T10:00:00Z") else null,
+        ).also { refunds.add(it) }
+
+    private fun stubRefunds() {
+        whenever(refundRepository.findByFeriasEnrollmentId(booking.id!!)).thenAnswer { refunds.toList() }
+        whenever(refundRepository.save(any<CampRefund>())).thenAnswer { call ->
+            (call.arguments[0] as CampRefund).also { if (it !in refunds) refunds.add(it) }
+        }
+        whenever(refundRepository.delete(any<CampRefund>())).thenAnswer { refunds.remove(it.arguments[0]); null }
+    }
+
+    @Test
+    fun `a second cut to a paid booking only refunds the new difference`() {
+        stubRefunds()
+        billed("100.00", InvoiceStatus.PAID)
+        refunded("20.00")
+        booking.totalAmount = BigDecimal("60.00")
+
+        val outcome = service.bill(booking.id!!)
+
+        assertEquals(0, BigDecimal("20.00").compareTo(outcome.refund))
+        assertEquals(listOf("20.00", "20.00"), refunds.map { it.amount.toPlainString() })
+    }
+
+    @Test
+    fun `cancelling after a refund only gives back what is left`() {
+        stubRefunds()
+        billed("100.00", InvoiceStatus.PAID)
+        refunded("20.00", done = true)
+        booking.status = FeriasDesportivasEnrollmentStatus.CANCELLED
+
+        val outcome = service.bill(booking.id!!)
+
+        assertEquals(0, BigDecimal("80.00").compareTo(outcome.refund))
+    }
+
+    @Test
+    fun `a day put back before its refund is made cancels the refund instead of charging`() {
+        stubRefunds()
+        billed("100.00", InvoiceStatus.PAID)
+        refunded("20.00")
+
+        val outcome = service.bill(booking.id!!)
+
+        assertNull(outcome.invoiceToPay)
+        assertEquals(emptyList<CampRefund>(), refunds)
+        verify(delivery, never()).issue(any(), anyOrNull())
+    }
+
+    @Test
+    fun `a day put back after its refund was made is charged again`() {
+        stubRefunds()
+        billed("100.00", InvoiceStatus.PAID)
+        refunded("20.00", done = true)
+
+        val outcome = service.bill(booking.id!!)
+
+        assertEquals(0, BigDecimal("20.00").compareTo(outcome.invoiceToPay!!.netAmount))
+    }
+
+    @Test
+    fun `a payment on a dead reference does not count against what the booking is billed`() {
+        stubRefunds()
+        billed("100.00", InvoiceStatus.PAID)
+        refunded("100.00", source = CampRefundSource.SUPERSEDED_PAYMENT)
+
+        val outcome = service.bill(booking.id!!)
+
+        assertNull(outcome.invoiceToPay)
+        assertEquals(0, outcome.refund.signum())
+        assertEquals(1, refunds.size)
+    }
+
+    @Test
+    fun `the preview of a second cut counts the refund already owed`() {
+        stubRefunds()
+        billed("100.00", InvoiceStatus.PAID)
+        refunded("20.00")
+
+        val preview = service.preview(booking, BigDecimal("60.00"))
+
+        assertEquals(0, BigDecimal("20.00").compareTo(preview.refund))
+        assertEquals(0, BigDecimal.ZERO.compareTo(preview.newInvoice))
+    }
+
+    @Test
+    fun `a booking whose billing failed shows what is left to settle, and a billed one doesn't`() {
+        val other = FeriasDesportivasEnrollment(
+            edition = edition, parent = parent, childName = "Ana", childBirthDate = LocalDate.of(2016, 1, 1),
+            totalAmount = BigDecimal("80.00"), billingMonth = "2026-12",
+        ).apply { id = UUID.randomUUID() }
+        whenever(enrollmentRepository.findAll()).thenReturn(listOf(booking, other))
+        whenever(lineRepository.feriasBilledByBooking()).thenReturn(listOf(arrayOf(other.id!!, BigDecimal("100.00"))))
+        whenever(refundRepository.feriasReductionsByBooking()).thenReturn(listOf(arrayOf(other.id!!, BigDecimal("20.00"))))
+
+        val gaps = service.gaps()
+
+        assertEquals(listOf(booking), gaps.map { it.booking })
+        assertEquals(0, BigDecimal("100.00").compareTo(gaps.single().toSettle))
+        assertEquals(0, BigDecimal("100.00").compareTo(service.summary(booking).toSettle))
     }
 
     @Test

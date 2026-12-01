@@ -28,7 +28,7 @@ class CampCatchUpBillingListener(
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun onCampEnrollmentConfirmed(event: CampEnrollmentConfirmedEvent) {
-        handle(event, LocalDate.now())
+        handle(event, LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID))
     }
 
     /** Extracted for testing with a fixed date. */

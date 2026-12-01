@@ -7,8 +7,11 @@
         <th:block th:case="'PROMOTED'" th:text="|ADCCA - Vaga nas Férias Desportivas ${editionName}|">ADCCA - Vaga</th:block>
         <th:block th:case="'CANCELLED'" th:text="|ADCCA - Cancelamento da inscrição nas Férias Desportivas ${editionName}|">ADCCA - Cancelamento</th:block>
         <th:block th:case="'DISCOUNT_REMOVED'" th:text="|ADCCA - Alteração do preço nas Férias Desportivas ${editionName}|">ADCCA - Alteração do preço</th:block>
+        <th:block th:case="'SIBLING_REJECTED'" th:text="|ADCCA - Alteração do preço nas Férias Desportivas ${editionName}|">ADCCA - Alteração do preço</th:block>
+        <th:block th:case="'EDUCATOR_REJECTED'" th:text="|ADCCA - Alteração do preço nas Férias Desportivas ${editionName}|">ADCCA - Alteração do preço</th:block>
         <th:block th:case="'OFFERED'" th:text="|ADCCA - Abriu vaga nas Férias Desportivas ${editionName}|">ADCCA - Abriu vaga</th:block>
         <th:block th:case="'OFFER_EXPIRED'" th:text="|ADCCA - Lista de espera das Férias Desportivas ${editionName}|">ADCCA - Lista de espera</th:block>
+        <th:block th:case="'BILLED'" th:text="|ADCCA - Pagamento das Férias Desportivas ${editionName}|">ADCCA - Pagamento</th:block>
         <th:block th:case="*" th:text="|ADCCA - Inscrição nas Férias Desportivas ${editionName}|">ADCCA - Inscrição nas Férias Desportivas</th:block>
     </title>
 </head>
@@ -22,6 +25,9 @@
         <th:block th:case="'CANCELLED'">A inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> foi cancelada.</th:block>
         <th:block th:case="'OFFERED'">Abriu vaga nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> para dias que estavam em lista de espera. Guardamos a vaga até ao prazo indicado: aceite ou recuse cada dia no Portal do Encarregado, na página Férias e Colónias.</th:block>
         <th:block th:case="'OFFER_EXPIRED'">O prazo para responder à vaga nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong> terminou, e esses dias saíram da lista de espera.</th:block>
+        <th:block th:case="'BILLED'">Seguem os dados de pagamento da inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong>. A inscrição fica assim:</th:block>
+        <th:block th:case="'SIBLING_REJECTED'">Não foi possível confirmar o irmão indicado no formulário, por isso o desconto de irmãos não se aplica à inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong>. Se houver um engano, contacte-nos. A inscrição fica assim:</th:block>
+        <th:block th:case="'EDUCATOR_REJECTED'">Não foi possível confirmar que a criança é filha de um educador do Colégio, por isso esse desconto não se aplica à inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong>. Se houver um engano, contacte-nos. A inscrição fica assim:</th:block>
         <th:block th:case="'DISCOUNT_REMOVED'">O desconto de irmãos deixou de se aplicar à inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas</strong>, porque não há outro irmão inscrito nesta edição. A inscrição fica assim:</th:block>
         <th:block th:case="*">A inscrição nas <strong th:text="|Férias Desportivas ${editionName}|">Férias Desportivas Natal</strong> está confirmada.</th:block>
     </p>
@@ -84,7 +90,8 @@
     </th:block>
 
     <p th:if="${refund != null}">O clube vai devolver-lhe <strong th:text="${refund}">30,00 €</strong> já pagos. Entraremos em contacto para combinar a devolução.</p>
-    <p th:if="${payments.isEmpty() and refund == null and change != 'WAITLISTED' and change != 'CANCELLED' and change != 'OFFERED' and change != 'OFFER_EXPIRED'}">Não há nada a pagar.</p>
+    <p th:if="${paymentToFollow == true}">Os dados de pagamento seguem num próximo email.</p>
+    <p th:if="${paymentToFollow != true and payments.isEmpty() and refund == null and change != 'WAITLISTED' and change != 'CANCELLED' and change != 'OFFERED' and change != 'OFFER_EXPIRED'}">Não há nada a pagar.</p>
 
     <th:block th:replace="~{email/fragments :: portalLink}"></th:block>
     <p>Obrigado,<br>ADCCA</p>

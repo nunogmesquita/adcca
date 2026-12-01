@@ -41,6 +41,8 @@ class FeriasDesportivasEnrollmentService(
     private val availability: FeriasAvailability,
     private val billing: FeriasBillingService,
     private val siblings: FeriasSiblingService,
+    private val offerRepository: pt.adcca.repository.FeriasOfferRepository,
+    private val clock: java.time.Clock = java.time.Clock.system(pt.adcca.config.BusinessTime.ZONE_ID),
 ) {
 
     private data class EnrollmentContext(
@@ -230,7 +232,8 @@ class FeriasDesportivasEnrollmentService(
         if (days.isEmpty()) throw BadRequestException(Messages.FERIAS_EDITION_TIMEFRAME)
         requireEligibleAge(childBirthDate, edition.startDate)
         validateSelectedDays(days, edition)
-        if (fromPublicForm && days.any { !it.isAfter(LocalDate.now()) }) {
+        // Tomorrow in Lisbon, whatever the server's time zone.
+        if (fromPublicForm && days.any { !it.isAfter(LocalDate.now(clock)) }) {
             throw BadRequestException(Messages.FERIAS_DAY_TOO_LATE)
         }
     }
@@ -488,6 +491,14 @@ class FeriasDesportivasEnrollmentService(
         enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
 
+    /** Bills a booking whose billing failed again; the family gets the payment details by email. */
+    @Transactional
+    fun billAgain(enrollmentId: UUID): FeriasDesportivasEnrollment {
+        val booking = findById(enrollmentId)
+        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(booking.id!!), FeriasChange.BILLED))
+        return booking
+    }
+
     @Transactional
     fun updateEnrollment(
         enrollmentId: UUID,
@@ -497,11 +508,28 @@ class FeriasDesportivasEnrollmentService(
         observations: String?,
     ): FeriasDesportivasEnrollment {
         val enrollment = findById(enrollmentId)
-        enrollment.childName = childName.trim()
-        enrollment.childBirthDate = childBirthDate
-        enrollment.childNif = childNif?.trim()?.ifBlank { null }
+        requireEligibleAge(childBirthDate, enrollment.edition.startDate)
+        val nif = childNif?.trim()?.ifBlank { null }
+        val inEdition = enrollmentRepository.findByEditionId(enrollment.edition.id!!)
+            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
+        // The child's other booking (days waiting for a place) changes with it, or it would count
+        // as another child (and keep a sibling discount with no sibling).
+        val key = FeriasSiblingService.childKey(enrollment)
+        val sameChild = (listOf(enrollment) + inEdition.filter { FeriasSiblingService.childKey(it) == key })
+            .distinctBy { it.id }
+        if (nif != null &&
+            inEdition.any { it !in sameChild && (it.childNif ?: it.athlete?.nif) == nif }
+        ) {
+            throw ConflictException(Messages.CAMP_CHILD_ALREADY_ENROLLED)
+        }
+        sameChild.forEach {
+            it.childName = childName.trim()
+            it.childBirthDate = childBirthDate
+            it.childNif = nif
+        }
         enrollment.observations = observations?.trim()?.ifBlank { null }
-        return enrollmentRepository.save(enrollment)
+        enrollmentRepository.saveAll(sameChild)
+        return enrollment
     }
 
     @Transactional
@@ -530,12 +558,17 @@ class FeriasDesportivasEnrollmentService(
     fun deleteEnrollment(enrollmentId: UUID) {
         val enrollment = enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
+        // Money owed back would go with the booking: it has to be cancelled instead.
+        if (billing.hasRefunds(enrollmentId)) throw BadRequestException(Messages.FERIAS_ENROLLMENT_HAS_REFUNDS)
         invoiceAdjustmentService.removeChargesBeforeDeletion(
             invoiceLineItemRepository.findByFeriasDesportivasEnrollmentId(enrollmentId),
         )
         // Like a cancellation, removing a confirmed enrollment frees a spot for the waitlist.
         val freedConfirmedSpot = !enrollment.waitlisted &&
             enrollment.status != FeriasDesportivasEnrollmentStatus.CANCELLED
+        // A waiting booking holding an offer frees the held places too (the offer goes with it).
+        val heldPlaces = offerRepository
+            .findByWaitlistedEnrollmentIdAndStatus(enrollmentId, pt.adcca.model.FeriasOfferStatus.OPEN).isNotEmpty()
         val editionId = enrollment.edition.id!!
         enrollmentRepository.delete(enrollment)
         enrollmentRepository.flush()
@@ -545,7 +578,7 @@ class FeriasDesportivasEnrollmentService(
                 FeriasBookingChangedEvent(repriced.map { it.id!! }, FeriasChange.DISCOUNT_REMOVED),
             )
         }
-        if (freedConfirmedSpot) {
+        if (freedConfirmedSpot || heldPlaces) {
             promoteFromWaitlist(editionId)
         }
     }
@@ -554,10 +587,9 @@ class FeriasDesportivasEnrollmentService(
     @Transactional(readOnly = true)
     fun siblingsOf(booking: FeriasDesportivasEnrollment, groupId: UUID): List<FeriasDesportivasEnrollment> {
         val mine = FeriasSiblingService.childKey(booking)
-        return enrollmentRepository.findBySiblingGroupId(groupId)
-            .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED }
-            .filter { FeriasSiblingService.childKey(it) != mine }
-            .distinctBy(FeriasSiblingService::childKey)
+        return FeriasSiblingService.onePerChild(
+            enrollmentRepository.findBySiblingGroupId(groupId).filter { FeriasSiblingService.childKey(it) != mine },
+        )
     }
 
     @Transactional(readOnly = true)

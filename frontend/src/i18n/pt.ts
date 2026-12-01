@@ -1394,6 +1394,8 @@ export const pt = {
 			feriasSiblingClaimLine:
 				"{{parent}} indicou um irmão inscrito em {{edition}}. Ligue os irmãos ou retire o desconto.",
 			feriasRefundLine: "Devolver {{amount}} · {{edition}}",
+			campBillingGapsTitle: "Faturação por acertar",
+			campBillingGapLine: "{{parent}} · {{edition}}. A faturação falhou: fature novamente.",
 			gamesMissingResultLine: "Contra {{opponent}}, {{date}}. Registe o resultado.",
 			coachChildClaimLine:
 				"{{parent}} indicou ser filho(a) de treinador. Ligue ao treinador para aplicar o desconto.",
@@ -2655,6 +2657,11 @@ export const pt = {
 				refundPending: "Reembolso por fazer",
 			},
 			refundBadge: "Reembolso {{amount}}",
+			billingGap: {
+				message: "A faturação desta inscrição falhou: falta acertar {{amount}}.",
+				billAgain: "Faturar novamente",
+				done: "Faturada. O EE recebe os dados de pagamento por email.",
+			},
 			searchPlaceholder: "Nome da criança ou EE...",
 			detail: {
 				backLabel: "Voltar às Férias Desportivas",
@@ -2716,6 +2723,7 @@ export const pt = {
 				linkSiblingsHint:
 					"Escolha os irmãos inscritos nesta edição. Todos passam a ter o desconto e os EE recebem email.",
 				noCandidates: "Não há outras crianças inscritas nesta edição.",
+				alreadyLinked: "{{name}} — já ligado",
 				rejectSiblings: "Retirar desconto",
 				rejectTitle: "Retirar o desconto de irmãos",
 				rejectMessage:

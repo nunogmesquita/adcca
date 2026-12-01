@@ -7,13 +7,14 @@ import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
-import pt.adcca.model.FeriasRefund
+import pt.adcca.model.CampRefund
+import pt.adcca.model.CampRefundSource
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.PaymentMethod
 import pt.adcca.model.TransactionStatus
-import pt.adcca.repository.FeriasRefundRepository
+import pt.adcca.repository.CampRefundRepository
 import pt.adcca.repository.IfthenpayTransactionRepository
 import pt.adcca.repository.InvoiceRepository
 
@@ -52,7 +53,7 @@ class PaymentSettlementService(
     private val parentCreditService: ParentCreditService,
     private val emailService: EmailService,
     private val entityManager: EntityManager,
-    private val feriasRefundRepository: FeriasRefundRepository,
+    private val feriasRefundRepository: CampRefundRepository,
 ) {
 
     private val log = LoggerFactory.getLogger(PaymentSettlementService::class.java)
@@ -164,8 +165,9 @@ class PaymentSettlementService(
         val feriasBooking = invoice.lineItems.firstNotNullOfOrNull { it.feriasDesportivasEnrollment }
         if (feriasBooking != null) {
             feriasRefundRepository.save(
-                FeriasRefund(
-                    enrollment = feriasBooking,
+                CampRefund(
+                    feriasEnrollment = feriasBooking,
+                    source = CampRefundSource.SUPERSEDED_PAYMENT,
                     amount = instrument.amount,
                     reason = "Pagamento ${instrument.method} ${instrument.orderId} sem efeito: $reason",
                 ),

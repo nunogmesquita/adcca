@@ -25,14 +25,17 @@ class FeriasBillingListener(
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onBookingChanged(event: FeriasBookingChangedEvent) {
         val ids = event.bookingIds.distinct()
-        val outcomes: Map<UUID, FeriasBillingOutcome?> = try {
-            if (event.joint) feriasBillingService.billTogether(ids) else ids.associateWith(feriasBillingService::bill)
-        } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
-            log.error("Failed to bill Férias bookings {}: {}", ids, e.message, e)
-            ids.associateWith { null }
+        val outcomes = mutableMapOf<UUID, FeriasBillingOutcome?>()
+        val failed = mutableSetOf<UUID>()
+        if (event.joint) {
+            billing(ids, failed) { outcomes.putAll(feriasBillingService.billTogether(ids)) }
+        } else {
+            // Each booking is billed in its own transaction: one failing leaves the others' invoices.
+            ids.forEach { id -> billing(listOf(id), failed) { outcomes[id] = feriasBillingService.bill(id) } }
         }
+        ids.filter { it in failed }.forEach { outcomes[it] = null }
         try {
-            feriasNotifier.notify(event.change, outcomes)
+            feriasNotifier.notify(event.change, outcomes, failed)
         } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
             log.error(
                 "{} Failed to email the Férias change {}: {}",
@@ -41,6 +44,16 @@ class FeriasBillingListener(
                 e.message,
                 e,
             )
+        }
+    }
+
+    /** Runs [bill]; when it fails, [ids] are left for the admin to bill again from the bell. */
+    private fun billing(ids: List<UUID>, failed: MutableSet<UUID>, bill: () -> Unit) {
+        try {
+            bill()
+        } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+            log.error("Failed to bill Férias bookings {}: {}", ids, e.message, e)
+            failed.addAll(ids)
         }
     }
 }

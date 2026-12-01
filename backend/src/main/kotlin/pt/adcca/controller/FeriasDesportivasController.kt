@@ -55,7 +55,7 @@ import pt.adcca.service.FeriasPaymentPreview
 import pt.adcca.controller.dto.FeriasChangeRequest
 import pt.adcca.controller.dto.FeriasPaymentPreviewResponse
 import pt.adcca.controller.dto.FeriasRefundResponse
-import pt.adcca.model.FeriasRefund
+import pt.adcca.model.CampRefund
 import pt.adcca.service.FeriasCalendar
 import pt.adcca.service.FeriasDesportivasEditionService
 import pt.adcca.service.FeriasDesportivasEnrollmentService
@@ -147,6 +147,7 @@ class FeriasDesportivasController(
     /** Removes the edition's poster (Cartaz) and its file. */
     @DeleteMapping("/admin/ferias-desportivas/editions/{id}/poster")
     @ResponseStatus(HttpStatus.NO_CONTENT)
+    @Transactional
     fun deletePoster(@PathVariable id: UUID) {
         editionService.findById(id)
         documentService.deleteAllOf(EntityType.FERIAS_EDITION, id)
@@ -285,7 +286,7 @@ class FeriasDesportivasController(
     /** Bookings of the edition the admin may link this child with as siblings, the same EE's first. */
     @GetMapping("/admin/ferias-desportivas/enrollments/{id}/siblings/candidates")
     fun siblingCandidates(@PathVariable id: UUID): List<FeriasSiblingRef> =
-        siblingService.candidates(id).map { it.toSiblingRef() }
+        siblingService.candidates(id).map { it.booking.toSiblingRef().copy(linked = it.linked) }
 
     /** Links the child with these siblings: every one of them gets the edition's discount. */
     @PostMapping("/admin/ferias-desportivas/enrollments/{id}/siblings")
@@ -353,6 +354,12 @@ class FeriasDesportivasController(
     fun markRefunded(@PathVariable id: UUID): FeriasRefundResponse =
         billingService.markRefunded(id, AthleteEventService.currentActor()).toResponse()
 
+    /** Bills again a booking whose billing failed (the bell lists them). */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/bill")
+    @Transactional
+    fun billAgain(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse =
+        enrollmentService.billAgain(id).toResponse()
+
     @PutMapping("/admin/ferias-desportivas/enrollments/{id}/cancel")
     @Transactional
     fun cancelEnrollment(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
@@ -399,8 +406,9 @@ class FeriasDesportivasController(
             editionId = request.editionId,
             parentId = submitter.parentId,
             athleteId = submitter.athleteId?.toString(),
-            childName = request.childName,
-            childBirthDate = request.childBirthDate,
+            // An athlete's name and birth date are the club's, not what was typed (the age rule).
+            childName = athlete?.name ?: request.childName,
+            childBirthDate = athlete?.birthDate ?: request.childBirthDate,
             childNif = request.childNif,
             // The athlete rate is only for a current ADCCA athlete whose parent has verified; the form
             // can't claim it, and an archived athlete pays like anyone else.
@@ -615,7 +623,7 @@ class FeriasDesportivasController(
     }
 
     private fun FeriasDesportivasEnrollment.toResponse(): FeriasDesportivasEnrollmentResponse {
-        val payment = billingService.summary(id!!)
+        val payment = billingService.summary(this)
         return FeriasDesportivasEnrollmentResponse(
             id = id.toString(),
             editionId = edition.id.toString(),
@@ -647,6 +655,7 @@ class FeriasDesportivasController(
             amountPaid = payment.paid,
             amountDue = payment.due,
             refundPending = payment.refundPending,
+            billingToSettle = payment.toSettle,
             siblingDiscount = siblingDiscount,
             discountPercent = discountPercent,
             grossAmount = grossAmount,
@@ -675,7 +684,12 @@ class FeriasDesportivasController(
         fullDays = fullDays.map { it.toString() },
     )
 
-    private fun FeriasRefund.toResponse() = FeriasRefundResponse(
+    private fun CampRefund.toResponse(): FeriasRefundResponse {
+        val enrollment = requireNotNull(feriasEnrollment) { "Refund $id is not for a Férias booking" }
+        return toResponse(enrollment)
+    }
+
+    private fun CampRefund.toResponse(enrollment: FeriasDesportivasEnrollment) = FeriasRefundResponse(
         id = id.toString(),
         enrollmentId = enrollment.id.toString(),
         childName = enrollment.childName,

@@ -54,7 +54,11 @@ class FeriasNotifier(
 ) {
 
     @Transactional(readOnly = true)
-    fun notify(change: FeriasChange, outcomes: Map<UUID, FeriasBillingOutcome?>) {
+    fun notify(
+        change: FeriasChange,
+        outcomes: Map<UUID, FeriasBillingOutcome?>,
+        billingFailed: Set<UUID> = emptySet(),
+    ) {
         enrollmentRepository.findAllById(outcomes.keys).groupBy { it.parent.id }.values.forEach { family ->
             val parent = family.first().parent
             // Siblings booked together share one invoice: one payment, naming all of them.
@@ -83,6 +87,7 @@ class FeriasNotifier(
                 payments = payments,
                 refund = refund.takeIf { it.signum() > 0 }?.let(::money),
                 attachment = notices.singleOrNull(),
+                paymentToFollow = family.any { it.id in billingFailed },
             )
         }
     }

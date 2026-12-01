@@ -4,6 +4,8 @@ import com.fasterxml.jackson.databind.ObjectMapper
 import java.time.LocalDate
 import org.junit.jupiter.api.BeforeEach
 import org.junit.jupiter.api.Test
+import org.assertj.core.api.Assertions.assertThat
+import org.mockito.kotlin.whenever
 import org.springframework.beans.factory.annotation.Autowired
 import org.springframework.http.MediaType
 import org.springframework.test.web.servlet.MockHttpServletRequestDsl
@@ -42,6 +44,12 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Autowired
     private lateinit var seasonRepository: SeasonRepository
+
+    @Autowired
+    private lateinit var documentRepository: pt.adcca.repository.DocumentRepository
+
+    @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
+    private lateinit var storageService: pt.adcca.service.StorageService
 
     @BeforeEach
     fun ensureActiveSeason() {
@@ -171,10 +179,43 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `an admin can remove an edition's poster`() {
+        org.mockito.kotlin.doNothing().whenever(storageService).deleteObject(org.mockito.kotlin.any())
         val editionId = createEdition()
+        documentRepository.save(
+            pt.adcca.model.Document(
+                entityType = pt.adcca.model.enums.EntityType.FERIAS_EDITION,
+                entityId = java.util.UUID.fromString(editionId),
+                docType = pt.adcca.model.enums.DocumentType.FERIAS_POSTER,
+                fileName = "cartaz.png",
+                contentType = "image/png",
+                s3Key = "documents/FERIAS_EDITION/$editionId/FERIAS_POSTER/cartaz.png",
+                status = pt.adcca.model.enums.DocumentStatus.ACTIVE,
+            ),
+        )
         mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/$editionId/poster")
             .andExpect { status { isNoContent() } }
+        assertThat(
+            documentRepository.findByEntityTypeAndEntityId(
+                pt.adcca.model.enums.EntityType.FERIAS_EDITION,
+                java.util.UUID.fromString(editionId),
+            ),
+        ).isEmpty()
         mockMvc.delete("/api/v1/admin/ferias-desportivas/editions/${java.util.UUID.randomUUID()}/poster")
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
+    fun `an admin can bill a booking again`() {
+        val (_, enrollmentId) = createEnrollment()
+
+        // Billing runs after the commit; the response shows what is still to settle meanwhile.
+        mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId/bill")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.id") { value(enrollmentId) }
+                jsonPath("$.billingToSettle") { exists() }
+            }
+        mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments/${java.util.UUID.randomUUID()}/bill")
             .andExpect { status { isNotFound() } }
     }
 
@@ -278,6 +319,35 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             // A verified existing ADCCA athlete gets the athlete rate (1 day x 25.00)
             jsonPath("$.amount") { value(25.00) }
         }
+    }
+
+    @Test
+    fun `an athlete signed up on the public form is booked with the club's birth date, not the typed one`() {
+        val editionId = createEdition()
+        val parent = parentRepository.save(
+            Parent(name = "Owner", email = "fd-age-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        val athlete = athleteRepository.save(
+            Athlete(name = "Club Name", birthDate = LocalDate.of(2005, 3, 10), gender = Gender.M, parent = parent),
+        )
+        val body = objectMapper.writeValueAsString(
+            mapOf(
+                "editionId" to editionId,
+                "athleteId" to athlete.id.toString(),
+                "childName" to "Typed",
+                "childBirthDate" to "2016-03-10",
+                "healthDeclaration" to true,
+                "childNif" to "123456789",
+                "selectedDays" to listOf("2027-07-06"),
+            ),
+        )
+
+        // 22 in 2027 by the club's record: too old, whatever the form said.
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(parent.email))
+            content = body
+        }.andExpect { status { isBadRequest() } }
     }
 
     @Test
