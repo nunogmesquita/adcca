@@ -7,10 +7,11 @@ import {
 	DetailSection,
 	EditDialog,
 	EmptyState,
+	LoadError,
 	LoadingState,
 	useSectionEdit,
 } from "@/components/ui";
-import { statusLabel } from "@/components/ui/status";
+import { campStatus, statusLabel } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { AdminDetailPage } from "./AdminDetailPage";
 
@@ -20,6 +21,7 @@ interface BaseEnrollment {
 	childName: string;
 	editionName: string;
 	status: string;
+	waitlisted: boolean;
 	observations?: string | null;
 }
 
@@ -95,15 +97,24 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 	const [cancelDetails, setCancelDetails] = useState<ReactNode>(null);
 	const observations = useSectionEdit(enrollment?.observations ?? "");
 
+	const [loadFailed, setLoadFailed] = useState(false);
+	const [attempt, setAttempt] = useState(0);
+
+	// biome-ignore lint/correctness/useExhaustiveDependencies: attempt re-runs the load
 	useEffect(() => {
 		if (!id) return;
 		setLoading(true);
+		setLoadFailed(false);
 		config
 			.fetchFn(id)
 			.then(setEnrollment)
-			.catch((err) => setError(err.message))
+			.catch((err) => {
+				// A failed load (network, 500) is not "not found": say so and offer a retry.
+				setLoadFailed(true);
+				setError(err instanceof Error ? err.message : null);
+			})
 			.finally(() => setLoading(false));
-	}, [id, config]);
+	}, [id, config, attempt]);
 
 	async function saveSection(changes: Partial<R>): Promise<boolean> {
 		if (!id || !enrollment) return false;
@@ -172,7 +183,11 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 	if (!enrollment) {
 		return (
 			<div className="max-w-4xl">
-				<p className="text-sm text-primary">{config.notFoundMessage}</p>
+				{loadFailed ? (
+					<LoadError onRetry={() => setAttempt((n) => n + 1)} />
+				) : (
+					<p className="text-sm text-primary">{config.notFoundMessage}</p>
+				)}
 			</div>
 		);
 	}
@@ -185,7 +200,7 @@ export function EnrollmentDetailShell<T extends BaseEnrollment, R extends BaseUp
 				backLabel={config.backLabel}
 				onBack={() => navigate(config.backPath)}
 				title={enrollment.childName}
-				subtitle={`${enrollment.editionName} · ${statusLabel("camp", enrollment.status)}`}
+				subtitle={`${enrollment.editionName} · ${statusLabel("camp", campStatus(enrollment))}`}
 				onDelete={() => setShowDelete(true)}
 				menuActions={
 					canCancel

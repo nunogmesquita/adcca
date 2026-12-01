@@ -2872,6 +2872,7 @@ export const pt = {
 			daysCount: "{{count}} dia(s)",
 		},
 		colonias: {
+			searchPlaceholder: "Nome da criança ou EE...",
 			title: "Colónias",
 			subtitle: "Gestão de inscrições nas colónias de férias",
 			createLabel: "Nova Inscrição",

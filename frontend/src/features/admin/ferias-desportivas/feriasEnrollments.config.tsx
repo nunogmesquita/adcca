@@ -71,7 +71,7 @@ export function createFeriasEnrollmentsConfig(
 		},
 		columns: FERIAS_ENROLLMENT_COLUMNS,
 		grouping: {
-			of: (e) => e.status,
+			of: (e) => campStatus(e),
 			column: "status",
 			groups: [
 				{
@@ -106,6 +106,7 @@ export function createFeriasEnrollmentsConfig(
 				placeholder: t("admin.feriasDesportivas.filters.statusAll"),
 				options: [
 					{ value: "PENDING", label: statusLabel("camp", "PENDING") },
+					{ value: "WAITLISTED", label: statusLabel("camp", "WAITLISTED") },
 					{ value: "INVOICED", label: statusLabel("camp", "INVOICED") },
 					{ value: "CANCELLED", label: statusLabel("camp", "CANCELLED") },
 				],
@@ -136,7 +137,7 @@ export function createFeriasEnrollmentsConfig(
 		matchesFilter: (e, key, value) => {
 			switch (key) {
 				case "status":
-					return e.status === value;
+					return campStatus(e) === value;
 				case "isAdccaAthlete":
 					return value === "yes" ? e.isAdccaAthlete : !e.isAdccaAthlete;
 				case "payment":
@@ -162,7 +163,7 @@ export function createFeriasEnrollmentsConfig(
 				case "payment":
 					return e.paymentStatus;
 				case "status":
-					return e.status;
+					return campStatus(e);
 				case "createdAt":
 					return e.createdAt ?? "";
 			}
@@ -179,7 +180,7 @@ export function createFeriasEnrollmentsConfig(
 					: "-",
 			totalAmount: money(e.totalAmount),
 			payment: paymentLabel(e.paymentStatus),
-			status: statusLabel("camp", e.status),
+			status: statusLabel("camp", campStatus(e)),
 			createdAt: formatDateTime(e.createdAt),
 		}),
 	};

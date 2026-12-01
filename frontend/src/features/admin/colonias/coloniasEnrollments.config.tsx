@@ -42,10 +42,11 @@ export function createColoniasEnrollmentsConfig(
 		},
 		columns: COLONIAS_ENROLLMENT_COLUMNS,
 		grouping: {
-			of: (e) => e.status,
+			of: (e) => campStatus(e),
 			column: "status",
 			groups: [
 				{ key: "PENDING", label: statusLabel("camp", "PENDING"), tone: "warning" },
+				{ key: "WAITLISTED", label: statusLabel("camp", "WAITLISTED"), tone: "warning" },
 				{
 					key: "INVOICED",
 					label: statusLabel("camp", "INVOICED"),
@@ -63,7 +64,7 @@ export function createColoniasEnrollmentsConfig(
 		},
 		defaultSortField: "createdAt",
 		defaultSortDir: "desc",
-		searchPlaceholder: t("admin.feriasDesportivas.searchPlaceholder"),
+		searchPlaceholder: t("admin.colonias.searchPlaceholder"),
 		useSeasons: false,
 		filters: [
 			{
@@ -72,6 +73,7 @@ export function createColoniasEnrollmentsConfig(
 				placeholder: t("admin.colonias.filters.statusAll"),
 				options: [
 					{ value: "PENDING", label: statusLabel("camp", "PENDING") },
+					{ value: "WAITLISTED", label: statusLabel("camp", "WAITLISTED") },
 					{ value: "INVOICED", label: statusLabel("camp", "INVOICED") },
 					{ value: "CANCELLED", label: statusLabel("camp", "CANCELLED") },
 				],
@@ -80,7 +82,7 @@ export function createColoniasEnrollmentsConfig(
 		matchesSearch: (e, q) => matchesWords(q, e.childName, e.parentName),
 		matchesFilter: (e, key, value) => {
 			if (key === "status") {
-				return e.status === value;
+				return campStatus(e) === value;
 			}
 			return true;
 		},
@@ -99,7 +101,7 @@ export function createColoniasEnrollmentsConfig(
 				case "amount":
 					return String(e.amount).padStart(8, "0");
 				case "status":
-					return e.status;
+					return campStatus(e);
 				case "createdAt":
 					return e.createdAt ?? "";
 			}
@@ -111,7 +113,7 @@ export function createColoniasEnrollmentsConfig(
 			parentEmail: e.parentEmail,
 			schoolYear: e.schoolYear ?? "",
 			amount: money(e.amount),
-			status: statusLabel("camp", e.status),
+			status: statusLabel("camp", campStatus(e)),
 			createdAt: formatDateTime(e.createdAt),
 		}),
 	};

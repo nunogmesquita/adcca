@@ -26,7 +26,7 @@ import { ResponsiveTable } from "@/components/table/ResponsiveTable";
 import { Button, ConfirmDialog, DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { DetailField } from "@/components/ui/DetailField";
-import { statusLabel } from "@/components/ui/status";
+import { campStatus, statusLabel } from "@/components/ui/status";
 import { CampBillingGap } from "@/features/admin/shared/CampBillingGap";
 import {
 	EnrollmentDetailShell,
@@ -115,7 +115,7 @@ export function FeriasEnrollmentDetailPage() {
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.status")}
-								value={statusLabel("camp", section.enrollment.status)}
+								value={statusLabel("camp", campStatus(section.enrollment))}
 							/>
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.totalAmount")}
