@@ -21,11 +21,11 @@ test("a returning athlete can be renewed after email verification", async ({ pag
 	await pickActivity(page, /^Futsal/);
 
 	await expect(page.getByLabel("Nome completo")).toHaveValue(family.athleteName);
-	await page.getByRole("button", { name: "Continuar →" }).click();
+	await page.getByRole("button", { name: "Continuar" }).click();
 	await answerExtraInfo(page);
 
 	await expect(page.getByLabel("Email")).toHaveValue(family.parentEmail);
-	await page.getByRole("button", { name: "Continuar →" }).click();
+	await page.getByRole("button", { name: "Continuar" }).click();
 
 	const response = await acceptAndSubmit(page);
 	expect(response.ok()).toBe(true);
