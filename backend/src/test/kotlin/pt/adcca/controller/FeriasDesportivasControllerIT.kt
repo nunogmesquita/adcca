@@ -945,11 +945,6 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `pending refunds are listed`() {
-        mockMvc.get("/api/v1/admin/ferias-desportivas/refunds").andExpect { status { isOk() } }
-    }
-
-    @Test
     fun `a season has one edition of each type`() {
         val season = uniqueSeason()
         createEdition(mapOf("season" to season))

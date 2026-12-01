@@ -369,18 +369,6 @@ data class FeriasPaymentPreviewResponse(
     val fullDays: List<String> = emptyList(),
 )
 
-data class FeriasRefundResponse(
-    val id: String,
-    val enrollmentId: String,
-    val childName: String,
-    val parentName: String,
-    val editionName: String,
-    val amount: BigDecimal,
-    val reason: String,
-    val createdAt: String?,
-    val refundedAt: String?,
-)
-
 data class UpdateFeriasDesportivasEnrollmentRequest(
     @field:NotBlank(message = Messages.NAME_REQUIRED)
     @field:Size(max = 255)
