@@ -1,6 +1,6 @@
 import { useMemo } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { ConsentCheckbox, FieldGroup, FormStep, NavButtons } from "@/components/form";
+import { ConsentCheckbox, FieldGroup, FormStep, NavButtons, SummaryRow } from "@/components/form";
 import { t } from "@/i18n";
 import { formatDate, formatDayShort } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -256,14 +256,5 @@ export function StepFeriasSummary({
 				nextLabel={t("ferias.stepSummary.submitButton")}
 			/>
 		</FormStep>
-	);
-}
-
-function SummaryRow({ label, value }: Readonly<{ label: string; value: string }>) {
-	return (
-		<div className="flex justify-between text-sm">
-			<span className="text-text-muted">{label}</span>
-			<span className="text-on-surface font-medium">{value}</span>
-		</div>
 	);
 }

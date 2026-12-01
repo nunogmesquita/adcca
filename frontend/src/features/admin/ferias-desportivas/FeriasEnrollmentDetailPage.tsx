@@ -32,6 +32,7 @@ import {
 	EnrollmentDetailShell,
 	type EnrollmentSectionProps,
 } from "@/features/admin/shared/EnrollmentDetailShell";
+import { ParentDetailSection } from "@/features/admin/shared/ParentDetailSection";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
@@ -78,19 +79,13 @@ export function FeriasEnrollmentDetailPage() {
 				<>
 					<ChildSection {...section} />
 
-					{/* Parent section */}
-					<DetailSection title={t("admin.feriasDesportivas.detail.sectionParent")}>
-						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<DetailField
-								label={t("admin.feriasDesportivas.detail.parentName")}
-								value={section.enrollment.parentName}
-							/>
-							<DetailField
-								label={t("admin.feriasDesportivas.detail.parentEmail")}
-								value={section.enrollment.parentEmail}
-							/>
-						</div>
-					</DetailSection>
+					<ParentDetailSection
+						title={t("admin.feriasDesportivas.detail.sectionParent")}
+						nameLabel={t("admin.feriasDesportivas.detail.parentName")}
+						emailLabel={t("admin.feriasDesportivas.detail.parentEmail")}
+						name={section.enrollment.parentName}
+						email={section.enrollment.parentEmail}
+					/>
 
 					{/* Edition + Payment */}
 					<DetailSection title={t("admin.feriasDesportivas.detail.sectionPayment")}>

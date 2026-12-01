@@ -16,6 +16,7 @@ import {
 	EnrollmentDetailShell,
 	type EnrollmentSectionProps,
 } from "@/features/admin/shared/EnrollmentDetailShell";
+import { ParentDetailSection } from "@/features/admin/shared/ParentDetailSection";
 import { t } from "@/i18n";
 import { formatDate, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
@@ -58,19 +59,13 @@ export function ColoniasEnrollmentDetailPage() {
 				<>
 					<ChildSection {...section} />
 
-					{/* Parent section */}
-					<DetailSection title={t("admin.colonias.detail.sectionParent")}>
-						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<DetailField
-								label={t("admin.colonias.detail.labelName")}
-								value={section.enrollment.parentName}
-							/>
-							<DetailField
-								label={t("admin.colonias.detail.labelEmail")}
-								value={section.enrollment.parentEmail}
-							/>
-						</div>
-					</DetailSection>
+					<ParentDetailSection
+						title={t("admin.colonias.detail.sectionParent")}
+						nameLabel={t("admin.colonias.detail.labelName")}
+						emailLabel={t("admin.colonias.detail.labelEmail")}
+						name={section.enrollment.parentName}
+						email={section.enrollment.parentEmail}
+					/>
 
 					{/* Payment section */}
 					<DetailSection title={t("admin.colonias.detail.sectionPayment")}>
