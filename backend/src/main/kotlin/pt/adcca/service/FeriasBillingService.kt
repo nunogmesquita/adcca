@@ -104,9 +104,13 @@ class FeriasBillingService(
     @Transactional(readOnly = true)
     fun preview(booking: FeriasDesportivasEnrollment, newTotal: BigDecimal): FeriasPaymentPreview {
         val lines = liveLines(booking.id!!)
+        val reductions = reductionRefunds(booking.id!!)
         val paid = lines.filter { it.invoice.status == InvoiceStatus.PAID }.sumOf { it.netAmount }
         val unpaid = lines.filter { isUnpaid(it.invoice) }.sumOf { it.netAmount }
-        val delta = newTotal.subtract(paid).subtract(unpaid)
+        val owedBack = reductions.filter { it.refundedAt == null }.sumOf { it.amount }
+        val rawDelta = newTotal.subtract(paid.subtract(reductions.sumOf { it.amount })).subtract(unpaid)
+        // A day put back while its refund is still to make takes the refund back first.
+        val delta = if (rawDelta.signum() > 0) rawDelta.subtract(rawDelta.min(owedBack)) else rawDelta
         val unpaidAfter = if (delta.signum() >= 0) {
             if (unpaid.signum() > 0 || paid.signum() == 0) unpaid.add(delta) else unpaid
         } else {
@@ -211,7 +215,10 @@ class FeriasBillingService(
         val booking = enrollmentRepository.findByIdForUpdate(bookingId)
             ?: return FeriasBillingOutcome(null, BigDecimal.ZERO)
         val lines = liveLines(bookingId)
-        val delta = target(booking).subtract(lines.sumOf { it.netAmount })
+        val reductions = reductionRefunds(bookingId)
+        val billed = lines.sumOf { it.netAmount }.subtract(reductions.sumOf { it.amount })
+        var delta = target(booking).subtract(billed)
+        if (delta.signum() > 0) delta = takeBackRefunds(reductions, delta)
         val outcome = when {
             delta.signum() > 0 -> charge(booking, lines, delta)
             delta.signum() < 0 -> giveBack(booking, lines, delta.negate())
@@ -223,6 +230,31 @@ class FeriasBillingService(
             enrollmentRepository.save(booking)
         }
         return outcome
+    }
+
+    /**
+     * Refunds owed for a cheaper booking, made or not: that money no longer counts as billed. A
+     * payment on a dead reference never reached a line, so it doesn't count here.
+     */
+    private fun reductionRefunds(bookingId: UUID) =
+        refundRepository.findByFeriasEnrollmentId(bookingId).filter { it.source == CampRefundSource.REDUCTION }
+
+    /** Lowers refunds still to make by up to [amount], newest first; returns what is left to charge. */
+    private fun takeBackRefunds(reductions: List<CampRefund>, amount: BigDecimal): BigDecimal {
+        var remaining = amount
+        reductions.filter { it.refundedAt == null }.sortedByDescending { it.createdAt }.forEach { refund ->
+            if (remaining.signum() == 0) return@forEach
+            val cut = remaining.min(refund.amount)
+            remaining = remaining.subtract(cut)
+            if (cut.compareTo(refund.amount) == 0) {
+                refundRepository.delete(refund)
+            } else {
+                refund.amount = refund.amount.subtract(cut)
+                refundRepository.save(refund)
+            }
+            log.info("Férias refund {} lowered by {}: the days came back before it was made", refund.id, cut)
+        }
+        return remaining
     }
 
     private fun charge(
