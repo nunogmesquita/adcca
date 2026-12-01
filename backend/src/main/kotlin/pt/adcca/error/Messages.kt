@@ -436,6 +436,8 @@ object Messages {
 
     const val ENROLLMENT_ALREADY_CANCELLED = "Inscrição já está cancelada"
     const val ENROLLMENT_NOT_CANCELLED = "A inscrição não está cancelada"
+    const val COLONIAS_EDITION_STARTED = "Esta edição das Colónias já começou: as inscrições online fecharam."
+    const val COLONIAS_SCHOOL_YEAR = "As Colónias são para alunos do 3.º e do 4.º ano."
     const val COLONIAS_CHILD_ALREADY_ENROLLED =
         "Esta criança já tem inscrição nesta edição das Colónias. Veja as inscrições no portal do encarregado."
     const val CAMP_CHILD_ALREADY_ENROLLED =

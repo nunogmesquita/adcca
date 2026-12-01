@@ -179,6 +179,7 @@ class ColoniasController(
             childBirthDate = request.childBirthDate,
             schoolYear = request.schoolYear,
             observations = request.observations,
+            fromPublicForm = true,
         ).toPublicResponse()
     }
 

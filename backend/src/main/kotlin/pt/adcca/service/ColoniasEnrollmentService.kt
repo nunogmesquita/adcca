@@ -23,7 +23,6 @@ class ColoniasEnrollmentService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val invoiceAdjustmentService: InvoiceAdjustmentService,
     private val eventPublisher: ApplicationEventPublisher,
-    private val editionService: ColoniasEditionService,
     private val editionRepository: ColoniasEditionRepository,
     private val enrollmentRepository: ColoniasEnrollmentRepository,
     private val parentRepository: ParentRepository,
@@ -43,10 +42,17 @@ class ColoniasEnrollmentService(
         childBirthDate: LocalDate,
         schoolYear: String?,
         observations: String?,
+        fromPublicForm: Boolean = false,
     ): ColoniasEnrollment {
-        val edition = editionService.findById(editionId)
-        // Lock the edition row so concurrent enrollments serialize on the capacity check.
-        editionRepository.findByIdForUpdate(edition.id!!)
+        // Lock the edition row first (and read it under the lock), so concurrent enrollments
+        // serialize on the capacity check and see an admin closing it.
+        val edition = editionRepository.findByIdForUpdate(editionId)
+            ?: throw NotFoundException(Messages.COLONIAS_EDITION_NOT_FOUND.format(editionId))
+        val athlete = athleteId?.let {
+            athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
+        }
+        val year = schoolYear?.trim()?.ifBlank { null } ?: athlete?.schoolYear
+        if (fromPublicForm) requirePublicSignUp(edition, year)
         val confirmedCount = enrollmentRepository
             .countByEditionIdAndWaitlistedFalseAndStatusNot(edition.id!!, ColoniasEnrollmentStatus.CANCELLED)
         val decision = capacityHelper.validateCapacity(
@@ -57,19 +63,11 @@ class ColoniasEnrollmentService(
         )
         val waitlisted = decision == CapacityDecision.WAITLIST
 
-        val parent = parentRepository.findById(parentId)
+        // An athlete's place is billed to the athlete's EE, whoever is named.
+        val parent = athlete?.parent ?: parentRepository.findById(parentId)
             .orElseThrow { NotFoundException(Messages.PARENT_NOT_FOUND.format(parentId)) }
 
-        val athlete = athleteId?.let {
-            athleteRepository.findById(it).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(it)) }
-        }
-        // The edition row is locked, so a form sent twice sees the first place here.
-        val child = ChildIdentity.Child(athleteId, childName, childBirthDate)
-        val taken = enrollmentRepository.findByEditionIdAndParentId(edition.id!!, parentId).any {
-            it.status != ColoniasEnrollmentStatus.CANCELLED &&
-                ChildIdentity.same(ChildIdentity.Child(it.athlete?.id, it.childName, it.childBirthDate), child)
-        }
-        if (taken) throw ConflictException(Messages.COLONIAS_CHILD_ALREADY_ENROLLED)
+        requireNotBooked(edition.id!!, parent.id!!, ChildIdentity.Child(athleteId, childName, childBirthDate))
 
         val enrollment = ColoniasEnrollment(
             edition = edition,
@@ -77,7 +75,7 @@ class ColoniasEnrollmentService(
             parent = parent,
             childName = childName.trim(),
             childBirthDate = childBirthDate,
-            schoolYear = schoolYear?.trim()?.ifBlank { null },
+            schoolYear = year,
             amount = edition.price,
             billingMonth = BillingUtils.calculateBillingMonth(edition.startDate),
             status = ColoniasEnrollmentStatus.PENDING,
@@ -106,6 +104,34 @@ class ColoniasEnrollmentService(
         }
 
         return saved
+    }
+
+    /**
+     * One place per child and edition. The edition row is locked, so a form sent twice sees the first
+     * place here. The same athlete counts whoever booked them; a child by name and birth date only
+     * within one EE.
+     */
+    private fun requireNotBooked(editionId: UUID, parentId: UUID, child: ChildIdentity.Child) {
+        val taken = enrollmentRepository.findByEditionId(editionId).any { place ->
+            val booked = ChildIdentity.Child(place.athlete?.id, place.childName, place.childBirthDate)
+            val sameAthlete = child.athleteId != null && place.athlete?.id == child.athleteId
+            val sameChild = place.parent.id == parentId && ChildIdentity.same(booked, child)
+            place.status != ColoniasEnrollmentStatus.CANCELLED && (sameAthlete || sameChild)
+        }
+        if (taken) throw ConflictException(Messages.COLONIAS_CHILD_ALREADY_ENROLLED)
+    }
+
+    /**
+     * The public form books only the 3.º and 4.º ano, and only until the edition starts (Lisbon
+     * time); the admin can still add a late child or make an exception.
+     */
+    private fun requirePublicSignUp(edition: pt.adcca.model.ColoniasEdition, schoolYear: String?) {
+        if (LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID).isAfter(edition.startDate)) {
+            throw BadRequestException(Messages.COLONIAS_EDITION_STARTED)
+        }
+        if (!pt.adcca.service.parentportal.CampEligibility.coloniasYear(schoolYear)) {
+            throw BadRequestException(Messages.COLONIAS_SCHOOL_YEAR)
+        }
     }
 
     @Transactional(readOnly = true)

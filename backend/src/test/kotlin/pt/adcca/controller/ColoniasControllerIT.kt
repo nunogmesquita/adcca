@@ -48,8 +48,9 @@ class ColoniasControllerIT : IntegrationTestBase() {
 
     private fun editionBody(): Map<String, Any?> = mapOf(
         "name" to "Colónias IT ${System.nanoTime()}",
-        "startDate" to "2026-07-20",
-        "endDate" to "2026-07-24",
+        // Ahead, so the public form can still book it.
+        "startDate" to "2099-07-20",
+        "endDate" to "2099-07-24",
         "season" to "2026/2027",
         "price" to 130.00,
         "maxCapacity" to 45,
@@ -131,7 +132,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
         }.andExpect {
             status { isCreated() }
             jsonPath("$.amount") { value(130.00) }
-            jsonPath("$.billingMonth") { value("2026-07") }
+            jsonPath("$.billingMonth") { value("2099-07") }
             jsonPath("$.childName") { value("Ana") }
             jsonPath("$.status") { value("PENDING") }
             jsonPath("$.parentEmail") { doesNotExist() }
@@ -197,6 +198,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
                 "athleteId" to athlete.id.toString(),
                 "childName" to "Owned",
                 "childBirthDate" to "2016-03-15",
+                "schoolYear" to "ANO_4",
             ),
         )
 
@@ -414,6 +416,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
                 "editionId" to editionId,
                 "childName" to "Child",
                 "childBirthDate" to "2016-03-15",
+                "schoolYear" to "ANO_3",
                 "parentName" to "Parent",
                 "parentEmail" to "rules-${System.nanoTime()}@test.com",
             ),
@@ -425,7 +428,7 @@ class ColoniasControllerIT : IntegrationTestBase() {
     fun `an edition cannot end before it starts`() {
         mockMvc.post("/api/v1/admin/colonias/editions") {
             contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(editionBody() + mapOf("endDate" to "2026-07-10"))
+            content = objectMapper.writeValueAsString(editionBody() + mapOf("endDate" to "2099-07-10"))
         }.andExpect { status { isBadRequest() } }
     }
 
@@ -471,24 +474,24 @@ class ColoniasControllerIT : IntegrationTestBase() {
 
     @Test
     fun `a place confirmed after its billing month's run is invoiced off-cycle`() {
-        // The test edition starts in July 2026, so its billing month's run is already in the past.
-        val editionId = createEdition()
-        val email = "late-camp-${System.nanoTime()}@test.com"
-        mockMvc.post("/api/v1/colonias/enrollments") {
+        // An edition of July 2026: its billing month's run is already in the past. The public form
+        // can't book it any more, so the admin adds the late child.
+        val editionId = createEdition(mapOf("startDate" to "2026-07-20", "endDate" to "2026-07-24"))
+        val parent = parentRepository.save(
+            Parent(name = "Late Parent", email = "late-camp-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        mockMvc.post("/api/v1/admin/colonias/enrollments") {
             contentType = MediaType.APPLICATION_JSON
             content = objectMapper.writeValueAsString(
                 mapOf(
                     "editionId" to editionId,
+                    "parentId" to parent.id.toString(),
                     "childName" to "Late Child",
                     "childBirthDate" to "2016-03-15",
-                    "parentName" to "Late Parent",
-                    "parentEmail" to email,
                 ),
             )
-            verifiedParent()
         }.andExpect { status { isCreated() } }
 
-        val parent = parentRepository.findByEmail(email).orElseThrow()
         val invoices = invoiceRepository.findByParentId(parent.id!!)
         assertEquals(1, invoices.size)
         assertEquals(true, invoices.single().offCycle)
@@ -496,6 +499,28 @@ class ColoniasControllerIT : IntegrationTestBase() {
         // Billed: no longer a pending purchase of the EE.
         val place = coloniasEnrollmentRepository.findAll().single { it.parent.id == parent.id }
         assertEquals(pt.adcca.model.ColoniasEnrollmentStatus.INVOICED, place.status)
+    }
+
+    @Test
+    fun `the public form refuses an edition that has started, and a year the Colónias don't take`() {
+        val started = createEdition(mapOf("startDate" to "2026-07-20", "endDate" to "2026-07-24"))
+        publicEnroll(started).andExpect { status { isBadRequest() } }
+
+        val ahead = createEdition()
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to ahead,
+                    "childName" to "Older",
+                    "childBirthDate" to "2014-03-15",
+                    "schoolYear" to "ANO_6",
+                    "parentName" to "Parent",
+                    "parentEmail" to "year-${System.nanoTime()}@test.com",
+                ),
+            )
+            verifiedParent()
+        }.andExpect { status { isBadRequest() } }
     }
 
     private companion object {
