@@ -52,6 +52,7 @@ export function NotificationBell() {
 		coachChildClaims = NO_ITEMS,
 		gamesMissingResult = NO_ITEMS,
 		feriasRefunds = NO_ITEMS,
+		campBillingGaps = NO_ITEMS,
 		feriasSiblingClaims = NO_ITEMS,
 		feriasEducatorClaims = NO_ITEMS,
 	} = notifications;
@@ -70,6 +71,7 @@ export function NotificationBell() {
 		coachChildClaims.total === 0 &&
 		gamesMissingResult.total === 0 &&
 		feriasRefunds.total === 0 &&
+		campBillingGaps.total === 0 &&
 		feriasSiblingClaims.total === 0 &&
 		feriasEducatorClaims.total === 0;
 	const close = () => setOpen(false);
@@ -332,6 +334,33 @@ export function NotificationBell() {
 														{t("admin.notifications.feriasSiblingClaimLine", {
 															parent: claim.parentName,
 															edition: claim.editionName,
+														})}
+													</p>
+												</li>
+											))}
+										</ul>
+									</section>
+								)}
+								{campBillingGaps.total > 0 && (
+									<section>
+										<SectionHeader
+											title={t("admin.notifications.campBillingGapsTitle")}
+											total={campBillingGaps.total}
+										/>
+										<ul className="divide-y divide-border">
+											{campBillingGaps.items.map((gap) => (
+												<li key={gap.enrollmentId} className="px-4 py-3 text-sm">
+													<Link
+														to={`/admin/ferias-desportivas/${gap.enrollmentId}`}
+														className="font-medium text-primary hover:underline"
+														onClick={close}
+													>
+														{gap.childName}
+													</Link>
+													<p className="text-xs text-text-light">
+														{t("admin.notifications.campBillingGapLine", {
+															parent: gap.parentName,
+															edition: gap.editionName,
 														})}
 													</p>
 												</li>

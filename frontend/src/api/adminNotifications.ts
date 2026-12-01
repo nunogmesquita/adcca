@@ -105,6 +105,8 @@ export interface AdminNotifications {
 	coachChildClaims?: NotificationSection<DiscountClaimNotification>;
 	/** Games that ended more than three hours ago without a score. */
 	gamesMissingResult?: NotificationSection<GameResultMissingNotification>;
+	/** Camp places whose billing failed, to bill again. */
+	campBillingGaps?: NotificationSection<CampBillingGapNotification>;
 	/** Férias money owed back by hand. */
 	feriasRefunds?: NotificationSection<FeriasRefundNotification>;
 	/** Férias sibling discounts claimed on the form, to link or turn down. */
@@ -118,6 +120,17 @@ export interface FeriasSiblingClaimNotification {
 	childName: string;
 	parentName: string;
 	editionName: string;
+}
+
+/** A camp place whose billing failed: still to charge (or refund, when negative). */
+export interface CampBillingGapNotification {
+	/** FERIAS for now. */
+	kind: string;
+	enrollmentId: string;
+	childName: string;
+	parentName: string;
+	editionName: string;
+	amount: number;
 }
 
 /** A Férias refund the club still has to make; it clears once marked refunded. */

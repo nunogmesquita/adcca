@@ -35,6 +35,7 @@ import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { validateNif, yesterdayIso } from "@/utils/validation";
+import { FeriasBillingGap } from "./FeriasBillingGap";
 import { FeriasPaymentPreview } from "./FeriasPaymentPreview";
 
 const config = {
@@ -92,6 +93,10 @@ export function FeriasEnrollmentDetailPage() {
 
 					{/* Edition + Payment */}
 					<DetailSection title={t("admin.feriasDesportivas.detail.sectionPayment")}>
+						<FeriasBillingGap
+							enrollment={section.enrollment}
+							onBilled={section.replaceEnrollment}
+						/>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 							<DetailField
 								label={t("admin.feriasDesportivas.detail.editionName")}

@@ -16,6 +16,7 @@ const api = vi.hoisted(() => ({
 	fetchFeriasSiblingCandidates: vi.fn(),
 	linkFeriasSiblings: vi.fn(),
 	rejectFeriasSiblings: vi.fn(),
+	billFeriasEnrollmentAgain: vi.fn(),
 }));
 
 vi.mock("@/api/adminFeriasDesportivas", () => api);

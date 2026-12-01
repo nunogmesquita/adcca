@@ -339,6 +339,17 @@ export async function decideFeriasEducator(
 	return response.json();
 }
 
+/** Bills again a booking whose billing failed; the family gets the payment details by email. */
+export async function billFeriasEnrollmentAgain(
+	id: string,
+): Promise<FeriasDesportivasEnrollmentResponse> {
+	const response = await authFetch(
+		`${API_BASE_URL}/api/v1/admin/ferias-desportivas/enrollments/${id}/bill`,
+		{ method: "POST" },
+	);
+	return response.json();
+}
+
 export async function cancelFeriasEnrollment(
 	id: string,
 ): Promise<FeriasDesportivasEnrollmentResponse> {

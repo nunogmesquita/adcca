@@ -410,4 +410,32 @@ describe("NotificationBell", () => {
 		);
 		expect(screen.getByText("45,00 € pelo kit, 40,00 € pelos artigos avulso.")).toBeInTheDocument();
 	});
+
+	it("lists Férias bookings whose billing failed, linking to them", async () => {
+		vi.mocked(fetchAdminNotifications).mockResolvedValue({
+			...withDuplicates([]),
+			badgeCount: 1,
+			campBillingGaps: {
+				total: 1,
+				items: [
+					{
+						kind: "FERIAS",
+						enrollmentId: "enr-9",
+						childName: "Tiago Reis",
+						parentName: "Sara Reis",
+						editionName: "Natal 2026/2027",
+						amount: 45,
+					},
+				],
+			},
+		});
+		renderBell();
+		await userEvent.click(await screen.findByRole("button", { name: "Notificações" }));
+
+		expect(screen.getByText("Faturação por acertar")).toBeInTheDocument();
+		expect(screen.getByRole("link", { name: "Tiago Reis" })).toHaveAttribute(
+			"href",
+			"/admin/ferias-desportivas/enr-9",
+		);
+	});
 });
