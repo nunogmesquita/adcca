@@ -27,6 +27,9 @@ enum class FeriasChange {
 
     /** The parent didn't answer an offer in time: those days left the waiting list. */
     OFFER_EXPIRED,
+
+    /** Billing failed earlier and the admin billed the booking again: here is how to pay. */
+    BILLED,
 }
 
 /**

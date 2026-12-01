@@ -25,6 +25,8 @@ data class AdminNotificationsResponse(
     val coachChildClaims: NotificationSection<DiscountClaimNotification>,
     /** Games that ended more than 3 hours ago without a score. */
     val gamesMissingResult: NotificationSection<GameResultMissingNotification>,
+    /** Camp places whose billing failed, to bill again. */
+    val campBillingGaps: NotificationSection<CampBillingGapNotification> = NotificationSection(0, emptyList()),
     /** Férias money owed back by hand: days removed or bookings cancelled after paying. */
     val feriasRefunds: NotificationSection<FeriasRefundNotification> = NotificationSection(0, emptyList()),
     /** Férias sibling discounts claimed on the form, for the admin to link or turn down. */
@@ -38,6 +40,19 @@ data class FeriasSiblingClaimNotification(
     val childName: String,
     val parentName: String,
     val editionName: String,
+)
+
+/**
+ * A camp place whose billing failed: [amount] still to charge (or to refund, when negative). It
+ * clears once the admin bills it again. [kind] is FERIAS (Colónias later).
+ */
+data class CampBillingGapNotification(
+    val kind: String,
+    val enrollmentId: String,
+    val childName: String,
+    val parentName: String,
+    val editionName: String,
+    val amount: java.math.BigDecimal,
 )
 
 /** A Férias refund the club still has to make; it clears once marked refunded. */

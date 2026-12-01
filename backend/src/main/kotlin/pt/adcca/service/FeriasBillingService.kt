@@ -48,7 +48,12 @@ data class FeriasPaymentSummary(
     val paid: BigDecimal,
     val due: BigDecimal,
     val refundPending: BigDecimal,
+    /** What billing hasn't caught up with yet (a failed billing): to charge if above 0, to refund if below. */
+    val toSettle: BigDecimal = BigDecimal.ZERO,
 )
+
+/** A booking whose invoices don't match what it costs, because billing it failed. */
+data class FeriasBillingGap(val booking: FeriasDesportivasEnrollment, val toSettle: BigDecimal)
 
 /** What billing a booking did. */
 data class FeriasBillingOutcome(
@@ -131,19 +136,41 @@ class FeriasBillingService(
 
     /** What the booking's family has paid and still owes for it. */
     @Transactional(readOnly = true)
-    fun summary(bookingId: UUID): FeriasPaymentSummary {
+    fun summary(booking: FeriasDesportivasEnrollment): FeriasPaymentSummary {
+        val bookingId = booking.id!!
         val lines = liveLines(bookingId)
         val paid = lines.filter { it.invoice.status == InvoiceStatus.PAID }.sumOf { it.netAmount }
         val due = lines.filter { isUnpaid(it.invoice) }.sumOf { it.netAmount }
-        val refundPending = refundRepository.findByFeriasEnrollmentId(bookingId)
-            .filter { it.refundedAt == null }.sumOf { it.amount }
+        val refunds = refundRepository.findByFeriasEnrollmentId(bookingId)
+        val refundPending = refunds.filter { it.refundedAt == null }.sumOf { it.amount }
+        val reductions = refunds.filter { it.source == CampRefundSource.REDUCTION }.sumOf { it.amount }
+        val toSettle = target(booking).subtract(lines.sumOf { it.netAmount }.subtract(reductions))
         val status = when {
             lines.isEmpty() -> FeriasPaymentStatus.UNBILLED
             due.signum() == 0 -> FeriasPaymentStatus.PAID
             paid.signum() > 0 -> FeriasPaymentStatus.PARTIAL
             else -> FeriasPaymentStatus.UNPAID
         }
-        return FeriasPaymentSummary(status, paid, due, refundPending)
+        return FeriasPaymentSummary(status, paid, due, refundPending, toSettle)
+    }
+
+    /**
+     * Bookings whose billing failed: what they cost differs from what is billed (less refunds for
+     * cheaper bookings). The admin bills them again from the bell; they clear once billed.
+     */
+    @Transactional(readOnly = true)
+    fun gaps(): List<FeriasBillingGap> {
+        val billed = invoiceLineItemRepository.feriasBilledByBooking().associate { (id, sum) ->
+            id as UUID to sum as BigDecimal
+        }
+        val refunded = refundRepository.feriasReductionsByBooking().associate { (id, sum) ->
+            id as UUID to sum as BigDecimal
+        }
+        return enrollmentRepository.findAll().mapNotNull { booking ->
+            val net = (billed[booking.id] ?: BigDecimal.ZERO).subtract(refunded[booking.id] ?: BigDecimal.ZERO)
+            val gap = target(booking).subtract(net)
+            if (gap.signum() == 0) null else FeriasBillingGap(booking, gap)
+        }
     }
 
     /** Refunds still to make, oldest first; only [editionId]'s when given. */

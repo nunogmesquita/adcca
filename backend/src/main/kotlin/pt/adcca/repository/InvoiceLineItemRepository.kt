@@ -15,6 +15,17 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
 
     fun findByFeriasDesportivasEnrollmentId(feriasDesportivasEnrollmentId: UUID): List<InvoiceLineItem>
 
+    /** Per Férias booking: [id, sum] of what its invoices that aren't cancelled bill. */
+    @Query(
+        """
+        SELECT li.feriasDesportivasEnrollment.id, SUM(li.amount - li.discount) FROM InvoiceLineItem li
+        WHERE li.feriasDesportivasEnrollment IS NOT NULL
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+        GROUP BY li.feriasDesportivasEnrollment.id
+        """,
+    )
+    fun feriasBilledByBooking(): List<Array<Any>>
+
     /** (invoice id, edition name) for the Férias invoices among [invoiceIds]: they bill nothing else. */
     @Query(
         """

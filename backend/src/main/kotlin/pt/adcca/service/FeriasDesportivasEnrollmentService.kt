@@ -488,6 +488,14 @@ class FeriasDesportivasEnrollmentService(
         enrollmentRepository.findById(enrollmentId)
             .orElseThrow { NotFoundException(Messages.FERIAS_ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
 
+    /** Bills a booking whose billing failed again; the family gets the payment details by email. */
+    @Transactional
+    fun billAgain(enrollmentId: UUID): FeriasDesportivasEnrollment {
+        val booking = findById(enrollmentId)
+        eventPublisher.publishEvent(FeriasBookingChangedEvent(listOf(booking.id!!), FeriasChange.BILLED))
+        return booking
+    }
+
     @Transactional
     fun updateEnrollment(
         enrollmentId: UUID,

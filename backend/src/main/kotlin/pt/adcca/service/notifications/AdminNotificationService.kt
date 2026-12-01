@@ -102,6 +102,16 @@ class AdminNotificationService(
                 editionName = it.edition.name,
             )
         }
+        val campBillingGaps = feriasBillingService.gaps().map { gap ->
+            pt.adcca.controller.dto.CampBillingGapNotification(
+                kind = "FERIAS",
+                enrollmentId = gap.booking.id.toString(),
+                childName = gap.booking.childName,
+                parentName = gap.booking.parent.name,
+                editionName = gap.booking.edition.name,
+                amount = gap.toSettle,
+            )
+        }
         val feriasRefunds = feriasBillingService.pendingRefunds().mapNotNull { refund ->
             val booking = refund.feriasEnrollment ?: return@mapNotNull null
             FeriasRefundNotification(
@@ -117,7 +127,8 @@ class AdminNotificationService(
             badgeCount = duplicates.size + ccNeedingAction + teamCcExpiry.size + guardianCcExpiry.size +
                 waitlist.size + cancelledToSettle.size + kitsAbovePrice.size + parentChanges.size +
                 emailChangeRequests.size + siblingClaims.size + coachChildClaims.size + gamesMissingResult.size +
-                feriasRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size,
+                feriasRefunds.size + feriasSiblingClaims.size + feriasEducatorClaims.size + campBillingGaps.size,
+            campBillingGaps = NotificationSection(campBillingGaps.size, campBillingGaps),
             feriasEducatorClaims = NotificationSection(feriasEducatorClaims.size, feriasEducatorClaims),
             feriasRefunds = NotificationSection(feriasRefunds.size, feriasRefunds),
             feriasSiblingClaims = NotificationSection(feriasSiblingClaims.size, feriasSiblingClaims),

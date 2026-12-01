@@ -284,6 +284,23 @@ class FeriasBillingServiceTest {
     }
 
     @Test
+    fun `a booking whose billing failed shows what is left to settle, and a billed one doesn't`() {
+        val other = FeriasDesportivasEnrollment(
+            edition = edition, parent = parent, childName = "Ana", childBirthDate = LocalDate.of(2016, 1, 1),
+            totalAmount = BigDecimal("80.00"), billingMonth = "2026-12",
+        ).apply { id = UUID.randomUUID() }
+        whenever(enrollmentRepository.findAll()).thenReturn(listOf(booking, other))
+        whenever(lineRepository.feriasBilledByBooking()).thenReturn(listOf(arrayOf(other.id!!, BigDecimal("100.00"))))
+        whenever(refundRepository.feriasReductionsByBooking()).thenReturn(listOf(arrayOf(other.id!!, BigDecimal("20.00"))))
+
+        val gaps = service.gaps()
+
+        assertEquals(listOf(booking), gaps.map { it.booking })
+        assertEquals(0, BigDecimal("100.00").compareTo(gaps.single().toSettle))
+        assertEquals(0, BigDecimal("100.00").compareTo(service.summary(booking).toSettle))
+    }
+
+    @Test
     fun `a waitlisted booking is not billed`() {
         booking.waitlisted = true
         service.bill(booking.id!!)

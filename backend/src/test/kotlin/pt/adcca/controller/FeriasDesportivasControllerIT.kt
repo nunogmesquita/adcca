@@ -205,6 +205,21 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an admin can bill a booking again`() {
+        val (_, enrollmentId) = createEnrollment()
+
+        // Billing runs after the commit; the response shows what is still to settle meanwhile.
+        mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments/$enrollmentId/bill")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.id") { value(enrollmentId) }
+                jsonPath("$.billingToSettle") { exists() }
+            }
+        mockMvc.post("/api/v1/admin/ferias-desportivas/enrollments/${java.util.UUID.randomUUID()}/bill")
+            .andExpect { status { isNotFound() } }
+    }
+
+    @Test
     fun `GET lists editions`() {
         createEdition()
         mockMvc.get("/api/v1/admin/ferias-desportivas/editions")

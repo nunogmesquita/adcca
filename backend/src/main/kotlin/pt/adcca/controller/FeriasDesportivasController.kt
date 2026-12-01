@@ -354,6 +354,12 @@ class FeriasDesportivasController(
     fun markRefunded(@PathVariable id: UUID): FeriasRefundResponse =
         billingService.markRefunded(id, AthleteEventService.currentActor()).toResponse()
 
+    /** Bills again a booking whose billing failed (the bell lists them). */
+    @PostMapping("/admin/ferias-desportivas/enrollments/{id}/bill")
+    @Transactional
+    fun billAgain(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse =
+        enrollmentService.billAgain(id).toResponse()
+
     @PutMapping("/admin/ferias-desportivas/enrollments/{id}/cancel")
     @Transactional
     fun cancelEnrollment(@PathVariable id: UUID): FeriasDesportivasEnrollmentResponse {
@@ -616,7 +622,7 @@ class FeriasDesportivasController(
     }
 
     private fun FeriasDesportivasEnrollment.toResponse(): FeriasDesportivasEnrollmentResponse {
-        val payment = billingService.summary(id!!)
+        val payment = billingService.summary(this)
         return FeriasDesportivasEnrollmentResponse(
             id = id.toString(),
             editionId = edition.id.toString(),
@@ -648,6 +654,7 @@ class FeriasDesportivasController(
             amountPaid = payment.paid,
             amountDue = payment.due,
             refundPending = payment.refundPending,
+            billingToSettle = payment.toSettle,
             siblingDiscount = siblingDiscount,
             discountPercent = discountPercent,
             grossAmount = grossAmount,

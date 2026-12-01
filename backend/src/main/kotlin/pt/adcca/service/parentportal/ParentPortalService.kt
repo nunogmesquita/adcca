@@ -308,7 +308,7 @@ class ParentPortalService(
                 startDate = it.edition.startDate, endDate = it.edition.endDate,
                 childName = it.athlete?.name ?: it.childName, athleteId = it.athlete?.id,
                 status = it.status.name, waitlisted = it.waitlisted, amount = it.totalAmount,
-            ).withPayment(feriasBillingService.summary(it.id!!)).copy(
+            ).withPayment(feriasBillingService.summary(it)).copy(
                 days = it.selectedDays.map(LocalDate::parse),
                 offer = if (it.waitlisted) {
                     feriasOfferRepository.findByWaitlistedEnrollmentIdAndStatus(it.id!!, FeriasOfferStatus.OPEN)
