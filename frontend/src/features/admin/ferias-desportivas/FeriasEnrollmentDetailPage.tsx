@@ -1,6 +1,7 @@
 import { useState } from "react";
 import {
 	applyFeriasChange,
+	billFeriasEnrollmentAgain,
 	cancelFeriasEnrollment,
 	decideFeriasEducator,
 	deleteFeriasEnrollment,
@@ -26,6 +27,7 @@ import { Button, ConfirmDialog, DetailSection, EditDialog, useSectionEdit } from
 import { Badge } from "@/components/ui/Badge";
 import { DetailField } from "@/components/ui/DetailField";
 import { statusLabel } from "@/components/ui/status";
+import { CampBillingGap } from "@/features/admin/shared/CampBillingGap";
 import {
 	EnrollmentDetailShell,
 	type EnrollmentSectionProps,
@@ -35,7 +37,6 @@ import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { validateNif, yesterdayIso } from "@/utils/validation";
-import { FeriasBillingGap } from "./FeriasBillingGap";
 import { FeriasPaymentPreview } from "./FeriasPaymentPreview";
 
 const config = {
@@ -93,8 +94,10 @@ export function FeriasEnrollmentDetailPage() {
 
 					{/* Edition + Payment */}
 					<DetailSection title={t("admin.feriasDesportivas.detail.sectionPayment")}>
-						<FeriasBillingGap
-							enrollment={section.enrollment}
+						<CampBillingGap
+							enrollmentId={section.enrollment.id}
+							billingToSettle={section.enrollment.billingToSettle}
+							billAgain={billFeriasEnrollmentAgain}
 							onBilled={section.replaceEnrollment}
 						/>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">

@@ -352,7 +352,7 @@ export function NotificationBell() {
 											{campBillingGaps.items.map((gap) => (
 												<li key={gap.enrollmentId} className="px-4 py-3 text-sm">
 													<Link
-														to={`/admin/ferias-desportivas/${gap.enrollmentId}`}
+														to={campEnrollmentPath(gap.kind, gap.enrollmentId)}
 														className="font-medium text-primary hover:underline"
 														onClick={close}
 													>

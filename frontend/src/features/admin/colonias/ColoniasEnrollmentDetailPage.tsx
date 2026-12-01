@@ -1,4 +1,5 @@
 import {
+	billColoniasEnrollmentAgain,
 	cancelColoniasEnrollment,
 	deleteColoniasEnrollment,
 	fetchColoniasEnrollment,
@@ -9,6 +10,7 @@ import type { ColoniasEnrollmentResponse } from "@/api/colonias";
 import { Field } from "@/components/form";
 import { DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
 import { DetailField } from "@/components/ui/DetailField";
+import { CampBillingGap } from "@/features/admin/shared/CampBillingGap";
 import {
 	EnrollmentDetailShell,
 	type EnrollmentSectionProps,
@@ -71,6 +73,12 @@ export function ColoniasEnrollmentDetailPage() {
 
 					{/* Payment section */}
 					<DetailSection title={t("admin.colonias.detail.sectionPayment")}>
+						<CampBillingGap
+							enrollmentId={section.enrollment.id}
+							billingToSettle={section.enrollment.billingToSettle}
+							billAgain={billColoniasEnrollmentAgain}
+							onBilled={section.replaceEnrollment}
+						/>
 						<div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
 							<DetailField
 								label={t("admin.colonias.detail.labelEdition")}

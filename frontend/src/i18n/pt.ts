@@ -1358,6 +1358,11 @@ export const pt = {
 	},
 
 	admin: {
+		campBillingGap: {
+			message: "A faturação desta inscrição falhou: falta acertar {{amount}}.",
+			billAgain: "Faturar novamente",
+			done: "Faturada. O EE recebe os dados de pagamento por email.",
+		},
 		campRefunds: {
 			title: "Devoluções por fazer",
 			markDone: "Marcar como reembolsado",
@@ -2663,11 +2668,6 @@ export const pt = {
 				refundPending: "Reembolso por fazer",
 			},
 			refundBadge: "Reembolso {{amount}}",
-			billingGap: {
-				message: "A faturação desta inscrição falhou: falta acertar {{amount}}.",
-				billAgain: "Faturar novamente",
-				done: "Faturada. O EE recebe os dados de pagamento por email.",
-			},
 			searchPlaceholder: "Nome da criança ou EE...",
 			detail: {
 				backLabel: "Voltar às Férias Desportivas",

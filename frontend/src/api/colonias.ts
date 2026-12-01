@@ -77,6 +77,8 @@ export interface ColoniasEnrollmentResponse {
 	waitlisted: boolean;
 	observations: string | null;
 	createdAt: string | null;
+	/** Not 0 when billing the place failed: the admin bills it again. */
+	billingToSettle?: number;
 }
 
 // --- API functions ---

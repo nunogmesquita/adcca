@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
 	updateColoniasEnrollment: vi.fn(),
 	cancelColoniasEnrollment: vi.fn(),
 	deleteColoniasEnrollment: vi.fn(),
+	billColoniasEnrollmentAgain: vi.fn(),
 }));
 
 vi.mock("@/api/adminColonias", () => api);
