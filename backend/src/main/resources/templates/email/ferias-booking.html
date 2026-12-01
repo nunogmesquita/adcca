@@ -84,7 +84,8 @@
     </th:block>
 
     <p th:if="${refund != null}">O clube vai devolver-lhe <strong th:text="${refund}">30,00 €</strong> já pagos. Entraremos em contacto para combinar a devolução.</p>
-    <p th:if="${payments.isEmpty() and refund == null and change != 'WAITLISTED' and change != 'CANCELLED' and change != 'OFFERED' and change != 'OFFER_EXPIRED'}">Não há nada a pagar.</p>
+    <p th:if="${paymentToFollow == true}">Os dados de pagamento seguem num próximo email.</p>
+    <p th:if="${paymentToFollow != true and payments.isEmpty() and refund == null and change != 'WAITLISTED' and change != 'CANCELLED' and change != 'OFFERED' and change != 'OFFER_EXPIRED'}">Não há nada a pagar.</p>
 
     <th:block th:replace="~{email/fragments :: portalLink}"></th:block>
     <p>Obrigado,<br>ADCCA</p>

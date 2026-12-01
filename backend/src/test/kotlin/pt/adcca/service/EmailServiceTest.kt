@@ -640,6 +640,27 @@ class EmailServiceTest {
     }
 
     @Test
+    fun `a Férias email whose billing failed says the payment follows, never that nothing is owed`() {
+        val sent = captureSent()
+
+        createService().sendFeriasBooking(
+            email = "maria@test.com",
+            parentName = "Maria",
+            change = FeriasChange.CONFIRMED,
+            editionName = "Natal 2026/2027",
+            children = listOf(FeriasEmailChild("Pedro", listOf("Semana de 21 dez.: seg. 21"), emptyList(), false)),
+            payments = emptyList(),
+            refund = null,
+            attachment = null,
+            paymentToFollow = true,
+        )
+
+        val html = sent.firstValue.html
+        assertTrue(html.contains("Os dados de pagamento seguem num próximo email."))
+        assertFalse(html.contains("Não há nada a pagar"))
+    }
+
+    @Test
     fun `sendEquipmentConfirmation renders items list`() {
         val sent = captureSent()
 

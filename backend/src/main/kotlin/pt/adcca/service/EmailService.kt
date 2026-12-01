@@ -571,6 +571,8 @@ class EmailService(
         payments: List<FeriasEmailPayment>,
         refund: String?,
         attachment: PaymentNotice?,
+        /** Billing failed: the payment details come in a later email, so never "nothing to pay". */
+        paymentToFollow: Boolean = false,
     ) {
         if (!enabled) {
             log.debug("Email disabled, skipping Férias {} email for {}", change, maskEmail(email))
@@ -585,6 +587,7 @@ class EmailService(
                 "children" to children,
                 "payments" to payments,
                 "refund" to refund,
+                "paymentToFollow" to paymentToFollow,
             ),
         ) ?: return
         if (attachment != null) {
