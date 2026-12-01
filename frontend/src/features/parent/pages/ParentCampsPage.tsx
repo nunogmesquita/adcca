@@ -39,7 +39,7 @@ export function ParentCampsPage() {
 					{camps.data.map((camp) => (
 						<ListRow
 							key={camp.id}
-							title={`${t(`parent.camps.${camp.kind}`)}, ${camp.edition}`}
+							title={campTitle(t(`parent.camps.${camp.kind}`), camp.edition)}
 							subtitle={[
 								`${camp.childName}. ${t("parent.camps.dates", {
 									from: formatDate(camp.startDate),
@@ -78,4 +78,17 @@ export function ParentCampsPage() {
 			)}
 		</div>
 	);
+}
+
+/**
+ * The camp and the edition, without saying the camp twice when the edition's name already does
+ * ("Férias Desportivas - Natal 2026", not "Férias Desportivas, Férias Desportivas - Natal 2026").
+ */
+export function campTitle(camp: string, edition: string): string {
+	const plain = (text: string) =>
+		text
+			.normalize("NFD")
+			.replace(/[\u0300-\u036f]/g, "")
+			.toLowerCase();
+	return plain(edition).includes(plain(camp)) ? edition : `${camp}, ${edition}`;
 }
