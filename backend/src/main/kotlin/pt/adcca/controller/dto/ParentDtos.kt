@@ -42,6 +42,8 @@ data class ParentListResponse(
     val city: String? = null,
     /** Whether the coach-child discount applies. */
     val isCoachChild: Boolean = false,
+    /** Known only from a Férias or Colónias booking: no athlete or club enrolment. */
+    val campOnly: Boolean = false,
 )
 
 data class ParentDetailResponse(
@@ -125,6 +127,8 @@ data class ParentSearchResponse(
     val relation: String,
     val athleteNames: List<String>,
     val athletes: List<ParentSearchAthleteResponse>,
+    /** Known only from a Férias or Colónias booking: no athlete or club enrolment. */
+    val campOnly: Boolean = false,
 )
 
 data class ParentSearchAthleteResponse(

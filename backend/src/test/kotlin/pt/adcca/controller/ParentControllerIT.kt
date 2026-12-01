@@ -37,6 +37,58 @@ class ParentControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var seasonRepository: SeasonRepository
 
+    @Autowired
+    private lateinit var feriasEditionRepository: pt.adcca.repository.FeriasDesportivasEditionRepository
+
+    @Autowired
+    private lateinit var feriasEnrollmentRepository: pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+
+    @Test
+    fun `an EE known only from the summer camps is listed apart from the club's, and still found`() {
+        if (seasonRepository.findAll().none { it.isActive }) seasonRepository.save(Season(name = "2026/2027", isActive = true))
+        val stamp = System.nanoTime()
+        val campOnly = parentRepository.save(
+            Parent(name = "Camp Only $stamp", email = "camp-$stamp@test.com", relation = ParentRelation.OUTRO),
+        )
+        val edition = feriasEditionRepository.save(
+            pt.adcca.model.FeriasDesportivasEdition(
+                name = "Natal $stamp",
+                type = pt.adcca.model.FeriasDesportivasType.CHRISTMAS,
+                startDate = LocalDate.of(2026, 12, 21),
+                endDate = LocalDate.of(2026, 12, 23),
+                season = "T${stamp % 1_000_000_000}",
+            ),
+        )
+        feriasEnrollmentRepository.save(
+            pt.adcca.model.FeriasDesportivasEnrollment(
+                edition = edition,
+                parent = campOnly,
+                childName = "Kid",
+                childBirthDate = LocalDate.of(2016, 1, 1),
+                totalAmount = java.math.BigDecimal.TEN,
+                billingMonth = "2026-12",
+            ),
+        )
+        val clubParent = parentRepository.save(
+            Parent(name = "Club $stamp", email = "club-$stamp@test.com", relation = ParentRelation.MAE),
+        )
+        athleteRepository.save(
+            Athlete(name = "Club Kid", birthDate = LocalDate.of(2016, 3, 15), gender = Gender.M, parent = clubParent),
+        )
+
+        mockMvc.get("/api/v1/admin/parents").andExpect {
+            jsonPath("$[?(@.id == '${campOnly.id}')]") { doesNotExist() }
+            jsonPath("$[?(@.id == '${clubParent.id}')].campOnly") { value(false) }
+        }
+        mockMvc.get("/api/v1/admin/parents?campOnly=true").andExpect {
+            jsonPath("$[?(@.id == '${campOnly.id}')].campOnly") { value(true) }
+            jsonPath("$[?(@.id == '${clubParent.id}')]") { doesNotExist() }
+        }
+        mockMvc.get("/api/v1/admin/parents/search?query=Camp Only $stamp").andExpect {
+            jsonPath("$[0].campOnly") { value(true) }
+        }
+    }
+
     @Test
     fun `Should list parents`() {
         val season = seasonRepository.save(Season(name = "2026/2027", isActive = true))

@@ -20,6 +20,23 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
     fun findAllActive(): List<Parent>
 
     /**
+     * Active EEs known only from summer camps: a Férias or Colónias booking, and no athlete, no
+     * co-guarded athlete and no club enrolment. They stay out of the EE list unless asked for.
+     */
+    @Query(
+        """
+        SELECT p.id FROM Parent p
+        WHERE p.deletedAt IS NULL
+          AND (EXISTS (SELECT 1 FROM FeriasDesportivasEnrollment f WHERE f.parent = p)
+               OR EXISTS (SELECT 1 FROM ColoniasEnrollment c WHERE c.parent = p))
+          AND NOT EXISTS (SELECT 1 FROM Athlete a WHERE a.parent = p)
+          AND NOT EXISTS (SELECT 1 FROM AthleteCoGuardian g WHERE g.parent = p)
+          AND NOT EXISTS (SELECT 1 FROM EnrollmentSubmission s WHERE s.parent = p)
+        """,
+    )
+    fun findCampOnlyIds(): List<java.util.UUID>
+
+    /**
      * Parents with at least one enrollment submission in the given season. Scopes the admin parents
      * list to a single season, mirroring the athletes list. Active-only (excludes soft-deleted).
      */

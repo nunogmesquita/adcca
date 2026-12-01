@@ -80,7 +80,8 @@ class CoachFamilyService(
     @Transactional(readOnly = true)
     fun guardians(): List<GuardianCoachesResponse> {
         val coaches = coachRepository.findAll()
-        return parentRepository.findAllActive().mapNotNull { parent ->
+        val campOnly = parentRepository.findCampOnlyIds().toSet()
+        return parentRepository.findAllActive().filter { it.id !in campOnly }.mapNotNull { parent ->
             val matches = coaches.filter { it.isSamePersonAs(parent) }
             matches.takeIf { it.isNotEmpty() }?.let {
                 GuardianCoachesResponse(parent.id.toString(), familyCoaches(emptyList(), it))
