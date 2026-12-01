@@ -72,6 +72,9 @@ class ColoniasEnrollmentServiceTest {
     @Mock
     private lateinit var waitlistPromotionService: WaitlistPromotionService
 
+    @Mock
+    private lateinit var refundRepository: pt.adcca.repository.CampRefundRepository
+
     private fun createEdition(open: Boolean = true, maxCapacity: Int = 45): ColoniasEdition {
         val edition = ColoniasEdition(
             name = "Colónias 2026",
@@ -403,6 +406,49 @@ class ColoniasEnrollmentServiceTest {
     }
 
     // --- Helper ---
+
+    private fun billedLine(enrollment: ColoniasEnrollment, status: pt.adcca.model.InvoiceStatus) =
+        pt.adcca.model.InvoiceLineItem(
+            invoice = pt.adcca.model.Invoice(
+                parent = enrollment.parent, referenceMonth = "2026-07", grossAmount = BigDecimal("130.00"),
+                netAmount = BigDecimal("130.00"), status = status,
+            ),
+            coloniasEnrollment = enrollment,
+            description = "Colónias",
+            amount = BigDecimal("130.00"),
+            type = pt.adcca.model.LineItemType.COLONIAS,
+        )
+
+    @Test
+    fun `cancelling an unpaid place takes it off its invoice, and nothing is owed back`() {
+        val enrollment = createTestEnrollment()
+        val line = billedLine(enrollment, pt.adcca.model.InvoiceStatus.SENT)
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(invoiceLineItemRepository.findByColoniasEnrollmentId(enrollment.id!!)).thenReturn(listOf(line))
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(invoiceAdjustmentService).removeChargesBeforeDeletion(listOf(line))
+        verify(refundRepository, never()).save(any<pt.adcca.model.CampRefund>())
+    }
+
+    @Test
+    fun `cancelling a paid place records the money owed back by hand`() {
+        val enrollment = createTestEnrollment()
+        val line = billedLine(enrollment, pt.adcca.model.InvoiceStatus.PAID)
+        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
+        whenever(enrollmentRepository.save(any<ColoniasEnrollment>())).thenAnswer { it.arguments[0] }
+        whenever(invoiceLineItemRepository.findByColoniasEnrollmentId(enrollment.id!!)).thenReturn(listOf(line))
+
+        service.cancelEnrollment(enrollment.id!!)
+
+        verify(invoiceAdjustmentService).removeChargesBeforeDeletion(emptyList())
+        val refund = org.mockito.kotlin.argumentCaptor<pt.adcca.model.CampRefund>()
+            .also { verify(refundRepository).save(it.capture()) }.firstValue
+        assertEquals(0, BigDecimal("130.00").compareTo(refund.amount))
+        assertEquals(enrollment, refund.coloniasEnrollment)
+    }
 
     private fun createTestEnrollment(): ColoniasEnrollment {
         val edition = createEdition()

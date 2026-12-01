@@ -11,6 +11,7 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniasEnrollment
 import pt.adcca.model.ColoniasEnrollmentStatus
+import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.ColoniasEditionRepository
 import pt.adcca.repository.ColoniasEnrollmentRepository
@@ -30,6 +31,7 @@ class ColoniasEnrollmentService(
     private val emailService: EmailService,
     private val capacityHelper: CapacityHelper,
     private val waitlistPromotionService: WaitlistPromotionService,
+    private val refundRepository: pt.adcca.repository.CampRefundRepository,
 ) {
 
     @Transactional
@@ -139,11 +141,34 @@ class ColoniasEnrollmentService(
 
         enrollment.status = ColoniasEnrollmentStatus.CANCELLED
         val saved = enrollmentRepository.save(enrollment)
+        settleCancelledPlace(saved)
 
         if (freedConfirmedSpot) {
             waitlistPromotionService.promoteForColoniasEdition(editionId)
         }
         return saved
+    }
+
+    /**
+     * A cancelled place leaves its unpaid invoice (lowered, or cancelled when nothing is left); what
+     * was already paid for it is owed back by hand, like Férias (never account credit).
+     */
+    private fun settleCancelledPlace(enrollment: ColoniasEnrollment) {
+        val lines = invoiceLineItemRepository.findByColoniasEnrollmentId(enrollment.id!!)
+            .filter { it.invoice.status != InvoiceStatus.CANCELLED }
+        val (paid, unpaid) = lines.partition { it.invoice.status == InvoiceStatus.PAID }
+        invoiceAdjustmentService.removeChargesBeforeDeletion(unpaid)
+        val owed = paid.sumOf { it.netAmount }
+        if (owed.signum() > 0) {
+            refundRepository.save(
+                pt.adcca.model.CampRefund(
+                    coloniasEnrollment = enrollment,
+                    source = pt.adcca.model.CampRefundSource.REDUCTION,
+                    amount = owed,
+                    reason = "Inscrição cancelada depois de paga",
+                ),
+            )
+        }
     }
 
     @Transactional
