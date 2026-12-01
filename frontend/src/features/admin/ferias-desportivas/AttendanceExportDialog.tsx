@@ -7,8 +7,9 @@ import type {
 } from "@/api/feriasDesportivas";
 import { csvRow } from "@/components/table/csv";
 import { Button, Dialog } from "@/components/ui";
+import { openDays } from "@/features/ferias-desportivas/feriasPricing";
 import { t } from "@/i18n";
-import { formatDayShort, getWeekdaysInRange } from "@/utils/dateUtils";
+import { formatDayShort } from "@/utils/dateUtils";
 
 interface AttendanceExportDialogProps {
 	edition: FeriasDesportivasEdition;
@@ -31,6 +32,16 @@ function downloadCSV(filename: string, headers: string[], rows: string[][]) {
 	URL.revokeObjectURL(url);
 }
 
+/**
+ * The children who come: confirmed bookings only. A waiting-list booking carries the days it
+ * waits for, so it must not show as present.
+ */
+export function attendees(
+	enrollments: FeriasDesportivasEnrollmentResponse[],
+): FeriasDesportivasEnrollmentResponse[] {
+	return enrollments.filter((e) => e.status !== "CANCELLED" && !e.waitlisted);
+}
+
 export function AttendanceExportDialog({
 	edition,
 	enrollments,
@@ -39,9 +50,8 @@ export function AttendanceExportDialog({
 	const [mode, setMode] = useState<ExportMode>("matrix");
 	const [format, setFormat] = useState<ExportFormat>("csv");
 
-	// Only non-cancelled enrollments
-	const activeEnrollments = enrollments.filter((e) => e.status !== "CANCELLED");
-	const allDays = getWeekdaysInRange(edition.startDate, edition.endDate);
+	const activeEnrollments = attendees(enrollments);
+	const allDays = openDays(edition);
 	const programMap = new Map((edition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]));
 
 	const tbd = t("admin.feriasDesportivas.attendance.tbd");
@@ -192,10 +202,7 @@ export function AttendanceExportDialog({
 						{t("admin.feriasDesportivas.attendance.exportType")}
 					</p>
 					<div className="space-y-2">
-						<label
-							aria-label={t("admin.feriasDesportivas.attendance.matrixLabel")}
-							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim"
-						>
+						<label className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim">
 							<input
 								type="radio"
 								name="mode"
@@ -212,10 +219,7 @@ export function AttendanceExportDialog({
 								</p>
 							</div>
 						</label>
-						<label
-							aria-label={t("admin.feriasDesportivas.attendance.perDayLabel")}
-							className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim"
-						>
+						<label className="flex items-start gap-3 cursor-pointer rounded-lg border border-border p-3 hover:bg-surface-dim">
 							<input
 								type="radio"
 								name="mode"
