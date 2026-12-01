@@ -41,14 +41,18 @@ class FeriasSiblingService(
     /** The admin turns the educator claim down: the child pays without it (or with the sibling discount). */
     @Transactional
     fun rejectEducator(bookingId: UUID): List<FeriasDesportivasEnrollment> {
+        val repriced = mutableListOf<FeriasDesportivasEnrollment>()
         val bookings = bookingsOfChild(find(bookingId)).onEach {
+            val before = it.totalAmount
             it.educatorClaimStatus = EducatorClaimStatus.REJECTED
             it.educatorDiscount = false
             it.educatorDiscountPercent = null
             FeriasBookingPrices.reprice(it)
             enrollmentRepository.save(it)
+            if (it.totalAmount.compareTo(before) != 0) repriced += it
         }
-        announce(bookings, FeriasChange.DISCOUNT_REMOVED)
+        // With the sibling discount as big, nothing changes for the family: no email.
+        announce(repriced, FeriasChange.EDUCATOR_REJECTED)
         return bookings
     }
 
@@ -102,11 +106,13 @@ class FeriasSiblingService(
     fun reject(bookingId: UUID): List<FeriasDesportivasEnrollment> {
         val bookings = bookingsOfChild(find(bookingId))
         val oldGroup = bookings.firstNotNullOfOrNull { it.siblingGroupId }
-        bookings.forEach {
+        val repriced = bookings.filter {
+            val before = it.totalAmount
             it.siblingClaimStatus = SiblingClaimStatus.REJECTED
             dropDiscount(it)
+            it.totalAmount.compareTo(before) != 0
         }
-        announce(bookings, FeriasChange.DISCOUNT_REMOVED)
+        announce(repriced, FeriasChange.SIBLING_REJECTED)
         oldGroup?.let { announce(shrink(it), FeriasChange.DISCOUNT_REMOVED) }
         return bookings
     }

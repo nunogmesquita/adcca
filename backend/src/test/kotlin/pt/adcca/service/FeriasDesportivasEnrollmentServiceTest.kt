@@ -624,4 +624,24 @@ class FeriasDesportivasEnrollmentServiceTest {
         assertFalse(booking.educatorDiscount)
         assertEquals(0, BigDecimal("30.00").compareTo(booking.totalAmount))
     }
+
+    @Test
+    fun `turning a claim down emails why, and only when the price changes`() {
+        edition.siblingDiscountPercent = BigDecimal("10")
+        edition.educatorDiscountPercent = BigDecimal("10")
+        val joao = book(days = july(6), sibling = true).confirmed!!
+        org.mockito.Mockito.clearInvocations(eventPublisher)
+
+        siblings.reject(joao.id!!)
+
+        verify(eventPublisher).publishEvent(FeriasBookingChangedEvent(listOf(joao.id!!), FeriasChange.SIBLING_REJECTED))
+
+        val rita = book(name = "Rita", nif = "222222222", days = july(7), sibling = true, educator = true).confirmed!!
+        org.mockito.Mockito.clearInvocations(eventPublisher)
+
+        // The sibling discount is as big: the family pays the same, so no email.
+        siblings.rejectEducator(rita.id!!)
+
+        verify(eventPublisher, never()).publishEvent(any<FeriasBookingChangedEvent>())
+    }
 }
