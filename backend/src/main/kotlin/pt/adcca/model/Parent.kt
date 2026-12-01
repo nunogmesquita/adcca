@@ -53,6 +53,10 @@ class Parent(
     @Column(name = "deleted_at")
     var deletedAt: Instant? = null,
 
+    /** When an archived EE came back by signing up again with the same email. */
+    @Column(name = "reactivated_at")
+    var reactivatedAt: Instant? = null,
+
     /** Set when the parent was erased: personal data stripped, kept only for the records that need it. */
     @Column(name = "anonymized_at")
     var anonymizedAt: Instant? = null,

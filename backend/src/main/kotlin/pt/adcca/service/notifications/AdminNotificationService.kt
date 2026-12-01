@@ -21,6 +21,7 @@ import pt.adcca.controller.dto.KitAbovePriceNotification
 import pt.adcca.controller.dto.NotificationSection
 import pt.adcca.controller.dto.TeamCcExpiryNotification
 import pt.adcca.controller.dto.ParentArchivedNotification
+import pt.adcca.controller.dto.ParentReactivatedNotification
 import pt.adcca.controller.dto.UnplacedAthleteNotification
 import pt.adcca.controller.dto.WaitlistNotification
 import pt.adcca.model.ArchivedReason
@@ -81,6 +82,8 @@ class AdminNotificationService(
         val waitlist = waitlistItems()
         val cancelledToSettle = cancelledToSettleItems()
         val parentArchived = parentArchivedItems()
+        val parentReactivated = parentRepository.findReactivatedSince(Instant.now().minus(PARENT_ARCHIVED_WINDOW))
+            .map { ParentReactivatedNotification(it.id.toString(), it.name, it.reactivatedAt.toString()) }
         val kitsAbovePrice = kitsAbovePriceItems()
         val parentChanges = parentChangeItems()
         val emailChangeRequests = emailChangeRequestItems()
@@ -148,6 +151,7 @@ class AdminNotificationService(
             gamesMissingResult = NotificationSection(gamesMissingResult.size, gamesMissingResult.take(MAX_MISSING)),
             cancelledToSettle = NotificationSection(cancelledToSettle.size, cancelledToSettle),
             parentArchived = NotificationSection(parentArchived.size, parentArchived),
+            parentReactivated = NotificationSection(parentReactivated.size, parentReactivated),
             kitsAbovePrice = NotificationSection(kitsAbovePrice.size, kitsAbovePrice),
             unplaced = NotificationSection(unplaced.size, unplaced.take(MAX_UNPLACED_ITEMS)),
             parentChanges = NotificationSection(parentChanges.size, parentChanges.take(MAX_PARENT_CHANGES)),

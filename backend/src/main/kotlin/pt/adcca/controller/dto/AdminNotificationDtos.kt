@@ -14,6 +14,8 @@ data class AdminNotificationsResponse(
     val waitlist: NotificationSection<WaitlistNotification>,
     val cancelledToSettle: NotificationSection<CancelledToSettleNotification>,
     val parentArchived: NotificationSection<ParentArchivedNotification>,
+    /** Archived EEs brought back by a new sign-up (a camp or a club enrolment). Informative only. */
+    val parentReactivated: NotificationSection<ParentReactivatedNotification> = NotificationSection(0, emptyList()),
     val kitsAbovePrice: NotificationSection<KitAbovePriceNotification>,
     /** Athletes in an activity with teams but in none of them. Shown on the dashboard, not in the badge. */
     val unplaced: NotificationSection<UnplacedAthleteNotification>,
@@ -99,6 +101,13 @@ data class ParentArchivedNotification(
     val athleteId: String,
     val athleteName: String,
     val archivedAt: String,
+)
+
+/** An archived EE who signed up again with the same email and is active again. Informative only. */
+data class ParentReactivatedNotification(
+    val parentId: String,
+    val parentName: String,
+    val reactivatedAt: String,
 )
 
 /** A kit that costs more than its items would one by one. */

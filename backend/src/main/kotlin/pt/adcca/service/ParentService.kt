@@ -111,7 +111,11 @@ class ParentService(
         val normalizedEmail = verifiedEmail.trim().lowercase()
         val existing = parentRepository.findByEmail(normalizedEmail).orElse(null)
             ?: parentRepository.findByEmailIncludingDeleted(normalizedEmail).orElse(null)
-                ?.also { it.deletedAt = null }
+                ?.also {
+                    // Back from the archive by signing up again: the bell tells the admin.
+                    it.deletedAt = null
+                    it.reactivatedAt = java.time.Instant.now()
+                }
             ?: return parentRepository.save(
                 Parent(
                     name = name.trim(),

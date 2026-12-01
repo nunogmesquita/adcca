@@ -558,6 +558,32 @@ class ColoniasControllerIT : IntegrationTestBase() {
             .andExpect { status { isBadRequest() } }
     }
 
+    @Test
+    fun `an archived EE who signs up again is active and shown in the bell`() {
+        val email = "back-${System.nanoTime()}@test.com"
+        val archived = parentRepository.save(
+            Parent(name = "Back Again", email = email, relation = ParentRelation.MAE, deletedAt = java.time.Instant.now()),
+        )
+        mockMvc.post("/api/v1/colonias/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to createEdition(),
+                    "childName" to "Back Child",
+                    "childBirthDate" to "2016-03-15",
+                    "schoolYear" to "ANO_3",
+                    "parentName" to "Back Again",
+                    "parentEmail" to email,
+                ),
+            )
+            verifiedParent()
+        }.andExpect { status { isCreated() } }
+
+        mockMvc.get("/api/v1/admin/notifications").andExpect {
+            jsonPath("$.parentReactivated.items[?(@.parentId == '${archived.id}')].parentName") { value("Back Again") }
+        }
+    }
+
     private companion object {
         val FUTURE_DATES = mapOf("startDate" to "2099-07-20", "endDate" to "2099-07-24")
     }

@@ -19,6 +19,12 @@ interface ParentRepository : JpaRepository<Parent, UUID> {
     @Query("SELECT p FROM Parent p WHERE p.deletedAt IS NULL ORDER BY p.name")
     fun findAllActive(): List<Parent>
 
+    /** Active EEs brought back from the archive by a new sign-up since [since]. */
+    @Query(
+        "SELECT p FROM Parent p WHERE p.deletedAt IS NULL AND p.reactivatedAt > :since ORDER BY p.reactivatedAt DESC",
+    )
+    fun findReactivatedSince(since: java.time.Instant): List<Parent>
+
     /**
      * Active EEs known only from summer camps: a Férias or Colónias booking, and no athlete, no
      * co-guarded athlete and no club enrolment. They stay out of the EE list unless asked for.
