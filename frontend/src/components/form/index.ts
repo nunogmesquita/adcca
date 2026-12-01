@@ -48,6 +48,7 @@ export { SelectField } from "./SelectField";
 export { SportChips } from "./SportChips";
 export type { StepperStep } from "./Stepper";
 export { Stepper } from "./Stepper";
+export { SummaryRow } from "./SummaryRow";
 export { TextAreaField } from "./TextAreaField";
 export type { WhatsAppGroupLink } from "./WhatsAppGroupLinks";
 export { WhatsAppGroupLinks } from "./WhatsAppGroupLinks";

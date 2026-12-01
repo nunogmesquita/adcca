@@ -18,4 +18,9 @@ describe("Colónias list status", () => {
 		expect(config.matchesFilter?.(pending, "status", "PENDING")).toBe(true);
 		expect(config.exportMapper?.(waiting).status).toBe("Lista de espera");
 	});
+
+	it("shows the school year by its label, in the list and the export", () => {
+		const row = { ...place("PENDING", false), schoolYear: "ANO_3" } as ColoniasEnrollmentResponse;
+		expect(config.exportMapper?.(row).schoolYear).toBe("3.º Ano");
+	});
 });

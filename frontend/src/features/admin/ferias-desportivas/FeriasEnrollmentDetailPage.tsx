@@ -23,7 +23,14 @@ import type {
 } from "@/api/feriasDesportivas";
 import { CheckboxField, Field } from "@/components/form";
 import { ResponsiveTable } from "@/components/table/ResponsiveTable";
-import { Button, ConfirmDialog, DetailSection, EditDialog, useSectionEdit } from "@/components/ui";
+import {
+	Alert,
+	Button,
+	ConfirmDialog,
+	DetailSection,
+	EditDialog,
+	useSectionEdit,
+} from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { DetailField } from "@/components/ui/DetailField";
 import { campStatus, statusLabel } from "@/components/ui/status";
@@ -32,6 +39,7 @@ import {
 	EnrollmentDetailShell,
 	type EnrollmentSectionProps,
 } from "@/features/admin/shared/EnrollmentDetailShell";
+import { ParentDetailSection } from "@/features/admin/shared/ParentDetailSection";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
@@ -78,19 +86,13 @@ export function FeriasEnrollmentDetailPage() {
 				<>
 					<ChildSection {...section} />
 
-					{/* Parent section */}
-					<DetailSection title={t("admin.feriasDesportivas.detail.sectionParent")}>
-						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<DetailField
-								label={t("admin.feriasDesportivas.detail.parentName")}
-								value={section.enrollment.parentName}
-							/>
-							<DetailField
-								label={t("admin.feriasDesportivas.detail.parentEmail")}
-								value={section.enrollment.parentEmail}
-							/>
-						</div>
-					</DetailSection>
+					<ParentDetailSection
+						title={t("admin.feriasDesportivas.detail.sectionParent")}
+						nameLabel={t("admin.feriasDesportivas.detail.parentName")}
+						emailLabel={t("admin.feriasDesportivas.detail.parentEmail")}
+						name={section.enrollment.parentName}
+						email={section.enrollment.parentEmail}
+					/>
 
 					{/* Edition + Payment */}
 					<DetailSection title={t("admin.feriasDesportivas.detail.sectionPayment")}>
@@ -466,11 +468,7 @@ function SiblingsSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 							value={enrollment.siblings.map((s) => s.childName).join(", ")}
 						/>
 					)}
-					{error && (
-						<p role="alert" className="text-sm text-status-danger-text">
-							{error}
-						</p>
-					)}
+					{error && <Alert>{error}</Alert>}
 					{live && (
 						<div className="flex flex-wrap gap-2">
 							<Button variant="outline" size="sm" onClick={openLink}>
@@ -557,11 +555,7 @@ function EducatorSection({ enrollment, replaceEnrollment }: Readonly<SectionProp
 		<DetailSection title={t("admin.feriasDesportivas.detail.sectionEducator")}>
 			<div className="space-y-3">
 				<DetailField label={t("admin.feriasDesportivas.detail.educatorStatus")} value={status} />
-				{error && (
-					<p role="alert" className="text-sm text-status-danger-text">
-						{error}
-					</p>
-				)}
+				{error && <Alert>{error}</Alert>}
 				{enrollment.educatorClaimStatus === "PENDING" && enrollment.status !== "CANCELLED" && (
 					<div className="flex flex-wrap gap-2">
 						<Button variant="outline" size="sm" onClick={() => decide(true)}>

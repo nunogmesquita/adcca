@@ -223,6 +223,38 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an edition with daily programs can be saved again, its days updated in place`() {
+        val body = createEditionBody() + mapOf(
+            "dailyPrograms" to listOf(
+                mapOf("date" to "2027-07-01", "programName" to "Futsal"),
+                mapOf("date" to "2027-07-02", "programName" to "Natação"),
+            ),
+        )
+        val id = objectMapper.readTree(
+            mockMvc.post("/api/v1/admin/ferias-desportivas/editions") {
+                contentType = MediaType.APPLICATION_JSON
+                content = objectMapper.writeValueAsString(body)
+            }.andReturn().response.contentAsString,
+        )["id"].asText()
+
+        mockMvc.put("/api/v1/admin/ferias-desportivas/editions/$id") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                body + mapOf(
+                    "dailyPrograms" to listOf(
+                        mapOf("date" to "2027-07-01", "programName" to "Futsal e xadrez"),
+                        mapOf("date" to "2027-07-05", "programName" to "Praia"),
+                    ),
+                ),
+            )
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.dailyPrograms.length()") { value(2) }
+            jsonPath("$.dailyPrograms[?(@.date == '2027-07-01')].programName") { value("Futsal e xadrez") }
+        }
+    }
+
+    @Test
     fun `GET lists editions`() {
         createEdition()
         mockMvc.get("/api/v1/admin/ferias-desportivas/editions")

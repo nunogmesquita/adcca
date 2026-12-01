@@ -85,6 +85,33 @@ class FeriasDesportivasEditionService(
         return editionRepository.save(edition)
     }
 
+    /**
+     * The edition's days as sent: a day already there is updated in place, so saving an edition
+     * unchanged doesn't insert a second row for a date before the old one is deleted (one per date).
+     */
+    private fun replaceDailyPrograms(edition: FeriasDesportivasEdition, dailyPrograms: List<DailyProgramInput>) {
+        val byDate = dailyPrograms.associateBy { it.date }
+        edition.dailyPrograms.removeIf { it.date !in byDate }
+        val existing = edition.dailyPrograms.associateBy { it.date }
+        byDate.values.forEach { dp ->
+            val name = dp.programName?.trim()?.ifBlank { null }
+            val day = existing[dp.date]
+            if (day != null) {
+                day.programName = name
+                day.closed = dp.closed
+            } else {
+                edition.dailyPrograms.add(
+                    FeriasDesportivasDailyProgram(
+                        edition = edition,
+                        date = dp.date,
+                        programName = name,
+                        closed = dp.closed,
+                    ),
+                )
+            }
+        }
+    }
+
     @Transactional
     @Suppress("LongParameterList")
     fun updateEdition(
@@ -131,17 +158,7 @@ class FeriasDesportivasEditionService(
         edition.siblingDiscountPercent = siblingDiscountPercent
         edition.educatorDiscountPercent = educatorDiscountPercent
 
-        edition.dailyPrograms.clear()
-        dailyPrograms.forEach { dp ->
-            edition.dailyPrograms.add(
-                FeriasDesportivasDailyProgram(
-                    edition = edition,
-                    date = dp.date,
-                    programName = dp.programName?.trim()?.ifBlank { null },
-                    closed = dp.closed,
-                ),
-            )
-        }
+        replaceDailyPrograms(edition, dailyPrograms)
 
         val saved = editionRepository.save(edition)
         if (capacityIncreased) {

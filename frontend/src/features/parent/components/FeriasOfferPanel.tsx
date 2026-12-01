@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { answerFeriasOffer, type PortalFeriasOffer } from "@/api/parentPortal";
 import { CheckboxField } from "@/components/form";
-import { Button, ConfirmDialog } from "@/components/ui";
+import { Alert, Button, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDateTime, formatDayShort } from "@/utils/dateUtils";
 
@@ -63,11 +63,7 @@ export function FeriasOfferPanel({
 				))}
 			</div>
 			<p className="mt-2 text-xs text-text-muted">{t("parent.camps.offerHint")}</p>
-			{error && (
-				<p role="alert" className="mt-2 text-sm text-status-danger-text">
-					{error}
-				</p>
-			)}
+			{error && <Alert className="mt-2">{error}</Alert>}
 			<Button
 				className="mt-3"
 				size="sm"
