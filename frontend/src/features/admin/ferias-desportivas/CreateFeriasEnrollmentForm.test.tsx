@@ -47,7 +47,7 @@ describe("CreateFeriasEnrollmentForm", () => {
 		await user.type(screen.getByLabelText(/Nome do EE/), "Joana");
 		await user.type(screen.getByLabelText(/Email do EE/), "joana@example.pt");
 		// Tick the whole week: the week price applies.
-		const [weekCheckbox] = screen.getAllByRole("checkbox", { name: "" });
+		const [weekCheckbox] = screen.getAllByRole("checkbox", { name: /^Escolher a Semana/ });
 		await user.click(weekCheckbox as HTMLElement);
 		expect(screen.getAllByText("60,00 €").length).toBeGreaterThan(0);
 

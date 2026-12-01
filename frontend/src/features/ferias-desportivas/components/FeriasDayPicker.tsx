@@ -12,6 +12,10 @@ interface FeriasDayPickerProps {
 	setSelectedDays: (days: string[]) => void;
 	/** Days of the booking being changed: its own places don't count against it. */
 	ownDays?: string[];
+	/** The first day that can still be booked ("YYYY-MM-DD"): the public form books from tomorrow. */
+	bookableFrom?: string;
+	/** Show the running price; off where the price comes from elsewhere (an admin change). */
+	showPricing?: boolean;
 }
 
 const NO_DAYS: string[] = [];
@@ -33,8 +37,13 @@ function formatWeekLabel(days: string[]): string {
 	if (days.length === 0) return "";
 	const first = parseLocalDate(days[0] as string);
 	const last = parseLocalDate(days.at(-1) as string);
-	const month = first.toLocaleDateString("pt-PT", { month: "short" });
-	return `${t("ferias.stepDaySelect.weekPrefix")} ${first.getDate()}–${last.getDate()} ${month}`;
+	const month = (date: Date) => date.toLocaleDateString("pt-PT", { month: "short" });
+	// A week across two months names both: "30 jun.–3 jul.", not "30–3 jun.".
+	const range =
+		first.getMonth() === last.getMonth()
+			? `${first.getDate()}–${last.getDate()} ${month(first)}`
+			: `${first.getDate()} ${month(first)}–${last.getDate()} ${month(last)}`;
+	return `${t("ferias.stepDaySelect.weekPrefix")} ${range}`;
 }
 
 /**
@@ -47,6 +56,8 @@ export function FeriasDayPicker({
 	selectedDays,
 	setSelectedDays,
 	ownDays = NO_DAYS,
+	bookableFrom,
+	showPricing = true,
 }: Readonly<FeriasDayPickerProps>) {
 	const weekGroups: WeekGroup[] = useMemo(() => {
 		const programs = new Map((edition.dailyPrograms ?? []).map((dp) => [dp.date, dp.programName]));
@@ -57,7 +68,8 @@ export function FeriasDayPicker({
 				const left = placesLeft(edition, date, ownDays);
 				let shut: string | null = null;
 				let availability: string | null = null;
-				if (reason === "closed") shut = t("ferias.stepDaySelect.closed");
+				if (bookableFrom && date < bookableFrom) shut = t("ferias.stepDaySelect.past");
+				else if (reason === "closed") shut = t("ferias.stepDaySelect.closed");
 				else if (reason) shut = t("ferias.stepDaySelect.holiday", { name: reason.holiday });
 				else if (left === 0 && !edition.waitlistEnabled) shut = t("ferias.stepDaySelect.full");
 				else if (left === 0) availability = t("ferias.stepDaySelect.fullWaitlist");
@@ -72,7 +84,7 @@ export function FeriasDayPicker({
 				};
 			}),
 		}));
-	}, [edition, ownDays]);
+	}, [edition, ownDays, bookableFrom]);
 
 	const pricing = useMemo(
 		() => (selectedDays.length > 0 ? feriasPricing(edition, selectedDays, isAdccaAthlete) : null),
@@ -141,6 +153,7 @@ export function FeriasDayPicker({
 							{isFullWeekPossible && (
 								<input
 									type="checkbox"
+									aria-label={t("ferias.stepDaySelect.selectWeek", { week: group.weekLabel })}
 									checked={allWeekSelected}
 									onChange={() => toggleWeek(weekDates)}
 									className="h-4 w-4 rounded border-gray-300 text-primary focus:ring-primary"
@@ -190,7 +203,7 @@ export function FeriasDayPicker({
 			})}
 
 			{/* Pricing summary */}
-			{pricing && pricing.total > 0 && (
+			{showPricing && pricing && pricing.total > 0 && (
 				<div className="border-t border-outline pt-3 space-y-1">
 					{pricing.fullEdition && (
 						<div className="flex justify-between text-sm text-on-surface-variant">

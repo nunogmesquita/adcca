@@ -73,3 +73,53 @@ describe("FeriasDayPicker shut days", () => {
 		expect(set).toHaveBeenCalledWith(["2026-12-16"]);
 	});
 });
+
+describe("FeriasDayPicker booking window", () => {
+	afterEach(cleanup);
+
+	it("shuts the days before the first bookable one and leaves them out of select all", async () => {
+		const set = vi.fn();
+		render(
+			<FeriasDayPicker
+				edition={edition}
+				isAdccaAthlete={false}
+				selectedDays={[]}
+				setSelectedDays={set}
+				bookableFrom="2026-12-17"
+			/>,
+		);
+
+		expect(screen.getByText("Já passou")).toBeInTheDocument();
+		await userEvent.click(screen.getByLabelText("Selecionar todos os dias"));
+		expect(set).toHaveBeenCalledWith(["2026-12-17", "2026-12-18"]);
+	});
+
+	it("names both months of a week that spans two, and labels the week's checkbox", () => {
+		render(
+			<FeriasDayPicker
+				edition={{ ...edition, startDate: "2027-06-28", endDate: "2027-07-02" }}
+				isAdccaAthlete={false}
+				selectedDays={[]}
+				setSelectedDays={vi.fn()}
+			/>,
+		);
+
+		const label = screen.getByText(/28 jun\.?–2 jul/);
+		expect(
+			screen.getByRole("checkbox", { name: `Escolher a ${label.textContent}` }),
+		).toBeInTheDocument();
+	});
+
+	it("hides the running price when asked to", () => {
+		render(
+			<FeriasDayPicker
+				edition={edition}
+				isAdccaAthlete={false}
+				selectedDays={days}
+				setSelectedDays={vi.fn()}
+				showPricing={false}
+			/>,
+		);
+		expect(screen.queryByText("Total")).toBeNull();
+	});
+});

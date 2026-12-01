@@ -3,6 +3,7 @@ import { Field } from "@/components/form";
 import { YesNoField } from "@/components/form/YesNoField";
 import { Button } from "@/components/ui";
 import { t } from "@/i18n";
+import { tomorrowIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { validateNif, yesterdayIso } from "@/utils/validation";
 import { isFeriasAge } from "../feriasAge";
@@ -107,6 +108,7 @@ export function FeriasSiblingsEditor({
 							isAdccaAthlete={false}
 							selectedDays={sibling.selectedDays}
 							setSelectedDays={(selectedDays) => update(sibling.key, { selectedDays })}
+							bookableFrom={tomorrowIso()}
 						/>
 						{pricing.total > 0 && (
 							<p className="text-sm font-medium text-on-surface">

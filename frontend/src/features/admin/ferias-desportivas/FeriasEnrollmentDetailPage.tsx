@@ -373,6 +373,8 @@ function DaysSection({ enrollment, replaceEnrollment }: Readonly<SectionProps>) 
 						selectedDays={days}
 						setSelectedDays={setDays}
 						ownDays={enrollment.selectedDays}
+						// The booking's own rates and discount apply: the review step shows the price.
+						showPricing={false}
 					/>
 				)}
 			</EditDialog>

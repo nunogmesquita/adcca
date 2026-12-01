@@ -2,7 +2,7 @@ import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { FormStep, NavButtons } from "@/components/form";
 import { EmptyState } from "@/components/ui";
 import { t } from "@/i18n";
-import { formatDate } from "@/utils/dateUtils";
+import { formatDate, tomorrowIso } from "@/utils/dateUtils";
 import { FeriasDayPicker } from "../components/FeriasDayPicker";
 
 interface StepDaySelectProps {
@@ -75,6 +75,7 @@ export function StepDaySelect({
 					isAdccaAthlete={isAdccaAthlete}
 					selectedDays={selectedDays}
 					setSelectedDays={setSelectedDays}
+					bookableFrom={tomorrowIso()}
 				/>
 			)}
 

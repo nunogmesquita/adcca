@@ -23,6 +23,13 @@ export function todayIso(): string {
 	return toIsoDate(new Date());
 }
 
+/** Tomorrow's local calendar date as "YYYY-MM-DD". */
+export function tomorrowIso(): string {
+	const date = new Date();
+	date.setDate(date.getDate() + 1);
+	return toIsoDate(date);
+}
+
 /** Age in whole years on [referenceDate] (default today) of someone born on [birthDate]. */
 export function ageAt(birthDate: string, referenceDate: Date = new Date()): number {
 	const birth = parseLocalDate(birthDate);

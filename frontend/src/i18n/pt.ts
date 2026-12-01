@@ -1315,6 +1315,8 @@ export const pt = {
 			holiday: "Feriado ({{name}})",
 			full: "Esgotado",
 			fullWaitlist: "Esgotado · lista de espera",
+			past: "Já passou",
+			selectWeek: "Escolher a {{week}}",
 			placesLeft: "{{count}} vagas",
 			weekPrefix: "Semana",
 			fullEdition: "Edição completa",
