@@ -22,7 +22,7 @@ test("a coach records attendance with effort, and it comes back after a reload",
 	await effort(present.name).getByText("7", { exact: true }).click();
 	await presence(absent.name).getByText("Falta", { exact: true }).click();
 	await expect(effort(absent.name)).toHaveCount(0);
-	await presence(late.name).getByText("Atraso", { exact: true }).click();
+	await presence(late.name).getByText("Chegou tarde", { exact: true }).click();
 	await effort(late.name).getByText("5", { exact: true }).click();
 
 	await page.getByRole("button", { name: /Guardar/ }).click();

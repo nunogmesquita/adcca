@@ -1,5 +1,5 @@
 import { expect, test } from "@playwright/test";
-import { seedCoachTeam, seedGame, signInAsCoach } from "../fixtures/coach";
+import { seedCoachTeam, seedGame, shortName, signInAsCoach } from "../fixtures/coach";
 
 test("a coach runs a game from the starters to the report, and the log survives a reload", async ({
 	page,
@@ -20,7 +20,7 @@ test("a coach runs a game from the starters to the report, and the log survives 
 	await expect(board.getByText("1.ª parte")).toBeVisible();
 	await expect(
 		page.getByRole("region", { name: "Em campo" }).getByRole("button", { name: /, GR/ }),
-	).toContainText("Jogador 1");
+	).toContainText(shortName((team.athletes[0] as (typeof team.athletes)[0]).name));
 
 	// A goal is one tap; who scored can wait.
 	await page.getByRole("button", { name: "Golo nosso" }).click();
@@ -48,7 +48,7 @@ test("a coach runs a game from the starters to the report, and the log survives 
 	const scorer = team.athletes[3] as (typeof team.athletes)[0];
 	await goal
 		.getByRole("combobox", { name: /Marcador/ })
-		.selectOption({ label: `4 · ${scorer.name}` });
+		.selectOption({ label: `4 · ${shortName(scorer.name)}` });
 	await goal.getByRole("button", { name: /Guardar/ }).click();
 	await expect(goal).toHaveCount(0);
 	await expect(halfTime.getByRole("button", { name: "Completar" })).toHaveCount(0);
@@ -66,7 +66,7 @@ test("a coach runs a game from the starters to the report, and the log survives 
 	await expect(board.getByText("Jogo terminado")).toBeVisible();
 
 	await page.goto(`${team.teamUrl}/jogos/${game}/estatisticas`);
-	const scorerRow = page.getByRole("row", { name: new RegExp(scorer.name) }).first();
+	const scorerRow = page.getByRole("row", { name: new RegExp(shortName(scorer.name)) }).first();
 	await expect(scorerRow).toContainText("1");
 	await expect(page.getByRole("row", { name: /Ataque organizado/ })).toContainText("1");
 	await expect(page.getByRole("row", { name: /^GR\+3x1/ })).toBeVisible();

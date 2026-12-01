@@ -51,6 +51,15 @@ export interface SeededTeam {
 	teamUrl: string;
 }
 
+/**
+ * How the portal shows a player: first and last name only. The seeded "Jogador 3 ab12cd34" is
+ * "Jogador ab12cd34" on screen.
+ */
+export function shortName(name: string): string {
+	const parts = name.trim().split(/\s+/);
+	return parts.length > 1 ? `${parts[0]} ${parts[parts.length - 1]}` : name;
+}
+
 /** A team of its own (futsal unless said), so specs running in parallel don't share a squad. */
 export function seedCoachTeam(level: string, players: number, sport = "Futsal"): SeededTeam {
 	const suffix = randomUUID().slice(0, 8);
