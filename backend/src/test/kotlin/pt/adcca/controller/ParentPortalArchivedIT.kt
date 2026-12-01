@@ -37,7 +37,8 @@ class ParentPortalArchivedIT : IntegrationTestBase() {
                 .apply { deletedAt = Instant.now() },
         )
         athleteRepository.saveAndFlush(
-            Athlete(name = "Zé", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.M, parent = parent),
+            Athlete(name = "Zé", birthDate = LocalDate.of(2016, 1, 1), gender = Gender.M, parent = parent)
+                .apply { isEducatorChild = true },
         )
 
         mockMvc.get("/api/v1/enrollments/my-athletes") {
@@ -47,6 +48,8 @@ class ParentPortalArchivedIT : IntegrationTestBase() {
             jsonPath("$.length()") { value(2) }
             jsonPath("$[0].name") { value("Zé") }
             jsonPath("$[0].archived") { value(false) }
+            // The Férias summary prices an athlete with their educator answer, as the server does.
+            jsonPath("$[0].isEducatorChild") { value(true) }
             jsonPath("$[1].name") { value("Ana") }
             jsonPath("$[1].archived") { value(true) }
         }

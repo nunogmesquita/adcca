@@ -92,6 +92,8 @@ export function FeriasDesportivasEnrollmentPage() {
 	const [childBirthDate, setChildBirthDate] = useState("");
 	const [childNif, setChildNif] = useState("");
 	const [athleteId, setAthleteId] = useState<string | null>(null);
+	// An athlete's educator answer is on their record: the server prices with it.
+	const [athleteEducatorChild, setAthleteEducatorChild] = useState(false);
 	const [athleteAgeError, setAthleteAgeError] = useState<string | null>(null);
 
 	// Parent data
@@ -204,6 +206,7 @@ export function FeriasDesportivasEnrollmentPage() {
 		}
 		setAthleteAgeError(null);
 		setAthleteId(athlete.id);
+		setAthleteEducatorChild(athlete.isEducatorChild === true);
 		setChildName(athlete.name);
 		setChildBirthDate(athlete.birthDate);
 		setStep("edition");
@@ -364,7 +367,7 @@ export function FeriasDesportivasEnrollmentPage() {
 								setHealthNoContraindication={setHealthNoContraindication}
 								siblingDiscount={siblingDiscount}
 								setSiblingDiscount={setSiblingDiscount}
-								educatorChild={athleteId ? false : educatorChild === true}
+								educatorChild={athleteId ? athleteEducatorChild : educatorChild === true}
 								siblings={siblings}
 								setSiblings={setSiblings}
 								submitting={submitting}

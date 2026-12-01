@@ -277,6 +277,8 @@ export interface AthleteSearchResult {
 	archived?: boolean;
 	/** Signed link to the photo; only the admin search sets it. */
 	photoUrl?: string | null;
+	/** Son or daughter of an educator of the Colégio: the Férias educator discount applies. */
+	isEducatorChild?: boolean;
 }
 
 export interface ParentRenewalData {
