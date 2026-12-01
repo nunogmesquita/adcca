@@ -1,7 +1,9 @@
 import type { ColoniasEdition } from "@/api/colonias";
 import { FormStep, NavButtons } from "@/components/form";
 import { t } from "@/i18n";
+import { formatDate } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
+import { formatSchoolYear } from "@/utils/schoolYear";
 
 interface StepColoniasSummaryProps {
 	childName: string;
@@ -36,18 +38,24 @@ export function StepColoniasSummary({
 		<FormStep title={t("colonias.stepSummary.title")}>
 			<div className="space-y-3 border border-outline bg-surface p-4">
 				<SummaryRow label={t("colonias.stepSummary.child")} value={childName} />
-				<SummaryRow label={t("colonias.stepSummary.birthDate")} value={childBirthDate} />
+				<SummaryRow
+					label={t("colonias.stepSummary.birthDate")}
+					value={formatDate(childBirthDate)}
+				/>
 				{schoolYear && (
-					<SummaryRow label={t("colonias.stepSummary.schoolYear")} value={schoolYear} />
+					<SummaryRow
+						label={t("colonias.stepSummary.schoolYear")}
+						value={formatSchoolYear(schoolYear)}
+					/>
 				)}
 				<SummaryRow
 					label={t("colonias.stepSummary.guardian")}
-					value={`${parentName} (${parentEmail})`}
+					value={parentName ? `${parentName} (${parentEmail})` : "-"}
 				/>
 				<SummaryRow label={t("colonias.stepSummary.edition")} value={edition?.name ?? ""} />
 				<SummaryRow
 					label={t("colonias.stepSummary.dates")}
-					value={edition ? `${edition.startDate} — ${edition.endDate}` : ""}
+					value={edition ? `${formatDate(edition.startDate)} — ${formatDate(edition.endDate)}` : ""}
 				/>
 				<div className="border-t border-outline pt-3 flex justify-between text-base font-semibold">
 					<span>{t("colonias.stepSummary.total")}</span>

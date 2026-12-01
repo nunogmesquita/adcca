@@ -10,8 +10,9 @@ import {
 } from "@/api/athletes";
 import type { ColoniasEdition } from "@/api/colonias";
 import { fetchParents, type ParentListItem } from "@/api/parents";
-import { Field, FormSection } from "@/components/form";
+import { Field, FormSection, SelectField } from "@/components/form";
 import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
+import { SCHOOL_YEAR_OPTIONS } from "@/data/constants";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { t } from "@/i18n";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
@@ -258,10 +259,12 @@ export function CreateColoniasEnrollmentForm() {
 							max={yesterdayIso()}
 							required
 						/>
-						<Field
+						<SelectField
 							label={t("admin.shared.fieldLabels.schoolYear")}
 							value={schoolYear}
+							options={SCHOOL_YEAR_OPTIONS}
 							onChange={setSchoolYear}
+							nullable
 						/>
 					</div>
 				</FormSection>

@@ -21,6 +21,9 @@ export const SCHOOL_YEARS = [
 	{ key: "ANO_FAC_1", label: pt.data.schoolYears.ANO_FAC_1 },
 ] as const;
 
+/** The school years as select options, in order. */
+export const SCHOOL_YEAR_OPTIONS = SCHOOL_YEARS.map((sy) => ({ value: sy.key, label: sy.label }));
+
 export const RELATIONS = [
 	{ key: "PAI", label: pt.data.relations.PAI },
 	{ key: "MAE", label: pt.data.relations.MAE },
