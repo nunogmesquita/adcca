@@ -10,7 +10,6 @@ interface ColoniasEnrollmentRepository : JpaRepository<ColoniasEnrollment, UUID>
     fun findByParentId(parentId: UUID): List<ColoniasEnrollment>
     fun findByEditionIdAndParentId(editionId: UUID, parentId: UUID): List<ColoniasEnrollment>
     fun findByAthleteId(athleteId: UUID): List<ColoniasEnrollment>
-    fun findByParentIdAndBillingMonth(parentId: UUID, billingMonth: String): List<ColoniasEnrollment>
     fun countByEditionId(editionId: UUID): Long
 
     /** Confirmed = not on the waiting list and not cancelled — used for capacity checks. */

@@ -402,22 +402,6 @@ class FeriasDesportivasEnrollmentService(
         }
     }
 
-    /** The price of [selectedDays] at the edition's current rates for an athlete or not. */
-    internal fun calculateDayBasedPricing(
-        edition: FeriasDesportivasEdition,
-        selectedDays: List<LocalDate>,
-        isAdccaAthlete: Boolean,
-    ): FeriasQuote {
-        val dayPrice = (if (isAdccaAthlete) edition.pricePerDayAthlete else edition.pricePerDayNonAthlete)
-            ?: throw BadRequestException(Messages.FERIAS_DAY_PRICE_MISSING)
-        val prices = FeriasPrices(
-            day = dayPrice,
-            week = if (isAdccaAthlete) edition.pricePerWeekAthlete else edition.pricePerWeekNonAthlete,
-            edition = if (isAdccaAthlete) edition.pricePerEditionAthlete else edition.pricePerEditionNonAthlete,
-        )
-        return FeriasPricing.quote(FeriasCalendar.openDays(edition), selectedDays, prices)
-    }
-
     // --- Admin changes ---
 
     /** What changing the booking's days (and rate) would cost or give back, without changing it. */
@@ -591,14 +575,6 @@ class FeriasDesportivasEnrollmentService(
             enrollmentRepository.findBySiblingGroupId(groupId).filter { FeriasSiblingService.childKey(it) != mine },
         )
     }
-
-    @Transactional(readOnly = true)
-    fun listByParent(parentId: UUID): List<FeriasDesportivasEnrollment> =
-        enrollmentRepository.findByParentId(parentId)
-
-    @Transactional(readOnly = true)
-    fun listByParentAndMonth(parentId: UUID, billingMonth: String): List<FeriasDesportivasEnrollment> =
-        enrollmentRepository.findByParentIdAndBillingMonth(parentId, billingMonth)
 
     /** Confirmed places taken: excludes cancelled and waitlisted enrollments. */
     @Transactional(readOnly = true)
