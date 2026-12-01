@@ -244,16 +244,25 @@ data class PublicFeriasDesportivasEnrollmentRequest(
     /** A new child's "son or daughter of an educator of the Colégio"; an athlete's comes from their record. */
     val educatorChild: Boolean? = null,
 
-    /** Brothers and sisters signed up on the same form. */
+    /** Brothers and sisters signed up on the same form (a handful at most). */
     @field:jakarta.validation.Valid
+    @field:Size(max = MAX_SIBLINGS_ON_FORM)
     val siblings: List<PublicFeriasSibling>? = null,
 
+    @field:Size(max = 255)
     val parentName: String? = null,
 
+    @field:jakarta.validation.constraints.Email
+    @field:Size(max = 255)
     val parentEmail: String? = null,
 
+    // The same Portuguese mobile the Colónias and enrolment forms take.
+    @field:jakarta.validation.constraints.Pattern(regexp = "^$|^9\\d{8}$", message = Messages.PHONE_INVALID)
     val parentPhone: String? = null,
 )
+
+/** More brothers and sisters than any family signs up at once: refused as a bad request. */
+const val MAX_SIBLINGS_ON_FORM = 6
 
 /** A brother or sister signed up on the same form: days of their own, billed together. */
 data class PublicFeriasSibling(

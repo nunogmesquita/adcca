@@ -23,6 +23,7 @@ data class CreateColoniasEditionRequest(
     val endDate: LocalDate,
 
     @field:NotBlank(message = Messages.SEASON_REQUIRED)
+    @field:Size(max = 20)
     val season: String,
 
     @field:NotNull(message = Messages.PRICE_REQUIRED)
@@ -49,6 +50,7 @@ data class UpdateColoniasEditionRequest(
     val endDate: LocalDate,
 
     @field:NotBlank(message = Messages.SEASON_REQUIRED)
+    @field:Size(max = 20)
     val season: String,
 
     @field:NotNull(message = Messages.PRICE_REQUIRED)
@@ -74,7 +76,6 @@ data class ColoniasEditionResponse(
     val maxCapacity: Int?,
     @get:JsonProperty("waitlistEnabled")
     val waitlistEnabled: Boolean,
-    @field:Size(max = 2000)
     val observations: String?,
     @get:JsonProperty("isOpen")
     val isOpen: Boolean,
@@ -98,6 +99,7 @@ data class CreateColoniasEnrollmentRequest(
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
 
+    @field:Size(max = 50)
     val schoolYear: String? = null,
 
     @field:Size(max = 2000)
@@ -121,6 +123,7 @@ data class PublicColoniasEnrollmentRequest(
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
 
+    @field:Size(max = 50)
     val schoolYear: String? = null,
 
     @field:Size(max = 2000)
@@ -146,6 +149,7 @@ data class UpdateColoniasEnrollmentRequest(
     @field:NotNull(message = Messages.BIRTH_DATE_REQUIRED)
     val childBirthDate: LocalDate,
 
+    @field:Size(max = 50)
     val schoolYear: String? = null,
 
     @field:Size(max = 2000)
@@ -168,7 +172,6 @@ data class ColoniasEnrollmentResponse(
     val status: String,
     @get:JsonProperty("waitlisted")
     val waitlisted: Boolean,
-    @field:Size(max = 2000)
     val observations: String?,
     val createdAt: String?,
     /** Not 0 when billing the place failed: the admin bills it again. */
