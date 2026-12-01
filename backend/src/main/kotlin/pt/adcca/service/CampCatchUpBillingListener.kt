@@ -4,8 +4,9 @@ import java.time.LocalDate
 import java.time.YearMonth
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
-import org.springframework.transaction.annotation.Propagation
-import org.springframework.transaction.annotation.Transactional
+import org.springframework.transaction.PlatformTransactionManager
+import org.springframework.transaction.TransactionDefinition
+import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 
@@ -19,14 +20,19 @@ class CampCatchUpBillingListener(
     private val settingsService: SettingsService,
     private val invoiceGenerationService: InvoiceGenerationService,
     private val invoiceDeliveryService: InvoiceDeliveryService,
+    transactionManager: PlatformTransactionManager,
 ) {
+
+    // Each step commits on its own, outside the sign-up's (already committed) transaction.
+    private val newTransaction = TransactionTemplate(transactionManager).apply {
+        propagationBehavior = TransactionDefinition.PROPAGATION_REQUIRES_NEW
+    }
 
     private val log = LoggerFactory.getLogger(CampCatchUpBillingListener::class.java)
 
     // On its own thread, so the request's connection is released before ifthenpay and the PDFs.
     @org.springframework.scheduling.annotation.Async(pt.adcca.config.AsyncConfiguration.AFTER_COMMIT_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
-    @Transactional(propagation = Propagation.REQUIRES_NEW)
     fun onCampEnrollmentConfirmed(event: CampEnrollmentConfirmedEvent) {
         handle(event, LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID))
     }
@@ -35,8 +41,7 @@ class CampCatchUpBillingListener(
     fun handle(event: CampEnrollmentConfirmedEvent, today: LocalDate) {
         if (!monthAlreadyBilled(YearMonth.parse(event.billingMonth), today)) return
         try {
-            val invoice = invoiceGenerationService.generateCatchUpForCamp(event) ?: return
-            invoiceDeliveryService.deliver(invoice)
+            val invoice = bill(event) ?: return
             log.info(
                 "Catch-up invoice {} generated for {} enrollment {}",
                 invoice.id,
@@ -44,7 +49,7 @@ class CampCatchUpBillingListener(
                 event.enrollmentId,
             )
         } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
-            // Never fail the sign-up because of a billing/delivery hiccup; log for admin retry.
+            // Never fail the sign-up because of a billing/delivery hiccup: the bell lists the place.
             log.error(
                 "Failed to generate/send catch-up invoice for {} enrollment {}: {}",
                 event.program,
@@ -55,8 +60,18 @@ class CampCatchUpBillingListener(
         }
     }
 
+    /**
+     * Makes the place's off-cycle invoice and sends it. Generation and delivery each commit on their
+     * own: a delivery failure keeps the invoice, and a generation failure leaves the place unbilled,
+     * listed in the bell to bill again. Null when the place is no longer confirmed.
+     */
+    fun bill(event: CampEnrollmentConfirmedEvent): pt.adcca.model.Invoice? {
+        val invoice = newTransaction.execute { invoiceGenerationService.generateCatchUpForCamp(event) } ?: return null
+        return newTransaction.execute { invoiceDeliveryService.deliver(invoice) }
+    }
+
     /** The batch for [month] runs on its payment day; after that, new charges for it are missed. */
-    private fun monthAlreadyBilled(month: YearMonth, today: LocalDate): Boolean {
+    fun monthAlreadyBilled(month: YearMonth, today: LocalDate): Boolean {
         val current = YearMonth.from(today)
         val paymentDay = settingsService.getSettings().paymentDayOfMonth
         return month < current || (month == current && today.dayOfMonth >= paymentDay)

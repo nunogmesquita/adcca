@@ -46,6 +46,9 @@ class ColoniasControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var coloniasEnrollmentRepository: pt.adcca.repository.ColoniasEnrollmentRepository
 
+    @Autowired
+    private lateinit var coloniasEditionRepository: pt.adcca.repository.ColoniasEditionRepository
+
     private fun editionBody(): Map<String, Any?> = mapOf(
         "name" to "Colónias IT ${System.nanoTime()}",
         // Ahead, so the public form can still book it.
@@ -521,6 +524,38 @@ class ColoniasControllerIT : IntegrationTestBase() {
             )
             verifiedParent()
         }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `a place whose billing failed shows what is left, and billing it again sends the invoice`() {
+        val editionId = createEdition(mapOf("startDate" to "2026-07-20", "endDate" to "2026-07-24"))
+        val parent = parentRepository.save(
+            Parent(name = "Gap Parent", email = "gap-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        // As if the off-cycle invoice had failed: a confirmed place of a past month, on no invoice.
+        val place = coloniasEnrollmentRepository.save(
+            pt.adcca.model.ColoniasEnrollment(
+                edition = coloniasEditionRepository.findById(java.util.UUID.fromString(editionId)).orElseThrow(),
+                parent = parent,
+                childName = "Gap Child",
+                childBirthDate = LocalDate.of(2016, 3, 15),
+                amount = java.math.BigDecimal("130.00"),
+                billingMonth = "2026-07",
+            ),
+        )
+
+        mockMvc.get("/api/v1/admin/colonias/enrollments/${place.id}")
+            .andExpect { jsonPath("$.billingToSettle") { value(130.0) } }
+        mockMvc.get("/api/v1/admin/notifications")
+            .andExpect { jsonPath("$.campBillingGaps.items[?(@.enrollmentId == '${place.id}')].kind") { value("COLONIAS") } }
+
+        mockMvc.post("/api/v1/admin/colonias/enrollments/${place.id}/bill").andExpect {
+            status { isOk() }
+            jsonPath("$.billingToSettle") { value(0) }
+        }
+        assertEquals(1, invoiceRepository.findByParentId(parent.id!!).size)
+        mockMvc.post("/api/v1/admin/colonias/enrollments/${place.id}/bill")
+            .andExpect { status { isBadRequest() } }
     }
 
     private companion object {

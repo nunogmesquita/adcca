@@ -171,4 +171,6 @@ data class ColoniasEnrollmentResponse(
     @field:Size(max = 2000)
     val observations: String?,
     val createdAt: String?,
+    /** Not 0 when billing the place failed: the admin bills it again. */
+    val billingToSettle: BigDecimal = BigDecimal.ZERO,
 )

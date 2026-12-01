@@ -44,7 +44,7 @@ data class FeriasSiblingClaimNotification(
 
 /**
  * A camp place whose billing failed: [amount] still to charge (or to refund, when negative). It
- * clears once the admin bills it again. [kind] is FERIAS (Colónias later).
+ * clears once the admin bills it again. [kind] is FERIAS or COLONIAS.
  */
 data class CampBillingGapNotification(
     val kind: String,

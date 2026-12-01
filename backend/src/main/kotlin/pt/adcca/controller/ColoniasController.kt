@@ -33,8 +33,10 @@ import pt.adcca.service.PublicSubmitterResolver
 @RestController
 @RequestMapping("/api/v1")
 @Transactional(readOnly = true)
+@Suppress("TooManyFunctions")
 class ColoniasController(
     private val publicSubmitterResolver: PublicSubmitterResolver,
+    private val coloniasBillingGaps: pt.adcca.service.ColoniasBillingGaps,
     private val editionService: ColoniasEditionService,
     private val enrollmentService: ColoniasEnrollmentService,
 ) {
@@ -183,6 +185,13 @@ class ColoniasController(
         ).toPublicResponse()
     }
 
+    /** Bills again a place whose billing failed (the bell lists them), and sends the invoice. */
+    @PostMapping("/admin/colonias/enrollments/{id}/bill")
+    fun billAgain(@PathVariable id: UUID): ColoniasEnrollmentResponse {
+        coloniasBillingGaps.billAgain(id)
+        return enrollmentService.findById(id).toResponse()
+    }
+
     // --- Helpers ---
 
     private fun enrollFromRequest(request: CreateColoniasEnrollmentRequest): ColoniasEnrollmentResponse {
@@ -246,6 +255,7 @@ class ColoniasController(
             waitlisted = waitlisted,
             observations = observations,
             createdAt = createdAt?.toString(),
+            billingToSettle = if (coloniasBillingGaps.isGap(this)) amount else java.math.BigDecimal.ZERO,
         )
     }
 }

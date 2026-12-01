@@ -60,6 +60,7 @@ class AdminNotificationService(
     private val feriasBillingService: pt.adcca.service.FeriasBillingService,
     private val feriasSiblingService: pt.adcca.service.FeriasSiblingService,
     private val campRefundService: pt.adcca.service.CampRefundService,
+    private val coloniasBillingGaps: pt.adcca.service.ColoniasBillingGaps,
 ) {
 
     @Transactional(readOnly = true)
@@ -111,6 +112,15 @@ class AdminNotificationService(
                 parentName = gap.booking.parent.name,
                 editionName = gap.booking.edition.name,
                 amount = gap.toSettle,
+            )
+        } + coloniasBillingGaps.gaps().map { place ->
+            pt.adcca.controller.dto.CampBillingGapNotification(
+                kind = "COLONIAS",
+                enrollmentId = place.id.toString(),
+                childName = place.childName,
+                parentName = place.parent.name,
+                editionName = place.edition.name,
+                amount = place.amount,
             )
         }
         val campRefunds = campRefundService.pending().map {
