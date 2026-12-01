@@ -127,7 +127,9 @@ describe("LoginPage", () => {
 
 	it("says the email has no enrolments, not that the session ended, when it has no family", () => {
 		render(
-			<MemoryRouter initialEntries={["/login?perfil=encarregado&sessao=sem-inscricoes&festa=nenhuma"]}>
+			<MemoryRouter
+				initialEntries={["/login?perfil=encarregado&sessao=sem-inscricoes&festa=nenhuma"]}
+			>
 				<LoginPage />
 			</MemoryRouter>,
 		);
