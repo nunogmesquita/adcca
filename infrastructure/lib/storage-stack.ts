@@ -62,6 +62,27 @@ export class StorageStack extends cdk.Stack {
 			],
 		});
 
+		// Pull-request CI runs PR code with the read-only diff role, which may assume the CDK lookup
+		// role (ReadOnlyAccess). SSE-S3 objects need no KMS grant, so without this deny any PR could
+		// read every citizen card, medical exam and criminal record. Neither role needs the files.
+		this.documentsBucket.addToResourcePolicy(
+			new iam.PolicyStatement({
+				sid: "DenyPullRequestRoles",
+				effect: iam.Effect.DENY,
+				principals: [new iam.AnyPrincipal()],
+				actions: ["s3:GetObject*", "s3:ListBucket*"],
+				resources: [this.documentsBucket.bucketArn, this.documentsBucket.arnForObjects("*")],
+				conditions: {
+					ArnLike: {
+						"aws:PrincipalArn": [
+							`arn:aws:iam::${this.account}:role/cdk-*-lookup-role-*`,
+							`arn:aws:iam::${this.account}:role/adcca-github-diff`,
+						],
+					},
+				},
+			}),
+		);
+
 		// The site's CloudFront serves the team gallery (galeria-media/*) straight from this bucket,
 		// so parents' downloads use CloudFront's free tier. Only that prefix, and only through a
 		// distribution of this account (the frontend stack's; naming it here would make the two
