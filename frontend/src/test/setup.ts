@@ -1,5 +1,11 @@
 import "@testing-library/jest-dom/vitest";
+import { cleanup } from "@testing-library/react";
 import { afterEach } from "vitest";
+
+// Testing Library only unmounts by itself when vitest globals are on, and they are off here. Without
+// this, rendered hooks keep their timers and syncs running into later tests and past the file's
+// teardown, where React then fails with "window is not defined".
+afterEach(() => cleanup());
 
 // Pages remember the chosen season for the tab; each test starts without one.
 afterEach(() => sessionStorage.clear());
