@@ -29,6 +29,8 @@ class CampCatchUpBillingListenerTest {
     private lateinit var invoiceGenerationService: InvoiceGenerationService
     @Mock
     private lateinit var invoiceDeliveryService: InvoiceDeliveryService
+    @Mock
+    private lateinit var invoiceRepository: pt.adcca.repository.InvoiceRepository
 
     // Runs each step at once, as the real one would in its own transaction.
     private val transactionManager = org.mockito.Mockito.mock(
@@ -39,7 +41,9 @@ class CampCatchUpBillingListenerTest {
     }
 
     private val listener by lazy {
-        CampCatchUpBillingListener(settingsService, invoiceGenerationService, invoiceDeliveryService, transactionManager)
+        CampCatchUpBillingListener(
+            settingsService, invoiceGenerationService, invoiceDeliveryService, invoiceRepository, transactionManager,
+        )
     }
 
     private val paymentDay = 8
@@ -53,7 +57,19 @@ class CampCatchUpBillingListenerTest {
         grossAmount = BigDecimal("130.00"),
         netAmount = BigDecimal("130.00"),
         offCycle = true,
-    )
+    ).also { it.id = UUID.randomUUID() }
+
+    /** The delivery step re-reads the invoice; this is the copy it gets. */
+    private fun reread(invoice: Invoice): Invoice = Invoice(
+        parent = invoice.parent,
+        referenceMonth = invoice.referenceMonth,
+        grossAmount = invoice.grossAmount,
+        netAmount = invoice.netAmount,
+        offCycle = true,
+    ).also { copy ->
+        copy.id = invoice.id
+        whenever(invoiceRepository.findById(invoice.id!!)).thenReturn(java.util.Optional.of(copy))
+    }
 
     @BeforeEach
     fun stubSettings() {
@@ -79,10 +95,12 @@ class CampCatchUpBillingListenerTest {
         val confirmed = event("2026-07")
         val invoice = invoice()
         whenever(invoiceGenerationService.generateCatchUpForCamp(confirmed)).thenReturn(invoice)
+        val fresh = reread(invoice)
 
         listener.handle(confirmed, LocalDate.of(2026, 7, 20))
 
-        verify(invoiceDeliveryService).deliver(invoice)
+        // Delivered from the copy read in its own transaction, not the detached generated one.
+        verify(invoiceDeliveryService).deliver(org.mockito.kotlin.same(fresh), org.mockito.kotlin.isNull())
     }
 
     @Test
@@ -90,9 +108,10 @@ class CampCatchUpBillingListenerTest {
         val confirmed = event("2026-06")
         val invoice = invoice()
         whenever(invoiceGenerationService.generateCatchUpForCamp(confirmed)).thenReturn(invoice)
+        val fresh = reread(invoice)
 
         listener.handle(confirmed, LocalDate.of(2026, 7, 2))
 
-        verify(invoiceDeliveryService).deliver(invoice)
+        verify(invoiceDeliveryService).deliver(org.mockito.kotlin.same(fresh), org.mockito.kotlin.isNull())
     }
 }

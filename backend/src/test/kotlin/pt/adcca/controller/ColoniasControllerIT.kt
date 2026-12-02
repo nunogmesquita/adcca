@@ -559,6 +559,49 @@ class ColoniasControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `a place whose off-cycle invoice was never sent is listed, and billing it again sends that invoice`() {
+        val editionId = createEdition(mapOf("startDate" to "2026-07-20", "endDate" to "2026-07-24"))
+        val parent = parentRepository.save(
+            Parent(name = "Draft Parent", email = "draft-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        val place = coloniasEnrollmentRepository.save(
+            pt.adcca.model.ColoniasEnrollment(
+                edition = coloniasEditionRepository.findById(java.util.UUID.fromString(editionId)).orElseThrow(),
+                parent = parent,
+                childName = "Draft Child",
+                childBirthDate = LocalDate.of(2016, 3, 15),
+                amount = java.math.BigDecimal("130.00"),
+                billingMonth = "2026-07",
+                status = pt.adcca.model.ColoniasEnrollmentStatus.INVOICED,
+            ),
+        )
+        // As if the catch-up invoice was made but its delivery failed: off-cycle and still DRAFT.
+        val draft = pt.adcca.model.Invoice(
+            parent = parent, referenceMonth = "2026-07",
+            grossAmount = java.math.BigDecimal("130.00"), netAmount = java.math.BigDecimal("130.00"),
+            offCycle = true,
+        )
+        draft.lineItems.add(
+            pt.adcca.model.InvoiceLineItem(
+                invoice = draft, coloniasEnrollment = place, description = "Colónias - Draft Child",
+                amount = java.math.BigDecimal("130.00"), type = pt.adcca.model.LineItemType.COLONIAS,
+            ),
+        )
+        val draftId = invoiceRepository.save(draft).id!!
+
+        mockMvc.get("/api/v1/admin/notifications")
+            .andExpect { jsonPath("$.campBillingGaps.items[?(@.enrollmentId == '${place.id}')].kind") { value("COLONIAS") } }
+
+        mockMvc.post("/api/v1/admin/colonias/enrollments/${place.id}/bill").andExpect {
+            status { isOk() }
+            jsonPath("$.billingToSettle") { value(0) }
+        }
+        val invoices = invoiceRepository.findByParentId(parent.id!!)
+        assertEquals(listOf(draftId), invoices.map { it.id })
+        assertEquals(pt.adcca.model.InvoiceStatus.SENT, invoices.single().status)
+    }
+
+    @Test
     fun `an archived EE who signs up again is active and shown in the bell`() {
         val email = "back-${System.nanoTime()}@test.com"
         val archived = parentRepository.save(
