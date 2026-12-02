@@ -92,11 +92,14 @@ class InvoiceController(
 
     /** Manually sends a payment reminder for a single unpaid invoice. */
     @PostMapping("/{id}/remind")
+    // Each reminder commits on its own; the class default (read-only) made every write fail.
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     fun remindInvoice(@PathVariable id: UUID): ReminderResult =
         paymentReminderService.sendReminderForInvoice(id)
 
     /** Manually sends payment reminders to every parent with an unpaid (SENT / OVERDUE) invoice. */
     @PostMapping("/remind")
+    @Transactional(propagation = org.springframework.transaction.annotation.Propagation.NOT_SUPPORTED)
     fun remindAllUnpaid(): ReminderResult =
         paymentReminderService.sendRemindersForAllUnpaid()
 

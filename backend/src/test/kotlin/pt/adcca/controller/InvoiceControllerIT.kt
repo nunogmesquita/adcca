@@ -131,6 +131,33 @@ class InvoiceControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `POST remind saves what the reminder prepared`() {
+        val invoice = createInvoice()
+
+        mockMvc.post("/api/v1/admin/invoices/${invoice.id}/remind")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.failed") { value(0) }
+            }
+
+        // The reminder numbers the payment note; a read-only request transaction used to drop it.
+        assertEquals(true, invoiceRepository.findById(invoice.id!!).orElseThrow().paymentNoteNumber != null)
+    }
+
+    @Test
+    fun `POST remind all saves what the reminders prepared`() {
+        val invoice = createInvoice()
+
+        mockMvc.post("/api/v1/admin/invoices/remind")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.failed") { value(0) }
+            }
+
+        assertEquals(true, invoiceRepository.findById(invoice.id!!).orElseThrow().paymentNoteNumber != null)
+    }
+
+    @Test
     fun `POST cancel persists the cancellation`() {
         val invoice = createInvoice()
 
