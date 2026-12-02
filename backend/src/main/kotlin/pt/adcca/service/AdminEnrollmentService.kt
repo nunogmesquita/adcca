@@ -287,6 +287,13 @@ class AdminEnrollmentService(
         val added = saved.enrollments
             .filter { it.status == EnrollmentStatus.ACTIVE }
             .filter { (it.activity.sport to it.activity.level) in diff.addedKeys }
+        // Same as a new enrolment: an added confirmed seat joins the activity's default team.
+        added.forEach {
+            teamService.assignAthleteToDefaultTeam(
+                activityId = it.activity.id!!,
+                athleteId = athlete.id!!,
+            )
+        }
         if (added.isNotEmpty()) eventPublisher.publishEvent(EnrollmentsActivatedEvent(added.map { it.id!! }))
 
         // Notify parent of the enrollment diff, then reconcile archive state.

@@ -491,6 +491,41 @@ class AdminEnrollmentServiceTest {
     }
 
     @Test
+    fun `updateAdminEnrollment puts an added activity's athlete on its default team, not a kept one`() {
+        // Given a submission in Futsal PETIZES, and the admin adds Futsal INFANTIS
+        val submissionId = UUID.randomUUID()
+        val submission = createSubmissionWithEnrollment().apply { id = submissionId }
+        val kept = submission.enrollments.single().activity
+        val added = createActivity("2025/2026").apply { level = "INFANTIS" }
+        val request = createUpdateRequest().copy(
+            selections = listOf(
+                AdminEnrollmentSelectionRequest(sport = "Futsal", level = "PETIZES"),
+                AdminEnrollmentSelectionRequest(sport = "Futsal", level = "INFANTIS"),
+            ),
+        )
+        whenever(enrollmentSubmissionRepository.findById(submissionId)).thenReturn(Optional.of(submission))
+        whenever(athleteRepository.save(any<Athlete>())).thenAnswer { it.arguments[0] }
+        whenever(parentRepository.save(any<Parent>())).thenAnswer { it.arguments[0] }
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "PETIZES"))
+            .thenReturn(listOf(kept))
+        whenever(activityRepository.findBySeasonAndSportAndLevel("2025/2026", "Futsal", "INFANTIS"))
+            .thenReturn(listOf(added))
+        whenever(enrollmentStatusResolver.resolve(added)).thenReturn(EnrollmentStatus.ACTIVE)
+        whenever(enrollmentSubmissionRepository.save(any<EnrollmentSubmission>())).thenAnswer {
+            (it.arguments[0] as EnrollmentSubmission).apply {
+                enrollments.forEach { e -> if (e.id == null) e.id = UUID.randomUUID() }
+            }
+        }
+
+        // When
+        service.updateAdminEnrollment(submissionId, request)
+
+        // Then only the added activity places the athlete
+        verify(teamService).assignAthleteToDefaultTeam(added.id!!, submission.athlete.id!!)
+        verify(teamService, never()).assignAthleteToDefaultTeam(eq(kept.id!!), any())
+    }
+
+    @Test
     fun `updateAdminEnrollment throws NotFoundException when submission not found`() {
         val submissionId = UUID.randomUUID()
 
