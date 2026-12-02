@@ -451,6 +451,8 @@ object Messages {
     const val STAFF_COACHES_ADMIN_ONLY = "Só a direção pode juntar ou retirar treinadores da equipa."
     const val EQUIPMENT_OVERRIDE_INVOICED =
         "Esta encomenda já está faturada. Para mudar o valor, anule a fatura e volte a emiti-la."
+    const val EQUIPMENT_ITEMS_INVOICED =
+        "Esta encomenda já está faturada. Para mudar os artigos, anule a fatura e volte a emiti-la."
     const val PARENT_PORTAL_BIRTH_DATE_AGE_GROUP =
         "Com esta data de nascimento a criança muda de escalão. Fale com o clube (info@adcca.pt) para a corrigir."
     const val ENROLLMENT_ALREADY_SETTLED = "As faturas desta inscrição já foram acertadas"

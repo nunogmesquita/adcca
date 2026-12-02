@@ -33,7 +33,7 @@ const order = {
 	totalAmount: 20,
 	billingMonth: "2026-11",
 	status: "PENDING",
-	paymentStatus: "INVOICED",
+	paymentStatus: "NOT_INVOICED",
 	overrideAmount: null,
 	overrideReason: null,
 	createdAt: "2026-10-20T10:00:00Z",
@@ -122,6 +122,16 @@ describe("EquipmentOrderDetailPage sections", () => {
 			kits: [],
 			items: [{ itemId: "it-1", quantity: 2, size: null }],
 		});
+	});
+
+	it("offers no article edit once the order is invoiced", async () => {
+		// Given an order already on an invoice
+		api.fetchEquipmentOrderById.mockResolvedValue({ ...withItem, paymentStatus: "INVOICED" });
+		show();
+
+		// Then its articles are read-only: the invoice carries their total
+		await screen.findByText("Meias");
+		expect(screen.queryByRole("button", { name: "Editar artigos" })).toBeNull();
 	});
 
 	it("asks before discarding changed articles", async () => {

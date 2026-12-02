@@ -181,6 +181,11 @@ class EquipmentOrderService(
     @Transactional
     fun updateItems(orderId: UUID, kits: List<OrderKitRequest>, items: List<OrderItemRequest>): EquipmentOrder {
         val order = findById(orderId)
+        // The invoice already carries the old total: a new item would never be billed, and a
+        // removed one would stay charged. Change it there (cancel and reissue) instead.
+        if (order.paymentStatus != PaymentStatus.NOT_INVOICED) {
+            throw BadRequestException(Messages.EQUIPMENT_ITEMS_INVOICED)
+        }
         val built = orderLineBuilder.build(kits, items, order.items, order.kits)
         val hadDeliveries = EquipmentDelivery.hasDeliveries(order)
         order.items = EquipmentDelivery.carryOver(order.items, built.items)

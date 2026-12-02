@@ -613,6 +613,19 @@ class EquipmentOrderServiceTest {
     }
 
     @Test
+    fun `updateItems refuses an order that is already invoiced or paid`() {
+        for (status in listOf(PaymentStatus.INVOICED, PaymentStatus.PAID)) {
+            val order = orderWith(OrderItem(UUID.randomUUID().toString(), "Boné", 1, BigDecimal("10.00")))
+            order.paymentStatus = status
+
+            assertThrows(BadRequestException::class.java) {
+                service.updateItems(order.id!!, emptyList(), emptyList())
+            }
+            org.mockito.kotlin.verify(equipmentOrderRepository, org.mockito.kotlin.never()).save(order)
+        }
+    }
+
+    @Test
     fun `updateItems keeps a loose line whose item was deleted as it was bought`() {
         val goneId = UUID.randomUUID()
         val bag = createItem("Mochila", BigDecimal("20.00"))

@@ -475,6 +475,7 @@ function ItemsSection({
 	const kitItems = order.items.filter(isKitLine);
 	const extraItems = order.items.filter((i) => !isKitLine(i));
 	const sectionTitle = t("admin.equipment.sectionItems");
+	const invoiced = (order.paymentStatus ?? "NOT_INVOICED") !== "NOT_INVOICED";
 	const [ticking, setTicking] = useState(false);
 	const [tickError, setTickError] = useState<string | null>(null);
 	const cancelled = order.status === "CANCELLED";
@@ -509,7 +510,12 @@ function ItemsSection({
 
 	return (
 		<>
-			<DetailSection title={sectionTitle} count={order.items.length} onEdit={openEdit}>
+			{/* An invoiced order's items are changed by cancelling and reissuing its invoice. */}
+			<DetailSection
+				title={sectionTitle}
+				count={order.items.length}
+				onEdit={invoiced ? undefined : openEdit}
+			>
 				<div className="overflow-x-auto">
 					<table className="w-full text-sm">
 						<thead>
