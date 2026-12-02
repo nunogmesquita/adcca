@@ -358,6 +358,9 @@ jobs:
             -t adcca-service:latest \
             --load ./backend
 
+      # No Actions cache for the Trivy databases: the action saves about 1 GB per day per branch,
+      # which filled the repository's 10 GB cache and evicted the Maven, npm and NVD caches.
+      # Downloading the databases takes about a minute.
       - name: Run Trivy vulnerability scanner
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
@@ -365,7 +368,9 @@ jobs:
           severity: CRITICAL,HIGH
           exit-code: "1"
           format: table
+          cache: "false"
 
+      # Reuses the databases the scan above downloaded into the workspace.
       - name: Upload Trivy report (JSON)
         if: always()
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
@@ -375,6 +380,11 @@ jobs:
           exit-code: "0"
           format: json
           output: trivy-report.json
+          cache: "false"
+          skip-setup-trivy: "true"
+        env:
+          TRIVY_SKIP_DB_UPDATE: "true"
+          TRIVY_SKIP_JAVA_DB_UPDATE: "true"
 
       - name: Upload Trivy report artifact
         if: always()

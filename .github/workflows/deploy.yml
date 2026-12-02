@@ -54,6 +54,12 @@ jobs:
           cache: npm
           cache-dependency-path: infrastructure/package-lock.json
 
+      # Before the credentials, and without install scripts: a dependency's postinstall must
+      # never run with AWS access. (The infra deps need none.)
+      - name: Install infra deps
+        run: npm ci --ignore-scripts
+        working-directory: infrastructure
+
       - name: Configure AWS credentials (OIDC)
         uses: aws-actions/configure-aws-credentials@e1253824e5c10ff9df46874f81ed3ec929e19cfd # v6
         with:
@@ -72,10 +78,6 @@ jobs:
             exit 1
           fi
           echo "OK: the pull_request role cannot assume the CDK deploy role."
-
-      - name: Install infra deps
-        run: npm ci
-        working-directory: infrastructure
 
       - name: cdk diff
         id: diff
@@ -152,7 +154,7 @@ jobs:
 
       # ── 1. Deploy infrastructure ────────────────
       - name: Install infra deps
-        run: npm ci
+        run: npm ci --ignore-scripts
         working-directory: infrastructure
 
       - name: cdk deploy --all

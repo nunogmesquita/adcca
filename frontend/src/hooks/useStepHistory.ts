@@ -24,16 +24,16 @@ const SETTLE_CHECKS_MS = [120, 400];
  * page and puts it back once it closes. So the field lets go first, and the page is looked at again
  * after a moment and taken up if it was left behind.
  */
-function scrollToTop() {
+function scrollToTop(): ReturnType<typeof setTimeout>[] {
 	if (document.activeElement instanceof HTMLElement) document.activeElement.blur();
 	window.scrollTo(0, 0);
-	for (const delay of SETTLE_CHECKS_MS) {
+	return SETTLE_CHECKS_MS.map((delay) =>
 		setTimeout(() => {
 			if (window.scrollY !== 0 || (window.visualViewport?.offsetTop ?? 0) !== 0) {
 				window.scrollTo(0, 0);
 			}
-		}, delay);
-	}
+		}, delay),
+	);
 }
 
 /**
@@ -69,6 +69,11 @@ export function useStepHistory<S extends string>({
 	// The steps of this visit in history order, and where the visitor is among them
 	const entriesRef = useRef<S[]>([initialStep]);
 	const positionRef = useRef(0);
+
+	// The pending settle checks of the last step change; cleared when the form goes away, so none
+	// fires on a page (or a test's document) that no longer exists
+	const settleTimersRef = useRef<ReturnType<typeof setTimeout>[]>([]);
+	useEffect(() => () => settleTimersRef.current.forEach(clearTimeout), []);
 
 	// Replace the current history entry with the initial step state on mount
 	// This ensures the first popstate after pressing back has our state format
@@ -106,7 +111,8 @@ export function useStepHistory<S extends string>({
 
 		// A new step starts at the top: otherwise a shorter step inherits the old scroll position and
 		// the browser clamps it, leaving the visitor looking at the navigation buttons.
-		scrollToTop();
+		settleTimersRef.current.forEach(clearTimeout);
+		settleTimersRef.current = scrollToTop();
 
 		// If this change was triggered by popstate, don't push again
 		if (isPopstateRef.current) {
