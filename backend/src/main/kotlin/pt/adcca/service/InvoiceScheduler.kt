@@ -20,7 +20,8 @@ import pt.adcca.repository.ParentRepository
  *
  * On every later day of the month it heals what the payment-day run missed (the container was down
  * at 08:00, or one parent failed): parents still without a live regular invoice get one, and
- * invoices left in DRAFT by a failed delivery are delivered. Admins can run the same pass by hand.
+ * invoices left in DRAFT by a failed delivery are delivered. Every day it also sends club catch-up
+ * invoices whose delivery failed. Admins can run the same pass by hand.
  *
  * Invoices go OVERDUE, and get reminders, from [PaymentReminderScheduler] once their due date passes.
  */
@@ -46,6 +47,7 @@ class InvoiceScheduler(
 
     /** What one pass generated and delivered; null when [today] is before the month's payment day. */
     fun runForDate(today: LocalDate): BatchResult? {
+        deliverUnsentCatchUps()
         val settings = settingsService.getSettings()
         if (today.dayOfMonth < settings.paymentDayOfMonth) {
             log.debug("Today ({}) is before payment day ({}), skipping", today.dayOfMonth, settings.paymentDayOfMonth)
@@ -65,8 +67,7 @@ class InvoiceScheduler(
 
         for (parent in parentRepository.findAll()) {
             try {
-                val invoice = invoiceToDeliver(parent.id!!, referenceMonth) ?: continue
-                invoiceDeliveryService.deliver(invoice)
+                if (!deliverMonthInvoice(parent.id!!, referenceMonth)) continue
                 generated++
             } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
                 log.error("Error generating invoice for parent {}: {}", parent.id, e.message, e)
@@ -78,13 +79,38 @@ class InvoiceScheduler(
         return BatchResult(referenceMonth, generated, errors)
     }
 
-    /** The month's invoice still to send: a new one, or a DRAFT whose delivery failed; null when done. */
-    private fun invoiceToDeliver(parentId: java.util.UUID, referenceMonth: String): pt.adcca.model.Invoice? {
+    /**
+     * Sends the month's invoice still to send: a new one, or a DRAFT whose delivery failed. False
+     * when there is nothing to send. A DRAFT is re-read in the delivery's transaction: its parent is
+     * a lazy reference the payment email must load.
+     */
+    private fun deliverMonthInvoice(parentId: java.util.UUID, referenceMonth: String): Boolean {
         val existing = invoiceRepository.findLiveRegular(parentId, referenceMonth)
-        return when {
-            existing == null -> invoiceGenerationService.generateForParent(parentId, referenceMonth)
-            existing.status == InvoiceStatus.DRAFT -> existing
-            else -> null
+        when {
+            existing == null -> {
+                val invoice = invoiceGenerationService.generateForParent(parentId, referenceMonth) ?: return false
+                invoiceDeliveryService.deliver(invoice)
+            }
+            existing.status == InvoiceStatus.DRAFT -> invoiceDeliveryService.deliverById(existing.id!!)
+            else -> return false
+        }
+        return true
+    }
+
+    /**
+     * Sends the club catch-up invoices whose delivery failed (see [EnrollmentCatchUpBillingListener]),
+     * so a late joiner's first fee still reaches the parent. Only those older than an hour, so a
+     * catch-up still being sent is not sent twice.
+     */
+    private fun deliverUnsentCatchUps() {
+        val before = java.time.Instant.now().minus(java.time.Duration.ofHours(1))
+        for (invoice in invoiceRepository.findUnsentClubCatchUps(before)) {
+            try {
+                invoiceDeliveryService.deliverById(invoice.id!!)
+                log.info("Sent catch-up invoice {} left unsent by a failed delivery", invoice.id)
+            } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
+                log.error("Error sending catch-up invoice {}: {}", invoice.id, e.message, e)
+            }
         }
     }
 

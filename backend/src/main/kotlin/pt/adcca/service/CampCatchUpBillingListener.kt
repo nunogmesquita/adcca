@@ -9,6 +9,7 @@ import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
+import pt.adcca.repository.InvoiceRepository
 
 /**
  * Bills a colónias place that was confirmed after its billing month's invoice run (a late
@@ -20,6 +21,7 @@ class CampCatchUpBillingListener(
     private val settingsService: SettingsService,
     private val invoiceGenerationService: InvoiceGenerationService,
     private val invoiceDeliveryService: InvoiceDeliveryService,
+    private val invoiceRepository: InvoiceRepository,
     transactionManager: PlatformTransactionManager,
 ) {
 
@@ -62,12 +64,21 @@ class CampCatchUpBillingListener(
 
     /**
      * Makes the place's off-cycle invoice and sends it. Generation and delivery each commit on their
-     * own: a delivery failure keeps the invoice, and a generation failure leaves the place unbilled,
-     * listed in the bell to bill again. Null when the place is no longer confirmed.
+     * own: a delivery failure keeps the invoice in DRAFT, and a generation failure leaves the place
+     * unbilled; either way the bell lists the place to bill again. Null when the place is no longer
+     * confirmed.
      */
     fun bill(event: CampEnrollmentConfirmedEvent): pt.adcca.model.Invoice? {
         val invoice = newTransaction.execute { invoiceGenerationService.generateCatchUpForCamp(event) } ?: return null
-        return newTransaction.execute { invoiceDeliveryService.deliver(invoice) }
+        return deliver(invoice.id!!)
+    }
+
+    /**
+     * Sends the off-cycle invoice [invoiceId]. It is re-read in the delivery's own transaction: the
+     * entity from the generation step is detached, and the email reads its (lazy) parent.
+     */
+    fun deliver(invoiceId: java.util.UUID): pt.adcca.model.Invoice? = newTransaction.execute {
+        invoiceDeliveryService.deliver(invoiceRepository.findById(invoiceId).orElseThrow())
     }
 
     /** The batch for [month] runs on its payment day; after that, new charges for it are missed. */

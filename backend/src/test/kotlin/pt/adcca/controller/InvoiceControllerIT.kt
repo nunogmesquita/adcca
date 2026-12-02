@@ -34,6 +34,8 @@ class InvoiceControllerIT : IntegrationTestBase() {
     private lateinit var invoiceRepository: InvoiceRepository
     @Autowired
     private lateinit var transactionRepository: IfthenpayTransactionRepository
+    @Autowired
+    private lateinit var jdbcTemplate: org.springframework.jdbc.core.JdbcTemplate
 
     private fun createInvoice(): Invoice {
         val parent = parentRepository.save(
@@ -128,6 +130,53 @@ class InvoiceControllerIT : IntegrationTestBase() {
                 jsonPath("$.revenuePerSport") { isArray() }
                 jsonPath("$.topDebtors") { isArray() }
             }
+    }
+
+    @Test
+    fun `POST remind saves what the reminder prepared`() {
+        val invoice = createInvoice()
+
+        mockMvc.post("/api/v1/admin/invoices/${invoice.id}/remind")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.failed") { value(0) }
+            }
+
+        // The reminder numbers the payment note; a read-only request transaction used to drop it.
+        assertEquals(true, invoiceRepository.findById(invoice.id!!).orElseThrow().paymentNoteNumber != null)
+    }
+
+    @Test
+    fun `POST remind all saves what the reminders prepared`() {
+        val invoice = createInvoice()
+
+        mockMvc.post("/api/v1/admin/invoices/remind")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.failed") { value(0) }
+            }
+
+        assertEquals(true, invoiceRepository.findById(invoice.id!!).orElseThrow().paymentNoteNumber != null)
+    }
+
+    @Test
+    fun `POST run-batch sends a club catch-up invoice whose delivery failed`() {
+        // A catch-up invoice made two hours ago and never sent: off-cycle, still DRAFT.
+        val unsent = createInvoice().apply {
+            offCycle = true
+            status = InvoiceStatus.DRAFT
+        }.let { invoiceRepository.save(it) }
+        jdbcTemplate.update("UPDATE invoices SET created_at = now() - interval '2 hours' WHERE id = ?", unsent.id)
+        // One just made is left alone: its own delivery may still be running.
+        val fresh = createInvoice().apply {
+            offCycle = true
+            status = InvoiceStatus.DRAFT
+        }.let { invoiceRepository.save(it) }
+
+        mockMvc.post("/api/v1/admin/invoices/run-batch").andExpect { status { isOk() } }
+
+        assertEquals(InvoiceStatus.SENT, invoiceRepository.findById(unsent.id!!).orElseThrow().status)
+        assertEquals(InvoiceStatus.DRAFT, invoiceRepository.findById(fresh.id!!).orElseThrow().status)
     }
 
     @Test

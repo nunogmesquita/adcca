@@ -77,6 +77,31 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     )
     fun coloniasBilled(): List<UUID>
 
+    /**
+     * Colónias places on an off-cycle invoice still in DRAFT: the catch-up invoice was made but its
+     * delivery failed, so the parent has no payment data. Regular DRAFTs are healed by the daily run.
+     */
+    @Query(
+        """
+        SELECT li.coloniasEnrollment.id FROM InvoiceLineItem li
+        WHERE li.coloniasEnrollment IS NOT NULL
+          AND li.invoice.offCycle = true
+          AND li.invoice.status = pt.adcca.model.InvoiceStatus.DRAFT
+        """,
+    )
+    fun coloniasInUnsentDraft(): List<UUID>
+
+    /** The off-cycle DRAFT invoice holding the colónias place [placeId], if its delivery failed. */
+    @Query(
+        """
+        SELECT li.invoice.id FROM InvoiceLineItem li
+        WHERE li.coloniasEnrollment.id = :placeId
+          AND li.invoice.offCycle = true
+          AND li.invoice.status = pt.adcca.model.InvoiceStatus.DRAFT
+        """,
+    )
+    fun unsentDraftForColonias(placeId: UUID): List<UUID>
+
     /** Enrollments whose monthly fee for [referenceMonth] is already on one of the parent's live invoices. */
     @Query(
         """

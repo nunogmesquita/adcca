@@ -37,6 +37,24 @@ interface InvoiceRepository : JpaRepository<Invoice, UUID> {
     )
     fun findLiveRegular(@Param("parentId") parentId: UUID, @Param("referenceMonth") referenceMonth: String): Invoice?
 
+    /**
+     * Club catch-up invoices (off-cycle, athlete fees only) still in DRAFT, made before [before]:
+     * their delivery failed, so the parent has no payment data. Camp invoices (Férias, Colónias)
+     * are left out: those are sent again from the bell, by hand.
+     */
+    @Query(
+        """
+        select i from Invoice i
+        where i.offCycle = true and i.status = pt.adcca.model.InvoiceStatus.DRAFT and i.createdAt < :before
+          and not exists (
+            select li from InvoiceLineItem li
+            where li.invoice = i
+              and (li.feriasDesportivasEnrollment is not null or li.coloniasEnrollment is not null)
+          )
+        """,
+    )
+    fun findUnsentClubCatchUps(@Param("before") before: java.time.Instant): List<Invoice>
+
     fun findByStatus(status: InvoiceStatus): List<Invoice>
     fun findByStatusAndDueDateBefore(status: InvoiceStatus, date: LocalDate): List<Invoice>
     fun findByStatusIn(statuses: Collection<InvoiceStatus>): List<Invoice>
