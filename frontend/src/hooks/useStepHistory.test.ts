@@ -267,6 +267,28 @@ describe("useStepHistory", () => {
 		vi.useRealTimers();
 	});
 
+	it("drops the pending checks when the form goes away", () => {
+		// Given a step change whose settle checks are still pending
+		vi.useFakeTimers();
+		const scrollTo = vi.spyOn(window, "scrollTo").mockImplementation(() => {});
+		Object.defineProperty(window, "scrollY", { value: 900, configurable: true });
+		const { rerender, unmount } = renderHook(
+			({ step }) => useStepHistory({ step, setStep: vi.fn(), initialStep: "summary" }),
+			{ initialProps: { step: "summary" } },
+		);
+		rerender({ step: "uploads" });
+		expect(scrollTo).toHaveBeenCalledTimes(1);
+
+		// When the form unmounts
+		unmount();
+		vi.advanceTimersByTime(500);
+
+		// Then none of them runs
+		expect(scrollTo).toHaveBeenCalledTimes(1);
+		Object.defineProperty(window, "scrollY", { value: 0, configurable: true });
+		vi.useRealTimers();
+	});
+
 	describe("goBack", () => {
 		function setup() {
 			const setStep = vi.fn();
