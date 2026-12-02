@@ -6,7 +6,6 @@ import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
@@ -27,15 +26,24 @@ import pt.adcca.model.enums.ParentRelation
 @MockitoSettings(strictness = Strictness.LENIENT)
 class EnrollmentCatchUpBillingListenerTest {
 
-    @InjectMocks
-    private lateinit var listener: EnrollmentCatchUpBillingListener
-
     @Mock
     private lateinit var settingsService: SettingsService
     @Mock
     private lateinit var invoiceGenerationService: InvoiceGenerationService
     @Mock
     private lateinit var invoiceDeliveryService: InvoiceDeliveryService
+
+    // Runs each step at once, as the real one would in its own transaction.
+    private val transactionManager = org.mockito.Mockito.mock(
+        org.springframework.transaction.PlatformTransactionManager::class.java,
+    ).also {
+        whenever(it.getTransaction(anyOrNull()))
+            .thenReturn(org.springframework.transaction.support.SimpleTransactionStatus())
+    }
+
+    private val listener by lazy {
+        EnrollmentCatchUpBillingListener(settingsService, invoiceGenerationService, invoiceDeliveryService, transactionManager)
+    }
 
     private fun settingsWithDay(day: Int) {
         val settings = AssociationSettings()
@@ -63,7 +71,7 @@ class EnrollmentCatchUpBillingListenerTest {
         listener.handle(EnrollmentsActivatedEvent(listOf(UUID.randomUUID())), LocalDate.of(2026, 10, 7))
 
         verify(invoiceGenerationService, never()).generateCatchUpForEnrollments(any(), any())
-        verify(invoiceDeliveryService, never()).deliver(any(), anyOrNull())
+        verify(invoiceDeliveryService, never()).deliverById(any())
     }
 
     @Test
@@ -76,7 +84,22 @@ class EnrollmentCatchUpBillingListenerTest {
         listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
 
         verify(invoiceGenerationService).generateCatchUpForEnrollments(ids, "2026-10")
-        verify(invoiceDeliveryService, times(1)).deliver(inv)
+        verify(invoiceDeliveryService, times(1)).deliverById(inv.id!!)
+    }
+
+    @Test
+    fun `a failed delivery keeps the invoice and still sends the other parents' invoices`() {
+        settingsWithDay(8)
+        val ids = listOf(UUID.randomUUID(), UUID.randomUUID())
+        val failing = invoice()
+        val other = invoice()
+        whenever(invoiceGenerationService.generateCatchUpForEnrollments(ids, "2026-10")).thenReturn(listOf(failing, other))
+        whenever(invoiceDeliveryService.deliverById(failing.id!!)).thenThrow(RuntimeException("SES down"))
+
+        // Must not throw: the generated invoice is already committed, and the daily run sends it.
+        listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
+
+        verify(invoiceDeliveryService).deliverById(other.id!!)
     }
 
     @Test
@@ -87,7 +110,7 @@ class EnrollmentCatchUpBillingListenerTest {
 
         listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
 
-        verify(invoiceDeliveryService, never()).deliver(any(), anyOrNull())
+        verify(invoiceDeliveryService, never()).deliverById(any())
     }
 
     @Test
@@ -100,7 +123,7 @@ class EnrollmentCatchUpBillingListenerTest {
         // Must not throw.
         listener.handle(EnrollmentsActivatedEvent(ids), LocalDate.of(2026, 10, 20))
 
-        verify(invoiceDeliveryService, never()).deliver(any(), anyOrNull())
+        verify(invoiceDeliveryService, never()).deliverById(any())
     }
 
     @Test

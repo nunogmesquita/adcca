@@ -47,6 +47,13 @@ class InvoiceDeliveryService(
     }
 
     /**
+     * [deliver] for an invoice made in an earlier transaction: it is re-read here, so the payment
+     * email can load its (lazy) parent and lines instead of failing on a detached entity.
+     */
+    @Transactional
+    fun deliverById(invoiceId: java.util.UUID): Invoice = deliver(invoiceRepository.findById(invoiceId).orElseThrow())
+
+    /**
      * Like [deliver] but without the payment email, for a caller that tells the parent itself (the
      * Férias booking email): due date, note number and payment instruments, and the invoice SENT.
      */

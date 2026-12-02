@@ -147,7 +147,7 @@ class InvoiceSchedulerTest {
         verify(invoiceGenerationService, never()).generateForParent(sent.id!!, "2026-10")
         verify(invoiceDeliveryService, never()).deliver(sentInvoice)
         verify(invoiceDeliveryService).deliver(newInvoice)
-        verify(invoiceDeliveryService).deliver(draftInvoice)
+        verify(invoiceDeliveryService).deliverById(draftInvoice.id!!)
         assertEquals(2, result!!.generated)
     }
 
