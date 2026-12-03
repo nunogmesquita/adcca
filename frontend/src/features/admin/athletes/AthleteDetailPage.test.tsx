@@ -4,6 +4,24 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ActiveSeasonContext } from "@/contexts/ActiveSeasonContext";
 import { AthleteDetailPage } from "./AthleteDetailPage";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/client", async (original) => ({
+	...(await original<typeof import("@/api/client")>()),
+	fetchActiveSeason: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+vi.mock("@/api/coGuardians", async (original) => ({
+	...(await original<typeof import("@/api/coGuardians")>()),
+	fetchCoGuardians: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+vi.mock("@/api/coachFamily", async (original) => ({
+	...(await original<typeof import("@/api/coachFamily")>()),
+	fetchAthleteCoachFamily: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+vi.mock("@/api/equipment", async (original) => ({
+	...(await original<typeof import("@/api/equipment")>()),
+	fetchAllEquipmentOrders: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 const mockNavigate = vi.fn();
 
 const route = vi.hoisted(() => ({ search: new URLSearchParams() }));

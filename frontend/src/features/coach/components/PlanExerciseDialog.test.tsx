@@ -5,6 +5,12 @@ import { NO_DETAILS } from "@/api/coachLibrary";
 import type { DraftExercise } from "../plan/utPlan";
 import { PlanExerciseDialog } from "./PlanExerciseDialog";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/coachReferencial", async (original) => ({
+	...(await original<typeof import("@/api/coachReferencial")>()),
+	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 afterEach(cleanup);
 
 const fromLibrary: DraftExercise = {

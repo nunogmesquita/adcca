@@ -356,6 +356,7 @@ describe("AuthProvider on a reload with expired tokens", () => {
 		cognito.currentUser.getSession.mockImplementation((cb) => cb(null, cognito.session));
 		cleanup();
 		localStorage.clear();
+		vi.unstubAllGlobals();
 	});
 
 	function refreshFailsWith(code?: string) {
@@ -403,6 +404,8 @@ describe("AuthProvider on a reload with expired tokens", () => {
 	});
 
 	it("forgets the last user on sign-out", () => {
+		// Sign-out revokes the refresh token at Cognito in the background.
+		vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response("{}")));
 		renderProvider();
 		act(() => screen.getByRole("button", { name: "logout" }).click());
 		expect(localStorage.getItem(LAST_USER_KEY)).toBeNull();

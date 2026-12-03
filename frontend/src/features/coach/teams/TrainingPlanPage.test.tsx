@@ -7,6 +7,16 @@ import type { UtPlan } from "@/api/coachPlans";
 import { TeamProvider } from "./TeamContext";
 import { TrainingPlanPage } from "./TrainingPlanPage";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/coachReferencial", async (original) => ({
+	...(await original<typeof import("@/api/coachReferencial")>()),
+	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+vi.mock("@/api/coachPhysical", async (original) => ({
+	...(await original<typeof import("@/api/coachPhysical")>()),
+	fetchPhysicalOverview: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 const plans = vi.hoisted(() => ({
 	fetchPlan: vi.fn(),
 	savePlan: vi.fn(),

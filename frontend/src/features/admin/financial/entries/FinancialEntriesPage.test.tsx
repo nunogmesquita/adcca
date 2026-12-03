@@ -6,6 +6,12 @@ import { deleteEntry, fetchCategories, fetchEntries, generateRecurring } from "@
 import { fetchInvoices, runInvoiceBatch } from "@/api/invoices";
 import { FinancialEntriesPage } from "./FinancialEntriesPage";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/paymentAttachments", async (original) => ({
+	...(await original<typeof import("@/api/paymentAttachments")>()),
+	fetchAttachments: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 vi.mock("@/api/financial", () => ({
 	fetchCategories: vi.fn(),
 	fetchEntries: vi.fn(),

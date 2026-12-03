@@ -6,6 +6,15 @@ import type { ActivityGroupResponse } from "@/api/client";
 import { SCHOOL_YEARS } from "@/data/constants";
 import { StepActivities } from "./StepActivities";
 
+// The schedule notes are not what these tests are about: the built-in ones, as when the API is down.
+vi.mock("@/api/client", async (original) => {
+	const actual = await original<typeof import("@/api/client")>();
+	return {
+		...actual,
+		fetchSchedulesContent: vi.fn().mockResolvedValue(actual.SCHEDULES_CONTENT_FALLBACK),
+	};
+});
+
 afterEach(() => {
 	cleanup();
 });

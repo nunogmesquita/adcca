@@ -7,12 +7,19 @@ import { afterEach } from "vitest";
 // teardown, where React then fails with "window is not defined".
 afterEach(() => cleanup());
 
-// No test reaches the network: an unmocked fetch fails at once, as it would offline, instead of
-// waiting on localhost or a real AWS host. A test that wants fetch mocks or stubs it.
+// No test reaches the network. An unmocked fetch fails at once, as it would offline, and the test
+// that made it fails too, naming the URL, so a screen's hidden calls are mocked on purpose. A test
+// that wants fetch mocks the API function or stubs fetch.
+const unmockedFetches: string[] = [];
 globalThis.fetch = (input: RequestInfo | URL) => {
 	const url = input instanceof Request ? input.url : String(input);
+	unmockedFetches.push(url);
 	return Promise.reject(new TypeError(`fetch failed: tests must not reach the network (${url})`));
 };
+afterEach(() => {
+	const urls = unmockedFetches.splice(0);
+	if (urls.length > 0) throw new Error(`Unmocked fetch: ${urls.join(", ")}`);
+});
 
 // Pages remember the chosen season for the tab; each test starts without one.
 afterEach(() => globalThis.sessionStorage?.clear());

@@ -5,6 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { deleteParent, fetchParents } from "@/api/parents";
 import { ParentsPage } from "./ParentsPage";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/coachFamily", async (original) => ({
+	...(await original<typeof import("@/api/coachFamily")>()),
+	fetchGuardianCoaches: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 const mockNavigate = vi.fn();
 
 vi.mock("react-router", async (importOriginal) => ({

@@ -4,6 +4,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { NewsArticle } from "@/api/news";
 import { NewsForm } from "./NewsForm";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/athletes", async (original) => ({
+	...(await original<typeof import("@/api/athletes")>()),
+	fetchAthletesWithoutImageConsent: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 const {
 	mockCreateNewsArticle,
 	mockDeleteNewsArticle,
