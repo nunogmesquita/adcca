@@ -1,7 +1,8 @@
+import { Suspense } from "react";
 import { Outlet } from "react-router";
 import { useAuth } from "@/auth/AuthContext";
 import { type PanelNavItem, PanelShell } from "@/components/layout/PanelShell";
-import { ICONS } from "@/components/ui";
+import { ICONS, LoadingState } from "@/components/ui";
 import { ActiveSeasonProvider, useActiveSeasonStatus } from "@/contexts/ActiveSeasonContext";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { ThemeProvider } from "@/contexts/ThemeContext";
@@ -80,7 +81,10 @@ export function AdminLayout() {
 					banner={<ActiveSeasonWarning />}
 				>
 					<ReadOnlyProvider readOnly={false}>
-						<Outlet />
+						{/* Pages load on first visit (AdminApp): the panel stays put while one downloads. */}
+						<Suspense fallback={<LoadingState />}>
+							<Outlet />
+						</Suspense>
 					</ReadOnlyProvider>
 				</PanelShell>
 			</ActiveSeasonProvider>
