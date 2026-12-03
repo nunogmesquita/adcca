@@ -17,6 +17,7 @@ import org.xml.sax.InputSource
 import java.io.StringReader
 import org.springframework.web.client.RestClient
 import org.springframework.web.client.RestClientException
+import org.springframework.web.client.RestClientResponseException
 import org.springframework.web.client.body
 import pt.adcca.config.IfthenpayProperties
 
@@ -147,12 +148,17 @@ class IfthenpayClient(
         }
     }
 
+    // The cause is dropped on purpose: see the catch.
+    @Suppress("SwallowedException")
     private fun <T : Any> call(what: String, block: () -> T?): T =
         try {
             block() ?: throw IfthenpayException("$what: empty response")
         } catch (e: RestClientException) {
-            // Message only: the request URL for Pay By Link contains the gateway key.
-            throw IfthenpayException("$what: ifthenpay call failed (${e.javaClass.simpleName})", e)
+            // No cause: an I/O error's message holds the request URL, which carries the gateway or
+            // backoffice key, and the log alert would email it. The kinds and status are enough.
+            val status = (e as? RestClientResponseException)?.let { ", HTTP ${it.statusCode.value()}" } ?: ""
+            val kind = e.mostSpecificCause.javaClass.simpleName
+            throw IfthenpayException("$what: ifthenpay call failed (${e.javaClass.simpleName}: $kind$status)")
         }
 
     private fun formatAmount(amount: BigDecimal): String = amount.setScale(2, RoundingMode.HALF_UP).toPlainString()
