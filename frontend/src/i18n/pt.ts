@@ -1297,6 +1297,7 @@ export const pt = {
 			declarationsAll: "As declarações valem para todas as crianças desta inscrição.",
 			repeated:
 				"Esta criança já está nesta inscrição (mesmo NIF, ou mesmo nome e data de nascimento).",
+			athlete: "É atleta da ADCCA: fica com o preço de atleta.",
 		},
 		editionCards: {
 			title: "Escolha a edição",

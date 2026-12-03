@@ -1,6 +1,7 @@
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { validateNif } from "@/utils/validation";
 import { isFeriasAge } from "./feriasAge";
+import { feriasPricing } from "./feriasPricing";
 
 /** A brother or sister signed up on the same form, with days of their own. */
 export interface FeriasSiblingDraft {
@@ -8,9 +9,11 @@ export interface FeriasSiblingDraft {
 	childName: string;
 	childBirthDate: string;
 	childNif: string;
-	/** Only asked when the edition has an educator discount. */
+	/** Only asked when the edition has an educator discount, and never of an athlete. */
 	educatorChild: boolean | null;
 	selectedDays: string[];
+	/** The club's athlete check (NIF and birth date) found them: the server books them as the athlete. */
+	isAdccaAthlete?: boolean;
 }
 
 export function newSiblingDraft(days: string[]): FeriasSiblingDraft {
@@ -35,7 +38,9 @@ export function siblingReady(
 		isFeriasAge(draft.childBirthDate, edition.startDate) &&
 		draft.childNif.length === 9 &&
 		validateNif(draft.childNif) &&
-		(edition.educatorDiscountPercent == null || draft.educatorChild !== null) &&
+		(edition.educatorDiscountPercent == null ||
+			draft.isAdccaAthlete === true ||
+			draft.educatorChild !== null) &&
 		draft.selectedDays.length > 0
 	);
 }
@@ -86,4 +91,18 @@ export function bestDiscount(
 	const sibling = withSibling ? (edition.siblingDiscountPercent ?? 0) : 0;
 	const educator = educatorChild ? (edition.educatorDiscountPercent ?? 0) : 0;
 	return Math.max(sibling, educator) || null;
+}
+
+/**
+ * What a sibling costs, as the server charges it: the athlete rate for an athlete (who has no
+ * educator discount), and the sibling discount, or the educator one when bigger.
+ */
+export function siblingPricing(edition: FeriasDesportivasEdition, sibling: FeriasSiblingDraft) {
+	const athlete = sibling.isAdccaAthlete === true;
+	return feriasPricing(
+		edition,
+		sibling.selectedDays,
+		athlete,
+		bestDiscount(edition, true, !athlete && sibling.educatorChild === true),
+	);
 }

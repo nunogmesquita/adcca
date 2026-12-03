@@ -1,14 +1,15 @@
+import { useEffect } from "react";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { Field } from "@/components/form";
 import { YesNoField } from "@/components/form/YesNoField";
 import { Alert, Button } from "@/components/ui";
+import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
 import { tomorrowIso } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { validateNif, yesterdayIso } from "@/utils/validation";
 import { isFeriasAge } from "../feriasAge";
-import { feriasPricing } from "../feriasPricing";
-import { bestDiscount, type FeriasSiblingDraft, newSiblingDraft } from "../siblingDrafts";
+import { type FeriasSiblingDraft, newSiblingDraft, siblingPricing } from "../siblingDrafts";
 import { FeriasDayPicker } from "./FeriasDayPicker";
 
 interface FeriasSiblingsEditorProps {
@@ -32,88 +33,21 @@ export function FeriasSiblingsEditor({
 	defaultDays,
 	repeated,
 }: Readonly<FeriasSiblingsEditorProps>) {
-	function update(key: string, change: Partial<FeriasSiblingDraft>) {
-		setSiblings(siblings.map((s) => (s.key === key ? { ...s, ...change } : s)));
-	}
-
 	return (
 		<section className="space-y-4">
-			{siblings.map((sibling, index) => {
-				const pricing = feriasPricing(
-					edition,
-					sibling.selectedDays,
-					false,
-					bestDiscount(edition, true, sibling.educatorChild === true),
-				);
-				return (
-					<div key={sibling.key} className="space-y-3 border border-outline bg-surface p-4">
-						<div className="flex items-center justify-between gap-2">
-							<h3 className="text-sm font-semibold text-on-surface">
-								{t("ferias.siblings.title", { number: String(index + 2) })}
-							</h3>
-							<Button
-								variant="secondary"
-								size="sm"
-								onClick={() => setSiblings(siblings.filter((s) => s.key !== sibling.key))}
-							>
-								{t("ferias.siblings.remove")}
-							</Button>
-						</div>
-						<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-							<Field
-								label={t("ferias.stepChildInfo.fullName")}
-								value={sibling.childName}
-								onChange={(childName) => update(sibling.key, { childName })}
-								required
-								colSpan={2}
-							/>
-							<Field
-								label={t("ferias.stepChildInfo.birthDate")}
-								value={sibling.childBirthDate}
-								type="date"
-								max={yesterdayIso()}
-								onChange={(childBirthDate) => update(sibling.key, { childBirthDate })}
-								validate={(d) => isFeriasAge(d, edition.startDate)}
-								errorMessage={t("ferias.stepChildInfo.ageOutOfRange")}
-								required
-							/>
-							<Field
-								label={t("ferias.stepChildInfo.nif")}
-								value={sibling.childNif}
-								onChange={(childNif) => update(sibling.key, { childNif })}
-								digitsOnly
-								maxLength={9}
-								validate={validateNif}
-								errorMessage={t("enrollment.validation.invalidNif")}
-								required
-							/>
-						</div>
-						{repeated?.has(sibling.key) && <Alert>{t("ferias.siblings.repeated")}</Alert>}
-						{edition.educatorDiscountPercent != null && (
-							<YesNoField
-								question={t("ferias.stepChildInfo.educatorQuestion", {
-									percent: String(edition.educatorDiscountPercent),
-								})}
-								name={`sibling-educator-${sibling.key}`}
-								value={sibling.educatorChild}
-								onChange={(educatorChild) => update(sibling.key, { educatorChild })}
-							/>
-						)}
-						<FeriasDayPicker
-							edition={edition}
-							isAdccaAthlete={false}
-							selectedDays={sibling.selectedDays}
-							setSelectedDays={(selectedDays) => update(sibling.key, { selectedDays })}
-							bookableFrom={tomorrowIso()}
-						/>
-						{pricing.total > 0 && (
-							<p className="text-sm font-medium text-on-surface">
-								{t("ferias.siblings.price", { amount: money(pricing.total) })}
-							</p>
-						)}
-					</div>
-				);
-			})}
+			{siblings.map((sibling, index) => (
+				<SiblingCard
+					key={sibling.key}
+					edition={edition}
+					sibling={sibling}
+					number={index + 2}
+					repeated={repeated?.has(sibling.key) === true}
+					onChange={(change) =>
+						setSiblings(siblings.map((s) => (s.key === sibling.key ? { ...s, ...change } : s)))
+					}
+					onRemove={() => setSiblings(siblings.filter((s) => s.key !== sibling.key))}
+				/>
+			))}
 			<Button
 				variant="outline"
 				onClick={() => setSiblings([...siblings, newSiblingDraft(defaultDays)])}
@@ -126,5 +60,106 @@ export function FeriasSiblingsEditor({
 					: t("ferias.siblings.hint")}
 			</p>
 		</section>
+	);
+}
+
+interface SiblingCardProps {
+	edition: FeriasDesportivasEdition;
+	sibling: FeriasSiblingDraft;
+	/** Their place on the form: the first child is 1. */
+	number: number;
+	repeated: boolean;
+	onChange: (change: Partial<FeriasSiblingDraft>) => void;
+	onRemove: () => void;
+}
+
+/**
+ * One brother or sister. The same athlete check as the first child's (NIF and birth date) tells
+ * whether the server will book them as an athlete, so the price shown is the one charged.
+ */
+function SiblingCard({
+	edition,
+	sibling,
+	number,
+	repeated,
+	onChange,
+	onRemove,
+}: Readonly<SiblingCardProps>) {
+	const match = useAthleteMatchCheck({
+		name: "",
+		birthDate: sibling.childBirthDate,
+		nif: sibling.childNif,
+		cc: "",
+	});
+	const athlete = match != null;
+	useEffect(() => {
+		if ((sibling.isAdccaAthlete === true) !== athlete) onChange({ isAdccaAthlete: athlete });
+	}, [athlete, sibling.isAdccaAthlete, onChange]);
+	const pricing = siblingPricing(edition, { ...sibling, isAdccaAthlete: athlete });
+
+	return (
+		<div className="space-y-3 border border-outline bg-surface p-4">
+			<div className="flex items-center justify-between gap-2">
+				<h3 className="text-sm font-semibold text-on-surface">
+					{t("ferias.siblings.title", { number: String(number) })}
+				</h3>
+				<Button variant="secondary" size="sm" onClick={onRemove}>
+					{t("ferias.siblings.remove")}
+				</Button>
+			</div>
+			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
+				<Field
+					label={t("ferias.stepChildInfo.fullName")}
+					value={sibling.childName}
+					onChange={(childName) => onChange({ childName })}
+					required
+					colSpan={2}
+				/>
+				<Field
+					label={t("ferias.stepChildInfo.birthDate")}
+					value={sibling.childBirthDate}
+					type="date"
+					max={yesterdayIso()}
+					onChange={(childBirthDate) => onChange({ childBirthDate })}
+					validate={(d) => isFeriasAge(d, edition.startDate)}
+					errorMessage={t("ferias.stepChildInfo.ageOutOfRange")}
+					required
+				/>
+				<Field
+					label={t("ferias.stepChildInfo.nif")}
+					value={sibling.childNif}
+					onChange={(childNif) => onChange({ childNif })}
+					digitsOnly
+					maxLength={9}
+					validate={validateNif}
+					errorMessage={t("enrollment.validation.invalidNif")}
+					required
+				/>
+			</div>
+			{repeated && <Alert>{t("ferias.siblings.repeated")}</Alert>}
+			{edition.educatorDiscountPercent != null && !athlete && (
+				<YesNoField
+					question={t("ferias.stepChildInfo.educatorQuestion", {
+						percent: String(edition.educatorDiscountPercent),
+					})}
+					name={`sibling-educator-${sibling.key}`}
+					value={sibling.educatorChild}
+					onChange={(educatorChild) => onChange({ educatorChild })}
+				/>
+			)}
+			<FeriasDayPicker
+				edition={edition}
+				isAdccaAthlete={athlete}
+				selectedDays={sibling.selectedDays}
+				setSelectedDays={(selectedDays) => onChange({ selectedDays })}
+				bookableFrom={tomorrowIso()}
+			/>
+			{athlete && <Alert>{t("ferias.siblings.athlete")}</Alert>}
+			{pricing.total > 0 && (
+				<p className="text-sm font-medium text-on-surface">
+					{t("ferias.siblings.price", { amount: money(pricing.total) })}
+				</p>
+			)}
+		</div>
 	);
 }
