@@ -146,16 +146,12 @@ class ParentPortalInvoiceService(
 
     companion object {
         private val PAYABLE = setOf(InvoiceStatus.SENT, InvoiceStatus.OVERDUE)
-        private const val SEPTEMBER = 9
 
         /**
-         * The season a billing month ("2026-11") belongs to: September opens a season, so
-         * "2026-11" is "2026/2027" and "2027-07" still is, like [pt.adcca.service.SeasonDateWindow].
+         * The season a billing month ("2026-11") belongs to, by [pt.adcca.service.SeasonDateWindow]:
+         * "2026-08" through "2027-07" are "2026/2027".
          */
-        fun seasonOf(referenceMonth: String): String {
-            val month = java.time.YearMonth.parse(referenceMonth)
-            val first = if (month.monthValue >= SEPTEMBER) month.year else month.year - 1
-            return "$first/${first + 1}"
-        }
+        fun seasonOf(referenceMonth: String): String =
+            pt.adcca.service.SeasonDateWindow.seasonOf(java.time.YearMonth.parse(referenceMonth).atDay(1))
     }
 }

@@ -207,7 +207,7 @@ class AgendaService(
      * week of 31 July. The season turns over on 1 August, so in August it is the season to come.
      */
     internal fun seasonWeek(monday: LocalDate, today: LocalDate): LocalDate {
-        val startYear = if (today.monthValue >= AUGUST) today.year else today.year - 1
+        val startYear = SeasonDateWindow.startYearOf(today)
         val first = mondayOf(LocalDate.of(startYear, SEPTEMBER, 1))
         val last = mondayOf(LocalDate.of(startYear + 1, JULY, LAST_DAY_OF_JULY))
         return monday.coerceIn(first, last)
@@ -234,7 +234,6 @@ class AgendaService(
 
     private companion object {
         const val RESULTS_WEEKS_BACK = 8L
-        const val AUGUST = 8
         const val SEPTEMBER = 9
         const val JULY = 7
         const val LAST_DAY_OF_JULY = 31

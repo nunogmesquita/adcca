@@ -116,7 +116,7 @@ class EquipmentOrderService(
     /**
      * Orders belonging to the given season. An order has no season column, so it is attributed by
      * its [EquipmentOrder.billingMonth] (yyyy-MM): the order belongs to the season whose financial
-     * window (1 Sep – 31 Aug, see [SeasonDateWindow]) contains that month. This yields exactly one
+     * window (1 Aug – 31 Jul, see [SeasonDateWindow]) contains that month. This yields exactly one
      * season per order and, for athlete orders placed during the enrolled season, lines up with the
      * athlete's enrollment season.
      */

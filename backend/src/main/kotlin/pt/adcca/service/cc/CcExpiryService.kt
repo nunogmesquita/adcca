@@ -69,7 +69,7 @@ class CcExpiryService(
         const val WARNING_DAYS = 60L
 
         /** Every season runs from 1 September to 31 July. */
-        val SEASON_END: MonthDay = MonthDay.of(7, 31)
+        val SEASON_END: MonthDay = pt.adcca.service.SeasonDateWindow.END
 
         /** First season end on or after [today]. */
         fun nextSeasonEnd(today: LocalDate, seasonEnd: MonthDay): LocalDate {

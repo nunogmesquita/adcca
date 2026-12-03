@@ -6,7 +6,10 @@ enum class FinancialPeriod {
     THIS_YEAR,
     LAST_YEAR,
 
-    /** A sports season window (1 Sept of the first year to 31 Aug of the second), resolved from the season name. */
+    /**
+     * A sports season window (1 Aug of the first year to 31 Jul of the second, see SeasonDateWindow),
+     * resolved from the season name.
+     */
     BY_SEASON,
     CUSTOM,
 }

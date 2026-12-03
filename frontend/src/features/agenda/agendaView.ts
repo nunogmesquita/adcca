@@ -1,6 +1,7 @@
 import type { AgendaGame } from "@/api/agenda";
 import { lisbonParts, startOfWeek } from "@/features/coach/calendar/calendarDates";
 import { t } from "@/i18n";
+import { seasonOfDate } from "@/utils/seasonBounds";
 
 /** One side of a game as a row shows it: home first, as the fixture is written. */
 export interface Side {
@@ -150,8 +151,7 @@ export function weekRange(from: string, to: string): string {
  * season turns over on 1 August, so in August the agenda already looks at the season to come.
  */
 export function seasonWeeks(today: string): { first: string; last: string } {
-	const [year, month] = today.split("-").map(Number) as [number, number];
-	const start = month >= 8 ? year : year - 1;
+	const start = Number(seasonOfDate(today).slice(0, 4));
 	return {
 		first: startOfWeek(`${start}-09-01`),
 		last: startOfWeek(`${start + 1}-07-31`),

@@ -1,4 +1,7 @@
-/** 1 August to 31 July of a season named "2026/2027"; null for anything else. */
+/**
+ * 1 August to 31 July of a season named "2026/2027"; null for anything else. The backend's
+ * SeasonDateWindow is the same rule: keep the two in step.
+ */
 export function seasonBounds(season: string): { from: string; to: string } | null {
 	const match = /^(\d{4})\/(\d{4})$/.exec(season);
 	if (!match) return null;
