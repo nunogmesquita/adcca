@@ -1,4 +1,4 @@
-import { cleanup, render, screen, within } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { liveStore } from "../live/liveQueue";
@@ -158,7 +158,8 @@ describe("TeamDetailLayout", () => {
 			api.fetchTeamById.mockResolvedValue(team);
 			show();
 			await screen.findByText("Conteúdo do plantel");
-			expect(scrolled).toContain("Plantel");
+			// The tab scrolls in an effect after the render, which a slow machine runs a little later.
+			await waitFor(() => expect(scrolled).toContain("Plantel"));
 		} finally {
 			Element.prototype.scrollIntoView = original;
 		}
