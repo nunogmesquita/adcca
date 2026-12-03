@@ -4,6 +4,12 @@ import { ApiError } from "@/api/http";
 import { type PortalMe, updatePortalMe } from "@/api/parentPortal";
 import { ParentEditDialog } from "./ParentEditDialog";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/client", async (original) => ({
+	...(await original<typeof import("@/api/client")>()),
+	fetchActiveSeason: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 vi.mock("@/api/parentPortal", async (original) => ({
 	...(await original<typeof import("@/api/parentPortal")>()),
 	updatePortalMe: vi.fn(),

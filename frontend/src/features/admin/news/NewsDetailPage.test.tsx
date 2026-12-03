@@ -6,6 +6,12 @@ import type { NewsArticle } from "@/api/news";
 import { ReadOnlyProvider } from "@/contexts/ReadOnlyContext";
 import { NewsDetailPage } from "./NewsDetailPage";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/athletes", async (original) => ({
+	...(await original<typeof import("@/api/athletes")>()),
+	fetchAthletesWithoutImageConsent: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 const api = vi.hoisted(() => ({
 	fetchAdminNews: vi.fn(),
 	fetchAdminNewsArticle: vi.fn(),

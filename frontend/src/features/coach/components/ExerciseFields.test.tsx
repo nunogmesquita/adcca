@@ -5,6 +5,12 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { type ExerciseForm, emptyExerciseForm } from "../library/exerciseForm";
 import { ExerciseFields } from "./ExerciseFields";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/coachReferencial", async (original) => ({
+	...(await original<typeof import("@/api/coachReferencial")>()),
+	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 afterEach(cleanup);
 
 function Harness({ initial, spy }: { initial: ExerciseForm; spy: (f: ExerciseForm) => void }) {

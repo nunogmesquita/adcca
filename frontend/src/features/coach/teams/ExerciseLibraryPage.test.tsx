@@ -5,6 +5,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { Exercise, ExerciseSummary } from "@/api/coachLibrary";
 import { ExerciseLibraryPage } from "./ExerciseLibraryPage";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/coachReferencial", async (original) => ({
+	...(await original<typeof import("@/api/coachReferencial")>()),
+	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 const api = vi.hoisted(() => ({
 	fetchExercises: vi.fn(),
 	fetchExercise: vi.fn(),

@@ -9,6 +9,12 @@ import type { GameOutletContext } from "./GameContext";
 import { GameStatsPage } from "./GameStatsPage";
 import { TeamProvider } from "./TeamContext";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/coachReferencial", async (original) => ({
+	...(await original<typeof import("@/api/coachReferencial")>()),
+	fetchReferencial: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 const live = vi.hoisted(() => ({
 	fetchLive: vi.fn(),
 	correctEvent: vi.fn(),

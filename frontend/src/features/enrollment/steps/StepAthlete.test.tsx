@@ -3,6 +3,12 @@ import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { StepAthlete } from "./StepAthlete";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/client", async (original) => ({
+	...(await original<typeof import("@/api/client")>()),
+	fetchActiveSeason: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 afterEach(() => {
 	cleanup();
 });

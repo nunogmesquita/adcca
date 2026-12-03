@@ -3,6 +3,16 @@ import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { AdminApp } from "./AdminApp";
 
+// Data the screen loads on the side, not what these tests are about: it fails as it would offline.
+vi.mock("@/api/adminNotifications", async (original) => ({
+	...(await original<typeof import("@/api/adminNotifications")>()),
+	fetchAdminNotifications: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+vi.mock("@/api/seasons", async (original) => ({
+	...(await original<typeof import("@/api/seasons")>()),
+	fetchActiveSeasonName: vi.fn().mockRejectedValue(new Error("not under test")),
+}));
+
 vi.mock("@/auth/AuthContext", () => ({
 	useAuth: () => ({
 		user: { name: "Ana", email: "ana@adcca.pt", isAdmin: true, isCoach: false },
