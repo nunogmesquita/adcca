@@ -160,4 +160,21 @@ class IfthenpayClientTest {
         }
         assertFalse(e.message!!.contains("GATEWAY-KEY"))
     }
+
+    @Test
+    fun `a network failure keeps the backoffice key out of the whole cause chain`() {
+        // Given the payments list can't be reached (the error message names the full URL)
+        server.expect(requestTo(org.hamcrest.Matchers.startsWith("https://list.test/")))
+            .andRespond { throw java.net.SocketTimeoutException("Read timed out") }
+
+        // When
+        val e = assertThrows(IfthenpayException::class.java) {
+            client.listPayments(java.time.LocalDateTime.now(), java.time.LocalDateTime.now())
+        }
+
+        // Then nothing that gets logged holds the key, and the kind of failure is still told
+        val chain = generateSequence<Throwable>(e) { it.cause }.joinToString("\n") { it.toString() }
+        assertFalse(chain.contains(properties.backofficeKey), chain)
+        assertEquals(true, e.message!!.contains("SocketTimeoutException"), e.message)
+    }
 }

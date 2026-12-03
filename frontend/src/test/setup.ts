@@ -7,6 +7,13 @@ import { afterEach } from "vitest";
 // teardown, where React then fails with "window is not defined".
 afterEach(() => cleanup());
 
+// No test reaches the network: an unmocked fetch fails at once, as it would offline, instead of
+// waiting on localhost or a real AWS host. A test that wants fetch mocks or stubs it.
+globalThis.fetch = (input: RequestInfo | URL) => {
+	const url = input instanceof Request ? input.url : String(input);
+	return Promise.reject(new TypeError(`fetch failed: tests must not reach the network (${url})`));
+};
+
 // Pages remember the chosen season for the tab; each test starts without one.
 afterEach(() => sessionStorage.clear());
 

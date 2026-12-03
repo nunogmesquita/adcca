@@ -8,9 +8,9 @@ import { money } from "@/utils/money";
 import { FeriasSiblingsEditor } from "../components/FeriasSiblingsEditor";
 import { feriasPricing } from "../feriasPricing";
 import {
-	bestDiscount,
 	type FeriasSiblingDraft,
 	repeatedSiblings,
+	siblingPricing,
 	siblingReady,
 } from "../siblingDrafts";
 
@@ -188,17 +188,7 @@ export function StepFeriasSummary({
 					<span>
 						{money(
 							pricing.total +
-								siblings.reduce(
-									(sum, s) =>
-										sum +
-										feriasPricing(
-											edition,
-											s.selectedDays,
-											false,
-											bestDiscount(edition, true, s.educatorChild === true),
-										).total,
-									0,
-								),
+								siblings.reduce((sum, s) => sum + siblingPricing(edition, s).total, 0),
 						)}
 					</span>
 				</div>

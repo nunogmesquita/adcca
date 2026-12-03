@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { bestDiscount, newSiblingDraft, repeatedSiblings, siblingReady } from "./siblingDrafts";
+import {
+	bestDiscount,
+	newSiblingDraft,
+	repeatedSiblings,
+	siblingPricing,
+	siblingReady,
+} from "./siblingDrafts";
 
 const edition = {
 	startDate: "2026-12-21",
@@ -25,6 +31,30 @@ describe("siblingDrafts", () => {
 		expect(
 			siblingReady({ ...draft, educatorChild: false, childBirthDate: "2022-01-01" }, edition),
 		).toBe(false);
+	});
+
+	it("asks an athlete no educator question, and prices them at the athlete rate", () => {
+		// Given an edition at 20 a day for others and 10 for athletes
+		const priced = {
+			...edition,
+			endDate: "2026-12-23",
+			pricePerDayNonAthlete: 20,
+			pricePerDayAthlete: 10,
+		} as FeriasDesportivasEdition;
+		const draft = {
+			...newSiblingDraft(["2026-12-21"]),
+			childName: "Ana",
+			childBirthDate: "2017-04-04",
+			childNif: "123456789",
+			educatorChild: true,
+		};
+
+		// Then an athlete pays the athlete rate less the sibling discount, without the educator one
+		expect(siblingPricing(priced, draft).total).toBe(17);
+		expect(siblingPricing(priced, { ...draft, isAdccaAthlete: true }).total).toBe(9);
+		expect(siblingReady({ ...draft, educatorChild: null, isAdccaAthlete: true }, priced)).toBe(
+			true,
+		);
 	});
 
 	it("takes the bigger discount, never both", () => {
