@@ -117,6 +117,15 @@ jobs:
         run: mvn verify --no-transfer-progress
         working-directory: backend
 
+      # The Trivy job scans an image of this jar instead of setting up Java to build it again.
+      - name: Upload backend jar
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+        with:
+          name: backend-jar
+          path: backend/target/adcca-service-*.jar
+          if-no-files-found: error
+          retention-days: 1
+
       - name: Upload coverage report
         if: always()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
@@ -202,8 +211,28 @@ jobs:
         run: npm run lint && npm run typecheck
         working-directory: e2e
 
+      # The browser download is cached per Playwright version (about 150 MB, one entry per
+      # upgrade); the system libraries it needs still come from apt on every run.
+      - name: Playwright version
+        id: playwright
+        run: echo "version=$(node -p "require('@playwright/test/package.json').version")" >> "$GITHUB_OUTPUT"
+        working-directory: e2e
+
+      - name: Cache Playwright browsers
+        id: playwright-cache
+        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-${{ runner.os }}-${{ steps.playwright.outputs.version }}
+
       - name: Install Chromium
+        if: steps.playwright-cache.outputs.cache-hit != 'true'
         run: npx playwright install --with-deps chromium
+        working-directory: e2e
+
+      - name: Install Chromium system dependencies
+        if: steps.playwright-cache.outputs.cache-hit == 'true'
+        run: npx playwright install-deps chromium
         working-directory: e2e
 
       - name: Run Playwright
@@ -332,16 +361,12 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
-      - name: Set up Java 21
-        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6
+      # The jar test-backend built and tested, so it is not compiled a second time.
+      - name: Download backend jar
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          distribution: temurin
-          java-version: 21
-          cache: maven
-
-      - name: Build JAR
-        run: mvn package -DskipTests --no-transfer-progress
-        working-directory: backend
+          name: backend-jar
+          path: backend/target
 
       # Build for arm64 to match what actually ships to the Graviton instance,
       # otherwise Trivy would be scanning a different image than production runs.

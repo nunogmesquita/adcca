@@ -1,3 +1,4 @@
+// @vitest-environment jsdom
 import { describe, expect, it, vi } from "vitest";
 import type { ClientErrorReport } from "@/api/clientErrors";
 import { ApiError } from "@/api/http";
