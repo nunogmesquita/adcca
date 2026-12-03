@@ -51,6 +51,9 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
     @Autowired
     private lateinit var coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository
 
+    @Autowired
+    private lateinit var feriasEnrollmentRepository: pt.adcca.repository.FeriasDesportivasEnrollmentRepository
+
     @org.springframework.test.context.bean.override.mockito.MockitoSpyBean
     private lateinit var storageService: pt.adcca.service.StorageService
 
@@ -519,6 +522,47 @@ class FeriasDesportivasControllerIT : IntegrationTestBase() {
             status { isBadRequest() }
             jsonPath("$.detail") { value(org.hamcrest.Matchers.containsString("já é atleta da ADCCA")) }
         }
+    }
+
+    @Test
+    fun `an athlete's NIF alone tells a stranger nothing`() {
+        // Given an athlete whose NIF a stranger knows, but not the birth date
+        val editionId = createEdition()
+        val owner = parentRepository.save(
+            Parent(name = "Owner", email = "fd-probe-owner-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
+        )
+        val nif = "245678905"
+        athleteRepository.save(
+            Athlete(name = "Real Athlete", birthDate = LocalDate.of(2015, 3, 10), gender = Gender.M, parent = owner)
+                .apply { this.nif = nif },
+        )
+        val email = "fd-probe-${System.nanoTime()}@test.com"
+        fun child(nifValue: String, birth: String) = mapOf(
+            "childName" to "Probe",
+            "childBirthDate" to birth,
+            "childNif" to nifValue,
+            "selectedDays" to listOf("2027-07-06"),
+        )
+
+        // When they book that NIF as a new child, and again as a sibling, with another birth date
+        mockMvc.post("/api/v1/ferias-desportivas/enrollments") {
+            contentType = MediaType.APPLICATION_JSON
+            header(ParentVerificationTokenService.HEADER, tokenService.issue(email))
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "editionId" to editionId,
+                    "parentName" to "Stranger",
+                    "parentEmail" to email,
+                    "healthDeclaration" to true,
+                    "siblings" to listOf(child(nif, "2016-04-11")),
+                ) + child("256789010", "2016-05-12"),
+            )
+        }.andExpect {
+            // Then both are booked as anyone's child would be, at the non-athlete rate
+            status { isCreated() }
+        }
+        val booked = feriasEnrollmentRepository.findByEditionId(java.util.UUID.fromString(editionId))
+        assertThat(booked).hasSize(2).noneMatch { it.isAdccaAthlete || it.athlete != null }
     }
 
     @Test

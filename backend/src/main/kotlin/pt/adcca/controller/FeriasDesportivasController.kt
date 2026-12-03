@@ -31,6 +31,7 @@ import pt.adcca.controller.dto.UpdateFeriasDesportivasEditionRequest
 import pt.adcca.controller.dto.UpdateFeriasDesportivasEnrollmentRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
+import pt.adcca.model.Athlete
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.FeriasDesportivasType
@@ -381,9 +382,9 @@ class FeriasDesportivasController(
         if (submitter.athleteId == null && request.childNif.isNullOrBlank()) {
             throw BadRequestException(Messages.FERIAS_CHILD_NIF_REQUIRED)
         }
-        // A "new" child whose NIF is an active athlete's must take the athlete path, where the
-        // parent proves the link before the athlete rate applies.
-        if (submitter.athleteId == null && isActiveAthleteNif(request.childNif)) {
+        // A "new" child who is an active athlete must take the athlete path, where the parent proves
+        // the link before the athlete rate applies.
+        if (submitter.athleteId == null && activeAthlete(request.childNif, request.childBirthDate) != null) {
             throw BadRequestException(Messages.FERIAS_CHILD_IS_ATHLETE)
         }
 
@@ -443,10 +444,7 @@ class FeriasDesportivasController(
         parentId: UUID,
         sibling: PublicFeriasSibling,
     ): FeriasBookingResult {
-        val athlete = athleteMatchService.findMatches(cc = null, nif = sibling.childNif, name = null, birthDate = null)
-            .filter { it.tier == MatchTier.CONFIDENT && it.athlete.deletedAt == null }
-            .map { it.athlete }
-            .firstOrNull()
+        val athlete = activeAthlete(sibling.childNif, sibling.childBirthDate)
         if (athlete != null && athlete.parent.id != parentId) {
             throw BadRequestException(
                 Messages.FERIAS_CHILD_IS_ATHLETE,
@@ -487,10 +485,20 @@ class FeriasDesportivasController(
     private fun findAthlete(id: UUID) =
         athleteRepository.findById(id).orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(id)) }
 
-    private fun isActiveAthleteNif(nif: String?): Boolean =
-        !nif.isNullOrBlank() &&
+    /**
+     * The active athlete with this NIF and birth date, as the form's athlete check matches. Anyone who
+     * verifies an email can call this endpoint, so a NIF alone must not tell them a child trains here.
+     */
+    private fun activeAthlete(nif: String?, birthDate: LocalDate): Athlete? =
+        if (nif.isNullOrBlank()) {
+            null
+        } else {
             athleteMatchService.findMatches(cc = null, nif = nif, name = null, birthDate = null)
-                .any { it.tier == MatchTier.CONFIDENT && it.athlete.deletedAt == null }
+                .firstOrNull {
+                    it.tier == MatchTier.CONFIDENT && it.athlete.deletedAt == null && it.athlete.birthDate == birthDate
+                }
+                ?.athlete
+        }
 
     private fun performEnrollment(
         editionId: String,
