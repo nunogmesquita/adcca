@@ -314,4 +314,16 @@ class BillingFlowIT : IntegrationTestBase() {
 
         assertEquals(null, october)
     }
+
+    @Test
+    fun `a catch-up invoice leaves out a fee the month's regular invoice already billed`() {
+        val (parent, athlete) = parentWithAthlete()
+        val enrollment = enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 10, 1))
+        invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!
+        invoiceRepository.flush()
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10")
+
+        assertEquals(emptyList<Any>(), catchUp)
+    }
 }

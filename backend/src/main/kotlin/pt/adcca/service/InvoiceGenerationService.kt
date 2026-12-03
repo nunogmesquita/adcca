@@ -135,13 +135,16 @@ class InvoiceGenerationService(
         )
         val settings = settingsService.getSettings()
         val lineItems = mutableListOf<InvoiceLineItem>()
+        // A month's fee already on a live invoice (the regular run, or a catch-up running alongside
+        // it) is not billed again.
+        val billedFees = invoiceLineItemRepository.enrollmentsBilledFor(parent.id!!, referenceMonth).toSet()
 
         enrollments.groupBy { it.athlete.id!! }.values.forEach { athleteEnrollments ->
             val athlete = athleteEnrollments.first().athlete
             val activeEnrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
                 .filter { it.status == EnrollmentStatus.ACTIVE }
             val discountContext = feeCalculationService.resolveDiscountContext(athlete, activeEnrollments)
-            athleteEnrollments.forEach { enrollment ->
+            athleteEnrollments.filter { it.id !in billedFees }.forEach { enrollment ->
                 addMonthlyFee(
                     enrollment,
                     settings,
