@@ -15,7 +15,7 @@ globalThis.fetch = (input: RequestInfo | URL) => {
 };
 
 // Pages remember the chosen season for the tab; each test starts without one.
-afterEach(() => sessionStorage.clear());
+afterEach(() => globalThis.sessionStorage?.clear());
 
 // Mock ResizeObserver for Recharts ResponsiveContainer
 global.ResizeObserver = class ResizeObserver {
@@ -41,5 +41,7 @@ if (typeof window !== "undefined" && typeof window.matchMedia !== "function") {
 
 // jsdom does not lay anything out, so it has no scrolling; components that scroll (to the first
 // problem field, to the top on a step change) would otherwise throw or log "not implemented".
-Element.prototype.scrollIntoView = () => {};
-window.scrollTo = () => {};
+if (typeof window !== "undefined") {
+	Element.prototype.scrollIntoView = () => {};
+	window.scrollTo = () => {};
+}
