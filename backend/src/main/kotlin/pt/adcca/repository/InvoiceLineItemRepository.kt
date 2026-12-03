@@ -113,6 +113,18 @@ interface InvoiceLineItemRepository : JpaRepository<InvoiceLineItem, UUID> {
     )
     fun enrollmentsBilledFor(parentId: UUID, referenceMonth: String): List<UUID>
 
+    /** Athletes whose fixed monthly fee for [referenceMonth] is already on one of the parent's live invoices. */
+    @Query(
+        """
+        SELECT li.athleteId FROM InvoiceLineItem li
+        WHERE li.invoice.parent.id = :parentId AND li.invoice.referenceMonth = :referenceMonth
+          AND li.invoice.status <> pt.adcca.model.InvoiceStatus.CANCELLED
+          AND li.type = pt.adcca.model.LineItemType.MONTHLY_FEE AND li.enrollment IS NULL
+          AND li.athleteId IS NOT NULL
+        """,
+    )
+    fun fixedFeesBilledFor(parentId: UUID, referenceMonth: String): List<UUID>
+
     /** Colónias places already on one of the parent's live invoices. */
     @Query(
         """

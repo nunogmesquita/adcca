@@ -58,10 +58,10 @@ class BillingFlowIT : IntegrationTestBase() {
         enrollmentSubmissionRepository.deleteAll()
     }
 
-    private fun activity(startDate: LocalDate?): Activity = activityRepository.save(
+    private fun activity(startDate: LocalDate?, level: String = "PETIZES"): Activity = activityRepository.save(
         Activity(
             sport = "Futsal",
-            level = "PETIZES",
+            level = level,
             season = season,
             price = BigDecimal("30.00"),
             location = "Pavilhão",
@@ -301,6 +301,35 @@ class BillingFlowIT : IntegrationTestBase() {
 
     private fun withFixedFee(athlete: Athlete, amount: String): Athlete =
         athleteRepository.save(athlete.apply { feeOverrideAmount = BigDecimal(amount) })
+
+    @Test
+    fun `an athlete on a fixed fee who adds an activity mid-month pays no extra monthly fee`() {
+        val (parent, athlete) = parentWithAthlete()
+        withFixedFee(athlete, "20.00")
+        enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 9, 1))
+        val october = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")!!
+        assertEquals(0, BigDecimal("20.00").compareTo(october.lineItems.single { it.type == LineItemType.MONTHLY_FEE }.amount))
+        val added = enroll(parent, athlete, activity(LocalDate.of(2026, 9, 1), level = "BENJAMINS"), LocalDate.of(2026, 10, 5))
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(added.id!!), "2026-10")
+
+        assertEquals(0, catchUp.flatMap { it.lineItems }.count { it.type == LineItemType.MONTHLY_FEE })
+    }
+
+    @Test
+    fun `a new athlete on a fixed fee pays it once on the catch-up invoice and not again that month`() {
+        val (parent, athlete) = parentWithAthlete()
+        withFixedFee(athlete, "20.00")
+        val enrollment = enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 10, 5))
+
+        val catchUp = invoiceGenerationService.generateCatchUpForEnrollments(listOf(enrollment.id!!), "2026-10").single()
+        invoiceRepository.flush()
+        val regular = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")
+
+        // 20 fixed fee + 15 insurance + 10 enrollment
+        assertEquals(0, BigDecimal("45.00").compareTo(catchUp.grossAmount))
+        assertEquals(null, regular)
+    }
 
     @Test
     fun `an athlete on a fixed fee pays no monthly fee while every activity is suspended`() {

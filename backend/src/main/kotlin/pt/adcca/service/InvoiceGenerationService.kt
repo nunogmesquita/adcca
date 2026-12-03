@@ -82,12 +82,17 @@ class InvoiceGenerationService(
         lineItems: List<InvoiceLineItem>,
     ): List<InvoiceLineItem> {
         val fees = invoiceLineItemRepository.enrollmentsBilledFor(parentId, referenceMonth).toSet()
+        val fixedFees = invoiceLineItemRepository.fixedFeesBilledFor(parentId, referenceMonth).toSet()
         val colonias = invoiceLineItemRepository.coloniasBilledFor(parentId).toSet()
         return lineItems.filterNot { line ->
             (line.type == LineItemType.MONTHLY_FEE && line.enrollment?.id in fees) ||
+                (line.isFixedFee() && line.athleteId in fixedFees) ||
                 line.coloniasEnrollment?.id in colonias
         }
     }
+
+    private fun InvoiceLineItem.isFixedFee() =
+        type == LineItemType.MONTHLY_FEE && enrollment == null && athleteId != null
 
     /**
      * Generates the off-cycle catch-up invoices for enrollments that became active together after
@@ -138,11 +143,22 @@ class InvoiceGenerationService(
         // A month's fee already on a live invoice (the regular run, or a catch-up running alongside
         // it) is not billed again.
         val billedFees = invoiceLineItemRepository.enrollmentsBilledFor(parent.id!!, referenceMonth).toSet()
+        val billedFixedFees = invoiceLineItemRepository.fixedFeesBilledFor(parent.id!!, referenceMonth).toSet()
 
         enrollments.groupBy { it.athlete.id!! }.values.forEach { athleteEnrollments ->
             val athlete = athleteEnrollments.first().athlete
             val activeEnrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
                 .filter { it.status == EnrollmentStatus.ACTIVE }
+            if (athlete.feeOverrideAmount != null) {
+                // The fixed fee covers every activity: a new one adds no monthly fee, unless it is the
+                // athlete's only billable activity this month and so the fixed fee is not billed yet.
+                val caughtUp = athleteEnrollments.map { it.id }.toSet()
+                val alreadyOnFixedFee = athlete.id in billedFixedFees ||
+                    activeEnrollments.any { it.id !in caughtUp && isFixedFeeBillable(it, invoice) }
+                if (!alreadyOnFixedFee) addFixedFee(athlete, invoice, lineItems)
+                addInitialFees(athlete, athleteEnrollments, invoice, lineItems, forceInitialFees = true)
+                return@forEach
+            }
             val discountContext = feeCalculationService.resolveDiscountContext(athlete, activeEnrollments)
             athleteEnrollments.filter { it.id !in billedFees }.forEach { enrollment ->
                 addMonthlyFee(
@@ -310,6 +326,8 @@ class InvoiceGenerationService(
                 description = "Mensalidade ${athlete.name} (valor fixado)",
                 amount = athlete.feeOverrideAmount!!,
                 type = LineItemType.MONTHLY_FEE,
+                // Marks the line as this athlete's fixed fee, so no other invoice bills the month again.
+                athleteId = athlete.id,
             ),
         )
     }
