@@ -21,8 +21,10 @@ import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
+import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.FeeSuspensionService
 import pt.adcca.service.InvoiceGenerationService
 
 /**
@@ -39,6 +41,8 @@ class BillingFlowIT : IntegrationTestBase() {
     @Autowired private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
     @Autowired private lateinit var invoiceRepository: InvoiceRepository
     @Autowired private lateinit var invoiceGenerationService: InvoiceGenerationService
+    @Autowired private lateinit var feeSuspensionService: FeeSuspensionService
+    @Autowired private lateinit var feeSuspensionRepository: FeeSuspensionRepository
 
     private val season = "2026/2027"
 
@@ -49,6 +53,7 @@ class BillingFlowIT : IntegrationTestBase() {
         // shared Testcontainers DB would break other ITs whose setup does enrollmentRepository.deleteAll()
         // (invoice_line_items still reference those enrollments). invoiceRepository.deleteAll cascades line items.
         invoiceRepository.deleteAll()
+        feeSuspensionRepository.deleteAll()
         enrollmentRepository.deleteAll()
         enrollmentSubmissionRepository.deleteAll()
     }
@@ -292,5 +297,21 @@ class BillingFlowIT : IntegrationTestBase() {
         val regular = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")
 
         assertEquals(null, regular)
+    }
+
+    private fun withFixedFee(athlete: Athlete, amount: String): Athlete =
+        athleteRepository.save(athlete.apply { feeOverrideAmount = BigDecimal(amount) })
+
+    @Test
+    fun `an athlete on a fixed fee pays no monthly fee while every activity is suspended`() {
+        val (parent, athlete) = parentWithAthlete()
+        withFixedFee(athlete, "20.00")
+        val enrollment = enroll(parent, athlete, activity(startDate = LocalDate.of(2026, 9, 1)), effectiveStart = LocalDate.of(2026, 9, 1))
+        invoiceGenerationService.generateForParent(parent.id!!, "2026-09")
+        feeSuspensionService.createForEnrollment(enrollment.id!!, LocalDate.of(2026, 10, 1), null, "Lesão")
+
+        val october = invoiceGenerationService.generateForParent(parent.id!!, "2026-10")
+
+        assertEquals(null, october)
     }
 }

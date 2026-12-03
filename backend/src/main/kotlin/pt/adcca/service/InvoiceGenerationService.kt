@@ -284,23 +284,30 @@ class InvoiceGenerationService(
         invoice: Invoice,
         lineItems: MutableList<InvoiceLineItem>,
     ) {
-        // Only charge the fixed monthly fee when at least one enrollment's season window covers this
-        // month, so the override does not keep billing off-season (July/August).
-        if (athlete.feeOverrideAmount!!.signum() > 0 && enrollments.any { isWithinBillingWindow(it, invoice) }) {
-            lineItems.add(
-                InvoiceLineItem(
-                    invoice = invoice,
-                    description = "Mensalidade ${athlete.name} (valor fixado)",
-                    amount = athlete.feeOverrideAmount!!,
-                    type = LineItemType.MONTHLY_FEE,
-                ),
-            )
-        }
+        // The fixed fee is charged when at least one activity is billable this month: inside its
+        // season's window (no fee in July/August) and not suspended (no fee while every activity is).
+        if (enrollments.any { isFixedFeeBillable(it, invoice) }) addFixedFee(athlete, invoice, lineItems)
         addInitialFees(
             athlete,
             enrollments.filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) },
             invoice,
             lineItems,
+        )
+    }
+
+    private fun isFixedFeeBillable(enrollment: Enrollment, invoice: Invoice): Boolean =
+        isWithinBillingWindow(enrollment, invoice) && !feeSuspensionService.isEnrollmentSuspended(enrollment.id!!)
+
+    /** The athlete's fixed monthly fee; a fixed fee of 0 means a free athlete and adds no line. */
+    private fun addFixedFee(athlete: Athlete, invoice: Invoice, lineItems: MutableList<InvoiceLineItem>) {
+        if (athlete.feeOverrideAmount!!.signum() <= 0) return
+        lineItems.add(
+            InvoiceLineItem(
+                invoice = invoice,
+                description = "Mensalidade ${athlete.name} (valor fixado)",
+                amount = athlete.feeOverrideAmount!!,
+                type = LineItemType.MONTHLY_FEE,
+            ),
         )
     }
 
