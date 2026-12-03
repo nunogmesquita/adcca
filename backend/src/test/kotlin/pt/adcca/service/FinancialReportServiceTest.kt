@@ -103,8 +103,8 @@ class FinancialReportServiceTest {
     }
 
     @Test
-    fun `resolveDateRange BY_SEASON returns the season window 1 Sept to 31 Aug`() {
-        val expected = LocalDate.of(2025, 9, 1) to LocalDate.of(2026, 8, 31)
+    fun `resolveDateRange BY_SEASON returns the season window 1 Aug to 31 Jul`() {
+        val expected = LocalDate.of(2025, 8, 1) to LocalDate.of(2026, 7, 31)
 
         val result = service.resolveDateRange(FinancialPeriod.BY_SEASON, null, null, "2025/2026")
 
@@ -112,15 +112,14 @@ class FinancialReportServiceTest {
     }
 
     @Test
-    fun `resolveDateRange BY_SEASON attributes a July entry to the previous-named season`() {
-        // A date of 2026-07-15 falls within the 2025/2026 window (Sep 2025 - Aug 2026),
-        // NOT the 2026/2027 window, even though 2026/2027 may already be the active season.
+    fun `resolveDateRange BY_SEASON keeps July in the season and leaves August to the next`() {
+        // The season turns over on 1 August: 2026-07-31 is 2025/2026, 2026-08-01 is 2026/2027.
         val (from, to) = service.resolveDateRange(FinancialPeriod.BY_SEASON, null, null, "2025/2026")
-        val july2026 = LocalDate.of(2026, 7, 15)
-        val august2026 = LocalDate.of(2026, 8, 31)
+        val (nextFrom, _) = service.resolveDateRange(FinancialPeriod.BY_SEASON, null, null, "2026/2027")
 
-        assert(!july2026.isBefore(from) && !july2026.isAfter(to))
-        assert(!august2026.isBefore(from) && !august2026.isAfter(to))
+        assertEquals(LocalDate.of(2026, 7, 31), to)
+        assertEquals(LocalDate.of(2026, 8, 1), nextFrom)
+        assert(!LocalDate.of(2026, 7, 15).isBefore(from))
     }
 
     @Test

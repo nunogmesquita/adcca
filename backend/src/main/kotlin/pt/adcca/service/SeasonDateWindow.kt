@@ -2,23 +2,27 @@ package pt.adcca.service
 
 import java.time.LocalDate
 import java.time.Month
+import java.time.MonthDay
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 
 /**
- * Resolves a sports-season name to its fixed financial window.
+ * The club's one rule for which dates a season owns: a season named "YYYY/YYYY" (e.g. "2025/2026")
+ * runs from 1 August of the first year to 31 July of the second. The season turns over on 1 August,
+ * so an August 2026 entry belongs to 2026/2027 everywhere: the financial report, the equipment list,
+ * the parent portal and the agenda (the frontend's `seasonBounds` says the same).
  *
- * A season named "YYYY/YYYY" (e.g. "2025/2026") owns the calendar window from
- * 1 September of the first year to 31 August of the second year. Every financial entry
- * is attributed to exactly one season purely by its date, independent of which season is
- * "active" — so a July or August 2026 entry belongs to season 2025/2026, even once
- * 2026/2027 is already the active enrolment season.
- *
- * Because consecutive seasons are contiguous (one ends 31 Aug, the next begins 1 Sept),
- * the mapping is an unambiguous partition of the calendar; this falls out of the
- * YYYY/YYYY naming convention with no stored dates required.
+ * Consecutive seasons are contiguous, so every date falls in exactly one season, by its date alone,
+ * whichever season is "active". Training (September to July) and billing (September to June) are
+ * narrower periods inside the season; see [CalendarRules] and [BillingCalendar].
  */
 object SeasonDateWindow {
+
+    /** The first day of a season, in its first year. */
+    val START: MonthDay = MonthDay.of(Month.AUGUST, 1)
+
+    /** The last day of a season, in its second year. */
+    val END: MonthDay = MonthDay.of(Month.JULY, Month.JULY.maxLength())
 
     private val SEASON_NAME_REGEX = Regex("""(\d{4})/(\d{4})""")
 
@@ -36,10 +40,12 @@ object SeasonDateWindow {
             throw BadRequestException(Messages.SEASON_INVALID_FORMAT)
         }
 
-        val start = LocalDate.of(firstYear, Month.SEPTEMBER, 1)
-        val end = LocalDate.of(secondYear, Month.AUGUST, LAST_DAY_AUGUST)
-        return start to end
+        return START.atYear(firstYear) to END.atYear(secondYear)
     }
 
-    private const val LAST_DAY_AUGUST = 31
+    /** The first year of the season [date] falls in: 2026 for any day from 1 Aug 2026 to 31 Jul 2027. */
+    fun startYearOf(date: LocalDate): Int = if (date.isBefore(START.atYear(date.year))) date.year - 1 else date.year
+
+    /** The name of the season [date] falls in ("2026/2027"). */
+    fun seasonOf(date: LocalDate): String = startYearOf(date).let { "$it/${it + 1}" }
 }
