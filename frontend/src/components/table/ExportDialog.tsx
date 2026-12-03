@@ -1,9 +1,8 @@
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { csvRow } from "./csv";
+import { loadPdfTable } from "./pdfTable";
 
 export interface ExportColumn {
 	key: string;
@@ -95,7 +94,7 @@ export function ExportDialog({
 		if (format === "csv") {
 			exportCSV();
 		} else {
-			exportPDF();
+			void exportPDF();
 		}
 		onClose();
 	}
@@ -119,6 +118,7 @@ export function ExportDialog({
 		const rows = getExportData();
 
 		const orientation = exportCols.length > 5 ? "landscape" : "portrait";
+		const { jsPDF, autoTable } = await loadPdfTable();
 		const doc = new jsPDF({ orientation });
 		const pageWidth = doc.internal.pageSize.getWidth();
 

@@ -1,11 +1,10 @@
-import { jsPDF } from "jspdf";
-import autoTable from "jspdf-autotable";
 import { useState } from "react";
 import type {
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
 } from "@/api/feriasDesportivas";
 import { csvRow } from "@/components/table/csv";
+import { loadPdfTable } from "@/components/table/pdfTable";
 import { Button, Dialog } from "@/components/ui";
 import { openDays } from "@/features/ferias-desportivas/feriasPricing";
 import { t } from "@/i18n";
@@ -56,7 +55,7 @@ export function AttendanceExportDialog({
 
 	const tbd = t("admin.feriasDesportivas.attendance.tbd");
 
-	function exportMatrix() {
+	async function exportMatrix() {
 		const headers = [
 			t("admin.feriasDesportivas.attendance.csvHeaderChild"),
 			...allDays.map(formatDayShort),
@@ -77,6 +76,7 @@ export function AttendanceExportDialog({
 		if (format === "csv") {
 			downloadCSV(`mapa-presencas-${edition.name}.csv`, headers, [programRow, ...rows]);
 		} else {
+			const { jsPDF, autoTable } = await loadPdfTable();
 			const doc = new jsPDF({ orientation: "landscape" });
 			doc.setFontSize(12);
 			doc.text(`${t("admin.feriasDesportivas.attendance.matrixLabel")} - ${edition.name}`, 14, 15);
@@ -92,7 +92,7 @@ export function AttendanceExportDialog({
 		onClose();
 	}
 
-	function exportPerDay() {
+	async function exportPerDay() {
 		if (format === "csv") {
 			const headers = [
 				t("admin.feriasDesportivas.attendance.csvHeaderDay"),
@@ -125,6 +125,7 @@ export function AttendanceExportDialog({
 			}
 			downloadCSV(`lista-diaria-${edition.name}.csv`, headers, rows);
 		} else {
+			const { jsPDF, autoTable } = await loadPdfTable();
 			const doc = new jsPDF();
 			doc.setFontSize(12);
 			doc.text(`${t("admin.feriasDesportivas.attendance.perDayLabel")} - ${edition.name}`, 14, 15);
@@ -183,9 +184,9 @@ export function AttendanceExportDialog({
 
 	function handleExport() {
 		if (mode === "matrix") {
-			exportMatrix();
+			void exportMatrix();
 		} else {
-			exportPerDay();
+			void exportPerDay();
 		}
 	}
 

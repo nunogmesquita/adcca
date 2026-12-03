@@ -1,45 +1,141 @@
 import { Route, Routes } from "react-router";
-import { ActivitiesPage } from "@/features/admin/activities/ActivitiesPage";
-import { ActivityDetailPage } from "@/features/admin/activities/ActivityDetailPage";
-import { AthleteDetailPage } from "@/features/admin/athletes/AthleteDetailPage";
-import { AthletesPage } from "@/features/admin/athletes/AthletesPage";
-import { BirthdaysPage as AdminBirthdaysPage } from "@/features/admin/birthdays/BirthdaysPage";
-import { ClubViewPage } from "@/features/admin/club/ClubViewPage";
-import { CoachDetailPage } from "@/features/admin/coaches/CoachDetailPage";
-import { CoachesPage } from "@/features/admin/coaches/CoachesPage";
-import { ColoniasAdminPage } from "@/features/admin/colonias/ColoniasAdminPage";
-import { ColoniasEditionForm } from "@/features/admin/colonias/ColoniasEditionForm";
-import { ColoniasEnrollmentDetailPage } from "@/features/admin/colonias/ColoniasEnrollmentDetailPage";
-import { CreateColoniasEnrollmentForm } from "@/features/admin/colonias/CreateColoniasEnrollmentForm";
-import { EnrollmentsPage } from "@/features/admin/enrollments/EnrollmentsPage";
-import { EquipmentOrderDetailPage } from "@/features/admin/equipment/EquipmentOrderDetailPage";
-import { EquipmentOrdersPage } from "@/features/admin/equipment/EquipmentOrdersPage";
-import {
-	CreateFeriasEnrollmentForm,
-	FeriasDesportivasAdminPage,
-	FeriasEditionForm,
-	FeriasEnrollmentDetailPage,
-} from "@/features/admin/ferias-desportivas";
-import { FinancialCategoriesPage } from "@/features/admin/financial/categories/FinancialCategoriesPage";
-import { FinancialEntriesPage } from "@/features/admin/financial/entries/FinancialEntriesPage";
-import { FinancialDashboardPage } from "@/features/admin/financial/FinancialDashboardPage";
-import { AdminGamesPage } from "@/features/admin/games/AdminGamesPage";
-import { AdminDashboard } from "@/features/admin/layout/AdminDashboard";
 import { AdminLayout } from "@/features/admin/layout/AdminLayout";
-import { LetterEditorPage } from "@/features/admin/letters/LetterEditorPage";
-import { LettersPage } from "@/features/admin/letters/LettersPage";
-import { TemplateEditorPage } from "@/features/admin/letters/TemplateEditorPage";
-import { NewsDetailPage } from "@/features/admin/news/NewsDetailPage";
-import { NewsPage } from "@/features/admin/news/NewsPage";
-import { ParentDetailPage } from "@/features/admin/parents/ParentDetailPage";
-import { ParentsPage } from "@/features/admin/parents/ParentsPage";
-import { AdminSchedulesPage } from "@/features/admin/schedules/SchedulesPage";
-import { ProfilePage } from "@/features/admin/settings/ProfilePage";
-import { SettingsPage } from "@/features/admin/settings/SettingsPage";
-import { TeamsPage } from "@/features/admin/teams/TeamsPage";
-import { UsersPage } from "@/features/admin/users/UsersPage";
-import { PhysicalReportPage } from "@/features/coach/physical/PhysicalReportPage";
-import { AdminAlbumPage, AdminGalleryPage } from "@/features/gallery/TeamGalleryRoutes";
+import { lazyPage } from "@/utils/lazyPage";
+
+// Each page downloads on first visit, so opening the panel fetches only the layout and the page asked
+// for (charts, editors and the gallery stay out of the first load). AdminLayout shows the wait.
+const ActivitiesPage = lazyPage(
+	() => import("@/features/admin/activities/ActivitiesPage"),
+	"ActivitiesPage",
+);
+const ActivityDetailPage = lazyPage(
+	() => import("@/features/admin/activities/ActivityDetailPage"),
+	"ActivityDetailPage",
+);
+const AthleteDetailPage = lazyPage(
+	() => import("@/features/admin/athletes/AthleteDetailPage"),
+	"AthleteDetailPage",
+);
+const AthletesPage = lazyPage(
+	() => import("@/features/admin/athletes/AthletesPage"),
+	"AthletesPage",
+);
+const AdminBirthdaysPage = lazyPage(
+	() => import("@/features/admin/birthdays/BirthdaysPage"),
+	"BirthdaysPage",
+);
+const ClubViewPage = lazyPage(() => import("@/features/admin/club/ClubViewPage"), "ClubViewPage");
+const CoachDetailPage = lazyPage(
+	() => import("@/features/admin/coaches/CoachDetailPage"),
+	"CoachDetailPage",
+);
+const CoachesPage = lazyPage(() => import("@/features/admin/coaches/CoachesPage"), "CoachesPage");
+const ColoniasAdminPage = lazyPage(
+	() => import("@/features/admin/colonias/ColoniasAdminPage"),
+	"ColoniasAdminPage",
+);
+const ColoniasEditionForm = lazyPage(
+	() => import("@/features/admin/colonias/ColoniasEditionForm"),
+	"ColoniasEditionForm",
+);
+const ColoniasEnrollmentDetailPage = lazyPage(
+	() => import("@/features/admin/colonias/ColoniasEnrollmentDetailPage"),
+	"ColoniasEnrollmentDetailPage",
+);
+const CreateColoniasEnrollmentForm = lazyPage(
+	() => import("@/features/admin/colonias/CreateColoniasEnrollmentForm"),
+	"CreateColoniasEnrollmentForm",
+);
+const EnrollmentsPage = lazyPage(
+	() => import("@/features/admin/enrollments/EnrollmentsPage"),
+	"EnrollmentsPage",
+);
+const EquipmentOrderDetailPage = lazyPage(
+	() => import("@/features/admin/equipment/EquipmentOrderDetailPage"),
+	"EquipmentOrderDetailPage",
+);
+const EquipmentOrdersPage = lazyPage(
+	() => import("@/features/admin/equipment/EquipmentOrdersPage"),
+	"EquipmentOrdersPage",
+);
+const CreateFeriasEnrollmentForm = lazyPage(
+	() => import("@/features/admin/ferias-desportivas"),
+	"CreateFeriasEnrollmentForm",
+);
+const FeriasDesportivasAdminPage = lazyPage(
+	() => import("@/features/admin/ferias-desportivas"),
+	"FeriasDesportivasAdminPage",
+);
+const FeriasEditionForm = lazyPage(
+	() => import("@/features/admin/ferias-desportivas"),
+	"FeriasEditionForm",
+);
+const FeriasEnrollmentDetailPage = lazyPage(
+	() => import("@/features/admin/ferias-desportivas"),
+	"FeriasEnrollmentDetailPage",
+);
+const FinancialCategoriesPage = lazyPage(
+	() => import("@/features/admin/financial/categories/FinancialCategoriesPage"),
+	"FinancialCategoriesPage",
+);
+const FinancialEntriesPage = lazyPage(
+	() => import("@/features/admin/financial/entries/FinancialEntriesPage"),
+	"FinancialEntriesPage",
+);
+const FinancialDashboardPage = lazyPage(
+	() => import("@/features/admin/financial/FinancialDashboardPage"),
+	"FinancialDashboardPage",
+);
+const AdminGamesPage = lazyPage(
+	() => import("@/features/admin/games/AdminGamesPage"),
+	"AdminGamesPage",
+);
+const AdminDashboard = lazyPage(
+	() => import("@/features/admin/layout/AdminDashboard"),
+	"AdminDashboard",
+);
+const LetterEditorPage = lazyPage(
+	() => import("@/features/admin/letters/LetterEditorPage"),
+	"LetterEditorPage",
+);
+const LettersPage = lazyPage(() => import("@/features/admin/letters/LettersPage"), "LettersPage");
+const TemplateEditorPage = lazyPage(
+	() => import("@/features/admin/letters/TemplateEditorPage"),
+	"TemplateEditorPage",
+);
+const NewsDetailPage = lazyPage(
+	() => import("@/features/admin/news/NewsDetailPage"),
+	"NewsDetailPage",
+);
+const NewsPage = lazyPage(() => import("@/features/admin/news/NewsPage"), "NewsPage");
+const ParentDetailPage = lazyPage(
+	() => import("@/features/admin/parents/ParentDetailPage"),
+	"ParentDetailPage",
+);
+const ParentsPage = lazyPage(() => import("@/features/admin/parents/ParentsPage"), "ParentsPage");
+const AdminSchedulesPage = lazyPage(
+	() => import("@/features/admin/schedules/SchedulesPage"),
+	"AdminSchedulesPage",
+);
+const ProfilePage = lazyPage(() => import("@/features/admin/settings/ProfilePage"), "ProfilePage");
+const SettingsPage = lazyPage(
+	() => import("@/features/admin/settings/SettingsPage"),
+	"SettingsPage",
+);
+const TeamsPage = lazyPage(() => import("@/features/admin/teams/TeamsPage"), "TeamsPage");
+const UsersPage = lazyPage(() => import("@/features/admin/users/UsersPage"), "UsersPage");
+const PhysicalReportPage = lazyPage(
+	() => import("@/features/coach/physical/PhysicalReportPage"),
+	"PhysicalReportPage",
+);
+const AdminAlbumPage = lazyPage(
+	() => import("@/features/gallery/TeamGalleryRoutes"),
+	"AdminAlbumPage",
+);
+const AdminGalleryPage = lazyPage(
+	() => import("@/features/gallery/TeamGalleryRoutes"),
+	"AdminGalleryPage",
+);
 
 /** The admin panel under /admin, loaded on demand (see App). */
 export function AdminApp() {
