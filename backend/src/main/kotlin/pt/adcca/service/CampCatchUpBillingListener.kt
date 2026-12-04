@@ -1,14 +1,15 @@
 package pt.adcca.service
 
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Component
 import org.springframework.transaction.PlatformTransactionManager
 import org.springframework.transaction.TransactionDefinition
-import org.springframework.transaction.support.TransactionTemplate
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
+import org.springframework.transaction.support.TransactionTemplate
 import pt.adcca.repository.InvoiceRepository
 
 /**
@@ -23,6 +24,7 @@ class CampCatchUpBillingListener(
     private val invoiceDeliveryService: InvoiceDeliveryService,
     private val invoiceRepository: InvoiceRepository,
     transactionManager: PlatformTransactionManager,
+    private val clock: Clock,
 ) {
 
     // Each step commits on its own, outside the sign-up's (already committed) transaction.
@@ -36,7 +38,7 @@ class CampCatchUpBillingListener(
     @org.springframework.scheduling.annotation.Async(pt.adcca.config.AsyncConfiguration.AFTER_COMMIT_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onCampEnrollmentConfirmed(event: CampEnrollmentConfirmedEvent) {
-        handle(event, LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID))
+        handle(event, LocalDate.now(clock))
     }
 
     /** Extracted for testing with a fixed date. */

@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
 import org.slf4j.LoggerFactory
@@ -32,6 +33,7 @@ class ColoniasEnrollmentService(
     private val capacityHelper: CapacityHelper,
     private val waitlistPromotionService: WaitlistPromotionService,
     private val refundRepository: pt.adcca.repository.CampRefundRepository,
+    private val clock: Clock,
 ) {
 
     private val log = LoggerFactory.getLogger(ColoniasEnrollmentService::class.java)
@@ -127,7 +129,7 @@ class ColoniasEnrollmentService(
      * time); the admin can still add a late child or make an exception.
      */
     private fun requirePublicSignUp(edition: pt.adcca.model.ColoniasEdition, schoolYear: String?) {
-        if (LocalDate.now(pt.adcca.config.BusinessTime.ZONE_ID).isAfter(edition.startDate)) {
+        if (LocalDate.now(clock).isAfter(edition.startDate)) {
             throw BadRequestException(Messages.COLONIAS_EDITION_STARTED)
         }
         if (!pt.adcca.service.parentportal.CampEligibility.coloniasYear(schoolYear)) {

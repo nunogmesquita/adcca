@@ -1,11 +1,12 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
+import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.config.BusinessTime
 import pt.adcca.controller.dto.DebtorResponse
 import pt.adcca.controller.dto.FinancialDashboardResponse
 import pt.adcca.controller.dto.MonthlyRevenueResponse
@@ -23,11 +24,12 @@ class FinancialDashboardService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val feeSuspensionRepository: FeeSuspensionRepository,
     private val parentCreditRepository: ParentCreditRepository,
+    private val clock: Clock,
 ) {
 
     @Transactional(readOnly = true)
     fun getDashboard(): FinancialDashboardResponse {
-        val currentMonth = YearMonth.now(BusinessTime.ZONE_ID).format(DateTimeFormatter.ofPattern("yyyy-MM"))
+        val currentMonth = YearMonth.now(clock).format(DateTimeFormatter.ofPattern("yyyy-MM"))
 
         return FinancialDashboardResponse(
             revenueThisMonth = getRevenueForMonth(currentMonth),
@@ -61,7 +63,7 @@ class FinancialDashboardService(
     }
 
     private fun getSuspendedAthleteCount(): Long =
-        feeSuspensionRepository.countSuspendedAthletes(BusinessTime.today())
+        feeSuspensionRepository.countSuspendedAthletes(LocalDate.now(clock))
 
     private fun getCreditBalanceOutstanding(): BigDecimal =
         parentCreditRepository.getTotalOutstandingBalance()

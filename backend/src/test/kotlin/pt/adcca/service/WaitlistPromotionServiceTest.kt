@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -17,6 +18,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
 import pt.adcca.model.ColoniasEnrollment
@@ -32,6 +34,9 @@ import pt.adcca.repository.EnrollmentRepository
 
 @ExtendWith(MockitoExtension::class)
 class WaitlistPromotionServiceTest {
+
+    @Spy
+    private var clock: Clock = TestClock()
 
     @InjectMocks
     private lateinit var service: WaitlistPromotionService

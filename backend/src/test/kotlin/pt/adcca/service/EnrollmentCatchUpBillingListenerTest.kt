@@ -17,6 +17,7 @@ import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
+import pt.adcca.TestClock
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Invoice
 import pt.adcca.model.Parent
@@ -42,7 +43,7 @@ class EnrollmentCatchUpBillingListenerTest {
     }
 
     private val listener by lazy {
-        EnrollmentCatchUpBillingListener(settingsService, invoiceGenerationService, invoiceDeliveryService, transactionManager)
+        EnrollmentCatchUpBillingListener(settingsService, invoiceGenerationService, invoiceDeliveryService, transactionManager, TestClock())
     }
 
     private fun settingsWithDay(day: Int) {

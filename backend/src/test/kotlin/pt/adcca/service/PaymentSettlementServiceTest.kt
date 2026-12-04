@@ -14,6 +14,7 @@ import org.mockito.kotlin.mock
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
@@ -38,7 +39,7 @@ class PaymentSettlementServiceTest {
 
     private val service = PaymentSettlementService(
         transactionRepository, invoiceRepository, failureRecorder, receiptNumberService,
-        parentCreditService, emailService, entityManager, feriasRefundRepository,
+        parentCreditService, emailService, entityManager, feriasRefundRepository, TestClock(),
     )
 
     private val parent = Parent(name = "Maria", email = "m@t.com", relation = ParentRelation.MAE)

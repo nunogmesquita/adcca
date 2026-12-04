@@ -1,12 +1,8 @@
 package pt.adcca.service
 
-import pt.adcca.config.BusinessTime
-import pt.adcca.model.ParentChangeActor
-import pt.adcca.service.familychanges.FamilyChangeLogService
-import pt.adcca.service.familychanges.FamilyFields
-import pt.adcca.service.familychanges.SubmissionSnapshot
-
+import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -19,17 +15,21 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
+import pt.adcca.model.ConsentSource
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.ConsentSource
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.ParentChangeActor
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SportRepository
+import pt.adcca.service.familychanges.FamilyChangeLogService
+import pt.adcca.service.familychanges.FamilyFields
+import pt.adcca.service.familychanges.SubmissionSnapshot
 import pt.adcca.service.identity.toIdentity
 
 @Service
@@ -56,6 +56,7 @@ class AdminEnrollmentService(
     private val coachChildRule: CoachChildRule,
     private val familyChangeLog: FamilyChangeLogService,
     private val coachFamilyService: CoachFamilyService,
+    private val clock: Clock,
 ) {
 
     /**
@@ -363,7 +364,7 @@ class AdminEnrollmentService(
 
         enrollmentCancellationService.cancel(enrollment)
         // The admin has just decided what happens to the issued invoices, so nothing is left to settle.
-        enrollment.billingSettledAt = Instant.now()
+        enrollment.billingSettledAt = clock.instant()
         enrollmentRepository.save(enrollment)
         return adjustmentResults
     }
@@ -401,7 +402,7 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
-            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, BusinessTime.today()),
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now(clock)),
             status = enrollmentStatusResolver.resolve(activity),
         )
     }
@@ -425,7 +426,7 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
-            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, BusinessTime.today()),
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now(clock)),
             status = status,
         )
     }

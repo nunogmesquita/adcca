@@ -1,11 +1,11 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.config.BusinessTime
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
@@ -13,13 +13,13 @@ import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Coach
 import pt.adcca.model.CoachKind
-import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.EnrollmentStatus
+import pt.adcca.model.EquipmentKitGroup
 import pt.adcca.model.ScheduleSlot
 import pt.adcca.repository.ActivityRepository
 import pt.adcca.repository.CoachRepository
-import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.EnrollmentRepository
+import pt.adcca.repository.EquipmentKitGroupRepository
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.SeasonRepository
@@ -40,6 +40,7 @@ class ActivityService(
     private val waitlistPromotionService: WaitlistPromotionService,
     private val feeSuspensionService: FeeSuspensionService,
     private val deletionImpact: ActivityDeletionImpactService,
+    private val clock: Clock,
 ) {
 
     /**
@@ -109,7 +110,7 @@ class ActivityService(
         ConflictException(Messages.ACTIVITY_DUPLICATE.format(sport, level), CODE_ACTIVITY_DUPLICATE)
 
     private fun requireValidBirthYears(birthYears: List<Int>) {
-        val max = BusinessTime.today().year
+        val max = LocalDate.now(clock).year
         birthYears.firstOrNull { it !in MIN_BIRTH_YEAR..max }?.let {
             throw BadRequestException(Messages.ACTIVITY_BIRTH_YEAR_INVALID.format(it, MIN_BIRTH_YEAR, max))
         }

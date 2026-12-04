@@ -1,14 +1,13 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
-import java.time.Instant
+import java.time.Clock
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.UUID
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.config.BusinessTime
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -30,6 +29,7 @@ class EquipmentOrderService(
     private val emailService: EmailService,
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val invoiceAdjustmentService: InvoiceAdjustmentService,
+    private val clock: Clock,
 ) {
 
     /** Delay between consecutive bulk sends to stay within the SES send rate. Field-injected so tests default to 0. */
@@ -155,7 +155,7 @@ class EquipmentOrderService(
     @Transactional
     fun updateStatus(orderId: UUID, newStatus: EquipmentOrderStatus): EquipmentOrder {
         val order = findById(orderId)
-        EquipmentDelivery.applyManualStatus(order, newStatus, BusinessTime.today())
+        EquipmentDelivery.applyManualStatus(order, newStatus, LocalDate.now(clock))
         return equipmentOrderRepository.save(order)
     }
 
@@ -163,7 +163,7 @@ class EquipmentOrderService(
     @Transactional
     fun setLinesDelivered(orderId: UUID, lineIndexes: List<Int>, delivered: Boolean): EquipmentOrder {
         val order = findById(orderId)
-        EquipmentDelivery.setDelivered(order, lineIndexes.toSet(), delivered, BusinessTime.today())
+        EquipmentDelivery.setDelivered(order, lineIndexes.toSet(), delivered, LocalDate.now(clock))
         return equipmentOrderRepository.save(order)
     }
 
@@ -240,7 +240,7 @@ class EquipmentOrderService(
             }.getOrDefault(false)
 
             if (dispatched) {
-                order.pickupEmailSentAt = Instant.now()
+                order.pickupEmailSentAt = clock.instant()
                 equipmentOrderRepository.save(order)
                 sent++
             } else {
@@ -284,13 +284,13 @@ class EquipmentOrderService(
         if (orders.size != ids.size) {
             throw NotFoundException(Messages.EQUIPMENT_ORDERS_NOT_FOUND)
         }
-        val today = BusinessTime.today()
+        val today = LocalDate.now(clock)
         orders.forEach { EquipmentDelivery.applyManualStatus(it, status, today) }
         return equipmentOrderRepository.saveAll(orders)
     }
 
     private fun calculateBillingMonth(): String {
-        val nextMonth = BusinessTime.today().plusMonths(1)
+        val nextMonth = LocalDate.now(clock).plusMonths(1)
         return nextMonth.format(DateTimeFormatter.ofPattern("yyyy-MM"))
     }
 }

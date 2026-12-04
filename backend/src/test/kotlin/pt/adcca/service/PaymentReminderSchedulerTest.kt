@@ -5,11 +5,12 @@ import org.junit.jupiter.api.Test
 import org.mockito.kotlin.mock
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 
 class PaymentReminderSchedulerTest {
 
     private val reminderService: PaymentReminderService = mock()
-    private val scheduler = PaymentReminderScheduler(reminderService)
+    private val scheduler = PaymentReminderScheduler(reminderService, TestClock())
 
     @Test
     fun `runs the sweep on any day of the month`() {

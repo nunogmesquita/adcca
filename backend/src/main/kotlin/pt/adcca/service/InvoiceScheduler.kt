@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -32,6 +33,7 @@ class InvoiceScheduler(
     private val invoiceRepository: InvoiceRepository,
     private val invoiceGenerationService: InvoiceGenerationService,
     private val invoiceDeliveryService: InvoiceDeliveryService,
+    private val clock: Clock,
 ) {
 
     private val log = LoggerFactory.getLogger(InvoiceScheduler::class.java)
@@ -39,7 +41,7 @@ class InvoiceScheduler(
     @Scheduled(cron = "0 0 8 * * *", zone = BusinessTime.ZONE)
     @SchedulerLock(name = "invoiceGeneration", lockAtLeastFor = "5m", lockAtMostFor = "30m")
     fun run() {
-        runForDate(LocalDate.now(BusinessTime.ZONE_ID))
+        runForDate(LocalDate.now(clock))
         // Logged on every daily run, not only on payment day, so a CloudWatch alarm on its absence
         // catches a job that never ran (container down at 08:00, scheduler thread dead).
         log.info(RUN_COMPLETED_MARKER)
@@ -103,7 +105,7 @@ class InvoiceScheduler(
      * catch-up still being sent is not sent twice.
      */
     private fun deliverUnsentCatchUps() {
-        val before = java.time.Instant.now().minus(java.time.Duration.ofHours(1))
+        val before = clock.instant().minus(java.time.Duration.ofHours(1))
         for (invoice in invoiceRepository.findUnsentClubCatchUps(before)) {
             try {
                 invoiceDeliveryService.deliverById(invoice.id!!)

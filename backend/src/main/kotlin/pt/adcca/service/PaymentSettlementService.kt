@@ -3,6 +3,7 @@ package pt.adcca.service
 import jakarta.persistence.EntityManager
 import java.math.BigDecimal
 import java.math.RoundingMode
+import java.time.Clock
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -56,6 +57,7 @@ class PaymentSettlementService(
     private val emailService: EmailService,
     private val entityManager: EntityManager,
     private val feriasRefundRepository: CampRefundRepository,
+    private val clock: Clock,
 ) {
 
     private val log = LoggerFactory.getLogger(PaymentSettlementService::class.java)
@@ -109,7 +111,7 @@ class PaymentSettlementService(
             return SettlementResult(invoice, SettlementOutcome.IGNORED)
         }
 
-        instrument.paidAt = paidAt ?: Instant.now()
+        instrument.paidAt = paidAt ?: clock.instant()
         instrument.requestId = requestId ?: instrument.requestId
 
         val problem = whyInvoiceCannotTakeIt(invoice, instrument)

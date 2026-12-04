@@ -1,7 +1,6 @@
 package pt.adcca.service
 
 import java.time.Clock
-import java.time.Instant
 import java.time.LocalDate
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -76,7 +75,7 @@ class InvoiceDeliveryService(
      */
     private fun settleByCredit(invoice: Invoice): Invoice {
         invoice.status = InvoiceStatus.PAID
-        invoice.paidAt = Instant.now()
+        invoice.paidAt = clock.instant()
         receiptNumberService.assign(invoice)
         EquipmentOrderBilling.markPaid(invoice)
         val saved = invoiceRepository.save(invoice)

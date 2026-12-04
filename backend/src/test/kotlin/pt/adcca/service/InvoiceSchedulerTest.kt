@@ -4,6 +4,7 @@ import ch.qos.logback.classic.Logger
 import ch.qos.logback.classic.spi.ILoggingEvent
 import ch.qos.logback.core.read.ListAppender
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.util.UUID
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.junit.jupiter.MockitoSettings
 import org.mockito.kotlin.any
@@ -21,17 +23,21 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
+import pt.adcca.TestClock
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Invoice
+import pt.adcca.model.InvoiceStatus
 import pt.adcca.model.Parent
 import pt.adcca.model.enums.ParentRelation
-import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.InvoiceRepository
 import pt.adcca.repository.ParentRepository
 
 @ExtendWith(MockitoExtension::class)
 @MockitoSettings(strictness = Strictness.LENIENT)
 class InvoiceSchedulerTest {
+
+    @Spy
+    private var clock: Clock = TestClock()
 
     @InjectMocks
     private lateinit var scheduler: InvoiceScheduler
@@ -166,7 +172,7 @@ class InvoiceSchedulerTest {
     @Test
     fun `logs the completion marker on a day that is not payment day`() {
         // A day of month that today can never be, so run() takes the skip path.
-        settingsWithDay(if (LocalDate.now().dayOfMonth == 1) 2 else 1)
+        settingsWithDay(if (TestClock.TODAY.dayOfMonth == 1) 2 else 1)
 
         assertEquals(1, completionLinesDuring { scheduler.run() })
     }

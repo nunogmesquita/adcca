@@ -1,15 +1,18 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import org.junit.jupiter.api.Assertions.assertEquals
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 import pt.adcca.model.InvoiceStatus
 import pt.adcca.repository.FeeSuspensionRepository
 import pt.adcca.repository.InvoiceLineItemRepository
@@ -18,6 +21,9 @@ import pt.adcca.repository.ParentCreditRepository
 
 @ExtendWith(MockitoExtension::class)
 class FinancialDashboardServiceTest {
+
+    @Spy
+    private var clock: Clock = TestClock()
 
     @InjectMocks
     private lateinit var service: FinancialDashboardService

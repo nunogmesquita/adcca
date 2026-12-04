@@ -1,6 +1,6 @@
 package pt.adcca.service
 
-import java.time.Instant
+import java.time.Clock
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -40,6 +40,7 @@ class AthleteArchivingService(
     private val duplicateCheck: DuplicateCheck,
     private val coGuardianRepository: pt.adcca.repository.AthleteCoGuardianRepository,
     private val duplicateReviewService: DuplicateReviewService,
+    private val clock: Clock,
 ) {
 
     /** True when the athlete has at least one ACTIVE or WAITLISTED enrollment in [season]. */
@@ -57,7 +58,7 @@ class AthleteArchivingService(
         val athlete = athleteRepository.findById(athleteId).orElse(null) ?: return
         if (athlete.deletedAt != null) return
 
-        athlete.deletedAt = Instant.now()
+        athlete.deletedAt = clock.instant()
         athlete.archivedReason = reason
         athleteRepository.save(athlete)
         leaveActiveSeasonTeams(athleteId)
@@ -128,7 +129,7 @@ class AthleteArchivingService(
         val hasActive = athleteRepository.existsByParentIdAndDeletedAtIsNull(parent.id!!) ||
             coGuardianRepository.existsByParentIdAndAthleteDeletedAtIsNull(parent.id!!)
         if (parent.deletedAt == null && !hasActive) {
-            parent.deletedAt = Instant.now()
+            parent.deletedAt = clock.instant()
             parentRepository.save(parent)
         } else if (parent.deletedAt != null && parent.anonymizedAt == null && hasActive) {
             parent.deletedAt = null

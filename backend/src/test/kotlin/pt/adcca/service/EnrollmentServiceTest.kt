@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Clock
 import java.time.LocalDate
 import java.util.Optional
 import java.util.UUID
@@ -13,15 +14,17 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
+import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
-import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.anyOrNull
+import org.mockito.kotlin.argumentCaptor
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 import pt.adcca.controller.dto.ActivitySelectionRequest
 import pt.adcca.controller.dto.AddActivityRequest
 import pt.adcca.controller.dto.AthleteRequest
@@ -49,6 +52,9 @@ class EnrollmentServiceTest {
 
     @Mock
     private lateinit var measurementService: AthleteMeasurementService
+
+    @Spy
+    private var clock: Clock = TestClock()
 
     @InjectMocks
     private lateinit var enrollmentService: EnrollmentService

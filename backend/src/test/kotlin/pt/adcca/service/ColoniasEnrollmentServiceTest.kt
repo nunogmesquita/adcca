@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
@@ -20,6 +21,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.context.ApplicationEventPublisher
+import pt.adcca.TestClock
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ColoniasEdition
@@ -44,6 +46,9 @@ class ColoniasEnrollmentServiceTest {
 
     @Mock
     private lateinit var invoiceAdjustmentService: InvoiceAdjustmentService
+
+    @Spy
+    private var clock: Clock = TestClock()
 
     @InjectMocks
     private lateinit var service: ColoniasEnrollmentService
@@ -120,7 +125,7 @@ class ColoniasEnrollmentServiceTest {
     @Test
     fun `the public form books only the 3rd and 4th year`() {
         val edition = createEdition().apply {
-            startDate = LocalDate.now().plusMonths(6)
+            startDate = TestClock.TODAY.plusMonths(6)
             endDate = startDate.plusDays(4)
         }
         whenever(editionRepository.findByIdForUpdate(edition.id!!)).thenReturn(edition)

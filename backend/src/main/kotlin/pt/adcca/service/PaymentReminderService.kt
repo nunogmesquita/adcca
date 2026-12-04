@@ -1,6 +1,6 @@
 package pt.adcca.service
 
-import java.time.Instant
+import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
 import org.slf4j.LoggerFactory
@@ -33,6 +33,7 @@ class PaymentReminderService(
     private val paymentNoticeService: PaymentNoticeService,
     private val settingsService: SettingsService,
     private val transactions: TransactionOperations,
+    private val clock: Clock,
 ) {
 
     private val log = LoggerFactory.getLogger(PaymentReminderService::class.java)
@@ -129,7 +130,7 @@ class PaymentReminderService(
         if (invoice == null || invoice.status !in reminderStatuses) return Outcome.SKIPPED
         // The reminder reuses the live instruments; new ones only if they expired or the amount changed.
         if (!paymentNoticeService.sendReminder(invoice)) return Outcome.SKIPPED
-        invoice.lastReminderAt = Instant.now()
+        invoice.lastReminderAt = clock.instant()
         invoiceRepository.save(invoice)
         return Outcome.SENT
     }

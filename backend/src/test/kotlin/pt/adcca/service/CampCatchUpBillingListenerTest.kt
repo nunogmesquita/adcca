@@ -14,6 +14,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.mockito.quality.Strictness
+import pt.adcca.TestClock
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Invoice
 import pt.adcca.model.Parent
@@ -43,6 +44,7 @@ class CampCatchUpBillingListenerTest {
     private val listener by lazy {
         CampCatchUpBillingListener(
             settingsService, invoiceGenerationService, invoiceDeliveryService, invoiceRepository, transactionManager,
+            TestClock(),
         )
     }
 

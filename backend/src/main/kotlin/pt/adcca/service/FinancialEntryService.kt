@@ -5,12 +5,12 @@ import jakarta.persistence.criteria.CriteriaQuery
 import jakarta.persistence.criteria.Predicate
 import jakarta.persistence.criteria.Root
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.util.UUID
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.config.BusinessTime
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -29,6 +29,7 @@ class FinancialEntryService(
     private val entryRepository: FinancialEntryRepository,
     private val categoryRepository: FinancialCategoryRepository,
     private val attachments: PaymentAttachmentService,
+    private val clock: Clock,
 ) {
 
     @Transactional(readOnly = true)
@@ -107,7 +108,7 @@ class FinancialEntryService(
         val entry = findById(id)
         if (entry.isRecurring && entry.parentEntry == null) {
             // This is a recurring template — delete future generated children
-            entryRepository.deleteByParentEntryIdAndDateAfter(id, BusinessTime.today())
+            entryRepository.deleteByParentEntryIdAndDateAfter(id, LocalDate.now(clock))
         }
         attachments.deleteAllFor(EntityType.FINANCIAL_ENTRY, id)
         entryRepository.delete(entry)
