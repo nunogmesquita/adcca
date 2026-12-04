@@ -248,6 +248,31 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `an edition closed because it was full reopens when a place frees`() {
+        edition.maxCapacity = 1
+        val ana = book(name = "Ana", nif = "111111111", days = july(6, 7, 8, 9, 10, 13, 14, 15)).confirmed!!
+        assertFalse(edition.isOpen)
+
+        service.cancelEnrollment(ana.id!!)
+        waitlist.offerFreedPlaces(edition.id!!)
+
+        assertTrue(edition.isOpen)
+        assertFalse(edition.closedWhenFull)
+    }
+
+    @Test
+    fun `an edition an admin closed stays closed when a place frees`() {
+        edition.maxCapacity = 1
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        edition.isOpen = false
+
+        service.cancelEnrollment(ana.id!!)
+        waitlist.offerFreedPlaces(edition.id!!)
+
+        assertFalse(edition.isOpen)
+    }
+
+    @Test
     fun `a freed day is offered and held, and accepting it joins the confirmed booking`() {
         edition.maxCapacity = 1
         edition.waitlistEnabled = true

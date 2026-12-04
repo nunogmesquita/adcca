@@ -223,6 +223,7 @@ class FeriasDesportivasEditionService(
     fun openEdition(editionId: UUID): FeriasDesportivasEdition {
         val edition = findById(editionId)
         edition.isOpen = true
+        edition.closedWhenFull = false
         return editionRepository.save(edition)
     }
 
@@ -230,6 +231,7 @@ class FeriasDesportivasEditionService(
     fun closeEdition(editionId: UUID): FeriasDesportivasEdition {
         val edition = findById(editionId)
         edition.isOpen = false
+        edition.closedWhenFull = false
         return editionRepository.save(edition)
     }
 
