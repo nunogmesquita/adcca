@@ -47,7 +47,7 @@ class FeeCalculationServiceTest {
 
     @org.junit.jupiter.api.BeforeEach
     fun coachChildFollowsTheTestList() {
-        monthlyFeeService = MonthlyFeeService(athleteRepository, enrollmentRepository, coachChildRule)
+        monthlyFeeService = MonthlyFeeService(athleteRepository, enrollmentRepository, coachChildRule, feeSuspensionService)
         feeCalculationService = FeeCalculationService(athleteRepository, enrollmentRepository, settingsService, monthlyFeeService)
         lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
             .thenAnswer { coachChildParents.any { p -> p === it.arguments[0] } }
@@ -61,6 +61,9 @@ class FeeCalculationServiceTest {
 
     @Mock
     private lateinit var settingsService: SettingsService
+
+    @Mock
+    private lateinit var feeSuspensionService: FeeSuspensionService
 
     private fun createSettings(
         siblingDiscount: BigDecimal = BigDecimal("10.00"),

@@ -27,7 +27,55 @@ class MonthlyFeeService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val coachChildRule: CoachChildRule,
+    private val feeSuspensionService: FeeSuspensionService,
 ) {
+
+    /**
+     * Whether [enrollment]'s fee is owed for [month]: the month falls in its season's Sept-June
+     * window (nothing in July and August) and the enrollment is not suspended.
+     */
+    fun isBillable(enrollment: Enrollment, month: YearMonth): Boolean =
+        isInSeason(enrollment, month) && !feeSuspensionService.isEnrollmentSuspended(enrollment.id!!)
+
+    /** Whether [month] falls in [enrollment]'s season's Sept-June billing window. */
+    fun isInSeason(enrollment: Enrollment, month: YearMonth): Boolean =
+        BillingCalendar.billingWindow(enrollment.activity.season).contains(month)
+
+    /**
+     * The athlete's fixed fee for [month]: owed once, whatever the number of activities, when at
+     * least one of [enrollments] is billable that month. Null for an athlete without a fixed fee, and
+     * for a fixed fee of 0, which means a free athlete.
+     */
+    fun fixedFeeFor(athlete: Athlete, enrollments: List<Enrollment>, month: YearMonth): BigDecimal? =
+        athlete.feeOverrideAmount
+            ?.takeIf { it.signum() > 0 && enrollments.any { enrollment -> isBillable(enrollment, month) } }
+
+    /**
+     * An activity's fee for [month] as the invoice bills it: prorated in the joining month, after the
+     * athlete's discounts ([context]). Null when nothing is owed: off-season, or prorated to nothing.
+     * Suspensions are the caller's to check, as it also leaves suspended activities out of other charges.
+     */
+    fun activityFeeFor(
+        enrollment: Enrollment,
+        month: YearMonth,
+        settings: AssociationSettings,
+        context: DiscountContext,
+    ): ActivityCharge? {
+        if (!isInSeason(enrollment, month)) return null
+        val breakdown = computeFeeBreakdown(
+            enrollment = enrollment,
+            settings = settings,
+            hasSibling = context.hasSibling,
+            isCoachChild = context.isCoachChild,
+            activeEnrollmentCount = context.activeEnrollmentCount,
+            billingMonth = month,
+        )
+        val fee = breakdown.totalMonthlyFee
+        if (fee <= BigDecimal.ZERO) return null
+        // The fee before discounts and the discount apart, so the bill can show it.
+        val beforeDiscount = (breakdown.billedBase ?: fee).max(fee)
+        return ActivityCharge(amount = beforeDiscount, discount = beforeDiscount.subtract(fee))
+    }
 
     /** The athlete's normal monthly fee across their active activities (see the overload below). */
     fun standardFee(athlete: Athlete, settings: AssociationSettings): StandardFee =
@@ -182,6 +230,9 @@ data class StandardFee(
     /** No fixed fee and no activity: there is no fee to show at all. */
     val isEmpty: Boolean get() = athleteFixedFee == null && activities.isEmpty()
 }
+
+/** An activity's monthly fee on an invoice: the amount before discounts and the discount off it. */
+data class ActivityCharge(val amount: BigDecimal, val discount: BigDecimal)
 
 data class ActivityFee(val enrollment: Enrollment, val breakdown: FeeBreakdownResponse)
 
