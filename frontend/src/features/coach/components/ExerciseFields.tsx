@@ -10,7 +10,7 @@ import {
 	rangeProblem,
 	toExerciseInput,
 } from "../library/exerciseForm";
-import { areaPerPlayer, playersInRelation, workRest } from "../library/exerciseNumbers";
+import { workRest } from "../library/exerciseNumbers";
 import { DiagramField } from "./DiagramField";
 import { ExerciseTags } from "./ExerciseTags";
 
@@ -19,7 +19,7 @@ interface ExerciseFieldsProps {
 	readonly onChange: (form: ExerciseForm) => void;
 	readonly upload: (file: File) => Promise<UploadedDiagram>;
 	readonly disabled?: boolean;
-	/** The futsal referencial and numerical relations; other sports leave them out. */
+	/** The futsal referencial; other sports leave it out. */
 	readonly futsal?: boolean;
 	/** The part of the training and the load are only said when the exercise is in a training. */
 	readonly inTraining?: boolean;
@@ -38,18 +38,9 @@ export function ExerciseFields({
 		onChange({ ...form, [key]: value });
 	const input = toExerciseInput(form);
 	const volume = exerciseVolume(input);
-	const players = input.players ?? playersInRelation(form.numericalRelation);
-	const area = areaPerPlayer(input.details.lengthMeters, input.details.widthMeters, players);
 	const ratio = workRest(input.durationMinutes, input.restSeconds);
 	const numeric = (
-		key:
-			| "players"
-			| "playersMax"
-			| "durationMinutes"
-			| "repetitions"
-			| "restSeconds"
-			| "lengthMeters"
-			| "widthMeters",
+		key: "players" | "playersMax" | "durationMinutes" | "repetitions" | "restSeconds",
 		label: string,
 	) => (
 		<Field
@@ -111,35 +102,11 @@ export function ExerciseFields({
 				{numeric("playersMax", t("coach.library.fields.playersMax"))}
 			</div>
 			<Field
-				label={t("coach.library.fields.form")}
-				value={form.form}
-				maxLength={160}
-				onChange={(v) => set("form", v)}
-			/>
-			<Field
 				label={t("coach.library.fields.space")}
 				value={form.space}
 				maxLength={160}
 				onChange={(v) => set("space", v)}
 			/>
-			{futsal && (
-				<Field
-					label={t("coach.library.details.numericalRelation")}
-					value={form.numericalRelation}
-					maxLength={40}
-					placeholder="GR+3x2+GR"
-					onChange={(v) => set("numericalRelation", v)}
-				/>
-			)}
-			<div className="grid grid-cols-2 gap-4">
-				{numeric("lengthMeters", t("coach.library.fields.lengthMeters"))}
-				{numeric("widthMeters", t("coach.library.fields.widthMeters"))}
-			</div>
-			{area != null && (
-				<p className="self-end pb-2 text-sm text-text-light">
-					{t("coach.library.area", { area: String(area) })}
-				</p>
-			)}
 			<TextAreaField
 				wide
 				label={t("coach.library.fields.constraints")}

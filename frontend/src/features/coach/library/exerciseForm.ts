@@ -6,7 +6,10 @@ import {
 	type UtPart,
 } from "@/api/coachLibrary";
 
-/** An exercise as typed into the form: numbers stay text until they are sent. */
+/**
+ * An exercise as typed into the form: numbers stay text until they are sent. What no field edits any
+ * more (the form and the older tags in details) goes back as it came.
+ */
 export interface ExerciseForm {
 	name: string;
 	part: UtPart;
@@ -23,9 +26,6 @@ export interface ExerciseForm {
 	diagramDocumentId: string | null;
 	diagramUrl: string | null;
 	details: ExerciseDetails;
-	numericalRelation: string;
-	lengthMeters: string;
-	widthMeters: string;
 }
 
 export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
@@ -45,9 +45,6 @@ export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
 		diagramDocumentId: null,
 		diagramUrl: null,
 		details: NO_DETAILS,
-		numericalRelation: "",
-		lengthMeters: "",
-		widthMeters: "",
 	};
 }
 
@@ -72,9 +69,6 @@ export function toExerciseForm(content: ExerciseContent): ExerciseForm {
 		diagramDocumentId: content.diagramDocumentId,
 		diagramUrl: content.diagramUrl,
 		details,
-		numericalRelation: text(details.numericalRelation),
-		lengthMeters: num(details.lengthMeters),
-		widthMeters: num(details.widthMeters),
 	};
 }
 
@@ -96,12 +90,7 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 		repetitions: intOrNull(form.repetitions),
 		restSeconds: intOrNull(form.restSeconds),
 		diagramDocumentId: form.diagramDocumentId,
-		details: {
-			...form.details,
-			numericalRelation: orNull(form.numericalRelation),
-			lengthMeters: intOrNull(form.lengthMeters),
-			widthMeters: intOrNull(form.widthMeters),
-		},
+		details: form.details,
 	};
 }
 
@@ -121,8 +110,6 @@ const LIMITS = {
 	durationMinutes: [0, 300],
 	repetitions: [1, 99],
 	restSeconds: [0, 3600],
-	lengthMeters: [1, 60],
-	widthMeters: [1, 60],
 } as const;
 
 type NumericField = keyof typeof LIMITS;

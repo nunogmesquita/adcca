@@ -34,10 +34,11 @@ function show(details = NO_DETAILS) {
 }
 
 describe("ExerciseTags", () => {
-	it("offers only the princípios of the chosen moment", () => {
+	it("offers every princípio, and asks no moment, category or task type", () => {
 		show({ ...NO_DETAILS, moment: "ORGANIZACAO_DEFENSIVA" });
 		expect(screen.getByRole("button", { name: "Contenção" })).toBeTruthy();
-		expect(screen.queryByRole("button", { name: "Penetração" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Penetração" })).toBeTruthy();
+		expect(screen.queryByRole("combobox")).toBeNull();
 	});
 
 	it("offers the fundamentos of the chosen princípios", () => {

@@ -4,7 +4,6 @@ import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "../components/CalendarAgenda";
 import { exerciseVolume, playersText } from "../library/exerciseForm";
-import { areaPerPlayer, playersInRelation } from "../library/exerciseNumbers";
 import { inOrder, type PlanDraft, plannedLoad, volumes } from "../plan/utPlan";
 import { type A4Sheet, INK, lineHeight, paragraph, type SheetOptions, SOFT, TINT } from "./a4Sheet";
 
@@ -38,20 +37,10 @@ export interface SessionSheetData {
 const FUTSAL_PREVENTION = ["11+", "Nordic", "Copenhagen"];
 
 function description(content: ExerciseContent): string[] {
-	const details = content.details;
-	const players = content.players ?? playersInRelation(details?.numericalRelation ?? "");
-	const area = areaPerPlayer(details?.lengthMeters ?? null, details?.widthMeters ?? null, players);
-	const size =
-		details?.lengthMeters && details.widthMeters
-			? `${details.lengthMeters} x ${details.widthMeters} m${area ? `, ${area} m² por jogador` : ""}`
-			: content.space;
 	const rows: [string, string | number | null | undefined][] = [
-		[t("coach.print.form"), content.form ?? content.name],
-		[t("coach.print.space"), size],
-		[
-			t("coach.print.players"),
-			details?.numericalRelation ?? playersText(content.players, content.playersMax),
-		],
+		["", content.name],
+		[t("coach.print.space"), content.space],
+		[t("coach.print.players"), playersText(content.players, content.playersMax)],
 		[t("coach.print.constraints"), content.constraints],
 		[t("coach.print.factors"), content.objectives],
 		["", content.description],

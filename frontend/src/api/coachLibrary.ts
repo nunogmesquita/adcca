@@ -7,18 +7,15 @@ export type UtPart = "INITIAL" | "MAIN" | "FINAL";
 
 export const UT_PARTS: readonly UtPart[] = ["INITIAL", "MAIN", "FINAL"];
 
-export const FPF_CATEGORIES = [
-	"ATAQUE",
-	"DEFESA",
-	"TRANSICOES",
-	"ESQUEMAS_TATICOS",
-	"GERAL",
-	"GUARDA_REDES",
-] as const;
-export type FpfCategory = (typeof FPF_CATEGORIES)[number];
+export type FpfCategory =
+	| "ATAQUE"
+	| "DEFESA"
+	| "TRANSICOES"
+	| "ESQUEMAS_TATICOS"
+	| "GERAL"
+	| "GUARDA_REDES";
 
-export const TASK_TYPES = ["GAME_BASED", "ISOLATED"] as const;
-export type TaskType = (typeof TASK_TYPES)[number];
+export type TaskType = "GAME_BASED" | "ISOLATED";
 
 /** What an exercise trains, in the Referencial's codes, and how it is set up. */
 export interface ExerciseDetails {

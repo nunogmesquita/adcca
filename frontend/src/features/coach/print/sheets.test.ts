@@ -63,8 +63,9 @@ const exercise = (key: string, over: Partial<ExerciseContent> = {}) => ({
 		name: "Rondo",
 		part: "MAIN",
 		form: null,
-		space: null,
-		players: null,
+		space: "20x15",
+		players: 8,
+		playersMax: 10,
 		constraints: null,
 		objectives: null,
 		description: null,
@@ -73,7 +74,7 @@ const exercise = (key: string, over: Partial<ExerciseContent> = {}) => ({
 		restSeconds: 90,
 		diagramDocumentId: null,
 		diagramUrl: null,
-		details: { ...NO_DETAILS, numericalRelation: "GR+3x2+GR", lengthMeters: 20, widthMeters: 15 },
+		details: NO_DETAILS,
 		...over,
 	} as ExerciseContent,
 });
@@ -143,9 +144,9 @@ describe("A4 sheets", () => {
 		const sheet = testSheet();
 		sessionSheet(sheet, session(), everything);
 		expect(sheet.written).toEqual(
-			expect.arrayContaining(["J-4", "N.º jogadores: GR+3x2+GR", "Volume do exercício: 12 min"]),
+			expect.arrayContaining(["J-4", "N.º jogadores: 8–10", "Volume do exercício: 12 min"]),
 		);
-		expect(sheet.written.join(" ")).toContain("Espaço: 20 x 15 m");
+		expect(sheet.written.join(" ")).toContain("Espaço: 20x15");
 		expect(sheet.written).toContain("Para preencher no pavilhão");
 		expect(sheet.written).toContain("Nota interna");
 	});

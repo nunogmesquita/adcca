@@ -20,16 +20,16 @@ const exercise: ExerciseSummary = {
 };
 
 describe("ExerciseCard", () => {
-	it("shows the part, players, duration and objectives", () => {
+	it("shows the players and objectives, leaving part and duration to the training", () => {
 		render(
 			<ul>
 				<ExerciseCard exercise={exercise} actionLabel="Abrir" onAction={() => {}} />
 			</ul>,
 		);
 		expect(screen.getByText("Rondo 4x2")).toBeInTheDocument();
-		expect(screen.getByText("Parte inicial")).toBeInTheDocument();
+		expect(screen.queryByText("Parte inicial")).toBeNull();
 		expect(screen.getByText("6 jogadores")).toBeInTheDocument();
-		expect(screen.getByText("10 min")).toBeInTheDocument();
+		expect(screen.queryByText("10 min")).toBeNull();
 		expect(screen.getByText("Circulação de bola")).toBeInTheDocument();
 	});
 
