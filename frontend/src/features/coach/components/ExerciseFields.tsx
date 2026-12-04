@@ -7,6 +7,7 @@ import {
 	type ExerciseForm,
 	exerciseVolume,
 	numberProblem,
+	rangeProblem,
 	toExerciseInput,
 } from "../library/exerciseForm";
 import { areaPerPlayer, playersInRelation, workRest } from "../library/exerciseNumbers";
@@ -40,6 +41,7 @@ export function ExerciseFields({
 	const numeric = (
 		key:
 			| "players"
+			| "playersMax"
 			| "durationMinutes"
 			| "repetitions"
 			| "restSeconds"
@@ -53,7 +55,9 @@ export function ExerciseFields({
 			digitsOnly
 			maxLength={4}
 			onChange={(v) => set(key, v)}
-			validate={() => !numberProblem(key, form[key])}
+			validate={() =>
+				!numberProblem(key, form[key]) && !(key === "playersMax" && rangeProblem(form))
+			}
 			errorMessage={t(`coach.library.problem.${key}`)}
 		/>
 	);
@@ -81,7 +85,10 @@ export function ExerciseFields({
 				options={UT_PARTS.map((part) => ({ value: part, label: t(`coach.library.part.${part}`) }))}
 				onChange={(v) => set("part", v as ExerciseForm["part"])}
 			/>
-			{numeric("players", t("coach.library.fields.players"))}
+			<div className="grid grid-cols-2 gap-4">
+				{numeric("players", t("coach.library.fields.players"))}
+				{numeric("playersMax", t("coach.library.fields.playersMax"))}
+			</div>
 			<Field
 				label={t("coach.library.fields.form")}
 				value={form.form}

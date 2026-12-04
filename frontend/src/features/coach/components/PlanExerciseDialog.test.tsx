@@ -23,6 +23,7 @@ const fromLibrary: DraftExercise = {
 		form: null,
 		space: null,
 		players: 6,
+		playersMax: null,
 		constraints: null,
 		objectives: null,
 		description: null,
@@ -68,8 +69,8 @@ describe("PlanExerciseDialog", () => {
 	});
 
 	async function change() {
-		await userEvent.clear(screen.getByLabelText("Nº de jogadores"));
-		await userEvent.type(screen.getByLabelText("Nº de jogadores"), "8");
+		await userEvent.clear(screen.getByLabelText("Jogadores (mín.)"));
+		await userEvent.type(screen.getByLabelText("Jogadores (mín.)"), "8");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 	}
 

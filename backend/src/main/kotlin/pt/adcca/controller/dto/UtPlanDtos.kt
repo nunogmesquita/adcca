@@ -46,6 +46,7 @@ data class ExerciseContentResponse(
     val form: String?,
     val space: String?,
     val players: Int?,
+    val playersMax: Int?,
     val constraints: String?,
     val objectives: String?,
     val description: String?,

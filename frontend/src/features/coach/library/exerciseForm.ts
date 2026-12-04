@@ -13,6 +13,7 @@ export interface ExerciseForm {
 	form: string;
 	space: string;
 	players: string;
+	playersMax: string;
 	constraints: string;
 	objectives: string;
 	description: string;
@@ -34,6 +35,7 @@ export function emptyExerciseForm(part: UtPart = "MAIN"): ExerciseForm {
 		form: "",
 		space: "",
 		players: "",
+		playersMax: "",
 		constraints: "",
 		objectives: "",
 		description: "",
@@ -60,6 +62,7 @@ export function toExerciseForm(content: ExerciseContent): ExerciseForm {
 		form: text(content.form),
 		space: text(content.space),
 		players: num(content.players),
+		playersMax: num(content.playersMax),
 		constraints: text(content.constraints),
 		objectives: text(content.objectives),
 		description: text(content.description),
@@ -85,6 +88,7 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 		form: orNull(form.form),
 		space: orNull(form.space),
 		players: intOrNull(form.players),
+		playersMax: form.playersMax.trim() === form.players.trim() ? null : intOrNull(form.playersMax),
 		constraints: orNull(form.constraints),
 		objectives: orNull(form.objectives),
 		description: orNull(form.description),
@@ -108,6 +112,7 @@ export function sameExercise(a: ExerciseInput, b: ExerciseInput): boolean {
 
 const LIMITS = {
 	players: [0, 40],
+	playersMax: [0, 40],
 	durationMinutes: [0, 300],
 	repetitions: [1, 99],
 	restSeconds: [0, 3600],
@@ -125,12 +130,25 @@ export function numberProblem(field: NumericField, value: string): boolean {
 	return !Number.isInteger(n) || n < min || n > max;
 }
 
+/** The upper end of the players needs a lower one and cannot be under it. */
+export function rangeProblem({ players, playersMax }: ExerciseForm): boolean {
+	if (playersMax.trim() === "") return false;
+	return players.trim() === "" || Number(playersMax) < Number(players);
+}
+
+/** The players as a coach reads them: "8", "8–10", or null when not said. */
+export function playersText(players: number | null, playersMax?: number | null): string | null {
+	if (players == null) return null;
+	return playersMax == null ? String(players) : `${players}–${playersMax}`;
+}
+
 /** The first thing wrong with the form, as the field's name, or null when it can be saved. */
 export function exerciseProblem(form: ExerciseForm): "name" | NumericField | null {
 	if (form.name.trim() === "") return "name";
 	for (const field of Object.keys(LIMITS) as NumericField[]) {
 		if (numberProblem(field, form[field])) return field;
 	}
+	if (rangeProblem(form)) return "playersMax";
 	return null;
 }
 

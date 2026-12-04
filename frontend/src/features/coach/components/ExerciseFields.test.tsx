@@ -45,7 +45,7 @@ describe("ExerciseFields", () => {
 
 	it("only lets digits into the numeric fields", async () => {
 		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} />);
-		const players = screen.getByLabelText("Nº de jogadores");
+		const players = screen.getByLabelText("Jogadores (mín.)");
 		await userEvent.type(players, "a6b");
 		expect(players).toHaveValue("6");
 	});

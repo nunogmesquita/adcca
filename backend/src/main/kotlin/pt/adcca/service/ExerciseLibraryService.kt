@@ -54,7 +54,7 @@ class ExerciseLibraryService(
         val found = exerciseRepository.findAll().filter { e ->
             (sport == null || e.sport == sport) &&
                 (wanted == null || e.part == wanted) &&
-                (players == null || e.players == players) &&
+                (players == null || takes(e, players)) &&
                 (authorId == null || e.createdBy == authorId) &&
                 (needle == null || matches(e, needle)) &&
                 trains(e, moment, principle)
@@ -62,6 +62,12 @@ class ExerciseLibraryService(
         val names = authorNames(found.mapNotNull { it.createdBy })
         val urls = documentService.getDownloadUrls(found.mapNotNull { it.diagramDocumentId })
         return found.map { summary(it, names, urls) }
+    }
+
+    /** Whether the number is the exercise's, or inside its range. */
+    private fun takes(exercise: Exercise, players: Int): Boolean {
+        val least = exercise.players ?: return false
+        return players in least..(exercise.playersMax ?: least)
     }
 
     private fun trains(exercise: Exercise, moment: String?, principle: String?): Boolean =
@@ -73,6 +79,7 @@ class ExerciseLibraryService(
         name = e.name,
         part = e.part.name,
         players = e.players,
+        playersMax = e.playersMax,
         durationMinutes = e.durationMinutes,
         objectives = e.objectives,
         diagramUrl = e.diagramDocumentId?.let { urls[it] },
@@ -176,6 +183,7 @@ class ExerciseLibraryService(
             form = exercise.form,
             space = exercise.space,
             players = exercise.players,
+            playersMax = exercise.playersMax,
             constraints = exercise.constraints,
             objectives = exercise.objectives,
             description = exercise.description,

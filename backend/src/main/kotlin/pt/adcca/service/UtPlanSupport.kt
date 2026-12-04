@@ -63,6 +63,7 @@ class UtPlanSupport(
         form = content.form,
         space = content.space,
         players = content.players,
+        playersMax = content.playersMax,
         constraints = content.constraints,
         objectives = content.objectives,
         description = content.description,

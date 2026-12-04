@@ -116,6 +116,20 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the number of players can be a range, found by any number inside it`() {
+        createdId("""{"name":"Rondo","part":"MAIN","players":8,"playersMax":10}""")
+        mvc.get("/api/v1/coach/exercises?players=9") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].players") { value(8) }
+            jsonPath("$[0].playersMax") { value(10) }
+        }
+        mvc.get("/api/v1/coach/exercises?players=11") { with(coachJwt) }
+            .andExpect { jsonPath("$.length()") { value(0) } }
+        create("""{"name":"x","part":"MAIN","playersMax":10}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","players":8,"playersMax":7}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","players":8,"playersMax":41}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `overwriting adds a version and an identical save does not`() {
         val id = createdId("""{"name":"Rondo","part":"INITIAL","players":6}""")
         overwrite(id, """{"name":"Rondo","part":"INITIAL","players":6}""").andExpect {

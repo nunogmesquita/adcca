@@ -48,6 +48,8 @@ data class ExerciseContent(
     val restSeconds: Int? = null,
     val diagramDocumentId: UUID? = null,
     val details: ExerciseDetails = ExerciseDetails(),
+    /** The upper end when the number of players is a range; [players] is then the lower one. */
+    val playersMax: Int? = null,
 )
 
 @Entity
@@ -106,11 +108,14 @@ class Exercise(
     @Column(nullable = false, length = 50)
     var sport: String = "Futsal",
 
+    @Column(name = "players_max")
+    var playersMax: Int? = null,
+
 ) : BaseEntity() {
 
     fun content() = ExerciseContent(
         name, part, form, space, players, constraints, objectives, description,
-        durationMinutes, repetitions, restSeconds, diagramDocumentId, details,
+        durationMinutes, repetitions, restSeconds, diagramDocumentId, details, playersMax,
     )
 
     fun apply(content: ExerciseContent) {
@@ -119,6 +124,7 @@ class Exercise(
         form = content.form
         space = content.space
         players = content.players
+        playersMax = content.playersMax
         constraints = content.constraints
         objectives = content.objectives
         description = content.description

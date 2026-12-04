@@ -115,7 +115,7 @@ describe("ExerciseLibraryPage", () => {
 		);
 		expect(await screen.findByDisplayValue("Rondo 4x2")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Eliminar exercício" })).toBeInTheDocument();
-		const players = within(screen.getByRole("dialog")).getByLabelText("Nº de jogadores");
+		const players = within(screen.getByRole("dialog")).getByLabelText("Jogadores (mín.)");
 		await userEvent.clear(players);
 		await userEvent.type(players, "8");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));

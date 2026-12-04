@@ -3,6 +3,7 @@ import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { FUTSAL } from "@/utils/sportRules";
+import { playersText } from "../library/exerciseForm";
 
 interface ExerciseCardProps {
 	readonly exercise: ExerciseSummary;
@@ -45,7 +46,11 @@ export function ExerciseCard({ exercise, actionLabel, onAction }: ExerciseCardPr
 							<Badge variant="amber">{t("coach.library.unclassified")}</Badge>
 						)}
 						{exercise.players != null && (
-							<span>{t("coach.library.playersShort", { count: String(exercise.players) })}</span>
+							<span>
+								{t("coach.library.playersShort", {
+									count: playersText(exercise.players, exercise.playersMax) as string,
+								})}
+							</span>
 						)}
 						{exercise.durationMinutes != null && (
 							<span>

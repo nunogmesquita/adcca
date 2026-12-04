@@ -24,6 +24,7 @@ class ExerciseContentValidator(
         if (name.length > MAX_NAME) throw BadRequestException(invalid("nome"))
         val part = part(request.part.orEmpty())
         within(request.players, 0..MAX_PLAYERS, "nº de jogadores")
+        playersRange(request.players, request.playersMax)
         within(request.durationMinutes, 0..MAX_MINUTES, "duração")
         within(request.repetitions, 1..MAX_REPETITIONS, "frequência")
         within(request.restSeconds, 0..MAX_REST, "pausa")
@@ -34,6 +35,7 @@ class ExerciseContentValidator(
             form = short(request.form, "forma"),
             space = short(request.space, "espaço"),
             players = request.players,
+            playersMax = request.playersMax?.takeIf { it != request.players },
             constraints = long(request.constraints, "condicionantes"),
             objectives = long(request.objectives, "objetivos"),
             description = long(request.description, "descrição"),
@@ -43,6 +45,12 @@ class ExerciseContentValidator(
             diagramDocumentId = request.diagramDocumentId,
             details = details(request.details ?: ExerciseDetails()),
         )
+    }
+
+    /** The upper end needs a lower one and cannot be under it. */
+    private fun playersRange(least: Int?, most: Int?) {
+        if (most == null) return
+        if (least == null || most !in least..MAX_PLAYERS) throw BadRequestException(invalid("nº de jogadores"))
     }
 
     /** Codes must exist in the Referencial; fundamentos and actions are the coach's choice beyond that. */

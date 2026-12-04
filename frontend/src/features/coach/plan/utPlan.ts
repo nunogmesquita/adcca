@@ -298,6 +298,7 @@ function toContent(source: ExerciseContent): ExerciseContent {
 		form: source.form,
 		space: source.space,
 		players: source.players,
+		playersMax: source.playersMax,
 		constraints: source.constraints,
 		objectives: source.objectives,
 		description: source.description,

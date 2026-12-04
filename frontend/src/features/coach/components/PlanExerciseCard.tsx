@@ -1,6 +1,7 @@
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
+import { playersText } from "../library/exerciseForm";
 import type { DraftExercise, VolumeRow } from "../plan/utPlan";
 
 interface PlanExerciseCardProps {
@@ -62,7 +63,11 @@ export function PlanExerciseCard({
 					<span>{t("coach.plan.cumulative", { minutes: String(volume.cumulative) })}</span>
 					{ableText && <span>{ableText}</span>}
 					{content.players != null && (
-						<span>{t("coach.library.playersShort", { count: String(content.players) })}</span>
+						<span>
+							{t("coach.library.playersShort", {
+								count: playersText(content.players, content.playersMax) as string,
+							})}
+						</span>
 					)}
 					{exercise.sourceExerciseId && exercise.sourceVersion != null && (
 						<Badge variant="gray">

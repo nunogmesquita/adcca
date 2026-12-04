@@ -57,6 +57,8 @@ export interface ExerciseInput {
 	form: string | null;
 	space: string | null;
 	players: number | null;
+	/** The upper end when it is a range; players is then the lower one. */
+	playersMax: number | null;
 	constraints: string | null;
 	objectives: string | null;
 	description: string | null;
@@ -78,6 +80,7 @@ export interface ExerciseSummary {
 	name: string;
 	part: UtPart;
 	players: number | null;
+	playersMax: number | null;
 	durationMinutes: number | null;
 	objectives: string | null;
 	diagramUrl: string | null;

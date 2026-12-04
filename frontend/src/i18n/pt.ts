@@ -5743,7 +5743,8 @@ export const pt = {
 				part: "Parte do treino",
 				form: "Forma",
 				space: "Espaço",
-				players: "Nº de jogadores",
+				players: "Jogadores (mín.)",
+				playersMax: "Jogadores (máx.)",
 				constraints: "Condicionantes",
 				objectives: "Objetivos / fatores de rendimento",
 				description: "Descrição",
@@ -5785,6 +5786,7 @@ export const pt = {
 			problem: {
 				name: "Indique o nome do exercício.",
 				players: "O nº de jogadores vai de 0 a 40.",
+				playersMax: "O máximo vai do mínimo até 40.",
 				durationMinutes: "A duração vai de 0 a 300 minutos.",
 				lengthMeters: "O comprimento vai de 1 a 60 metros.",
 				widthMeters: "A largura vai de 1 a 60 metros.",
