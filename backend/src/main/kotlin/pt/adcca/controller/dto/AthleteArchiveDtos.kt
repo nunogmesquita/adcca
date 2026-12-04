@@ -4,6 +4,7 @@ import jakarta.validation.Valid
 import jakarta.validation.constraints.NotNull
 import jakarta.validation.constraints.Size
 import java.util.UUID
+import pt.adcca.model.enums.Gender
 
 /** What archiving the athlete would do: the live enrollments it cancels and what to warn about. */
 data class AthleteArchivePreview(
@@ -38,6 +39,7 @@ data class EnrollmentInvoiceAdjustments(
 data class InactiveAthleteResponse(
     val id: String,
     val name: String,
+    val gender: Gender,
     val parentName: String,
     /** The last season the athlete had an enrollment in, if any. */
     val lastSeason: String?,

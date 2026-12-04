@@ -7,6 +7,7 @@ import { Typeahead, type TypeaheadItem } from "@/components/ui/Typeahead";
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 import { matchesSearch as matchesWords } from "@/utils/nameSearch";
 import { LinkCoachChildDialog } from "./LinkCoachChildDialog";
 
@@ -17,7 +18,7 @@ function toLinks(family: CoachFamily): FamilyLink[] {
 		to: `/admin/atletas/${child.athleteId}`,
 		tags: [
 			...(child.guardian ? [t("admin.coachFamily.guardianTag")] : []),
-			...(child.archived ? [t("common.archived")] : []),
+			...(child.archived ? [t(`gendered.${genderKey(child.gender)}.archived`)] : []),
 		],
 		removable: child.linked,
 		avatar: { photoUrl: child.photoUrl },
@@ -106,10 +107,13 @@ export function CoachFamilySection({ coach }: Readonly<{ coach: Coach }>) {
 			<ConfirmDialog
 				open={removing !== null}
 				title={t("admin.coachFamily.unlinkTitle")}
-				message={t("admin.coachFamily.unlinkMessage", {
-					athlete: removing?.name ?? "",
-					coach: coach.name,
-				})}
+				message={t(
+					`gendered.${genderKey(family.data.children.find((c) => c.athleteId === removing?.id)?.gender)}.coachChildUnlinkMessage`,
+					{
+						athlete: removing?.name ?? "",
+						coach: coach.name,
+					},
+				)}
 				confirmLabel={t("admin.coachFamily.unlinkBtn")}
 				variant="danger"
 				onConfirm={handleRemove}

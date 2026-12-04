@@ -273,6 +273,7 @@ export interface AthleteSearchResult {
 	id: string;
 	name: string;
 	birthDate: string;
+	gender: string;
 	/** Archived: listed for renewal (which brings it back), not for other flows. */
 	archived?: boolean;
 	/** Signed link to the photo; only the admin search sets it. */

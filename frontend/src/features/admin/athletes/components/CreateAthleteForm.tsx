@@ -24,6 +24,7 @@ import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocum
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { genderKey } from "@/utils/genderKey";
 import { initials } from "@/utils/initials";
 import {
 	CC_MAX_LENGTH,
@@ -371,12 +372,12 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 					</div>
 					<div className="mt-4">
 						<CheckboxField
-							label={t("admin.shared.fieldLabels.caldinhasStudent")}
+							label={t(`gendered.${genderKey(gender)}.caldinhasStudent`)}
 							checked={isCaldinhasStudent ?? false}
 							onChange={setIsCaldinhasStudent}
 						/>
 						<CheckboxField
-							label={t("admin.athletes.form.educatorChild")}
+							label={t(`gendered.${genderKey(gender)}.educatorChild`)}
 							checked={isEducatorChild ?? false}
 							onChange={setIsEducatorChild}
 						/>
@@ -548,8 +549,13 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 					</div>
 				</FormSection>
 
-				<FormSection title={t("components.coachChild.label")}>
-					<CoachChildField coach={coachParent} onChange={setCoachParent} hideLabel />
+				<FormSection title={t(`gendered.${genderKey(gender)}.coachChildLabel`)}>
+					<CoachChildField
+						gender={gender}
+						coach={coachParent}
+						onChange={setCoachParent}
+						hideLabel
+					/>
 				</FormSection>
 
 				<FormSection title={t("admin.athletes.form.siblingsTitle")}>

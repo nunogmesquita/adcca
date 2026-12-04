@@ -162,6 +162,7 @@ export type DiscountClaimKind = "SIBLING" | "COACH_CHILD";
 export interface DiscountClaimNotification {
 	athleteId: string;
 	athleteName: string;
+	athleteGender: string;
 	parentId: string;
 	parentName: string;
 }

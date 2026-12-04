@@ -70,6 +70,7 @@ class AthleteService(
                 id = it.id.toString(),
                 name = it.name,
                 birthDate = it.birthDate,
+                gender = it.gender,
                 photoUrl = photos[it.id],
             )
         }

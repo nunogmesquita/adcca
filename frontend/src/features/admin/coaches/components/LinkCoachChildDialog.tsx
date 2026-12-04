@@ -3,10 +3,11 @@ import type { CoachKind } from "@/api/coaches";
 import { linkCoachChild } from "@/api/coachFamily";
 import { Alert, ConfirmDialog } from "@/components/ui";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 
 interface LinkCoachChildDialogProps {
 	coach: { id: string; name: string; kind: CoachKind };
-	athlete: { id: string; name: string };
+	athlete: { id: string; name: string; gender: string };
 	onLinked: () => void;
 	onCancel: () => void;
 }
@@ -40,7 +41,10 @@ export function LinkCoachChildDialog({
 		<ConfirmDialog
 			open
 			title={t("admin.coachFamily.linkTitle")}
-			message={t("admin.coachFamily.linkMessage", { athlete: athlete.name, coach: coach.name })}
+			message={t(`gendered.${genderKey(athlete.gender)}.coachChildLinkMessage`, {
+				athlete: athlete.name,
+				coach: coach.name,
+			})}
 			confirmLabel={t("admin.coachFamily.linkBtn")}
 			variant="primary"
 			loading={saving}

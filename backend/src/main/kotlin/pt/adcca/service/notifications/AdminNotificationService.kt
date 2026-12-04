@@ -207,6 +207,7 @@ class AdminNotificationService(
             DiscountClaimNotification(
                 athleteId = it.id.toString(),
                 athleteName = it.name,
+                athleteGender = it.gender,
                 parentId = it.parent.id.toString(),
                 parentName = it.parent.name,
             )

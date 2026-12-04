@@ -26,6 +26,7 @@ import { useAsync } from "@/hooks/useAsync";
 import { useStepHistory } from "@/hooks/useStepHistory";
 import { t } from "@/i18n";
 import { parseLocalDate } from "@/utils/dateUtils";
+import { genderKey } from "@/utils/genderKey";
 import { money } from "@/utils/money";
 import { useForwardPreselection, usePreselectedActivity } from "./activityPreselection";
 import { ChangePreviewPanel } from "./components/ChangePreviewPanel";
@@ -214,6 +215,7 @@ export function AddActivityPage() {
 				{step === "confirm" && (
 					<ConfirmStep
 						athleteName={athleteName}
+						athleteGender={athleteGender}
 						selections={selections}
 						removals={removals}
 						activities={activities}
@@ -240,7 +242,7 @@ export function AddActivityPage() {
 						title={t("enrollment.addActivity.successChangesTitle")}
 						subtitle={
 							archived
-								? t("enrollment.addActivity.successArchivedMessage", { name: athleteName })
+								? t(`gendered.${genderKey(athleteGender)}.archivedByChanges`, { name: athleteName })
 								: t("enrollment.addActivity.successChangesMessage", { name: athleteName })
 						}
 						onConclude={() => navigate(portal.done("/"))}
@@ -289,6 +291,7 @@ function ChangeCard({
 
 function ConfirmStep({
 	athleteName,
+	athleteGender,
 	selections,
 	removals,
 	activities,
@@ -300,6 +303,7 @@ function ConfirmStep({
 	onConfirm,
 }: Readonly<{
 	athleteName: string;
+	athleteGender: string;
 	selections: { sport: string; level: string }[];
 	removals: { sport: string; level: string }[];
 	activities: ActivityGroupResponse[];
@@ -358,7 +362,7 @@ function ConfirmStep({
 			{willArchive && (
 				<div className="border border-status-warning-text/30 bg-status-warning-bg px-4 py-3">
 					<p className="text-sm text-status-warning-text">
-						{t("enrollment.addActivity.archiveNotice", { name: athleteName })}
+						{t(`gendered.${genderKey(athleteGender)}.willArchiveNotice`, { name: athleteName })}
 					</p>
 				</div>
 			)}

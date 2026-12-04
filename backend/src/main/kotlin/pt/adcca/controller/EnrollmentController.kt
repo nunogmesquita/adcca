@@ -83,6 +83,7 @@ class EnrollmentController(
                 id = it.id.toString(),
                 name = it.name,
                 birthDate = it.birthDate,
+                gender = it.gender,
                 archived = it.deletedAt != null,
                 isEducatorChild = it.isEducatorChild,
             )

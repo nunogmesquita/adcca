@@ -13,6 +13,7 @@ import {
 import { DateInput } from "@/components/form/DateInput";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 import { normalizePhone, validateCc, validateNif } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
 
@@ -119,7 +120,7 @@ export function StepAthlete({
 
 	return (
 		<FormStep
-			title={t("enrollment.stepAthlete.title")}
+			title={t(`gendered.${genderKey(gender)}.dataTitle`)}
 			subtitle={t("enrollment.stepAthlete.subtitle")}
 		>
 			<FieldGroup legend={t("enrollment.stepAthlete.groupIdentity")} className="sm:grid-cols-2">
@@ -133,7 +134,7 @@ export function StepAthlete({
 				/>
 				<GenderField value={gender} onChange={setGender} required />
 				<YesNoField
-					question={t("enrollment.stepAthlete.colegioQuestion")}
+					question={t(`gendered.${genderKey(gender)}.colegioQuestion`)}
 					name="colegio-student"
 					value={isColegioStudent}
 					onChange={setIsColegioStudent}
@@ -141,7 +142,7 @@ export function StepAthlete({
 				/>
 				{setIsEducatorChild && (
 					<YesNoField
-						question={t("enrollment.stepAthlete.educatorQuestion")}
+						question={t(`gendered.${genderKey(gender)}.educatorQuestion`)}
 						name="educator-child"
 						value={isEducatorChild}
 						onChange={setIsEducatorChild}
@@ -214,7 +215,7 @@ export function StepAthlete({
 					autoComplete="address-level2"
 				/>
 				<Field
-					label={t("enrollment.stepAthlete.phone")}
+					label={t(`gendered.${genderKey(gender)}.phone`)}
 					type="tel"
 					value={athletePhone}
 					onChange={setAthletePhone}

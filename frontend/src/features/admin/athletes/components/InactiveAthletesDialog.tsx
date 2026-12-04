@@ -7,6 +7,7 @@ import {
 import { apiErrorMessage } from "@/api/http";
 import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 
 interface InactiveAthletesDialogProps {
 	/** The season the Atletas page is showing; athletes with nothing live in it are listed. */
@@ -87,7 +88,7 @@ export function InactiveAthletesDialog({
 											{a.parentName} ·{" "}
 											{a.lastSeason
 												? t("admin.athletes.inactive.lastSeason", { season: a.lastSeason })
-												: t("admin.athletes.inactive.neverEnrolled")}
+												: t(`gendered.${genderKey(a.gender)}.neverEnrolled`)}
 										</span>
 									</span>
 								</label>

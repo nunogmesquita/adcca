@@ -16,6 +16,7 @@ import { useActivityGroups } from "@/hooks/useActivityGroups";
 import { t } from "@/i18n";
 import { levelsOpenToAdmin } from "@/utils/activityEligibility";
 import { formatDate, parseLocalDate } from "@/utils/dateUtils";
+import { genderKey } from "@/utils/genderKey";
 import { formatSchoolYear } from "@/utils/schoolYear.ts";
 import {
 	CC_MAX_LENGTH,
@@ -408,12 +409,12 @@ function ExtraFields({ fields: f, onChange }: Readonly<SectionFieldsProps>) {
 			<div>
 				{/* Shown, never edited: only a coach match or link decides the discount. */}
 				<CheckboxField
-					label={t("admin.enrollments.form.isCoachChild")}
+					label={t(`gendered.${genderKey(f.gender)}.coachChild`)}
 					checked={f.isCoachChild}
 					editing={false}
 					onChange={() => {}}
 					info={{
-						title: t("admin.enrollments.form.isCoachChild"),
+						title: t(`gendered.${genderKey(f.gender)}.coachChild`),
 						text: t("admin.parents.form.coachChildRule"),
 					}}
 				/>

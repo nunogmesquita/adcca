@@ -7,6 +7,7 @@ import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
 import { downloadExameMedico, isEligibleForExameMedico } from "@/utils/fillExameMedico.ts";
 import { downloadModelo2 } from "@/utils/fillModelo2.ts";
+import { genderKey } from "@/utils/genderKey";
 import { hasJerseyNumbers } from "@/utils/sportRules";
 import { RosterEntryDialog } from "./RosterEntryDialog";
 
@@ -153,14 +154,16 @@ export function AthleteChip({
 				<Badge
 					variant="red"
 					className="shrink-0 text-[9px]"
-					title={t("admin.shared.statusSuspended")}
+					title={t(`gendered.${genderKey(athlete.gender)}.suspended`)}
 				>
-					{t("admin.shared.statusSuspended")}
+					{t(`gendered.${genderKey(athlete.gender)}.suspended`)}
 				</Badge>
 			)}
 
 			{/* Archived: only past seasons' teams keep archived athletes */}
-			{athlete.archived && <ArchivedBadge className="shrink-0 text-[9px]" />}
+			{athlete.archived && (
+				<ArchivedBadge className="shrink-0 text-[9px]" gender={athlete.gender} />
+			)}
 
 			{/* Modelo 2 download */}
 			{showModelo2 && (

@@ -1,5 +1,7 @@
 package pt.adcca.controller.dto
 
+import pt.adcca.model.enums.Gender
+
 /**
  * Everything the admin notification bell shows, one section per alert type. [badgeCount] counts
  * only items that need the admin to act now.
@@ -82,6 +84,7 @@ data class GameResultMissingNotification(
 data class DiscountClaimNotification(
     val athleteId: String,
     val athleteName: String,
+    val athleteGender: Gender,
     val parentId: String,
     val parentName: String,
 )

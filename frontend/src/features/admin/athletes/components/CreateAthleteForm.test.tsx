@@ -39,7 +39,7 @@ async function submit() {
 describe("CreateAthleteForm", () => {
 	it.each([false, true])("saves the educator checkbox as ticked: %s", async (ticked) => {
 		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
-		if (ticked) await userEvent.click(screen.getByLabelText("Filho(a) de educador(a) do Colégio"));
+		if (ticked) await userEvent.click(screen.getByLabelText("Filho/a de educador(a) do Colégio"));
 
 		await submit();
 

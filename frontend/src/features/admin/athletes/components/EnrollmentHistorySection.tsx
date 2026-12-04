@@ -3,12 +3,17 @@ import { EmptyState } from "@/components/ui";
 import { statusLabel, statusTone, TONE_CLASSES } from "@/components/ui/status";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { genderKey } from "@/utils/genderKey";
 
 interface EnrollmentHistorySectionProps {
+	athleteGender: string;
 	history: AthleteEnrollmentHistoryEntry[];
 }
 
-export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistorySectionProps>) {
+export function EnrollmentHistorySection({
+	history,
+	athleteGender,
+}: Readonly<EnrollmentHistorySectionProps>) {
 	if (history.length === 0) {
 		return <EmptyState variant="section" message={t("admin.athletes.history.noHistory")} />;
 	}
@@ -36,7 +41,9 @@ export function EnrollmentHistorySection({ history }: Readonly<EnrollmentHistory
 					</div>
 					{entry.isCoachChild && (
 						<div className="mt-2 flex gap-3 text-xs text-text-light">
-							{entry.isCoachChild && <span>{t("admin.athletes.history.isCoachChild")}</span>}
+							{entry.isCoachChild && (
+								<span>{t(`gendered.${genderKey(athleteGender)}.coachChild`)}</span>
+							)}
 						</div>
 					)}
 				</div>

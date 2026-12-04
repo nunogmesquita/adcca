@@ -11,6 +11,7 @@ import { LinkCoachChildDialog } from "@/features/admin/coaches/components/LinkCo
 import { type FamilyLink, FamilyLinkList } from "@/features/admin/shared/FamilyLinkList";
 import { useAsync } from "@/hooks/useAsync";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 
 function toLinks(family: AthleteCoachFamily): FamilyLink[] {
 	return family.coaches.map((coach) => ({
@@ -30,7 +31,8 @@ function toLinks(family: AthleteCoachFamily): FamilyLink[] {
 export function AthleteCoachSection({
 	athleteId,
 	athleteName,
-}: Readonly<{ athleteId: string; athleteName: string }>) {
+	athleteGender,
+}: Readonly<{ athleteId: string; athleteName: string; athleteGender: string }>) {
 	const family = useAsync(() => fetchAthleteCoachFamily(athleteId), [athleteId]);
 	const [picked, setPicked] = useState<Coach | null>(null);
 	const [removing, setRemoving] = useState<FamilyLink | null>(null);
@@ -68,7 +70,7 @@ export function AthleteCoachSection({
 			{picked && (
 				<LinkCoachChildDialog
 					coach={picked}
-					athlete={{ id: athleteId, name: athleteName }}
+					athlete={{ id: athleteId, name: athleteName, gender: athleteGender }}
 					onCancel={() => setPicked(null)}
 					onLinked={() => {
 						setPicked(null);
@@ -79,7 +81,7 @@ export function AthleteCoachSection({
 			<ConfirmDialog
 				open={removing !== null}
 				title={t("admin.coachFamily.unlinkTitle")}
-				message={t("admin.coachFamily.unlinkMessage", {
+				message={t(`gendered.${genderKey(athleteGender)}.coachChildUnlinkMessage`, {
 					athlete: athleteName,
 					coach: removing?.name ?? "",
 				})}

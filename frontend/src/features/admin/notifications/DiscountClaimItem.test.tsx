@@ -15,6 +15,7 @@ afterEach(() => {
 const claim = {
 	athleteId: "a-1",
 	athleteName: "Tiago Silva",
+	athleteGender: "M",
 	parentId: "p-1",
 	parentName: "Ana Silva",
 };
@@ -56,14 +57,14 @@ describe("DiscountClaimItem", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Ligar treinador" }));
 
 		expect(await screen.findByRole("dialog")).toHaveTextContent(
-			"Escolha o treinador de quem Tiago Silva é filho(a).",
+			"Escolha o treinador de quem Tiago Silva é filho.",
 		);
 	});
 
 	it("rejects a coach-child claim", async () => {
 		renderItem("COACH_CHILD");
 
-		await userEvent.click(screen.getByRole("button", { name: "Não é filho(a) de treinador" }));
+		await userEvent.click(screen.getByRole("button", { name: "Não é filho de treinador" }));
 
 		await waitFor(() => expect(rejectDiscountClaim).toHaveBeenCalledWith("a-1", "COACH_CHILD"));
 	});

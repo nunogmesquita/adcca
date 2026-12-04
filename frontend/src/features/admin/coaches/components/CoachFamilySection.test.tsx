@@ -24,6 +24,7 @@ beforeEach(() => {
 			{
 				athleteId: "a1",
 				name: "Tiago Sá",
+				gender: "M",
 				archived: false,
 				linked: true,
 				guardian: false,
@@ -32,6 +33,7 @@ beforeEach(() => {
 			{
 				athleteId: "a2",
 				name: "Rita Costa Sá",
+				gender: "F",
 				archived: true,
 				linked: false,
 				guardian: true,
@@ -68,7 +70,7 @@ describe("CoachFamilySection", () => {
 			"/admin/encarregados-educacao/p1",
 		);
 		expect(screen.getByText("EE")).toBeInTheDocument();
-		expect(screen.getByText("Arquivado")).toBeInTheDocument();
+		expect(screen.getByText("Arquivada")).toBeInTheDocument();
 	});
 
 	it("shows each child's photo, or their first and last initials without one", async () => {

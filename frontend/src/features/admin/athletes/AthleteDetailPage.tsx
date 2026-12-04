@@ -36,6 +36,7 @@ import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
 import { type ExameMedicoData, isEligibleForExameMedico } from "@/utils/fillExameMedico";
 import type { Modelo2Data } from "@/utils/fillModelo2";
+import { genderKey } from "@/utils/genderKey";
 import { initials } from "@/utils/initials";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { shortName } from "@/utils/shortName";
@@ -60,6 +61,13 @@ import { SiblingsSection } from "./components/SiblingsSection";
 import { TeamsSection } from "./components/TeamsSection";
 
 // --- Form helpers ---
+
+const ARCHIVED_BANNER = {
+	ADMIN_ARCHIVED: "archivedByAdmin",
+	PARENT_REMOVED_ACTIVITIES: "archivedByParent",
+	NO_LIVE_ENROLLMENTS: "archivedNoEnrollments",
+	unknown: "archivedUnknown",
+} as const;
 
 function buildFormFromAthlete(a: AthleteDetail): UpdateAthleteRequest {
 	return {
@@ -470,13 +478,17 @@ export function AthleteDetailPage() {
 		>
 			{isErased && (
 				<Alert tone="info" className="mb-6">
-					{t("admin.athletes.erasedBanner")}
+					{t(`gendered.${genderKey(athlete.gender)}.erasedBanner`)}
 				</Alert>
 			)}
 			{isArchived && !isErased && (
 				<Alert tone="warning" className="mb-6">
-					<p>{t(`admin.athletes.archivedBanner.${athlete.archivedReason ?? "unknown"}`)}</p>
-					<p className="mt-1 text-xs">{t("admin.athletes.restoreHint")}</p>
+					<p>
+						{t(
+							`gendered.${genderKey(athlete.gender)}.${ARCHIVED_BANNER[athlete.archivedReason ?? "unknown"]}`,
+						)}
+					</p>
+					<p className="mt-1 text-xs">{t(`gendered.${genderKey(athlete.gender)}.restoreHint`)}</p>
 				</Alert>
 			)}
 
@@ -587,7 +599,11 @@ export function AthleteDetailPage() {
 
 			{!readOnly && (
 				<DetailSection title={t("admin.coachFamily.coachTitle")}>
-					<AthleteCoachSection athleteId={athleteId} athleteName={athlete.name} />
+					<AthleteCoachSection
+						athleteId={athleteId}
+						athleteName={athlete.name}
+						athleteGender={athlete.gender}
+					/>
 				</DetailSection>
 			)}
 
@@ -618,12 +634,19 @@ export function AthleteDetailPage() {
 			)}
 
 			<DetailSection title={t("admin.athletes.sections.enrollmentHistory")}>
-				<EnrollmentHistorySection history={athlete.enrollmentHistory} />
+				<EnrollmentHistorySection
+					history={athlete.enrollmentHistory}
+					athleteGender={athlete.gender}
+				/>
 			</DetailSection>
 
 			{!readOnly && (
 				<DetailSection title={t("admin.athletes.sections.history")}>
-					<AthleteHistorySection athleteId={athleteId} refreshKey={athlete.deletedAt} />
+					<AthleteHistorySection
+						athleteId={athleteId}
+						athleteGender={athlete.gender}
+						refreshKey={athlete.deletedAt}
+					/>
 				</DetailSection>
 			)}
 
@@ -670,6 +693,7 @@ export function AthleteDetailPage() {
 
 			{showArchiveDialog && (
 				<ArchiveAthleteDialog
+					athleteGender={athlete.gender}
 					athleteId={athleteId}
 					athleteName={athlete.name}
 					season={leaveSeason}
@@ -691,7 +715,7 @@ export function AthleteDetailPage() {
 					onConfirm={handleErase}
 					onCancel={() => setShowEraseDialog(false)}
 				>
-					<p>{t("admin.athletes.permanentDelete.body")}</p>
+					<p>{t(`gendered.${genderKey(athlete.gender)}.permanentDeleteBody`)}</p>
 					<p className="font-medium text-status-danger-text">
 						{t("admin.athletes.permanentDelete.irreversible")}
 					</p>
