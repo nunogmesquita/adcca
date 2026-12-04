@@ -4407,21 +4407,18 @@ export const pt = {
 		},
 		analysis: {
 			view: "Vista",
-			viewName: { season: "Época", trained: "Treinado vs jogado", ratings: "Avaliação" },
-			title: "Onde sofremos golos e quanto treinámos isso?",
+			viewName: { season: "Época", trained: "Análise", ratings: "Avaliação" },
+			title: "Onde sofremos golos?",
 			basis: "{{games}} jogos e {{sessions}} treinos",
 			period: "Período",
 			wholeSeason: "Toda a época",
 			conceded: "Golos sofridos",
-			minutes: "Minutos de treino",
 			moment: {
 				ORGANIZACAO_DEFENSIVA: "Org. defensiva",
 				TRANSICAO_ATAQUE_DEFESA: "Transição A-D",
 				ESQUEMAS_TATICOS: "Bola parada",
 				SITUACOES_ESPECIAIS: "5x4 ou 4x5",
 			},
-			prompt:
-				"{{moment}} deu {{goals}} dos {{total}} golos sofridos e teve {{minutes}} min de treino. Vale a pena falar disto na equipa técnica. Isto é uma pista, não uma causa.",
 			trend: "Golos sofridos por jogo",
 			trendBlock: "Antes e depois do bloco {{block}}",
 			trendLabel: "Golos sofridos por jogo, média dos 4 jogos anteriores",
@@ -5822,9 +5819,6 @@ export const pt = {
 			goalPrinciple: "Princípio",
 			addGoal: "Acrescentar objetivo",
 			notDone: "Não foi feito",
-			warnIsolated:
-				"A técnica isolada passa de 25% da sessão. Nestas idades, a maior parte do treino deve ser jogada.",
-			warnCrowded: "Mais de 5 por equipa no mesmo espaço em: {{exercises}}.",
 			rpe: "RPE",
 			minutes: "Minutos",
 			loadHelp: "RPE esperado vezes minutos.",

@@ -12,7 +12,6 @@ export interface TrainedMinutes {
 	exercises: number;
 	/** Exercises that say what they train. */
 	classified: number;
-	moments: Record<string, number>;
 	principles: Record<string, number>;
 	fundamentos: Record<string, number>;
 }

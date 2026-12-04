@@ -54,8 +54,7 @@ class AnalysisService(
         return TrainedMinutesResponse(
             sessions = plans.size,
             exercises = done.size,
-            classified = done.count { it.content.details.moment != null && it.content.details.principles.isNotEmpty() },
-            moments = tally(done) { listOfNotNull(it.content.details.moment) },
+            classified = done.count { it.content.details.principles.isNotEmpty() },
             principles = tally(done) { it.content.details.principles },
             fundamentos = tally(done) { it.content.details.fundamentos },
         )

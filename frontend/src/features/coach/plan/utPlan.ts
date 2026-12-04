@@ -11,7 +11,6 @@ import type {
 	UtReview,
 } from "@/api/coachPlans";
 import { exerciseVolume } from "../library/exerciseForm";
-import { largestSide } from "../library/exerciseNumbers";
 
 /** An exercise in the plan being edited; the key tells two identical copies apart on screen. */
 export interface DraftExercise {
@@ -253,29 +252,6 @@ export function fitAgainst(draft: PlanDraft, sessionMinutes: number): FitAgainst
 export function plannedLoad(rpe: string, minutes: string): number | null {
 	if (rpe.trim() === "" || minutes.trim() === "") return null;
 	return Number(rpe) * Number(minutes);
-}
-
-const ISOLATED_SHARE = 0.25;
-const MAX_ACTIVE_SIDE = 5;
-
-export interface PlanWarnings {
-	/** Isolated technique goes over a quarter of the session. */
-	isolatedOver: boolean;
-	/** Exercises with more than five a side in one active area. */
-	crowded: string[];
-}
-
-export function planWarnings(draft: PlanDraft, limitIsolated: boolean): PlanWarnings {
-	const total = totalMinutes(draft);
-	const isolated = draft.exercises
-		.filter((e) => e.content.details?.taskType === "ISOLATED")
-		.reduce((sum, e) => sum + exerciseVolume(e.content), 0);
-	return {
-		isolatedOver: limitIsolated && total > 0 && isolated / total > ISOLATED_SHARE,
-		crowded: draft.exercises
-			.filter((e) => largestSide(e.content.details?.numericalRelation ?? "") > MAX_ACTIVE_SIDE)
-			.map((e) => e.content.name),
-	};
 }
 
 /** Turns a library exercise into a copy for the plan, remembering where it came from. */

@@ -98,7 +98,6 @@ class AnalysisIT : IntegrationTestBase() {
             jsonPath("$.sessions") { value(1) }
             jsonPath("$.exercises") { value(2) }
             jsonPath("$.classified") { value(1) }
-            jsonPath("$.moments.ORGANIZACAO_DEFENSIVA") { value(30) }
             jsonPath("$.principles.$principle") { value(30) }
         }
         val after = LocalDate.now().plusDays(1)

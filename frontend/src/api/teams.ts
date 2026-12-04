@@ -35,7 +35,6 @@ export interface AgeRules {
 	ageBand: "U7" | "U9" | "U11" | "U13" | "U15" | "U17" | "U19";
 	tagging: boolean;
 	planning: "NONE" | "OPTIONAL" | "REQUIRED";
-	isolatedTechniqueWarning?: boolean;
 	effortScale: "NONE" | "OMNI" | "CR10";
 	loadNumbers: boolean;
 	wellness: boolean;
@@ -61,7 +60,6 @@ export interface TeamFeatures {
 	warmup: boolean;
 	planning: "NONE" | "OPTIONAL" | "REQUIRED";
 	tagging: boolean;
-	isolatedTechniqueWarning: boolean;
 	tactics: boolean;
 	physical: boolean;
 	wellness: boolean;

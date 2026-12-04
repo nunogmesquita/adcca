@@ -34,8 +34,7 @@ export function PlanExerciseCard({
 	onToggleNotDone,
 }: PlanExerciseCardProps) {
 	const { content } = exercise;
-	const unclassified =
-		onToggleNotDone && !(content.details?.moment && content.details.principles.length > 0);
+	const unclassified = onToggleNotDone && !content.details?.principles.length;
 	const name = content.name;
 	return (
 		<li className="flex gap-3 rounded-xl border border-border bg-surface p-3">

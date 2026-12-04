@@ -1,6 +1,5 @@
 import { describe, expect, it } from "vitest";
 import type { ExerciseContent } from "@/api/coachLibrary";
-import { NO_DETAILS } from "@/api/coachLibrary";
 import type { UtPlan } from "@/api/coachPlans";
 import {
 	addExercise,
@@ -15,7 +14,6 @@ import {
 	moveExercise,
 	partMinutes,
 	plannedLoad,
-	planWarnings,
 	removeExercise,
 	replaceExercise,
 	toggleNotDone,
@@ -175,40 +173,6 @@ describe("training plan draft", () => {
 		const ticked = toggleNotDone(draft, "k");
 		expect(ticked.exercises[0]?.notDone).toBe(true);
 		expect(toggleNotDone(ticked, "k").exercises[0]?.notDone).toBe(false);
-	});
-
-	it("warns about too much isolated technique, where the age asks for it", () => {
-		const exercise = (taskType: "ISOLATED" | "GAME_BASED", durationMinutes: number) => ({
-			key: taskType,
-			sourceExerciseId: null,
-			sourceVersion: null,
-			content: content({
-				durationMinutes,
-				repetitions: 1,
-				details: { ...NO_DETAILS, taskType },
-			}),
-		});
-		const draft = {
-			...emptyDraft(),
-			exercises: [exercise("ISOLATED", 30), exercise("GAME_BASED", 60)],
-		};
-		expect(planWarnings(draft, true).isolatedOver).toBe(true);
-		expect(planWarnings(draft, false).isolatedOver).toBe(false);
-	});
-
-	it("warns about more than five a side", () => {
-		const crowded = {
-			key: "k",
-			sourceExerciseId: null,
-			sourceVersion: null,
-			content: content({
-				name: "Jogo grande",
-				details: { ...NO_DETAILS, numericalRelation: "6x6" },
-			}),
-		};
-		expect(planWarnings({ ...emptyDraft(), exercises: [crowded] }, false).crowded).toEqual([
-			"Jogo grande",
-		]);
 	});
 
 	it("copies a library exercise, remembering which one and which version", () => {

@@ -135,6 +135,6 @@ class Exercise(
         details = content.details
     }
 
-    /** Classified once it says what moment and principle it trains. */
-    val classified: Boolean get() = details.moment != null && details.principles.isNotEmpty()
+    /** Classified once it says what principle it trains. */
+    val classified: Boolean get() = details.principles.isNotEmpty()
 }

@@ -53,7 +53,6 @@ import {
 	moveExercise,
 	type PlanDraft,
 	partMinutes,
-	planWarnings,
 	removeExercise,
 	replaceExercise,
 	toggleNotDone,
@@ -183,7 +182,6 @@ export function TrainingPlanPage() {
 	);
 	const dirty = isDirty(draft, saved);
 	const rows = new Map(volumes(draft).map((row) => [row.key, row]));
-	const warnings = planWarnings(draft, features.isolatedTechniqueWarning);
 	let status = "";
 	if (dirty) status = t("coach.plan.unsaved");
 	else if (justSaved) status = t("coach.plan.saved");
@@ -271,18 +269,6 @@ export function TrainingPlanPage() {
 			{error && <Alert>{error}</Alert>}
 
 			<PlanVolumeSummary fit={fitAgainst(draft, sessionMinutes)} />
-
-			{tagged && (warnings.isolatedOver || warnings.crowded.length > 0) && (
-				<Alert tone="warning">
-					{[
-						warnings.isolatedOver && t("coach.plan.warnIsolated"),
-						warnings.crowded.length > 0 &&
-							t("coach.plan.warnCrowded", { exercises: warnings.crowded.join(", ") }),
-					]
-						.filter(Boolean)
-						.join(" ")}
-				</Alert>
-			)}
 
 			<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 				{tagged ? (

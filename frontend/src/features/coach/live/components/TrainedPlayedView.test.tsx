@@ -35,7 +35,6 @@ const trained = {
 	sessions: 4,
 	exercises: 10,
 	classified: 8,
-	moments: { TRANSICAO_ATAQUE_DEFESA: 20, ORGANIZACAO_DEFENSIVA: 300 },
 	principles: {},
 	fundamentos: {},
 };
@@ -47,10 +46,9 @@ describe("TrainedPlayedView", () => {
 		api.fetchPlayerRatings.mockResolvedValue([{ round: 1 }]);
 	});
 
-	it("puts goals beside minutes and words the gap as a prompt", async () => {
+	it("shows goals by moment and what the analysis rests on", async () => {
 		render(<TrainedPlayedView teamId="t" logs={logs} rates />);
-		expect(await screen.findByText(/Vale a pena falar disto/)).toBeTruthy();
-		expect(screen.getByText(/Isto é uma pista, não uma causa/)).toBeTruthy();
+		expect(await screen.findByText("Transição A-D")).toBeTruthy();
 		expect(screen.getByText("Sofremos menos em transição?")).toBeTruthy();
 		expect(screen.getByText("80%")).toBeTruthy();
 		await waitFor(() => expect(screen.getByText("1 de 3")).toBeTruthy());
@@ -58,7 +56,7 @@ describe("TrainedPlayedView", () => {
 
 	it("asks for the block's dates when a block is chosen", async () => {
 		render(<TrainedPlayedView teamId="t" logs={logs} rates={false} />);
-		await screen.findByText(/Vale a pena falar disto/);
+		await screen.findByText("Transição A-D");
 		await userEvent.selectOptions(screen.getByRole("combobox"), "b1");
 		await waitFor(() =>
 			expect(api.fetchTrained).toHaveBeenLastCalledWith("t", "2026-10-01", "2026-10-31"),

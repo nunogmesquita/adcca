@@ -39,7 +39,7 @@ data class ExerciseSummaryResponse(
     val authorName: String?,
     val authorId: UUID?,
     val updatedAt: Instant,
-    /** False until it says what moment and principle it trains. */
+    /** False until it says what principle it trains. */
     val classified: Boolean,
     val principles: List<String>,
     val sport: String = "Futsal",
