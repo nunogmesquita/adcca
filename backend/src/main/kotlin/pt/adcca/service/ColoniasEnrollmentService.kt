@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import java.time.LocalDate
 import java.util.UUID
+import org.slf4j.LoggerFactory
 import org.springframework.context.ApplicationEventPublisher
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -32,6 +33,8 @@ class ColoniasEnrollmentService(
     private val waitlistPromotionService: WaitlistPromotionService,
     private val refundRepository: pt.adcca.repository.CampRefundRepository,
 ) {
+
+    private val log = LoggerFactory.getLogger(ColoniasEnrollmentService::class.java)
 
     @Transactional
     fun enroll(
@@ -194,6 +197,7 @@ class ColoniasEnrollmentService(
                     reason = "Inscrição cancelada depois de paga",
                 ),
             )
+            log.info("Colónias place {} owes {} back by hand", enrollment.id, owed)
         }
     }
 

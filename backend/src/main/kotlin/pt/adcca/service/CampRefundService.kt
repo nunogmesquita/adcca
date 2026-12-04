@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import java.time.Clock
 import java.util.UUID
+import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.BusinessTime
@@ -31,6 +32,8 @@ class CampRefundService(
     private val clock: Clock = Clock.system(BusinessTime.ZONE_ID),
 ) {
 
+    private val log = LoggerFactory.getLogger(CampRefundService::class.java)
+
     /** Refunds still to make, oldest first; only [kind]'s and [editionId]'s when given. */
     @Transactional(readOnly = true)
     fun pending(kind: CampKind? = null, editionId: UUID? = null): List<CampRefundView> =
@@ -46,6 +49,7 @@ class CampRefundService(
         if (refund.refundedAt == null) {
             refund.refundedAt = clock.instant()
             refund.refundedBy = by
+            log.info("Camp refund {} of {} marked refunded", refund.id, refund.amount)
         }
         return view(refundRepository.save(refund))
     }
