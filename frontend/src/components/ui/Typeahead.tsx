@@ -138,6 +138,14 @@ export function Typeahead({
 		}
 		return (
 			<div className="flex items-center gap-3 rounded-lg border border-border bg-surface px-4 py-3">
+				{value.avatar && (
+					<Avatar
+						initial={value.avatar.initial}
+						photoUrl={value.avatar.photoUrl}
+						alt=""
+						size="sm"
+					/>
+				)}
 				<div className="flex-1">
 					<p className="text-sm font-medium text-on-surface">{value.label}</p>
 					{value.sublabel && <p className="text-xs text-text-light">{value.sublabel}</p>}
