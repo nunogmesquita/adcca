@@ -5810,7 +5810,6 @@ export const pt = {
 			diagram: {
 				label: "Esquema",
 				open: "Abrir tactical-board.com",
-				openHint: "Desenhe o esquema lá, exporte a imagem e cole-a aqui.",
 				errorUpload: "Não foi possível carregar o esquema.",
 				alt: "Esquema do exercício {{name}}",
 			},
