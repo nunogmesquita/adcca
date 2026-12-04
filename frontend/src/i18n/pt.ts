@@ -5785,6 +5785,8 @@ export const pt = {
 			editTitle: "Editar exercício",
 			save: "Guardar exercício",
 			saving: "A guardar...",
+			duplicate: "Duplicar",
+			copyName: "{{name}} (cópia)",
 			delete: "Eliminar exercício",
 			deleteTitle: "Eliminar este exercício?",
 			deleteBody:

@@ -104,6 +104,23 @@ describe("ExerciseLibraryPage", () => {
 		await waitFor(() => expect(api.fetchExercises.mock.calls.length).toBeGreaterThan(1));
 	});
 
+	it("duplicates an exercise into a new one, leaving the original alone", async () => {
+		api.createExercise.mockResolvedValue(detail);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Editar exercício: Rondo 4x2" }),
+		);
+		await userEvent.click(await screen.findByRole("button", { name: "Duplicar" }));
+		expect(screen.getByDisplayValue("Rondo 4x2 (cópia)")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
+		await waitFor(() =>
+			expect(api.createExercise).toHaveBeenCalledWith(
+				expect.objectContaining({ name: "Rondo 4x2 (cópia)" }),
+			),
+		);
+		expect(api.updateExercise).not.toHaveBeenCalled();
+	});
+
 	it("opens an exercise to improve it, and lets its author delete it", async () => {
 		api.updateExercise.mockResolvedValue(detail);
 		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });

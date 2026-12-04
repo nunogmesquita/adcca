@@ -40,7 +40,9 @@ export function ExerciseLibraryPage() {
 	const [items, setItems] = useState<ExerciseSummary[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [dialog, setDialog] = useState<{ exercise: Exercise | null } | null>(null);
+	const [dialog, setDialog] = useState<{ exercise: Exercise | null; copyOf?: Exercise } | null>(
+		null,
+	);
 	const authors = useRef(new Map<string, string>());
 
 	const load = useCallback(async (current: Filters) => {
@@ -141,8 +143,12 @@ export function ExerciseLibraryPage() {
 
 			{dialog && (
 				<ExerciseDialog
-					key={dialog.exercise?.id ?? "new"}
+					key={dialog.exercise?.id ?? (dialog.copyOf ? `copy-${dialog.copyOf.id}` : "new")}
 					exercise={dialog.exercise}
+					copyOf={dialog.copyOf}
+					onDuplicate={() => {
+						if (dialog.exercise) setDialog({ exercise: null, copyOf: dialog.exercise });
+					}}
 					canDelete={dialog.exercise?.authorId === profile?.id}
 					sport={shown}
 					upload={uploadDiagram}
