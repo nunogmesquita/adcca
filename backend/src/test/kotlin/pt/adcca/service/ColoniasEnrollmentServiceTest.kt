@@ -486,7 +486,7 @@ class ColoniasEnrollmentServiceTest {
 
         service.cancelEnrollment(enrollment.id!!)
 
-        verify(invoiceAdjustmentService).removeChargesBeforeDeletion(listOf(line))
+        verify(invoiceAdjustmentService).removeChargesBeforeDeletion(listOf(line), notifyCancelled = false)
         verify(refundRepository, never()).save(any<pt.adcca.model.CampRefund>())
     }
 
@@ -500,7 +500,7 @@ class ColoniasEnrollmentServiceTest {
 
         service.cancelEnrollment(enrollment.id!!)
 
-        verify(invoiceAdjustmentService).removeChargesBeforeDeletion(emptyList())
+        verify(invoiceAdjustmentService).removeChargesBeforeDeletion(emptyList(), notifyCancelled = false)
         val refund = org.mockito.kotlin.argumentCaptor<pt.adcca.model.CampRefund>()
             .also { verify(refundRepository).save(it.capture()) }.firstValue
         assertEquals(0, BigDecimal("130.00").compareTo(refund.amount))

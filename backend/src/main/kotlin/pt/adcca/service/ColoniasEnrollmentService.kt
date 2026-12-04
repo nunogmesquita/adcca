@@ -181,7 +181,8 @@ class ColoniasEnrollmentService(
         val lines = invoiceLineItemRepository.findByColoniasEnrollmentId(enrollment.id!!)
             .filter { it.invoice.status != InvoiceStatus.CANCELLED }
         val (paid, unpaid) = lines.partition { it.invoice.status == InvoiceStatus.PAID }
-        invoiceAdjustmentService.removeChargesBeforeDeletion(unpaid)
+        // The cancellation email below is the parent's one message; no separate "Fatura anulada".
+        invoiceAdjustmentService.removeChargesBeforeDeletion(unpaid, notifyCancelled = false)
         val owed = paid.sumOf { it.netAmount }
         notify(enrollment, ColoniasChange.CANCELLED, refund = owed)
         if (owed.signum() > 0) {
