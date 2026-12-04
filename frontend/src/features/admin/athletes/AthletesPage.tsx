@@ -255,6 +255,9 @@ export function AthletesPage() {
 	});
 
 	// --- Render ---
+	const athleteHref = (id: string) =>
+		`${panelBase}/atletas/${id}?${new URLSearchParams({ epoca: selectedSeason })}`;
+
 	if (showCreateForm) {
 		return (
 			<CreateAthleteForm
@@ -360,11 +363,7 @@ export function AthletesPage() {
 				{view === "photos" ? (
 					<PersonGrid
 						people={photoPeople}
-						onSelect={(id) =>
-							navigate(
-								`${panelBase}/atletas/${id}?${new URLSearchParams({ epoca: selectedSeason })}`,
-							)
-						}
+						hrefOf={athleteHref}
 						summary={resultCountLabel(
 							photoPeople.length,
 							list.items.length,
@@ -385,9 +384,7 @@ export function AthletesPage() {
 						sortField={list.sortField}
 						sortDir={list.sortDir}
 						onSort={list.handleSort}
-						rowHref={(a) =>
-							`${panelBase}/atletas/${a.id}?${new URLSearchParams({ epoca: selectedSeason })}`
-						}
+						rowHref={(a) => athleteHref(a.id)}
 						exportTitle={t("admin.athletes.title")}
 						exportColumns={list.exportColumns}
 						exportData={list.exportData}

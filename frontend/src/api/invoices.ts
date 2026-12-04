@@ -94,6 +94,14 @@ export async function remindAllUnpaid(): Promise<ReminderResult> {
 	return response.json();
 }
 
+/** Records a payment made by hand. Returns the updated invoice detail. */
+export async function markInvoicePaid(invoiceId: string): Promise<InvoiceDetail> {
+	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices/${invoiceId}/mark-paid`, {
+		method: "POST",
+	});
+	return response.json();
+}
+
 /** Cancels/voids a non-paid invoice (DRAFT/SENT/OVERDUE). Returns the updated invoice detail. */
 export async function cancelInvoice(invoiceId: string): Promise<InvoiceDetail> {
 	const response = await authFetch(`${API_BASE_URL}/api/v1/admin/invoices/${invoiceId}/cancel`, {

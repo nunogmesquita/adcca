@@ -230,6 +230,7 @@ class EnrollmentService(
             observations = withDiscountClaims(request),
         )
         submission.recordConsents(request.consentCancel, request.consentData, request.consentImage, ConsentSource.FORM)
+        request.consentImage?.let { athlete.imageConsent = it }
 
         submission.enrollments.addAll(buildEnrollments(submission, athlete, season, request.selections))
         return submission

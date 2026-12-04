@@ -893,3 +893,7 @@ INSERT INTO game_details (id, event_id, home_away, opponent, opponent_club_id, o
 ('b6000000-0000-0000-0000-000000000008', 'b5000000-0000-0000-0000-000000000008', 'AWAY', 'CF Lamaçães', 'b4000000-0000-0000-0000-000000000003', true, 'Campeonato Distrital Infantis', '7', NULL, NULL, 'SCHEDULED', NULL, NULL, NULL, NOW(), NOW());
 END
 $$;
+
+-- The image consent lives on the athlete; give the seeded ones what their enrolment says.
+UPDATE athletes a SET image_consent = s.consent_image
+FROM enrollment_submissions s WHERE s.athlete_id = a.id AND a.image_consent IS NULL;

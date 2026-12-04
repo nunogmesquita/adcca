@@ -1,13 +1,15 @@
 <!DOCTYPE html>
 <html lang="pt" xmlns:th="http://www.thymeleaf.org" th:replace="~{email/layout :: layout(~{::title}, ~{::content})}">
 <head>
-    <title th:text="'ADCCA - Código de verificação'">ADCCA - Código de verificação</title>
+    <title th:text="|ADCCA - Código de verificação: ${code}|">ADCCA - Código de verificação: 123456</title>
 </head>
 <body>
 <th:block th:fragment="content">
     <h2>Código de verificação</h2>
-    <p>Utilize o seguinte código para confirmar as alterações à inscrição:</p>
-    <p style="font-size:24px;font-weight:bold;letter-spacing:3px" th:text="${code}">123456</p>
+    <!--/* Keyword and code in one sentence: how phone mail apps recognise a code to autofill. */-->
+    <p>O seu código de verificação é
+        <strong style="font-size:24px;letter-spacing:3px" th:text="${code}">123456</strong></p>
+    <p>Utilize-o para confirmar o seu pedido.</p>
     <p>O código é válido durante <span th:text="${ttlMinutes}">10</span> minutos. Se não pediu este código, ignore este email.</p>
     <p>ADCCA</p>
 </th:block>

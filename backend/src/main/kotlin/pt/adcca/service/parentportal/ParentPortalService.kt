@@ -216,7 +216,7 @@ class ParentPortalService(
                 },
             ),
             consents = PortalConsents(
-                image = latest?.consentImage == true,
+                image = athlete.imageConsent == true,
                 givenAt = latest?.consentedAt ?: latest?.createdAt,
                 pending = latest?.consentsPending == true,
             ),

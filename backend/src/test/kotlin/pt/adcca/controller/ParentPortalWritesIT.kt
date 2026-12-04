@@ -281,6 +281,20 @@ class ParentPortalWritesIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `the image consent of a child never enrolled is kept on the child`() {
+        val parent = parent()
+        val child = athlete(parent)
+
+        mockMvc.put("/api/v1/parent/athletes/${child.id}/consents") {
+            header(HEADER, tokenService.issue(parent.email))
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"image":true}"""
+        }.andExpect { status { isNoContent() } }
+
+        assertThat(athleteRepository.findById(child.id!!).get().imageConsent).isTrue()
+    }
+
+    @Test
     fun `consents the club never asked are pending until the parent accepts them`() {
         val parent = parent()
         val child = athlete(parent)

@@ -28,6 +28,7 @@ import {
 	type RegistryRow,
 	renderEntryCell,
 } from "./entries.config";
+import { RegistryInvoiceDialog } from "./RegistryInvoiceDialog";
 
 export function FinancialEntriesPage() {
 	const [categories, setCategories] = useState<FinancialCategory[]>([]);
@@ -51,6 +52,8 @@ export function FinancialEntriesPage() {
 
 	const [showCreateDialog, setShowCreateDialog] = useState(false);
 	const [editingEntry, setEditingEntry] = useState<RegistryRow | null>(null);
+
+	const [viewingInvoice, setViewingInvoice] = useState<RegistryRow | null>(null);
 
 	const bulk = useBulkDelete({
 		remove: deleteEntry,
@@ -217,10 +220,7 @@ export function FinancialEntriesPage() {
 					sortField={list.sortField}
 					sortDir={list.sortDir}
 					onSort={list.handleSort}
-					rowHref={(e) =>
-						e.invoice ? `/admin/encarregados-educacao/${e.invoice.parentId}` : undefined
-					}
-					onRowClick={(e) => setEditingEntry(e)}
+					onRowClick={(e) => (e.invoice ? setViewingInvoice(e) : setEditingEntry(e))}
 					exportTitle={t("admin.financial.entries.title")}
 					exportColumns={list.exportColumns}
 					exportData={list.exportData}
@@ -314,6 +314,23 @@ export function FinancialEntriesPage() {
 				onDelete={handleDelete}
 				onAttachmentCount={setAttachmentCount}
 			/>
+
+			{viewingInvoice?.invoice && (
+				<RegistryInvoiceDialog
+					invoiceId={viewingInvoice.invoice.id}
+					title={viewingInvoice.description}
+					onClose={() => setViewingInvoice(null)}
+					onPaid={(paid) =>
+						list.setItems((prev) =>
+							prev.map((e) =>
+								e.invoice?.id === paid.id
+									? { ...e, invoice: { ...e.invoice, status: paid.status } }
+									: e,
+							),
+						)
+					}
+				/>
+			)}
 		</AdminListPage>
 	);
 }

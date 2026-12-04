@@ -1808,10 +1808,7 @@ export const pt = {
 				openParent: "Abrir a ficha do encarregado de educação",
 				caldinhasStudent: "Aluno das Caldinhas",
 				educatorChild: "Filho(a) de educador(a) do Colégio",
-				educatorChildRequired: "Indique se é filho(a) de educador(a) do Colégio das Caldinhas.",
 				imageConsent: "Autorização de imagem",
-				imageConsentNoEnrollment:
-					"Fica guardada na inscrição: disponível depois da primeira inscrição.",
 				whatsAppConsent: "Consentimento WhatsApp",
 				noSchoolYear: "— Sem ano escolar —",
 				parentCreate: "Criar novo",
@@ -2196,6 +2193,9 @@ export const pt = {
 				cancelConfirm:
 					"Tem a certeza que pretende anular esta fatura? O crédito aplicado será reposto e o encarregado de educação será notificado.",
 				paidAt: "Pago em {{date}}",
+				markPaid: "Marcar como paga",
+				markPaidConfirm:
+					"Confirma que o pagamento foi recebido? A fatura fica paga e o recibo é enviado ao encarregado de educação.",
 			},
 			credits: {
 				errorLoading: "Erro ao carregar créditos.",
@@ -3271,6 +3271,7 @@ export const pt = {
 				manual: "Registo manual",
 				monthlyFee: "Mensalidade",
 				ferias: "Férias Desportivas",
+				details: "Detalhes da fatura",
 				monthlyFeeOf: "Mensalidade {{month}} · {{parent}}",
 				create: "Novo registo",
 				edit: "Editar registo",

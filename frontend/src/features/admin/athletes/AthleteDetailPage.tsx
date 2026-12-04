@@ -505,7 +505,6 @@ export function AthleteDetailPage() {
 					editing={false}
 					onChange={setForm}
 					hideIdentity={readOnly}
-					imageConsentEditable={athlete.enrollmentHistory.length > 0}
 				/>
 			</DetailSection>
 
@@ -546,7 +545,6 @@ export function AthleteDetailPage() {
 						editing
 						onChange={personal.setDraft}
 						inDialog
-						imageConsentEditable={athlete.enrollmentHistory.length > 0}
 					/>
 				)}
 			</EditDialog>

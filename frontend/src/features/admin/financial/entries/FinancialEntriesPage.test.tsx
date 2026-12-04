@@ -3,7 +3,7 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { deleteEntry, fetchCategories, fetchEntries, generateRecurring } from "@/api/financial";
-import { fetchInvoices, runInvoiceBatch } from "@/api/invoices";
+import { fetchInvoiceDetail, fetchInvoices, runInvoiceBatch } from "@/api/invoices";
 import { FinancialEntriesPage } from "./FinancialEntriesPage";
 
 // Data the screen loads on the side, not what these tests are about: it fails as it would offline.
@@ -21,7 +21,11 @@ vi.mock("@/api/financial", () => ({
 	generateRecurring: vi.fn(),
 }));
 
-vi.mock("@/api/invoices", () => ({ fetchInvoices: vi.fn(), runInvoiceBatch: vi.fn() }));
+vi.mock("@/api/invoices", () => ({
+	fetchInvoiceDetail: vi.fn(),
+	fetchInvoices: vi.fn(),
+	runInvoiceBatch: vi.fn(),
+}));
 vi.mock("@/api/seasons", () => ({
 	fetchSeasons: vi.fn().mockResolvedValue([
 		{ id: "s1", name: "2025/2026", active: false },
@@ -147,14 +151,21 @@ describe("FinancialEntriesPage", () => {
 		expect(within(sent).getByText("Por pagar")).toBeInTheDocument();
 	});
 
-	it("opens the guardian's page from a monthly fee instead of an edit dialog", async () => {
+	it("opens a monthly fee's details when it is clicked", async () => {
 		mockFetchInvoices.mockResolvedValue([invoice("i1", "PAID")]);
+		vi.mocked(fetchInvoiceDetail).mockResolvedValue({
+			...invoice("i1", "PAID"),
+			lineItems: [{ id: "l1", description: "Futsal Sub-9", amount: 42.5, type: "ENROLLMENT" }],
+			payments: [],
+		});
 		const user = userEvent.setup();
 		renderPage();
 
-		const text = await screen.findByText("Mensalidade Nov 2026 · Maria Silva");
-		await user.click((text.closest("td") as HTMLElement).querySelector("a") as HTMLElement);
+		await user.click(await screen.findByText("Mensalidade Nov 2026 · Maria Silva"));
 
+		const dialog = await screen.findByRole("dialog");
+		expect(await within(dialog).findByText("Futsal Sub-9")).toBeInTheDocument();
+		await user.click(within(dialog).getByRole("link", { name: "Maria Silva" }));
 		expect(await screen.findByText("Ficha do encarregado")).toBeInTheDocument();
 	});
 

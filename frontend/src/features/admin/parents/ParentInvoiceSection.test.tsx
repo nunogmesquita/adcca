@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from "@testing-library/react";
+import { cleanup, render, screen, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import type { InvoiceDetail } from "@/api/invoices";
@@ -10,6 +10,7 @@ const api = vi.hoisted(() => ({
 	resendInvoiceEmail: vi.fn(),
 	remindInvoice: vi.fn(),
 	cancelInvoice: vi.fn(),
+	markInvoicePaid: vi.fn(),
 }));
 vi.mock("@/api/invoices", () => api);
 
@@ -55,6 +56,25 @@ describe("ParentInvoiceSection", () => {
 
 		expect(await screen.findByRole("button", { expanded: false })).toBeInTheDocument();
 		expect(screen.queryByText(/Sem faturas|Ainda não/)).not.toBeInTheDocument();
+	});
+
+	it("records a payment made by hand only after confirming", async () => {
+		api.markInvoicePaid.mockResolvedValue({
+			...invoice,
+			status: "PAID",
+			paidAt: "2026-11-20T10:00:00Z",
+		});
+		await openInvoice();
+
+		await userEvent.click(await screen.findByRole("button", { name: "Marcar como paga" }));
+		expect(api.markInvoicePaid).not.toHaveBeenCalled();
+		await userEvent.click(
+			within(screen.getByRole("dialog")).getByRole("button", { name: "Marcar como paga" }),
+		);
+
+		expect(api.markInvoicePaid).toHaveBeenCalledWith("i1");
+		expect(await screen.findByText("Paga")).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Marcar como paga" })).not.toBeInTheDocument();
 	});
 
 	it("resends the invoice email once and says so", async () => {

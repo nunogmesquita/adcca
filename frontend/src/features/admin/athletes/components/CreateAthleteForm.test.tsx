@@ -29,16 +29,27 @@ afterEach(() => {
 	cleanup();
 });
 
-/** Answers the educator question and skips the browser's required-field check, which is not what these tests are about. */
+/** Skips the browser's required-field check, which is not what these tests are about. */
 async function submit() {
 	const form = document.querySelector("form") as HTMLFormElement;
 	form.noValidate = true;
-	const educator = form.querySelector<HTMLInputElement>('input[name="educator-child"][value="no"]');
-	if (educator && !educator.checked) await userEvent.click(educator);
 	return userEvent.click(screen.getByRole("button", { name: "Criar atleta" }));
 }
 
 describe("CreateAthleteForm", () => {
+	it.each([false, true])("saves the educator checkbox as ticked: %s", async (ticked) => {
+		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
+		if (ticked) await userEvent.click(screen.getByLabelText("Filho(a) de educador(a) do Colégio"));
+
+		await submit();
+
+		await waitFor(() =>
+			expect(api.createAthlete).toHaveBeenCalledWith(
+				expect.objectContaining({ isEducatorChild: ticked }),
+			),
+		);
+	});
+
 	it("shows the photo of a sibling picked from the search", async () => {
 		athletes.searchAthletesAdmin.mockResolvedValue([
 			{

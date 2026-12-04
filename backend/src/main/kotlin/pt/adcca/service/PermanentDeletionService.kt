@@ -145,6 +145,7 @@ class PermanentDeletionService(
         athlete.height = null
         athlete.weight = null
         athlete.feeOverrideNote = null
+        athlete.imageConsent = null
         athlete.ccRenewalRequestedAt = null
         athlete.siblings.clear()
         athlete.anonymizedAt = Instant.now()

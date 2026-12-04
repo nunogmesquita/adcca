@@ -288,23 +288,14 @@ class AthleteControllerIT : IntegrationTestBase() {
             )
         }
 
-        // Never enrolled: nowhere to keep it.
-        edit(true).andExpect { status { isBadRequest() } }
-
-        val submission = enrollmentSubmissionRepository.save(EnrollmentSubmission(
-            athlete = athlete,
-            parent = parent,
-            season = "2026/2027",
-            consentCancel = true,
-            consentData = true,
-        ))
+        // Enrolled or not, the answer is the athlete's own.
         edit(true).andExpect {
             status { isOk() }
             jsonPath("$.imageConsent") { value(true) }
         }
         org.junit.jupiter.api.Assertions.assertEquals(
             true,
-            enrollmentSubmissionRepository.findById(submission.id!!).get().consentImage,
+            athleteRepository.findById(athlete.id!!).get().imageConsent,
         )
         edit(false).andExpect { jsonPath("$.imageConsent") { value(false) } }
     }

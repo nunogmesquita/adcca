@@ -1,5 +1,4 @@
 import { CheckboxField, Field, GenderField, SelectField } from "@/components/form";
-import { YesNoField } from "@/components/form/YesNoField";
 import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { t } from "@/i18n";
 import {
@@ -175,10 +174,10 @@ export function AthleteFieldsGrid({
 				onChange={onIsCaldinhasStudent}
 			/>
 			{onIsEducatorChild && (
-				<YesNoField
-					question={t("enrollment.stepAthlete.educatorQuestion")}
-					name="admin-educator-child"
-					value={isEducatorChild ?? null}
+				<CheckboxField
+					label={t("admin.athletes.form.educatorChild")}
+					checked={isEducatorChild === true}
+					editing={editing}
 					onChange={onIsEducatorChild}
 				/>
 			)}

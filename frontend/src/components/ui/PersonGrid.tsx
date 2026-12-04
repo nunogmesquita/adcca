@@ -1,3 +1,4 @@
+import { Link } from "react-router";
 import { initials } from "@/utils/initials";
 import { Avatar } from "./Avatar";
 
@@ -13,7 +14,8 @@ export interface PersonGridItem {
 
 interface PersonGridProps {
 	readonly people: readonly PersonGridItem[];
-	readonly onSelect: (id: string) => void;
+	/** The page a person opens. */
+	readonly hrefOf: (id: string) => string;
 	/** Shown above the grid, e.g. "3 de 5 atletas". */
 	readonly summary?: string;
 	/** Shown in place of the grid when there is nobody to show. */
@@ -21,10 +23,11 @@ interface PersonGridProps {
 }
 
 /**
- * People as round photos with the name underneath; choosing one opens that person. Three to a
- * row on phones, then as many as fit.
+ * People as round photos with the name underneath; each is a real link to that person, so
+ * Ctrl/⌘-click, middle click and right-click open them in a new tab, as table rows do. Three to
+ * a row on phones, then as many as fit.
  */
-export function PersonGrid({ people, onSelect, summary, emptyMessage }: PersonGridProps) {
+export function PersonGrid({ people, hrefOf, summary, emptyMessage }: PersonGridProps) {
 	if (people.length === 0) {
 		return <p className="py-10 text-center text-sm text-text-light">{emptyMessage}</p>;
 	}
@@ -34,10 +37,9 @@ export function PersonGrid({ people, onSelect, summary, emptyMessage }: PersonGr
 			<ul className="grid grid-cols-3 gap-1 sm:grid-cols-[repeat(auto-fill,minmax(8.5rem,1fr))] sm:gap-2">
 				{people.map((person) => (
 					<li key={person.id} className="min-w-0">
-						<button
-							type="button"
-							onClick={() => onSelect(person.id)}
-							className="flex w-full cursor-pointer flex-col items-center gap-2 rounded-xl px-1 py-3 transition hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
+						<Link
+							to={hrefOf(person.id)}
+							className="flex w-full flex-col items-center gap-2 rounded-xl px-1 py-3 transition hover:bg-surface-container focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
 						>
 							<Avatar
 								initial={initials(person.name)}
@@ -60,7 +62,7 @@ export function PersonGrid({ people, onSelect, summary, emptyMessage }: PersonGr
 									</span>
 								)}
 							</span>
-						</button>
+						</Link>
 					</li>
 				))}
 			</ul>
