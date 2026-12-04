@@ -15,7 +15,6 @@ import {
 	toExerciseInput,
 } from "../library/exerciseForm";
 import { ExerciseFields } from "./ExerciseFields";
-import { ExerciseVersionsList } from "./ExerciseVersionsList";
 
 interface ExerciseDialogProps {
 	/** The exercise being edited, or null for a new one. */
@@ -24,20 +23,18 @@ interface ExerciseDialogProps {
 	readonly canDelete: boolean;
 	readonly upload: (file: File) => Promise<UploadedDiagram>;
 	readonly onSave: (input: ExerciseInput) => Promise<void>;
-	readonly onRestore: (versionNo: number) => Promise<void>;
 	readonly onDelete: () => Promise<void>;
 	readonly onClose: () => void;
 	/** The library a new exercise goes in; an existing one keeps its own. */
 	readonly sport?: string;
 }
 
-/** Creates or improves one library exercise; every save is kept as a version. */
+/** Creates or improves one library exercise. */
 export function ExerciseDialog({
 	exercise,
 	canDelete,
 	upload,
 	onSave,
-	onRestore,
 	onDelete,
 	onClose,
 	sport,
@@ -78,21 +75,12 @@ export function ExerciseDialog({
 					futsal={(exercise?.sport ?? sport ?? FUTSAL) === FUTSAL}
 				/>
 				{exercise && (
-					<>
-						<p className="text-xs text-text-light">
-							{t("coach.library.by", {
-								author: exercise.lastEditorName ?? t("coach.library.unknownAuthor"),
-								date: formatDate(exercise.updatedAt),
-							})}
-						</p>
-						<ExerciseVersionsList
-							versions={exercise.versions}
-							currentVersion={exercise.currentVersion}
-							onRestore={async (versionNo) => {
-								await run(() => onRestore(versionNo), t("coach.library.errorRestore"));
-							}}
-						/>
-					</>
+					<p className="text-xs text-text-light">
+						{t("coach.library.by", {
+							author: exercise.lastEditorName ?? t("coach.library.unknownAuthor"),
+							date: formatDate(exercise.updatedAt),
+						})}
+					</p>
 				)}
 			</div>
 			{problem && (

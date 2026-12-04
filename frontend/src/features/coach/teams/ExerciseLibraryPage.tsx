@@ -8,7 +8,6 @@ import {
 	type ExerciseFilters as Filters,
 	fetchExercise,
 	fetchExercises,
-	restoreExercise,
 	updateExercise,
 	uploadDiagram,
 } from "@/api/coachLibrary";
@@ -142,7 +141,7 @@ export function ExerciseLibraryPage() {
 
 			{dialog && (
 				<ExerciseDialog
-					key={dialog.exercise ? `${dialog.exercise.id}-${dialog.exercise.currentVersion}` : "new"}
+					key={dialog.exercise?.id ?? "new"}
 					exercise={dialog.exercise}
 					canDelete={dialog.exercise?.authorId === profile?.id}
 					sport={shown}
@@ -155,11 +154,6 @@ export function ExerciseLibraryPage() {
 								: createExercise({ ...input, sport: shown }),
 						)
 					}
-					onRestore={async (versionNo) => {
-						if (!dialog.exercise) return;
-						setDialog({ exercise: await restoreExercise(dialog.exercise.id, versionNo) });
-						await load({ ...filters, sport: shown });
-					}}
 					onDelete={() =>
 						dialog.exercise ? saved(deleteExercise(dialog.exercise.id)) : Promise.resolve()
 					}

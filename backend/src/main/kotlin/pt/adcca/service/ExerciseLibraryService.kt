@@ -7,7 +7,6 @@ import pt.adcca.controller.dto.DocumentResponse
 import pt.adcca.controller.dto.ExerciseRequest
 import pt.adcca.controller.dto.ExerciseResponse
 import pt.adcca.controller.dto.ExerciseSummaryResponse
-import pt.adcca.controller.dto.ExerciseVersionResponse
 import pt.adcca.controller.dto.RequestDiagramUploadRequest
 import pt.adcca.controller.dto.UploadUrlResponse
 import pt.adcca.error.ForbiddenException
@@ -105,16 +104,6 @@ class ExerciseLibraryService(
         return toResponse(exercise)
     }
 
-    /** Brings an old version back as the newest one, so the history keeps both. */
-    @Transactional
-    fun restore(coachId: UUID, id: UUID, versionNo: Int): ExerciseResponse {
-        val exercise = find(id)
-        val old = versionRepository.findByExerciseIdAndVersionNo(id, versionNo)
-            ?: throw NotFoundException(Messages.EXERCISE_VERSION_NOT_FOUND)
-        if (old.content != exercise.content()) overwrite(exercise, old.content, coachId)
-        return toResponse(exercise)
-    }
-
     /** Only whoever created an exercise can delete it; plans that used it keep their copy. */
     @Transactional
     fun delete(coachId: UUID, id: UUID) {
@@ -161,10 +150,7 @@ class ExerciseLibraryService(
         exerciseRepository.findById(id).orElseThrow { NotFoundException(Messages.EXERCISE_NOT_FOUND) }
 
     private fun toResponse(exercise: Exercise): ExerciseResponse {
-        val versions = versionRepository.findByExerciseIdOrderByVersionNoDesc(exercise.id!!)
-        val names = authorNames(
-            versions.mapNotNull { it.authorId } + listOfNotNull(exercise.createdBy, exercise.updatedBy),
-        )
+        val names = authorNames(listOfNotNull(exercise.createdBy, exercise.updatedBy))
         return ExerciseResponse(
             id = exercise.id!!,
             name = exercise.name,
@@ -187,14 +173,6 @@ class ExerciseLibraryService(
             authorId = exercise.createdBy,
             lastEditorName = exercise.updatedBy?.let { names[it] },
             updatedAt = exercise.updatedAt!!,
-            versions = versions.map {
-                ExerciseVersionResponse(
-                    it.versionNo,
-                    it.authorId?.let { id -> names[id] },
-                    it.createdAt!!,
-                    it.content.name,
-                )
-            },
             sport = exercise.sport,
         )
     }

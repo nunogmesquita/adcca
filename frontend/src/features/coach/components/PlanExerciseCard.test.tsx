@@ -68,7 +68,7 @@ describe("PlanExerciseCard", () => {
 		expect(screen.getByText("20 min")).toBeInTheDocument();
 		expect(screen.getByText("Acumulado: 35 min")).toBeInTheDocument();
 		expect(screen.getByText("6 jogadores")).toBeInTheDocument();
-		expect(screen.getByText("Biblioteca · versão 3")).toBeInTheDocument();
+		expect(screen.getByText("Biblioteca")).toBeInTheDocument();
 		expect(screen.getByText("Circulação")).toBeInTheDocument();
 	});
 

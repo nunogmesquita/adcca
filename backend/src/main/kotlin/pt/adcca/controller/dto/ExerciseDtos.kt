@@ -46,13 +46,6 @@ data class ExerciseSummaryResponse(
     val playersMax: Int? = null,
 )
 
-data class ExerciseVersionResponse(
-    val versionNo: Int,
-    val authorName: String?,
-    val createdAt: Instant,
-    val name: String,
-)
-
 data class ExerciseResponse(
     val id: UUID,
     val name: String,
@@ -76,7 +69,6 @@ data class ExerciseResponse(
     val authorId: UUID?,
     val lastEditorName: String?,
     val updatedAt: Instant,
-    val versions: List<ExerciseVersionResponse>,
     val sport: String = "Futsal",
 )
 

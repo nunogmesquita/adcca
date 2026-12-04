@@ -90,13 +90,6 @@ export interface ExerciseSummary {
 	sport?: string;
 }
 
-export interface ExerciseVersion {
-	versionNo: number;
-	authorName: string | null;
-	createdAt: string;
-	name: string;
-}
-
 export interface Exercise extends ExerciseContent {
 	id: string;
 	currentVersion: number;
@@ -105,7 +98,6 @@ export interface Exercise extends ExerciseContent {
 	/** Who last changed it. */
 	lastEditorName: string | null;
 	updatedAt: string;
-	versions: ExerciseVersion[];
 }
 
 export interface ExerciseFilters {
@@ -145,13 +137,6 @@ export async function createExercise(input: ExerciseInput): Promise<Exercise> {
 
 export async function updateExercise(id: string, input: ExerciseInput): Promise<Exercise> {
 	const response = await authFetch(`${BASE}/${id}`, { method: "PUT", body: JSON.stringify(input) });
-	return response.json();
-}
-
-export async function restoreExercise(id: string, versionNo: number): Promise<Exercise> {
-	const response = await authFetch(`${BASE}/${id}/versions/${versionNo}/restore`, {
-		method: "POST",
-	});
 	return response.json();
 }
 

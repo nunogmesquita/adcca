@@ -16,7 +16,6 @@ const api = vi.hoisted(() => ({
 	fetchExercise: vi.fn(),
 	createExercise: vi.fn(),
 	updateExercise: vi.fn(),
-	restoreExercise: vi.fn(),
 	deleteExercise: vi.fn(),
 	uploadDiagram: vi.fn(),
 }));
@@ -55,9 +54,6 @@ const detail: Exercise = {
 	diagramDocumentId: null,
 	currentVersion: 1,
 	lastEditorName: "Rita",
-	versions: [
-		{ versionNo: 1, authorName: "Rita", createdAt: "2026-10-16T10:00:00Z", name: "Rondo 4x2" },
-	],
 };
 
 beforeEach(() => {

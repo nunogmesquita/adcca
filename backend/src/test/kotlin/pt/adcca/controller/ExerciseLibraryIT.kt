@@ -95,7 +95,6 @@ class ExerciseLibraryIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$.name") { value("Rondo 4x2") }
             jsonPath("$.currentVersion") { value(1) }
-            jsonPath("$.versions.length()") { value(1) }
             jsonPath("$.authorName") { value("Library Me") }
         }
     }
@@ -135,22 +134,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
         overwrite(id, """{"name":"Rondo 5x2","part":"INITIAL","players":7}""").andExpect {
             status { isOk() }
             jsonPath("$.currentVersion") { value(2) }
-            jsonPath("$.versions.length()") { value(2) }
         }
-    }
-
-    @Test
-    fun `an old version can be restored as the newest one`() {
-        val id = createdId("""{"name":"Rondo","part":"INITIAL","players":6}""")
-        overwrite(id, """{"name":"Outro","part":"MAIN","players":8}""").andExpect { status { isOk() } }
-        mvc.post("/api/v1/coach/exercises/$id/versions/1/restore") { with(coachJwt) }.andExpect {
-            status { isOk() }
-            jsonPath("$.name") { value("Rondo") }
-            jsonPath("$.currentVersion") { value(3) }
-            jsonPath("$.versions.length()") { value(3) }
-        }
-        mvc.post("/api/v1/coach/exercises/$id/versions/9/restore") { with(coachJwt) }
-            .andExpect { status { isNotFound() } }
     }
 
     @Test

@@ -60,13 +60,6 @@ class ExerciseLibraryController(
         @RequestBody request: ExerciseRequest,
     ): ExerciseResponse = service.update(me(jwt), id, request)
 
-    @PostMapping("/{id}/versions/{versionNo}/restore")
-    fun restore(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable id: UUID,
-        @PathVariable versionNo: Int,
-    ): ExerciseResponse = service.restore(me(jwt), id, versionNo)
-
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun delete(@AuthenticationPrincipal jwt: Jwt?, @PathVariable id: UUID) = service.delete(me(jwt), id)

@@ -32,16 +32,11 @@ const exercise: Exercise = {
 	authorId: "c1",
 	lastEditorName: "Rui",
 	updatedAt: "2026-10-16T10:00:00Z",
-	versions: [
-		{ versionNo: 2, authorName: "Rui", createdAt: "2026-10-16T10:00:00Z", name: "Rondo" },
-		{ versionNo: 1, authorName: "Rita", createdAt: "2026-10-10T10:00:00Z", name: "Rondo" },
-	],
 };
 
 function show(options: { exercise?: Exercise | null; canDelete?: boolean } = {}) {
 	const handlers = {
 		onSave: vi.fn().mockResolvedValue(undefined),
-		onRestore: vi.fn().mockResolvedValue(undefined),
 		onDelete: vi.fn().mockResolvedValue(undefined),
 		onClose: vi.fn(),
 	};
@@ -68,11 +63,11 @@ describe("ExerciseDialog", () => {
 		);
 	});
 
-	it("edits an existing exercise and shows who changed it last and its versions", () => {
+	it("edits an existing exercise and shows who changed it last, with no versions", () => {
 		show();
 		expect(screen.getByLabelText(/Nome/)).toHaveValue("Rondo");
 		expect(screen.getAllByText(/Rui · /).length).toBeGreaterThan(0);
-		expect(screen.getByText("Versões")).toBeInTheDocument();
+		expect(screen.queryByText("Versões")).toBeNull();
 	});
 
 	it("explains what is wrong with a number", async () => {
@@ -105,7 +100,6 @@ describe("ExerciseDialog", () => {
 				canDelete={false}
 				upload={vi.fn()}
 				onSave={onSave}
-				onRestore={vi.fn()}
 				onDelete={vi.fn()}
 				onClose={vi.fn()}
 			/>,

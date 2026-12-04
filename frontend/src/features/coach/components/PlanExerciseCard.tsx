@@ -69,9 +69,7 @@ export function PlanExerciseCard({
 						</span>
 					)}
 					{exercise.sourceExerciseId && exercise.sourceVersion != null && (
-						<Badge variant="gray">
-							{t("coach.plan.fromLibrary", { version: String(exercise.sourceVersion) })}
-						</Badge>
+						<Badge variant="gray">{t("coach.plan.fromLibrary")}</Badge>
 					)}
 					{unclassified && <Badge variant="amber">{t("coach.library.unclassified")}</Badge>}
 				</p>
