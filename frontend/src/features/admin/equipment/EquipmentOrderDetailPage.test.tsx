@@ -230,7 +230,7 @@ describe("EquipmentOrderDetailPage partial delivery", () => {
 		quantity: 1,
 		price: 10,
 		size: null,
-		kitItem: false,
+		isKitItem: false,
 		kitGroup: null,
 		imageUrl: null,
 		delivered: false,
