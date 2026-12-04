@@ -189,7 +189,7 @@ function WeekRow({ game, missing, onEdit, onSaved }: WeekRowProps) {
 
 	const scoreInput = (label: string, value: string, set: (v: string) => void) => (
 		<input
-			aria-label={t("games.admin.week.result") + " " + label}
+			aria-label={`${t("games.admin.week.result")} ${label}`}
 			inputMode="numeric"
 			maxLength={3}
 			value={value}

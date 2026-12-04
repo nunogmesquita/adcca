@@ -62,6 +62,8 @@ export function InjuryLog({
 			() =>
 				onUpdate(injury.id, {
 					...injuryInput(injury),
+					// ISO dates compare as text; never before it started (an injury logged ahead).
+					// biome-ignore lint/complexity/useMathMinMax: strings, not numbers
 					endedOn: todayIso() < injury.startedOn ? injury.startedOn : todayIso(),
 				}),
 			t("coach.physical.injuries.errorSave"),

@@ -84,15 +84,6 @@ describe("toFormValue", () => {
 	});
 });
 
-describe("profileErrors", () => {
-	it("refuses a postal code in the wrong format and accepts none", () => {
-		expect(
-			profileErrors({ ...empty, fullName: "Rita", postalCode: "4000" }).postalCode,
-		).toBeTruthy();
-		expect(profileErrors({ ...empty, fullName: "Rita" }).postalCode).toBeUndefined();
-	});
-});
-
 describe("toUpdateRequest", () => {
 	it("sends empty fields as null and trims the names", () => {
 		const request = toUpdateRequest({ ...empty, fullName: " Rita Costa " });
@@ -126,6 +117,13 @@ describe("toUpdateRequest", () => {
 });
 
 describe("profileErrors", () => {
+	it("refuses a postal code in the wrong format and accepts none", () => {
+		expect(
+			profileErrors({ ...empty, fullName: "Rita", postalCode: "4000" }).postalCode,
+		).toBeTruthy();
+		expect(profileErrors({ ...empty, fullName: "Rita" }).postalCode).toBeUndefined();
+	});
+
 	it("is clean for a complete, well-formed profile", () => {
 		expect(profileErrors(toFormValue(profile))).toEqual({});
 	});

@@ -61,6 +61,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 	const month = monthKey(focus);
 	const number = weekNumber(settings.trainingStart, monday);
 	const first = monthStart(month);
+	// biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
 	const from = first > today ? first : today;
 	const game =
 		events.find((e) => {

@@ -22,6 +22,7 @@ export function PlanMonthPage() {
 	const readOnly = useReadOnly();
 	const month = monthKey(focus);
 	const first = monthStart(month);
+	// biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
 	const from = first > today ? first : today;
 	const game =
 		calendar.events.find(

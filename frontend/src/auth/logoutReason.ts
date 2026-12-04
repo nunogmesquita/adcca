@@ -20,7 +20,7 @@ export function loginUrl(reason?: LogoutReason, returnTo?: string): string {
  * ?voltar=https://elsewhere must never send a signed-in admin off the site.
  */
 export function safeReturnPath(path: string | null): string | null {
-	if (!path || !path.startsWith("/") || path.startsWith("//") || path.includes("\\")) return null;
+	if (!path?.startsWith("/") || path.startsWith("//") || path.includes("\\")) return null;
 	return /^\/(admin|treinador)(\/|$|\?)/.test(path) ? path : null;
 }
 
