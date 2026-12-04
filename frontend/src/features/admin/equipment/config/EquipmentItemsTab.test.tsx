@@ -344,3 +344,20 @@ describe("EquipmentItemsTab", () => {
 		});
 	});
 });
+
+describe("EquipmentItemsTab when loading fails", () => {
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	it("shows the error with a retry instead of an empty list", async () => {
+		mockFetchItems.mockRejectedValueOnce(new Error("down")).mockResolvedValue(mockItems);
+		mockFetchSizes.mockResolvedValue([]);
+
+		render(<EquipmentItemsTab />);
+		await userEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+		expect(await screen.findByText("T-shirt de jogo")).toBeInTheDocument();
+	});
+});

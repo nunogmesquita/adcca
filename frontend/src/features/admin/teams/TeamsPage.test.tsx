@@ -3,8 +3,9 @@ import userEvent from "@testing-library/user-event";
 import type React from "react";
 import { MemoryRouter } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ActiveSeasonProvider } from "@/contexts/ActiveSeasonContext";
 // Import after mocks
+import { fetchSports } from "@/api/admin";
+import { ActiveSeasonProvider } from "@/contexts/ActiveSeasonContext";
 import { TeamsPage } from "./TeamsPage";
 
 let capturedOnDragEnd: ((event: unknown) => void) | null = null;
@@ -488,5 +489,20 @@ describe("AdminTeams", () => {
 		);
 		expect(fetchTeams).not.toHaveBeenCalled();
 		expect(fetchAvailableAthletes).not.toHaveBeenCalled();
+	});
+});
+
+describe("AdminTeams when the sports fail to load", () => {
+	afterEach(() => {
+		cleanup();
+	});
+
+	it("shows the error instead of loading forever", async () => {
+		vi.mocked(fetchSports).mockRejectedValueOnce(new Error("down"));
+
+		renderPage();
+
+		expect(await screen.findByText("Erro ao carregar dados.")).toBeInTheDocument();
+		expect(screen.queryByText(/A carregar/i)).not.toBeInTheDocument();
 	});
 });

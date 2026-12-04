@@ -61,10 +61,17 @@ export function TeamsPage() {
 
 	// Fetch available sports on mount
 	useEffect(() => {
-		fetchSports().then((data) => {
-			setSports(data);
-			setSport((prev) => prev || (data[0] ?? ""));
-		});
+		fetchSports().then(
+			(data) => {
+				setSports(data);
+				setSport((prev) => prev || (data[0] ?? ""));
+			},
+			() => {
+				// Without sports there is nothing to load the teams for: show why instead of a spinner.
+				setError(t("common.errorGeneric", { action: t("common.errorActions.loadData") }));
+				setLoading(false);
+			},
+		);
 	}, []);
 
 	// Load teams + activities when sport or level changes

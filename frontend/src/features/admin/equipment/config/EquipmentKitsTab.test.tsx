@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import {
@@ -241,5 +241,25 @@ describe("EquipmentKitsTab", () => {
 				itemQuantities: {},
 			});
 		});
+	});
+});
+
+describe("EquipmentKitsTab when loading fails", () => {
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	it("shows the error with a retry instead of an empty list", async () => {
+		mockFetchKitGroups.mockRejectedValueOnce(new Error("down")).mockResolvedValue([]);
+		mockFetchItems.mockResolvedValue([]);
+
+		render(<EquipmentKitsTab />);
+		fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+		await waitFor(() => expect(mockFetchKitGroups).toHaveBeenCalledTimes(2));
+		await waitFor(() =>
+			expect(screen.queryByRole("button", { name: "Tentar de novo" })).not.toBeInTheDocument(),
+		);
 	});
 });
