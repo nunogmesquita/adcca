@@ -180,7 +180,6 @@ class AuthorizationMatrixIT : IntegrationTestBase() {
             "GET /api/v1/parent/invoices/{id}/receipt.pdf",
             "GET /api/v1/parent/me",
             "GET /api/v1/parent/seasons",
-            "GET /api/v1/parent/submissions/{id}/original",
             "GET /api/v1/equipment/items",
             "GET /api/v1/ferias-desportivas/editions",
             "GET /api/v1/ferias-desportivas/editions/all",

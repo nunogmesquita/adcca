@@ -54,7 +54,6 @@ class AdminEnrollmentService(
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val measurementService: AthleteMeasurementService,
     private val coachChildRule: CoachChildRule,
-    private val cancelledInvoiceNotices: CancelledInvoiceNotices,
     private val familyChangeLog: FamilyChangeLogService,
     private val coachFamilyService: CoachFamilyService,
 ) {
@@ -346,36 +345,6 @@ class AdminEnrollmentService(
         val removedLabels: List<String>,
         val addedKeys: Set<Pair<String, String>>,
     )
-
-    @Transactional
-    fun cancelEnrollment(
-        enrollmentId: UUID,
-        invoiceAdjustments: List<pt.adcca.controller.dto.InvoiceAdjustment> = emptyList(),
-    ): List<pt.adcca.controller.dto.InvoiceAdjustmentResult> {
-        val enrollment = enrollmentRepository.findById(enrollmentId)
-            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
-
-        // Capture details for the change email before cancelling.
-        val athlete = enrollment.athlete
-        val season = enrollment.activity.season
-
-        // Invoices the decisions leave at zero are cancelled; the parent hears of them in the change email.
-        val (adjustmentResults, cancelledInvoices) = cancelledInvoiceNotices.collect(athlete.parent.id!!) {
-            cancelSettled(enrollment, invoiceAdjustments)
-        }
-
-        emailService.sendEnrollmentChanges(
-            athlete.parent,
-            athlete.name,
-            emptyList(),
-            listOf(activityLabel(enrollment)),
-            season,
-            cancelledInvoices,
-        )
-        athleteArchivingService.syncArchiveState(athlete.id!!, season)
-
-        return adjustmentResults
-    }
 
     /**
      * Cancels [enrollment] applying the admin's per-invoice decision (keep / disable / change-value /

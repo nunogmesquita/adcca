@@ -161,11 +161,6 @@ class DocumentController(
         )
     }
 
-    @GetMapping("/admin/documents/{id}/download-url")
-    fun getDownloadUrl(@PathVariable id: UUID): Map<String, String> {
-        return mapOf("downloadUrl" to documentService.getDownloadUrl(id))
-    }
-
     @DeleteMapping("/admin/documents/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)
     fun deleteDocument(@PathVariable id: UUID) {

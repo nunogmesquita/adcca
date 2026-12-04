@@ -245,20 +245,6 @@ class TeamControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should list teams by activity`() {
-        // Given
-        teamRepository.save(Team(name = "Equipa X", activity = activity))
-
-        // When / Then
-        mockMvc.get("/api/v1/admin/teams/by-activity/${activity.id}")
-            .andExpect {
-                status { isOk() }
-                jsonPath("$.length()") { value(1) }
-                jsonPath("$[0].name") { value("Equipa X") }
-            }
-    }
-
-    @Test
     fun `Should get team by ID`() {
         // Given
         val team = teamRepository.save(Team(name = "Equipa Z", activity = activity, coaches = mutableSetOf(coach)))

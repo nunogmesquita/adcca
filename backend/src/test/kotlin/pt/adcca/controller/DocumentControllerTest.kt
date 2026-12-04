@@ -288,18 +288,6 @@ class DocumentControllerTest {
     }
 
     @Test
-    fun `getDownloadUrl returns URL map`() {
-        // Given
-        whenever(documentService.getDownloadUrl(docId)).thenReturn("https://s3.example.com/dl")
-
-        // When
-        val result = controller.getDownloadUrl(docId)
-
-        // Then
-        assertEquals("https://s3.example.com/dl", result["downloadUrl"])
-    }
-
-    @Test
     fun `deleteDocument delegates to service`() {
         // When
         controller.deleteDocument(docId)

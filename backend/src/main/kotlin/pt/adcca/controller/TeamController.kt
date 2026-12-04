@@ -62,12 +62,6 @@ class TeamController(
             .map { if (scope == null) it else it.forCoach() }
     }
 
-    @GetMapping("/by-activity/{activityId}")
-    fun getTeamsByActivity(@PathVariable activityId: UUID): List<TeamResponse> {
-        val checker = suspensionChecker()
-        return teamService.getTeamsByActivity(activityId).map { it.toResponse(checker) }
-    }
-
     @GetMapping("/available-athletes")
     fun getAvailableAthletes(
         @RequestParam sport: String,

@@ -269,12 +269,6 @@ class ParentPortalController(
         paperworkService.removeDocument(parent, activeChild(parent, id), documentId)
     }
 
-    @GetMapping("/submissions/{id}/original")
-    fun original(
-        @RequestHeader(HEADER, required = false) token: String?,
-        @PathVariable id: UUID,
-    ): Map<String, Any?> = portalService.original(auth.parent(token), id)
-
     private fun activeChild(parent: pt.adcca.model.Parent, id: UUID): pt.adcca.model.Athlete {
         val athlete = auth.ownAthlete(parent, id)
         if (athlete.deletedAt != null) throw ForbiddenException(Messages.PARENT_PORTAL_CHILD_LOCKED)

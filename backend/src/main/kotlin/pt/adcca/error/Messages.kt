@@ -159,7 +159,6 @@ object Messages {
     // Team
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"
     const val TEAM_NAME_EXISTS = "Já existe uma equipa com o nome '%s' nesta atividade"
-    const val TEAM_NIVEL_NOT_USED = "Este escalão não tem nível de desempenho"
     const val ATTENDANCE_ONLY_TRAINING = "A presença só se regista em treinos."
     const val ATTENDANCE_ROW_INVALID = "Linha de presenças inválida: indique um atleta ou o nome de quem experimenta."
     const val ATTENDANCE_NOT_IN_SQUAD = "O atleta não pertence ao plantel. Adicione-o como convidado."
@@ -237,7 +236,6 @@ object Messages {
 
     // Enrollment / Submission
     const val ENROLLMENT_NOT_FOUND = "Inscrição não encontrada: %s"
-    const val JOIN_MONTH_PERCENTAGE_INVALID = "A percentagem do mês de entrada deve estar entre 0 e 100"
     const val ENROLLMENT_CONSENTS_REQUIRED = "Os consentimentos obrigatórios devem ser aceites"
     const val ENROLLMENT_ACTIVITY_ALREADY_ENROLLED = "Atleta já está inscrito em %s - %s"
     const val ENROLLMENT_ATHLETE_ALREADY_ENROLLED_SEASON = "Atleta já tem inscrições ativas na época atual"
@@ -540,7 +538,6 @@ object Messages {
     const val WEEK_OBJECTIVE_TOO_LONG = "Um objetivo da semana é demasiado longo."
     const val WARMUP_STALE = "Outro treinador guardou este aquecimento. Recarregue a página."
     const val WARMUP_BLOCK_INVALID = "Cada bloco precisa de nome e de 1 a 30 minutos."
-    const val TEAM_TACTICS_INVALID = "Indique de 1 a 6 táticas, para equipas a partir dos Infantis."
     const val RATING_INVALID = "Avaliação inválida."
     const val RATING_NOT_USED = "As avaliações por jogador começam nos Infantis."
     const val PLAN_PERIOD_INVALID = "Indique o início e o fim do período competitivo, por esta ordem."

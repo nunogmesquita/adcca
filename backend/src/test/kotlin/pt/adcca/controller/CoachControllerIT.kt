@@ -316,20 +316,6 @@ class CoachControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `Should keep the old create-account and disable-account routes working`() {
-        val id = createCoachWithEmail()
-
-        mockMvc.post("/api/v1/admin/coaches/$id/create-account").andExpect {
-            status { isOk() }
-            jsonPath("$.hasAccount") { value(true) }
-        }
-        mockMvc.post("/api/v1/admin/coaches/$id/disable-account").andExpect {
-            status { isOk() }
-            jsonPath("$.active") { value(false) }
-        }
-    }
-
-    @Test
     fun `Should refuse to invite staff or a coach with only one name`() {
         val staff = createCoachWithEmail(kind = "STAFF")
         val oneName = createCoachWithEmail(name = "Bruno")

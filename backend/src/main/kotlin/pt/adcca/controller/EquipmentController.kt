@@ -97,15 +97,6 @@ class EquipmentController(
         return items.map { it.toResponse() }
     }
 
-    @PutMapping("/items/{id}/price")
-    @Transactional
-    fun updatePrice(
-        @PathVariable id: UUID,
-        @Valid @RequestBody request: UpdateEquipmentPriceRequest,
-    ): EquipmentItemResponse {
-        return equipmentService.updatePrice(id, request.price).toResponse()
-    }
-
     @GetMapping("/items/sizes")
     fun listAvailableSizes(): List<String> = EquipmentService.AVAILABLE_SIZES
 
