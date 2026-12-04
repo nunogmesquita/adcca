@@ -28,6 +28,7 @@ import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { AthleteCountBadge } from "@/features/admin/shared/AthleteCountBadge";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { genderKey } from "@/utils/genderKey";
 import { money } from "@/utils/money";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import { ActivityDeleteDialog } from "./ActivityDeleteDialog";
@@ -506,9 +507,9 @@ export function ActivityDetailPage() {
 												{a.suspended && (
 													<span
 														className="inline-block rounded bg-status-danger-bg px-1.5 py-0.5 text-[10px] font-medium text-status-danger-text"
-														title={t("admin.shared.statusSuspended")}
+														title={t(`gendered.${genderKey(a.gender)}.suspended`)}
 													>
-														{t("admin.shared.statusSuspended")}
+														{t(`gendered.${genderKey(a.gender)}.suspended`)}
 													</span>
 												)}
 											</span>

@@ -651,6 +651,7 @@ class FeriasDesportivasController(
             amountDue = payment.due,
             refundPending = payment.refundPending,
             billingToSettle = payment.toSettle,
+            invoiceIds = payment.invoiceIds.map { it.toString() },
             siblingDiscount = siblingDiscount,
             discountPercent = discountPercent,
             grossAmount = grossAmount,

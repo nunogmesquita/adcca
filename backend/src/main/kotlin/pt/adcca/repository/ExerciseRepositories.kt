@@ -7,9 +7,4 @@ import pt.adcca.model.ExerciseVersion
 
 interface ExerciseRepository : JpaRepository<Exercise, UUID>
 
-interface ExerciseVersionRepository : JpaRepository<ExerciseVersion, UUID> {
-
-    fun findByExerciseIdOrderByVersionNoDesc(exerciseId: UUID): List<ExerciseVersion>
-
-    fun findByExerciseIdAndVersionNo(exerciseId: UUID, versionNo: Int): ExerciseVersion?
-}
+interface ExerciseVersionRepository : JpaRepository<ExerciseVersion, UUID>

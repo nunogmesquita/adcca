@@ -65,7 +65,7 @@ export function CoachProfilePage() {
 		<ReadOnlyProvider readOnly={false}>
 			<div className="max-w-3xl">
 				{/* The coach's own photo, changed the same way the admin changes it on the coach's record. */}
-				<div className="flex items-center gap-4">
+				<div className="mb-4 flex items-center gap-4 sm:mb-6">
 					<PhotoAvatar
 						photoUrl={profile.photoUrl}
 						photoDocumentId={profile.documents.find((d) => d.docType === "PHOTO")?.id}

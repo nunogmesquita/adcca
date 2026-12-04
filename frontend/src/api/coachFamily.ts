@@ -7,6 +7,7 @@ const BASE = `${API_BASE_URL}/api/v1/admin/coaches`;
 export interface CoachFamilyChild {
 	athleteId: string;
 	name: string;
+	gender: string;
 	archived: boolean;
 	/** An admin recorded this athlete as the coach's child. */
 	linked: boolean;

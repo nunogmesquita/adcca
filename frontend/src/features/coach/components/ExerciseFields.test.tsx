@@ -13,12 +13,21 @@ vi.mock("@/api/coachReferencial", async (original) => ({
 
 afterEach(cleanup);
 
-function Harness({ initial, spy }: { initial: ExerciseForm; spy: (f: ExerciseForm) => void }) {
+function Harness({
+	initial,
+	spy,
+	inTraining = true,
+}: {
+	initial: ExerciseForm;
+	spy: (f: ExerciseForm) => void;
+	inTraining?: boolean;
+}) {
 	const [form, setForm] = useState(initial);
 	return (
 		<ExerciseFields
 			form={form}
 			upload={vi.fn()}
+			inTraining={inTraining}
 			onChange={(next) => {
 				setForm(next);
 				spy(next);
@@ -45,7 +54,7 @@ describe("ExerciseFields", () => {
 
 	it("only lets digits into the numeric fields", async () => {
 		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} />);
-		const players = screen.getByLabelText("Nº de jogadores");
+		const players = screen.getByLabelText("Jogadores (mín.)");
 		await userEvent.type(players, "a6b");
 		expect(players).toHaveValue("6");
 	});
@@ -63,6 +72,21 @@ describe("ExerciseFields", () => {
 	it("warns when a number is out of range", () => {
 		render(<Harness initial={{ ...emptyExerciseForm(), durationMinutes: "500" }} spy={vi.fn()} />);
 		expect(screen.getByText("A duração vai de 0 a 300 minutos.")).toBeInTheDocument();
+	});
+
+	it("leaves the part and the load out of a library exercise", () => {
+		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} inTraining={false} />);
+		expect(screen.queryByRole("combobox", { name: /^Parte do treino/ })).toBeNull();
+		for (const label of ["Duração (min)", "Frequência (séries)", "Pausa (s)"]) {
+			expect(screen.queryByLabelText(label)).toBeNull();
+		}
+	});
+
+	it("gives every typed field a placeholder", () => {
+		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} />);
+		for (const box of screen.getAllByRole("textbox")) {
+			expect(box.getAttribute("placeholder")).toBeTruthy();
+		}
 	});
 
 	it("shows the diagram field", () => {

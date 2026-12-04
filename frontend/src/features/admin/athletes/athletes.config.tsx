@@ -230,7 +230,7 @@ export function renderAthleteCell(a: AthleteListItem, field: AthleteSortField) {
 			return (
 				<span className={`font-medium ${a.deletedAt ? "text-text-light" : "text-on-surface"}`}>
 					{shortName(a.name)}
-					{a.deletedAt && <ArchivedBadge className="ml-2" />}
+					{a.deletedAt && <ArchivedBadge className="ml-2" gender={a.gender} />}
 				</span>
 			);
 		case "birthDate":

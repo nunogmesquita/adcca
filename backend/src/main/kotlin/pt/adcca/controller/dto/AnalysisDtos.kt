@@ -9,7 +9,6 @@ data class TrainedMinutesResponse(
     val exercises: Int,
     /** Exercises that say what they train. */
     val classified: Int,
-    val moments: Map<String, Int>,
     val principles: Map<String, Int>,
     val fundamentos: Map<String, Int>,
 )

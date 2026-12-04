@@ -909,7 +909,6 @@ export const pt = {
 		},
 
 		stepAthlete: {
-			title: "Dados do/a atleta",
 			subtitle: "Sobre a criança ou jovem que vai inscrever. Os campos com * são obrigatórios.",
 			groupIdentity: "Identificação",
 			groupDocuments: "Documentos",
@@ -926,11 +925,8 @@ export const pt = {
 			address: "Morada",
 			zipCode: "Código postal",
 			city: "Localidade",
-			phone: "Telemóvel do/a atleta",
 			height: "Altura (cm)",
 			weight: "Peso (kg)",
-			colegioQuestion: "É aluno/a de alguma escola do Colégio das Caldinhas?",
-			educatorQuestion: "É filho(a) de educador(a) do Colégio das Caldinhas?",
 			noBirthYearActivities: "Não existem atividades disponíveis para esta data de nascimento.",
 		},
 
@@ -991,7 +987,6 @@ export const pt = {
 			siblingQuestion:
 				"{{article}} {{name}} tem algum/a irmão/ã inscrito/a ou a inscrever na ADCCA?",
 			siblingDiscountNote: "Desconto de {{percent}}% para irmãos, após confirmação pela ADCCA.",
-			coachChildQuestion: "{{article}} {{name}} é filho/a de um/a treinador/a da ADCCA?",
 		},
 
 		stepParent: {
@@ -1109,8 +1104,6 @@ export const pt = {
 			loading: "A pesquisar...",
 			loadingAthlete: "A carregar dados do atleta...",
 			errorLoadAthlete: "Erro ao carregar dados do atleta",
-			alreadyEnrolled:
-				"Este atleta já está inscrito na época atual. Use a opção 'Adicionar Atividade' para inscrever numa nova modalidade.",
 		},
 
 		verification: {
@@ -1129,7 +1122,6 @@ export const pt = {
 			confirm: "Confirmar",
 			invalidCode: "Código inválido ou expirado",
 			noAthletes: "Não encontrámos atletas associados a este email.",
-			archivedTag: "Inativo/a",
 		},
 
 		addActivity: {
@@ -1189,14 +1181,11 @@ export const pt = {
 			markedForRemoval: "Marcada para remover",
 			addedSectionTitle: "Atividades a adicionar",
 			removedSectionTitle: "Atividades a remover",
-			archiveNotice:
-				"Ao remover todas as atividades, {{name}} deixa de ter inscrições ativas e será arquivado/a.",
 			billingNotice: "As notas de pagamento já emitidas mantêm-se; contacte a ADCCA para acertos.",
 			changesTitle: "Confirmar alterações",
 			changesSubtitle: "Confirme as alterações às atividades de {{name}}:",
 			successChangesTitle: "Alterações guardadas!",
 			successChangesMessage: "As atividades de {{name}} foram atualizadas.",
-			successArchivedMessage: "{{name}} já não tem atividades ativas e foi arquivado/a.",
 		},
 
 		submitError: "Erro ao submeter inscrição",
@@ -1393,12 +1382,8 @@ export const pt = {
 			campBillingGapsTitle: "Faturação por acertar",
 			campBillingGapLine: "{{parent}} · {{edition}}. A faturação falhou: fature novamente.",
 			gamesMissingResultLine: "Contra {{opponent}}, {{date}}. Registe o resultado.",
-			coachChildClaimLine:
-				"{{parent}} indicou ser filho(a) de treinador. Ligue ao treinador para aplicar o desconto.",
 			linkCoach: "Ligar treinador",
-			notCoachChild: "Não é filho(a) de treinador",
 			pickCoachTitle: "Ligar a um treinador",
-			pickCoachMessage: "Escolha o treinador de quem {{athlete}} é filho(a).",
 			claimError: "Não foi possível atualizar o pedido.",
 			duplicatesTitle: "Possíveis atletas duplicados",
 			duplicateLine: "Estes dois atletas podem ser a mesma pessoa:",
@@ -1638,22 +1623,10 @@ export const pt = {
 			backToList: "Voltar aos atletas",
 			showArchived: "Mostrar arquivados",
 			showActive: "Mostrar ativos",
-			archivedBanner: {
-				ADMIN_ARCHIVED: "Este/a atleta foi arquivado/a pela secretaria.",
-				PARENT_REMOVED_ACTIVITIES:
-					"Este/a atleta foi arquivado/a: o encarregado de educação removeu todas as atividades.",
-				NO_LIVE_ENROLLMENTS: "Este/a atleta foi arquivado/a: já não tem inscrições ativas.",
-				unknown: "Este/a atleta está arquivado/a.",
-			},
-			restoreHint:
-				"Repor volta a mostrar o/a atleta (e o encarregado de educação), mas as inscrições canceladas não são reativadas: inscreva-o/a de novo se voltar.",
 			restoreSuccess: "Atleta reposto/a.",
-			erasedBanner:
-				"Os dados pessoais deste/a atleta foram apagados. O registo fica apenas para as inscrições e faturas que o referem.",
 			permanentDelete: {
 				open: "Eliminar definitivamente",
 				title: "Eliminar {{name}} definitivamente",
-				body: "Os documentos e os dados físicos são apagados. Se o/a atleta não tiver inscrições nem compras, o registo desaparece; caso contrário os dados pessoais são apagados e o registo fica apenas para as inscrições e faturas (as faturas emitidas não mudam).",
 				irreversible: "Esta ação não pode ser desfeita.",
 				confirm: "Eliminar definitivamente",
 				error: "Não foi possível eliminar.",
@@ -1702,23 +1675,18 @@ export const pt = {
 			},
 			archive: {
 				title: "Arquivar {{name}}",
-				intro:
-					"Arquivar tira este/a atleta do clube: as inscrições ativas ou em lista de espera, em qualquer época, são canceladas.",
 				cancels: "Estas inscrições são canceladas:",
 				noLive: "Não tem inscrições ativas.",
 				leavesTeams: "Sai das equipas da época ativa (as épocas anteriores ficam como histórico).",
 				parentToo: "É o último atleta ativo do encarregado de educação, que também fica arquivado.",
 				pending: "Compras por concluir (não são canceladas):",
 				invoicesIntro: "Faturas já emitidas com esta inscrição:",
-				undo: "Pode repor o/a atleta mais tarde; as inscrições canceladas ficam no histórico.",
 				confirm: "Arquivar",
 				error: "Não foi possível arquivar o/a atleta.",
 			},
 			cancelSeason: {
 				action: "Cancelar inscrições em {{season}}",
 				title: "Cancelar inscrições de {{name}} em {{season}}",
-				intro:
-					"Só a época {{season}} muda: as inscrições abaixo são canceladas e o/a atleta continua ativo/a, com as outras épocas como estão.",
 				noLive: "Não tem inscrições ativas em {{season}}.",
 				undo: "As inscrições canceladas ficam no histórico. Para sair do clube, use Arquivar na época ativa.",
 				confirm: "Cancelar inscrições",
@@ -1731,7 +1699,6 @@ export const pt = {
 					"Estes atletas não têm nenhuma inscrição ativa ou em lista de espera em {{season}}. Os selecionados são arquivados (e os encarregados de educação que fiquem sem atletas ativos). Quem renovar mais tarde volta automaticamente.",
 				none: "Todos os atletas ativos têm inscrição em {{season}}.",
 				lastSeason: "Última época: {{season}}",
-				neverEnrolled: "Nunca inscrito/a",
 				confirm: "Arquivar {{count}}",
 				done: "{{count}} atleta(s) arquivado(s).",
 				error: "Não foi possível arquivar.",
@@ -1739,11 +1706,8 @@ export const pt = {
 			lifecycle: {
 				empty: "Sem alterações registadas.",
 				type: {
-					ARCHIVED: "Arquivado/a",
-					RESTORED: "Reposto/a",
 					PARENT_CHANGED: "Encarregado de educação alterado",
 					ANONYMIZED: "Dados pessoais apagados",
-					HARD_DELETED: "Eliminado/a definitivamente",
 				},
 				reason: {
 					ADMIN_ARCHIVED: "pela secretaria",
@@ -1806,8 +1770,6 @@ export const pt = {
 				personalData: "Dados pessoais",
 				parent: "Encarregado de educação",
 				openParent: "Abrir a ficha do encarregado de educação",
-				caldinhasStudent: "Aluno das Caldinhas",
-				educatorChild: "Filho(a) de educador(a) do Colégio",
 				imageConsent: "Autorização de imagem",
 				whatsAppConsent: "Consentimento WhatsApp",
 				noSchoolYear: "— Sem ano escolar —",
@@ -1845,7 +1807,6 @@ export const pt = {
 			history: {
 				noHistory: "Sem inscrições registadas.",
 				season: "Época {{season}}",
-				isCoachChild: "Filho de treinador",
 			},
 			payments: {
 				noActivePayments: "Nenhuma inscrição ativa com pagamentos.",
@@ -1941,13 +1902,10 @@ export const pt = {
 			alsoGuardian: "Também é encarregado/a de educação:",
 			removeLabel: "Remover {{name}}",
 			linkTitle: "Associar treinador/a",
-			linkMessage: "{{athlete}} é filho/a de {{coach}}?",
 			linkBtn: "Associar",
 			discountNote:
 				"O desconto de filho/a de treinador/a passa a aplicar-se às próximas faturas de todos os atletas deste encarregado de educação, enquanto o/a treinador/a estiver ativo/a.",
 			unlinkTitle: "Remover associação",
-			unlinkMessage:
-				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto de filho/a de treinador/a deixa de se aplicar se não houver outra ligação.",
 			unlinkBtn: "Remover",
 			error: "Não foi possível guardar a associação.",
 		},
@@ -2578,7 +2536,6 @@ export const pt = {
 				levelLabel: "Escalão",
 				levelPlaceholder: "Ex: Benjamins",
 				addActivity: "+ Adicionar atividade",
-				isCoachChild: "Filho de treinador",
 				paperConsent: "Consentimentos assinados em papel",
 				paperConsentHint:
 					"Sem esta opção, o encarregado tem de aceitar os consentimentos na próxima vez que entrar no portal.",
@@ -3492,7 +3449,6 @@ export const pt = {
 				weight: "Peso (kg)",
 				relation: "Parentesco",
 				relationAlt: "Parentesco",
-				caldinhasStudent: "Aluno das Caldinhas",
 				whatsAppConsent: "Consentimento WhatsApp",
 				observations: "Observações",
 				selectPlaceholder: "Selecionar...",
@@ -4212,7 +4168,6 @@ export const pt = {
 			more: "Mais informação: {{name}}",
 		},
 		coachChild: {
-			label: "Filho/a de treinador/a",
 			hint: "Fica ligado ao treinador e o encarregado de educação passa a ter o desconto de filho de treinador.",
 		},
 		formField: {
@@ -4402,7 +4357,8 @@ export const pt = {
 			space: "Espaço",
 			players: "N.º jogadores",
 			constraints: "Condicionantes",
-			factors: "Objetivos (fatores de rendimento)",
+			factors: "Comportamentos desejados",
+			feedback: "Aspetos a realçar",
 			frequency: "Frequência",
 			rest: "Tempo de pausa",
 			volume: "Volume do exercício",
@@ -4452,21 +4408,18 @@ export const pt = {
 		},
 		analysis: {
 			view: "Vista",
-			viewName: { season: "Época", trained: "Treinado vs jogado", ratings: "Avaliação" },
-			title: "Onde sofremos golos e quanto treinámos isso?",
+			viewName: { season: "Época", trained: "Análise", ratings: "Avaliação" },
+			title: "Onde sofremos golos?",
 			basis: "{{games}} jogos e {{sessions}} treinos",
 			period: "Período",
 			wholeSeason: "Toda a época",
 			conceded: "Golos sofridos",
-			minutes: "Minutos de treino",
 			moment: {
 				ORGANIZACAO_DEFENSIVA: "Org. defensiva",
 				TRANSICAO_ATAQUE_DEFESA: "Transição A-D",
 				ESQUEMAS_TATICOS: "Bola parada",
 				SITUACOES_ESPECIAIS: "5x4 ou 4x5",
 			},
-			prompt:
-				"{{moment}} deu {{goals}} dos {{total}} golos sofridos e teve {{minutes}} min de treino. Vale a pena falar disto na equipa técnica. Isto é uma pista, não uma causa.",
 			trend: "Golos sofridos por jogo",
 			trendBlock: "Antes e depois do bloco {{block}}",
 			trendLabel: "Golos sofridos por jogo, média dos 4 jogos anteriores",
@@ -5387,14 +5340,13 @@ export const pt = {
 		},
 		profile: {
 			title: "O meu perfil",
-			subtitle:
-				"Os seus dados e qualificações. O email é o seu acesso à plataforma; só a ADCCA o pode alterar.",
+			subtitle: "Os seus dados e qualificações",
 			sectionPersonal: "Dados pessoais",
 			sectionQualifications: "Qualificações",
 			sectionSports: "Modalidades que treino",
 			sectionDocuments: "Fotografia e documentos",
 			fullName: "Nome completo",
-			email: "Email (o seu acesso)",
+			email: "Email",
 			birthDate: "Data de nascimento",
 			phone: "Telemóvel",
 			nif: "NIF",
@@ -5760,17 +5712,15 @@ export const pt = {
 		library: {
 			title: "Biblioteca de exercícios",
 			nav: "Biblioteca",
-			hint: "Os exercícios de todo o clube. Qualquer treinador pode melhorar um exercício; as versões anteriores ficam guardadas.",
+			hint: "Os exercícios de todo o clube. Qualquer treinador pode melhorar um exercício.",
 			errorLoad: "Não foi possível carregar os exercícios.",
 			errorSave: "Não foi possível guardar o exercício.",
 			errorDelete: "Não foi possível eliminar o exercício.",
-			errorRestore: "Não foi possível restaurar a versão.",
 			empty: "Ainda não há exercícios. Crie o primeiro.",
 			emptyFiltered: "Nenhum exercício com estes filtros.",
 			add: "Novo exercício",
 			search: "Pesquisar",
-			searchPlaceholder: "Nome, objetivo ou descrição",
-			allParts: "Todas as partes",
+			searchPlaceholder: "Nome, comportamento ou descrição",
 			allAuthors: "Todos os autores",
 			author: "Autor",
 			players: "Nº de jogadores",
@@ -5787,53 +5737,47 @@ export const pt = {
 			fields: {
 				name: "Nome",
 				part: "Parte do treino",
-				form: "Forma",
 				space: "Espaço",
-				players: "Nº de jogadores",
+				players: "Jogadores (mín.)",
+				playersMax: "Jogadores (máx.)",
 				constraints: "Condicionantes",
-				objectives: "Objetivos / fatores de rendimento",
+				objectives: "Comportamentos desejados",
 				description: "Descrição",
+				feedback: "Aspetos a realçar pelo treinador",
 				durationMinutes: "Duração (min)",
-				lengthMeters: "Comprimento (m)",
-				widthMeters: "Largura (m)",
 				repetitions: "Frequência (séries)",
 				restSeconds: "Pausa (s)",
 			},
+			placeholder: {
+				name: "Ex.: Rondo 4x2",
+				players: "Ex.: 8",
+				playersMax: "Ex.: 10",
+				space: "Ex.: 20x20 m",
+				constraints: "Ex.: Máximo de 2 toques",
+				objectives: "Ex.: Orientar o corpo antes de receber",
+				description: "Como se organiza e se joga o exercício",
+				feedback: "Ex.: Olhar antes de receber e comunicar",
+				durationMinutes: "Ex.: 4",
+				repetitions: "Ex.: 3",
+				restSeconds: "Ex.: 90",
+			},
 			volume: "Volume: {{minutes}} min",
-			area: "{{area}} m² por jogador",
 			workRest: "Trabalho e pausa {{ratio}}",
 			sport: "Modalidade",
 			unclassified: "Por classificar",
-			allMoments: "Todos os momentos",
 			allPrinciples: "Todos os princípios",
 			principle: "Princípio",
 			details: {
-				fpfCategory: "Categoria FPF",
-				moment: "Momento do jogo",
-				principles: "Princípios, até 2",
+				principles: "Princípios",
 				fundamentos: "Fundamentos destes princípios",
-				actions: "Ações, opcional",
-				taskType: "Tipo de tarefa",
-				numericalRelation: "Relação numérica",
-				category: {
-					ATAQUE: "Ataque",
-					DEFESA: "Defesa",
-					TRANSICOES: "Transições",
-					ESQUEMAS_TATICOS: "Esquemas táticos",
-					GERAL: "Geral",
-					GUARDA_REDES: "Treino específico GR",
-				},
-				task: {
-					GAME_BASED: "Jogado",
-					ISOLATED: "Técnica isolada",
-				},
+				actions: "Ações",
 			},
 			problem: {
 				name: "Indique o nome do exercício.",
+				description: "Indique a descrição do exercício.",
 				players: "O nº de jogadores vai de 0 a 40.",
+				playersMax: "O máximo vai do mínimo até 40.",
 				durationMinutes: "A duração vai de 0 a 300 minutos.",
-				lengthMeters: "O comprimento vai de 1 a 60 metros.",
-				widthMeters: "A largura vai de 1 a 60 metros.",
 				repetitions: "A frequência vai de 1 a 99 séries.",
 				restSeconds: "A pausa vai de 0 a 3600 segundos.",
 			},
@@ -5841,22 +5785,15 @@ export const pt = {
 			editTitle: "Editar exercício",
 			save: "Guardar exercício",
 			saving: "A guardar...",
+			duplicate: "Duplicar",
+			copyName: "{{name}} (cópia)",
 			delete: "Eliminar exercício",
 			deleteTitle: "Eliminar este exercício?",
 			deleteBody:
 				"Os treinos que o usam mantêm a sua cópia. Só quem criou o exercício o pode eliminar.",
-			versions: {
-				title: "Versões",
-				current: "Atual",
-				restore: "Restaurar",
-				restoreTitle: "Restaurar a versão {{number}}?",
-				restoreBody: "Cria uma nova versão com este conteúdo. Nada se perde.",
-				label: "Versão {{number}}",
-			},
 			diagram: {
 				label: "Esquema",
 				open: "Abrir tactical-board.com",
-				openHint: "Desenhe o esquema lá, exporte a imagem e cole-a aqui.",
 				errorUpload: "Não foi possível carregar o esquema.",
 				alt: "Esquema do exercício {{name}}",
 			},
@@ -5867,9 +5804,6 @@ export const pt = {
 			goalPrinciple: "Princípio",
 			addGoal: "Acrescentar objetivo",
 			notDone: "Não foi feito",
-			warnIsolated:
-				"A técnica isolada passa de 25% da sessão. Nestas idades, a maior parte do treino deve ser jogada.",
-			warnCrowded: "Mais de 5 por equipa no mesmo espaço em: {{exercises}}.",
 			rpe: "RPE",
 			minutes: "Minutos",
 			loadHelp: "RPE esperado vezes minutos.",
@@ -5913,7 +5847,7 @@ export const pt = {
 			emptyPart: "Sem exercícios nesta parte.",
 			addFromLibrary: "Da biblioteca",
 			addNew: "Novo exercício",
-			fromLibrary: "Biblioteca · versão {{version}}",
+			fromLibrary: "Biblioteca",
 			edit: "Editar",
 			moveUp: "Subir",
 			moveDown: "Descer",
@@ -5945,6 +5879,7 @@ export const pt = {
 			},
 			exerciseDialog: {
 				newTitle: "Novo exercício no plano",
+				addTitle: "Adicionar ao treino",
 				editTitle: "Editar exercício do plano",
 				newHint: "Fica também na biblioteca do clube, para outros treinos.",
 				save: "Guardar exercício",
@@ -5956,7 +5891,7 @@ export const pt = {
 				thisOnly: "Só nesta UT",
 				thisOnlyHint: "A biblioteca fica como está.",
 				update: "Atualizar na biblioteca",
-				updateHint: "Todos passam a ver a nova versão; a anterior fica guardada.",
+				updateHint: "Todos passam a ver a alteração.",
 				asNew: "Guardar como novo",
 				asNewHint: "Cria outro exercício na biblioteca e deixa o original.",
 			},
@@ -5983,11 +5918,10 @@ export const pt = {
 				duration: "Duração",
 				minutes: "{{minutes}} min",
 				scheme: "Esquema",
-				form: "Forma",
 				space: "Espaço",
 				players: "Nº de jogadores",
 				constraints: "Condicionantes",
-				objectives: "Objetivos / fatores de rendimento",
+				objectives: "Comportamentos desejados",
 				description: "Descrição",
 				durationShort: "Duração",
 				repetitions: "Frequência",
@@ -6627,5 +6561,146 @@ export const pt = {
 		showNextWeek: "Ver semana seguinte",
 		loadError: "Não foi possível carregar a agenda.",
 		vs: "vs",
+	},
+	// Wording about one athlete, picked by their gender: M, F, or X while it is not known.
+	gendered: {
+		M: {
+			archived: "Arquivado",
+			inactive: "Inativo",
+			suspended: "Suspenso",
+			neverEnrolled: "Nunca inscrito",
+			coachChildClaimLine:
+				"{{parent}} indicou ser filho de treinador. Ligue ao treinador para aplicar o desconto.",
+			notCoachChild: "Não é filho de treinador",
+			pickCoachMessage: "Escolha o treinador de quem {{athlete}} é filho.",
+			dataTitle: "Dados do atleta",
+			phone: "Telemóvel do atleta",
+			colegioQuestion: "É aluno de alguma escola do Colégio das Caldinhas?",
+			educatorQuestion: "É filho de educador(a) do Colégio das Caldinhas?",
+			coachChildQuestion: "{{article}} {{name}} é filho de um/a treinador/a da ADCCA?",
+			alreadyEnrolled:
+				"Este atleta já está inscrito na época atual. Use a opção 'Adicionar Atividade' para inscrever numa nova modalidade.",
+			willArchiveNotice:
+				"Ao remover todas as atividades, {{name}} deixa de ter inscrições ativas e será arquivado.",
+			archivedByChanges: "{{name}} já não tem atividades ativas e foi arquivado.",
+			caldinhasStudent: "Aluno das Caldinhas",
+			educatorChild: "Filho de educador(a) do Colégio",
+			coachChild: "Filho de treinador",
+			coachChildLabel: "Filho de treinador/a",
+			coachChildLinkMessage: "{{athlete}} é filho de {{coach}}?",
+			coachChildUnlinkMessage:
+				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto de filho de treinador/a deixa de se aplicar se não houver outra ligação.",
+			archivedByAdmin: "Este atleta foi arquivado pela secretaria.",
+			archivedByParent:
+				"Este atleta foi arquivado: o encarregado de educação removeu todas as atividades.",
+			archivedNoEnrollments: "Este atleta foi arquivado: já não tem inscrições ativas.",
+			archivedUnknown: "Este atleta está arquivado.",
+			restoreHint:
+				"Repor volta a mostrar o atleta (e o encarregado de educação), mas as inscrições canceladas não são reativadas: inscreva-o de novo se voltar.",
+			erasedBanner:
+				"Os dados pessoais deste atleta foram apagados. O registo fica apenas para as inscrições e faturas que o referem.",
+			permanentDeleteBody:
+				"Os documentos e os dados físicos são apagados. Se o atleta não tiver inscrições nem compras, o registo desaparece; caso contrário os dados pessoais são apagados e o registo fica apenas para as inscrições e faturas (as faturas emitidas não mudam).",
+			archiveIntro:
+				"Arquivar tira este atleta do clube: as inscrições ativas ou em lista de espera, em qualquer época, são canceladas.",
+			archiveUndo: "Pode repor o atleta mais tarde; as inscrições canceladas ficam no histórico.",
+			cancelSeasonIntro:
+				"Só a época {{season}} muda: as inscrições abaixo são canceladas e o atleta continua ativo, com as outras épocas como estão.",
+			eventArchived: "Arquivado",
+			eventRestored: "Reposto",
+			eventHardDeleted: "Eliminado definitivamente",
+		},
+		F: {
+			archived: "Arquivada",
+			inactive: "Inativa",
+			suspended: "Suspensa",
+			neverEnrolled: "Nunca inscrita",
+			coachChildClaimLine:
+				"{{parent}} indicou ser filha de treinador. Ligue ao treinador para aplicar o desconto.",
+			notCoachChild: "Não é filha de treinador",
+			pickCoachMessage: "Escolha o treinador de quem {{athlete}} é filha.",
+			dataTitle: "Dados da atleta",
+			phone: "Telemóvel da atleta",
+			colegioQuestion: "É aluna de alguma escola do Colégio das Caldinhas?",
+			educatorQuestion: "É filha de educador(a) do Colégio das Caldinhas?",
+			coachChildQuestion: "{{article}} {{name}} é filha de um/a treinador/a da ADCCA?",
+			alreadyEnrolled:
+				"Esta atleta já está inscrita na época atual. Use a opção 'Adicionar Atividade' para inscrever numa nova modalidade.",
+			willArchiveNotice:
+				"Ao remover todas as atividades, {{name}} deixa de ter inscrições ativas e será arquivada.",
+			archivedByChanges: "{{name}} já não tem atividades ativas e foi arquivada.",
+			caldinhasStudent: "Aluna das Caldinhas",
+			educatorChild: "Filha de educador(a) do Colégio",
+			coachChild: "Filha de treinador",
+			coachChildLabel: "Filha de treinador/a",
+			coachChildLinkMessage: "{{athlete}} é filha de {{coach}}?",
+			coachChildUnlinkMessage:
+				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto de filha de treinador/a deixa de se aplicar se não houver outra ligação.",
+			archivedByAdmin: "Esta atleta foi arquivada pela secretaria.",
+			archivedByParent:
+				"Esta atleta foi arquivada: o encarregado de educação removeu todas as atividades.",
+			archivedNoEnrollments: "Esta atleta foi arquivada: já não tem inscrições ativas.",
+			archivedUnknown: "Esta atleta está arquivada.",
+			restoreHint:
+				"Repor volta a mostrar a atleta (e o encarregado de educação), mas as inscrições canceladas não são reativadas: inscreva-a de novo se voltar.",
+			erasedBanner:
+				"Os dados pessoais desta atleta foram apagados. O registo fica apenas para as inscrições e faturas que o referem.",
+			permanentDeleteBody:
+				"Os documentos e os dados físicos são apagados. Se a atleta não tiver inscrições nem compras, o registo desaparece; caso contrário os dados pessoais são apagados e o registo fica apenas para as inscrições e faturas (as faturas emitidas não mudam).",
+			archiveIntro:
+				"Arquivar tira esta atleta do clube: as inscrições ativas ou em lista de espera, em qualquer época, são canceladas.",
+			archiveUndo: "Pode repor a atleta mais tarde; as inscrições canceladas ficam no histórico.",
+			cancelSeasonIntro:
+				"Só a época {{season}} muda: as inscrições abaixo são canceladas e a atleta continua ativa, com as outras épocas como estão.",
+			eventArchived: "Arquivada",
+			eventRestored: "Reposta",
+			eventHardDeleted: "Eliminada definitivamente",
+		},
+		X: {
+			archived: "Arquivado/a",
+			inactive: "Inativo/a",
+			suspended: "Suspenso/a",
+			neverEnrolled: "Nunca inscrito/a",
+			coachChildClaimLine:
+				"{{parent}} indicou ser filho/a de treinador. Ligue ao treinador para aplicar o desconto.",
+			notCoachChild: "Não é filho/a de treinador",
+			pickCoachMessage: "Escolha o treinador de quem {{athlete}} é filho/a.",
+			dataTitle: "Dados do/a atleta",
+			phone: "Telemóvel do/a atleta",
+			colegioQuestion: "É aluno/a de alguma escola do Colégio das Caldinhas?",
+			educatorQuestion: "É filho/a de educador(a) do Colégio das Caldinhas?",
+			coachChildQuestion: "{{article}} {{name}} é filho/a de um/a treinador/a da ADCCA?",
+			alreadyEnrolled:
+				"Este/a atleta já está inscrito/a na época atual. Use a opção 'Adicionar Atividade' para inscrever numa nova modalidade.",
+			willArchiveNotice:
+				"Ao remover todas as atividades, {{name}} deixa de ter inscrições ativas e será arquivado/a.",
+			archivedByChanges: "{{name}} já não tem atividades ativas e foi arquivado/a.",
+			caldinhasStudent: "Aluno/a das Caldinhas",
+			educatorChild: "Filho/a de educador(a) do Colégio",
+			coachChild: "Filho/a de treinador",
+			coachChildLabel: "Filho/a de treinador/a",
+			coachChildLinkMessage: "{{athlete}} é filho/a de {{coach}}?",
+			coachChildUnlinkMessage:
+				"Remover a ligação entre {{athlete}} e {{coach}}? O desconto de filho/a de treinador/a deixa de se aplicar se não houver outra ligação.",
+			archivedByAdmin: "Este/a atleta foi arquivado/a pela secretaria.",
+			archivedByParent:
+				"Este/a atleta foi arquivado/a: o encarregado de educação removeu todas as atividades.",
+			archivedNoEnrollments: "Este/a atleta foi arquivado/a: já não tem inscrições ativas.",
+			archivedUnknown: "Este/a atleta está arquivado/a.",
+			restoreHint:
+				"Repor volta a mostrar o/a atleta (e o encarregado de educação), mas as inscrições canceladas não são reativadas: inscreva-o/a de novo se voltar.",
+			erasedBanner:
+				"Os dados pessoais deste/a atleta foram apagados. O registo fica apenas para as inscrições e faturas que o referem.",
+			permanentDeleteBody:
+				"Os documentos e os dados físicos são apagados. Se o/a atleta não tiver inscrições nem compras, o registo desaparece; caso contrário os dados pessoais são apagados e o registo fica apenas para as inscrições e faturas (as faturas emitidas não mudam).",
+			archiveIntro:
+				"Arquivar tira este/a atleta do clube: as inscrições ativas ou em lista de espera, em qualquer época, são canceladas.",
+			archiveUndo: "Pode repor o/a atleta mais tarde; as inscrições canceladas ficam no histórico.",
+			cancelSeasonIntro:
+				"Só a época {{season}} muda: as inscrições abaixo são canceladas e o/a atleta continua ativo/a, com as outras épocas como estão.",
+			eventArchived: "Arquivado/a",
+			eventRestored: "Reposto/a",
+			eventHardDeleted: "Eliminado/a definitivamente",
+		},
 	},
 } as const;

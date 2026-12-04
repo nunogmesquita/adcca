@@ -7,12 +7,7 @@ import { Alert } from "@/components/ui/Alert";
 import { t } from "@/i18n";
 import { usePlan } from "../../plan/usePlan";
 import { percent } from "../seasonStats";
-import {
-	concededAgainstTrained,
-	concededTrend,
-	momentToDiscuss,
-	observerGames,
-} from "../trainedPlayed";
+import { concededByMoment, concededTrend, observerGames } from "../trainedPlayed";
 import { GoalsTrend } from "./GoalsTrend";
 
 const ROUNDS = 3;
@@ -24,7 +19,7 @@ interface TrainedPlayedViewProps {
 	readonly rates: boolean;
 }
 
-/** Where goals are conceded against what was trained. It prompts questions, it proves nothing. */
+/** Where goals are conceded, and what the analysis rests on. It prompts questions, it proves nothing. */
 export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProps) {
 	const { plan } = usePlan(teamId);
 	const [blockId, setBlockId] = useState("");
@@ -66,11 +61,8 @@ export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProp
 	if (error) return <Alert>{error}</Alert>;
 	if (!trained) return <LoadingState />;
 
-	const rows = concededAgainstTrained(inPeriod, trained);
-	const discuss = momentToDiscuss(rows);
-	const totalConceded = rows.reduce((sum, r) => sum + r.conceded, 0);
+	const rows = concededByMoment(inPeriod);
 	const mostGoals = Math.max(1, ...rows.map((r) => r.conceded));
-	const mostMinutes = Math.max(1, ...rows.map((r) => r.minutes));
 	const momentName = (moment: string) =>
 		t(`coach.analysis.moment.${moment as "ORGANIZACAO_DEFENSIVA"}`);
 	const trend = concededTrend(logs);
@@ -102,45 +94,23 @@ export function TrainedPlayedView({ teamId, logs, rates }: TrainedPlayedViewProp
 						onChange={setBlockId}
 					/>
 				</div>
-				<div className="grid grid-cols-[minmax(0,1fr)_110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 text-sm">
-					<span className="text-right font-medium text-text-light">
-						{t("coach.analysis.conceded")}
-					</span>
-					<span />
-					<span className="font-medium text-text-light">{t("coach.analysis.minutes")}</span>
+				<dl className="grid grid-cols-[110px_minmax(0,1fr)] items-center gap-x-2 gap-y-1.5 text-sm">
 					{rows.flatMap((row) => [
-						<div key={`${row.moment}-g`} className="flex items-center justify-end gap-1.5">
-							<span className="tabular-nums text-on-surface">{row.conceded}</span>
-							<i
-								className="block h-3 bg-primary"
-								style={{ width: `${(row.conceded / mostGoals) * 100}%` }}
-							/>
-						</div>,
-						<span
+						<dt
 							key={`${row.moment}-m`}
-							className="text-center text-[13px] font-medium leading-tight text-on-surface"
+							className="text-[13px] font-medium leading-tight text-on-surface"
 						>
 							{momentName(row.moment)}
-						</span>,
-						<div key={`${row.moment}-t`} className="flex items-center gap-1.5">
+						</dt>,
+						<dd key={`${row.moment}-g`} className="flex items-center gap-1.5">
 							<i
-								className="block h-3 bg-navy-fill"
-								style={{ width: `${(row.minutes / mostMinutes) * 100}%` }}
+								className="block h-3 bg-primary"
+								style={{ width: `${(row.conceded / mostGoals) * 90}%` }}
 							/>
-							<span className="tabular-nums text-on-surface">{row.minutes}</span>
-						</div>,
+							<span className="tabular-nums text-on-surface">{row.conceded}</span>
+						</dd>,
 					])}
-				</div>
-				{discuss && (
-					<Alert tone="info">
-						{t("coach.analysis.prompt", {
-							moment: momentName(discuss.moment),
-							goals: String(discuss.conceded),
-							total: String(totalConceded),
-							minutes: String(discuss.minutes),
-						})}
-					</Alert>
-				)}
+				</dl>
 			</section>
 			<div className="grid grid-cols-1 gap-4 md:grid-cols-2">
 				{trend.length > 1 && (

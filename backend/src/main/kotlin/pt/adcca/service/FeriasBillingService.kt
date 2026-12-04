@@ -48,6 +48,8 @@ data class FeriasPaymentSummary(
     val refundPending: BigDecimal,
     /** What billing hasn't caught up with yet (a failed billing): to charge if above 0, to refund if below. */
     val toSettle: BigDecimal = BigDecimal.ZERO,
+    /** The invoices that charge the booking (cancelled ones left out), oldest first. */
+    val invoiceIds: List<UUID> = emptyList(),
 )
 
 /** A booking whose invoices don't match what it costs, because billing it failed. */
@@ -149,7 +151,8 @@ class FeriasBillingService(
             paid.signum() > 0 -> FeriasPaymentStatus.PARTIAL
             else -> FeriasPaymentStatus.UNPAID
         }
-        return FeriasPaymentSummary(status, paid, due, refundPending, toSettle)
+        val invoiceIds = lines.map { it.invoice }.sortedBy { it.createdAt }.mapNotNull { it.id }.distinct()
+        return FeriasPaymentSummary(status, paid, due, refundPending, toSettle, invoiceIds)
     }
 
     /**

@@ -21,7 +21,7 @@ const exercise: Exercise = {
 	players: 6,
 	constraints: null,
 	objectives: null,
-	description: null,
+	description: "Como se joga",
 	durationMinutes: 10,
 	repetitions: 2,
 	restSeconds: null,
@@ -32,16 +32,11 @@ const exercise: Exercise = {
 	authorId: "c1",
 	lastEditorName: "Rui",
 	updatedAt: "2026-10-16T10:00:00Z",
-	versions: [
-		{ versionNo: 2, authorName: "Rui", createdAt: "2026-10-16T10:00:00Z", name: "Rondo" },
-		{ versionNo: 1, authorName: "Rita", createdAt: "2026-10-10T10:00:00Z", name: "Rondo" },
-	],
 };
 
 function show(options: { exercise?: Exercise | null; canDelete?: boolean } = {}) {
 	const handlers = {
 		onSave: vi.fn().mockResolvedValue(undefined),
-		onRestore: vi.fn().mockResolvedValue(undefined),
 		onDelete: vi.fn().mockResolvedValue(undefined),
 		onClose: vi.fn(),
 	};
@@ -62,24 +57,25 @@ describe("ExerciseDialog", () => {
 		const save = screen.getByRole("button", { name: "Guardar exercício" });
 		expect(save).toBeDisabled();
 		await userEvent.type(screen.getByLabelText(/Nome/), "Jogo 5x5");
+		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
 		await userEvent.click(save);
 		await waitFor(() =>
 			expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: "Jogo 5x5" })),
 		);
 	});
 
-	it("edits an existing exercise and shows who changed it last and its versions", () => {
+	it("edits an existing exercise and shows who changed it last, with no versions", () => {
 		show();
 		expect(screen.getByLabelText(/Nome/)).toHaveValue("Rondo");
 		expect(screen.getAllByText(/Rui · /).length).toBeGreaterThan(0);
-		expect(screen.getByText("Versões")).toBeInTheDocument();
+		expect(screen.queryByText("Versões")).toBeNull();
 	});
 
 	it("explains what is wrong with a number", async () => {
 		show();
-		await userEvent.clear(screen.getByLabelText("Duração (min)"));
-		await userEvent.type(screen.getByLabelText("Duração (min)"), "999");
-		expect(screen.getAllByText("A duração vai de 0 a 300 minutos.").length).toBeGreaterThan(0);
+		await userEvent.clear(screen.getByLabelText("Jogadores (mín.)"));
+		await userEvent.type(screen.getByLabelText("Jogadores (mín.)"), "99");
+		expect(screen.getAllByText("O nº de jogadores vai de 0 a 40.").length).toBeGreaterThan(0);
 		expect(screen.getByRole("button", { name: "Guardar exercício" })).toBeDisabled();
 	});
 
@@ -105,7 +101,6 @@ describe("ExerciseDialog", () => {
 				canDelete={false}
 				upload={vi.fn()}
 				onSave={onSave}
-				onRestore={vi.fn()}
 				onDelete={vi.fn()}
 				onClose={vi.fn()}
 			/>,

@@ -1,6 +1,7 @@
 import type { UpdateAthleteRequest } from "@/api/athletes";
 import { CcValidityWarning, CheckboxField, Field, SelectField } from "@/components/form";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 import { formatSchoolYear } from "@/utils/schoolYear";
 import {
 	CC_MAX_LENGTH,
@@ -194,13 +195,13 @@ export function AthletePersonalFields({
 				onChange={(v) => set({ weight: v ? Number(v) : null })}
 			/>
 			<CheckboxField
-				label={t("admin.athletes.form.caldinhasStudent")}
+				label={t(`gendered.${genderKey(form.gender)}.caldinhasStudent`)}
 				checked={form.isCaldinhasStudent}
 				editing={editing}
 				onChange={(v) => set({ isCaldinhasStudent: v })}
 			/>
 			<CheckboxField
-				label={t("admin.athletes.form.educatorChild")}
+				label={t(`gendered.${genderKey(form.gender)}.educatorChild`)}
 				checked={form.isEducatorChild === true}
 				editing={editing}
 				onChange={(v) => set({ isEducatorChild: v })}

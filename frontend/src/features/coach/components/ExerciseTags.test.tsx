@@ -34,10 +34,11 @@ function show(details = NO_DETAILS) {
 }
 
 describe("ExerciseTags", () => {
-	it("offers only the princípios of the chosen moment", () => {
+	it("offers every princípio, and asks no moment, category or task type", () => {
 		show({ ...NO_DETAILS, moment: "ORGANIZACAO_DEFENSIVA" });
 		expect(screen.getByRole("button", { name: "Contenção" })).toBeTruthy();
-		expect(screen.queryByRole("button", { name: "Penetração" })).toBeNull();
+		expect(screen.getByRole("button", { name: "Penetração" })).toBeTruthy();
+		expect(screen.queryByRole("combobox")).toBeNull();
 	});
 
 	it("offers the fundamentos of the chosen princípios", () => {
@@ -46,7 +47,7 @@ describe("ExerciseTags", () => {
 		expect(screen.queryByRole("button", { name: "Superioridade numérica" })).toBeNull();
 	});
 
-	it("keeps two princípios at most and drops fundamentos that no longer apply", async () => {
+	it("takes more than two princípios, keeping the fundamentos that still apply", async () => {
 		const onChange = show({
 			...NO_DETAILS,
 			principles: ["O1", "O2"],
@@ -55,8 +56,8 @@ describe("ExerciseTags", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Mobilidade" }));
 		await waitFor(() => expect(onChange).toHaveBeenCalled());
 		expect(onChange.mock.calls[0]?.[0]).toMatchObject({
-			principles: ["O2", "O3"],
-			fundamentos: ["F2"],
+			principles: ["O1", "O2", "O3"],
+			fundamentos: ["F1", "F2"],
 		});
 	});
 });

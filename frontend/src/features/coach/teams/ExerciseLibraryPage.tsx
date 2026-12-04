@@ -8,7 +8,6 @@ import {
 	type ExerciseFilters as Filters,
 	fetchExercise,
 	fetchExercises,
-	restoreExercise,
 	updateExercise,
 	uploadDiagram,
 } from "@/api/coachLibrary";
@@ -41,7 +40,9 @@ export function ExerciseLibraryPage() {
 	const [items, setItems] = useState<ExerciseSummary[]>([]);
 	const [loading, setLoading] = useState(true);
 	const [error, setError] = useState<string | null>(null);
-	const [dialog, setDialog] = useState<{ exercise: Exercise | null } | null>(null);
+	const [dialog, setDialog] = useState<{ exercise: Exercise | null; copyOf?: Exercise } | null>(
+		null,
+	);
 	const authors = useRef(new Map<string, string>());
 
 	const load = useCallback(async (current: Filters) => {
@@ -81,7 +82,7 @@ export function ExerciseLibraryPage() {
 	};
 
 	const filtered = Boolean(
-		filters.q || filters.part || filters.players != null || filters.authorId,
+		filters.q || filters.players != null || filters.authorId || filters.principle,
 	);
 	const authorOptions = [...authors.current].map(([id, name]) => ({ id, name }));
 
@@ -142,8 +143,12 @@ export function ExerciseLibraryPage() {
 
 			{dialog && (
 				<ExerciseDialog
-					key={dialog.exercise ? `${dialog.exercise.id}-${dialog.exercise.currentVersion}` : "new"}
+					key={dialog.exercise?.id ?? (dialog.copyOf ? `copy-${dialog.copyOf.id}` : "new")}
 					exercise={dialog.exercise}
+					copyOf={dialog.copyOf}
+					onDuplicate={() => {
+						if (dialog.exercise) setDialog({ exercise: null, copyOf: dialog.exercise });
+					}}
 					canDelete={dialog.exercise?.authorId === profile?.id}
 					sport={shown}
 					upload={uploadDiagram}
@@ -155,11 +160,6 @@ export function ExerciseLibraryPage() {
 								: createExercise({ ...input, sport: shown }),
 						)
 					}
-					onRestore={async (versionNo) => {
-						if (!dialog.exercise) return;
-						setDialog({ exercise: await restoreExercise(dialog.exercise.id, versionNo) });
-						await load({ ...filters, sport: shown });
-					}}
 					onDelete={() =>
 						dialog.exercise ? saved(deleteExercise(dialog.exercise.id)) : Promise.resolve()
 					}

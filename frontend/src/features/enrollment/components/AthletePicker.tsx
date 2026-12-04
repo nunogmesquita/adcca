@@ -3,6 +3,7 @@ import { clearParentVerificationToken } from "@/api/parentVerification";
 import { Badge, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { genderKey } from "@/utils/genderKey";
 
 /** The parent's athletes that are not archived: the only ones that can order kit or join camps. */
 export function activeAthletes(athletes: AthleteSearchResult[]): AthleteSearchResult[] {
@@ -45,7 +46,7 @@ export function AthletePicker({
 									{a.name}
 									{a.archived && (
 										<Badge variant="gray" className="ml-2">
-											{t("enrollment.verification.archivedTag")}
+											{t(`gendered.${genderKey(a.gender)}.inactive`)}
 										</Badge>
 									)}
 								</span>

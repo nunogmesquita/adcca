@@ -14,12 +14,11 @@ afterEach(cleanup);
 const authors = [{ id: "c1", name: "Rita" }];
 
 describe("ExerciseFilters", () => {
-	it("filters by part, players, author and text", async () => {
+	it("filters by players, author and text, with no part or moment", async () => {
 		const onChange = vi.fn();
 		render(<ExerciseFilters filters={{}} authors={authors} onChange={onChange} />);
-		await userEvent.selectOptions(screen.getAllByRole("combobox")[0], "MAIN");
-		expect(onChange).toHaveBeenLastCalledWith({ part: "MAIN" });
-		await userEvent.selectOptions(screen.getAllByRole("combobox")[1], "c1");
+		expect(screen.getAllByRole("combobox")).toHaveLength(1);
+		await userEvent.selectOptions(screen.getByRole("combobox"), "c1");
 		expect(onChange).toHaveBeenLastCalledWith({ authorId: "c1" });
 		await userEvent.type(screen.getByLabelText("Nº de jogadores"), "6");
 		expect(onChange).toHaveBeenLastCalledWith({ players: 6 });
@@ -33,7 +32,7 @@ describe("ExerciseFilters", () => {
 			<ExerciseFilters filters={{}} authors={authors} onChange={onChange} />,
 		);
 		expect(screen.queryByRole("button", { name: "Limpar filtros" })).not.toBeInTheDocument();
-		rerender(<ExerciseFilters filters={{ part: "MAIN" }} authors={authors} onChange={onChange} />);
+		rerender(<ExerciseFilters filters={{ q: "rondo" }} authors={authors} onChange={onChange} />);
 		await userEvent.click(screen.getByRole("button", { name: "Limpar filtros" }));
 		expect(onChange).toHaveBeenCalledWith({});
 	});

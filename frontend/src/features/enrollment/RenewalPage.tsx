@@ -8,6 +8,7 @@ import { usePortalReturn } from "@/features/parent/usePortalReturn";
 import { useActiveSeason } from "@/hooks/useActiveSeason";
 import { useEnrollmentPageState } from "@/hooks/useEnrollmentPageState";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 import { useForwardPreselection } from "./activityPreselection";
 import { buildEnrollmentStepsProps } from "./buildEnrollmentStepsProps";
 import { EnrollmentSteps } from "./components/EnrollmentSteps";
@@ -160,7 +161,7 @@ export function RenewalPage() {
 				{pageHeader}
 				<div className="container max-w-2xl py-10 space-y-4">
 					<p className="text-sm text-status-warning-text">
-						{t("enrollment.renewal.alreadyEnrolled")}
+						{t(`gendered.${genderKey(athleteForm.gender)}.alreadyEnrolled`)}
 					</p>
 					<div className="flex items-center justify-between gap-4">
 						<BackButton to={portal.done(forward("/inscricoes/renovacao"))} />

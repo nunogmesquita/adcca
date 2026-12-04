@@ -58,8 +58,12 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     private fun create(body: String): ResultActionsDsl = mvc.post("/api/v1/coach/exercises") {
         with(coachJwt)
         contentType = MediaType.APPLICATION_JSON
-        content = body
+        content = described(body)
     }
+
+    /** Every library exercise has a description; bodies that are about something else get one. */
+    private fun described(body: String): String =
+        if ("\"description\"" in body) body else body.replaceFirst("{", "{\"description\":\"Como se joga\",")
 
     private fun createdId(body: String): String =
         create(body).andExpect { status { isCreated() } }.andReturn().response.contentAsString.let {
@@ -69,7 +73,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     private fun overwrite(id: String, body: String): ResultActionsDsl = mvc.put("/api/v1/coach/exercises/$id") {
         with(coachJwt)
         contentType = MediaType.APPLICATION_JSON
-        content = body
+        content = described(body)
     }
 
     private fun diagram(owner: UUID, status: DocumentStatus = DocumentStatus.ACTIVE): Document =
@@ -95,24 +99,41 @@ class ExerciseLibraryIT : IntegrationTestBase() {
             status { isOk() }
             jsonPath("$.name") { value("Rondo 4x2") }
             jsonPath("$.currentVersion") { value(1) }
-            jsonPath("$.versions.length()") { value(1) }
             jsonPath("$.authorName") { value("Library Me") }
         }
     }
 
     @Test
-    fun `the library filters by part, players, author and text`() {
+    fun `the library filters by players, author, text and principle`() {
         createdId("""{"name":"Rondo","part":"INITIAL","players":6,"objectives":"posse"}""")
         createdId("""{"name":"Jogo 5x5","part":"MAIN","players":10,"description":"Jogo condicionado"}""")
-        mvc.get("/api/v1/coach/exercises?part=MAIN") { with(coachJwt) }
-            .andExpect { jsonPath("$.length()") { value(1) } }
         mvc.get("/api/v1/coach/exercises?players=6") { with(coachJwt) }
             .andExpect { jsonPath("$[0].name") { value("Rondo") } }
         mvc.get("/api/v1/coach/exercises?q=condicionado") { with(coachJwt) }
             .andExpect { jsonPath("$[0].name") { value("Jogo 5x5") } }
         mvc.get("/api/v1/coach/exercises?authorId=${other.id}") { with(coachJwt) }
             .andExpect { jsonPath("$.length()") { value(0) } }
-        mvc.get("/api/v1/coach/exercises?part=NOPE") { with(coachJwt) }.andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `the number of players can be a range, found by any number inside it`() {
+        createdId("""{"name":"Rondo","part":"MAIN","players":8,"playersMax":10}""")
+        mvc.get("/api/v1/coach/exercises?players=9") { with(coachJwt) }.andExpect {
+            jsonPath("$[0].players") { value(8) }
+            jsonPath("$[0].playersMax") { value(10) }
+        }
+        mvc.get("/api/v1/coach/exercises?players=11") { with(coachJwt) }
+            .andExpect { jsonPath("$.length()") { value(0) } }
+        create("""{"name":"x","part":"MAIN","playersMax":10}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","players":8,"playersMax":7}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","players":8,"playersMax":41}""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
+    fun `what the coach points out is kept with the exercise`() {
+        val id = createdId("""{"name":"Rondo","part":"MAIN","feedback":" Orientar o corpo "}""")
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }
+            .andExpect { jsonPath("$.feedback") { value("Orientar o corpo") } }
     }
 
     @Test
@@ -124,22 +145,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
         overwrite(id, """{"name":"Rondo 5x2","part":"INITIAL","players":7}""").andExpect {
             status { isOk() }
             jsonPath("$.currentVersion") { value(2) }
-            jsonPath("$.versions.length()") { value(2) }
         }
-    }
-
-    @Test
-    fun `an old version can be restored as the newest one`() {
-        val id = createdId("""{"name":"Rondo","part":"INITIAL","players":6}""")
-        overwrite(id, """{"name":"Outro","part":"MAIN","players":8}""").andExpect { status { isOk() } }
-        mvc.post("/api/v1/coach/exercises/$id/versions/1/restore") { with(coachJwt) }.andExpect {
-            status { isOk() }
-            jsonPath("$.name") { value("Rondo") }
-            jsonPath("$.currentVersion") { value(3) }
-            jsonPath("$.versions.length()") { value(3) }
-        }
-        mvc.post("/api/v1/coach/exercises/$id/versions/9/restore") { with(coachJwt) }
-            .andExpect { status { isNotFound() } }
     }
 
     @Test
@@ -159,7 +165,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
             jsonPath("$[0].classified") { value(true) }
             jsonPath("$[0].principles[0]") { value("CONTENCAO") }
         }
-        mvc.get("/api/v1/coach/exercises?moment=GUARDA_REDES") { with(coachJwt) }
+        mvc.get("/api/v1/coach/exercises?principle=PROGRESSAO") { with(coachJwt) }
             .andExpect { jsonPath("$.length()") { value(0) } }
     }
 
@@ -202,13 +208,13 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `tags must exist in the Referencial, and at most two principles`() {
+    fun `tags must exist in the Referencial, and any number of principles is taken`() {
         fun tagged(details: String) = create("""{"name":"X","part":"MAIN","details":$details}""")
         tagged("""{"principles":["NOPE"]}""").andExpect { status { isBadRequest() } }
         tagged("""{"moment":"NOPE"}""").andExpect { status { isBadRequest() } }
         tagged("""{"fundamentos":["NOPE"]}""").andExpect { status { isBadRequest() } }
-        tagged("""{"principles":["CONTENCAO","PROGRESSAO","COBERTURA_OFENSIVA"]}""")
-            .andExpect { status { isBadRequest() } }
+        val three = """"principles":["CONTENCAO","PROGRESSAO","COBERTURA_OFENSIVA"],"fundamentos":[],"actions":[]"""
+        tagged("{$three}").andExpect { status { isCreated() } }
         tagged("""{"controlChaos":6}""").andExpect { status { isBadRequest() } }
     }
 
@@ -225,6 +231,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     @Test
     fun `invalid exercises are refused`() {
         create("""{"part":"MAIN"}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","description":"  "}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"WARMUP"}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"MAIN","durationMinutes":1000}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"MAIN","repetitions":0}""").andExpect { status { isBadRequest() } }

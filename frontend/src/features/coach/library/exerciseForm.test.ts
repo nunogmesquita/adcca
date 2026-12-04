@@ -6,6 +6,7 @@ import {
 	exerciseProblem,
 	exerciseVolume,
 	numberProblem,
+	playersText,
 	sameExercise,
 	toExerciseForm,
 	toExerciseInput,
@@ -17,9 +18,11 @@ const content: ExerciseContent = {
 	form: "Jogo reduzido",
 	space: "20x20",
 	players: 6,
+	playersMax: null,
 	constraints: null,
 	objectives: "Circulação",
 	description: null,
+	feedback: null,
 	durationMinutes: 10,
 	repetitions: 3,
 	restSeconds: 60,
@@ -36,9 +39,11 @@ describe("exercise form", () => {
 			form: "Jogo reduzido",
 			space: "20x20",
 			players: 6,
+			playersMax: null,
 			constraints: null,
 			objectives: "Circulação",
 			description: null,
+			feedback: null,
 			durationMinutes: 10,
 			repetitions: 3,
 			restSeconds: 60,
@@ -60,14 +65,33 @@ describe("exercise form", () => {
 	});
 
 	it("needs a name and whole numbers inside the limits", () => {
-		const ok = { ...emptyExerciseForm(), name: "Jogo" };
+		const ok = { ...emptyExerciseForm(), name: "Jogo", description: "Como se joga" };
 		expect(exerciseProblem(ok)).toBeNull();
 		expect(exerciseProblem(emptyExerciseForm())).toBe("name");
+		expect(exerciseProblem({ ...ok, description: "  " })).toBe("description");
 		expect(exerciseProblem({ ...ok, durationMinutes: "301" })).toBe("durationMinutes");
 		expect(exerciseProblem({ ...ok, repetitions: "0" })).toBe("repetitions");
 		expect(exerciseProblem({ ...ok, players: "2.5" })).toBe("players");
 		expect(exerciseProblem({ ...ok, restSeconds: "-1" })).toBe("restSeconds");
 		expect(numberProblem("players", "")).toBe(false);
+	});
+
+	it("takes a range of players, with the upper end over the lower one", () => {
+		const ok = {
+			...emptyExerciseForm(),
+			name: "Jogo",
+			description: "Como se joga",
+			players: "8",
+			playersMax: "10",
+		};
+		expect(exerciseProblem(ok)).toBeNull();
+		expect(toExerciseInput(ok)).toMatchObject({ players: 8, playersMax: 10 });
+		expect(toExerciseInput({ ...ok, playersMax: "8" }).playersMax).toBeNull();
+		expect(exerciseProblem({ ...ok, playersMax: "7" })).toBe("playersMax");
+		expect(exerciseProblem({ ...ok, players: "" })).toBe("playersMax");
+		expect(playersText(8, 10)).toBe("8–10");
+		expect(playersText(8, null)).toBe("8");
+		expect(playersText(null, null)).toBeNull();
 	});
 
 	it("tells a real change from the same content", () => {

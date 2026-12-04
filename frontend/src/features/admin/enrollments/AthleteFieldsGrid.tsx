@@ -1,6 +1,7 @@
 import { CheckboxField, Field, GenderField, SelectField } from "@/components/form";
 import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 import {
 	CC_MAX_LENGTH,
 	validationMessages as msg,
@@ -168,14 +169,14 @@ export function AthleteFieldsGrid({
 				onChange={onWeight}
 			/>
 			<CheckboxField
-				label={t("admin.shared.fieldLabels.caldinhasStudent")}
+				label={t(`gendered.${genderKey(gender)}.caldinhasStudent`)}
 				checked={isCaldinhasStudent}
 				editing={editing}
 				onChange={onIsCaldinhasStudent}
 			/>
 			{onIsEducatorChild && (
 				<CheckboxField
-					label={t("admin.athletes.form.educatorChild")}
+					label={t(`gendered.${genderKey(gender)}.educatorChild`)}
 					checked={isEducatorChild === true}
 					editing={editing}
 					onChange={onIsEducatorChild}

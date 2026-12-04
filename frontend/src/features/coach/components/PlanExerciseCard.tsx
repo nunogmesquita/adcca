@@ -1,6 +1,7 @@
 import { Icon } from "@/components/ui";
 import { Badge } from "@/components/ui/Badge";
 import { t } from "@/i18n";
+import { playersText } from "../library/exerciseForm";
 import type { DraftExercise, VolumeRow } from "../plan/utPlan";
 
 interface PlanExerciseCardProps {
@@ -33,8 +34,7 @@ export function PlanExerciseCard({
 	onToggleNotDone,
 }: PlanExerciseCardProps) {
 	const { content } = exercise;
-	const unclassified =
-		onToggleNotDone && !(content.details?.moment && content.details.principles.length > 0);
+	const unclassified = onToggleNotDone && !content.details?.principles.length;
 	const name = content.name;
 	return (
 		<li className="flex gap-3 rounded-xl border border-border bg-surface p-3">
@@ -62,12 +62,14 @@ export function PlanExerciseCard({
 					<span>{t("coach.plan.cumulative", { minutes: String(volume.cumulative) })}</span>
 					{ableText && <span>{ableText}</span>}
 					{content.players != null && (
-						<span>{t("coach.library.playersShort", { count: String(content.players) })}</span>
+						<span>
+							{t("coach.library.playersShort", {
+								count: playersText(content.players, content.playersMax) as string,
+							})}
+						</span>
 					)}
 					{exercise.sourceExerciseId && exercise.sourceVersion != null && (
-						<Badge variant="gray">
-							{t("coach.plan.fromLibrary", { version: String(exercise.sourceVersion) })}
-						</Badge>
+						<Badge variant="gray">{t("coach.plan.fromLibrary")}</Badge>
 					)}
 					{unclassified && <Badge variant="amber">{t("coach.library.unclassified")}</Badge>}
 				</p>

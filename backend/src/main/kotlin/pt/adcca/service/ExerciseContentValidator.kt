@@ -24,6 +24,7 @@ class ExerciseContentValidator(
         if (name.length > MAX_NAME) throw BadRequestException(invalid("nome"))
         val part = part(request.part.orEmpty())
         within(request.players, 0..MAX_PLAYERS, "nº de jogadores")
+        playersRange(request.players, request.playersMax)
         within(request.durationMinutes, 0..MAX_MINUTES, "duração")
         within(request.repetitions, 1..MAX_REPETITIONS, "frequência")
         within(request.restSeconds, 0..MAX_REST, "pausa")
@@ -34,9 +35,11 @@ class ExerciseContentValidator(
             form = short(request.form, "forma"),
             space = short(request.space, "espaço"),
             players = request.players,
+            playersMax = request.playersMax?.takeIf { it != request.players },
             constraints = long(request.constraints, "condicionantes"),
-            objectives = long(request.objectives, "objetivos"),
+            objectives = long(request.objectives, "comportamentos desejados"),
             description = long(request.description, "descrição"),
+            feedback = long(request.feedback, "aspetos a realçar"),
             durationMinutes = request.durationMinutes,
             repetitions = request.repetitions,
             restSeconds = request.restSeconds,
@@ -45,12 +48,17 @@ class ExerciseContentValidator(
         )
     }
 
+    /** The upper end needs a lower one and cannot be under it. */
+    private fun playersRange(least: Int?, most: Int?) {
+        if (most == null) return
+        if (least == null || most !in least..MAX_PLAYERS) throw BadRequestException(invalid("nº de jogadores"))
+    }
+
     /** Codes must exist in the Referencial; fundamentos and actions are the coach's choice beyond that. */
     private fun details(details: ExerciseDetails): ExerciseDetails {
         within(details.lengthMeters, 1..MAX_METERS, "comprimento")
         within(details.widthMeters, 1..MAX_METERS, "largura")
         within(details.controlChaos, 1..MAX_CONTROL_CHAOS, "controlo-caos")
-        if (details.principles.size > MAX_PRINCIPLES) throw BadRequestException(invalid("princípios"))
         val tagged = details.moment != null || details.principles.isNotEmpty() ||
             details.fundamentos.isNotEmpty() || details.actions.isNotEmpty()
         if (tagged) requireKnown(details)
@@ -102,7 +110,6 @@ class ExerciseContentValidator(
         const val MAX_REST = 3600
         const val MAX_METERS = 60
         const val MAX_CONTROL_CHAOS = 5
-        const val MAX_PRINCIPLES = 2
         const val MAX_RELATION = 40
     }
 }

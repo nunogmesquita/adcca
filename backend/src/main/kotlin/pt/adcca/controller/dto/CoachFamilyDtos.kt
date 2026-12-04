@@ -8,6 +8,7 @@ import pt.adcca.model.enums.Gender
 data class CoachFamilyChildResponse(
     val athleteId: String,
     val name: String,
+    val gender: Gender,
     val archived: Boolean,
     val linked: Boolean,
     val guardian: Boolean,

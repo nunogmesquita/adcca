@@ -1,4 +1,3 @@
-import type { TrainedMinutes } from "@/api/coachAnalysis";
 import type { SeasonGameLog } from "@/api/coachGameExtras";
 
 /** The moments a goal against can be read against, as the Referencial names them. */
@@ -22,14 +21,10 @@ const MOMENT_OF_ORIGIN: Readonly<Record<string, DefendingMoment>> = {
 export interface MomentRow {
 	moment: DefendingMoment;
 	conceded: number;
-	minutes: number;
 }
 
-/** Goals conceded by moment beside the minutes trained on it. Goals with no origin stay out. */
-export function concededAgainstTrained(
-	logs: readonly SeasonGameLog[],
-	trained: TrainedMinutes,
-): MomentRow[] {
+/** Goals conceded by moment. Goals with no origin stay out. */
+export function concededByMoment(logs: readonly SeasonGameLog[]): MomentRow[] {
 	const conceded = new Map<string, number>();
 	for (const log of logs) {
 		for (const e of log.events) {
@@ -38,26 +33,7 @@ export function concededAgainstTrained(
 			if (row) conceded.set(row, (conceded.get(row) ?? 0) + 1);
 		}
 	}
-	return DEFENDING_MOMENTS.map((moment) => ({
-		moment,
-		conceded: conceded.get(moment) ?? 0,
-		minutes: trained.moments[moment] ?? 0,
-	}));
-}
-
-const MIN_GOALS_TO_ASK = 2;
-
-/**
- * The moment most worth a conversation: the biggest gap between its share of goals conceded and
- * its share of minutes trained. It only ever prompts a question, and needs at least two goals.
- */
-export function momentToDiscuss(rows: readonly MomentRow[]): MomentRow | null {
-	const goals = rows.reduce((sum, r) => sum + r.conceded, 0);
-	const minutes = rows.reduce((sum, r) => sum + r.minutes, 0);
-	if (goals === 0) return null;
-	const gap = (r: MomentRow) => r.conceded / goals - (minutes > 0 ? r.minutes / minutes : 0);
-	const [top] = rows.filter((r) => r.conceded >= MIN_GOALS_TO_ASK).sort((a, b) => gap(b) - gap(a));
-	return top && gap(top) > 0 ? top : null;
+	return DEFENDING_MOMENTS.map((moment) => ({ moment, conceded: conceded.get(moment) ?? 0 }));
 }
 
 const ROLLING_GAMES = 4;

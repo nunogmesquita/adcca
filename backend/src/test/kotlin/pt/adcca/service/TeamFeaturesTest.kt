@@ -26,7 +26,6 @@ class TeamFeaturesTest {
             assertEquals(rules.positions, features.showPositions, band.level)
             assertEquals(rules.playerRatings, features.playerRatings, band.level)
             assertEquals(rules.competitiveStats, features.competitiveStats, band.level)
-            assertEquals(rules.isolatedTechniqueWarning, features.isolatedTechniqueWarning, band.level)
             assertEquals(rules.fitnessTests, features.fitnessTests, band.level)
             assertTrue(features.playbook && features.warmup && features.growth && features.emd, band.level)
         }

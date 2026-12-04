@@ -23,8 +23,8 @@ test("a new athlete can be enrolled after email verification and upload a docume
 
 	await page.getByLabel("Nome completo").fill(athleteName);
 	await page.getByLabel("Género").selectOption({ label: "Masculino" });
-	await answerYesNo(page, /aluno\/a de alguma escola/, "Não");
-	await answerYesNo(page, /filho\(a\) de educador/, "Não");
+	await answerYesNo(page, /alun(o|a|o\/a) de alguma escola/, "Não");
+	await answerYesNo(page, /filh(o|a|o\/a) de educador/, "Não");
 	await page.getByRole("button", { name: "Continuar" }).click();
 	await answerExtraInfo(page);
 

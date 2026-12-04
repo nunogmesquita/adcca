@@ -25,6 +25,8 @@ data class ExerciseRequest(
     val details: ExerciseDetails? = null,
     /** The library it goes in, on create; futsal when left out. It never changes afterwards. */
     val sport: String? = null,
+    val playersMax: Int? = null,
+    val feedback: String? = null,
 )
 
 data class ExerciseSummaryResponse(
@@ -38,17 +40,11 @@ data class ExerciseSummaryResponse(
     val authorName: String?,
     val authorId: UUID?,
     val updatedAt: Instant,
-    /** False until it says what moment and principle it trains. */
+    /** False until it says what principle it trains. */
     val classified: Boolean,
     val principles: List<String>,
     val sport: String = "Futsal",
-)
-
-data class ExerciseVersionResponse(
-    val versionNo: Int,
-    val authorName: String?,
-    val createdAt: Instant,
-    val name: String,
+    val playersMax: Int? = null,
 )
 
 data class ExerciseResponse(
@@ -58,9 +54,11 @@ data class ExerciseResponse(
     val form: String?,
     val space: String?,
     val players: Int?,
+    val playersMax: Int?,
     val constraints: String?,
     val objectives: String?,
     val description: String?,
+    val feedback: String?,
     val durationMinutes: Int?,
     val repetitions: Int?,
     val restSeconds: Int?,
@@ -73,7 +71,6 @@ data class ExerciseResponse(
     val authorId: UUID?,
     val lastEditorName: String?,
     val updatedAt: Instant,
-    val versions: List<ExerciseVersionResponse>,
     val sport: String = "Futsal",
 )
 

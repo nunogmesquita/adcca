@@ -36,7 +36,10 @@ const library = vi.hoisted(() => ({
 }));
 const calendar = vi.hoisted(() => ({ useTeamCalendar: vi.fn() }));
 vi.mock("@/api/coachPlans", () => plans);
-vi.mock("@/api/coachLibrary", () => library);
+vi.mock("@/api/coachLibrary", async (original) => ({
+	...(await original<typeof import("@/api/coachLibrary")>()),
+	...library,
+}));
 vi.mock("../hooks/useTeamCalendar", () => calendar);
 vi.mock("../profile/CoachProfileContext", () => ({
 	useCoachProfile: () => ({ profile: { id: "c1" } }),
@@ -50,7 +53,7 @@ const content = (over: Partial<ExerciseContent> = {}): ExerciseContent => ({
 	players: 6,
 	constraints: null,
 	objectives: null,
-	description: null,
+	description: "Como se joga",
 	durationMinutes: 10,
 	repetitions: 2,
 	restSeconds: null,
@@ -190,8 +193,11 @@ describe("TrainingPlanPage", () => {
 		await userEvent.click(
 			await screen.findByRole("button", { name: "Adicionar ao plano: Jogo 5x5" }),
 		);
+		// The part and the load are said here, before it goes into the training.
+		await screen.findByText("Adicionar ao treino");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		expect(await screen.findByRole("button", { name: "Editar: Jogo 5x5" })).toBeInTheDocument();
-		expect(screen.getByText("Biblioteca · versão 4")).toBeInTheDocument();
+		expect(screen.getAllByText("Biblioteca").length).toBeGreaterThan(0);
 		await userEvent.click(screen.getByRole("button", { name: "Guardar plano" }));
 		await waitFor(() => expect(plans.savePlan).toHaveBeenCalled());
 		const sent = plans.savePlan.mock.calls[0]?.[2];

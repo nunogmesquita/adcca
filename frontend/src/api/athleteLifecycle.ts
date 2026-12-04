@@ -49,6 +49,7 @@ export interface AthleteEvent {
 export interface InactiveAthlete {
 	id: string;
 	name: string;
+	gender: string;
 	parentName: string;
 	lastSeason: string | null;
 }

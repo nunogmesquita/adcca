@@ -48,6 +48,10 @@ data class ExerciseContent(
     val restSeconds: Int? = null,
     val diagramDocumentId: UUID? = null,
     val details: ExerciseDetails = ExerciseDetails(),
+    /** The upper end when the number of players is a range; [players] is then the lower one. */
+    val playersMax: Int? = null,
+    /** What the coach points out while it runs. */
+    val feedback: String? = null,
 )
 
 @Entity
@@ -106,11 +110,17 @@ class Exercise(
     @Column(nullable = false, length = 50)
     var sport: String = "Futsal",
 
+    @Column(name = "players_max")
+    var playersMax: Int? = null,
+
+    @Column(columnDefinition = "text")
+    var feedback: String? = null,
+
 ) : BaseEntity() {
 
     fun content() = ExerciseContent(
         name, part, form, space, players, constraints, objectives, description,
-        durationMinutes, repetitions, restSeconds, diagramDocumentId, details,
+        durationMinutes, repetitions, restSeconds, diagramDocumentId, details, playersMax, feedback,
     )
 
     fun apply(content: ExerciseContent) {
@@ -119,6 +129,8 @@ class Exercise(
         form = content.form
         space = content.space
         players = content.players
+        playersMax = content.playersMax
+        feedback = content.feedback
         constraints = content.constraints
         objectives = content.objectives
         description = content.description
@@ -129,6 +141,6 @@ class Exercise(
         details = content.details
     }
 
-    /** Classified once it says what moment and principle it trains. */
-    val classified: Boolean get() = details.moment != null && details.principles.isNotEmpty()
+    /** Classified once it says what principle it trains. */
+    val classified: Boolean get() = details.principles.isNotEmpty()
 }

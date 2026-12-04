@@ -16,7 +16,6 @@ const api = vi.hoisted(() => ({
 	fetchExercise: vi.fn(),
 	createExercise: vi.fn(),
 	updateExercise: vi.fn(),
-	restoreExercise: vi.fn(),
 	deleteExercise: vi.fn(),
 	uploadDiagram: vi.fn(),
 }));
@@ -49,15 +48,12 @@ const detail: Exercise = {
 	form: null,
 	space: null,
 	constraints: null,
-	description: null,
+	description: "Como se joga",
 	repetitions: 2,
 	restSeconds: null,
 	diagramDocumentId: null,
 	currentVersion: 1,
 	lastEditorName: "Rita",
-	versions: [
-		{ versionNo: 1, authorName: "Rita", createdAt: "2026-10-16T10:00:00Z", name: "Rondo 4x2" },
-	],
 };
 
 beforeEach(() => {
@@ -98,6 +94,7 @@ describe("ExerciseLibraryPage", () => {
 		await screen.findByText("Rondo 4x2");
 		await userEvent.click(screen.getByRole("button", { name: "Novo exercício" }));
 		await userEvent.type(screen.getByLabelText(/Nome/), "Jogo 5x5");
+		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		await waitFor(() =>
 			expect(api.createExercise).toHaveBeenCalledWith(
@@ -105,6 +102,23 @@ describe("ExerciseLibraryPage", () => {
 			),
 		);
 		await waitFor(() => expect(api.fetchExercises.mock.calls.length).toBeGreaterThan(1));
+	});
+
+	it("duplicates an exercise into a new one, leaving the original alone", async () => {
+		api.createExercise.mockResolvedValue(detail);
+		render(<ExerciseLibraryPage />, { wrapper: MemoryRouter });
+		await userEvent.click(
+			await screen.findByRole("button", { name: "Editar exercício: Rondo 4x2" }),
+		);
+		await userEvent.click(await screen.findByRole("button", { name: "Duplicar" }));
+		expect(screen.getByDisplayValue("Rondo 4x2 (cópia)")).toBeInTheDocument();
+		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
+		await waitFor(() =>
+			expect(api.createExercise).toHaveBeenCalledWith(
+				expect.objectContaining({ name: "Rondo 4x2 (cópia)" }),
+			),
+		);
+		expect(api.updateExercise).not.toHaveBeenCalled();
 	});
 
 	it("opens an exercise to improve it, and lets its author delete it", async () => {
@@ -115,7 +129,7 @@ describe("ExerciseLibraryPage", () => {
 		);
 		expect(await screen.findByDisplayValue("Rondo 4x2")).toBeInTheDocument();
 		expect(screen.getByRole("button", { name: "Eliminar exercício" })).toBeInTheDocument();
-		const players = within(screen.getByRole("dialog")).getByLabelText("Nº de jogadores");
+		const players = within(screen.getByRole("dialog")).getByLabelText("Jogadores (mín.)");
 		await userEvent.clear(players);
 		await userEvent.type(players, "8");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));

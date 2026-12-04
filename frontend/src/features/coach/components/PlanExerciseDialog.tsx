@@ -12,8 +12,9 @@ import {
 	sameExercise,
 	toExerciseForm,
 	toExerciseInput,
+	toTemplate,
 } from "../library/exerciseForm";
-import { type DraftExercise, newKey, toInput } from "../plan/utPlan";
+import { type DraftExercise, newKey } from "../plan/utPlan";
 import { ExerciseFields } from "./ExerciseFields";
 import { type SaveChoice, SaveChoiceDialog } from "./SaveChoiceDialog";
 
@@ -27,6 +28,8 @@ export interface LibraryResult {
 interface PlanExerciseDialogProps {
 	/** The exercise being edited, or null for a new one. */
 	readonly exercise: DraftExercise | null;
+	/** The exercise is a library one on its way into the training. */
+	readonly adding?: boolean;
 	readonly upload: (file: File) => Promise<UploadedDiagram>;
 	readonly createInLibrary: (input: ExerciseInput) => Promise<LibraryResult>;
 	readonly updateInLibrary: (id: string, input: ExerciseInput) => Promise<LibraryResult>;
@@ -41,10 +44,11 @@ interface PlanExerciseDialogProps {
 /**
  * Adds or edits an exercise of a plan. A new exercise also goes into the club library. Changing one
  * that came from the library asks where the changes go: this training only, the library, or a new
- * library exercise.
+ * library exercise. The part of the training and the load stay in the training.
  */
 export function PlanExerciseDialog({
 	exercise,
+	adding = false,
 	upload,
 	createInLibrary,
 	updateInLibrary,
@@ -62,7 +66,10 @@ export function PlanExerciseDialog({
 	const problem = exerciseProblem(form);
 	const input = toExerciseInput(form);
 	const source = exercise?.sourceExerciseId ?? null;
-	const changed = !exercise || !sameExercise(input, toInput(exercise.content));
+	// Both sides go through the form, so only a real difference counts as a change.
+	const before = exercise ? toExerciseInput(toExerciseForm(exercise.content)) : null;
+	const changed = !before || !sameExercise(input, before);
+	const templateChanged = !before || !sameExercise(toTemplate(input), toTemplate(before));
 
 	const keep = (fields: { id: string | null; version: number | null }, url: string | null) => {
 		onSave({
@@ -86,7 +93,7 @@ export function PlanExerciseDialog({
 
 	const saveNew = () =>
 		run(async () => {
-			const created = await createInLibrary(input);
+			const created = await createInLibrary(toTemplate(input));
 			keep({ id: created.id, version: created.currentVersion }, created.diagramUrl);
 		});
 
@@ -95,18 +102,20 @@ export function PlanExerciseDialog({
 			if (choice === "THIS_ONLY") {
 				keep({ id: source, version: exercise?.sourceVersion ?? null }, null);
 			} else if (choice === "UPDATE_LIBRARY" && source) {
-				const updated = await updateInLibrary(source, input);
+				const updated = await updateInLibrary(source, toTemplate(input));
 				keep({ id: updated.id, version: updated.currentVersion }, updated.diagramUrl);
 			} else {
-				const created = await createInLibrary(input);
+				const created = await createInLibrary(toTemplate(input));
 				keep({ id: created.id, version: created.currentVersion }, created.diagramUrl);
 			}
 		});
 
 	const submit = () => {
 		if (!changed && exercise) return onSave(exercise);
+		if (!exercise) return void saveNew();
+		if (!templateChanged) return keep({ id: source, version: exercise.sourceVersion }, null);
 		if (source) return setChoosing(true);
-		return exercise ? keep({ id: null, version: null }, null) : void saveNew();
+		return keep({ id: null, version: null }, null);
 	};
 
 	if (choosing) {
@@ -125,11 +134,9 @@ export function PlanExerciseDialog({
 			open
 			onClose={onClose}
 			maxWidth="max-w-2xl"
-			title={
-				exercise
-					? t("coach.plan.exerciseDialog.editTitle")
-					: t("coach.plan.exerciseDialog.newTitle")
-			}
+			title={t(
+				`coach.plan.exerciseDialog.${adding ? "addTitle" : exercise ? "editTitle" : "newTitle"}`,
+			)}
 		>
 			<div className="max-h-[70vh] space-y-4 overflow-y-auto pr-1">
 				{!exercise && (
@@ -142,6 +149,7 @@ export function PlanExerciseDialog({
 					upload={upload}
 					disabled={busy}
 					futsal={(sport ?? FUTSAL) === FUTSAL}
+					inTraining
 				/>
 			</div>
 			{problem && (

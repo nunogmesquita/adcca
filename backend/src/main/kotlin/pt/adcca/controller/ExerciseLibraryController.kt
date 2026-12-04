@@ -38,14 +38,12 @@ class ExerciseLibraryController(
 
     @GetMapping
     fun list(
-        @RequestParam(required = false) part: String?,
         @RequestParam(required = false) players: Int?,
         @RequestParam(required = false) authorId: UUID?,
         @RequestParam(required = false) q: String?,
-        @RequestParam(required = false) moment: String?,
         @RequestParam(required = false) principle: String?,
         @RequestParam(required = false) sport: String?,
-    ): List<ExerciseSummaryResponse> = service.list(part, players, authorId, q, moment, principle, sport)
+    ): List<ExerciseSummaryResponse> = service.list(players, authorId, q, principle, sport)
 
     @GetMapping("/{id}")
     fun get(@PathVariable id: UUID): ExerciseResponse = service.get(id)
@@ -61,13 +59,6 @@ class ExerciseLibraryController(
         @PathVariable id: UUID,
         @RequestBody request: ExerciseRequest,
     ): ExerciseResponse = service.update(me(jwt), id, request)
-
-    @PostMapping("/{id}/versions/{versionNo}/restore")
-    fun restore(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable id: UUID,
-        @PathVariable versionNo: Int,
-    ): ExerciseResponse = service.restore(me(jwt), id, versionNo)
 
     @DeleteMapping("/{id}")
     @ResponseStatus(HttpStatus.NO_CONTENT)

@@ -1,6 +1,7 @@
 import type { AthleteMatchResponse } from "@/api/client";
 import { Button, Dialog, DialogFooter } from "@/components/ui";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 
 interface DuplicateMatchDialogProps {
 	match: AthleteMatchResponse | null;
@@ -27,7 +28,7 @@ export function DuplicateMatchDialog({
 }: Readonly<DuplicateMatchDialogProps>) {
 	if (!match) return null;
 
-	const g = gender === "M" || gender === "F" ? gender : "X";
+	const g = genderKey(gender);
 	const alreadyEnrolled = match.alreadyEnrolledThisSeason;
 	const message = alreadyEnrolled
 		? t(`enrollment.duplicateMatch.${g}.alreadyEnrolledMessage`)

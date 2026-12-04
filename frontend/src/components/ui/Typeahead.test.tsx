@@ -91,6 +91,22 @@ describe("Typeahead", () => {
 		expect(screen.getByText("RP2")).toBeInTheDocument();
 	});
 
+	it("keeps the photo on the card of the selected person", () => {
+		const { container } = render(
+			<Typeahead
+				onSearch={vi.fn()}
+				onSelect={vi.fn()}
+				value={{
+					id: "1",
+					label: "Rita Pereira",
+					avatar: { initial: "RP", photoUrl: "https://s3/rita.jpg" },
+				}}
+			/>,
+		);
+
+		expect(container.querySelector("img")).toHaveAttribute("src", "https://s3/rita.jpg");
+	});
+
 	it("should display results after search", async () => {
 		// Given
 		const { user } = setup();

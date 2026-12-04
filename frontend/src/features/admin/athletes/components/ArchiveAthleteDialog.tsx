@@ -15,10 +15,12 @@ import {
 } from "@/components/form";
 import { Alert, Button, Dialog, DialogFooter, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 
 interface ArchiveAthleteDialogProps {
 	athleteId: string;
 	athleteName: string;
+	athleteGender: string;
 	/**
 	 * Leave only this season: its live enrollments are cancelled and the athlete stays active (the
 	 * Atletas page was showing a season other than the active one). Without it, the athlete is
@@ -37,6 +39,7 @@ interface ArchiveAthleteDialogProps {
 export function ArchiveAthleteDialog({
 	athleteId,
 	athleteName,
+	athleteGender,
 	season,
 	onClose,
 	onArchived,
@@ -92,7 +95,11 @@ export function ArchiveAthleteDialog({
 				{!preview && !error && <LoadingState />}
 				{preview && (
 					<>
-						<p>{t(`${k}.intro`, { season: season ?? "" })}</p>
+						<p>
+							{season
+								? t(`gendered.${genderKey(athleteGender)}.cancelSeasonIntro`, { season })
+								: t(`gendered.${genderKey(athleteGender)}.archiveIntro`)}
+						</p>
 						{preview.enrollments.length === 0 ? (
 							<p>{t(`${k}.noLive`, { season: season ?? "" })}</p>
 						) : (
@@ -131,7 +138,11 @@ export function ArchiveAthleteDialog({
 								</ul>
 							</Alert>
 						)}
-						<p>{t(`${k}.undo`)}</p>
+						<p>
+							{season
+								? t("admin.athletes.cancelSeason.undo")
+								: t(`gendered.${genderKey(athleteGender)}.archiveUndo`)}
+						</p>
 					</>
 				)}
 				{error && <Alert>{error}</Alert>}

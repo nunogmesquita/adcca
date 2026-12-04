@@ -24,6 +24,7 @@ import { uploadStagedDocuments } from "@/features/admin/shared/uploadStagedDocum
 import { useAthleteForm } from "@/hooks/useAthleteForm.ts";
 import { t } from "@/i18n";
 import { formatDate } from "@/utils/dateUtils";
+import { genderKey } from "@/utils/genderKey";
 import { initials } from "@/utils/initials";
 import {
 	CC_MAX_LENGTH,
@@ -98,6 +99,8 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 	const [relation, setRelation] = useState("PAI");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
 
+	const [imageConsent, setImageConsent] = useState(false);
+
 	// Documents, sent once the records exist
 	const [athleteCcFile, setAthleteCcFile] = useState<File | undefined>();
 	const [parentCcFile, setParentCcFile] = useState<File | undefined>();
@@ -167,6 +170,8 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				weight: weight ? Number(weight) : null,
 				isCaldinhasStudent: isCaldinhasStudent ?? false,
 				isEducatorChild: isEducatorChild ?? false,
+				// Unticked is "not answered yet", not a refusal.
+				imageConsent: imageConsent || undefined,
 				parentId: parentMode === "link" ? selectedParent?.id : undefined,
 				parent:
 					parentMode === "create"
@@ -371,14 +376,19 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 					</div>
 					<div className="mt-4">
 						<CheckboxField
-							label={t("admin.shared.fieldLabels.caldinhasStudent")}
+							label={t(`gendered.${genderKey(gender)}.caldinhasStudent`)}
 							checked={isCaldinhasStudent ?? false}
 							onChange={setIsCaldinhasStudent}
 						/>
 						<CheckboxField
-							label={t("admin.athletes.form.educatorChild")}
+							label={t(`gendered.${genderKey(gender)}.educatorChild`)}
 							checked={isEducatorChild ?? false}
 							onChange={setIsEducatorChild}
+						/>
+						<CheckboxField
+							label={t("admin.athletes.form.imageConsent")}
+							checked={imageConsent}
+							onChange={setImageConsent}
 						/>
 					</div>
 				</FormSection>
@@ -548,8 +558,13 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 					</div>
 				</FormSection>
 
-				<FormSection title={t("components.coachChild.label")}>
-					<CoachChildField coach={coachParent} onChange={setCoachParent} hideLabel />
+				<FormSection title={t(`gendered.${genderKey(gender)}.coachChildLabel`)}>
+					<CoachChildField
+						gender={gender}
+						coach={coachParent}
+						onChange={setCoachParent}
+						hideLabel
+					/>
 				</FormSection>
 
 				<FormSection title={t("admin.athletes.form.siblingsTitle")}>

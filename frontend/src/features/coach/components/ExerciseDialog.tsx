@@ -15,36 +15,42 @@ import {
 	toExerciseInput,
 } from "../library/exerciseForm";
 import { ExerciseFields } from "./ExerciseFields";
-import { ExerciseVersionsList } from "./ExerciseVersionsList";
 
 interface ExerciseDialogProps {
 	/** The exercise being edited, or null for a new one. */
 	readonly exercise: Exercise | null;
+	/** The exercise a new one starts as a copy of. */
+	readonly copyOf?: Exercise | null;
+	/** Starts a new exercise from this one; left out for a new one. */
+	readonly onDuplicate?: () => void;
 	/** Whether the signed-in coach created it, which is who may delete it. */
 	readonly canDelete: boolean;
 	readonly upload: (file: File) => Promise<UploadedDiagram>;
 	readonly onSave: (input: ExerciseInput) => Promise<void>;
-	readonly onRestore: (versionNo: number) => Promise<void>;
 	readonly onDelete: () => Promise<void>;
 	readonly onClose: () => void;
 	/** The library a new exercise goes in; an existing one keeps its own. */
 	readonly sport?: string;
 }
 
-/** Creates or improves one library exercise; every save is kept as a version. */
+/** Creates or improves one library exercise. */
 export function ExerciseDialog({
 	exercise,
+	copyOf = null,
+	onDuplicate,
 	canDelete,
 	upload,
 	onSave,
-	onRestore,
 	onDelete,
 	onClose,
 	sport,
 }: ExerciseDialogProps) {
-	const [form, setForm] = useState<ExerciseForm>(
-		exercise ? toExerciseForm(exercise) : emptyExerciseForm(),
-	);
+	const [form, setForm] = useState<ExerciseForm>(() => {
+		if (exercise) return toExerciseForm(exercise);
+		if (!copyOf) return emptyExerciseForm();
+		const name = t("coach.library.copyName", { name: copyOf.name }).slice(0, 160);
+		return { ...toExerciseForm(copyOf), name };
+	});
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 	const [confirmingDelete, setConfirmingDelete] = useState(false);
@@ -78,21 +84,12 @@ export function ExerciseDialog({
 					futsal={(exercise?.sport ?? sport ?? FUTSAL) === FUTSAL}
 				/>
 				{exercise && (
-					<>
-						<p className="text-xs text-text-light">
-							{t("coach.library.by", {
-								author: exercise.lastEditorName ?? t("coach.library.unknownAuthor"),
-								date: formatDate(exercise.updatedAt),
-							})}
-						</p>
-						<ExerciseVersionsList
-							versions={exercise.versions}
-							currentVersion={exercise.currentVersion}
-							onRestore={async (versionNo) => {
-								await run(() => onRestore(versionNo), t("coach.library.errorRestore"));
-							}}
-						/>
-					</>
+					<p className="text-xs text-text-light">
+						{t("coach.library.by", {
+							author: exercise.lastEditorName ?? t("coach.library.unknownAuthor"),
+							date: formatDate(exercise.updatedAt),
+						})}
+					</p>
 				)}
 			</div>
 			{problem && (
@@ -107,6 +104,11 @@ export function ExerciseDialog({
 						onClick={() => setConfirmingDelete(true)}
 					>
 						{t("coach.library.delete")}
+					</Button>
+				)}
+				{exercise && onDuplicate && (
+					<Button variant="outline" onClick={onDuplicate} disabled={saving}>
+						{t("coach.library.duplicate")}
 					</Button>
 				)}
 				<Button variant="outline" onClick={onClose} disabled={saving}>

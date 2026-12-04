@@ -131,6 +131,7 @@ class AthleteLifecycleService(
             InactiveAthleteResponse(
                 id = athlete.id.toString(),
                 name = athlete.name,
+                gender = athlete.gender,
                 parentName = athlete.parent.name,
                 lastSeason = lastSeasonByAthlete[athlete.id],
             )

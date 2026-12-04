@@ -1,11 +1,13 @@
 package pt.adcca.controller.dto
 
 import java.time.LocalDate
+import pt.adcca.model.enums.Gender
 
 data class AthleteSearchResult(
     val id: String,
     val name: String,
     val birthDate: LocalDate,
+    val gender: Gender,
     /** An archived athlete; the parent can renew it, which brings it back. */
     val archived: Boolean = false,
     /** Signed link to the athlete's photo; set only by the admin search, null when there is none. */

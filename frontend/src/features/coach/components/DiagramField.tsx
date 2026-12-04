@@ -69,7 +69,6 @@ export function DiagramField({
 				{t("coach.library.diagram.open")}
 				<Icon name="open_in_new" size={16} />
 			</a>
-			<p className="text-xs text-text-light">{t("coach.library.diagram.openHint")}</p>
 		</div>
 	);
 }

@@ -20,7 +20,7 @@ describe("SaveChoiceDialog", () => {
 	it("explains each choice", () => {
 		render(<SaveChoiceDialog busy={false} error={null} onChoose={vi.fn()} onCancel={vi.fn()} />);
 		expect(screen.getByText("A biblioteca fica como está.")).toBeInTheDocument();
-		expect(screen.getByText(/a anterior fica guardada/)).toBeInTheDocument();
+		expect(screen.getByText("Todos passam a ver a alteração.")).toBeInTheDocument();
 	});
 
 	it("blocks the choices while saving and shows an error", () => {

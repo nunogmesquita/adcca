@@ -29,8 +29,6 @@ data class AgeRules(
     val goalkeeperEvents: Boolean,
     /** Leaderboards, top scorers and win percentage, hidden from the youngest. */
     val competitiveStats: Boolean,
-    /** Warn when isolated technique goes over a quarter of a session. */
-    val isolatedTechniqueWarning: Boolean,
     /** %PAH and the growth phase, from U13 up to the age the method covers. */
     val maturity: Boolean,
     /** The test battery of the escalão, by metric code; other tests stay available. */
@@ -57,7 +55,6 @@ data class AgeRules(
             playerRatings = band >= AgeBand.U13,
             goalkeeperEvents = band >= AgeBand.U13,
             competitiveStats = band >= AgeBand.U13,
-            isolatedTechniqueWarning = band <= AgeBand.U13,
             maturity = band >= AgeBand.U13,
             fitnessTests = FitnessBattery.of(band),
         )

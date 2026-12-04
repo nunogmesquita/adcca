@@ -55,6 +55,7 @@ class CoachFamilyService(
                 CoachFamilyChildResponse(
                     athleteId = it.id.toString(),
                     name = it.name,
+                    gender = it.gender,
                     archived = it.deletedAt != null,
                     linked = it.id in linkedIds,
                     guardian = it.id in guardianIds,

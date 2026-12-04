@@ -10,6 +10,7 @@ import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
 import { isFeriasAge } from "@/features/ferias-desportivas/feriasAge";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 import { validateNif, yesterdayIso } from "@/utils/validation";
 
 export function CreateFeriasEnrollmentForm() {
@@ -260,7 +261,7 @@ export function CreateFeriasEnrollmentForm() {
 			{edition.educatorDiscountPercent != null && !isAdccaAthlete && (
 				<FormSection title={t("admin.feriasDesportivas.form.sectionEducator")}>
 					<CheckboxField
-						label={t("admin.athletes.form.educatorChild")}
+						label={t(`gendered.${genderKey(null)}.educatorChild`)}
 						checked={educatorChild}
 						onChange={setEducatorChild}
 					/>

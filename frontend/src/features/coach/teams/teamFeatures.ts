@@ -11,7 +11,6 @@ const LEAN: TeamFeatures = {
 	warmup: false,
 	planning: "NONE",
 	tagging: false,
-	isolatedTechniqueWarning: false,
 	tactics: false,
 	physical: false,
 	wellness: false,

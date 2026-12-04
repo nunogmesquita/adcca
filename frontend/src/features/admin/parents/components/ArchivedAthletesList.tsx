@@ -26,7 +26,7 @@ export function ArchivedAthletesList({ athletes, hrefOf }: Readonly<ArchivedAthl
 								{a.name}
 							</EntityLink>
 						</div>
-						<ArchivedBadge />
+						<ArchivedBadge gender={a.gender} />
 					</li>
 				))}
 			</ul>

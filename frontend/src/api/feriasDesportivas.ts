@@ -151,6 +151,8 @@ export interface FeriasDesportivasEnrollmentResponse {
 	refundPending: number;
 	/** Not 0 when billing failed: still to charge (above 0) or to refund (below 0). */
 	billingToSettle?: number;
+	/** The booking's payment notes (live invoices), oldest first. */
+	invoiceIds?: string[];
 	siblingDiscount: boolean;
 	discountPercent: number | null;
 	/** The price before the sibling discount. */

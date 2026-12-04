@@ -31,7 +31,6 @@ data class TeamFeatures(
     val planning: PlanningNeed,
     /** Exercises and sessions tagged with the referencial's princípios, and the team's nível. */
     val tagging: Boolean,
-    val isolatedTechniqueWarning: Boolean,
     val tactics: Boolean,
     val physical: Boolean,
     val wellness: Boolean,
@@ -67,7 +66,7 @@ data class TeamFeatures(
     companion object {
         private val LEAN = TeamFeatures(
             full = false, games = false, liveGame = false, setScores = false, video = false, playbook = false,
-            warmup = false, planning = PlanningNeed.NONE, tagging = false, isolatedTechniqueWarning = false,
+            warmup = false, planning = PlanningNeed.NONE, tagging = false,
             tactics = false, physical = false, wellness = false, loadNumbers = false, growth = false,
             maturity = false, emd = false, fitnessTests = emptyList(), goalkeeper = false,
             positions = emptyList(), showPositions = false, playerRatings = false, competitiveStats = false,
@@ -92,7 +91,6 @@ data class TeamFeatures(
             warmup = rules != null,
             planning = rules?.planning ?: PlanningNeed.NONE,
             tagging = rules?.tagging == true,
-            isolatedTechniqueWarning = rules?.isolatedTechniqueWarning == true,
             tactics = rules?.tactics == true,
             physical = true,
             wellness = rules?.wellness == true,
@@ -121,7 +119,6 @@ data class TeamFeatures(
                 warmup = false,
                 planning = PlanningNeed.OPTIONAL,
                 tagging = false,
-                isolatedTechniqueWarning = false,
                 tactics = false,
                 physical = true,
                 wellness = true,

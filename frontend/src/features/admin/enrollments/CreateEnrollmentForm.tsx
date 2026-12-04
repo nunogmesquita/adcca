@@ -357,7 +357,7 @@ export function CreateEnrollmentForm({
 					{t("admin.enrollments.form.paperConsentHint")}
 				</p>
 				<div className="mt-4">
-					<CoachChildField coach={coachParent} onChange={setCoachParent} />
+					<CoachChildField gender={gender} coach={coachParent} onChange={setCoachParent} />
 				</div>
 				<div className="mt-4">
 					<Field label={t("common.observations")} value={observations} onChange={setObservations} />

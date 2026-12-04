@@ -316,6 +316,8 @@ data class FeriasDesportivasEnrollmentResponse(
     val refundPending: BigDecimal,
     /** Not 0 when billing failed: the admin bills the booking again. */
     val billingToSettle: BigDecimal = BigDecimal.ZERO,
+    /** The booking's payment notes (live invoices), oldest first. */
+    val invoiceIds: List<String> = emptyList(),
     @get:JsonProperty("siblingDiscount")
     val siblingDiscount: Boolean,
     val discountPercent: BigDecimal?,

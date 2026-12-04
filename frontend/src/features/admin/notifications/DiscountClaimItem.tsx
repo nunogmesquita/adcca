@@ -9,6 +9,7 @@ import { CoachTypeahead } from "@/components/form";
 import { Alert, Button, Dialog, DialogFooter, EntityLink } from "@/components/ui";
 import { LinkCoachChildDialog } from "@/features/admin/coaches/components/LinkCoachChildDialog";
 import { t } from "@/i18n";
+import { genderKey } from "@/utils/genderKey";
 
 interface DiscountClaimItemProps {
 	kind: DiscountClaimKind;
@@ -59,7 +60,9 @@ export function DiscountClaimItem({
 			<p className="text-xs text-text-light">
 				{sibling
 					? t("admin.notifications.siblingClaimLine", { parent: claim.parentName })
-					: t("admin.notifications.coachChildClaimLine", { parent: claim.parentName })}
+					: t(`gendered.${genderKey(claim.athleteGender)}.coachChildClaimLine`, {
+							parent: claim.parentName,
+						})}
 			</p>
 			{error && <Alert>{error}</Alert>}
 			<div className="flex flex-wrap items-center gap-x-4 gap-y-1">
@@ -77,7 +80,9 @@ export function DiscountClaimItem({
 					</Button>
 				)}
 				<Button onClick={reject} disabled={busy} variant="linkMuted" size="sm">
-					{sibling ? t("admin.notifications.noSibling") : t("admin.notifications.notCoachChild")}
+					{sibling
+						? t("admin.notifications.noSibling")
+						: t(`gendered.${genderKey(claim.athleteGender)}.notCoachChild`)}
 				</Button>
 			</div>
 
@@ -85,7 +90,9 @@ export function DiscountClaimItem({
 				open={picking && coach === null}
 				onClose={() => setPicking(false)}
 				title={t("admin.notifications.pickCoachTitle")}
-				description={t("admin.notifications.pickCoachMessage", { athlete: claim.athleteName })}
+				description={t(`gendered.${genderKey(claim.athleteGender)}.pickCoachMessage`, {
+					athlete: claim.athleteName,
+				})}
 			>
 				<CoachTypeahead onSelect={setCoach} />
 				<DialogFooter>
@@ -97,7 +104,7 @@ export function DiscountClaimItem({
 			{coach && (
 				<LinkCoachChildDialog
 					coach={coach}
-					athlete={{ id: claim.athleteId, name: claim.athleteName }}
+					athlete={{ id: claim.athleteId, name: claim.athleteName, gender: claim.athleteGender }}
 					onCancel={() => setCoach(null)}
 					onLinked={() => {
 						setCoach(null);

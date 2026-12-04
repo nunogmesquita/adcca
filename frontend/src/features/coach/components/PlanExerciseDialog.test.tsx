@@ -23,9 +23,10 @@ const fromLibrary: DraftExercise = {
 		form: null,
 		space: null,
 		players: 6,
+		playersMax: null,
 		constraints: null,
 		objectives: null,
-		description: null,
+		description: "Como se joga",
 		durationMinutes: 10,
 		repetitions: 2,
 		restSeconds: null,
@@ -50,6 +51,7 @@ describe("PlanExerciseDialog", () => {
 	it("puts a new exercise in the library too, and in the plan", async () => {
 		const h = show(null);
 		await userEvent.type(screen.getByLabelText(/Nome/), "Jogo 5x5");
+		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		await waitFor(() => expect(h.onSave).toHaveBeenCalled());
 		expect(h.createInLibrary).toHaveBeenCalledWith(expect.objectContaining({ name: "Jogo 5x5" }));
@@ -68,8 +70,8 @@ describe("PlanExerciseDialog", () => {
 	});
 
 	async function change() {
-		await userEvent.clear(screen.getByLabelText("Nº de jogadores"));
-		await userEvent.type(screen.getByLabelText("Nº de jogadores"), "8");
+		await userEvent.clear(screen.getByLabelText("Jogadores (mín.)"));
+		await userEvent.type(screen.getByLabelText("Jogadores (mín.)"), "8");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 	}
 
@@ -108,10 +110,25 @@ describe("PlanExerciseDialog", () => {
 		});
 	});
 
+	it("keeps a change of load in this training, without asking about the library", async () => {
+		const h = show(fromLibrary);
+		await userEvent.clear(screen.getByLabelText("Duração (min)"));
+		await userEvent.type(screen.getByLabelText("Duração (min)"), "12");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
+		expect(h.updateInLibrary).not.toHaveBeenCalled();
+		expect(h.createInLibrary).not.toHaveBeenCalled();
+		expect(h.onSave.mock.calls[0]?.[0]).toMatchObject({
+			sourceExerciseId: "e1",
+			sourceVersion: 2,
+			content: { durationMinutes: 12 },
+		});
+	});
+
 	it("shows a library failure and stays open", async () => {
 		const h = show(null);
 		h.createInLibrary.mockRejectedValue(new Error("Sem ligação"));
 		await userEvent.type(screen.getByLabelText(/Nome/), "X");
+		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
 		expect(h.onSave).not.toHaveBeenCalled();

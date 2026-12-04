@@ -2,6 +2,7 @@ import { FormStep, NavButtons, YesNoField } from "@/components/form";
 import { useSchedulesContent } from "@/hooks/useSchedulesContent";
 import { t } from "@/i18n";
 import { formatPercent } from "@/utils/formatPercent";
+import { genderKey } from "@/utils/genderKey";
 
 interface StepExtraProps {
 	hasSibling: boolean | null;
@@ -47,7 +48,10 @@ export function StepExtra({
 				onChange={setHasSibling}
 			/>
 			<YesNoField
-				question={t("enrollment.stepExtra.coachChildQuestion", { article, name: athleteName })}
+				question={t(`gendered.${genderKey(athleteGender)}.coachChildQuestion`, {
+					article,
+					name: athleteName,
+				})}
 				name="coach-child"
 				value={isCoachChild}
 				onChange={setIsCoachChild}

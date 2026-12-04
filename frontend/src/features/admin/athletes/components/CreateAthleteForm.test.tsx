@@ -39,7 +39,7 @@ async function submit() {
 describe("CreateAthleteForm", () => {
 	it.each([false, true])("saves the educator checkbox as ticked: %s", async (ticked) => {
 		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
-		if (ticked) await userEvent.click(screen.getByLabelText("Filho(a) de educador(a) do Colégio"));
+		if (ticked) await userEvent.click(screen.getByLabelText("Filho/a de educador(a) do Colégio"));
 
 		await submit();
 
@@ -48,6 +48,19 @@ describe("CreateAthleteForm", () => {
 				expect.objectContaining({ isEducatorChild: ticked }),
 			),
 		);
+	});
+
+	it.each([
+		[false, undefined],
+		[true, true],
+	])("sends the image consent only when ticked: %s", async (ticked, sent) => {
+		render(<CreateAthleteForm onSave={vi.fn()} onCancel={vi.fn()} />);
+		if (ticked) await userEvent.click(screen.getByLabelText("Autorização de imagem"));
+
+		await submit();
+
+		await waitFor(() => expect(api.createAthlete).toHaveBeenCalled());
+		expect(api.createAthlete.mock.lastCall?.[0].imageConsent).toBe(sent);
 	});
 
 	it("shows the photo of a sibling picked from the search", async () => {
