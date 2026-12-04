@@ -11,6 +11,7 @@ import {
 	Field,
 	FileField,
 	FormSection,
+	GenderField,
 	ParentTypeahead,
 	SelectField,
 } from "@/components/form";
@@ -305,17 +306,7 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							max={yesterdayIso()}
 							required
 						/>
-						<SelectField
-							label={t("admin.shared.fieldLabels.gender")}
-							value={gender}
-							options={[
-								{ value: "M", label: t("data.genders.M") },
-								{ value: "F", label: t("data.genders.F") },
-							]}
-							onChange={setGender}
-							placeholder={t("admin.shared.fieldLabels.selectPlaceholder")}
-							required
-						/>
+						<GenderField value={gender} onChange={setGender} required />
 						<SelectField
 							label={t("admin.shared.fieldLabels.schoolYear")}
 							value={schoolYear}

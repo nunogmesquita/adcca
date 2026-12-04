@@ -5,6 +5,7 @@ import {
 	FieldGroup,
 	FormField,
 	FormStep,
+	GenderField,
 	NavButtons,
 	YesNoField,
 } from "@/components/form";
@@ -140,20 +141,7 @@ export function StepAthlete({
 						/>
 					)}
 				</FormField>
-				<FormField label={t("enrollment.stepAthlete.gender")} missing={!gender}>
-					{(control) => (
-						<select
-							{...control}
-							value={gender}
-							onChange={(e) => setGender(e.target.value)}
-							className="form-input"
-						>
-							<option value="">{t("enrollment.stepAthlete.genderPlaceholder")}</option>
-							<option value="M">{t("enrollment.stepAthlete.genderMale")}</option>
-							<option value="F">{t("enrollment.stepAthlete.genderFemale")}</option>
-						</select>
-					)}
-				</FormField>
+				<GenderField value={gender} onChange={setGender} required />
 				<YesNoField
 					question={t("enrollment.stepAthlete.colegioQuestion")}
 					name="colegio-student"
