@@ -42,7 +42,7 @@ class AthleteService(
     private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val parentRepository: ParentRepository,
-    private val feeCalculationService: FeeCalculationService,
+    private val monthlyFeeService: MonthlyFeeService,
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
@@ -112,15 +112,15 @@ class AthleteService(
 
             val siblings = siblingsByAthlete[athleteId].orEmpty()
 
-            val totalMonthlyFee = feeCalculationService.monthlyFeeOrNull(
-                athlete,
-                activeEnrollments,
-                settings,
+            val discountContext = DiscountContext(
+                activeEnrollmentCount = activeEnrollments.size,
                 hasSibling = SiblingRule.applies(athlete, athletesOfParent = athletesPerParent[athlete.parent.id] ?: 1),
                 isCoachChild = coachChildByParent.getOrPut(
                     athlete.parent.id!!,
                 ) { coachChildRule.applies(athlete.parent) },
             )
+            val totalMonthlyFee = monthlyFeeService.standardFee(athlete, activeEnrollments, settings, discountContext)
+                .takeUnless { it.isEmpty }?.total?.toDouble()
 
             AthleteListResponse(
                 id = athlete.id.toString(),
