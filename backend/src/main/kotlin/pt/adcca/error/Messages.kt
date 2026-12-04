@@ -344,6 +344,7 @@ object Messages {
     const val INVOICE_CANNOT_CANCEL_PAID =
         "Não é possível cancelar uma fatura já paga. Use o fluxo de reembolso."
     const val INVOICE_ALREADY_CANCELLED = "A fatura já está cancelada"
+    const val INVOICE_NOT_AWAITING_PAYMENT = "Só é possível marcar como paga uma fatura por pagar"
 
     // Financial categories / entries
     const val FINANCIAL_CATEGORY_NOT_FOUND = "Categoria financeira não encontrada: %s"

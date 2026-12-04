@@ -2195,6 +2195,9 @@ export const pt = {
 				cancelConfirm:
 					"Tem a certeza que pretende anular esta fatura? O crédito aplicado será reposto e o encarregado de educação será notificado.",
 				paidAt: "Pago em {{date}}",
+				markPaid: "Marcar como paga",
+				markPaidConfirm:
+					"Confirma que o pagamento foi recebido? A fatura fica paga e o recibo é enviado ao encarregado de educação.",
 			},
 			credits: {
 				errorLoading: "Erro ao carregar créditos.",

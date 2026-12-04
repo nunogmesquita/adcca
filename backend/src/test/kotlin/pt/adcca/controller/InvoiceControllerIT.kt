@@ -102,6 +102,33 @@ class InvoiceControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `POST mark-paid records a payment made by hand and retires the pending references`() {
+        val invoice = createInvoice()
+        val pending = transactionRepository.save(
+            IfthenpayTransaction(
+                invoice = invoice, orderId = transactionRepository.nextOrderId().toString(),
+                method = PaymentMethod.MULTIBANCO, amount = invoice.netAmount,
+            ),
+        )
+
+        mockMvc.post("/api/v1/admin/invoices/${invoice.id}/mark-paid")
+            .andExpect {
+                status { isOk() }
+                jsonPath("$.status") { value("PAID") }
+                jsonPath("$.paidAt") { exists() }
+            }
+
+        val saved = invoiceRepository.findById(invoice.id!!).orElseThrow()
+        assertEquals(InvoiceStatus.PAID, saved.status)
+        assertEquals(true, saved.receiptNumber != null)
+        assertEquals(TransactionStatus.SUPERSEDED, transactionRepository.findById(pending.id!!).orElseThrow().status)
+
+        // Once paid it cannot be paid again.
+        mockMvc.post("/api/v1/admin/invoices/${invoice.id}/mark-paid")
+            .andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `GET filter by parentId`() {
         val invoice = createInvoice()
         mockMvc.get("/api/v1/admin/invoices?parentId=${invoice.parent.id}")

@@ -43,6 +43,7 @@ class InvoiceController(
     private val invoiceGenerationService: InvoiceGenerationService,
     private val paymentReminderService: PaymentReminderService,
     private val invoiceCancellationService: InvoiceCancellationService,
+    private val manualPaymentService: pt.adcca.service.ManualPaymentService,
     private val paymentNoticeService: PaymentNoticeService,
     private val transactionRepository: IfthenpayTransactionRepository,
     private val attachments: PaymentAttachmentService,
@@ -108,6 +109,12 @@ class InvoiceController(
     @Transactional // the class default is read-only, which silently dropped the cancellation
     fun cancelInvoice(@PathVariable id: UUID): InvoiceDetailResponse =
         invoiceCancellationService.cancel(id).toDetailResponse()
+
+    /** Records a payment made by hand: the unpaid invoice becomes PAID and its receipt is sent. */
+    @PostMapping("/{id}/mark-paid")
+    @Transactional
+    fun markPaid(@PathVariable id: UUID): InvoiceDetailResponse =
+        manualPaymentService.markPaid(id).toDetailResponse()
 
     /**
      * Runs the month's invoice pass now, as the 08:00 job does: from the payment day on it issues the

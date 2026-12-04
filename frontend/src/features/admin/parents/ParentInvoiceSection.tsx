@@ -16,6 +16,7 @@ import { t } from "@/i18n";
 import { formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { InvoiceBreakdown } from "../shared/InvoiceBreakdown";
+import { MarkPaidButton } from "../shared/MarkPaidButton";
 
 interface ParentInvoiceSectionProps {
 	parentId: string;
@@ -129,7 +130,22 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 					{expandedId === inv.id && detail && (
 						<div className="border-t border-border px-4 py-4 space-y-3">
 							<InvoiceBreakdown detail={detail} />
-							<div className="flex items-center gap-2 pt-2">
+							<div className="flex flex-wrap items-center gap-2 pt-2">
+								{isUnpaidInvoice(inv.status) && (
+									<MarkPaidButton
+										invoiceId={inv.id}
+										onPaid={(updated) => {
+											setInvoices((prev) =>
+												prev.map((i) =>
+													i.id === updated.id
+														? { ...i, status: updated.status, paidAt: updated.paidAt }
+														: i,
+												),
+											);
+											setDetail(updated);
+										}}
+									/>
+								)}
 								{isUnpaidInvoice(inv.status) && (
 									<Button
 										onClick={() => void handleResend(inv.id)}

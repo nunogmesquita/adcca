@@ -320,6 +320,15 @@ export function FinancialEntriesPage() {
 					invoiceId={viewingInvoice.invoice.id}
 					title={viewingInvoice.description}
 					onClose={() => setViewingInvoice(null)}
+					onPaid={(paid) =>
+						list.setItems((prev) =>
+							prev.map((e) =>
+								e.invoice?.id === paid.id
+									? { ...e, invoice: { ...e.invoice, status: paid.status } }
+									: e,
+							),
+						)
+					}
 				/>
 			)}
 		</AdminListPage>
