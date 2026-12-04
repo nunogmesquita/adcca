@@ -24,9 +24,7 @@ import pt.adcca.repository.FeriasDesportivasEditionRepository
 import pt.adcca.repository.FeriasDesportivasEnrollmentRepository
 import pt.adcca.repository.InvoiceLineItemRepository
 import pt.adcca.repository.ParentRepository
-
-private const val MIN_CHILD_AGE = 6
-private const val MAX_CHILD_AGE = 13
+import pt.adcca.service.parentportal.CampEligibility
 
 @Service
 @Suppress("TooManyFunctions")
@@ -67,13 +65,9 @@ class FeriasDesportivasEnrollmentService(
         return EnrollmentContext(edition, parent, athlete)
     }
 
-    /**
-     * The camps are for children from 6 (1.º ano) to 13 (7.º ano), the age they turn in the year the
-     * edition starts: a child turning 6 on 31 December may already come.
-     */
+    /** The camps' age rule, the one the parent portal also offers the camps by ([CampEligibility]). */
     private fun requireEligibleAge(childBirthDate: LocalDate, editionStart: LocalDate) {
-        val age = editionStart.year - childBirthDate.year
-        if (age !in MIN_CHILD_AGE..MAX_CHILD_AGE) {
+        if (!CampEligibility.feriasAge(childBirthDate, editionStart)) {
             throw BadRequestException(Messages.FERIAS_CHILD_AGE)
         }
     }
