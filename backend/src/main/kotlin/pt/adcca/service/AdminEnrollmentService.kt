@@ -1,12 +1,12 @@
 package pt.adcca.service
 
+import pt.adcca.config.BusinessTime
 import pt.adcca.model.ParentChangeActor
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 import pt.adcca.service.familychanges.SubmissionSnapshot
 
 import java.time.Instant
-import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -54,7 +54,6 @@ class AdminEnrollmentService(
     private val duplicateCheck: pt.adcca.service.identity.DuplicateCheck,
     private val measurementService: AthleteMeasurementService,
     private val coachChildRule: CoachChildRule,
-    private val cancelledInvoiceNotices: CancelledInvoiceNotices,
     private val familyChangeLog: FamilyChangeLogService,
     private val coachFamilyService: CoachFamilyService,
 ) {
@@ -347,36 +346,6 @@ class AdminEnrollmentService(
         val addedKeys: Set<Pair<String, String>>,
     )
 
-    @Transactional
-    fun cancelEnrollment(
-        enrollmentId: UUID,
-        invoiceAdjustments: List<pt.adcca.controller.dto.InvoiceAdjustment> = emptyList(),
-    ): List<pt.adcca.controller.dto.InvoiceAdjustmentResult> {
-        val enrollment = enrollmentRepository.findById(enrollmentId)
-            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
-
-        // Capture details for the change email before cancelling.
-        val athlete = enrollment.athlete
-        val season = enrollment.activity.season
-
-        // Invoices the decisions leave at zero are cancelled; the parent hears of them in the change email.
-        val (adjustmentResults, cancelledInvoices) = cancelledInvoiceNotices.collect(athlete.parent.id!!) {
-            cancelSettled(enrollment, invoiceAdjustments)
-        }
-
-        emailService.sendEnrollmentChanges(
-            athlete.parent,
-            athlete.name,
-            emptyList(),
-            listOf(activityLabel(enrollment)),
-            season,
-            cancelledInvoices,
-        )
-        athleteArchivingService.syncArchiveState(athlete.id!!, season)
-
-        return adjustmentResults
-    }
-
     /**
      * Cancels [enrollment] applying the admin's per-invoice decision (keep / disable / change-value /
      * credit) for every invoice that already carried its charges, and marks its billing settled. No
@@ -432,7 +401,7 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
-            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, BusinessTime.today()),
             status = enrollmentStatusResolver.resolve(activity),
         )
     }
@@ -456,7 +425,7 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
-            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, BusinessTime.today()),
             status = status,
         )
     }

@@ -21,13 +21,10 @@ import pt.adcca.controller.dto.AthleteSearchResult
 import pt.adcca.controller.dto.AthleteTeamResponse
 import pt.adcca.controller.dto.BulkDeleteRequest
 import pt.adcca.controller.dto.BulkDeleteResponse
-import pt.adcca.controller.dto.CancelEnrollmentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
 import pt.adcca.controller.dto.DeleteEnrollmentResponse
 import pt.adcca.controller.dto.EnrollmentSubmissionAdminResponse
-import pt.adcca.controller.dto.InvoiceAdjustmentResult
 import pt.adcca.controller.dto.SetFeeOverrideRequest
-import pt.adcca.controller.dto.SetJoinMonthPercentageRequest
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
 import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.Messages
@@ -192,26 +189,6 @@ class AthleteController(
         return feeCalculationService.getAthletePayments(athleteId)
     }
 
-    @PutMapping("/enrollments/{id}/join-month-percentage")
-    @PreAuthorize("hasRole('ADMIN')")
-    fun setJoinMonthPercentage(
-        @PathVariable id: UUID,
-        @Valid @RequestBody request: SetJoinMonthPercentageRequest,
-    ): AthletePaymentOverviewResponse {
-        val athleteId = feeCalculationService.setJoinMonthFeePercentage(
-            enrollmentId = id,
-            percentage = request.percentage,
-        )
-        return feeCalculationService.getAthletePayments(athleteId)
-    }
-
-    @DeleteMapping("/enrollments/{id}/join-month-percentage")
-    @PreAuthorize("hasRole('ADMIN')")
-    fun clearJoinMonthPercentage(@PathVariable id: UUID): AthletePaymentOverviewResponse {
-        val athleteId = feeCalculationService.clearJoinMonthFeePercentage(enrollmentId = id)
-        return feeCalculationService.getAthletePayments(athleteId)
-    }
-
     // --- Enrollments ---
 
     @GetMapping("/enrollments")
@@ -246,15 +223,6 @@ class AthleteController(
             submissionId = id,
             request = request,
         )
-    }
-
-    @PutMapping("/enrollments/{id}/cancel")
-    @PreAuthorize("hasRole('ADMIN')")
-    fun cancelEnrollment(
-        @PathVariable id: UUID,
-        @Valid @RequestBody(required = false) request: CancelEnrollmentRequest?,
-    ): List<InvoiceAdjustmentResult> {
-        return adminEnrollmentService.cancelEnrollment(id, request?.adjustments ?: emptyList())
     }
 
     /** Deletes several submissions; each parent gets one email for the invoices this cancelled. */

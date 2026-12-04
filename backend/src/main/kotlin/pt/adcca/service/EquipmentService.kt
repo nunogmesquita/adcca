@@ -80,14 +80,6 @@ class EquipmentService(
         return ItemsForAthlete(kits = kits, extras = equipmentItemRepository.findByActiveTrueOrderBySortOrderAsc())
     }
 
-    @Transactional
-    fun updatePrice(itemId: UUID, price: BigDecimal): EquipmentItem {
-        val item = equipmentItemRepository.findById(itemId)
-            .orElseThrow { NotFoundException(Messages.EQUIPMENT_ITEM_NOT_FOUND.format(itemId)) }
-        item.price = price
-        return equipmentItemRepository.save(item)
-    }
-
     /** Every kit with its items loaded. */
     @Transactional(readOnly = true)
     fun listKitGroups(): List<EquipmentKitGroup> = kitGroupRepository.findAllWithItems()

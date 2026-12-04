@@ -398,51 +398,6 @@ class ParentPortalWritesIT : IntegrationTestBase() {
         }.andExpect { status { isNotFound() } }
     }
 
-    @Test
-    fun `the original submission is served to its family only`() {
-        val parent = parent()
-        val child = athlete(parent)
-        val submission = submissionRepository.saveAndFlush(
-            EnrollmentSubmission(athlete = child, parent = parent, season = season, consentCancel = true, consentData = true)
-                .apply { snapshot = mapOf("format" to 1, "athlete" to mapOf("name" to "Tomás")) },
-        )
-
-        mockMvc.get("/api/v1/parent/submissions/${submission.id}/original") {
-            header(HEADER, tokenService.issue(parent.email))
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.athlete.name") { value("Tomás") }
-        }
-        mockMvc.get("/api/v1/parent/submissions/${submission.id}/original") {
-            header(HEADER, tokenService.issue(parent().email))
-        }.andExpect { status { isNotFound() } }
-    }
-
-    @Test
-    fun `a new guardian sees an older submission without the former guardian's ids and contacts`() {
-        val former = parent()
-        val current = parent()
-        val child = athlete(current)
-        val submission = submissionRepository.saveAndFlush(
-            EnrollmentSubmission(athlete = child, parent = former, season = season, consentCancel = true, consentData = true)
-                .apply {
-                    snapshot = mapOf(
-                        "format" to 1,
-                        "parent" to mapOf("name" to "Ana", "relation" to "MAE", "nif" to "123456789", "phone" to "912345678"),
-                    )
-                },
-        )
-
-        mockMvc.get("/api/v1/parent/submissions/${submission.id}/original") {
-            header(HEADER, tokenService.issue(current.email))
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.parent.name") { value("Ana") }
-            jsonPath("$.parent.nif") { doesNotExist() }
-            jsonPath("$.parent.phone") { doesNotExist() }
-        }
-    }
-
     private fun parent(): Parent = parentRepository.saveAndFlush(
         Parent(name = "Ana Ferreira", email = "w-${System.nanoTime()}@test.com", relation = ParentRelation.MAE),
     )

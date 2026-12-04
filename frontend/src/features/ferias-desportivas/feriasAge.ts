@@ -1,4 +1,7 @@
-/** The camps take children from 6 (1.º ano) to 13 (7.º ano), as the backend checks on submit. */
+/**
+ * The camps take children from 6 (1.º ano) to 13 (7.º ano). The backend rule is
+ * `CampEligibility.feriasAge`, which checks every submit; change both together.
+ */
 export const FERIAS_MIN_AGE = 6;
 export const FERIAS_MAX_AGE = 13;
 

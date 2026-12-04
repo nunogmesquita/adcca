@@ -44,10 +44,10 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
     fun `finds confident match by CC despite spacing differences`() {
         val existing = athlete(cc = "123456789ZZ0")
 
-        val best = service.findBestMatch(
+        val best = service.findMatches(
             cc = "12345678 9zz0", nif = null,
             name = "Totally Different", birthDate = LocalDate.of(2000, 1, 1),
-        )
+        ).firstOrNull()
 
         assertEquals(existing.id, best?.athlete?.id)
         assertEquals(MatchTier.CONFIDENT, best?.tier)
@@ -58,10 +58,10 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         val suffix = System.nanoTime()
         val existing = athlete(name = "José Antonio$suffix")
 
-        val best = service.findBestMatch(
+        val best = service.findMatches(
             cc = null, nif = null,
             name = "jose  antonio$suffix", birthDate = dob,
-        )
+        ).firstOrNull()
 
         assertEquals(existing.id, best?.athlete?.id)
         assertEquals(MatchTier.NEAR_MISS, best?.tier)
@@ -72,10 +72,10 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
         val name = "Twin Test${System.nanoTime()}"
         athlete(name = name, birthDate = dob)
 
-        val best = service.findBestMatch(
+        val best = service.findMatches(
             cc = null, nif = null,
             name = name, birthDate = LocalDate.of(2016, 3, 10),
-        )
+        ).firstOrNull()
 
         assertNull(best)
     }
@@ -97,10 +97,10 @@ class AthleteMatchServiceIT : IntegrationTestBase() {
     fun `includes archived athletes (returning family)`() {
         val archived = athlete(cc = "999888777AA1", archived = true)
 
-        val best = service.findBestMatch(
+        val best = service.findMatches(
             cc = "999888777AA1", nif = null,
             name = null, birthDate = null,
-        )
+        ).firstOrNull()
 
         assertEquals(archived.id, best?.athlete?.id)
     }

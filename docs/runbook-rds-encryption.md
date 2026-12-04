@@ -1,5 +1,9 @@
 # Runbook: encrypt the RDS database (one-off)
 
+> **Done.** The encrypted instance has been live since 2026-11-07 (PR #64), and the old
+> unencrypted instance and its snapshots have been deleted. Kept as a record of how the
+> replacement was done.
+
 **Why:** the production instance was created with `StorageEncrypted=false`, so the
 database, its automated backups and every snapshot hold minors' and payment data
 unencrypted. Encryption can't be switched on in place; the instance has to be

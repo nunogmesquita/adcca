@@ -143,10 +143,7 @@ export const pt = {
 			conclude: "Concluir",
 		},
 		currency: {
-			eur: "{{amount}}",
-			eurSymbol: "{{amount}}",
 			eurHidden: "€****",
-			eurPrefix: "{{amount}}",
 		},
 		units: {
 			cm: "{{value}} cm",
@@ -185,9 +182,6 @@ export const pt = {
 			securityCourseEquipaTecnica: "curso_gestor_seguranca_equipa_tecnica.zip",
 		},
 		theme: {
-			light: "Tema claro",
-			dark: "Tema escuro",
-			system: "Preferência do sistema",
 			toggle: "Alternar tema",
 		},
 		panel: {
@@ -216,7 +210,6 @@ export const pt = {
 	navigation: {
 		home: "Início",
 		about: "Quem somos",
-		sports: "Modalidades",
 		otherActivities: "Outras atividades",
 		schedules: "Horários",
 		enrollments: "Inscrições",
@@ -233,12 +226,6 @@ export const pt = {
 		allSports: "Todas as modalidades",
 		agenda: "Agenda de jogos",
 		conquistas: "Palmarés",
-		futsal: "Futsal",
-		volleyball: "Voleibol",
-		chess: "Xadrez",
-		dance: "Dança",
-		gymnastics: "Ginástica",
-		swimming: "Adaptação ao Meio Aquático",
 		feriasDesportivas: "Férias desportivas",
 		colonias: "Colónias de férias",
 		hoopi: "Hoopi",

@@ -72,13 +72,15 @@ class InvoiceAdjustmentService(
      *
      * A paid line refuses the whole deletion (the place has to be cancelled instead, so the money is
      * accounted for). On an unpaid invoice the lines are removed and the totals recomputed as for
-     * DISABLE, and an invoice left with nothing to pay is cancelled. On an already cancelled
-     * invoice the lines are kept for the record but let go of the place.
+     * DISABLE, and an invoice left with nothing to pay is cancelled: with the "Fatura anulada"
+     * email unless [notifyCancelled] is false, for callers whose own email already tells the parent.
+     * On an already cancelled invoice the lines are kept for the record but let go of the place.
      */
     @Transactional
     fun removeChargesBeforeDeletion(
         lines: List<InvoiceLineItem>,
         paidMessage: String = Messages.ENROLLMENT_PAID_CANCEL_FIRST,
+        notifyCancelled: Boolean = true,
     ) {
         if (lines.isEmpty()) return
         val byInvoice = lines.groupBy { it.invoice }
@@ -101,7 +103,9 @@ class InvoiceAdjustmentService(
             recompute(invoice)
             expirePaymentLink(invoice)
             invoiceRepository.saveAndFlush(invoice)
-            if (invoice.grossAmount.signum() == 0) invoiceCancellationService.cancel(invoice.id!!)
+            if (invoice.grossAmount.signum() == 0) {
+                invoiceCancellationService.cancel(invoice.id!!, notify = notifyCancelled)
+            }
         }
         invoiceLineItemRepository.flush()
     }

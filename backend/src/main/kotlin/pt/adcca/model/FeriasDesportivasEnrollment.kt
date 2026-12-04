@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.LocalDate
 import org.hibernate.annotations.JdbcTypeCode
@@ -85,6 +86,9 @@ class FeriasDesportivasEnrollment(
     var healthDeclaredAt: java.time.Instant? = null,
 
 ) : BaseEntity() {
+    @Version
+    @Column(nullable = false)
+    var version: Long = 0
 
     /** Whether the sibling discount applies ([discountPercent] off [grossAmount]). */
     @Column(name = "sibling_discount", nullable = false)

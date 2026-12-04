@@ -52,4 +52,12 @@ class SpringBootActuatorIT : IntegrationTestBase() {
         // Then: the prod chain answers an anonymous request with 401 via the auth entry point
         assertEquals(HttpStatus.UNAUTHORIZED, response.statusCode)
     }
+
+    @Test
+    fun `every response tells the browser to use https only, though it arrives over http`() {
+        // Cloudflare ends TLS, so the app sees plain HTTP, as this test does.
+        val response = template.getForEntity<String>("/actuator/health")
+
+        assertEquals("max-age=31536000 ; includeSubDomains", response.headers.getFirst("Strict-Transport-Security"))
+    }
 }

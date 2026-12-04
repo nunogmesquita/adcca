@@ -7,8 +7,6 @@ import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.config.BusinessTime
-import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
 import pt.adcca.controller.dto.PortalActivityLabel
 import pt.adcca.controller.dto.PortalAlert
 import pt.adcca.controller.dto.PortalAlertKind
@@ -348,24 +346,6 @@ class ParentPortalService(
         return PortalSeasonsResponse(active, (listOfNotNull(active) + own).distinct().sortedDescending())
     }
 
-    /** The frozen copy of a submission of one of [parent]'s children; 404 for another family's. */
-    @Transactional(readOnly = true)
-    fun original(parent: Parent, submissionId: UUID): Map<String, Any?> {
-        val submission = submissionRepository.findById(submissionId).orElse(null)
-            ?.takeIf { it.athlete.parent.id == parent.id || it.parent.id == parent.id }
-            ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
-        val snapshot = submission.snapshot
-            ?: throw NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(submissionId))
-        // Sent by another guardian (before a change of guardian): their own identity stays theirs.
-        return if (submission.parent.id == parent.id) snapshot else withoutGuardianIdentity(snapshot)
-    }
-
-    private fun withoutGuardianIdentity(snapshot: Map<String, Any?>): Map<String, Any?> {
-        val guardian = snapshot["parent"] as? Map<*, *> ?: return snapshot
-        val kept = guardian.filterKeys { it in SHAREABLE_GUARDIAN_FIELDS }
-        return snapshot + ("parent" to kept)
-    }
-
     /** Every child [parent] may see, co-guarded ones included: live ones first, then by name. */
     fun children(parent: Parent): List<Athlete> =
         auth.children(parent)
@@ -476,8 +456,6 @@ class ParentPortalService(
     private companion object {
         val LIVE = setOf(EnrollmentStatus.ACTIVE, EnrollmentStatus.WAITLISTED)
 
-        /** What another guardian's part of a snapshot keeps: who they are, not their ids or contacts. */
-        val SHAREABLE_GUARDIAN_FIELDS = setOf("name", "relation")
         val PARENT_DOCUMENTS = setOf(DocumentType.PHOTO, DocumentType.CITIZEN_CARD)
         val LISBON: ZoneId = ZoneId.of("Europe/Lisbon")
         const val MONTH_KEY_LENGTH = 7

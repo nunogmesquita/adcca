@@ -24,12 +24,8 @@ import pt.adcca.controller.dto.MyTeamResponse
 import pt.adcca.controller.dto.SquadAthleteResponse
 import pt.adcca.controller.dto.CompetitionDetailsRequest
 import pt.adcca.controller.dto.TeamCompetitionResponse
-import pt.adcca.controller.dto.TeamNivelResponse
-import pt.adcca.controller.dto.TeamTacticsResponse
 import pt.adcca.controller.dto.UpdateCoachRequest
 import pt.adcca.controller.dto.UpdateCompetitionRequest
-import pt.adcca.controller.dto.UpdateTeamNivelRequest
-import pt.adcca.controller.dto.UpdateTeamTacticsRequest
 import pt.adcca.service.CoachAccountService
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.CoachCompetitionService
@@ -107,28 +103,6 @@ class CoachController(
         return coachSquadService.updateRosterEntry(teamId, athleteId, coach.id!!, request)
     }
 
-    @PutMapping("/my-teams/{teamId}/tactics")
-    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
-    fun updateTactics(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-        @RequestBody request: UpdateTeamTacticsRequest,
-    ): TeamTacticsResponse {
-        val coach = coachAuthService.resolveCoach(jwt)
-        return coachSquadService.updateTactics(teamId, coach.id!!, request)
-    }
-
-    @PutMapping("/my-teams/{teamId}/nivel")
-    @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
-    fun updateNivel(
-        @AuthenticationPrincipal jwt: Jwt?,
-        @PathVariable teamId: UUID,
-        @RequestBody request: UpdateTeamNivelRequest,
-    ): TeamNivelResponse {
-        val coach = coachAuthService.resolveCoach(jwt)
-        return coachSquadService.updateNivel(teamId, coach.id!!, request)
-    }
-
     @PutMapping("/my-teams/{teamId}/competition")
     @PreAuthorize("hasAnyRole('COACH', 'ADMIN')")
     fun upsertCompetition(
@@ -180,7 +154,7 @@ class CoachController(
     @PreAuthorize("hasRole('ADMIN')")
     fun deleteCoach(@PathVariable id: UUID) = coachService.deleteCoach(id)
 
-    @PostMapping("/{id}/create-account", "/{id}/invite")
+    @PostMapping("/{id}/invite")
     @PreAuthorize("hasRole('ADMIN')")
     fun invite(@PathVariable id: UUID): CoachResponse {
         coachAccountService.invite(id)
@@ -194,7 +168,7 @@ class CoachController(
         return coachService.getCoachById(id)
     }
 
-    @PostMapping("/{id}/disable-account", "/{id}/deactivate")
+    @PostMapping("/{id}/deactivate")
     @PreAuthorize("hasRole('ADMIN')")
     fun deactivate(@PathVariable id: UUID): CoachResponse {
         coachAccountService.deactivate(id)

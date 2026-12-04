@@ -22,7 +22,7 @@ class BirthdayScheduler(
     @Scheduled(cron = "0 0 8 * * *", zone = BusinessTime.ZONE)
     @SchedulerLock(name = "birthdayEmail", lockAtLeastFor = "5m", lockAtMostFor = "15m")
     fun run() {
-        runForDate(LocalDate.now())
+        runForDate(BusinessTime.today())
     }
 
     fun runForDate(today: LocalDate) {

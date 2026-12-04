@@ -82,7 +82,7 @@ export interface OrderItemResponseDto {
 	quantity: number;
 	price: number;
 	size: string | null;
-	kitItem: boolean;
+	isKitItem: boolean;
 	kitGroup: string | null;
 	imageUrl: string | null;
 	/** Handed over to the athlete or coach. */

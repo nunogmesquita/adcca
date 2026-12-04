@@ -63,8 +63,8 @@ class CreditAllocationIT : IntegrationTestBase() {
         parentCreditService.addCredit(parent.id!!, BigDecimal("50.00"), "Pré-pagamento")
         val october = invoiceUsingCredit(parent, YearMonth.now().toString(), enrollment)
 
-        adminEnrollmentService.cancelEnrollment(
-            enrollment.id!!,
+        adminEnrollmentService.cancelSettled(
+            enrollment,
             listOf(InvoiceAdjustment(october.id!!, InvoiceAdjustmentAction.DISABLE)),
         )
 

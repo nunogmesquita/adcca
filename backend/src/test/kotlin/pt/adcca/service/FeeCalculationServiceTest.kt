@@ -16,7 +16,6 @@ import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.whenever
-import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.AssociationSettings
@@ -478,57 +477,6 @@ class FeeCalculationServiceTest {
         assertEquals(athlete.id, athleteId)
         assertEquals(null, enrollment.feeOverrideAmount)
         assertEquals(null, enrollment.feeOverrideNote)
-    }
-
-    @Test
-    fun `Should set join-month fee percentage`() {
-        val parent = createParent()
-        val athlete = createAthlete(parent)
-        val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity)
-
-        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(enrollment)).thenReturn(enrollment)
-
-        val athleteId = feeCalculationService.setJoinMonthFeePercentage(
-            enrollmentId = enrollment.id!!,
-            percentage = 35,
-        )
-
-        assertEquals(athlete.id, athleteId)
-        assertEquals(35, enrollment.joinMonthFeePercentage)
-    }
-
-    @Test
-    fun `Should reject join-month fee percentage outside 0 to 100`() {
-        val parent = createParent()
-        val athlete = createAthlete(parent)
-        val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity)
-
-        assertThrows(BadRequestException::class.java) {
-            feeCalculationService.setJoinMonthFeePercentage(enrollmentId = enrollment.id!!, percentage = 150)
-        }
-        assertThrows(BadRequestException::class.java) {
-            feeCalculationService.setJoinMonthFeePercentage(enrollmentId = enrollment.id!!, percentage = -1)
-        }
-    }
-
-    @Test
-    fun `Should clear join-month fee percentage`() {
-        val parent = createParent()
-        val athlete = createAthlete(parent)
-        val activity = createActivity(BigDecimal("30.00"))
-        val enrollment = createEnrollment(athlete = athlete, parent = parent, activity = activity)
-        enrollment.joinMonthFeePercentage = 50
-
-        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-        whenever(enrollmentRepository.save(enrollment)).thenReturn(enrollment)
-
-        val athleteId = feeCalculationService.clearJoinMonthFeePercentage(enrollmentId = enrollment.id!!)
-
-        assertEquals(athlete.id, athleteId)
-        assertEquals(null, enrollment.joinMonthFeePercentage)
     }
 
     // --- Join-month proration in computeFeeBreakdown ---

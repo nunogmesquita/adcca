@@ -8,14 +8,15 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as snsSubscriptions from "aws-cdk-lib/aws-sns-subscriptions";
 import * as ssm from "aws-cdk-lib/aws-ssm";
 import type { Construct } from "constructs";
+import { documentsBucketName } from "./storage-stack";
 
 /**
  * Account-level audit trail and security alerts.
  *
  * Everything here is free or costs cents: the first copy of management events on a trail is
  * free, EventBridge ingests AWS management events for free, and IAM Access Analyzer's
- * external-access analysis has no charge. The only billed line is the S3 storage and PUTs for
- * the trail's own log files.
+ * external-access analysis has no charge. Billed: the S3 storage and PUTs for the trail's own log
+ * files, and the documents bucket's read events ($0.10 per 100,000; a few thousand a month).
  */
 export class SecurityStack extends cdk.Stack {
 	constructor(scope: Construct, id: string, props?: cdk.StackProps) {
@@ -33,9 +34,10 @@ export class SecurityStack extends cdk.Stack {
 			lifecycleRules: [{ id: "expire-after-a-year", expiration: cdk.Duration.days(365), enabled: true }],
 		});
 
-		// Management events only: that is the free copy. Data events (S3 object reads, Lambda
-		// invokes) and CloudWatch Logs delivery are billed, so they stay off.
-		new cloudtrail.Trail(this, "Trail", {
+		// Management events (the free copy), plus who read a document: citizen cards and medical exams
+		// sit in the documents bucket, and a read of one is otherwise not recorded anywhere. Other data
+		// events and CloudWatch Logs delivery are billed and stay off.
+		const trail = new cloudtrail.Trail(this, "Trail", {
 			trailName: "adcca-management-events",
 			bucket: trailBucket,
 			isMultiRegionTrail: true,
@@ -43,6 +45,10 @@ export class SecurityStack extends cdk.Stack {
 			managementEvents: cloudtrail.ReadWriteType.ALL,
 			enableFileValidation: true,
 		});
+		trail.addS3EventSelector(
+			[{ bucket: s3.Bucket.fromBucketName(this, "DocumentsBucket", documentsBucketName(this.account)) }],
+			{ readWriteType: cloudtrail.ReadWriteType.READ_ONLY, includeManagementEvents: false },
+		);
 
 		// Where the rules below notify: the maintainer only (SSM parameter created by hand, shared with
 		// the backend alarms), not the association's inbox. The subscription has to be confirmed once

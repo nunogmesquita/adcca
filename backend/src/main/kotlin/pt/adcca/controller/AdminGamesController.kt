@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.config.BusinessTime
 import pt.adcca.controller.dto.AdminGameResponse
 import pt.adcca.controller.dto.BulkGamesRequest
 import pt.adcca.controller.dto.GameAtStakeResponse
@@ -42,7 +43,7 @@ class AdminGamesController(private val service: AdminGamesService) {
         if (teamId != null) {
             service.seasonGames(teamId)
         } else {
-            service.between(season.orEmpty(), from ?: LocalDate.now(), to ?: from ?: LocalDate.now())
+            service.between(season.orEmpty(), from ?: BusinessTime.today(), to ?: from ?: BusinessTime.today())
         }
 
     @PostMapping("/teams/{teamId}")

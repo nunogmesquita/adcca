@@ -11,7 +11,7 @@ import org.junit.jupiter.api.Test
 
 class BillingCalendarTest {
 
-    // --- billingWindow / septemberOf ---
+    // --- billingWindow ---
 
     @Test
     fun `billingWindow derives Sep to Jun inclusive from season name`() {
@@ -28,11 +28,6 @@ class BillingCalendarTest {
         assertTrue(window.contains(YearMonth.of(2026, 6)))
         assertFalse(window.contains(YearMonth.of(2025, 8)))
         assertFalse(window.contains(YearMonth.of(2026, 7)))
-    }
-
-    @Test
-    fun `septemberOf returns the season's first billing month`() {
-        assertEquals(YearMonth.of(2025, 9), BillingCalendar.septemberOf("2025/2026"))
     }
 
     @Test

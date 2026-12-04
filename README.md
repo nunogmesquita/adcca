@@ -457,15 +457,13 @@ emailing them, and serves the OpenAPI spec at `/v3/api-docs`.
 
 ### Open items
 
-- **Old unencrypted RDS instance:** the encrypted instance is live since 2026-11-07 (PR #64);
-  the previous instance and its unencrypted manual snapshots still exist until deleted by hand.
 - **SES domain (DKIM) for `adcca.pt`:** only `info@adcca.pt` is verified. Better deliverability;
   needs DNS records in Cloudflare.
-- **ifthenpay go-live:** the wiring is deployed-ready (see the runbook); what is left is the
+- **ifthenpay go-live:** payments are switched on in production; what is left is the
   Stage-1 €1 test, a canary invoice with the test athlete, and ifthenpay's confirmation of the
   two callbacks.
 - **Privacy policy:** none yet. When the club has the text, link it from the footer and from every
-  form that collects data (see `AUDIT_REPORT.md`, H10).
+  form that collects data.
 - **Move the site to `adcca.pt`:** set `frontendUrl` in `cdk.json` and add the CloudFront alias
   with an ACM certificate in `us-east-1`. The backend derives every link (emails, gallery media,
   payment return pages) from that one address (`app.frontend-url`).

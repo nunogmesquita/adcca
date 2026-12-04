@@ -4,6 +4,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -69,7 +70,7 @@ class FeeSuspensionService(
     }
 
     @Transactional
-    fun endSuspension(suspensionId: UUID, endDate: LocalDate = LocalDate.now()): FeeSuspension {
+    fun endSuspension(suspensionId: UUID, endDate: LocalDate = BusinessTime.today()): FeeSuspension {
         val suspension = feeSuspensionRepository.findById(suspensionId)
             .orElseThrow { NotFoundException(Messages.FEE_SUSPENSION_NOT_FOUND.format(suspensionId)) }
         suspension.endDate = endDate
@@ -100,20 +101,20 @@ class FeeSuspensionService(
         feeSuspensionRepository.findByEnrollmentId(enrollmentId)
 
     @Transactional(readOnly = true)
-    fun isParentSuspended(parentId: UUID, date: LocalDate = LocalDate.now()): Boolean =
+    fun isParentSuspended(parentId: UUID, date: LocalDate = BusinessTime.today()): Boolean =
         feeSuspensionRepository.findActiveByParentId(parentId, date).isNotEmpty()
 
     @Transactional(readOnly = true)
-    fun isAthleteSuspended(athleteId: UUID, date: LocalDate = LocalDate.now()): Boolean =
+    fun isAthleteSuspended(athleteId: UUID, date: LocalDate = BusinessTime.today()): Boolean =
         feeSuspensionRepository.findActiveByAthleteId(athleteId, date).isNotEmpty()
 
     @Transactional(readOnly = true)
-    fun isEnrollmentSuspended(enrollmentId: UUID, date: LocalDate = LocalDate.now()): Boolean =
+    fun isEnrollmentSuspended(enrollmentId: UUID, date: LocalDate = BusinessTime.today()): Boolean =
         feeSuspensionRepository.findActiveByEnrollmentId(enrollmentId, date).isNotEmpty()
 
     /** Every suspension in force on [date], for checking many enrollments at once. */
     @Transactional(readOnly = true)
-    fun activeOn(date: LocalDate = LocalDate.now()): ActiveSuspensions {
+    fun activeOn(date: LocalDate = BusinessTime.today()): ActiveSuspensions {
         val targets = feeSuspensionRepository.findActiveTargets(date)
         return ActiveSuspensions(
             parentIds = targets.mapNotNullTo(HashSet()) { it[0] },

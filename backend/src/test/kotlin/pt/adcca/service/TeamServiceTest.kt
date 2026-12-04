@@ -270,22 +270,6 @@ class TeamServiceTest {
     }
 
     @Test
-    fun `Should return teams by activity`() {
-        // Given
-        val activity = createActivity()
-        val team = createTeam(activity = activity)
-        whenever(teamRepository.findByActivityIdWithDetails(activity.id!!))
-            .thenReturn(listOf(team))
-
-        // When
-        val result = teamService.getTeamsByActivity(activity.id!!)
-
-        // Then
-        assertEquals(1, result.size)
-        assertEquals("Equipa A", result[0].name)
-    }
-
-    @Test
     fun `Should return team by ID`() {
         // Given
         val team = createTeam()

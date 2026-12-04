@@ -361,7 +361,18 @@ class InvoiceAdjustmentServiceTest {
 
         service.removeChargesBeforeDeletion(invoice.lineItems.toList())
 
-        verify(invoiceCancellationService).cancel(invoice.id!!)
+        verify(invoiceCancellationService).cancel(invoice.id!!, notify = true)
+    }
+
+    @Test
+    fun `an invoice left at zero is cancelled without its own email when the caller already tells the parent`() {
+        val enr = enrollment()
+        val invoice = invoiceWithEnrollmentItem(enr, InvoiceStatus.SENT)
+        whenever(invoiceRepository.saveAndFlush(any<Invoice>())).thenAnswer { it.arguments[0] }
+
+        service.removeChargesBeforeDeletion(invoice.lineItems.toList(), notifyCancelled = false)
+
+        verify(invoiceCancellationService).cancel(invoice.id!!, notify = false)
     }
 
     @Test

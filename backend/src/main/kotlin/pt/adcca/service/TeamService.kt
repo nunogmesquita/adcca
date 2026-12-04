@@ -67,10 +67,6 @@ class TeamService(
         }
     }
 
-    fun getTeamsByActivity(activityId: UUID): List<Team> {
-        return teamRepository.findByActivityIdWithDetails(activityId)
-    }
-
     fun getAvailableAthletes(season: String?, sport: String, level: String?): List<AvailableAthleteResponse> {
         val resolvedSeason = season ?: getActiveSeasonName()
         val enrollments = if (level != null) {

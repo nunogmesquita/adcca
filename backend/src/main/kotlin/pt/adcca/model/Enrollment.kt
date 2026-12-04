@@ -11,6 +11,7 @@ import jakarta.persistence.Table
 import java.math.BigDecimal
 import java.time.Instant
 import java.time.LocalDate
+import pt.adcca.config.BusinessTime
 
 @Entity
 @Table(name = "enrollments")
@@ -35,7 +36,7 @@ class Enrollment(
      * [BillingCalendar.effectiveStartDate].
      */
     @Column(name = "effective_start_date", nullable = false)
-    var effectiveStartDate: LocalDate = LocalDate.now(),
+    var effectiveStartDate: LocalDate = BusinessTime.today(),
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false)

@@ -1,14 +1,9 @@
 package pt.adcca.controller.dto
 
 import jakarta.validation.constraints.DecimalMin
-import jakarta.validation.constraints.Max
-import jakarta.validation.constraints.Min
 import jakarta.validation.constraints.Size
 import java.math.BigDecimal
 import pt.adcca.error.Messages
-
-private const val MIN_JOIN_MONTH_PERCENTAGE = 0L
-private const val MAX_JOIN_MONTH_PERCENTAGE = 100L
 
 data class AthletePaymentOverviewResponse(
     val athleteId: String,
@@ -54,10 +49,4 @@ data class SetFeeOverrideRequest(
     val amount: BigDecimal,
     @field:Size(max = 500)
     val note: String? = null,
-)
-
-data class SetJoinMonthPercentageRequest(
-    @field:Min(MIN_JOIN_MONTH_PERCENTAGE)
-    @field:Max(MAX_JOIN_MONTH_PERCENTAGE)
-    val percentage: Int,
 )

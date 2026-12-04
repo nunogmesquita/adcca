@@ -112,14 +112,6 @@ class EmailService(
     }
 
     /**
-     * Notifies a parent that an invoice has been cancelled/voided. The template shows the
-     * restored-credit note only when the invoice carried applied credit. Suppressed when email is
-     * globally disabled.
-     */
-    fun sendInvoiceCancelled(invoice: Invoice, parent: Parent) =
-        sendInvoicesCancelled(parent.email, parent.name, listOf(CancelledInvoice.of(invoice)))
-
-    /**
      * Tells a parent about the invoices one action cancelled, in a single email: the one-invoice
      * "Fatura anulada" email, or one listing every month when there are several.
      */
@@ -272,7 +264,7 @@ class EmailService(
         }
     }
 
-    fun sendBirthdayEmail(athlete: Athlete, birthday: LocalDate = LocalDate.now()) {
+    fun sendBirthdayEmail(athlete: Athlete, birthday: LocalDate = BusinessTime.today()) {
         if (!enabled) {
             log.debug("Email disabled, skipping birthday email for athlete {}", athlete.id)
             return
@@ -295,7 +287,7 @@ class EmailService(
      * Asks the athlete's parent for a photo of the new CC, to be sent (or replied) to the contact
      * address. Returns true if dispatched, false when email is disabled or the template failed.
      */
-    fun sendCcRenewalRequest(athlete: Athlete, today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): Boolean {
+    fun sendCcRenewalRequest(athlete: Athlete, today: LocalDate = BusinessTime.today()): Boolean {
         val validity = athlete.ccValidity
         if (!enabled || validity == null) {
             log.debug("Email disabled or no CC validity, skipping CC renewal request for athlete {}", athlete.id)

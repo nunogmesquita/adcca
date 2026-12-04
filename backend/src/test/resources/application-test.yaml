@@ -25,15 +25,6 @@ web:
     allowed-origins:
       - http://localhost:5173
 
-zonky:
-  test:
-    database:
-      type: POSTGRES
-      postgres:
-        client:
-          properties:
-            currentSchema: public
-
 app:
   async:
     # Run after-commit work inline so tests see its effects straight away.

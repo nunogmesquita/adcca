@@ -122,14 +122,6 @@ class EnrollmentCancellationServiceTest {
         verify(waitlistPromotionService, never()).promoteForActivity(any())
     }
 
-    @Test
-    fun `cancelById throws when already cancelled`() {
-        val enrollment = enrollment(EnrollmentStatus.CANCELLED)
-        whenever(enrollmentRepository.findById(enrollment.id!!)).thenReturn(Optional.of(enrollment))
-
-        assertThrows(BadRequestException::class.java) { service.cancelById(enrollment.id!!) }
-    }
-
     private fun enrollment(status: EnrollmentStatus): Enrollment {
         val parent = Parent(name = "P", email = "p${System.nanoTime()}@x.com", relation = ParentRelation.MAE)
             .apply { id = UUID.randomUUID() }

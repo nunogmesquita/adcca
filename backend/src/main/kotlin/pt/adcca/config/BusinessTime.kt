@@ -1,5 +1,6 @@
 package pt.adcca.config
 
+import java.time.LocalDate
 import java.time.ZoneId
 
 /**
@@ -10,4 +11,7 @@ import java.time.ZoneId
 object BusinessTime {
     const val ZONE = "Europe/Lisbon"
     val ZONE_ID: ZoneId = ZoneId.of(ZONE)
+
+    /** Today in Lisbon, whatever zone the JVM runs in. */
+    fun today(): LocalDate = LocalDate.now(ZONE_ID)
 }

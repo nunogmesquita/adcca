@@ -8,6 +8,7 @@ import jakarta.persistence.FetchType
 import jakarta.persistence.JoinColumn
 import jakarta.persistence.ManyToOne
 import jakarta.persistence.Table
+import jakarta.persistence.Version
 import java.math.BigDecimal
 import java.time.LocalDate
 
@@ -57,7 +58,11 @@ class ColoniasEnrollment(
     @Column(columnDefinition = "TEXT")
     var observations: String? = null,
 
-) : BaseEntity()
+) : BaseEntity() {
+    @Version
+    @Column(nullable = false)
+    var version: Long = 0
+}
 
 enum class ColoniasEnrollmentStatus {
     PENDING, INVOICED, CANCELLED

@@ -17,6 +17,7 @@ import org.springframework.security.oauth2.jwt.Jwt
 import org.springframework.security.oauth2.server.resource.authentication.JwtAuthenticationConverter
 import org.springframework.security.web.SecurityFilterChain
 import org.springframework.security.web.access.ExceptionTranslationFilter
+import org.springframework.security.web.util.matcher.AnyRequestMatcher
 import org.springframework.web.cors.CorsConfiguration
 import org.springframework.web.cors.CorsConfigurationSource
 import org.springframework.web.cors.UrlBasedCorsConfigurationSource
@@ -50,6 +51,13 @@ class SecurityConfiguration(
             .cors { it.configurationSource(corsConfigurationSource()) }
             .csrf { it.disable() }
             .sessionManagement { it.sessionCreationPolicy(SessionCreationPolicy.STATELESS) }
+            .headers { headers ->
+                // Cloudflare ends TLS, so requests reach the app over plain HTTP and Spring would skip
+                // HSTS. Browsers only ever see https://api.adcca.pt, so send it on every response.
+                headers.httpStrictTransportSecurity {
+                    it.requestMatcher(AnyRequestMatcher.INSTANCE).maxAgeInSeconds(HSTS_MAX_AGE_SECONDS)
+                }
+            }
             .exceptionHandling {
                 it.authenticationEntryPoint(authEntryPoint)
                     .accessDeniedHandler(authEntryPoint)
@@ -201,6 +209,7 @@ class SecurityConfiguration(
     private companion object {
         const val ADMIN = "ADMIN"
         const val COACH = "COACH"
+        const val HSTS_MAX_AGE_SECONDS = 31_536_000L // one year, as the site's CloudFront policy
         private const val UUID = "[0-9a-fA-F-]{36}"
 
         /** Read-only admin routes the coach panel uses; their controllers scope results to the coach. */

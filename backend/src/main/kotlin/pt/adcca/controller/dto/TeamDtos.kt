@@ -38,12 +38,6 @@ data class TeamResponse(
     val tactics: List<String> = emptyList(),
 )
 
-data class TeamNivelResponse(val nivel: Nivel?)
-
-data class TeamTacticsResponse(val tactics: List<String>)
-
-data class UpdateTeamTacticsRequest(val tactics: List<String>? = null)
-
 data class TeamCoachResponse(
     val id: UUID,
     val name: String,
@@ -87,9 +81,6 @@ data class UpdateTeamRequest(
     /** Optional schedule slots — null means inherit from activity */
     val schedule: List<ScheduleSlotRequest>? = null,
 )
-
-/** A null level goes back to the one the escalão usually has. */
-data class UpdateTeamNivelRequest(val nivel: Nivel? = null)
 
 /** Moves [athleteId] from [fromTeamId] to the team in the path, in one transaction. */
 data class MoveAthleteRequest(

@@ -1,6 +1,5 @@
 package pt.adcca.service
 
-import java.time.LocalDate
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.springframework.scheduling.annotation.Scheduled
 import org.springframework.stereotype.Component
@@ -20,6 +19,6 @@ class RecurringEntryScheduler(
     @Scheduled(cron = "0 0 7 1 * *", zone = BusinessTime.ZONE)
     @SchedulerLock(name = "recurringEntryGeneration", lockAtLeastFor = "5m", lockAtMostFor = "15m")
     fun run() {
-        recurringEntryService.generateForMonth(LocalDate.now())
+        recurringEntryService.generateForMonth(BusinessTime.today())
     }
 }

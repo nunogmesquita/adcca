@@ -1,7 +1,6 @@
 package pt.adcca.controller
 
 import jakarta.validation.Valid
-import java.time.LocalDate
 import java.util.UUID
 import org.springframework.http.HttpStatus
 import org.springframework.security.access.prepost.PreAuthorize
@@ -16,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.config.BusinessTime
 import pt.adcca.controller.dto.CreateFeeSuspensionRequest
 import pt.adcca.controller.dto.EndFeeSuspensionRequest
 import pt.adcca.controller.dto.FeeSuspensionResponse
@@ -84,7 +84,7 @@ class FeeSuspensionController(
         @PathVariable id: UUID,
         @RequestBody(required = false) request: EndFeeSuspensionRequest?,
     ): FeeSuspensionResponse {
-        val endDate = request?.endDate ?: LocalDate.now()
+        val endDate = request?.endDate ?: BusinessTime.today()
         val updated = feeSuspensionService.endSuspension(id, endDate)
         return updated.toResponse()
     }
@@ -109,7 +109,7 @@ private fun FeeSuspension.toResponse(): FeeSuspensionResponse {
         startDate = startDate.toString(),
         endDate = endDate?.toString(),
         reason = reason,
-        isActive = isActiveOn(LocalDate.now()),
+        isActive = isActiveOn(BusinessTime.today()),
         createdAt = createdAt?.toString(),
     )
 }

@@ -67,6 +67,13 @@ export class FrontendStack extends cdk.Stack {
 			customHeadersBehavior: {
 				customHeaders: [
 					{ header: "Content-Security-Policy-Report-Only", value: contentSecurityPolicy, override: true },
+					// Features the site never uses stay off for it and anything it embeds. Clipboard, share
+					// and fullscreen (copy addresses, share a PDF, the live game) are left at their default.
+					{
+						header: "Permissions-Policy",
+						value: "camera=(), microphone=(), geolocation=(), payment=(), usb=()",
+						override: true,
+					},
 				],
 			},
 		});

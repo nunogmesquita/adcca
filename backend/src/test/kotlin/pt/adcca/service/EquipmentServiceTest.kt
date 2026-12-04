@@ -132,27 +132,6 @@ class EquipmentServiceTest {
     }
 
     @Test
-    fun `updatePrice updates and saves`() {
-        val item = createItem("Camisola", BigDecimal("25.00"))
-        whenever(equipmentItemRepository.findById(item.id!!)).thenReturn(Optional.of(item))
-        whenever(equipmentItemRepository.save(any<EquipmentItem>())).thenAnswer { it.arguments[0] }
-
-        val result = service.updatePrice(item.id!!, BigDecimal("30.00"))
-
-        assertEquals(BigDecimal("30.00"), result.price)
-    }
-
-    @Test
-    fun `updatePrice throws when not found`() {
-        val id = UUID.randomUUID()
-        whenever(equipmentItemRepository.findById(id)).thenReturn(Optional.empty())
-
-        assertThrows(NotFoundException::class.java) {
-            service.updatePrice(id, BigDecimal("10.00"))
-        }
-    }
-
-    @Test
     fun `findItemsForAthlete returns the kits of the athlete's activities plus every item to buy on its own`() {
         val parent = createParent()
         val athlete = createAthlete(parent)

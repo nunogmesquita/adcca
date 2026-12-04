@@ -39,7 +39,9 @@ class ParentCreditService(
             remaining = amount,
             reason = reason.trim(),
         )
-        return parentCreditRepository.save(credit)
+        return parentCreditRepository.save(credit).also {
+            log.info("Credit {} of {} added for parent {}", it.id, amount, parentId)
+        }
     }
 
     @Transactional(readOnly = true)
@@ -78,6 +80,9 @@ class ParentCreditService(
             remainingToDeduct = remainingToDeduct.subtract(deduction)
         }
 
+        if (totalDeducted.signum() > 0) {
+            log.info("Applied {} of parent {}'s credit to invoice {}", totalDeducted, parentId, invoice.id)
+        }
         return totalDeducted
     }
 
@@ -123,7 +128,7 @@ class ParentCreditService(
             }
             released = released.add(give)
         }
-        log.debug("Released {} of credit from invoice {}", released, invoiceId)
+        if (released.signum() > 0) log.info("Gave back {} of credit from invoice {}", released, invoiceId)
         return released
     }
 }

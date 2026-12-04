@@ -97,20 +97,6 @@ class EquipmentControllerIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `PUT updates item price`() {
-        val items = equipmentItemRepository.findAllByOrderBySortOrderAsc()
-        val item = items.first()
-
-        mockMvc.put("/api/v1/admin/equipment/items/${item.id}/price") {
-            contentType = MediaType.APPLICATION_JSON
-            content = objectMapper.writeValueAsString(mapOf("price" to 99.99))
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.price") { value(99.99) }
-        }
-    }
-
-    @Test
     fun `PUT links an uploaded image document and returns a presigned url`() {
         val item = equipmentItemRepository.findAllByOrderBySortOrderAsc().first()
         val document = documentRepository.save(

@@ -1,12 +1,8 @@
 package pt.adcca.service
 
 import java.time.Instant
-import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.error.BadRequestException
-import pt.adcca.error.Messages
-import pt.adcca.error.NotFoundException
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.EnrollmentRepository
@@ -25,18 +21,6 @@ class EnrollmentCancellationService(
     private val waitlistPromotionService: WaitlistPromotionService,
     private val teamAthleteRepository: TeamAthleteRepository,
 ) {
-
-    /** Cancels the enrollment with the given id. Throws if it does not exist or is already cancelled. */
-    @Transactional
-    fun cancelById(enrollmentId: UUID) {
-        val enrollment = enrollmentRepository.findById(enrollmentId)
-            .orElseThrow { NotFoundException(Messages.ENROLLMENT_NOT_FOUND.format(enrollmentId)) }
-
-        if (enrollment.status == EnrollmentStatus.CANCELLED) {
-            throw BadRequestException(Messages.ENROLLMENT_ALREADY_CANCELLED)
-        }
-        cancel(enrollment)
-    }
 
     /** Cancels an already-loaded enrollment (no-op if already cancelled) and runs side effects. */
     @Transactional
