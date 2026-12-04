@@ -82,6 +82,13 @@ describe("ExerciseFields", () => {
 		}
 	});
 
+	it("gives every typed field a placeholder", () => {
+		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} />);
+		for (const box of screen.getAllByRole("textbox")) {
+			expect(box.getAttribute("placeholder")).toBeTruthy();
+		}
+	});
+
 	it("shows the diagram field", () => {
 		render(<Harness initial={emptyExerciseForm()} spy={vi.fn()} />);
 		expect(screen.getByRole("link", { name: /tactical-board.com/ })).toBeInTheDocument();

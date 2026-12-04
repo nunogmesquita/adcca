@@ -45,6 +45,7 @@ export function ExerciseFields({
 	) => (
 		<Field
 			label={label}
+			placeholder={t(`coach.library.placeholder.${key}`)}
 			value={form[key]}
 			digitsOnly
 			maxLength={4}
@@ -60,6 +61,7 @@ export function ExerciseFields({
 		<div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
 			<Field
 				label={t("coach.library.fields.name")}
+				placeholder={t("coach.library.placeholder.name")}
 				value={form.name}
 				required
 				maxLength={160}
@@ -103,6 +105,7 @@ export function ExerciseFields({
 			</div>
 			<Field
 				label={t("coach.library.fields.space")}
+				placeholder={t("coach.library.placeholder.space")}
 				value={form.space}
 				maxLength={160}
 				onChange={(v) => set("space", v)}
@@ -110,6 +113,7 @@ export function ExerciseFields({
 			<TextAreaField
 				wide
 				label={t("coach.library.fields.constraints")}
+				placeholder={t("coach.library.placeholder.constraints")}
 				value={form.constraints}
 				maxLength={4000}
 				onChange={(v) => set("constraints", v)}
@@ -117,6 +121,7 @@ export function ExerciseFields({
 			<TextAreaField
 				wide
 				label={t("coach.library.fields.objectives")}
+				placeholder={t("coach.library.placeholder.objectives")}
 				value={form.objectives}
 				maxLength={4000}
 				onChange={(v) => set("objectives", v)}
@@ -125,6 +130,7 @@ export function ExerciseFields({
 				wide
 				rows={5}
 				label={t("coach.library.fields.description")}
+				placeholder={t("coach.library.placeholder.description")}
 				required
 				value={form.description}
 				maxLength={4000}
@@ -133,6 +139,7 @@ export function ExerciseFields({
 			<TextAreaField
 				wide
 				label={t("coach.library.fields.feedback")}
+				placeholder={t("coach.library.placeholder.feedback")}
 				value={form.feedback}
 				maxLength={4000}
 				onChange={(v) => set("feedback", v)}
