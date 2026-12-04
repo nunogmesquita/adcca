@@ -427,7 +427,7 @@ class EmailServiceTest {
         createService().sendOtpVerification("maria@test.com", "123456", 10)
 
         val html = sent.firstValue.html
-        assertEquals("ADCCA - Código de verificação", sent.firstValue.subject)
+        assertEquals("ADCCA - Código de verificação: 123456", sent.firstValue.subject)
         assertTrue(html.contains("src=\"https://assets.example.com/images/email/logo-adcca.png\""))
         assertTrue(html.contains("Associação Desportiva Colégio Caldinhas"))
         assertTrue(html.contains("123456"))
