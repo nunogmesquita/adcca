@@ -170,6 +170,7 @@ class ExerciseLibraryService(
             constraints = exercise.constraints,
             objectives = exercise.objectives,
             description = exercise.description,
+            feedback = exercise.feedback,
             durationMinutes = exercise.durationMinutes,
             repetitions = exercise.repetitions,
             restSeconds = exercise.restSeconds,

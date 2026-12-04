@@ -59,6 +59,8 @@ export interface ExerciseInput {
 	constraints: string | null;
 	objectives: string | null;
 	description: string | null;
+	/** What the coach points out while it runs. */
+	feedback: string | null;
 	durationMinutes: number | null;
 	repetitions: number | null;
 	restSeconds: number | null;

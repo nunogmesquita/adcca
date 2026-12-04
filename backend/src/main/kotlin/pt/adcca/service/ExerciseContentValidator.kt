@@ -39,6 +39,7 @@ class ExerciseContentValidator(
             constraints = long(request.constraints, "condicionantes"),
             objectives = long(request.objectives, "comportamentos desejados"),
             description = long(request.description, "descrição"),
+            feedback = long(request.feedback, "aspetos a realçar"),
             durationMinutes = request.durationMinutes,
             repetitions = request.repetitions,
             restSeconds = request.restSeconds,

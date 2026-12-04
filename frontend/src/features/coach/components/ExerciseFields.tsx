@@ -130,6 +130,13 @@ export function ExerciseFields({
 				maxLength={4000}
 				onChange={(v) => set("description", v)}
 			/>
+			<TextAreaField
+				wide
+				label={t("coach.library.fields.feedback")}
+				value={form.feedback}
+				maxLength={4000}
+				onChange={(v) => set("feedback", v)}
+			/>
 			<DiagramField
 				value={
 					form.diagramDocumentId

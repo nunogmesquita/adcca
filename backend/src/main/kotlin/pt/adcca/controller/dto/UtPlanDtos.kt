@@ -50,6 +50,7 @@ data class ExerciseContentResponse(
     val constraints: String?,
     val objectives: String?,
     val description: String?,
+    val feedback: String?,
     val durationMinutes: Int?,
     val repetitions: Int?,
     val restSeconds: Int?,

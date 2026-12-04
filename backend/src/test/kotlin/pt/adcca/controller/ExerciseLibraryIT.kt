@@ -130,6 +130,13 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `what the coach points out is kept with the exercise`() {
+        val id = createdId("""{"name":"Rondo","part":"MAIN","feedback":" Orientar o corpo "}""")
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }
+            .andExpect { jsonPath("$.feedback") { value("Orientar o corpo") } }
+    }
+
+    @Test
     fun `overwriting adds a version and an identical save does not`() {
         val id = createdId("""{"name":"Rondo","part":"INITIAL","players":6}""")
         overwrite(id, """{"name":"Rondo","part":"INITIAL","players":6}""").andExpect {

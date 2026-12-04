@@ -26,6 +26,7 @@ data class ExerciseRequest(
     /** The library it goes in, on create; futsal when left out. It never changes afterwards. */
     val sport: String? = null,
     val playersMax: Int? = null,
+    val feedback: String? = null,
 )
 
 data class ExerciseSummaryResponse(
@@ -57,6 +58,7 @@ data class ExerciseResponse(
     val constraints: String?,
     val objectives: String?,
     val description: String?,
+    val feedback: String?,
     val durationMinutes: Int?,
     val repetitions: Int?,
     val restSeconds: Int?,

@@ -278,6 +278,7 @@ function toContent(source: ExerciseContent): ExerciseContent {
 		constraints: source.constraints,
 		objectives: source.objectives,
 		description: source.description,
+		feedback: source.feedback,
 		durationMinutes: source.durationMinutes,
 		repetitions: source.repetitions,
 		restSeconds: source.restSeconds,

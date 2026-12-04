@@ -44,6 +44,7 @@ function description(content: ExerciseContent): string[] {
 		[t("coach.print.constraints"), content.constraints],
 		[t("coach.print.factors"), content.objectives],
 		["", content.description],
+		[t("coach.print.feedback"), content.feedback],
 	];
 	return rows
 		.filter(([, value]) => value)
