@@ -117,20 +117,14 @@ export function ExerciseTags({
 					disabled={disabled}
 				/>
 			)}
-			<details>
-				<summary className="min-h-8 cursor-pointer text-sm font-medium text-on-surface">
-					{t("coach.library.details.actions")}
-				</summary>
-				<div className="mt-2">
-					<MultiSelectChips
-						options={referencial.actions.map((a) => a.code)}
-						labelOf={labelOf}
-						selected={details.actions}
-						onChange={(codes) => onChange({ ...details, actions: codes })}
-						disabled={disabled}
-					/>
-				</div>
-			</details>
+			<MultiSelectChips
+				label={t("coach.library.details.actions")}
+				options={referencial.actions.map((a) => a.code)}
+				labelOf={labelOf}
+				selected={details.actions}
+				onChange={(codes) => onChange({ ...details, actions: codes })}
+				disabled={disabled}
+			/>
 			{taskType}
 		</div>
 	);
