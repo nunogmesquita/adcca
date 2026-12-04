@@ -42,14 +42,8 @@ export function HtmlContent({ html, className = "" }: Readonly<HtmlContentProps>
 		],
 		ALLOWED_ATTR: ["href", "target", "rel", "style"],
 	});
-	keepOnlyTextAlign(fragment);
-	// A link that opens a new tab must not hand that tab a handle on this page (reverse tabnabbing).
-	for (const link of fragment.querySelectorAll("a[target]")) {
-		link.setAttribute("rel", "noopener noreferrer");
-	}
-	const container = document.createElement("div");
-	container.appendChild(fragment);
-	const sanitized = container.innerHTML;
+	// No DOM to sanitize in (DOMPurify returns null): show nothing rather than unsanitized HTML.
+	const sanitized = fragment ? serialize(fragment) : "";
 
 	return (
 		<div
@@ -58,4 +52,16 @@ export function HtmlContent({ html, className = "" }: Readonly<HtmlContentProps>
 			dangerouslySetInnerHTML={{ __html: sanitized }}
 		/>
 	);
+}
+
+/** The sanitized fragment as HTML, with alignment the only style left and safe new-tab links. */
+function serialize(fragment: DocumentFragment): string {
+	keepOnlyTextAlign(fragment);
+	// A link that opens a new tab must not hand that tab a handle on this page (reverse tabnabbing).
+	for (const link of fragment.querySelectorAll("a[target]")) {
+		link.setAttribute("rel", "noopener noreferrer");
+	}
+	const container = document.createElement("div");
+	container.appendChild(fragment);
+	return container.innerHTML;
 }
