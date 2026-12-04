@@ -301,6 +301,15 @@ class FeriasBillingServiceTest {
     }
 
     @Test
+    fun `the summary lists the booking's payment notes, without the cancelled ones`() {
+        val paid = billed("60.00", InvoiceStatus.PAID)
+        billed("100.00", InvoiceStatus.CANCELLED)
+        val unpaid = billed("40.00", InvoiceStatus.SENT)
+
+        assertEquals(listOf(paid.id, unpaid.id), service.summary(booking).invoiceIds)
+    }
+
+    @Test
     fun `a waitlisted booking is not billed`() {
         booking.waitlisted = true
         service.bill(booking.id!!)

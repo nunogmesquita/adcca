@@ -45,6 +45,7 @@ import { t } from "@/i18n";
 import { formatDate, formatDateTime, formatDayShort, formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
 import { validateNif, yesterdayIso } from "@/utils/validation";
+import { BookingInvoices } from "./BookingInvoices";
 import { FeriasPaymentPreview } from "./FeriasPaymentPreview";
 
 const config = {
@@ -148,6 +149,11 @@ export function FeriasEnrollmentDetailPage() {
 								value={formatDateTime(section.enrollment.createdAt)}
 							/>
 						</div>
+						{/* Remounted when the amounts change, so an edit reloads the notes. */}
+						<BookingInvoices
+							key={`${section.enrollment.amountPaid}-${section.enrollment.amountDue}`}
+							invoiceIds={section.enrollment.invoiceIds ?? []}
+						/>
 					</DetailSection>
 
 					{/* Tiers */}
