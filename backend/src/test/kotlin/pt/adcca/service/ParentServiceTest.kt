@@ -30,7 +30,6 @@ import pt.adcca.model.Parent
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 
 @ExtendWith(MockitoExtension::class)
@@ -61,9 +60,6 @@ class ParentServiceTest {
 
     @Mock
     private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
-
-    @Mock
-    private lateinit var enrollmentSubmissionRepository: EnrollmentSubmissionRepository
 
     @Mock
     private lateinit var monthlyFeeService: MonthlyFeeService
@@ -252,7 +248,6 @@ class ParentServiceTest {
 
         whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(listOf(athlete))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(emptyList())
 
         // When
         val result = parentService.getParentById(parentId)
@@ -307,8 +302,15 @@ class ParentServiceTest {
 
         whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(listOf(athlete))
-        whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
-        whenever(settingsService.getSettings()).thenReturn(pt.adcca.model.AssociationSettings())
+        val settings = pt.adcca.model.AssociationSettings()
+        whenever(settingsService.getSettings()).thenReturn(settings)
+        val breakdown = pt.adcca.controller.dto.FeeBreakdownResponse(
+            basePrice = java.math.BigDecimal("30.00"),
+            discounts = emptyList(),
+            totalMonthlyFee = java.math.BigDecimal("30.00"),
+        )
+        whenever(monthlyFeeService.standardFee(athlete, settings))
+            .thenReturn(StandardFee(null, listOf(ActivityFee(enrollment, breakdown))))
 
         // When
         val result = parentService.getParentById(parentId)

@@ -32,7 +32,6 @@ import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.ParentRepository
 
 @Service
@@ -40,7 +39,6 @@ class ParentService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
-    private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val monthlyFeeService: MonthlyFeeService,
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
@@ -434,15 +432,13 @@ class ParentService(
         athlete: Athlete,
         settings: AssociationSettings,
     ): ParentAthleteResponse {
-        val submissions = enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)
-        val activeEnrollments = submissions
-            .flatMap { it.enrollments }
-            .filter { it.status.name == "ACTIVE" }
-        val activeSports = activeEnrollments.map { it.activity.sport }.distinct()
+        // The athlete's active enrollments, as the invoice bills them, whichever submission they came from.
+        val fee = monthlyFeeService.standardFee(athlete, settings)
+        val activeSports = fee.activities.map { it.enrollment.activity.sport }.distinct()
 
         val hasAthleteOverride = athlete.feeOverrideAmount != null
 
-        val enrollmentFees = monthlyFeeService.standardFee(athlete, activeEnrollments, settings).activities
+        val enrollmentFees = fee.activities
             .map { (enrollment, breakdown) ->
                 ParentAthleteEnrollmentFeeResponse(
                     enrollmentId = enrollment.id.toString(),
@@ -456,8 +452,8 @@ class ParentService(
                 )
             }
 
-        val totalMonthlyFee = monthlyFeeService.standardFee(athlete, settings).total.let { fee ->
-            if (fee.compareTo(BigDecimal.ZERO) == 0) null else fee.toDouble()
+        val totalMonthlyFee = fee.total.let { total ->
+            if (total.compareTo(BigDecimal.ZERO) == 0) null else total.toDouble()
         }
 
         return ParentAthleteResponse(
