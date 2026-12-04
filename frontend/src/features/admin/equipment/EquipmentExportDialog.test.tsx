@@ -114,14 +114,8 @@ describe("EquipmentExportDialog", () => {
 			writable: true,
 		});
 
-		// Mock link click
-		const clickMock = vi.fn();
-		vi.spyOn(document, "createElement").mockImplementation((tag: string) => {
-			if (tag === "a") {
-				return { href: "", download: "", click: clickMock } as unknown as HTMLElement;
-			}
-			return document.createElementNS("http://www.w3.org/1999/xhtml", tag);
-		});
+		// The download link is real (it joins the page for Firefox); only its click is stopped.
+		const clickMock = vi.spyOn(HTMLAnchorElement.prototype, "click").mockImplementation(() => {});
 
 		render(<EquipmentExportDialog open={true} onClose={vi.fn()} orders={mockOrders} />);
 
@@ -142,6 +136,7 @@ describe("EquipmentExportDialog", () => {
 
 		// Data should contain image URLs
 		expect(csvText).toContain("/images/equipments/");
+		expect(clickMock).toHaveBeenCalledTimes(1);
 
 		vi.restoreAllMocks();
 	});

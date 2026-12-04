@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { csvCell, csvRow } from "./csv";
+import { csvCell, csvContent, csvRow } from "./csv";
 
 describe("csvCell", () => {
 	it("quotes every cell and doubles inner quotes", () => {
@@ -25,5 +25,11 @@ describe("csvCell", () => {
 describe("csvRow", () => {
 	it("joins encoded cells with the separator", () => {
 		expect(csvRow(["a", "=b"], ";")).toBe(`"a";"'=b"`);
+	});
+});
+
+describe("csvContent", () => {
+	it("separates cells with ; and starts with a BOM, so Portuguese Excel opens it in columns", () => {
+		expect(csvContent(["Nome", "Dia"], [["Ana", "1"]])).toBe('﻿"Nome";"Dia"\n"Ana";"1"');
 	});
 });

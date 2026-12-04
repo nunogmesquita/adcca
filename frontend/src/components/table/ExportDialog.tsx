@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Button, Dialog } from "@/components/ui";
 import { t } from "@/i18n";
-import { csvRow } from "./csv";
+import { downloadCsv } from "./csv";
 import { loadPdfTable } from "./pdfTable";
 
 export interface ExportColumn {
@@ -104,12 +104,7 @@ export function ExportDialog({
 		const headers = exportCols.map((c) => c.label);
 		const rows = getExportData();
 
-		const csvContent = [csvRow(headers, ";"), ...rows.map((row) => csvRow(row, ";"))].join("\n");
-
-		// BOM for Excel to recognize UTF-8
-		const bom = "\uFEFF";
-		const blob = new Blob([bom + csvContent], { type: "text/csv;charset=utf-8;" });
-		downloadBlob(blob, `${title}.csv`);
+		downloadCsv(`${title}.csv`, headers, rows);
 	}
 
 	async function exportPDF() {
@@ -469,17 +464,6 @@ function escapeHtml(str: string): string {
 		.replaceAll("<", "&lt;")
 		.replaceAll(">", "&gt;")
 		.replaceAll('"', "&quot;");
-}
-
-function downloadBlob(blob: Blob, filename: string) {
-	const url = URL.createObjectURL(blob);
-	const a = document.createElement("a");
-	a.href = url;
-	a.download = filename;
-	document.body.appendChild(a);
-	a.click();
-	a.remove();
-	URL.revokeObjectURL(url);
 }
 
 function loadImageAsBase64(url: string): Promise<string> {

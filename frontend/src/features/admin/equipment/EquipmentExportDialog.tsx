@@ -1,6 +1,6 @@
 import { useMemo, useState } from "react";
 import type { EquipmentOrderResponse } from "@/api/equipment";
-import { csvRow } from "@/components/table/csv";
+import { downloadCsv } from "@/components/table/csv";
 import {
 	type ExportColumn,
 	printTable,
@@ -123,24 +123,11 @@ export function EquipmentExportDialog({
 	function handleCsv() {
 		const columns = mode === "per-order" ? perOrderColumns : perItemColumns;
 		const data: Record<string, string>[] = mode === "per-order" ? perOrderData : perItemData;
-		const header = csvRow(
+		downloadCsv(
+			`equipamentos_${mode}_${todayIso()}.csv`,
 			columns.map((c) => c.label),
-			";",
+			data.map((row) => columns.map((c) => row[c.key] ?? "")),
 		);
-		const rows = data.map((row) =>
-			csvRow(
-				columns.map((c) => row[c.key] ?? ""),
-				";",
-			),
-		);
-		const csv = [header, ...rows].join("\n");
-		const blob = new Blob([`\uFEFF${csv}`], { type: "text/csv;charset=utf-8;" });
-		const url = URL.createObjectURL(blob);
-		const a = document.createElement("a");
-		a.href = url;
-		a.download = `equipamentos_${mode}_${todayIso()}.csv`;
-		a.click();
-		URL.revokeObjectURL(url);
 		onClose();
 	}
 
