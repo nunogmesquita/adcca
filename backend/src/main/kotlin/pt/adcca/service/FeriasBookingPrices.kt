@@ -1,14 +1,11 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
-import java.math.RoundingMode
 import java.time.LocalDate
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.FeriasDesportivasEdition
 import pt.adcca.model.FeriasDesportivasEnrollment
-
-private val HUNDRED: BigDecimal = BigDecimal.ONE.movePointRight(2)
 
 /**
  * Prices a Férias booking: its days at the rates it was booked at (a snapshot), less the sibling
@@ -55,6 +52,6 @@ object FeriasBookingPrices {
     /** The bigger of the sibling and educator discounts; they never add up. */
     private fun net(booking: FeriasDesportivasEnrollment, gross: BigDecimal): BigDecimal {
         val percent = booking.effectiveDiscountPercent() ?: return gross
-        return gross.multiply(HUNDRED.subtract(percent)).divide(HUNDRED, 2, RoundingMode.HALF_UP)
+        return FeriasPricing.lessPercent(gross, percent)
     }
 }

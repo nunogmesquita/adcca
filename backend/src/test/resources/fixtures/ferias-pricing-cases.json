@@ -1,0 +1,53 @@
+{
+  "_comment": "Férias prices the frontend shows and the backend charges, checked by FeriasPricingCasesTest (backend) and feriasPricing.test.ts (frontend). Amounts are euros as strings; discountPercent is the sibling or educator discount.",
+  "cases": [
+    {
+      "name": "a full week at the week price and two more days at the day price",
+      "openDays": ["2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10", "2026-07-13", "2026-07-14", "2026-07-15", "2026-07-16", "2026-07-17"],
+      "selected": ["2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10", "2026-07-13", "2026-07-14"],
+      "prices": { "day": "15.00", "week": "60.00", "edition": null },
+      "discountPercent": null,
+      "expected": { "total": "90.00", "fullWeeks": 1, "individualDays": 2, "fullEdition": false }
+    },
+    {
+      "name": "a short week never costs more than its days",
+      "openDays": ["2026-07-09", "2026-07-10"],
+      "selected": ["2026-07-09", "2026-07-10"],
+      "prices": { "day": "15.00", "week": "60.00", "edition": null },
+      "discountPercent": null,
+      "expected": { "total": "30.00", "fullWeeks": 0, "individualDays": 2, "fullEdition": false }
+    },
+    {
+      "name": "every open day at the edition price when that is cheaper",
+      "openDays": ["2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10", "2026-07-13", "2026-07-14", "2026-07-15", "2026-07-16", "2026-07-17"],
+      "selected": ["2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10", "2026-07-13", "2026-07-14", "2026-07-15", "2026-07-16", "2026-07-17"],
+      "prices": { "day": "15.00", "week": "60.00", "edition": "100.00" },
+      "discountPercent": null,
+      "expected": { "total": "100.00", "fullWeeks": 0, "individualDays": 0, "fullEdition": true }
+    },
+    {
+      "name": "a full week is its days added up when there is no week price",
+      "openDays": ["2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10"],
+      "selected": ["2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10"],
+      "prices": { "day": "15.00", "week": null, "edition": null },
+      "discountPercent": null,
+      "expected": { "total": "75.00", "fullWeeks": 0, "individualDays": 5, "fullEdition": false }
+    },
+    {
+      "name": "a discount ending in half a cent rounds up (floats gave 1.95)",
+      "openDays": ["2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10"],
+      "selected": ["2026-07-06"],
+      "prices": { "day": "2.30", "week": null, "edition": null },
+      "discountPercent": "15",
+      "expected": { "total": "1.96", "fullWeeks": 0, "individualDays": 1, "fullEdition": false }
+    },
+    {
+      "name": "a fractional discount on days whose sum is not exact in floats",
+      "openDays": ["2026-07-06", "2026-07-07", "2026-07-08", "2026-07-09", "2026-07-10"],
+      "selected": ["2026-07-06", "2026-07-07", "2026-07-08"],
+      "prices": { "day": "12.10", "week": "50.00", "edition": null },
+      "discountPercent": "12.5",
+      "expected": { "total": "31.76", "fullWeeks": 0, "individualDays": 3, "fullEdition": false }
+    }
+  ]
+}
