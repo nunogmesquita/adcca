@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Clock
 import java.time.LocalDate
 import net.javacrumbs.shedlock.spring.annotation.SchedulerLock
 import org.slf4j.LoggerFactory
@@ -16,6 +17,7 @@ import pt.adcca.config.BusinessTime
 @Component
 class PaymentReminderScheduler(
     private val paymentReminderService: PaymentReminderService,
+    private val clock: Clock,
 ) {
 
     private val log = LoggerFactory.getLogger(PaymentReminderScheduler::class.java)
@@ -23,7 +25,7 @@ class PaymentReminderScheduler(
     @Scheduled(cron = "0 0 9 * * *", zone = BusinessTime.ZONE)
     @SchedulerLock(name = "paymentReminders", lockAtLeastFor = "5m", lockAtMostFor = "30m")
     fun run() {
-        runForDate(BusinessTime.today())
+        runForDate(LocalDate.now(clock))
     }
 
     /** Testable seam: runs the sweep as if today were [today]. */

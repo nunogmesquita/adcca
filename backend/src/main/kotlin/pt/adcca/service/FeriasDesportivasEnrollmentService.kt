@@ -76,6 +76,7 @@ class FeriasDesportivasEnrollmentService(
     private fun autoCloseFeriasIfFull(edition: FeriasDesportivasEdition) {
         if (edition.waitlistEnabled || !availability.everyDayFull(edition)) return
         edition.isOpen = false
+        edition.closedWhenFull = true
         editionRepository.save(edition)
     }
 

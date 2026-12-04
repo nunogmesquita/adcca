@@ -1,12 +1,8 @@
 import { lazy, Suspense } from "react";
 import { Route, Routes } from "react-router";
-import { ProtectedRoute } from "./auth/ProtectedRoute";
 import { Layout } from "./components/layout";
 import { RouteErrorBoundary } from "./components/RouteErrorBoundary";
 import { PageLoading } from "./components/ui/PageLoading";
-import { ChangePasswordPage } from "./pages/auth/ChangePasswordPage";
-import { ForgotPasswordPage } from "./pages/auth/ForgotPasswordPage";
-import { LoginPage } from "./pages/auth/LoginPage";
 import { HomePage } from "./pages/HomePage";
 import { NotFoundPage } from "./pages/NotFoundPage";
 
@@ -93,6 +89,20 @@ const HoopiPage = lazy(() =>
 const RentalPage = lazy(() =>
 	import("./pages/sports/RentalPage").then((m) => ({ default: m.RentalPage })),
 );
+// Everything that signs in with Cognito sits behind AuthShell, so the public pages never load it.
+const AuthShell = lazy(() => import("./auth/AuthShell").then((m) => ({ default: m.AuthShell })));
+const ProtectedRoute = lazy(() =>
+	import("./auth/ProtectedRoute").then((m) => ({ default: m.ProtectedRoute })),
+);
+const LoginPage = lazy(() =>
+	import("./pages/auth/LoginPage").then((m) => ({ default: m.LoginPage })),
+);
+const ChangePasswordPage = lazy(() =>
+	import("./pages/auth/ChangePasswordPage").then((m) => ({ default: m.ChangePasswordPage })),
+);
+const ForgotPasswordPage = lazy(() =>
+	import("./pages/auth/ForgotPasswordPage").then((m) => ({ default: m.ForgotPasswordPage })),
+);
 const AdminApp = lazy(() =>
 	import("./features/admin/AdminApp").then((m) => ({ default: m.AdminApp })),
 );
@@ -148,22 +158,38 @@ function AppRoutes() {
 				<Route path="*" element={<NotFoundPage />} />
 			</Route>
 
-			{/* Auth pages */}
-			<Route path="login" element={<LoginPage />} />
-			<Route path="alterar-password" element={<ChangePasswordPage />} />
-			<Route path="recuperar-password" element={<ForgotPasswordPage />} />
-
-			{/* Admin and coach panels (protected), each its own chunk: public visitors never load them */}
+			{/* Sign-in pages and the admin and coach panels (each panel its own chunk) */}
 			<Route
-				path="admin/*"
 				element={
-					<ProtectedRoute requiredRole="ADMIN">
-						<Suspense fallback={<PageLoading />}>
-							<AdminApp />
-						</Suspense>
-					</ProtectedRoute>
+					<Suspense fallback={<PageLoading />}>
+						<AuthShell />
+					</Suspense>
 				}
-			/>
+			>
+				<Route path="login" element={<LoginPage />} />
+				<Route path="alterar-password" element={<ChangePasswordPage />} />
+				<Route path="recuperar-password" element={<ForgotPasswordPage />} />
+				<Route
+					path="admin/*"
+					element={
+						<ProtectedRoute requiredRole="ADMIN">
+							<Suspense fallback={<PageLoading />}>
+								<AdminApp />
+							</Suspense>
+						</ProtectedRoute>
+					}
+				/>
+				<Route
+					path="treinador/*"
+					element={
+						<ProtectedRoute requiredRole="COACH">
+							<Suspense fallback={<PageLoading />}>
+								<CoachApp />
+							</Suspense>
+						</ProtectedRoute>
+					}
+				/>
+			</Route>
 			{/* The parent portal: signed in with the emailed code, not a Cognito account */}
 			<Route
 				path="encarregado/*"
@@ -171,16 +197,6 @@ function AppRoutes() {
 					<Suspense fallback={<PageLoading />}>
 						<ParentApp />
 					</Suspense>
-				}
-			/>
-			<Route
-				path="treinador/*"
-				element={
-					<ProtectedRoute requiredRole="COACH">
-						<Suspense fallback={<PageLoading />}>
-							<CoachApp />
-						</Suspense>
-					</ProtectedRoute>
 				}
 			/>
 		</Routes>

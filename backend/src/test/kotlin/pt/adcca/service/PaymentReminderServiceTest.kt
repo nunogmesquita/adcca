@@ -19,6 +19,7 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.times
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
@@ -47,6 +48,7 @@ class PaymentReminderServiceTest {
             paymentNoticeService,
             settingsService,
             org.springframework.transaction.support.TransactionOperations.withoutTransaction(),
+            TestClock(),
         )
     }
 

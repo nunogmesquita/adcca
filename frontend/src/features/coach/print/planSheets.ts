@@ -2,6 +2,7 @@ import type { TeamCalendar } from "@/api/coachCalendar";
 import { fetchWeekPlan, type SeasonPlan } from "@/api/coachPlan";
 import { fetchWarmup, type WarmupContent } from "@/api/coachWarmup";
 import { t } from "@/i18n";
+import { formatMonth } from "@/utils/dateUtils";
 import {
 	addDays,
 	lisbonParts,
@@ -17,8 +18,6 @@ import { monthSheet } from "./monthSheet";
 import { seasonSheet } from "./seasonSheet";
 import { warmupSheet } from "./warmupSheet";
 import { weekSheet } from "./weekSheet";
-
-const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
 
 interface PlanSheetsInput {
 	readonly teamId: string;
@@ -61,6 +60,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 	const month = monthKey(focus);
 	const number = weekNumber(settings.trainingStart, monday);
 	const first = monthStart(month);
+	// biome-ignore lint/complexity/useMathMinMax: ISO date strings, not numbers
 	const from = first > today ? first : today;
 	const game =
 		events.find((e) => {
@@ -99,7 +99,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 		{
 			id: "month",
 			label: t("coach.print.sheetMonth"),
-			hint: monthFormat.format(new Date(`${first}T00:00:00Z`)),
+			hint: formatMonth(first.slice(0, 7), "long"),
 			landscape: true,
 			fileName: `mes-${month}-${slug(team)}`,
 			options: ["handFill", "internalNotes"],

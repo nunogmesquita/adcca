@@ -248,6 +248,51 @@ class FeriasDesportivasEnrollmentServiceTest {
     }
 
     @Test
+    fun `an edition closed because it was full reopens when a place frees`() {
+        edition.maxCapacity = 1
+        val ana = book(name = "Ana", nif = "111111111", days = july(6, 7, 8, 9, 10, 13, 14, 15)).confirmed!!
+        assertFalse(edition.isOpen)
+
+        service.cancelEnrollment(ana.id!!)
+        waitlist.offerFreedPlaces(edition.id!!)
+
+        assertTrue(edition.isOpen)
+        assertFalse(edition.closedWhenFull)
+    }
+
+    @Test
+    fun `an edition an admin closed stays closed when a place frees`() {
+        edition.maxCapacity = 1
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        edition.isOpen = false
+
+        service.cancelEnrollment(ana.id!!)
+        waitlist.offerFreedPlaces(edition.id!!)
+
+        assertFalse(edition.isOpen)
+    }
+
+    @Test
+    fun `a day that frees while a child holds an offer is offered to them once they answer`() {
+        edition.maxCapacity = 1
+        edition.waitlistEnabled = true
+        val ana = book(name = "Ana", nif = "111111111", days = july(6)).confirmed!!
+        val bia = book(parent = joana, name = "Bia", nif = "222222222", days = july(7)).confirmed!!
+        val joao = book(days = july(6, 7))
+
+        service.cancelEnrollment(ana.id!!)
+        val first = waitlist.offerFreedPlaces(edition.id!!).single()
+        service.cancelEnrollment(bia.id!!)
+        assertEquals(emptyList<pt.adcca.model.FeriasOffer>(), waitlist.offerFreedPlaces(edition.id!!))
+
+        waitlist.answer(first.id!!, maria, july(6))
+
+        val second = offers.single { it.status == pt.adcca.model.FeriasOfferStatus.OPEN }
+        assertEquals(joao.waitlisted!!.id, second.waitlistedEnrollment.id)
+        assertEquals(listOf("2026-07-07"), second.days)
+    }
+
+    @Test
     fun `a freed day is offered and held, and accepting it joins the confirmed booking`() {
         edition.maxCapacity = 1
         edition.waitlistEnabled = true

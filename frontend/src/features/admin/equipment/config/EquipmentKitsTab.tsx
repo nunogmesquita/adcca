@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
 	createKitGroup,
 	deleteKitGroup,
@@ -8,7 +8,7 @@ import {
 	type KitGroupResponse,
 	updateKitGroup,
 } from "@/api/equipment";
-import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
+import { Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
@@ -18,20 +18,26 @@ export function EquipmentKitsTab() {
 	const [kits, setKits] = useState<KitGroupResponse[]>([]);
 	const [items, setItems] = useState<EquipmentItem[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [loadFailed, setLoadFailed] = useState(false);
 	const [showForm, setShowForm] = useState(false);
 	const [editingKit, setEditingKit] = useState<KitGroupResponse | null>(null);
 	const [deletingKit, setDeletingKit] = useState<KitGroupResponse | null>(null);
 	const [saving, setSaving] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	useEffect(() => {
+	const load = useCallback(() => {
+		setLoading(true);
+		setLoadFailed(false);
 		Promise.all([fetchKitGroups(), fetchEquipmentItems()])
 			.then(([allKits, allItems]) => {
 				setKits(allKits);
 				setItems(allItems);
 			})
+			.catch(() => setLoadFailed(true))
 			.finally(() => setLoading(false));
 	}, []);
+
+	useEffect(load, [load]);
 
 	async function handleCreate(data: KitFormData) {
 		setSaving(true);
@@ -86,6 +92,10 @@ export function EquipmentKitsTab() {
 
 	if (loading) {
 		return <LoadingState />;
+	}
+
+	if (loadFailed) {
+		return <LoadError onRetry={load} />;
 	}
 
 	if (showForm || editingKit) {

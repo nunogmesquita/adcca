@@ -31,11 +31,6 @@ export const RELATIONS = [
 	{ key: "OUTRO", label: pt.data.relations.OUTRO },
 ] as const;
 
-export const GENDERS = [
-	{ key: "M", label: pt.data.genders.M },
-	{ key: "F", label: pt.data.genders.F },
-] as const;
-
 export const WEEKDAYS = [
 	{ key: "MONDAY", label: pt.data.weekdays.MONDAY, shortLabel: pt.data.weekdaysShort.MONDAY },
 	{ key: "TUESDAY", label: pt.data.weekdays.TUESDAY, shortLabel: pt.data.weekdaysShort.TUESDAY },

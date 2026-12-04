@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import org.junit.jupiter.api.Assertions.assertEquals
@@ -10,10 +11,12 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
+import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 import pt.adcca.model.FinancialCategory
 import pt.adcca.model.FinancialEntry
 import pt.adcca.model.LineItemType
@@ -27,6 +30,9 @@ import pt.adcca.repository.InvoiceRepository
 
 @ExtendWith(MockitoExtension::class)
 class FinancialReportServiceTest {
+
+    @Spy
+    private var clock: Clock = TestClock()
 
     @InjectMocks
     private lateinit var service: FinancialReportService
@@ -52,7 +58,7 @@ class FinancialReportServiceTest {
 
     @Test
     fun `resolveDateRange THIS_MONTH returns current month boundaries`() {
-        val today = LocalDate.now()
+        val today = TestClock.TODAY
         val expected = YearMonth.from(today).atDay(1) to YearMonth.from(today).atEndOfMonth()
 
         val result = service.resolveDateRange(FinancialPeriod.THIS_MONTH, null, null)
@@ -62,7 +68,7 @@ class FinancialReportServiceTest {
 
     @Test
     fun `resolveDateRange THIS_YEAR returns year boundaries`() {
-        val today = LocalDate.now()
+        val today = TestClock.TODAY
         val expected = LocalDate.of(today.year, 1, 1) to LocalDate.of(today.year, 12, 31)
 
         val result = service.resolveDateRange(FinancialPeriod.THIS_YEAR, null, null)
@@ -72,7 +78,7 @@ class FinancialReportServiceTest {
 
     @Test
     fun `resolveDateRange LAST_YEAR returns previous year boundaries`() {
-        val today = LocalDate.now()
+        val today = TestClock.TODAY
         val lastYear = today.year - 1
         val expected = LocalDate.of(lastYear, 1, 1) to LocalDate.of(lastYear, 12, 31)
 
@@ -94,7 +100,7 @@ class FinancialReportServiceTest {
 
     @Test
     fun `resolveDateRange null defaults to THIS_YEAR`() {
-        val today = LocalDate.now()
+        val today = TestClock.TODAY
         val expected = LocalDate.of(today.year, 1, 1) to LocalDate.of(today.year, 12, 31)
 
         val result = service.resolveDateRange(null, null, null)
@@ -246,8 +252,8 @@ class FinancialReportServiceTest {
 
         assertEquals(12, result.yearOverYear.currentYearData.size)
         assertEquals(12, result.yearOverYear.previousYearData.size)
-        assertEquals(LocalDate.now().year, result.yearOverYear.currentYear)
-        assertEquals(LocalDate.now().year - 1, result.yearOverYear.previousYear)
+        assertEquals(TestClock.TODAY.year, result.yearOverYear.currentYear)
+        assertEquals(TestClock.TODAY.year - 1, result.yearOverYear.previousYear)
     }
 
     // --- Report data tests ---
@@ -281,7 +287,7 @@ class FinancialReportServiceTest {
         assertEquals("FUTSAL", result.revenueBySport[0].sport)
         assertEquals(1, result.topDebtors.size)
         assertEquals("Ana", result.topDebtors[0].parentName)
-        assertEquals("Ano ${LocalDate.now().year}", result.periodLabel)
+        assertEquals("Ano ${TestClock.TODAY.year}", result.periodLabel)
     }
 
     @Test

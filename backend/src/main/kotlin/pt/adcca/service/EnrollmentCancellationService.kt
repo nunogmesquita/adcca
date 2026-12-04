@@ -1,6 +1,6 @@
 package pt.adcca.service
 
-import java.time.Instant
+import java.time.Clock
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
 import pt.adcca.model.Enrollment
@@ -20,6 +20,7 @@ class EnrollmentCancellationService(
     private val enrollmentRepository: EnrollmentRepository,
     private val waitlistPromotionService: WaitlistPromotionService,
     private val teamAthleteRepository: TeamAthleteRepository,
+    private val clock: Clock,
 ) {
 
     /** Cancels an already-loaded enrollment (no-op if already cancelled) and runs side effects. */
@@ -32,7 +33,7 @@ class EnrollmentCancellationService(
         val activityId = enrollment.activity.id!!
 
         enrollment.status = EnrollmentStatus.CANCELLED
-        enrollment.cancelledAt = Instant.now()
+        enrollment.cancelledAt = clock.instant()
         enrollmentRepository.save(enrollment)
 
         // An activity kept until this one had a place now simply stays.

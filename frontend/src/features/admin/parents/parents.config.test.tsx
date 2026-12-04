@@ -11,7 +11,7 @@ const parent = {
 } as ParentListItem;
 
 function renderName(genders: Map<string, Gender | null>) {
-	render(<>{renderParentCell(parent, "name", genders)}</>);
+	render(renderParentCell(parent, "name", genders));
 }
 
 describe("renderParentCell name badge", () => {

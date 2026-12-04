@@ -2,6 +2,7 @@ import type { NewsArticle } from "@/api/news";
 import { fetchAdminNews } from "@/api/news";
 import { Badge } from "@/components/ui";
 import { t } from "@/i18n";
+import { formatLongDate } from "@/utils/dateUtils";
 import type { AdminListConfig } from "../shared/useAdminList";
 
 export type NewsSortField = "title" | "publishedAt" | "visible";
@@ -48,16 +49,10 @@ export const newsConfig: AdminListConfig<NewsArticle, NewsSortField> = {
 	exportMapper: (article) => ({
 		title: article.title,
 		summary: article.summary,
-		publishedAt: formatNewsDate(article.publishedAt),
+		publishedAt: formatLongDate(article.publishedAt),
 		visible: article.visible ? t("admin.news.visible") : t("admin.news.hidden"),
 	}),
 };
-
-export function formatNewsDate(date: string) {
-	return new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" }).format(
-		new Date(`${date}T12:00:00`),
-	);
-}
 
 export function createNewsCellRenderer(onToggleVisibility?: (article: NewsArticle) => void) {
 	return function renderNewsCell(article: NewsArticle, field: NewsSortField) {
@@ -70,7 +65,7 @@ export function createNewsCellRenderer(onToggleVisibility?: (article: NewsArticl
 					</div>
 				);
 			case "publishedAt":
-				return formatNewsDate(article.publishedAt);
+				return formatLongDate(article.publishedAt);
 			case "visible":
 				return (
 					<VisibilityToggle

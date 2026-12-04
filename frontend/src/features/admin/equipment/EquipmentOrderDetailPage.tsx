@@ -17,7 +17,7 @@ import {
 	updateEquipmentOrderStatus,
 } from "@/api/equipment";
 import { apiErrorMessage } from "@/api/http";
-import { Field } from "@/components/form";
+import { Field, QuantityStepper } from "@/components/form";
 import {
 	Alert,
 	BackLink,
@@ -36,7 +36,6 @@ import { t } from "@/i18n";
 import { formatDateTime, formatMonth } from "@/utils/dateUtils";
 import { kitLabel } from "@/utils/kitLabel";
 import { money } from "@/utils/money";
-import { toQuantity } from "@/utils/quantity";
 import { shortName } from "@/utils/shortName";
 import { KitLinesEditor } from "./KitLinesEditor";
 import {
@@ -658,20 +657,15 @@ function ItemsSection({
 												)}
 											</td>
 											<td className="py-2 pr-4 text-center">
-												<input
-													type="number"
-													min={0}
-													max={99}
-													step={1}
+												<QuantityStepper
+													label={itemName}
 													value={item.quantity}
-													onChange={(e) => {
-														const quantity = toQuantity(e.target.value, 99);
+													max={99}
+													onChange={(quantity) =>
 														updateItems((items) =>
 															items.map((i) => (i.itemId === item.itemId ? { ...i, quantity } : i)),
-														);
-													}}
-													aria-label={t("admin.equipment.colQty")}
-													className="w-14 rounded border border-border bg-surface px-2 py-1 text-center text-sm"
+														)
+													}
 												/>
 											</td>
 											<td className="py-2 text-right">

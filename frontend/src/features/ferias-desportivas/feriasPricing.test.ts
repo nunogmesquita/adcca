@@ -1,6 +1,8 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
-import { editionWeeks, feriasPricing, openDays } from "./feriasPricing";
+import { editionWeeks, feriasPricing, openDays, priceDays } from "./feriasPricing";
 
 // Two weeks: Mon 6 – Fri 10 July and Mon 13 – Wed 15 July 2026 (a short week).
 const edition = {
@@ -99,5 +101,37 @@ describe("feriasPricing", () => {
 		// One day short, or no edition price for this rate: normal day and week prices.
 		expect(feriasPricing(withEditionPrice, everyDay.slice(1), true).fullEdition).toBe(false);
 		expect(feriasPricing(withEditionPrice, everyDay, false).fullEdition).toBe(false);
+	});
+});
+
+/** The cases the backend's FeriasPricingCasesTest checks too, so the two prices cannot drift. */
+interface SharedCase {
+	name: string;
+	openDays: string[];
+	selected: string[];
+	prices: { day: string; week: string | null; edition: string | null };
+	discountPercent: string | null;
+	expected: { total: string; fullWeeks: number; individualDays: number; fullEdition: boolean };
+}
+const shared: { cases: SharedCase[] } = JSON.parse(
+	readFileSync(
+		resolve(__dirname, "../../../../backend/src/test/resources/fixtures/ferias-pricing-cases.json"),
+		"utf8",
+	),
+);
+const euros = (value: string | null) => (value === null ? null : Number(value));
+
+describe("priceDays matches the backend", () => {
+	it.each(shared.cases)("$name", (c) => {
+		const price = priceDays(
+			c.openDays,
+			c.selected,
+			{ day: Number(c.prices.day), week: euros(c.prices.week), edition: euros(c.prices.edition) },
+			euros(c.discountPercent),
+		);
+		expect(price.total.toFixed(2)).toBe(c.expected.total);
+		expect(price.fullWeeks).toBe(c.expected.fullWeeks);
+		expect(price.individualDays).toBe(c.expected.individualDays);
+		expect(price.fullEdition).toBe(c.expected.fullEdition);
 	});
 });

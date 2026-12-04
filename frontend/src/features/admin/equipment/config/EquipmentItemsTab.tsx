@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
 	createEquipmentItem,
 	deleteEquipmentItem,
@@ -8,7 +8,7 @@ import {
 	updateEquipmentItem,
 	uploadEquipmentImage,
 } from "@/api/equipment";
-import { Button, ConfirmDialog, LoadingState } from "@/components/ui";
+import { Button, ConfirmDialog, LoadError, LoadingState } from "@/components/ui";
 import { t } from "@/i18n";
 import { money } from "@/utils/money";
 import { EquipmentItemForm, type ItemFormData } from "./EquipmentItemForm";
@@ -17,19 +17,25 @@ export function EquipmentItemsTab() {
 	const [items, setItems] = useState<EquipmentItem[]>([]);
 	const [sizes, setSizes] = useState<string[]>([]);
 	const [loading, setLoading] = useState(true);
+	const [loadFailed, setLoadFailed] = useState(false);
 	const [showForm, setShowForm] = useState(false);
 	const [editingItem, setEditingItem] = useState<EquipmentItem | null>(null);
 	const [deletingItem, setDeletingItem] = useState<EquipmentItem | null>(null);
 	const [saving, setSaving] = useState(false);
 
-	useEffect(() => {
+	const load = useCallback(() => {
+		setLoading(true);
+		setLoadFailed(false);
 		Promise.all([fetchEquipmentItems(), fetchAvailableSizes()])
 			.then(([allItems, allSizes]) => {
 				setItems(allItems);
 				setSizes(allSizes);
 			})
+			.catch(() => setLoadFailed(true))
 			.finally(() => setLoading(false));
 	}, []);
+
+	useEffect(load, [load]);
 
 	function replaceItem(updated: EquipmentItem) {
 		setItems((prev) => prev.map((i) => (i.id === updated.id ? updated : i)));
@@ -101,6 +107,10 @@ export function EquipmentItemsTab() {
 
 	if (loading) {
 		return <LoadingState />;
+	}
+
+	if (loadFailed) {
+		return <LoadError onRetry={load} />;
 	}
 
 	if (showForm || editingItem) {

@@ -70,35 +70,41 @@ export interface FeriasPricing {
 	discount: number;
 }
 
-/** [gross] less [percent]%, rounded to cents as the backend does. */
-function lessPercent(gross: number, percent: number | null): number {
-	if (!percent) return gross;
-	return Math.round(gross * (100 - percent)) / 100;
+/** Euros to whole cents, so the sums below are exact as the backend's BigDecimal ones are. */
+const cents = (euros: number): number => Math.round(euros * 100);
+
+/** [grossCents] less [percent]%, rounded half up to the cent as the backend does. */
+function lessPercent(grossCents: number, percent: number | null): number {
+	if (!percent) return grossCents;
+	const scaled = grossCents * Math.round((100 - percent) * 100);
+	return Math.floor((scaled + 5000) / 10000);
+}
+
+/** The rates a booking is priced at, in euros; week and edition prices are optional. */
+export interface FeriasRates {
+	day: number;
+	week: number | null;
+	edition: number | null;
 }
 
 /**
- * The price of [selectedDays], as the backend charges it (FeriasPricing): a week whose open days are
- * all booked costs the week price and every open day of the edition the edition price, each only when
- * cheaper than the days added up. ADCCA athletes pay the athlete rates.
+ * The price of [selectedDays] out of the edition's [openDays], as the backend charges it
+ * (FeriasPricing): a week whose open days are all booked costs the week price and every open day of
+ * the edition the edition price, each only when cheaper than the days added up.
  */
-export function feriasPricing(
-	edition: FeriasDesportivasEdition,
+export function priceDays(
+	openDays: string[],
 	selectedDays: string[],
-	isAdccaAthlete: boolean,
-	/** The sibling discount the booking gets, if any. */
+	rates: FeriasRates,
 	discountPercent: number | null = null,
 ): FeriasPricing {
-	const dayPrice =
-		(isAdccaAthlete ? edition.pricePerDayAthlete : edition.pricePerDayNonAthlete) ?? 0;
-	const weekPrice =
-		(isAdccaAthlete ? edition.pricePerWeekAthlete : edition.pricePerWeekNonAthlete) ?? null;
-	const editionPrice =
-		(isAdccaAthlete ? edition.pricePerEditionAthlete : edition.pricePerEditionNonAthlete) ?? null;
+	const dayPrice = cents(rates.day);
+	const weekPrice = rates.week === null ? null : cents(rates.week);
+	const editionPrice = rates.edition === null ? null : cents(rates.edition);
 	const selected = new Set(selectedDays);
-	const open = openDays(edition);
 
 	const openByWeek = new Map<string, string[]>();
-	for (const day of open)
+	for (const day of openDays)
 		openByWeek.set(weekKey(day), [...(openByWeek.get(weekKey(day)) ?? []), day]);
 	const bookedByWeek = new Map<string, number>();
 	for (const day of selected)
@@ -122,17 +128,36 @@ export function feriasPricing(
 	}
 
 	const everyDay =
-		open.length > 0 && open.length === selected.size && open.every((d) => selected.has(d));
+		openDays.length > 0 &&
+		openDays.length === selected.size &&
+		openDays.every((d) => selected.has(d));
 	const full = editionPrice !== null && everyDay && editionPrice < total;
 	const gross = full ? (editionPrice as number) : total;
 	const net = lessPercent(gross, discountPercent);
 	return {
-		total: net,
+		total: net / 100,
 		fullWeeks: full ? 0 : fullWeeks,
 		individualDays: full ? 0 : individualDays,
-		dayPrice,
-		weekPrice,
+		dayPrice: rates.day,
+		weekPrice: rates.week,
 		fullEdition: full,
-		discount: gross - net,
+		discount: (gross - net) / 100,
 	};
+}
+
+/** The price of [selectedDays] in [edition]: [priceDays] at the athlete or the other rates. */
+export function feriasPricing(
+	edition: FeriasDesportivasEdition,
+	selectedDays: string[],
+	isAdccaAthlete: boolean,
+	/** The sibling discount the booking gets, if any. */
+	discountPercent: number | null = null,
+): FeriasPricing {
+	const rates: FeriasRates = {
+		day: (isAdccaAthlete ? edition.pricePerDayAthlete : edition.pricePerDayNonAthlete) ?? 0,
+		week: (isAdccaAthlete ? edition.pricePerWeekAthlete : edition.pricePerWeekNonAthlete) ?? null,
+		edition:
+			(isAdccaAthlete ? edition.pricePerEditionAthlete : edition.pricePerEditionNonAthlete) ?? null,
+	};
+	return priceDays(openDays(edition), selectedDays, rates, discountPercent);
 }

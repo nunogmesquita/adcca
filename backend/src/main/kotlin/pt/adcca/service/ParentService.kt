@@ -1,10 +1,7 @@
 package pt.adcca.service
 
-import pt.adcca.model.ParentChangeActor
-import pt.adcca.service.familychanges.FamilyChangeLogService
-import pt.adcca.service.familychanges.FamilyFields
-
 import java.math.BigDecimal
+import java.time.Clock
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -26,6 +23,7 @@ import pt.adcca.model.AssociationSettings
 import pt.adcca.model.Athlete
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.Parent
+import pt.adcca.model.ParentChangeActor
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
 import pt.adcca.model.enums.ParentRelation
@@ -33,6 +31,8 @@ import pt.adcca.repository.AthleteCoGuardianRepository
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.ParentRepository
+import pt.adcca.service.familychanges.FamilyChangeLogService
+import pt.adcca.service.familychanges.FamilyFields
 
 @Service
 class ParentService(
@@ -46,6 +46,7 @@ class ParentService(
     private val pendingPurchases: PendingPurchases,
     private val familyChangeLog: FamilyChangeLogService,
     private val coGuardianRepository: AthleteCoGuardianRepository,
+    private val clock: Clock,
 ) {
 
     @Transactional
@@ -112,7 +113,7 @@ class ParentService(
                 ?.also {
                     // Back from the archive by signing up again: the bell tells the admin.
                     it.deletedAt = null
-                    it.reactivatedAt = java.time.Instant.now()
+                    it.reactivatedAt = clock.instant()
                 }
             ?: return parentRepository.save(
                 Parent(
@@ -327,7 +328,7 @@ class ParentService(
                 Messages.PARENT_HAS_PENDING_PURCHASES.format(pending.joinToString()),
             )
         }
-        parent.deletedAt = java.time.Instant.now()
+        parent.deletedAt = clock.instant()
         parentRepository.save(parent)
     }
 

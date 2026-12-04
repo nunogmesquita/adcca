@@ -1,6 +1,6 @@
-import { CheckboxField, Field, SelectField } from "@/components/form";
+import { CheckboxField, Field, GenderField, SelectField } from "@/components/form";
 import { YesNoField } from "@/components/form/YesNoField";
-import { GENDERS, SCHOOL_YEARS } from "@/data/constants.ts";
+import { SCHOOL_YEARS } from "@/data/constants.ts";
 import { t } from "@/i18n";
 import {
 	CC_MAX_LENGTH,
@@ -96,14 +96,7 @@ export function AthleteFieldsGrid({
 				onChange={onBirthDate}
 				required
 			/>
-			<SelectField
-				label={t("admin.shared.fieldLabels.gender")}
-				value={gender}
-				options={GENDERS.map((g) => ({ value: g.key, label: g.label }))}
-				editing={editing}
-				onChange={onGender}
-				required
-			/>
+			<GenderField value={gender} editing={editing} onChange={onGender} required />
 			<SelectField
 				label={t("admin.shared.fieldLabels.schoolYear")}
 				value={schoolYear}

@@ -1,9 +1,8 @@
 package pt.adcca.service
 
-import pt.adcca.config.BusinessTime
-import pt.adcca.service.familychanges.SubmissionSnapshot
-
+import java.time.Clock
 import java.time.Instant
+import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -27,9 +26,9 @@ import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.ArchivedReason
 import pt.adcca.model.Athlete
+import pt.adcca.model.ConsentSource
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
-import pt.adcca.model.ConsentSource
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
 import pt.adcca.model.Season
@@ -41,6 +40,7 @@ import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
+import pt.adcca.service.familychanges.SubmissionSnapshot
 
 @Service
 @Suppress("TooManyFunctions") // Enrollment orchestrator: create/renew/add-remove plus their helpers
@@ -63,6 +63,7 @@ class EnrollmentService(
     private val measurementService: AthleteMeasurementService,
     private val discountClaimService: pt.adcca.service.discounts.DiscountClaimService,
     private val parentRepository: pt.adcca.repository.ParentRepository,
+    private val clock: Clock,
 ) {
 
     /**
@@ -258,7 +259,7 @@ class EnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
-            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, BusinessTime.today()),
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now(clock)),
             status = enrollmentStatusResolver.resolve(activity),
         )
     }

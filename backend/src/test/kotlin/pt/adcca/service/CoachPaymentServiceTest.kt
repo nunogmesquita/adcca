@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.time.YearMonth
@@ -14,11 +15,13 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Coach
 import pt.adcca.model.FinancialCategory
@@ -31,6 +34,9 @@ import pt.adcca.repository.FinancialEntryRepository
 
 @ExtendWith(MockitoExtension::class)
 class CoachPaymentServiceTest {
+
+    @Spy
+    private var clock: Clock = TestClock()
 
     @InjectMocks
     private lateinit var service: CoachPaymentService
@@ -107,7 +113,7 @@ class CoachPaymentServiceTest {
         val id = UUID.randomUUID()
         whenever(coachRepository.findById(id)).thenReturn(Optional.empty())
         assertThrows(NotFoundException::class.java) {
-            service.create(id, "x", BigDecimal("1.00"), LocalDate.now(), false, null)
+            service.create(id, "x", BigDecimal("1.00"), TestClock.TODAY, false, null)
         }
     }
 
@@ -119,7 +125,7 @@ class CoachPaymentServiceTest {
         whenever(entryRepository.findById(e.id!!)).thenReturn(Optional.of(e))
 
         assertThrows(NotFoundException::class.java) {
-            service.update(c.id!!, e.id!!, "new", BigDecimal("10.00"), LocalDate.now(), null)
+            service.update(c.id!!, e.id!!, "new", BigDecimal("10.00"), TestClock.TODAY, null)
         }
     }
 
@@ -183,7 +189,7 @@ class CoachPaymentServiceTest {
 
         service.syncMonthlyTemplate(c)
 
-        assertEquals(YearMonth.now().atEndOfMonth(), template.recurrenceEnd)
+        assertEquals(YearMonth.from(TestClock.TODAY).atEndOfMonth(), template.recurrenceEnd)
     }
 
     @Test
@@ -207,8 +213,8 @@ class CoachPaymentServiceTest {
 
         service.closeForDeletion(coach)
 
-        verify(entryRepository).deleteByParentEntryIdAndDateAfter(template.id!!, LocalDate.now())
-        assertEquals(LocalDate.now(), template.recurrenceEnd)
+        verify(entryRepository).deleteByParentEntryIdAndDateAfter(template.id!!, TestClock.TODAY)
+        assertEquals(TestClock.TODAY, template.recurrenceEnd)
         assertEquals("Prémio (Rui Costa, treinador removido)", oneOff.description)
         assertEquals("Honorários mensais - Rui Costa (Rui Costa, treinador removido)", generated.description)
         assertNull(oneOff.coach)

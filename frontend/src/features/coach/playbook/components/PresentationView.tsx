@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { Playbook } from "@/api/coachPlaybook";
-import { Crest } from "@/components/ui";
+import { Crest, FullScreenDialog } from "@/components/ui";
 import { t } from "@/i18n";
 import { advance, slidesOf } from "../presentationSlides";
 import { CourtDiagram } from "./CourtDiagram";
@@ -51,11 +51,10 @@ export function PresentationView({ playbook, startChapter, onExit }: Presentatio
 	const steps = current?.kind === "move" ? current.move.frames.length : 0;
 
 	return (
-		<div
+		<FullScreenDialog
 			ref={root}
-			role="dialog"
-			aria-modal="true"
-			aria-label={playbook.title}
+			title={playbook.title}
+			onEscape={() => (index ? setIndex(false) : exit())}
 			tabIndex={-1}
 			onKeyDown={(e) => {
 				if (["ArrowRight", "PageDown", " "].includes(e.key)) {
@@ -64,9 +63,6 @@ export function PresentationView({ playbook, startChapter, onExit }: Presentatio
 				} else if (["ArrowLeft", "PageUp"].includes(e.key)) {
 					e.preventDefault();
 					go(-1);
-				} else if (e.key === "Escape") {
-					if (index) setIndex(false);
-					else exit();
 				}
 			}}
 			onPointerDown={(e) => {
@@ -255,6 +251,6 @@ export function PresentationView({ playbook, startChapter, onExit }: Presentatio
 					{t("coach.playbook.presentation.keys")}
 				</span>
 			</footer>
-		</div>
+		</FullScreenDialog>
 	);
 }

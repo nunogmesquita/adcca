@@ -4,14 +4,9 @@ import { Button, Dialog, HtmlContent, Icon } from "@/components/ui";
 import { usePrefersReducedMotion } from "@/hooks/usePrefersReducedMotion";
 import { useSwipe } from "@/hooks/useSwipe";
 import { t } from "@/i18n";
+import { formatLongDate } from "@/utils/dateUtils";
 
 const AUTO_ROTATE_MS = 5000;
-
-function formatNewsDate(date: string) {
-	return new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" }).format(
-		new Date(`${date}T12:00:00`),
-	);
-}
 
 export function NewsSection() {
 	const [articles, setArticles] = useState<NewsArticle[]>([]);
@@ -176,7 +171,7 @@ export function NewsSection() {
 								className="aspect-video w-full rounded-lg object-cover"
 							/>
 						)}
-						<p className="text-label text-primary">{formatNewsDate(selectedArticle.publishedAt)}</p>
+						<p className="text-label text-primary">{formatLongDate(selectedArticle.publishedAt)}</p>
 						<HtmlContent html={selectedArticle.body} className="text-prose leading-7" />
 						{selectedArticle.externalLink && (
 							<a
@@ -217,7 +212,7 @@ function CarouselSlide({
 		>
 			<NewsImage article={article} />
 			<div className="flex flex-col gap-4">
-				<span className="text-label text-primary">{formatNewsDate(article.publishedAt)}</span>
+				<span className="text-label text-primary">{formatLongDate(article.publishedAt)}</span>
 				<h3 className="font-display text-[28px] leading-tight text-on-surface transition group-hover:text-primary lg:text-[36px]">
 					{article.title}
 				</h3>

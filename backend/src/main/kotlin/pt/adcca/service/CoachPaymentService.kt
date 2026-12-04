@@ -1,12 +1,12 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.config.BusinessTime
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Coach
@@ -29,6 +29,7 @@ class CoachPaymentService(
     private val categoryRepository: FinancialCategoryRepository,
     private val coachRepository: CoachRepository,
     private val financialEntryService: FinancialEntryService,
+    private val clock: Clock,
 ) {
 
     @Transactional(readOnly = true)
@@ -105,7 +106,7 @@ class CoachPaymentService(
                         category = honorariosCategory(),
                         description = MONTHLY_FEE_DESCRIPTION.format(coach.name),
                         amount = monthly,
-                        date = YearMonth.now(BusinessTime.ZONE_ID).atDay(1),
+                        date = YearMonth.now(clock).atDay(1),
                         isRecurring = true,
                         coach = coach,
                     ),
@@ -117,7 +118,7 @@ class CoachPaymentService(
             }
         } else if (template != null) {
             // Stop future generation without deleting history.
-            template.recurrenceEnd = YearMonth.now(BusinessTime.ZONE_ID).atEndOfMonth()
+            template.recurrenceEnd = YearMonth.now(clock).atEndOfMonth()
             entryRepository.save(template)
         }
     }
@@ -130,7 +131,7 @@ class CoachPaymentService(
     @Transactional
     fun closeForDeletion(coach: Coach) {
         val coachId = coach.id ?: return
-        val today = BusinessTime.today()
+        val today = LocalDate.now(clock)
         val entries = entryRepository.findByCoachIdOrderByDateDesc(coachId)
         entries.filter { it.isRecurring && it.parentEntry == null }.forEach { template ->
             entryRepository.deleteByParentEntryIdAndDateAfter(template.id!!, today)

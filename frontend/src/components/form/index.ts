@@ -50,6 +50,7 @@ export type { StepperStep } from "./Stepper";
 export { Stepper } from "./Stepper";
 export { SummaryRow } from "./SummaryRow";
 export { TextAreaField } from "./TextAreaField";
+export { TextField } from "./TextField";
 export type { WhatsAppGroupLink } from "./WhatsAppGroupLinks";
 export { WhatsAppGroupLinks } from "./WhatsAppGroupLinks";
 export { YesNoField } from "./YesNoField";

@@ -49,7 +49,10 @@ export function downloadBlob(blob: Blob, filename: string) {
 	const a = document.createElement("a");
 	a.href = url;
 	a.download = filename;
+	// Firefox only follows a link that is in the document.
+	document.body.appendChild(a);
 	a.click();
+	a.remove();
 	URL.revokeObjectURL(url);
 }
 

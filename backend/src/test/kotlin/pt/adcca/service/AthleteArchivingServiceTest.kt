@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
@@ -14,6 +15,7 @@ import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
+import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.eq
@@ -21,18 +23,19 @@ import org.mockito.kotlin.isNull
 import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 import pt.adcca.model.Activity
 import pt.adcca.model.ArchivedReason
-import pt.adcca.model.AthleteEventType
-import pt.adcca.model.Season
-import pt.adcca.model.Team
-import pt.adcca.model.TeamAthlete
-import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.Athlete
+import pt.adcca.model.AthleteEventType
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
 import pt.adcca.model.Parent
+import pt.adcca.model.Season
+import pt.adcca.model.Team
+import pt.adcca.model.TeamAthlete
+import pt.adcca.model.TeamAthleteId
 import pt.adcca.model.enums.Gender
 import pt.adcca.model.enums.ParentRelation
 import pt.adcca.repository.AthleteRepository
@@ -49,6 +52,9 @@ class AthleteArchivingServiceTest {
 
     @Mock
     private lateinit var duplicateReviewService: pt.adcca.service.identity.DuplicateReviewService
+
+    @Spy
+    private var clock: Clock = TestClock()
 
     @InjectMocks
     private lateinit var service: AthleteArchivingService

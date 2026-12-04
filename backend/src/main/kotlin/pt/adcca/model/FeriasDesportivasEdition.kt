@@ -43,6 +43,10 @@ class FeriasDesportivasEdition(
     @Column(name = "is_open", nullable = false)
     var isOpen: Boolean = true,
 
+    /** Closed by the system because every day was full, not by an admin: it reopens when a place frees. */
+    @Column(name = "closed_when_full", nullable = false)
+    var closedWhenFull: Boolean = false,
+
     @Column(name = "price_per_day_athlete", precision = 10, scale = 2)
     var pricePerDayAthlete: BigDecimal? = null,
 

@@ -3,7 +3,7 @@ import type {
 	FeriasDesportivasEdition,
 	FeriasDesportivasEnrollmentResponse,
 } from "@/api/feriasDesportivas";
-import { csvRow } from "@/components/table/csv";
+import { downloadCsv } from "@/components/table/csv";
 import { loadPdfTable } from "@/components/table/pdfTable";
 import { Button, Dialog } from "@/components/ui";
 import { openDays } from "@/features/ferias-desportivas/feriasPricing";
@@ -18,18 +18,6 @@ interface AttendanceExportDialogProps {
 
 type ExportMode = "matrix" | "perDay";
 type ExportFormat = "csv" | "pdf";
-
-function downloadCSV(filename: string, headers: string[], rows: string[][]) {
-	const csvContent = [csvRow(headers, ","), ...rows.map((row) => csvRow(row, ","))].join("\n");
-
-	const blob = new Blob([`\uFEFF${csvContent}`], { type: "text/csv;charset=utf-8;" });
-	const url = URL.createObjectURL(blob);
-	const link = document.createElement("a");
-	link.href = url;
-	link.download = filename;
-	link.click();
-	URL.revokeObjectURL(url);
-}
 
 /**
  * The children who come: confirmed bookings only. A waiting-list booking carries the days it
@@ -74,7 +62,7 @@ export function AttendanceExportDialog({
 		];
 
 		if (format === "csv") {
-			downloadCSV(`mapa-presencas-${edition.name}.csv`, headers, [programRow, ...rows]);
+			downloadCsv(`mapa-presencas-${edition.name}.csv`, headers, [programRow, ...rows]);
 		} else {
 			const { jsPDF, autoTable } = await loadPdfTable();
 			const doc = new jsPDF({ orientation: "landscape" });
@@ -123,7 +111,7 @@ export function AttendanceExportDialog({
 				// Add count row
 				rows.push([dayLabel, program, `Total: ${childrenForDay.length}`, ""], ["", "", "", ""]); // blank separator
 			}
-			downloadCSV(`lista-diaria-${edition.name}.csv`, headers, rows);
+			downloadCsv(`lista-diaria-${edition.name}.csv`, headers, rows);
 		} else {
 			const { jsPDF, autoTable } = await loadPdfTable();
 			const doc = new jsPDF();

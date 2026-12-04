@@ -27,6 +27,10 @@ interface FieldProps {
 	zipCode?: boolean;
 	/** Browser autofill hint, e.g. "email", "tel-national". */
 	autoComplete?: string;
+	/** Which on-screen keyboard phones show; derived from the type when absent. */
+	inputMode?: "text" | "numeric" | "decimal" | "tel" | "email";
+	/** Capitalisation phones apply while typing, e.g. "characters" for a CC number. */
+	autoCapitalize?: string;
 }
 
 export function Field({
@@ -49,12 +53,23 @@ export function Field({
 	hint,
 	autoComplete,
 	zipCode,
+	inputMode,
+	autoCapitalize,
 }: Readonly<FieldProps>) {
 	const spanClass = colSpan === 2 ? "sm:col-span-2" : "";
 	const formStep = useFormStep();
 	const showError = value && validate && !validate(value);
 	const dateMin = type === "date" ? DATE_INPUT_MIN : undefined;
 	const dateMax = type === "date" ? DATE_INPUT_MAX : undefined;
+	const keyboard =
+		inputMode ??
+		(digitsOnly || zipCode
+			? "numeric"
+			: type === "email"
+				? "email"
+				: type === "tel"
+					? "tel"
+					: undefined);
 
 	if (!editing) {
 		return (
@@ -93,7 +108,8 @@ export function Field({
 						type={type}
 						value={value}
 						onChange={(e) => handleChange(e.target.value)}
-						inputMode={digitsOnly || zipCode ? "numeric" : type === "email" ? "email" : undefined}
+						inputMode={keyboard}
+						autoCapitalize={autoCapitalize}
 						autoComplete={zipCode ? "postal-code" : autoComplete}
 						maxLength={zipCode ? 8 : maxLength}
 						placeholder={zipCode ? ZIP_CODE_PLACEHOLDER : placeholder}
@@ -118,7 +134,8 @@ export function Field({
 					type={type}
 					value={value}
 					onChange={(e) => handleChange(e.target.value)}
-					inputMode={digitsOnly || zipCode ? "numeric" : undefined}
+					inputMode={keyboard}
+					autoCapitalize={autoCapitalize}
 					autoComplete={zipCode ? "postal-code" : autoComplete}
 					maxLength={zipCode ? 8 : maxLength}
 					max={max ?? dateMax}

@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.Instant
 import java.time.LocalDate
 import java.util.Optional
@@ -13,6 +14,7 @@ import org.junit.jupiter.api.extension.ExtendWith
 import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.mock
+import org.mockito.Spy
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.anyOrNull
@@ -20,12 +22,13 @@ import org.mockito.kotlin.never
 import org.mockito.kotlin.verify
 import org.mockito.kotlin.whenever
 import org.springframework.context.ApplicationEventPublisher
+import pt.adcca.TestClock
 import pt.adcca.controller.dto.AdminAthleteRequest
 import pt.adcca.controller.dto.AdminEnrollmentSelectionRequest
 import pt.adcca.controller.dto.AdminParentRequest
 import pt.adcca.controller.dto.CreateAdminEnrollmentRequest
-import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.controller.dto.UpdateAdminEnrollmentRequest
+import pt.adcca.controller.dto.toAdminResponse
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
@@ -64,6 +67,9 @@ class ActivityServiceTest {
     private lateinit var deletionImpact: ActivityDeletionImpactService
 
     private val noHistory = DeletionImpact(0, 0, 0, 0, 0)
+
+    @Spy
+    private var clock: Clock = TestClock()
 
     @InjectMocks
     private lateinit var activityService: ActivityService
@@ -617,7 +623,7 @@ class ActivityServiceTest {
         activity.id = id
         whenever(activityRepository.findByIdWithLevel(id)).thenReturn(activity)
 
-        listOf(listOf(1999), listOf(LocalDate.now().year + 1), listOf(2010, 2010)).forEach { years ->
+        listOf(listOf(1999), listOf(TestClock.TODAY.year + 1), listOf(2010, 2010)).forEach { years ->
             assertThrows(BadRequestException::class.java) {
                 activityService.updateActivity(
                     id = id,

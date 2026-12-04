@@ -1,4 +1,3 @@
-import { zipSync } from "fflate";
 import { downloadBlob, triggerDownload } from "./pdfUtils";
 
 /**
@@ -67,8 +66,7 @@ export async function downloadDocumentsZip(
 
 	const downloaded = Object.keys(files).length;
 	if (downloaded > 0) {
-		const zipped = zipSync(files);
-		triggerDownload(zipped, zipName);
+		await downloadFilesZip(files, zipName);
 	}
 
 	return { downloaded, skipped };
@@ -81,7 +79,11 @@ export async function fetchDocumentBytes(url: string): Promise<Uint8Array | null
 	return new Uint8Array(await response.arrayBuffer());
 }
 
-/** Bundles files that are already in memory into one ZIP download. */
-export function downloadFilesZip(files: Record<string, Uint8Array>, zipName: string): void {
+/** Bundles files that are already in memory into one ZIP download. The zip library loads on first use. */
+export async function downloadFilesZip(
+	files: Record<string, Uint8Array>,
+	zipName: string,
+): Promise<void> {
+	const { zipSync } = await import("fflate");
 	triggerDownload(zipSync(files), zipName);
 }

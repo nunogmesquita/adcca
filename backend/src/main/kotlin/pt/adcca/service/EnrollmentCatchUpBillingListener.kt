@@ -1,5 +1,6 @@
 package pt.adcca.service
 
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
@@ -10,7 +11,6 @@ import org.springframework.transaction.TransactionDefinition
 import org.springframework.transaction.event.TransactionPhase
 import org.springframework.transaction.event.TransactionalEventListener
 import org.springframework.transaction.support.TransactionTemplate
-import pt.adcca.config.BusinessTime
 
 /**
  * Generates and sends the off-cycle catch-up invoice when enrollments become ACTIVE after the
@@ -26,6 +26,7 @@ class EnrollmentCatchUpBillingListener(
     private val invoiceGenerationService: InvoiceGenerationService,
     private val invoiceDeliveryService: InvoiceDeliveryService,
     transactionManager: PlatformTransactionManager,
+    private val clock: Clock,
 ) {
 
     private val newTransaction = TransactionTemplate(transactionManager).apply {
@@ -39,7 +40,7 @@ class EnrollmentCatchUpBillingListener(
     @org.springframework.scheduling.annotation.Async(pt.adcca.config.AsyncConfiguration.AFTER_COMMIT_EXECUTOR)
     @TransactionalEventListener(phase = TransactionPhase.AFTER_COMMIT)
     fun onEnrollmentsActivated(event: EnrollmentsActivatedEvent) {
-        handle(event, LocalDate.now(BusinessTime.ZONE_ID))
+        handle(event, LocalDate.now(clock))
     }
 
     /** Extracted for testing with a fixed date. */

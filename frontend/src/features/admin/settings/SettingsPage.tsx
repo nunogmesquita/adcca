@@ -1,5 +1,5 @@
 import type React from "react";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import {
 	type AssociationSettings,
 	fetchSeasons,
@@ -7,7 +7,7 @@ import {
 	type Season,
 	updateSettings,
 } from "@/api/admin";
-import { LoadingState, PageHeader } from "@/components/ui";
+import { LoadError, LoadingState, PageHeader } from "@/components/ui";
 import { t } from "@/i18n";
 import { BirthdayEmailSection } from "./components/BirthdayEmailSection";
 import { CalendarLinksSection } from "./components/CalendarLinksSection";
@@ -61,13 +61,21 @@ export function SettingsPage() {
 	const [savingSource, setSavingSource] = useState<string | null>(null);
 	const [seasons, setSeasons] = useState<Season[]>([]);
 
-	useEffect(() => {
-		fetchSettings().then((settings) => {
-			setForm(settings);
-			setSaved(settings);
-		});
-		fetchSeasons().then(setSeasons);
+	const [loadFailed, setLoadFailed] = useState(false);
+
+	const load = useCallback(() => {
+		setLoadFailed(false);
+		Promise.all([fetchSettings(), fetchSeasons()]).then(
+			([settings, allSeasons]) => {
+				setForm(settings);
+				setSaved(settings);
+				setSeasons(allSeasons);
+			},
+			() => setLoadFailed(true),
+		);
 	}, []);
+
+	useEffect(load, [load]);
 
 	function createSaveHandler(source: SettingsSection) {
 		return async (e: React.SyntheticEvent<HTMLFormElement, SubmitEvent>) => {
@@ -91,7 +99,7 @@ export function SettingsPage() {
 		};
 	}
 
-	if (!form) return <LoadingState />;
+	if (!form) return loadFailed ? <LoadError onRetry={load} /> : <LoadingState />;
 
 	const activeSeason = seasons.find((s) => s.active);
 

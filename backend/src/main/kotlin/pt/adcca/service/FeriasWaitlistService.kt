@@ -59,6 +59,12 @@ class FeriasWaitlistService(
     fun offerFreedPlaces(editionId: UUID): List<FeriasOffer> {
         val edition = editionRepository.findByIdForUpdate(editionId) ?: return emptyList()
         withdrawOffersOfCancelled(editionId)
+        // An edition the system closed because it was full takes sign-ups again once a day has room.
+        if (edition.closedWhenFull && !availability.everyDayFull(edition)) {
+            edition.isOpen = true
+            edition.closedWhenFull = false
+            editionRepository.save(edition)
+        }
         val made = mutableListOf<FeriasOffer>()
         enrollmentRepository.findByEditionIdAndWaitlistedTrueOrderByCreatedAtAsc(editionId)
             .filter { it.status != FeriasDesportivasEnrollmentStatus.CANCELLED && openOffer(it) == null }
@@ -113,7 +119,9 @@ class FeriasWaitlistService(
         eventPublisher.publishEvent(
             FeriasBookingChangedEvent(changed, if (accepted.isEmpty()) FeriasChange.CHANGED else FeriasChange.PROMOTED),
         )
-        if (refused.isNotEmpty()) offerFreedPlaces(waiting.edition.id!!)
+        // Refused days go to the next child, and days that freed while this offer was open (which
+        // skipped this child) are offered now.
+        offerFreedPlaces(waiting.edition.id!!)
         return offer
     }
 

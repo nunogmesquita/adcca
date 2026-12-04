@@ -1,6 +1,6 @@
 package pt.adcca.service
 
-import java.time.Instant
+import java.time.Clock
 import java.time.YearMonth
 import java.util.UUID
 import org.springframework.stereotype.Service
@@ -30,6 +30,7 @@ class CancelledEnrollmentSettlementService(
     private val enrollmentRepository: EnrollmentRepository,
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val invoiceAdjustmentService: InvoiceAdjustmentService,
+    private val clock: Clock,
 ) {
 
     /**
@@ -88,7 +89,7 @@ class CancelledEnrollmentSettlementService(
         }
         if (enrollment.billingSettledAt != null) throw ConflictException(Messages.ENROLLMENT_ALREADY_SETTLED)
         val results = invoiceAdjustmentService.applyForCancelledEnrollment(enrollment, adjustments)
-        enrollment.billingSettledAt = Instant.now()
+        enrollment.billingSettledAt = clock.instant()
         enrollmentRepository.save(enrollment)
         return results
     }

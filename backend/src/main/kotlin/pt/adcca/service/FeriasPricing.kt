@@ -1,6 +1,7 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.LocalDate
 import java.time.temporal.IsoFields
 import pt.adcca.model.SelectedTier
@@ -62,6 +63,12 @@ object FeriasPricing {
         }
         return FeriasQuote(total, fullWeeks, individualDays, fullEdition = false, prices = prices)
     }
+
+    /** [gross] less [percent]%, rounded half up to the cent (the sibling or educator discount). */
+    fun lessPercent(gross: BigDecimal, percent: BigDecimal): BigDecimal =
+        gross.multiply(HUNDRED.subtract(percent)).divide(HUNDRED, 2, RoundingMode.HALF_UP)
+
+    private val HUNDRED: BigDecimal = BigDecimal("100")
 
     private fun weekOf(day: LocalDate) =
         day.get(IsoFields.WEEK_BASED_YEAR) to day.get(IsoFields.WEEK_OF_WEEK_BASED_YEAR)

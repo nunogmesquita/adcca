@@ -2,6 +2,7 @@ import type React from "react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
 import { PASSWORD_MIN_LENGTH } from "@/auth/config.ts";
+import { TextField } from "@/components/form";
 import { Alert, Button } from "@/components/ui";
 import { t } from "@/i18n";
 import { useAuth } from "../../auth/AuthContext";
@@ -66,75 +67,49 @@ export function ChangePasswordPage() {
 
 				<form onSubmit={handleSubmit} className="space-y-4">
 					{needsGivenName && (
-						<div>
-							<label className="text-label mb-1 block text-on-surface-variant" htmlFor="given-name">
-								{t("auth.changePassword.givenNameLabel")}
-							</label>
-							<input
-								id="given-name"
-								type="text"
-								value={givenName}
-								onChange={(e) => setGivenName(e.target.value)}
-								autoComplete="given-name"
-								required
-								maxLength={100}
-								className="form-input"
-							/>
-						</div>
+						<TextField
+							id="given-name"
+							label={t("auth.changePassword.givenNameLabel")}
+							type="text"
+							value={givenName}
+							onChange={setGivenName}
+							autoComplete="given-name"
+							required
+							maxLength={100}
+						/>
 					)}
 					{needsFamilyName && (
-						<div>
-							<label
-								className="text-label mb-1 block text-on-surface-variant"
-								htmlFor="family-name"
-							>
-								{t("auth.changePassword.familyNameLabel")}
-							</label>
-							<input
-								id="family-name"
-								type="text"
-								value={familyName}
-								onChange={(e) => setFamilyName(e.target.value)}
-								autoComplete="family-name"
-								required
-								maxLength={100}
-								className="form-input"
-							/>
-						</div>
+						<TextField
+							id="family-name"
+							label={t("auth.changePassword.familyNameLabel")}
+							type="text"
+							value={familyName}
+							onChange={setFamilyName}
+							autoComplete="family-name"
+							required
+							maxLength={100}
+						/>
 					)}
-					<div>
-						<label className="text-label mb-1 block text-on-surface-variant" htmlFor="new-password">
-							{t("auth.changePassword.newPasswordLabel")}
-						</label>
-						<input
-							id="new-password"
-							type="password"
-							value={password}
-							onChange={(e) => setPassword(e.target.value)}
-							placeholder="••••••••"
-							required
-							minLength={PASSWORD_MIN_LENGTH}
-							className="form-input"
-						/>
-					</div>
-					<div>
-						<label
-							className="text-label mb-1 block text-on-surface-variant"
-							htmlFor="confirm-password"
-						>
-							{t("auth.changePassword.confirmPasswordLabel")}
-						</label>
-						<input
-							id="confirm-password"
-							type="password"
-							value={confirmPassword}
-							onChange={(e) => setConfirmPassword(e.target.value)}
-							placeholder="••••••••"
-							required
-							minLength={PASSWORD_MIN_LENGTH}
-							className="form-input"
-						/>
-					</div>
+					<TextField
+						id="new-password"
+						label={t("auth.changePassword.newPasswordLabel")}
+						type="password"
+						value={password}
+						onChange={setPassword}
+						placeholder="••••••••"
+						required
+						minLength={PASSWORD_MIN_LENGTH}
+					/>
+					<TextField
+						id="confirm-password"
+						label={t("auth.changePassword.confirmPasswordLabel")}
+						type="password"
+						value={confirmPassword}
+						onChange={setConfirmPassword}
+						placeholder="••••••••"
+						required
+						minLength={PASSWORD_MIN_LENGTH}
+					/>
 
 					{error && <Alert>{error}</Alert>}
 

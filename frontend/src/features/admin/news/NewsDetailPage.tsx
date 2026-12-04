@@ -24,10 +24,10 @@ import {
 import { RichTextEditor } from "@/components/ui/RichTextEditor";
 import { AdminDetailPage } from "@/features/admin/shared/AdminDetailPage";
 import { t } from "@/i18n";
+import { formatLongDate } from "@/utils/dateUtils";
 import { validationMessages as msg } from "@/utils/validation";
 import { NewsImageConsentNotice } from "./NewsImageConsentNotice";
-
-import { formatNewsDate, VisibilityBadge } from "./news.config";
+import { VisibilityBadge } from "./news.config";
 
 /** The update request that keeps [article] as it is; a section overrides its own fields. */
 function toRequest(article: NewsArticle): NewsArticleRequest {
@@ -143,7 +143,7 @@ export function NewsDetailPage() {
 				backLabel={t("admin.news.backToNews")}
 				onBack={() => navigate("/admin/noticias")}
 				title={article.title}
-				subtitle={formatNewsDate(article.publishedAt)}
+				subtitle={formatLongDate(article.publishedAt)}
 				avatarContent={
 					article.imageUrl ? (
 						<img src={article.imageUrl} alt="" className="h-20 w-20 rounded-lg object-cover" />
@@ -169,7 +169,7 @@ export function NewsDetailPage() {
 								{t("admin.news.detail.publishedAt")}
 							</dt>
 							<dd className="mt-1 text-sm text-on-surface">
-								{formatNewsDate(article.publishedAt)}
+								{formatLongDate(article.publishedAt)}
 							</dd>
 						</div>
 						<div>

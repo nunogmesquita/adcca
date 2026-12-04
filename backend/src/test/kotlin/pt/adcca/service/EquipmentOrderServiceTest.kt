@@ -15,6 +15,7 @@ import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
 import org.mockito.kotlin.any
 import org.mockito.kotlin.whenever
+import pt.adcca.TestClock
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Athlete
@@ -73,6 +74,7 @@ class EquipmentOrderServiceTest {
             emailService,
             invoiceLineItemRepository,
             invoiceAdjustmentService,
+            TestClock(),
         )
     }
 

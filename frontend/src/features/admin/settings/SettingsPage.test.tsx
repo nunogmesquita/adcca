@@ -105,3 +105,20 @@ describe("SettingsPage", () => {
 		});
 	});
 });
+
+describe("SettingsPage when the settings fail to load", () => {
+	afterEach(() => {
+		cleanup();
+		vi.clearAllMocks();
+	});
+
+	it("shows the error with a retry instead of loading forever", async () => {
+		vi.mocked(fetchSeasons).mockResolvedValue([]);
+		vi.mocked(fetchSettings).mockRejectedValueOnce(new Error("down")).mockResolvedValue(settings);
+
+		render(<SettingsPage />);
+		fireEvent.click(await screen.findByRole("button", { name: "Tentar de novo" }));
+
+		expect(await screen.findByText("Descontos")).toBeInTheDocument();
+	});
+});

@@ -18,31 +18,36 @@ function token(claims: Record<string, unknown>): string {
 }
 
 /**
- * Opens the page as a signed-in coach. There is no Cognito in the e2e stack, and its `local` backend
- * takes the first coach as the caller, so all this needs is a session the frontend accepts.
+ * Opens the page signed in to the [group]'s panel. There is no Cognito in the e2e stack: its `local`
+ * backend lets every call through as an admin, and takes the first coach as the caller when the coach
+ * panel asks, so all this needs is a session the frontend accepts.
  */
-export async function signInAsCoach(page: Page) {
+async function signInAs(page: Page, group: "ADMIN" | "COACH", user: string) {
 	const now = Math.floor(Date.now() / 1000);
 	const claims = {
-		sub: "e2e-coach",
-		email: "treinador.e2e@example.com",
-		name: "Treinador E2E",
-		"cognito:groups": ["COACH"],
+		sub: user,
+		email: `${user}@example.com`,
+		name: group === "ADMIN" ? "Admin E2E" : "Treinador E2E",
+		"cognito:groups": [group],
 		iat: now,
 		exp: now + 3600,
 	};
 	const prefix = `CognitoIdentityServiceProvider.${clientId()}`;
 	const entries = {
-		[`${prefix}.LastAuthUser`]: "e2e-coach",
-		[`${prefix}.e2e-coach.idToken`]: token(claims),
-		[`${prefix}.e2e-coach.accessToken`]: token(claims),
-		[`${prefix}.e2e-coach.refreshToken`]: "e2e",
-		[`${prefix}.e2e-coach.clockDrift`]: "0",
+		[`${prefix}.LastAuthUser`]: user,
+		[`${prefix}.${user}.idToken`]: token(claims),
+		[`${prefix}.${user}.accessToken`]: token(claims),
+		[`${prefix}.${user}.refreshToken`]: "e2e",
+		[`${prefix}.${user}.clockDrift`]: "0",
 	};
 	await page.addInitScript((session) => {
 		for (const [key, value] of Object.entries(session)) window.localStorage.setItem(key, value);
 	}, entries);
 }
+
+export const signInAsCoach = (page: Page) => signInAs(page, "COACH", "e2e-coach");
+
+export const signInAsAdmin = (page: Page) => signInAs(page, "ADMIN", "e2e-admin");
 
 export interface SeededTeam {
 	teamId: string;

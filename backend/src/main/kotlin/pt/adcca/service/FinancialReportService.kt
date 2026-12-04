@@ -1,13 +1,13 @@
 package pt.adcca.service
 
 import java.math.BigDecimal
+import java.time.Clock
 import java.time.LocalDate
 import java.time.YearMonth
 import java.time.format.DateTimeFormatter
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.config.BusinessTime
 import pt.adcca.controller.dto.CategoryBreakdownResponse
 import pt.adcca.controller.dto.DebtorResponse
 import pt.adcca.controller.dto.FinancialExportRow
@@ -36,6 +36,7 @@ class FinancialReportService(
     private val invoiceLineItemRepository: InvoiceLineItemRepository,
     private val entryRepository: FinancialEntryRepository,
     private val categoryRepository: FinancialCategoryRepository,
+    private val clock: Clock,
 ) {
 
     /**
@@ -74,7 +75,7 @@ class FinancialReportService(
             periodLabel = periodLabel(period ?: FinancialPeriod.THIS_YEAR, seasonName, dateFrom, dateTo),
             fromDate = dateFrom.format(DATE_FORMAT),
             toDate = dateTo.format(DATE_FORMAT),
-            generatedAt = BusinessTime.today().format(DATE_FORMAT),
+            generatedAt = LocalDate.now(clock).format(DATE_FORMAT),
             totalInvoiceRevenue = metrics.totalInvoiceRevenue,
             totalCustomRevenue = metrics.totalCustomRevenue,
             totalCustomCosts = metrics.totalCustomCosts,
@@ -145,7 +146,7 @@ class FinancialReportService(
         seasonName: String? = null,
     ): Pair<LocalDate, LocalDate> {
         val effectivePeriod = period ?: FinancialPeriod.THIS_YEAR
-        val today = BusinessTime.today()
+        val today = LocalDate.now(clock)
 
         return when (effectivePeriod) {
             FinancialPeriod.THIS_MONTH -> {

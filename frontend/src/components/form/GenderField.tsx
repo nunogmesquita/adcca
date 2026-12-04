@@ -4,7 +4,7 @@ import { SelectField } from "./SelectField";
 
 interface GenderFieldProps {
 	/** Empty while none is chosen, e.g. an older record. */
-	readonly value: Gender | "";
+	readonly value: Gender | (string & {});
 	readonly onChange: (gender: Gender) => void;
 	readonly required?: boolean;
 	readonly editing?: boolean;
