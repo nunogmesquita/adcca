@@ -57,9 +57,6 @@ object BillingCalendar {
         )
     }
 
-    /** The September in which a season's initial (one-time) fees are billed. */
-    fun septemberOf(seasonName: String): YearMonth = billingWindow(seasonName).start
-
     /**
      * The effective start date for billing an enrollment: the later of the activity's start date
      * (if set) and the date the enrollment became active ([enrollmentDate]). An athlete is never

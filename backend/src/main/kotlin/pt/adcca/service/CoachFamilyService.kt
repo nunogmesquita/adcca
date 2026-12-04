@@ -105,14 +105,6 @@ class CoachFamilyService(
         coachChildRepository.findByCoachIdAndAthleteId(coachId, athleteId)?.let { coachChildRepository.delete(it) }
     }
 
-    /** Links all the guardian's current athletes: an approved claim does not say which one it meant. */
-    @Transactional
-    fun linkChildrenOf(parent: Parent, coachId: UUID) {
-        val coach = coach(coachId)
-        if (!coach.active) throw BadRequestException(Messages.COACH_INACTIVE)
-        athleteRepository.findByParentIdAndDeletedAtIsNull(parent.id!!).forEach { save(coach, it) }
-    }
-
     private fun save(coach: Coach, athlete: Athlete) {
         if (!coachChildRepository.existsByCoachIdAndAthleteId(coach.id!!, athlete.id!!)) {
             coachChildRepository.save(CoachChild(coach = coach, athlete = athlete))

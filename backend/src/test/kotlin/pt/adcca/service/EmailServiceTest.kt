@@ -193,18 +193,18 @@ class EmailServiceTest {
         val invoice = createInvoice(parent).apply { creditApplied = BigDecimal.ZERO }
 
         createService().sendPaymentEmail(invoice, parent, notice("https://pay.link"))
-        createService().sendInvoiceCancelled(invoice, parent)
+        createService().sendInvoicesCancelled(parent.email, parent.name, listOf(CancelledInvoice.of(invoice)))
 
         assertFalse(sent.firstValue.html.contains("Crédito"))
         assertFalse(sent.secondValue.html.contains("crédito"))
     }
 
     @Test
-    fun `sendInvoiceCancelled mentions restored credit when credit was applied`() {
+    fun `a single cancelled invoice mentions restored credit when credit was applied`() {
         val sent = captureSent()
         val parent = createParent()
 
-        createService().sendInvoiceCancelled(createInvoice(parent), parent)
+        createService().sendInvoicesCancelled(parent.email, parent.name, listOf(CancelledInvoice.of(createInvoice(parent))))
 
         assertEquals("ADCCA - Fatura anulada Outubro 2026", sent.firstValue.subject)
         assertTrue(sent.firstValue.html.contains("foi reposto na sua conta"))

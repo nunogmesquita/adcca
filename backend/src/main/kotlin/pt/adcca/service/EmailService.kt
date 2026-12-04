@@ -112,14 +112,6 @@ class EmailService(
     }
 
     /**
-     * Notifies a parent that an invoice has been cancelled/voided. The template shows the
-     * restored-credit note only when the invoice carried applied credit. Suppressed when email is
-     * globally disabled.
-     */
-    fun sendInvoiceCancelled(invoice: Invoice, parent: Parent) =
-        sendInvoicesCancelled(parent.email, parent.name, listOf(CancelledInvoice.of(invoice)))
-
-    /**
      * Tells a parent about the invoices one action cancelled, in a single email: the one-invoice
      * "Fatura anulada" email, or one listing every month when there are several.
      */

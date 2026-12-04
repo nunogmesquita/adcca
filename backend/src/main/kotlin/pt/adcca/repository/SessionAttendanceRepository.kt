@@ -13,6 +13,4 @@ interface SessionAttendanceRepository : JpaRepository<SessionAttendance, UUID> {
     fun findByEventIdIn(eventIds: Collection<UUID>): List<SessionAttendance>
 
     fun deleteByEventId(eventId: UUID)
-
-    fun existsByEventId(eventId: UUID): Boolean
 }

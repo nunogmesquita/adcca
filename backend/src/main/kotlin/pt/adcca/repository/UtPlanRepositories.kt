@@ -16,8 +16,6 @@ interface UtPlanRepository : JpaRepository<UtPlan, UUID> {
 
 interface UtPlanExerciseRepository : JpaRepository<UtPlanExercise, UUID> {
 
-    fun findByPlanIdOrderByPosition(planId: UUID): List<UtPlanExercise>
-
     fun findByPlanIdInOrderByPosition(planIds: Collection<UUID>): List<UtPlanExercise>
 
     fun deleteByPlanId(planId: UUID)

@@ -49,15 +49,4 @@ class AthleteMatchService(
             .sortedBy { it.tier.ordinal } // CONFIDENT (0) before NEAR_MISS (1)
             .toList()
     }
-
-    /** Best (strongest) match, or null when none. */
-    @Transactional(readOnly = true)
-    fun findBestMatch(
-        cc: String?,
-        nif: String?,
-        name: String?,
-        birthDate: LocalDate?,
-        excludeAthleteId: UUID? = null,
-    ): AthleteMatch? =
-        findMatches(cc, nif, name, birthDate, excludeAthleteId).firstOrNull()
 }
