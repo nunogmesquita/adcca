@@ -1,6 +1,7 @@
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { TrainingBlock } from "@/api/coachPlan";
 import { t } from "@/i18n";
+import { formatMonth } from "@/utils/dateUtils";
 import { lisbonParts, monthGrid } from "../calendar/calendarDates";
 import { eventLabel, eventTypeLabel, gameTitle } from "../calendar/eventStyle";
 import { matchDayLabel } from "../plan/matchDay";
@@ -30,7 +31,6 @@ const KEY = 7;
 const FOOTER = 10;
 const NUMBER = 4;
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
-const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
 const when = (time: string) => time.replace(":", "h");
 
 export interface MonthSheetData {
@@ -51,7 +51,7 @@ export interface MonthSheetData {
 export function monthSheet(sheet: A4Sheet, data: MonthSheetData, options: SheetOptions) {
 	const { team, season, month, seasonStart, events, blackouts, blocks, game } = data;
 	const left = sheet.margin;
-	const name = monthFormat.format(new Date(`${month}-01T00:00:00Z`));
+	const name = formatMonth(month, "long");
 	const top = sheet.band(team, t("coach.yearPlan.monthTitle"), name);
 	const gridWidth = sheet.width - 2 * left - ASIDE - ASIDE_GAP;
 	const cell = (gridWidth - WEEK_LABEL) / 7;

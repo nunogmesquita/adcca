@@ -3,6 +3,7 @@ import {
 	ageAt,
 	formatDate,
 	formatDateTime,
+	formatLongDate,
 	formatMonth,
 	getISOWeekNumber,
 	getWeekdaysInRange,
@@ -94,5 +95,12 @@ describe("formatMonth", () => {
 	it("names a month short for lists and long for sentences", () => {
 		expect(formatMonth("2026-11")).toBe("Nov 2026");
 		expect(formatMonth("2026-03", "long")).toBe("março");
+	});
+});
+
+describe("formatLongDate", () => {
+	it("writes the date in words, whatever the time of day", () => {
+		expect(formatLongDate("2026-12-04")).toBe("4 de dezembro de 2026");
+		expect(formatLongDate("2026-12-04T23:30:00")).toBe("4 de dezembro de 2026");
 	});
 });

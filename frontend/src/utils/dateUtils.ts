@@ -133,6 +133,13 @@ export function formatMonth(yearMonth: string, style: "short" | "long" = "short"
 	return name ? `${name} ${year}` : yearMonth;
 }
 
+const LONG_DATE = new Intl.DateTimeFormat("pt-PT", { dateStyle: "long" });
+
+/** A calendar date in words, "4 de dezembro de 2026", as news and letters show it. */
+export function formatLongDate(date: string): string {
+	return LONG_DATE.format(new Date(`${date.slice(0, 10)}T12:00:00`));
+}
+
 /**
  * Returns all weekdays (Mon-Fri) between startDate and endDate inclusive.
  */

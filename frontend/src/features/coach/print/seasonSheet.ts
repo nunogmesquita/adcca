@@ -1,6 +1,7 @@
 import type { Blackout, TeamEvent } from "@/api/coachCalendar";
 import type { SeasonPlan } from "@/api/coachPlan";
 import { t } from "@/i18n";
+import { formatMonth } from "@/utils/dateUtils";
 import { isWeekend } from "../calendar/calendarDates";
 import { eventTypeLabel } from "../calendar/eventStyle";
 import {
@@ -29,7 +30,6 @@ const PERIOD_FILL: Record<SeasonPeriod, string> = {
 	COMPETITIVE: RED,
 	OFF_SEASON: "#1d4ed8",
 };
-const monthFormat = new Intl.DateTimeFormat("pt-PT", { month: "long", timeZone: "UTC" });
 
 export interface SeasonSheetData {
 	readonly team: string;
@@ -65,7 +65,7 @@ export function seasonSheet(sheet: A4Sheet, data: SeasonSheetData) {
 	const dayHeight = rowHeight - BLOCK_HEIGHT - ROW_GAP;
 	months.forEach((month, row) => {
 		const y = gridTop + row * rowHeight;
-		const name = monthFormat.format(new Date(`${month}-01T00:00:00Z`));
+		const name = formatMonth(month, "long");
 		sheet.text(name[0]?.toUpperCase() + name.slice(1), left, y + dayHeight / 2 - 1.5, {
 			font: "bold",
 			size: 9,
