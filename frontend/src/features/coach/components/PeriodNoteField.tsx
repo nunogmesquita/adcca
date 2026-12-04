@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { Alert } from "@/components/ui/Alert";
 import { Button } from "@/components/ui/Button";
 import { t } from "@/i18n";
@@ -20,10 +20,14 @@ export function PeriodNoteField({ period, value, onSave }: PeriodNoteFieldProps)
 	const [saved, setSaved] = useState(false);
 	const [error, setError] = useState<string | null>(null);
 
-	useEffect(() => {
+	// Follow a new value while rendering: an effect would also run just after the box first shows,
+	// and could undo what was typed in between.
+	const [shown, setShown] = useState(value);
+	if (shown !== value) {
+		setShown(value);
 		setDraft(value);
 		setError(null);
-	}, [value]);
+	}
 
 	const dirty = draft.trim() !== value.trim();
 
