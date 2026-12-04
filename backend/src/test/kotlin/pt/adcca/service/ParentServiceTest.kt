@@ -86,6 +86,10 @@ class ParentServiceTest {
     @BeforeEach
     fun setUp() {
         lenient().`when`(documentService.getDocuments(any(), any())).thenReturn(emptyList())
+        // Fee amounts are pinned by MonthlyFeeReadersIT; here every athlete has none.
+        lenient().`when`(monthlyFeeService.standardFee(anyOrNull(), anyOrNull())).thenReturn(StandardFee(null, emptyList()))
+        lenient().`when`(monthlyFeeService.standardFee(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
+            .thenReturn(StandardFee(null, emptyList()))
     }
 
     private fun createParent(name: String, email: String): Parent {
@@ -304,23 +308,7 @@ class ParentServiceTest {
         whenever(parentRepository.findActiveById(parentId)).thenReturn(Optional.of(parent))
         whenever(athleteRepository.findByParentId(parentId)).thenReturn(listOf(athlete))
         whenever(enrollmentSubmissionRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(submission))
-        whenever(enrollmentRepository.findByAthleteId(athlete.id!!)).thenReturn(listOf(enrollment))
         whenever(settingsService.getSettings()).thenReturn(pt.adcca.model.AssociationSettings())
-        whenever(monthlyFeeService.resolveDiscountContext(any(), any())).thenReturn(
-            DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = false),
-        )
-        whenever(monthlyFeeService.computeFeeBreakdown(
-            enrollment = any(),
-            settings = any(),
-            hasSibling = any(),
-            isCoachChild = any(),
-            activeEnrollmentCount = any(),
-            billingMonth = anyOrNull(),
-        )).thenReturn(pt.adcca.controller.dto.FeeBreakdownResponse(
-            basePrice = java.math.BigDecimal("30.00"),
-            discounts = emptyList(),
-            totalMonthlyFee = java.math.BigDecimal("30.00"),
-        ))
 
         // When
         val result = parentService.getParentById(parentId)

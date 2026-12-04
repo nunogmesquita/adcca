@@ -47,7 +47,7 @@ class FeeCalculationServiceTest {
 
     @org.junit.jupiter.api.BeforeEach
     fun coachChildFollowsTheTestList() {
-        monthlyFeeService = MonthlyFeeService(athleteRepository, coachChildRule)
+        monthlyFeeService = MonthlyFeeService(athleteRepository, enrollmentRepository, coachChildRule)
         feeCalculationService = FeeCalculationService(athleteRepository, enrollmentRepository, settingsService, monthlyFeeService)
         lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
             .thenAnswer { coachChildParents.any { p -> p === it.arguments[0] } }

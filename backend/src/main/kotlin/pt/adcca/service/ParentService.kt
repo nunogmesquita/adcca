@@ -217,10 +217,7 @@ class ParentService(
                 null
             } else {
                 val total = parentAthletes.sumOf { athlete ->
-                    computeAthleteTotalFee(
-                        athleteId = athlete.id!!,
-                        settings = settings,
-                    )
+                    monthlyFeeService.standardFee(athlete, settings).total
                 }
                 if (total.compareTo(BigDecimal.ZERO) == 0) null else total.toDouble()
             }
@@ -445,33 +442,21 @@ class ParentService(
 
         val hasAthleteOverride = athlete.feeOverrideAmount != null
 
-        // Use shared discount context resolution
-        val discountContext = monthlyFeeService.resolveDiscountContext(athlete, activeEnrollments)
+        val enrollmentFees = monthlyFeeService.standardFee(athlete, activeEnrollments, settings).activities
+            .map { (enrollment, breakdown) ->
+                ParentAthleteEnrollmentFeeResponse(
+                    enrollmentId = enrollment.id.toString(),
+                    sport = enrollment.activity.sport,
+                    level = enrollment.activity.level,
+                    basePrice = breakdown.basePrice.toDouble(),
+                    discounts = breakdown.discounts,
+                    monthlyFee = breakdown.totalMonthlyFee.toDouble(),
+                    isOverridden = breakdown.isOverridden,
+                    overrideNote = breakdown.overrideNote,
+                )
+            }
 
-        val enrollmentFees = activeEnrollments.map { enrollment ->
-            val breakdown = monthlyFeeService.computeFeeBreakdown(
-                enrollment = enrollment,
-                settings = settings,
-                hasSibling = discountContext.hasSibling,
-                isCoachChild = discountContext.isCoachChild,
-                activeEnrollmentCount = discountContext.activeEnrollmentCount,
-            )
-            ParentAthleteEnrollmentFeeResponse(
-                enrollmentId = enrollment.id.toString(),
-                sport = enrollment.activity.sport,
-                level = enrollment.activity.level,
-                basePrice = breakdown.basePrice.toDouble(),
-                discounts = breakdown.discounts,
-                monthlyFee = breakdown.totalMonthlyFee.toDouble(),
-                isOverridden = breakdown.isOverridden,
-                overrideNote = breakdown.overrideNote,
-            )
-        }
-
-        val totalMonthlyFee = computeAthleteTotalFeeForAthlete(
-            athlete = athlete,
-            settings = settings,
-        ).let { fee ->
+        val totalMonthlyFee = monthlyFeeService.standardFee(athlete, settings).total.let { fee ->
             if (fee.compareTo(BigDecimal.ZERO) == 0) null else fee.toDouble()
         }
 
@@ -486,45 +471,6 @@ class ParentService(
             hasAthleteOverride = hasAthleteOverride,
             enrollmentFees = enrollmentFees,
         )
-    }
-
-    private fun computeAthleteTotalFee(
-        athleteId: UUID,
-        settings: AssociationSettings,
-    ): BigDecimal {
-        val athlete = athleteRepository.findById(athleteId).orElse(null)
-            ?: return BigDecimal.ZERO
-        return computeAthleteTotalFeeForAthlete(
-            athlete = athlete,
-            settings = settings,
-        )
-    }
-
-    private fun computeAthleteTotalFeeForAthlete(
-        athlete: Athlete,
-        settings: AssociationSettings,
-    ): BigDecimal {
-        // Athlete-level override takes priority
-        if (athlete.feeOverrideAmount != null) {
-            return athlete.feeOverrideAmount!!
-        }
-
-        val enrollments = enrollmentRepository.findByAthleteId(athlete.id!!)
-            .filter { it.status == EnrollmentStatus.ACTIVE }
-
-        if (enrollments.isEmpty()) return BigDecimal.ZERO
-
-        val context = monthlyFeeService.resolveDiscountContext(athlete, enrollments)
-
-        return enrollments.sumOf { enrollment ->
-            monthlyFeeService.computeFeeBreakdown(
-                enrollment = enrollment,
-                settings = settings,
-                hasSibling = context.hasSibling,
-                isCoachChild = context.isCoachChild,
-                activeEnrollmentCount = context.activeEnrollmentCount,
-            ).totalMonthlyFee
-        }
     }
 
     private fun mapParentDocuments(parentId: UUID): List<ParentDocumentResponse> {

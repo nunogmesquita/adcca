@@ -10,7 +10,6 @@ import pt.adcca.controller.dto.FeeOverrideInfo
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
-import pt.adcca.model.EnrollmentStatus
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
 
@@ -27,21 +26,8 @@ class FeeCalculationService(
         val athlete = athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
 
-        val enrollments = enrollmentRepository.findByAthleteId(athleteId)
-            .filter { it.status == EnrollmentStatus.ACTIVE }
-
-        val settings = settingsService.getSettings()
-        val context = monthlyFeeService.resolveDiscountContext(athlete, enrollments)
-
-        val enrollmentPayments = enrollments.map { enrollment ->
-            val feeBreakdown = monthlyFeeService.computeFeeBreakdown(
-                enrollment = enrollment,
-                settings = settings,
-                hasSibling = context.hasSibling,
-                isCoachChild = context.isCoachChild,
-                activeEnrollmentCount = context.activeEnrollmentCount,
-            )
-
+        val fee = monthlyFeeService.standardFee(athlete, settingsService.getSettings())
+        val enrollmentPayments = fee.activities.map { (enrollment, feeBreakdown) ->
             EnrollmentPaymentResponse(
                 enrollmentId = enrollment.id.toString(),
                 sport = enrollment.activity.sport,
@@ -60,18 +46,12 @@ class FeeCalculationService(
             null
         }
 
-        val totalMonthlyFee = if (athlete.feeOverrideAmount != null) {
-            athlete.feeOverrideAmount!!
-        } else {
-            enrollmentPayments.sumOf { it.feeBreakdown.totalMonthlyFee }
-        }
-
         return AthletePaymentOverviewResponse(
             athleteId = athlete.id.toString(),
             athleteName = athlete.name,
             enrollments = enrollmentPayments,
             athleteFeeOverride = athleteFeeOverride,
-            totalMonthlyFee = totalMonthlyFee,
+            totalMonthlyFee = fee.total,
         )
     }
 

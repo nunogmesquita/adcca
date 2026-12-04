@@ -26,7 +26,6 @@ import pt.adcca.controller.dto.UpdateAthleteRequest
 import pt.adcca.error.NotFoundException
 import pt.adcca.model.Activity
 import pt.adcca.model.Athlete
-import pt.adcca.controller.dto.FeeBreakdownResponse
 import pt.adcca.model.Enrollment
 import pt.adcca.model.EnrollmentStatus
 import pt.adcca.model.EnrollmentSubmission
@@ -65,6 +64,9 @@ class AthleteServiceTest {
     fun coachChildFollowsTheTestList() {
         lenient().`when`(coachChildRule.applies(any()))
             .thenAnswer { coachChildParents.any { p -> p === it.arguments[0] } }
+        // Fee amounts are pinned by MonthlyFeeReadersIT; here every athlete has none.
+        lenient().`when`(monthlyFeeService.standardFee(anyOrNull(), anyOrNull(), anyOrNull(), anyOrNull()))
+            .thenReturn(StandardFee(null, emptyList()))
     }
 
     @Mock
@@ -1032,10 +1034,8 @@ class AthleteServiceTest {
         assertEquals("João Silva", result.name)
     }
 
-    /** getAthletes loads every listed athlete's enrollments in one query; fees are not under test here. */
+    /** getAthletes loads every listed athlete's enrollments in one query. */
     private fun stubEnrollments(vararg enrollments: Enrollment) {
         whenever(enrollmentRepository.findByAthleteIdIn(any())).thenReturn(enrollments.toList())
-        lenient().`when`(monthlyFeeService.computeFeeBreakdown(anyOrNull(), anyOrNull(), any(), any(), any(), anyOrNull()))
-            .thenReturn(FeeBreakdownResponse(BigDecimal.TEN, emptyList(), BigDecimal.TEN))
     }
 }

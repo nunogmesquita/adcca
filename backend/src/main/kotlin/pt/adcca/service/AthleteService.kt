@@ -112,15 +112,15 @@ class AthleteService(
 
             val siblings = siblingsByAthlete[athleteId].orEmpty()
 
-            val totalMonthlyFee = monthlyFeeService.monthlyFeeOrNull(
-                athlete,
-                activeEnrollments,
-                settings,
+            val discountContext = DiscountContext(
+                activeEnrollmentCount = activeEnrollments.size,
                 hasSibling = SiblingRule.applies(athlete, athletesOfParent = athletesPerParent[athlete.parent.id] ?: 1),
                 isCoachChild = coachChildByParent.getOrPut(
                     athlete.parent.id!!,
                 ) { coachChildRule.applies(athlete.parent) },
             )
+            val totalMonthlyFee = monthlyFeeService.standardFee(athlete, activeEnrollments, settings, discountContext)
+                .takeUnless { it.isEmpty }?.total?.toDouble()
 
             AthleteListResponse(
                 id = athlete.id.toString(),

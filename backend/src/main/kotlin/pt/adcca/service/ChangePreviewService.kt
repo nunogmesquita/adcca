@@ -115,17 +115,8 @@ class ChangePreviewService(
         settings: AssociationSettings,
         context: DiscountContext,
     ): BigDecimal {
-        athlete.feeOverrideAmount?.let { return it }
-        val current = enrollments.sumOf {
-            monthlyFeeService.computeFeeBreakdown(
-                enrollment = it,
-                settings = settings,
-                hasSibling = context.hasSibling,
-                isCoachChild = context.isCoachChild,
-                activeEnrollmentCount = context.activeEnrollmentCount,
-            ).totalMonthlyFee
-        }
-        val discounts = monthlyFeeService.appliedDiscounts(settings, context)
-        return current + newActivities.sumOf { discountedPrice(it.price, discountLines(it.price, discounts)) }
+        val fee = monthlyFeeService.standardFee(athlete, enrollments, settings, context)
+        if (fee.athleteFixedFee != null) return fee.total
+        return fee.total + newActivities.sumOf { monthlyFeeService.newActivityFee(it, settings, context) }
     }
 }
