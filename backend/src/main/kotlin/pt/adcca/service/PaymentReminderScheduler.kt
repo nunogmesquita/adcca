@@ -23,7 +23,7 @@ class PaymentReminderScheduler(
     @Scheduled(cron = "0 0 9 * * *", zone = BusinessTime.ZONE)
     @SchedulerLock(name = "paymentReminders", lockAtLeastFor = "5m", lockAtMostFor = "30m")
     fun run() {
-        runForDate(LocalDate.now())
+        runForDate(BusinessTime.today())
     }
 
     /** Testable seam: runs the sweep as if today were [today]. */

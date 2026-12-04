@@ -10,6 +10,7 @@ import java.util.UUID
 import org.springframework.data.jpa.domain.Specification
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -106,7 +107,7 @@ class FinancialEntryService(
         val entry = findById(id)
         if (entry.isRecurring && entry.parentEntry == null) {
             // This is a recurring template — delete future generated children
-            entryRepository.deleteByParentEntryIdAndDateAfter(id, LocalDate.now())
+            entryRepository.deleteByParentEntryIdAndDateAfter(id, BusinessTime.today())
         }
         attachments.deleteAllFor(EntityType.FINANCIAL_ENTRY, id)
         entryRepository.delete(entry)

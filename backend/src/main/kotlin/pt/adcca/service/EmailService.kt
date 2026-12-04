@@ -264,7 +264,7 @@ class EmailService(
         }
     }
 
-    fun sendBirthdayEmail(athlete: Athlete, birthday: LocalDate = LocalDate.now()) {
+    fun sendBirthdayEmail(athlete: Athlete, birthday: LocalDate = BusinessTime.today()) {
         if (!enabled) {
             log.debug("Email disabled, skipping birthday email for athlete {}", athlete.id)
             return
@@ -287,7 +287,7 @@ class EmailService(
      * Asks the athlete's parent for a photo of the new CC, to be sent (or replied) to the contact
      * address. Returns true if dispatched, false when email is disabled or the template failed.
      */
-    fun sendCcRenewalRequest(athlete: Athlete, today: LocalDate = LocalDate.now(BusinessTime.ZONE_ID)): Boolean {
+    fun sendCcRenewalRequest(athlete: Athlete, today: LocalDate = BusinessTime.today()): Boolean {
         val validity = athlete.ccValidity
         if (!enabled || validity == null) {
             log.debug("Email disabled or no CC validity, skipping CC renewal request for athlete {}", athlete.id)

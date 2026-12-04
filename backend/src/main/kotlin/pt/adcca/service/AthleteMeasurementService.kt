@@ -6,6 +6,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
 import pt.adcca.model.Athlete
 import pt.adcca.model.AthleteMeasurement
 import pt.adcca.model.enums.MeasurementKind
@@ -73,7 +74,7 @@ class AthleteMeasurementService(
                         athlete.id!!,
                         kind,
                         BigDecimal(current),
-                        LocalDate.now(),
+                        BusinessTime.today(),
                         MeasurementSource.ENROLLMENT,
                     ),
                 )

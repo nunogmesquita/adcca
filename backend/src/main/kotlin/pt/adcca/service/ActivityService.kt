@@ -5,6 +5,7 @@ import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
 import pt.adcca.error.Messages
@@ -108,7 +109,7 @@ class ActivityService(
         ConflictException(Messages.ACTIVITY_DUPLICATE.format(sport, level), CODE_ACTIVITY_DUPLICATE)
 
     private fun requireValidBirthYears(birthYears: List<Int>) {
-        val max = LocalDate.now().year
+        val max = BusinessTime.today().year
         birthYears.firstOrNull { it !in MIN_BIRTH_YEAR..max }?.let {
             throw BadRequestException(Messages.ACTIVITY_BIRTH_YEAR_INVALID.format(it, MIN_BIRTH_YEAR, max))
         }

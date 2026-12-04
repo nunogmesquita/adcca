@@ -8,6 +8,7 @@ import java.util.UUID
 import org.springframework.beans.factory.annotation.Value
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -154,7 +155,7 @@ class EquipmentOrderService(
     @Transactional
     fun updateStatus(orderId: UUID, newStatus: EquipmentOrderStatus): EquipmentOrder {
         val order = findById(orderId)
-        EquipmentDelivery.applyManualStatus(order, newStatus, LocalDate.now())
+        EquipmentDelivery.applyManualStatus(order, newStatus, BusinessTime.today())
         return equipmentOrderRepository.save(order)
     }
 
@@ -162,7 +163,7 @@ class EquipmentOrderService(
     @Transactional
     fun setLinesDelivered(orderId: UUID, lineIndexes: List<Int>, delivered: Boolean): EquipmentOrder {
         val order = findById(orderId)
-        EquipmentDelivery.setDelivered(order, lineIndexes.toSet(), delivered, LocalDate.now())
+        EquipmentDelivery.setDelivered(order, lineIndexes.toSet(), delivered, BusinessTime.today())
         return equipmentOrderRepository.save(order)
     }
 
@@ -283,13 +284,13 @@ class EquipmentOrderService(
         if (orders.size != ids.size) {
             throw NotFoundException(Messages.EQUIPMENT_ORDERS_NOT_FOUND)
         }
-        val today = LocalDate.now()
+        val today = BusinessTime.today()
         orders.forEach { EquipmentDelivery.applyManualStatus(it, status, today) }
         return equipmentOrderRepository.saveAll(orders)
     }
 
     private fun calculateBillingMonth(): String {
-        val nextMonth = LocalDate.now().plusMonths(1)
+        val nextMonth = BusinessTime.today().plusMonths(1)
         return nextMonth.format(DateTimeFormatter.ofPattern("yyyy-MM"))
     }
 }

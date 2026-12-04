@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.RequestMapping
 import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
+import pt.adcca.config.BusinessTime
 import pt.adcca.controller.dto.CreateFinancialEntryRequest
 import pt.adcca.controller.dto.FinancialEntryResponse
 import pt.adcca.controller.dto.UpdateFinancialEntryRequest
@@ -94,7 +95,7 @@ class FinancialEntryController(
     @PostMapping("/generate-recurring")
     @Transactional
     fun generateRecurring(): Map<String, Int> {
-        val count = recurringEntryService.generateForMonth(LocalDate.now())
+        val count = recurringEntryService.generateForMonth(BusinessTime.today())
         return mapOf("generated" to count)
     }
 }

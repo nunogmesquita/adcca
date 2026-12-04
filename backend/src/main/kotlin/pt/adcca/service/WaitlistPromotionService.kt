@@ -1,9 +1,9 @@
 package pt.adcca.service
 
-import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.config.BusinessTime
 import pt.adcca.model.Activity
 import pt.adcca.model.ColoniasEdition
 import pt.adcca.model.ColoniasEnrollment
@@ -66,7 +66,7 @@ class WaitlistPromotionService(
         enrollment.status = EnrollmentStatus.ACTIVE
         // Billing starts from the promotion date (an athlete held on the waitlist is only billed once
         // they actually get a secured spot), never before the activity has started.
-        enrollment.effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now())
+        enrollment.effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, BusinessTime.today())
         enrollmentRepository.save(enrollment)
 
         val athlete = enrollment.athlete

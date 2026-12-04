@@ -1,12 +1,12 @@
 package pt.adcca.service
 
+import pt.adcca.config.BusinessTime
 import pt.adcca.model.ParentChangeActor
 import pt.adcca.service.familychanges.FamilyChangeLogService
 import pt.adcca.service.familychanges.FamilyFields
 import pt.adcca.service.familychanges.SubmissionSnapshot
 
 import java.time.Instant
-import java.time.LocalDate
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
@@ -401,7 +401,7 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
-            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, BusinessTime.today()),
             status = enrollmentStatusResolver.resolve(activity),
         )
     }
@@ -425,7 +425,7 @@ class AdminEnrollmentService(
             submission = submission,
             athlete = athlete,
             activity = activity,
-            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, LocalDate.now()),
+            effectiveStartDate = BillingCalendar.effectiveStartDate(activity.startDate, BusinessTime.today()),
             status = status,
         )
     }
