@@ -87,27 +87,35 @@ class ParentPortalPaperworkService(
 
     @Transactional
     fun updateConsents(parent: Parent, athlete: Athlete, request: PortalConsentUpdate) {
-        val latest = submissionRepository.findByAthleteId(athlete.id!!).maxByOrNull { it.createdAt!! }
-            ?: throw BadRequestException(Messages.CONSENT_NO_ENROLLMENT)
         val changes = mutableListOf<FieldChange>()
-        if (request.cancel != null || request.data != null) {
-            // Answering consents the club never asked (an enrolment it made): both are required.
-            if (request.cancel != true || request.data != true) {
-                throw BadRequestException(Messages.ENROLLMENT_CONSENTS_REQUIRED)
-            }
-            if (latest.consentsPending) {
-                val image = request.image ?: latest.consentImage
-                latest.recordConsents(cancel = true, data = true, image = image, source = ConsentSource.PORTAL)
-                submissionRepository.save(latest)
-                changes += FieldChange("consents", null, ConsentSource.PORTAL.name)
-            }
-        }
-        request.image?.takeIf { it != (latest.consentImage == true) }?.let { granted ->
+        // The data and cancellation consents belong to an enrolment; the image one to the athlete.
+        if (request.cancel != null || request.data != null) answerPendingConsents(athlete, request, changes)
+        request.image?.takeIf { it != (athlete.imageConsent == true) }?.let { granted ->
             changes += FieldChange("consentImage", (!granted).toString(), granted.toString())
-            latest.consentImage = granted
-            submissionRepository.save(latest)
+        }
+        request.image?.let {
+            athlete.imageConsent = it
+            athleteRepository.save(athlete)
         }
         changeLog.record(parent.id!!, athlete.id, ParentChangeKind.CONSENT, ParentChangeActor.PARENT, changes)
+    }
+
+    private fun answerPendingConsents(
+        athlete: Athlete,
+        request: PortalConsentUpdate,
+        changes: MutableList<FieldChange>,
+    ) {
+        val latest = submissionRepository.findByAthleteId(athlete.id!!).maxByOrNull { it.createdAt!! }
+            ?: throw BadRequestException(Messages.CONSENT_NO_ENROLLMENT)
+        // Answering consents the club never asked (an enrolment it made): both are required.
+        if (request.cancel != true || request.data != true) {
+            throw BadRequestException(Messages.ENROLLMENT_CONSENTS_REQUIRED)
+        }
+        if (!latest.consentsPending) return
+        val image = request.image ?: athlete.imageConsent
+        latest.recordConsents(cancel = true, data = true, image = image, source = ConsentSource.PORTAL)
+        submissionRepository.save(latest)
+        changes += FieldChange("consents", null, ConsentSource.PORTAL.name)
     }
 
     @Transactional

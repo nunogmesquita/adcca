@@ -1809,8 +1809,6 @@ export const pt = {
 				caldinhasStudent: "Aluno das Caldinhas",
 				educatorChild: "Filho(a) de educador(a) do Colégio",
 				imageConsent: "Autorização de imagem",
-				imageConsentNoEnrollment:
-					"Fica guardada na inscrição: disponível depois da primeira inscrição.",
 				whatsAppConsent: "Consentimento WhatsApp",
 				noSchoolYear: "— Sem ano escolar —",
 				parentCreate: "Criar novo",

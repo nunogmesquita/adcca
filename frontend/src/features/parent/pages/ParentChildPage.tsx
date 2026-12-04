@@ -425,7 +425,7 @@ function DocumentsSection({
 					childName={child.name}
 					given={child.consents.image}
 					at={child.consents.givenAt}
-					editable={child.enrollments.length > 0}
+					editable={!child.archived}
 					onChanged={onChanged}
 				/>
 			</DocumentList>

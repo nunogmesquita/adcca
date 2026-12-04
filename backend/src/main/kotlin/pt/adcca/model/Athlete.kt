@@ -66,6 +66,13 @@ class Athlete(
     @Column(name = "is_educator_child", nullable = false)
     var isEducatorChild: Boolean = false,
 
+    /**
+     * Whether the athlete's images may be published; null when never answered. The one answer that
+     * counts: forms, the parent portal and the admin all write it here.
+     */
+    @Column(name = "image_consent")
+    var imageConsent: Boolean? = null,
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "parent_id", nullable = false)
     var parent: Parent,

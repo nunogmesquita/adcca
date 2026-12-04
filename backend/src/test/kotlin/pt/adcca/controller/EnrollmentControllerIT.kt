@@ -124,6 +124,10 @@ class EnrollmentControllerIT : IntegrationTestBase() {
             jsonPath("$.enrollmentCount") { value(1) }
             jsonPath("$.athleteName") { value("Pedro Santos") }
         }
+        org.junit.jupiter.api.Assertions.assertEquals(
+            true,
+            athleteRepository.findAll().single { it.name == "Pedro Santos" }.imageConsent,
+        )
     }
 
     @Test

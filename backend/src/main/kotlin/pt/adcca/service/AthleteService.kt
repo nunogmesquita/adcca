@@ -204,7 +204,7 @@ class AthleteService(
             archivedReason = athlete.archivedReason?.name,
             consentsGivenBy = consentsGivenByPreviousGuardian(submissions, parent),
             anonymizedAt = athlete.anonymizedAt?.toString(),
-            imageConsent = submissions.maxByOrNull { it.createdAt ?: java.time.Instant.EPOCH }?.consentImage,
+            imageConsent = athlete.imageConsent,
         )
     }
 

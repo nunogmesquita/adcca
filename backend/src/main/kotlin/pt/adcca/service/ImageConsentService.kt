@@ -1,18 +1,14 @@
 package pt.adcca.service
 
-import java.time.Instant
 import java.util.UUID
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
-import pt.adcca.error.BadRequestException
-import pt.adcca.error.Messages
 import pt.adcca.model.Athlete
 import pt.adcca.model.FieldChange
 import pt.adcca.model.ParentChangeActor
 import pt.adcca.model.ParentChangeKind
 import pt.adcca.repository.AthleteRepository
 import pt.adcca.repository.EnrollmentRepository
-import pt.adcca.repository.EnrollmentSubmissionRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.service.familychanges.FamilyChangeLogService
 
@@ -20,36 +16,30 @@ import pt.adcca.service.familychanges.FamilyChangeLogService
 data class NoImageConsentAthlete(val id: UUID, val name: String, val activities: List<String> = emptyList())
 
 /**
- * Whose images may be published. The latest enrollment decides, as for every consent: only an
+ * Whose images may be published. The consent is the athlete's own, enrolled or not: only an
  * explicit "yes" counts, so a refusal and a question never answered both mean no images.
  */
 @Service
 class ImageConsentService(
-    private val submissionRepository: EnrollmentSubmissionRepository,
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val seasonRepository: SeasonRepository,
     private val familyChangeLog: FamilyChangeLogService,
 ) {
 
-    /**
-     * An admin records the image answer, e.g. from a paper form. It lives on the latest enrolment,
-     * as the guardian's own answer does, so an athlete never enrolled has nowhere to keep it.
-     */
+    /** An admin records the image answer, e.g. from a paper form. */
     @Transactional
     fun setByAdmin(athlete: Athlete, granted: Boolean) {
-        val latest = submissionRepository.findByAthleteId(athlete.id!!).maxByOrNull { it.createdAt ?: Instant.EPOCH }
-            ?: throw BadRequestException(Messages.CONSENT_NO_ENROLLMENT)
-        if (latest.consentImage == granted) return
-        val change = FieldChange("consentImage", latest.consentImage?.toString(), granted.toString())
-        latest.consentImage = granted
-        submissionRepository.save(latest)
+        val previous = athlete.imageConsent
+        if (previous == granted) return
+        athlete.imageConsent = granted
+        athleteRepository.save(athlete)
         familyChangeLog.record(
             athlete.parent.id!!,
             athlete.id,
             ParentChangeKind.CONSENT,
             ParentChangeActor.ADMIN,
-            listOf(change),
+            listOf(FieldChange("consentImage", previous?.toString(), granted.toString())),
         )
     }
 
@@ -57,10 +47,8 @@ class ImageConsentService(
     @Transactional(readOnly = true)
     fun answers(athleteIds: Collection<UUID>): Map<UUID, Boolean?> {
         if (athleteIds.isEmpty()) return emptyMap()
-        val latest = submissionRepository.findByAthleteIdIn(athleteIds)
-            .groupBy { it.athlete.id!! }
-            .mapValues { (_, submissions) -> submissions.maxByOrNull { it.createdAt ?: Instant.EPOCH }?.consentImage }
-        return athleteIds.associateWith { latest[it] }
+        val answered = athleteRepository.findAllById(athleteIds).associate { it.id!! to it.imageConsent }
+        return athleteIds.associateWith { answered[it] }
     }
 
     /** Those of [athleteIds] whose images may not be published, by name. */

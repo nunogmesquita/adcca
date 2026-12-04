@@ -82,15 +82,10 @@ describe("AthleteForm", () => {
 });
 
 describe("AthletePersonalFields image consent", () => {
-	it("is set like the Caldinhas box once the athlete has an enrolment", async () => {
+	it("is set like the Caldinhas box with or without an enrolment", async () => {
 		const onChange = vi.fn();
 		render(
-			<AthletePersonalFields
-				form={{ ...form, imageConsent: null }}
-				editing
-				onChange={onChange}
-				imageConsentEditable
-			/>,
+			<AthletePersonalFields form={{ ...form, imageConsent: null }} editing onChange={onChange} />,
 		);
 
 		await userEvent.click(screen.getByLabelText("Autorização de imagem"));
@@ -98,17 +93,8 @@ describe("AthletePersonalFields image consent", () => {
 		expect(onChange).toHaveBeenCalledWith(expect.objectContaining({ imageConsent: true }));
 	});
 
-	it("explains why it cannot be set before the first enrolment", () => {
-		render(
-			<AthletePersonalFields form={{ ...form, imageConsent: null }} editing onChange={vi.fn()} />,
-		);
-
-		expect(screen.queryByLabelText("Autorização de imagem")).toBeNull();
-		expect(screen.getByText(/depois da primeira inscrição/)).toBeInTheDocument();
-	});
-
 	it("is left out of a form without it, like the create form", () => {
-		render(<AthletePersonalFields form={form} editing onChange={vi.fn()} imageConsentEditable />);
+		render(<AthletePersonalFields form={form} editing onChange={vi.fn()} />);
 		expect(screen.queryByText("Autorização de imagem")).toBeNull();
 	});
 });
