@@ -80,7 +80,7 @@ class AthleteServiceTest {
     private lateinit var enrollmentRepository: pt.adcca.repository.EnrollmentRepository
 
     @Mock
-    private lateinit var feeCalculationService: FeeCalculationService
+    private lateinit var monthlyFeeService: MonthlyFeeService
 
     @Mock
     private lateinit var settingsService: SettingsService
@@ -1035,7 +1035,7 @@ class AthleteServiceTest {
     /** getAthletes loads every listed athlete's enrollments in one query; fees are not under test here. */
     private fun stubEnrollments(vararg enrollments: Enrollment) {
         whenever(enrollmentRepository.findByAthleteIdIn(any())).thenReturn(enrollments.toList())
-        lenient().`when`(feeCalculationService.computeFeeBreakdown(anyOrNull(), anyOrNull(), any(), any(), any(), anyOrNull()))
+        lenient().`when`(monthlyFeeService.computeFeeBreakdown(anyOrNull(), anyOrNull(), any(), any(), any(), anyOrNull()))
             .thenReturn(FeeBreakdownResponse(BigDecimal.TEN, emptyList(), BigDecimal.TEN))
     }
 }

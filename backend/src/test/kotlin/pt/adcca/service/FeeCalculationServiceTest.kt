@@ -12,7 +12,6 @@ import org.junit.jupiter.api.Assertions.assertThrows
 import org.junit.jupiter.api.Assertions.assertTrue
 import org.junit.jupiter.api.Test
 import org.junit.jupiter.api.extension.ExtendWith
-import org.mockito.InjectMocks
 import org.mockito.Mock
 import org.mockito.Mockito.lenient
 import org.mockito.junit.jupiter.MockitoExtension
@@ -34,8 +33,9 @@ import pt.adcca.repository.EnrollmentRepository
 @ExtendWith(MockitoExtension::class)
 class FeeCalculationServiceTest {
 
-    @InjectMocks
     private lateinit var feeCalculationService: FeeCalculationService
+
+    private lateinit var monthlyFeeService: MonthlyFeeService
 
     @Mock
     private lateinit var coachChildRule: CoachChildRule
@@ -47,6 +47,8 @@ class FeeCalculationServiceTest {
 
     @org.junit.jupiter.api.BeforeEach
     fun coachChildFollowsTheTestList() {
+        monthlyFeeService = MonthlyFeeService(athleteRepository, coachChildRule)
+        feeCalculationService = FeeCalculationService(athleteRepository, enrollmentRepository, settingsService, monthlyFeeService)
         lenient().`when`(coachChildRule.applies(org.mockito.kotlin.any()))
             .thenAnswer { coachChildParents.any { p -> p === it.arguments[0] } }
     }
@@ -311,8 +313,8 @@ class FeeCalculationServiceTest {
     fun `A 100 percent discount waives the insurance and enrolment fee, a smaller one does not`() {
         val coachChild = DiscountContext(activeEnrollmentCount = 1, hasSibling = false, isCoachChild = true)
 
-        assertTrue(feeCalculationService.waivesInitialFees(createSettings(coachChildDiscount = BigDecimal("100.00")), coachChild))
-        assertFalse(feeCalculationService.waivesInitialFees(createSettings(coachChildDiscount = BigDecimal("50.00")), coachChild))
+        assertTrue(monthlyFeeService.waivesInitialFees(createSettings(coachChildDiscount = BigDecimal("100.00")), coachChild))
+        assertFalse(monthlyFeeService.waivesInitialFees(createSettings(coachChildDiscount = BigDecimal("50.00")), coachChild))
         // Two discounts that stack to 100% waive them as well.
         val both = DiscountContext(activeEnrollmentCount = 2, hasSibling = false, isCoachChild = true)
         val stacked = createSettings(
@@ -320,9 +322,9 @@ class FeeCalculationServiceTest {
             coachChildDiscount = BigDecimal("60.00"),
             multiActivityCoachChildCumulative = true,
         )
-        assertTrue(feeCalculationService.waivesInitialFees(stacked, both))
+        assertTrue(monthlyFeeService.waivesInitialFees(stacked, both))
         // Not cumulative: only the larger one counts.
-        assertFalse(feeCalculationService.waivesInitialFees(createSettings(multiActivityDiscount = BigDecimal("40.00"), coachChildDiscount = BigDecimal("60.00")), both))
+        assertFalse(monthlyFeeService.waivesInitialFees(createSettings(multiActivityDiscount = BigDecimal("40.00"), coachChildDiscount = BigDecimal("60.00")), both))
     }
 
     @Test
@@ -545,7 +547,7 @@ class FeeCalculationServiceTest {
         enrollment.effectiveStartDate = effectiveStart
         enrollment.joinMonthFeePercentage = joinMonthPercentage
 
-        return feeCalculationService.computeFeeBreakdown(
+        return monthlyFeeService.computeFeeBreakdown(
             enrollment = enrollment,
             settings = createSettings(siblingDiscount = siblingDiscount),
             hasSibling = hasSibling,

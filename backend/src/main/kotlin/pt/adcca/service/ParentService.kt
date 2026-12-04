@@ -41,7 +41,7 @@ class ParentService(
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
-    private val feeCalculationService: FeeCalculationService,
+    private val monthlyFeeService: MonthlyFeeService,
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
@@ -446,10 +446,10 @@ class ParentService(
         val hasAthleteOverride = athlete.feeOverrideAmount != null
 
         // Use shared discount context resolution
-        val discountContext = feeCalculationService.resolveDiscountContext(athlete, activeEnrollments)
+        val discountContext = monthlyFeeService.resolveDiscountContext(athlete, activeEnrollments)
 
         val enrollmentFees = activeEnrollments.map { enrollment ->
-            val breakdown = feeCalculationService.computeFeeBreakdown(
+            val breakdown = monthlyFeeService.computeFeeBreakdown(
                 enrollment = enrollment,
                 settings = settings,
                 hasSibling = discountContext.hasSibling,
@@ -514,10 +514,10 @@ class ParentService(
 
         if (enrollments.isEmpty()) return BigDecimal.ZERO
 
-        val context = feeCalculationService.resolveDiscountContext(athlete, enrollments)
+        val context = monthlyFeeService.resolveDiscountContext(athlete, enrollments)
 
         return enrollments.sumOf { enrollment ->
-            feeCalculationService.computeFeeBreakdown(
+            monthlyFeeService.computeFeeBreakdown(
                 enrollment = enrollment,
                 settings = settings,
                 hasSibling = context.hasSibling,

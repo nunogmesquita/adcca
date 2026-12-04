@@ -36,7 +36,7 @@ class ChangePreviewService(
     private val seasonRepository: SeasonRepository,
     private val capacityHelper: CapacityHelper,
     private val athleteRepository: AthleteRepository,
-    private val feeCalculationService: FeeCalculationService,
+    private val monthlyFeeService: MonthlyFeeService,
     private val settingsService: SettingsService,
 ) {
 
@@ -73,10 +73,10 @@ class ChangePreviewService(
         val athlete = athleteRepository.findById(athleteId)
             .orElseThrow { NotFoundException(Messages.ATHLETE_NOT_FOUND.format(athleteId)) }
         val settings = settingsService.getSettings()
-        val before = feeCalculationService.resolveDiscountContext(athlete, live)
+        val before = monthlyFeeService.resolveDiscountContext(athlete, live)
         val after = before.copy(activeEnrollmentCount = staying.size + joining.size)
-        val discountsAfter = feeCalculationService.appliedDiscounts(settings, after)
-        val waived = feeCalculationService.waivesInitialFees(settings, after)
+        val discountsAfter = monthlyFeeService.appliedDiscounts(settings, after)
+        val waived = monthlyFeeService.waivesInitialFees(settings, after)
 
         // What the season's one-time fees go up by: the highest activity's, once, as the invoices bill them.
         fun increase(feeOf: (Activity) -> BigDecimal?): BigDecimal {
@@ -117,7 +117,7 @@ class ChangePreviewService(
     ): BigDecimal {
         athlete.feeOverrideAmount?.let { return it }
         val current = enrollments.sumOf {
-            feeCalculationService.computeFeeBreakdown(
+            monthlyFeeService.computeFeeBreakdown(
                 enrollment = it,
                 settings = settings,
                 hasSibling = context.hasSibling,
@@ -125,7 +125,7 @@ class ChangePreviewService(
                 activeEnrollmentCount = context.activeEnrollmentCount,
             ).totalMonthlyFee
         }
-        val discounts = feeCalculationService.appliedDiscounts(settings, context)
+        val discounts = monthlyFeeService.appliedDiscounts(settings, context)
         return current + newActivities.sumOf { discountedPrice(it.price, discountLines(it.price, discounts)) }
     }
 }

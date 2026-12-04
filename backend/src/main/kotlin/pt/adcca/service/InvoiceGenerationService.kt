@@ -32,7 +32,7 @@ class InvoiceGenerationService(
     private val parentRepository: ParentRepository,
     private val athleteRepository: AthleteRepository,
     private val enrollmentRepository: EnrollmentRepository,
-    private val feeCalculationService: FeeCalculationService,
+    private val monthlyFeeService: MonthlyFeeService,
     private val settingsService: SettingsService,
     private val feeSuspensionService: FeeSuspensionService,
     private val parentCreditService: ParentCreditService,
@@ -159,7 +159,7 @@ class InvoiceGenerationService(
                 addInitialFees(athlete, athleteEnrollments, invoice, lineItems, forceInitialFees = true)
                 return@forEach
             }
-            val discountContext = feeCalculationService.resolveDiscountContext(athlete, activeEnrollments)
+            val discountContext = monthlyFeeService.resolveDiscountContext(athlete, activeEnrollments)
             athleteEnrollments.filter { it.id !in billedFees }.forEach { enrollment ->
                 addMonthlyFee(
                     enrollment,
@@ -172,7 +172,7 @@ class InvoiceGenerationService(
                     lineItems,
                 )
             }
-            if (!feeCalculationService.waivesInitialFees(settings, discountContext)) {
+            if (!monthlyFeeService.waivesInitialFees(settings, discountContext)) {
                 addInitialFees(athlete, athleteEnrollments, invoice, lineItems, forceInitialFees = true)
             }
         }
@@ -276,7 +276,7 @@ class InvoiceGenerationService(
         }
 
         // Use shared discount context resolution
-        val discountContext = feeCalculationService.resolveDiscountContext(athlete, enrollments)
+        val discountContext = monthlyFeeService.resolveDiscountContext(athlete, enrollments)
 
         val billable = enrollments.filter { !feeSuspensionService.isEnrollmentSuspended(it.id!!) }
         billable.forEach { enrollment ->
@@ -292,7 +292,7 @@ class InvoiceGenerationService(
             )
         }
         // A 100% discount (say, a coach's child) waives the insurance and enrolment fee too.
-        if (!feeCalculationService.waivesInitialFees(settings, discountContext)) {
+        if (!monthlyFeeService.waivesInitialFees(settings, discountContext)) {
             addInitialFees(athlete, billable, invoice, lineItems)
         }
     }
@@ -346,7 +346,7 @@ class InvoiceGenerationService(
         // (July/August) bill nothing even if the enrollment is still ACTIVE.
         if (!isWithinBillingWindow(enrollment, invoice)) return
 
-        val breakdown = feeCalculationService.computeFeeBreakdown(
+        val breakdown = monthlyFeeService.computeFeeBreakdown(
             enrollment = enrollment,
             settings = settings,
             hasSibling = hasSibling,

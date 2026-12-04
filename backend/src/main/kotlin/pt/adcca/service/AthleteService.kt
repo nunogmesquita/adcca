@@ -42,7 +42,7 @@ class AthleteService(
     private val enrollmentRepository: EnrollmentRepository,
     private val enrollmentSubmissionRepository: EnrollmentSubmissionRepository,
     private val parentRepository: ParentRepository,
-    private val feeCalculationService: FeeCalculationService,
+    private val monthlyFeeService: MonthlyFeeService,
     private val coachChildRule: CoachChildRule,
     private val settingsService: SettingsService,
     private val documentService: DocumentService,
@@ -112,7 +112,7 @@ class AthleteService(
 
             val siblings = siblingsByAthlete[athleteId].orEmpty()
 
-            val totalMonthlyFee = feeCalculationService.monthlyFeeOrNull(
+            val totalMonthlyFee = monthlyFeeService.monthlyFeeOrNull(
                 athlete,
                 activeEnrollments,
                 settings,
