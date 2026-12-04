@@ -3270,6 +3270,7 @@ export const pt = {
 				manual: "Registo manual",
 				monthlyFee: "Mensalidade",
 				ferias: "Férias Desportivas",
+				details: "Detalhes da fatura",
 				monthlyFeeOf: "Mensalidade {{month}} · {{parent}}",
 				create: "Novo registo",
 				edit: "Editar registo",

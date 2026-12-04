@@ -13,9 +13,9 @@ import { Button } from "@/components/ui/Button";
 import { StatusBadge } from "@/components/ui/StatusBadge";
 import { isUnpaidInvoice } from "@/components/ui/status";
 import { t } from "@/i18n";
-import { formatDate, formatMonth } from "@/utils/dateUtils";
+import { formatMonth } from "@/utils/dateUtils";
 import { money } from "@/utils/money";
-import { InvoicePaymentDetails } from "./components/InvoicePaymentDetails";
+import { InvoiceBreakdown } from "../shared/InvoiceBreakdown";
 
 interface ParentInvoiceSectionProps {
 	parentId: string;
@@ -128,29 +128,7 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 
 					{expandedId === inv.id && detail && (
 						<div className="border-t border-border px-4 py-4 space-y-3">
-							<div className="space-y-1">
-								{detail.lineItems.map((item, idx) => (
-									<div key={item.id ?? idx} className="flex justify-between text-sm">
-										<span className="text-text-muted">{item.description}</span>
-										<span className="text-on-surface">{money(item.amount)}</span>
-									</div>
-								))}
-							</div>
-							{detail.creditApplied > 0 && (
-								<div className="flex justify-between text-sm text-status-success-text">
-									<span>{t("admin.parents.invoices.creditApplied")}</span>
-									<span>{money(-detail.creditApplied)}</span>
-								</div>
-							)}
-							<div className="flex justify-between text-sm font-semibold border-t border-border/50 pt-2">
-								<span>{t("common.total")}</span>
-								<span>{money(detail.netAmount)}</span>
-							</div>
-							<InvoicePaymentDetails
-								dueDate={detail.dueDate}
-								paymentNoteNumber={detail.paymentNoteNumber}
-								payments={detail.payments}
-							/>
+							<InvoiceBreakdown detail={detail} />
 							<div className="flex items-center gap-2 pt-2">
 								{isUnpaidInvoice(inv.status) && (
 									<Button
@@ -184,13 +162,6 @@ export function ParentInvoiceSection({ parentId }: Readonly<ParentInvoiceSection
 									<Button onClick={() => setCancellingId(inv.id)} variant="link" size="sm">
 										{t("admin.parents.invoices.cancelInvoice")}
 									</Button>
-								)}
-								{inv.paidAt && (
-									<span className="text-xs text-text-light">
-										{t("admin.parents.invoices.paidAt", {
-											date: formatDate(inv.paidAt),
-										})}
-									</span>
 								)}
 							</div>
 						</div>
