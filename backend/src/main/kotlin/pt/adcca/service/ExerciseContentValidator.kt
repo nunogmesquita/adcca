@@ -37,7 +37,7 @@ class ExerciseContentValidator(
             players = request.players,
             playersMax = request.playersMax?.takeIf { it != request.players },
             constraints = long(request.constraints, "condicionantes"),
-            objectives = long(request.objectives, "objetivos"),
+            objectives = long(request.objectives, "comportamentos desejados"),
             description = long(request.description, "descrição"),
             durationMinutes = request.durationMinutes,
             repetitions = request.repetitions,
