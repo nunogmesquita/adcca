@@ -10,7 +10,7 @@ import {
 	safeReturnPath,
 } from "@/auth/logoutReason.ts";
 import { BoloRei, EggHunt, FestiveBackdrop, FestiveCrest, SnowCap } from "@/components/festive";
-import { ChoiceCards } from "@/components/form";
+import { ChoiceCards, TextField } from "@/components/form";
 import { Alert, Button, Crest, ICONS, Icon } from "@/components/ui";
 import { ParentVerificationGate } from "@/features/enrollment/components/ParentVerificationGate";
 import { useFestivity } from "@/hooks/useFestivity";
@@ -151,34 +151,24 @@ export function LoginPage() {
 						</div>
 					) : (
 						<form onSubmit={handleSubmit} className="space-y-4">
-							<div>
-								<label className="text-label mb-1 block text-on-surface-variant" htmlFor="email">
-									{t("auth.login.emailLabel")}
-								</label>
-								<input
-									id="email"
-									type="email"
-									value={email}
-									onChange={(e) => setEmail(e.target.value)}
-									placeholder={t("auth.login.emailPlaceholder")}
-									required
-									className="form-input"
-								/>
-							</div>
-							<div>
-								<label className="text-label mb-1 block text-on-surface-variant" htmlFor="password">
-									{t("auth.login.passwordLabel")}
-								</label>
-								<input
-									id="password"
-									type="password"
-									value={password}
-									onChange={(e) => setPassword(e.target.value)}
-									placeholder="••••••••"
-									required
-									className="form-input"
-								/>
-							</div>
+							<TextField
+								id="email"
+								label={t("auth.login.emailLabel")}
+								type="email"
+								value={email}
+								onChange={setEmail}
+								placeholder={t("auth.login.emailPlaceholder")}
+								required
+							/>
+							<TextField
+								id="password"
+								label={t("auth.login.passwordLabel")}
+								type="password"
+								value={password}
+								onChange={setPassword}
+								placeholder="••••••••"
+								required
+							/>
 
 							<div className="-mt-4 text-right">
 								<Link

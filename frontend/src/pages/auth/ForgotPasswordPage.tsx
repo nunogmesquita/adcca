@@ -2,6 +2,7 @@ import type React from "react";
 import { useEffect, useState } from "react";
 import { Link, Navigate, useLocation, useNavigate } from "react-router";
 import { PASSWORD_MIN_LENGTH } from "@/auth/config.ts";
+import { TextField } from "@/components/form";
 import { Alert, Button, Crest } from "@/components/ui";
 import { t } from "@/i18n";
 import { type PasswordResetConfirmResult, useAuth } from "../../auth/AuthContext";
@@ -121,21 +122,16 @@ export function ForgotPasswordPage() {
 
 					{step === "email" ? (
 						<form onSubmit={handleRequest} className="space-y-4">
-							<div>
-								<label className="text-label mb-1 block text-on-surface-variant" htmlFor="email">
-									{t("auth.forgotPassword.emailLabel")}
-								</label>
-								<input
-									id="email"
-									type="email"
-									value={email}
-									onChange={(e) => setEmail(e.target.value)}
-									placeholder={t("auth.login.emailPlaceholder")}
-									autoComplete="email"
-									required
-									className="form-input"
-								/>
-							</div>
+							<TextField
+								id="email"
+								label={t("auth.forgotPassword.emailLabel")}
+								type="email"
+								value={email}
+								onChange={setEmail}
+								placeholder={t("auth.login.emailPlaceholder")}
+								autoComplete="email"
+								required
+							/>
 
 							{error && <Alert>{error}</Alert>}
 
@@ -160,75 +156,50 @@ export function ForgotPasswordPage() {
 					) : (
 						<form onSubmit={handleConfirm} className="space-y-4">
 							{sent && <Alert tone="info">{t("auth.forgotPassword.sentNotice")}</Alert>}
-							<div>
-								<label className="text-label mb-1 block text-on-surface-variant" htmlFor="email">
-									{t("auth.forgotPassword.emailLabel")}
-								</label>
-								<input
-									id="email"
-									type="email"
-									value={email}
-									onChange={(e) => setEmail(e.target.value)}
-									placeholder={t("auth.login.emailPlaceholder")}
-									autoComplete="email"
-									required
-									className="form-input"
-								/>
-							</div>
-							<div>
-								<label className="text-label mb-1 block text-on-surface-variant" htmlFor="code">
-									{t("auth.forgotPassword.codeLabel")}
-								</label>
-								<input
-									id="code"
-									type="text"
-									inputMode="numeric"
-									autoComplete="one-time-code"
-									value={code}
-									onChange={(e) => setCode(e.target.value)}
-									maxLength={6}
-									required
-									className="form-input text-lg tracking-[0.4em] tabular-nums"
-								/>
-							</div>
-							<div>
-								<label
-									className="text-label mb-1 block text-on-surface-variant"
-									htmlFor="new-password"
-								>
-									{t("auth.forgotPassword.newPasswordLabel")}
-								</label>
-								<input
-									id="new-password"
-									type="password"
-									value={password}
-									onChange={(e) => setPassword(e.target.value)}
-									placeholder="••••••••"
-									autoComplete="new-password"
-									required
-									minLength={PASSWORD_MIN_LENGTH}
-									className="form-input"
-								/>
-							</div>
-							<div>
-								<label
-									className="text-label mb-1 block text-on-surface-variant"
-									htmlFor="confirm-password"
-								>
-									{t("auth.forgotPassword.confirmPasswordLabel")}
-								</label>
-								<input
-									id="confirm-password"
-									type="password"
-									value={confirmPassword}
-									onChange={(e) => setConfirmPassword(e.target.value)}
-									placeholder="••••••••"
-									autoComplete="new-password"
-									required
-									minLength={PASSWORD_MIN_LENGTH}
-									className="form-input"
-								/>
-							</div>
+							<TextField
+								id="email"
+								label={t("auth.forgotPassword.emailLabel")}
+								type="email"
+								value={email}
+								onChange={setEmail}
+								placeholder={t("auth.login.emailPlaceholder")}
+								autoComplete="email"
+								required
+							/>
+							<TextField
+								id="code"
+								label={t("auth.forgotPassword.codeLabel")}
+								type="text"
+								inputMode="numeric"
+								autoComplete="one-time-code"
+								value={code}
+								onChange={setCode}
+								maxLength={6}
+								required
+								inputClassName="text-lg tracking-[0.4em] tabular-nums"
+							/>
+							<TextField
+								id="new-password"
+								label={t("auth.forgotPassword.newPasswordLabel")}
+								type="password"
+								value={password}
+								onChange={setPassword}
+								placeholder="••••••••"
+								autoComplete="new-password"
+								required
+								minLength={PASSWORD_MIN_LENGTH}
+							/>
+							<TextField
+								id="confirm-password"
+								label={t("auth.forgotPassword.confirmPasswordLabel")}
+								type="password"
+								value={confirmPassword}
+								onChange={setConfirmPassword}
+								placeholder="••••••••"
+								autoComplete="new-password"
+								required
+								minLength={PASSWORD_MIN_LENGTH}
+							/>
 
 							{error && <Alert>{error}</Alert>}
 

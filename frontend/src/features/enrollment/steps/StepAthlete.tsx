@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import type { AthleteMatchResponse } from "@/api/client.ts";
 import {
 	CcValidityWarning,
+	Field,
 	FieldGroup,
 	FormField,
 	FormStep,
@@ -12,14 +13,11 @@ import {
 import { DateInput } from "@/components/form/DateInput";
 import { useAthleteMatchCheck } from "@/hooks/useAthleteMatchCheck";
 import { t } from "@/i18n";
-import {
-	formatZipCode,
-	normalizePhone,
-	validateCc,
-	validateNif,
-	ZIP_CODE_PLACEHOLDER,
-} from "@/utils/validation";
+import { normalizePhone, validateCc, validateNif } from "@/utils/validation";
 import { DuplicateMatchDialog } from "../components/DuplicateMatchDialog";
+
+const ZIP_CODE = /^\d{4}-\d{3}$/;
+const MOBILE = /^9\d{8}$/;
 
 interface StepAthleteProps {
 	name: string;
@@ -107,8 +105,8 @@ export function StepAthlete({
 
 	const nifValid = !nif || validateNif(nif);
 	const ccValid = !cc || validateCc(cc);
-	const zipValid = !zipCode || /^\d{4}-\d{3}$/.test(zipCode);
-	const phoneValid = !athletePhone || /^9\d{8}$/.test(athletePhone);
+	const zipValid = !zipCode || ZIP_CODE.test(zipCode);
+	const phoneValid = !athletePhone || MOBILE.test(athletePhone);
 	const canProceed =
 		name.trim() &&
 		gender &&
@@ -125,22 +123,14 @@ export function StepAthlete({
 			subtitle={t("enrollment.stepAthlete.subtitle")}
 		>
 			<FieldGroup legend={t("enrollment.stepAthlete.groupIdentity")} className="sm:grid-cols-2">
-				<FormField
+				<Field
 					label={t("enrollment.stepAthlete.fullName")}
-					missing={!name.trim()}
-					className="sm:col-span-2"
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							autoComplete="off"
-							value={name}
-							onChange={(e) => setName(e.target.value)}
-							className="form-input"
-						/>
-					)}
-				</FormField>
+					value={name}
+					onChange={setName}
+					autoComplete="off"
+					required
+					colSpan={2}
+				/>
 				<GenderField value={gender} onChange={setGender} required />
 				<YesNoField
 					question={t("enrollment.stepAthlete.colegioQuestion")}
@@ -161,44 +151,28 @@ export function StepAthlete({
 			</FieldGroup>
 
 			<FieldGroup legend={t("enrollment.stepAthlete.groupDocuments")} className="sm:grid-cols-2">
-				<FormField
+				<Field
 					label={t("enrollment.stepAthlete.nif")}
-					optional
+					value={nif}
+					onChange={setNif}
 					hint={t("enrollment.hints.nif")}
-					error={nifValid ? null : t("enrollment.validation.invalidNif")}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							inputMode="numeric"
-							autoComplete="off"
-							value={nif}
-							onChange={(e) => setNif(e.target.value.replace(/\D/g, ""))}
-							maxLength={9}
-							className="form-input"
-						/>
-					)}
-				</FormField>
-				<FormField
+					validate={validateNif}
+					errorMessage={t("enrollment.validation.invalidNif")}
+					digitsOnly
+					maxLength={9}
+					autoComplete="off"
+				/>
+				<Field
 					label={t("enrollment.stepAthlete.cc")}
-					optional
+					value={cc}
+					onChange={setCc}
 					hint={t("enrollment.hints.cc")}
-					error={ccValid ? null : t("enrollment.validation.invalidCc")}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							autoComplete="off"
-							autoCapitalize="characters"
-							value={cc}
-							onChange={(e) => setCc(e.target.value)}
-							maxLength={14}
-							className="form-input"
-						/>
-					)}
-				</FormField>
+					validate={validateCc}
+					errorMessage={t("enrollment.validation.invalidCc")}
+					maxLength={14}
+					autoComplete="off"
+					autoCapitalize="characters"
+				/>
 				<FormField label={t("enrollment.stepAthlete.ccValidity")} optional>
 					{(control) => (
 						<>
@@ -215,98 +189,59 @@ export function StepAthlete({
 			</FieldGroup>
 
 			<FieldGroup legend={t("enrollment.stepAthlete.groupAddress")} className="sm:grid-cols-2">
-				<FormField label={t("enrollment.stepAthlete.address")} optional className="sm:col-span-2">
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							autoComplete="street-address"
-							value={address}
-							onChange={(e) => setAddress(e.target.value)}
-							maxLength={80}
-							className="form-input"
-						/>
-					)}
-				</FormField>
-				<FormField
+				<Field
+					label={t("enrollment.stepAthlete.address")}
+					value={address}
+					onChange={setAddress}
+					maxLength={80}
+					autoComplete="street-address"
+					colSpan={2}
+				/>
+				<Field
 					label={t("enrollment.stepAthlete.zipCode")}
-					optional
+					value={zipCode}
+					onChange={setZipCode}
 					hint={t("enrollment.hints.zipCode")}
-					error={zipValid ? null : t("enrollment.validation.invalidZipCode")}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							inputMode="numeric"
-							autoComplete="postal-code"
-							placeholder={ZIP_CODE_PLACEHOLDER}
-							value={zipCode}
-							onChange={(e) => setZipCode(formatZipCode(e.target.value))}
-							maxLength={8}
-							className="form-input"
-						/>
-					)}
-				</FormField>
-				<FormField label={t("enrollment.stepAthlete.city")} optional>
-					{(control) => (
-						<input
-							{...control}
-							type="text"
-							autoComplete="address-level2"
-							value={city}
-							onChange={(e) => setCity(e.target.value)}
-							maxLength={60}
-							className="form-input"
-						/>
-					)}
-				</FormField>
-				<FormField
+					validate={(v) => ZIP_CODE.test(v)}
+					errorMessage={t("enrollment.validation.invalidZipCode")}
+					zipCode
+				/>
+				<Field
+					label={t("enrollment.stepAthlete.city")}
+					value={city}
+					onChange={setCity}
+					maxLength={60}
+					autoComplete="address-level2"
+				/>
+				<Field
 					label={t("enrollment.stepAthlete.phone")}
-					optional
+					type="tel"
+					value={athletePhone}
+					onChange={setAthletePhone}
+					inputFilter={normalizePhone}
 					hint={t("enrollment.hints.mobile")}
-					error={phoneValid ? null : t("enrollment.validation.invalidPhone")}
-				>
-					{(control) => (
-						<input
-							{...control}
-							type="tel"
-							inputMode="tel"
-							autoComplete="off"
-							value={athletePhone}
-							onChange={(e) => setAthletePhone(normalizePhone(e.target.value))}
-							maxLength={17}
-							className="form-input"
-						/>
-					)}
-				</FormField>
+					validate={(v) => MOBILE.test(v)}
+					errorMessage={t("enrollment.validation.invalidPhone")}
+					maxLength={17}
+					autoComplete="off"
+				/>
 			</FieldGroup>
 
 			<FieldGroup legend={t("enrollment.stepAthlete.groupBody")} className="grid-cols-2">
-				<FormField label={t("enrollment.stepAthlete.height")} optional>
-					{(control) => (
-						<input
-							{...control}
-							type="number"
-							inputMode="numeric"
-							value={height}
-							onChange={(e) => setHeight(e.target.value)}
-							className="form-input"
-						/>
-					)}
-				</FormField>
-				<FormField label={t("enrollment.stepAthlete.weight")} optional>
-					{(control) => (
-						<input
-							{...control}
-							type="number"
-							inputMode="decimal"
-							value={weight}
-							onChange={(e) => setWeight(e.target.value)}
-							className="form-input"
-						/>
-					)}
-				</FormField>
+				<Field
+					label={t("enrollment.stepAthlete.height")}
+					type="number"
+					inputMode="numeric"
+					value={height}
+					onChange={setHeight}
+				/>
+				<Field
+					label={t("enrollment.stepAthlete.weight")}
+					type="number"
+					inputMode="decimal"
+					value={weight}
+					onChange={setWeight}
+				/>
 			</FieldGroup>
 
 			<NavButtons onBack={onBack} onNext={onNext} canProceed={!!canProceed} />

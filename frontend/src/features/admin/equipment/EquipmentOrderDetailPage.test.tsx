@@ -111,9 +111,7 @@ describe("EquipmentOrderDetailPage sections", () => {
 		// When
 		await user.click(await screen.findByRole("button", { name: "Editar artigos" }));
 		const dialog = await screen.findByRole("dialog");
-		const qty = within(dialog).getByRole("spinbutton", { name: "Qtd" });
-		await user.clear(qty);
-		await user.type(qty, "2");
+		await user.click(within(dialog).getByRole("button", { name: "Aumentar Meias" }));
 		await user.click(within(dialog).getByRole("button", { name: "Guardar" }));
 
 		// Then
