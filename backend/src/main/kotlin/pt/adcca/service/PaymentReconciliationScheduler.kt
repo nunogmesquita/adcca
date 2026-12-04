@@ -29,8 +29,15 @@ class PaymentReconciliationScheduler(
         }
         try {
             reconciliationService.reconcile()
+            // A CloudWatch alarm on this line's absence catches a run that failed or never started.
+            log.info(RUN_COMPLETED_MARKER)
         } catch (@Suppress("TooGenericExceptionCaught") e: RuntimeException) {
             log.error("RECONCILIATION_FAILED the daily run could not complete: {}", e.message, e)
         }
+    }
+
+    companion object {
+        /** Stable token in the daily completion line; the metric filter in BackendStack matches it. */
+        const val RUN_COMPLETED_MARKER = "RECONCILIATION_COMPLETED"
     }
 }

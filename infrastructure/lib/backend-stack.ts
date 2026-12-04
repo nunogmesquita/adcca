@@ -367,6 +367,27 @@ export class BackendStack extends cdk.Stack {
 		invoiceRunAlarm.addAlarmAction(notifyAlarmTopic);
 		invoiceRunAlarm.addOkAction(notifyAlarmTopic);
 
+		// RECONCILIATION_COMPLETED is written by every successful 10:00 PaymentReconciliationScheduler
+		// run (RUN_COMPLETED_MARKER). It settles payments whose ifthenpay callback never arrived and
+		// reports forged ones, so a stopped run leaves paid invoices open and parents reminded.
+		const reconciliationFilter = logGroup.addMetricFilter("ReconciliationCompleted", {
+			filterPattern: logs.FilterPattern.literal('"RECONCILIATION_COMPLETED"'),
+			metricNamespace: "Adcca/Backend",
+			metricName: "ReconciliationCompleted",
+			metricValue: "1",
+		});
+		const reconciliationAlarm = new cloudwatch.Alarm(this, "ReconciliationAlarm", {
+			alarmName: "adcca-backend-reconciliation-missing",
+			alarmDescription: "The daily payment reconciliation did not complete (no RECONCILIATION_COMPLETED line in a day)",
+			metric: reconciliationFilter.metric({ statistic: "Sum", period: cdk.Duration.days(1) }),
+			threshold: 1,
+			comparisonOperator: cloudwatch.ComparisonOperator.LESS_THAN_THRESHOLD,
+			evaluationPeriods: 1,
+			treatMissingData: cloudwatch.TreatMissingData.BREACHING,
+		});
+		reconciliationAlarm.addAlarmAction(notifyAlarmTopic);
+		reconciliationAlarm.addOkAction(notifyAlarmTopic);
+
 		// The Docker awslogs driver writes the container's stream to this group, nothing more.
 		// (CloudWatchAgentServerPolicy used to grant this, plus metrics and log groups account-wide.)
 		logGroup.grantWrite(instanceRole);
