@@ -221,7 +221,7 @@ export function CoachesPage() {
 				{view === "photos" ? (
 					<PersonGrid
 						people={photoPeople}
-						onSelect={(id) => navigate(`/admin/equipa-tecnica/${id}`)}
+						hrefOf={(id) => `/admin/equipa-tecnica/${id}`}
 						summary={resultCountLabel(
 							photoPeople.length,
 							list.items.length,

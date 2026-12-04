@@ -203,15 +203,15 @@ describe("AdminCoaches", () => {
 		});
 	});
 
-	it("shows the people as photos and opens the one that is chosen", async () => {
+	it("shows the people as photos, each linking to their page", async () => {
 		const user = userEvent.setup();
 		await renderAndWait();
 
 		await user.click(screen.getByRole("radio", { name: "Vista em fotos" }));
 
 		expect(screen.queryByRole("table")).not.toBeInTheDocument();
-		await user.click(screen.getByRole("button", { name: /Ricardo Pinto/ }));
-		expect(mockNavigate).toHaveBeenCalledWith(
+		expect(screen.getByRole("link", { name: /Ricardo Pinto/ })).toHaveAttribute(
+			"href",
 			"/admin/equipa-tecnica/cc000001-0000-0000-0000-000000000001",
 		);
 	});
