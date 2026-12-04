@@ -424,6 +424,7 @@ class AthleteService(
             birthDate = request.birthDate,
             gender = Gender.valueOf(request.gender),
             parent = savedParent,
+            imageConsent = request.imageConsent,
         )
         applyAthleteFields(athlete, request)
         val savedAthlete = athleteRepository.save(athlete)

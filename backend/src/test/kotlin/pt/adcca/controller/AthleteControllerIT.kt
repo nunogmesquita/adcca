@@ -301,6 +301,29 @@ class AthleteControllerIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an athlete is created with the image consent the admin ticked`() {
+        mockMvc.post("/api/v1/admin/athletes") {
+            contentType = MediaType.APPLICATION_JSON
+            content = objectMapper.writeValueAsString(
+                mapOf(
+                    "name" to "IT Created Consent",
+                    "birthDate" to "2016-03-15",
+                    "gender" to "F",
+                    "imageConsent" to true,
+                    "parent" to mapOf(
+                        "name" to "IT Created Consent Parent",
+                        "email" to "it-created-consent-${System.nanoTime()}@example.com",
+                        "relation" to "MAE",
+                    ),
+                ),
+            )
+        }.andExpect {
+            status { isCreated() }
+            jsonPath("$.imageConsent") { value(true) }
+        }
+    }
+
+    @Test
     fun `Should update athlete via admin endpoint`() {
         val parent = parentRepository.save(Parent(
             name = "IT Update Ath Parent",

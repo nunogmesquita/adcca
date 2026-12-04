@@ -99,6 +99,8 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 	const [relation, setRelation] = useState("PAI");
 	const [whatsAppConsent, setWhatsAppConsent] = useState(false);
 
+	const [imageConsent, setImageConsent] = useState(false);
+
 	// Documents, sent once the records exist
 	const [athleteCcFile, setAthleteCcFile] = useState<File | undefined>();
 	const [parentCcFile, setParentCcFile] = useState<File | undefined>();
@@ -168,6 +170,8 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 				weight: weight ? Number(weight) : null,
 				isCaldinhasStudent: isCaldinhasStudent ?? false,
 				isEducatorChild: isEducatorChild ?? false,
+				// Unticked is "not answered yet", not a refusal.
+				imageConsent: imageConsent || undefined,
 				parentId: parentMode === "link" ? selectedParent?.id : undefined,
 				parent:
 					parentMode === "create"
@@ -380,6 +384,11 @@ export function CreateAthleteForm({ onSave, onCancel }: Readonly<CreateAthleteFo
 							label={t(`gendered.${genderKey(gender)}.educatorChild`)}
 							checked={isEducatorChild ?? false}
 							onChange={setIsEducatorChild}
+						/>
+						<CheckboxField
+							label={t("admin.athletes.form.imageConsent")}
+							checked={imageConsent}
+							onChange={setImageConsent}
 						/>
 					</div>
 				</FormSection>
