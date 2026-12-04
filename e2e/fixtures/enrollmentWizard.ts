@@ -8,7 +8,8 @@ export async function pickActivity(page: Page, sport: RegExp): Promise<void> {
 	await expect(page.getByRole("heading", { name: "Atividades", exact: true })).toBeVisible();
 	await page.getByRole("button", { name: sport }).first().click();
 	await next(page).click();
-	await expect(page.getByRole("heading", { name: "Dados do/a atleta" })).toBeVisible();
+	// A renewal already knows the athlete's gender, and the heading follows it.
+	await expect(page.getByRole("heading", { name: /^Dados d(o|a|o\/a) atleta$/ })).toBeVisible();
 }
 
 /** Fills the birth date and school year that open the activity list. */
