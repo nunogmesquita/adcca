@@ -5342,14 +5342,13 @@ export const pt = {
 		},
 		profile: {
 			title: "O meu perfil",
-			subtitle:
-				"Os seus dados e qualificações. O email é o seu acesso à plataforma; só a ADCCA o pode alterar.",
+			subtitle: "Os seus dados e qualificações",
 			sectionPersonal: "Dados pessoais",
 			sectionQualifications: "Qualificações",
 			sectionSports: "Modalidades que treino",
 			sectionDocuments: "Fotografia e documentos",
 			fullName: "Nome completo",
-			email: "Email (o seu acesso)",
+			email: "Email",
 			birthDate: "Data de nascimento",
 			phone: "Telemóvel",
 			nif: "NIF",
