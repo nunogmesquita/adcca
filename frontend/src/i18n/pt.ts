@@ -5759,6 +5759,7 @@ export const pt = {
 			},
 			problem: {
 				name: "Indique o nome do exercício.",
+				description: "Indique a descrição do exercício.",
 				players: "O nº de jogadores vai de 0 a 40.",
 				playersMax: "O máximo vai do mínimo até 40.",
 				durationMinutes: "A duração vai de 0 a 300 minutos.",

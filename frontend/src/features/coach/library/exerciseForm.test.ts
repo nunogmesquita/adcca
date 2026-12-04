@@ -63,9 +63,10 @@ describe("exercise form", () => {
 	});
 
 	it("needs a name and whole numbers inside the limits", () => {
-		const ok = { ...emptyExerciseForm(), name: "Jogo" };
+		const ok = { ...emptyExerciseForm(), name: "Jogo", description: "Como se joga" };
 		expect(exerciseProblem(ok)).toBeNull();
 		expect(exerciseProblem(emptyExerciseForm())).toBe("name");
+		expect(exerciseProblem({ ...ok, description: "  " })).toBe("description");
 		expect(exerciseProblem({ ...ok, durationMinutes: "301" })).toBe("durationMinutes");
 		expect(exerciseProblem({ ...ok, repetitions: "0" })).toBe("repetitions");
 		expect(exerciseProblem({ ...ok, players: "2.5" })).toBe("players");
@@ -74,7 +75,13 @@ describe("exercise form", () => {
 	});
 
 	it("takes a range of players, with the upper end over the lower one", () => {
-		const ok = { ...emptyExerciseForm(), name: "Jogo", players: "8", playersMax: "10" };
+		const ok = {
+			...emptyExerciseForm(),
+			name: "Jogo",
+			description: "Como se joga",
+			players: "8",
+			playersMax: "10",
+		};
 		expect(exerciseProblem(ok)).toBeNull();
 		expect(toExerciseInput(ok)).toMatchObject({ players: 8, playersMax: 10 });
 		expect(toExerciseInput({ ...ok, playersMax: "8" }).playersMax).toBeNull();

@@ -48,7 +48,7 @@ const detail: Exercise = {
 	form: null,
 	space: null,
 	constraints: null,
-	description: null,
+	description: "Como se joga",
 	repetitions: 2,
 	restSeconds: null,
 	diagramDocumentId: null,
@@ -94,6 +94,7 @@ describe("ExerciseLibraryPage", () => {
 		await screen.findByText("Rondo 4x2");
 		await userEvent.click(screen.getByRole("button", { name: "Novo exercício" }));
 		await userEvent.type(screen.getByLabelText(/Nome/), "Jogo 5x5");
+		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		await waitFor(() =>
 			expect(api.createExercise).toHaveBeenCalledWith(

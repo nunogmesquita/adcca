@@ -9,6 +9,7 @@ import pt.adcca.controller.dto.ExerciseResponse
 import pt.adcca.controller.dto.ExerciseSummaryResponse
 import pt.adcca.controller.dto.RequestDiagramUploadRequest
 import pt.adcca.controller.dto.UploadUrlResponse
+import pt.adcca.error.BadRequestException
 import pt.adcca.error.ForbiddenException
 import pt.adcca.error.Messages
 import pt.adcca.error.NotFoundException
@@ -87,7 +88,7 @@ class ExerciseLibraryService(
     @Transactional
     fun create(coachId: UUID, request: ExerciseRequest): ExerciseResponse {
         val sport = sports.require(request.sport)
-        val content = validator.validate(LibrarySports.forSport(request, sport))
+        val content = libraryContent(request, sport)
         val exercise = Exercise(content.name, content.part, createdBy = coachId, updatedBy = coachId, sport = sport)
         exercise.apply(content)
         exerciseRepository.save(exercise)
@@ -99,9 +100,16 @@ class ExerciseLibraryService(
     @Transactional
     fun update(coachId: UUID, id: UUID, request: ExerciseRequest): ExerciseResponse {
         val exercise = find(id)
-        val content = validator.validate(LibrarySports.forSport(request, exercise.sport))
+        val content = libraryContent(request, exercise.sport)
         if (content != exercise.content()) overwrite(exercise, content, coachId)
         return toResponse(exercise)
+    }
+
+    /** A library exercise has to say how it goes; a training's copy of an older one need not. */
+    private fun libraryContent(request: ExerciseRequest, sport: String): ExerciseContent {
+        val content = validator.validate(LibrarySports.forSport(request, sport))
+        if (content.description == null) throw BadRequestException(Messages.EXERCISE_DESCRIPTION_REQUIRED)
+        return content
     }
 
     /** Only whoever created an exercise can delete it; plans that used it keep their copy. */

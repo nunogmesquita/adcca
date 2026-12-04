@@ -135,12 +135,13 @@ export function playersText(players: number | null, playersMax?: number | null):
 }
 
 /** The first thing wrong with the form, as the field's name, or null when it can be saved. */
-export function exerciseProblem(form: ExerciseForm): "name" | NumericField | null {
+export function exerciseProblem(form: ExerciseForm): "name" | "description" | NumericField | null {
 	if (form.name.trim() === "") return "name";
 	for (const field of Object.keys(LIMITS) as NumericField[]) {
 		if (numberProblem(field, form[field])) return field;
 	}
 	if (rangeProblem(form)) return "playersMax";
+	if (form.description.trim() === "") return "description";
 	return null;
 }
 

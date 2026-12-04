@@ -125,6 +125,7 @@ export function ExerciseFields({
 				wide
 				rows={5}
 				label={t("coach.library.fields.description")}
+				required
 				value={form.description}
 				maxLength={4000}
 				onChange={(v) => set("description", v)}

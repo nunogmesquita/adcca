@@ -26,7 +26,7 @@ const fromLibrary: DraftExercise = {
 		playersMax: null,
 		constraints: null,
 		objectives: null,
-		description: null,
+		description: "Como se joga",
 		durationMinutes: 10,
 		repetitions: 2,
 		restSeconds: null,
@@ -51,6 +51,7 @@ describe("PlanExerciseDialog", () => {
 	it("puts a new exercise in the library too, and in the plan", async () => {
 		const h = show(null);
 		await userEvent.type(screen.getByLabelText(/Nome/), "Jogo 5x5");
+		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		await waitFor(() => expect(h.onSave).toHaveBeenCalled());
 		expect(h.createInLibrary).toHaveBeenCalledWith(expect.objectContaining({ name: "Jogo 5x5" }));
@@ -127,6 +128,7 @@ describe("PlanExerciseDialog", () => {
 		const h = show(null);
 		h.createInLibrary.mockRejectedValue(new Error("Sem ligação"));
 		await userEvent.type(screen.getByLabelText(/Nome/), "X");
+		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
 		expect(await screen.findByText("Sem ligação")).toBeInTheDocument();
 		expect(h.onSave).not.toHaveBeenCalled();

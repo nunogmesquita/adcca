@@ -498,6 +498,7 @@ object Messages {
     // Exercise library
     const val EXERCISE_NOT_FOUND = "Exercício não encontrado."
     const val EXERCISE_NAME_REQUIRED = "Indique o nome do exercício."
+    const val EXERCISE_DESCRIPTION_REQUIRED = "Indique a descrição do exercício."
     const val EXERCISE_FIELD_INVALID = "Há um valor inválido no exercício: %s."
     const val EXERCISE_DIAGRAM_INVALID = "O esquema tem de ser uma imagem carregada."
     const val EXERCISE_DIAGRAM_NOT_YOURS = "Só pode confirmar os esquemas que carregou."

@@ -21,7 +21,7 @@ const exercise: Exercise = {
 	players: 6,
 	constraints: null,
 	objectives: null,
-	description: null,
+	description: "Como se joga",
 	durationMinutes: 10,
 	repetitions: 2,
 	restSeconds: null,
@@ -57,6 +57,7 @@ describe("ExerciseDialog", () => {
 		const save = screen.getByRole("button", { name: "Guardar exercício" });
 		expect(save).toBeDisabled();
 		await userEvent.type(screen.getByLabelText(/Nome/), "Jogo 5x5");
+		await userEvent.type(screen.getByLabelText("Descrição"), "Como se joga");
 		await userEvent.click(save);
 		await waitFor(() =>
 			expect(onSave).toHaveBeenCalledWith(expect.objectContaining({ name: "Jogo 5x5" })),

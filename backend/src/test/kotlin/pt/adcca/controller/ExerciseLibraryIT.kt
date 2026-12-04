@@ -58,8 +58,12 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     private fun create(body: String): ResultActionsDsl = mvc.post("/api/v1/coach/exercises") {
         with(coachJwt)
         contentType = MediaType.APPLICATION_JSON
-        content = body
+        content = described(body)
     }
+
+    /** Every library exercise has a description; bodies that are about something else get one. */
+    private fun described(body: String): String =
+        if ("\"description\"" in body) body else body.replaceFirst("{", "{\"description\":\"Como se joga\",")
 
     private fun createdId(body: String): String =
         create(body).andExpect { status { isCreated() } }.andReturn().response.contentAsString.let {
@@ -69,7 +73,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     private fun overwrite(id: String, body: String): ResultActionsDsl = mvc.put("/api/v1/coach/exercises/$id") {
         with(coachJwt)
         contentType = MediaType.APPLICATION_JSON
-        content = body
+        content = described(body)
     }
 
     private fun diagram(owner: UUID, status: DocumentStatus = DocumentStatus.ACTIVE): Document =
@@ -220,6 +224,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     @Test
     fun `invalid exercises are refused`() {
         create("""{"part":"MAIN"}""").andExpect { status { isBadRequest() } }
+        create("""{"name":"x","part":"MAIN","description":"  "}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"WARMUP"}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"MAIN","durationMinutes":1000}""").andExpect { status { isBadRequest() } }
         create("""{"name":"x","part":"MAIN","repetitions":0}""").andExpect { status { isBadRequest() } }

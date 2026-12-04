@@ -53,7 +53,7 @@ const content = (over: Partial<ExerciseContent> = {}): ExerciseContent => ({
 	players: 6,
 	constraints: null,
 	objectives: null,
-	description: null,
+	description: "Como se joga",
 	durationMinutes: 10,
 	repetitions: 2,
 	restSeconds: null,
