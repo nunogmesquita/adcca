@@ -77,9 +77,9 @@ describe("ExerciseDialog", () => {
 
 	it("explains what is wrong with a number", async () => {
 		show();
-		await userEvent.clear(screen.getByLabelText("Duração (min)"));
-		await userEvent.type(screen.getByLabelText("Duração (min)"), "999");
-		expect(screen.getAllByText("A duração vai de 0 a 300 minutos.").length).toBeGreaterThan(0);
+		await userEvent.clear(screen.getByLabelText("Jogadores (mín.)"));
+		await userEvent.type(screen.getByLabelText("Jogadores (mín.)"), "99");
+		expect(screen.getAllByText("O nº de jogadores vai de 0 a 40.").length).toBeGreaterThan(0);
 		expect(screen.getByRole("button", { name: "Guardar exercício" })).toBeDisabled();
 	});
 

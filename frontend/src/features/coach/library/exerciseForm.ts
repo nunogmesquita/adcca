@@ -105,6 +105,11 @@ export function toExerciseInput(form: ExerciseForm): ExerciseInput {
 	};
 }
 
+/** The exercise as the library keeps it: the part of the training and the load belong to a training. */
+export function toTemplate(input: ExerciseInput): ExerciseInput {
+	return { ...input, part: "MAIN", durationMinutes: null, repetitions: null, restSeconds: null };
+}
+
 /** The same exercise content once trimmed and typed, so a change is a real one. */
 export function sameExercise(a: ExerciseInput, b: ExerciseInput): boolean {
 	return JSON.stringify(a) === JSON.stringify(b);

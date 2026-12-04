@@ -70,8 +70,14 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 const MS_PER_MINUTE = 60_000;
 
 type Dialog =
-	| { kind: "exercise"; exercise: DraftExercise | null; part: (typeof UT_PARTS)[number] }
-	| { kind: "library" }
+	| {
+			kind: "exercise";
+			exercise: DraftExercise | null;
+			part: (typeof UT_PARTS)[number];
+			/** A library exercise not yet in the plan. */
+			adding?: boolean;
+	  }
+	| { kind: "library"; part: (typeof UT_PARTS)[number] }
 	| { kind: "templates" }
 	| { kind: "saveTemplate" }
 	| { kind: "export" }
@@ -215,10 +221,13 @@ export function TrainingPlanPage() {
 		}
 	};
 
-	const pickFromLibrary = async (id: string) => {
+	/** Opens the picked exercise so its part and load in this training can be said. */
+	const pickFromLibrary = async (id: string, part: (typeof UT_PARTS)[number]) => {
 		setDialog(null);
 		try {
-			change(addExercise(draft, fromLibrary(await fetchExercise(id))));
+			const copy = fromLibrary(await fetchExercise(id));
+			const exercise = { ...copy, content: { ...copy.content, part } };
+			setDialog({ kind: "exercise", exercise, part, adding: true });
 		} catch (err) {
 			setError(err instanceof Error ? err.message : t("coach.plan.picker.errorLoad"));
 		}
@@ -308,7 +317,11 @@ export function TrainingPlanPage() {
 								</span>
 							</h3>
 							<div className="flex flex-wrap gap-2">
-								<Button size="sm" variant="outline" onClick={() => setDialog({ kind: "library" })}>
+								<Button
+									size="sm"
+									variant="outline"
+									onClick={() => setDialog({ kind: "library", part })}
+								>
 									{t("coach.plan.addFromLibrary")}
 								</Button>
 								<Button
@@ -431,6 +444,7 @@ export function TrainingPlanPage() {
 				<PlanExerciseDialog
 					key={dialog.exercise?.key ?? "new"}
 					exercise={dialog.exercise}
+					adding={dialog.adding}
 					defaultPart={dialog.part}
 					sport={sport}
 					upload={uploadDiagram}
@@ -439,7 +453,9 @@ export function TrainingPlanPage() {
 					onClose={closeDialog}
 					onSave={(exercise) => {
 						change(
-							dialog.exercise ? replaceExercise(draft, exercise) : addExercise(draft, exercise),
+							dialog.exercise && !dialog.adding
+								? replaceExercise(draft, exercise)
+								: addExercise(draft, exercise),
 						);
 						closeDialog();
 					}}
@@ -448,7 +464,7 @@ export function TrainingPlanPage() {
 			{dialog?.kind === "library" && (
 				<LibraryPicker
 					search={searchLibrary}
-					onPick={(exercise) => void pickFromLibrary(exercise.id)}
+					onPick={(exercise) => void pickFromLibrary(exercise.id, dialog.part)}
 					onClose={closeDialog}
 				/>
 			)}

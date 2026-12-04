@@ -109,6 +109,20 @@ describe("PlanExerciseDialog", () => {
 		});
 	});
 
+	it("keeps a change of load in this training, without asking about the library", async () => {
+		const h = show(fromLibrary);
+		await userEvent.clear(screen.getByLabelText("Duração (min)"));
+		await userEvent.type(screen.getByLabelText("Duração (min)"), "12");
+		await userEvent.click(screen.getByRole("button", { name: "Guardar exercício" }));
+		expect(h.updateInLibrary).not.toHaveBeenCalled();
+		expect(h.createInLibrary).not.toHaveBeenCalled();
+		expect(h.onSave.mock.calls[0]?.[0]).toMatchObject({
+			sourceExerciseId: "e1",
+			sourceVersion: 2,
+			content: { durationMinutes: 12 },
+		});
+	});
+
 	it("shows a library failure and stays open", async () => {
 		const h = show(null);
 		h.createInLibrary.mockRejectedValue(new Error("Sem ligação"));

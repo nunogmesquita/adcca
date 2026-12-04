@@ -21,6 +21,8 @@ interface ExerciseFieldsProps {
 	readonly disabled?: boolean;
 	/** The futsal referencial and numerical relations; other sports leave them out. */
 	readonly futsal?: boolean;
+	/** The part of the training and the load are only said when the exercise is in a training. */
+	readonly inTraining?: boolean;
 }
 
 /** Everything that describes an exercise, as the library and the training plan both edit it. */
@@ -30,6 +32,7 @@ export function ExerciseFields({
 	upload,
 	disabled,
 	futsal = true,
+	inTraining = false,
 }: ExerciseFieldsProps) {
 	const set = <K extends keyof ExerciseForm>(key: K, value: ExerciseForm[K]) =>
 		onChange({ ...form, [key]: value });
@@ -72,18 +75,36 @@ export function ExerciseFields({
 				colSpan={2}
 				onChange={(v) => set("name", v)}
 			/>
+			{inTraining && (
+				<>
+					<SelectField
+						label={t("coach.library.fields.part")}
+						value={form.part}
+						disabled={disabled}
+						options={UT_PARTS.map((part) => ({
+							value: part,
+							label: t(`coach.library.part.${part}`),
+						}))}
+						onChange={(v) => set("part", v as ExerciseForm["part"])}
+					/>
+					{numeric("durationMinutes", t("coach.library.fields.durationMinutes"))}
+					{numeric("repetitions", t("coach.library.fields.repetitions"))}
+					{numeric("restSeconds", t("coach.library.fields.restSeconds"))}
+					<p className="col-span-full text-sm text-text-light" aria-live="polite">
+						{[
+							volume > 0 && t("coach.library.volume", { minutes: String(volume) }),
+							ratio != null && t("coach.library.workRest", { ratio }),
+						]
+							.filter(Boolean)
+							.join(" · ")}
+					</p>
+				</>
+			)}
 			<ExerciseTags
 				details={form.details}
 				onChange={(details) => set("details", details)}
 				disabled={disabled}
 				referencial={futsal}
-			/>
-			<SelectField
-				label={t("coach.library.fields.part")}
-				value={form.part}
-				disabled={disabled}
-				options={UT_PARTS.map((part) => ({ value: part, label: t(`coach.library.part.${part}`) }))}
-				onChange={(v) => set("part", v as ExerciseForm["part"])}
 			/>
 			<div className="grid grid-cols-2 gap-4">
 				{numeric("players", t("coach.library.fields.players"))}
@@ -114,18 +135,11 @@ export function ExerciseFields({
 				{numeric("lengthMeters", t("coach.library.fields.lengthMeters"))}
 				{numeric("widthMeters", t("coach.library.fields.widthMeters"))}
 			</div>
-			{numeric("durationMinutes", t("coach.library.fields.durationMinutes"))}
-			{numeric("repetitions", t("coach.library.fields.repetitions"))}
-			{numeric("restSeconds", t("coach.library.fields.restSeconds"))}
-			<p className="self-end pb-2 text-sm text-text-light" aria-live="polite">
-				{[
-					volume > 0 && t("coach.library.volume", { minutes: String(volume) }),
-					area != null && t("coach.library.area", { area: String(area) }),
-					ratio != null && t("coach.library.workRest", { ratio }),
-				]
-					.filter(Boolean)
-					.join(" · ")}
-			</p>
+			{area != null && (
+				<p className="self-end pb-2 text-sm text-text-light">
+					{t("coach.library.area", { area: String(area) })}
+				</p>
+			)}
 			<TextAreaField
 				wide
 				label={t("coach.library.fields.constraints")}

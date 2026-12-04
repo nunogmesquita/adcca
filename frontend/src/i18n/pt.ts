@@ -5900,6 +5900,7 @@ export const pt = {
 			},
 			exerciseDialog: {
 				newTitle: "Novo exercício no plano",
+				addTitle: "Adicionar ao treino",
 				editTitle: "Editar exercício do plano",
 				newHint: "Fica também na biblioteca do clube, para outros treinos.",
 				save: "Guardar exercício",
