@@ -5,7 +5,6 @@ import { createAdminFeriasEnrollment, fetchAdminFeriasEdition } from "@/api/admi
 import { type AthleteListItem, fetchAthletes, filterAthletesBySearch } from "@/api/athletes";
 import type { FeriasDesportivasEdition } from "@/api/feriasDesportivas";
 import { CheckboxField, Field, FormSection } from "@/components/form";
-import { YesNoField } from "@/components/form/YesNoField";
 import { LoadError, LoadingState, Typeahead, type TypeaheadItem } from "@/components/ui";
 import { AdminEntityForm } from "@/features/admin/shared/AdminEntityForm";
 import { FeriasDayPicker } from "@/features/ferias-desportivas/components/FeriasDayPicker";
@@ -36,7 +35,7 @@ export function CreateFeriasEnrollmentForm() {
 	const [selectedDays, setSelectedDays] = useState<string[]>([]);
 	const [observations, setObservations] = useState("");
 	const [siblingDiscount, setSiblingDiscount] = useState(false);
-	const [educatorChild, setEducatorChild] = useState<boolean | null>(null);
+	const [educatorChild, setEducatorChild] = useState(false);
 
 	const [loading, setLoading] = useState(false);
 	const [error, setError] = useState<string | null>(null);
@@ -112,10 +111,6 @@ export function CreateFeriasEnrollmentForm() {
 			setError(t("admin.feriasDesportivas.form.noDaysSelected"));
 			return;
 		}
-		if (edition?.educatorDiscountPercent != null && !isAdccaAthlete && educatorChild === null) {
-			setError(t("admin.athletes.form.educatorChildRequired"));
-			return;
-		}
 		setLoading(true);
 		setError(null);
 
@@ -133,7 +128,8 @@ export function CreateFeriasEnrollmentForm() {
 				observations: observations || undefined,
 				siblingDiscount,
 				// An athlete's answer is on their record.
-				educatorChild: isAdccaAthlete ? undefined : educatorChild,
+				educatorChild:
+					isAdccaAthlete || edition?.educatorDiscountPercent == null ? undefined : educatorChild,
 				// Anyone else's EE is the one typed in; an existing EE is reused, never overwritten.
 				parentName: isAdccaAthlete ? undefined : parentName,
 				parentEmail: isAdccaAthlete ? undefined : parentEmail,
@@ -263,10 +259,9 @@ export function CreateFeriasEnrollmentForm() {
 
 			{edition.educatorDiscountPercent != null && !isAdccaAthlete && (
 				<FormSection title={t("admin.feriasDesportivas.form.sectionEducator")}>
-					<YesNoField
-						question={t("enrollment.stepAthlete.educatorQuestion")}
-						name="admin-ferias-educator"
-						value={educatorChild}
+					<CheckboxField
+						label={t("admin.athletes.form.educatorChild")}
+						checked={educatorChild}
 						onChange={setEducatorChild}
 					/>
 				</FormSection>

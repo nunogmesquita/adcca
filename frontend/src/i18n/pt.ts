@@ -1808,7 +1808,6 @@ export const pt = {
 				openParent: "Abrir a ficha do encarregado de educação",
 				caldinhasStudent: "Aluno das Caldinhas",
 				educatorChild: "Filho(a) de educador(a) do Colégio",
-				educatorChildRequired: "Indique se é filho(a) de educador(a) do Colégio das Caldinhas.",
 				imageConsent: "Autorização de imagem",
 				imageConsentNoEnrollment:
 					"Fica guardada na inscrição: disponível depois da primeira inscrição.",
