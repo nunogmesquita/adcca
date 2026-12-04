@@ -2,6 +2,7 @@ package pt.adcca.service
 
 import jakarta.persistence.EntityManager
 import java.math.BigDecimal
+import java.math.RoundingMode
 import java.time.Instant
 import org.slf4j.LoggerFactory
 import org.springframework.stereotype.Service
@@ -9,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional
 import pt.adcca.error.BadRequestException
 import pt.adcca.model.CampRefund
 import pt.adcca.model.CampRefundSource
+import pt.adcca.model.FeriasDesportivasEnrollment
 import pt.adcca.model.IfthenpayTransaction
 import pt.adcca.model.Invoice
 import pt.adcca.model.InvoiceStatus
@@ -161,17 +163,20 @@ class PaymentSettlementService(
         instrument.status = TransactionStatus.CREDITED
         transactionRepository.save(instrument)
 
-        // Férias money never becomes account credit: the club owes it back by hand.
-        val feriasBooking = invoice.lineItems.firstNotNullOfOrNull { it.feriasDesportivasEnrollment }
-        if (feriasBooking != null) {
-            feriasRefundRepository.save(
-                CampRefund(
-                    feriasEnrollment = feriasBooking,
-                    source = CampRefundSource.SUPERSEDED_PAYMENT,
-                    amount = instrument.amount,
-                    reason = "Pagamento ${instrument.method} ${instrument.orderId} sem efeito: $reason",
-                ),
-            )
+        // Férias money never becomes account credit: the club owes it back by hand, to each child
+        // on a joint sibling invoice for their own share.
+        val feriasShares = feriasShares(invoice, instrument.amount)
+        if (feriasShares.isNotEmpty()) {
+            feriasShares.forEach { (booking, share) ->
+                feriasRefundRepository.save(
+                    CampRefund(
+                        feriasEnrollment = booking,
+                        source = CampRefundSource.SUPERSEDED_PAYMENT,
+                        amount = share,
+                        reason = "Pagamento ${instrument.method} ${instrument.orderId} sem efeito: $reason",
+                    ),
+                )
+            }
             log.warn(
                 "Payment on orderId={} could not settle Férias invoice {} ({}); {} owed back by hand",
                 instrument.orderId,
@@ -204,6 +209,34 @@ class PaymentSettlementService(
             reason = reason,
         )
         return SettlementResult(invoice, SettlementOutcome.CREDITED)
+    }
+
+    /**
+     * [amount] split across the invoice's Férias bookings in proportion to what each one's lines
+     * bill, rounded to the cent; the last booking takes what rounding leaves. Empty when the invoice
+     * bills no Férias booking.
+     */
+    private fun feriasShares(
+        invoice: Invoice,
+        amount: BigDecimal,
+    ): List<Pair<FeriasDesportivasEnrollment, BigDecimal>> {
+        val billed = invoice.lineItems
+            .filter { it.feriasDesportivasEnrollment != null }
+            .groupBy { it.feriasDesportivasEnrollment!! }
+            .mapValues { (_, lines) -> lines.sumOf { it.netAmount } }
+            .toList()
+        if (billed.size <= 1) return billed.map { (booking, _) -> booking to amount }
+        val total = billed.sumOf { it.second }
+        var left = amount
+        return billed.mapIndexed { index, (booking, net) ->
+            val share = when {
+                index == billed.lastIndex -> left
+                total.signum() == 0 -> amount.divide(BigDecimal(billed.size), 2, RoundingMode.DOWN)
+                else -> amount.multiply(net).divide(total, 2, RoundingMode.HALF_UP)
+            }
+            left = left.subtract(share)
+            booking to share
+        }
     }
 
     companion object {

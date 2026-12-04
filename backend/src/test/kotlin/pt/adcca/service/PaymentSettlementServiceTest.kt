@@ -143,6 +143,32 @@ class PaymentSettlementServiceTest {
     }
 
     @Test
+    fun `a late payment on a joint sibling Férias invoice is owed back to each child for their share`() {
+        val invoice = invoice().apply { netAmount = BigDecimal("90.00") }
+        val first = org.mockito.kotlin.mock<pt.adcca.model.FeriasDesportivasEnrollment>()
+        val second = org.mockito.kotlin.mock<pt.adcca.model.FeriasDesportivasEnrollment>()
+        listOf(first to "40.00", first to "20.00", second to "30.00").forEach { (booking, amount) ->
+            invoice.lineItems.add(
+                pt.adcca.model.InvoiceLineItem(
+                    invoice = invoice, feriasDesportivasEnrollment = booking, description = "Férias",
+                    amount = BigDecimal(amount), type = pt.adcca.model.LineItemType.FERIAS_DESPORTIVAS,
+                ),
+            )
+        }
+        given(invoice, instrument(invoice, amount = "50.00", status = TransactionStatus.SUPERSEDED))
+        val saved = mutableListOf<pt.adcca.model.CampRefund>()
+        whenever(feriasRefundRepository.save(any<pt.adcca.model.CampRefund>())).thenAnswer {
+            (it.arguments[0] as pt.adcca.model.CampRefund).also(saved::add)
+        }
+
+        assertEquals(SettlementOutcome.CREDITED, settle().outcome)
+
+        // 50 split 60:30 → 33.33 and what is left, 16.67.
+        assertEquals(listOf(first, second), saved.map { it.feriasEnrollment })
+        assertEquals(listOf(BigDecimal("33.33"), BigDecimal("16.67")), saved.map { it.amount })
+    }
+
+    @Test
     fun `a payment on an already paid invoice becomes credit and notifies the parent and club`() {
         val invoice = invoice(InvoiceStatus.PAID)
         val late = instrument(invoice)
