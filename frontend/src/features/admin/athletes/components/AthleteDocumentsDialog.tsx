@@ -174,7 +174,7 @@ export function AthleteDocumentsDialog({
 				else skipped++;
 			}
 			if (Object.keys(files).length > 0) {
-				downloadFilesZip(files, `${t("common.downloads.athleteDocuments")}_${name}.zip`);
+				await downloadFilesZip(files, `${t("common.downloads.athleteDocuments")}_${name}.zip`);
 			}
 			if (skipped > 0) {
 				setMessage(t("admin.athletes.documentsBundle.skipped", { count: skipped }));
