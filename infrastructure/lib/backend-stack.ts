@@ -211,7 +211,8 @@ export class BackendStack extends cdk.Stack {
 			logGroupName: "/adcca/backend",
 			// Long enough to answer "a parent says this happened last month"; the volume is a few MB.
 			retention: logs.RetentionDays.THREE_MONTHS,
-			removalPolicy: cdk.RemovalPolicy.DESTROY,
+			// Kept if the stack or the group is ever replaced: the logs are the record of what happened.
+			removalPolicy: cdk.RemovalPolicy.RETAIN,
 		});
 
 		// Where the alarms below notify, and the log notifier's ERROR emails and WARN digest: the
