@@ -81,7 +81,7 @@ export function ExerciseLibraryPage() {
 	};
 
 	const filtered = Boolean(
-		filters.q || filters.part || filters.players != null || filters.authorId,
+		filters.q || filters.players != null || filters.authorId || filters.principle,
 	);
 	const authorOptions = [...authors.current].map(([id, name]) => ({ id, name }));
 

@@ -101,18 +101,15 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `the library filters by part, players, author and text`() {
+    fun `the library filters by players, author, text and principle`() {
         createdId("""{"name":"Rondo","part":"INITIAL","players":6,"objectives":"posse"}""")
         createdId("""{"name":"Jogo 5x5","part":"MAIN","players":10,"description":"Jogo condicionado"}""")
-        mvc.get("/api/v1/coach/exercises?part=MAIN") { with(coachJwt) }
-            .andExpect { jsonPath("$.length()") { value(1) } }
         mvc.get("/api/v1/coach/exercises?players=6") { with(coachJwt) }
             .andExpect { jsonPath("$[0].name") { value("Rondo") } }
         mvc.get("/api/v1/coach/exercises?q=condicionado") { with(coachJwt) }
             .andExpect { jsonPath("$[0].name") { value("Jogo 5x5") } }
         mvc.get("/api/v1/coach/exercises?authorId=${other.id}") { with(coachJwt) }
             .andExpect { jsonPath("$.length()") { value(0) } }
-        mvc.get("/api/v1/coach/exercises?part=NOPE") { with(coachJwt) }.andExpect { status { isBadRequest() } }
     }
 
     @Test
@@ -173,7 +170,7 @@ class ExerciseLibraryIT : IntegrationTestBase() {
             jsonPath("$[0].classified") { value(true) }
             jsonPath("$[0].principles[0]") { value("CONTENCAO") }
         }
-        mvc.get("/api/v1/coach/exercises?moment=GUARDA_REDES") { with(coachJwt) }
+        mvc.get("/api/v1/coach/exercises?principle=PROGRESSAO") { with(coachJwt) }
             .andExpect { jsonPath("$.length()") { value(0) } }
     }
 

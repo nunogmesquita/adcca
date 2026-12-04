@@ -19,7 +19,6 @@ import pt.adcca.model.ExerciseContent
 import pt.adcca.model.ExerciseVersion
 import pt.adcca.model.enums.DocumentType
 import pt.adcca.model.enums.EntityType
-import pt.adcca.model.enums.UtPart
 import pt.adcca.repository.CoachRepository
 import pt.adcca.repository.ExerciseRepository
 import pt.adcca.repository.ExerciseVersionRepository
@@ -41,23 +40,19 @@ class ExerciseLibraryService(
 
     @Transactional(readOnly = true)
     fun list(
-        part: String?,
         players: Int?,
         authorId: UUID?,
         query: String?,
-        moment: String? = null,
         principle: String? = null,
         sport: String? = null,
     ): List<ExerciseSummaryResponse> {
-        val wanted = part?.let { parsePart(it) }
         val needle = query?.trim()?.lowercase()?.ifBlank { null }
         val found = exerciseRepository.findAll().filter { e ->
             (sport == null || e.sport == sport) &&
-                (wanted == null || e.part == wanted) &&
                 (players == null || takes(e, players)) &&
                 (authorId == null || e.createdBy == authorId) &&
                 (needle == null || matches(e, needle)) &&
-                trains(e, moment, principle)
+                (principle == null || principle in e.details.principles)
         }.sortedByDescending { it.updatedAt }.take(MAX_LISTED)
         val names = authorNames(found.mapNotNull { it.createdBy })
         val urls = documentService.getDownloadUrls(found.mapNotNull { it.diagramDocumentId })
@@ -69,10 +64,6 @@ class ExerciseLibraryService(
         val least = exercise.players ?: return false
         return players in least..(exercise.playersMax ?: least)
     }
-
-    private fun trains(exercise: Exercise, moment: String?, principle: String?): Boolean =
-        (moment == null || exercise.details.moment == moment) &&
-            (principle == null || principle in exercise.details.principles)
 
     private fun summary(e: Exercise, names: Map<UUID, String>, urls: Map<UUID, String>) = ExerciseSummaryResponse(
         id = e.id!!,
@@ -168,8 +159,6 @@ class ExerciseLibraryService(
 
     private fun find(id: UUID): Exercise =
         exerciseRepository.findById(id).orElseThrow { NotFoundException(Messages.EXERCISE_NOT_FOUND) }
-
-    private fun parsePart(value: String): UtPart = validator.part(value)
 
     private fun toResponse(exercise: Exercise): ExerciseResponse {
         val versions = versionRepository.findByExerciseIdOrderByVersionNoDesc(exercise.id!!)

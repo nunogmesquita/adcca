@@ -109,11 +109,9 @@ export interface Exercise extends ExerciseContent {
 }
 
 export interface ExerciseFilters {
-	part?: UtPart;
 	players?: number;
 	authorId?: string;
 	q?: string;
-	moment?: string;
 	principle?: string;
 	/** Each sport has its own library. */
 	sport?: string;
@@ -125,11 +123,9 @@ const BASE = `${API_BASE_URL}/api/v1/coach/exercises`;
 
 export async function fetchExercises(filters: ExerciseFilters = {}): Promise<ExerciseSummary[]> {
 	const params = new URLSearchParams();
-	if (filters.part) params.set("part", filters.part);
 	if (filters.players != null) params.set("players", String(filters.players));
 	if (filters.authorId) params.set("authorId", filters.authorId);
 	if (filters.q?.trim()) params.set("q", filters.q.trim());
-	if (filters.moment) params.set("moment", filters.moment);
 	if (filters.principle) params.set("principle", filters.principle);
 	if (filters.sport) params.set("sport", filters.sport);
 	const query = params.toString();

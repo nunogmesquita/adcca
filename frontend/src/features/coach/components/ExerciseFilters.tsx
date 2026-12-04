@@ -1,4 +1,4 @@
-import { type ExerciseFilters as Filters, UT_PARTS, type UtPart } from "@/api/coachLibrary";
+import type { ExerciseFilters as Filters } from "@/api/coachLibrary";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
 import { Button } from "@/components/ui/Button";
@@ -11,16 +11,11 @@ interface ExerciseFiltersProps {
 	readonly onChange: (filters: Filters) => void;
 }
 
-/** Narrows the library by text, part of the training, number of players and author. */
+/** Narrows the library by text, number of players, author and princípio. */
 export function ExerciseFilters({ filters, authors, onChange }: ExerciseFiltersProps) {
 	const referencial = useReferencial();
 	const active = Boolean(
-		filters.q ||
-			filters.part ||
-			filters.players != null ||
-			filters.authorId ||
-			filters.moment ||
-			filters.principle,
+		filters.q || filters.players != null || filters.authorId || filters.principle,
 	);
 	return (
 		<div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
@@ -29,16 +24,6 @@ export function ExerciseFilters({ filters, authors, onChange }: ExerciseFiltersP
 				value={filters.q ?? ""}
 				placeholder={t("coach.library.searchPlaceholder")}
 				onChange={(q) => onChange({ ...filters, q: q || undefined })}
-			/>
-			<SelectField
-				label={t("coach.library.fields.part")}
-				value={filters.part ?? ""}
-				nullable
-				nullLabel={t("coach.library.allParts")}
-				options={UT_PARTS.map((part) => ({ value: part, label: t(`coach.library.part.${part}`) }))}
-				onChange={(part) =>
-					onChange({ ...filters, part: (part || undefined) as UtPart | undefined })
-				}
 			/>
 			<Field
 				label={t("coach.library.players")}
@@ -56,24 +41,14 @@ export function ExerciseFilters({ filters, authors, onChange }: ExerciseFiltersP
 				onChange={(authorId) => onChange({ ...filters, authorId: authorId || undefined })}
 			/>
 			{referencial && (
-				<>
-					<SelectField
-						label={t("coach.library.details.moment")}
-						value={filters.moment ?? ""}
-						nullable
-						nullLabel={t("coach.library.allMoments")}
-						options={referencial.moments.map((m) => ({ value: m.code, label: m.name }))}
-						onChange={(moment) => onChange({ ...filters, moment: moment || undefined })}
-					/>
-					<SelectField
-						label={t("coach.library.principle")}
-						value={filters.principle ?? ""}
-						nullable
-						nullLabel={t("coach.library.allPrinciples")}
-						options={referencial.principles.map((p) => ({ value: p.code, label: p.name }))}
-						onChange={(principle) => onChange({ ...filters, principle: principle || undefined })}
-					/>
-				</>
+				<SelectField
+					label={t("coach.library.principle")}
+					value={filters.principle ?? ""}
+					nullable
+					nullLabel={t("coach.library.allPrinciples")}
+					options={referencial.principles.map((p) => ({ value: p.code, label: p.name }))}
+					onChange={(principle) => onChange({ ...filters, principle: principle || undefined })}
+				/>
 			)}
 			{active && (
 				<div className="sm:col-span-2 lg:col-span-4">
