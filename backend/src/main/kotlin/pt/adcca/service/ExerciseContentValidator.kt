@@ -50,7 +50,6 @@ class ExerciseContentValidator(
         within(details.lengthMeters, 1..MAX_METERS, "comprimento")
         within(details.widthMeters, 1..MAX_METERS, "largura")
         within(details.controlChaos, 1..MAX_CONTROL_CHAOS, "controlo-caos")
-        if (details.principles.size > MAX_PRINCIPLES) throw BadRequestException(invalid("princípios"))
         val tagged = details.moment != null || details.principles.isNotEmpty() ||
             details.fundamentos.isNotEmpty() || details.actions.isNotEmpty()
         if (tagged) requireKnown(details)
@@ -102,7 +101,6 @@ class ExerciseContentValidator(
         const val MAX_REST = 3600
         const val MAX_METERS = 60
         const val MAX_CONTROL_CHAOS = 5
-        const val MAX_PRINCIPLES = 2
         const val MAX_RELATION = 40
     }
 }

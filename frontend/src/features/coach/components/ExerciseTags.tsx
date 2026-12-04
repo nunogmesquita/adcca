@@ -5,8 +5,6 @@ import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
 import { useReferencial } from "../referencial/useReferencial";
 
-const MAX_PRINCIPLES = 2;
-
 const SIDE_OF_MOMENT: Readonly<Record<string, PlaySide>> = {
 	ORGANIZACAO_OFENSIVA: "OFFENSIVE",
 	ORGANIZACAO_DEFENSIVA: "DEFENSIVE",
@@ -61,13 +59,12 @@ export function ExerciseTags({
 	const labelOf = (code: string) => nameOf.get(code) ?? code;
 
 	const choosePrinciples = (codes: string[]) => {
-		const next = codes.slice(-MAX_PRINCIPLES);
 		const kept = new Set(
-			referencial.principles.filter((p) => next.includes(p.code)).flatMap((p) => p.fundamentos),
+			referencial.principles.filter((p) => codes.includes(p.code)).flatMap((p) => p.fundamentos),
 		);
 		onChange({
 			...details,
-			principles: next,
+			principles: codes,
 			fundamentos: details.fundamentos.filter((code) => kept.has(code)),
 		});
 	};

@@ -202,13 +202,13 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `tags must exist in the Referencial, and at most two principles`() {
+    fun `tags must exist in the Referencial, and any number of principles is taken`() {
         fun tagged(details: String) = create("""{"name":"X","part":"MAIN","details":$details}""")
         tagged("""{"principles":["NOPE"]}""").andExpect { status { isBadRequest() } }
         tagged("""{"moment":"NOPE"}""").andExpect { status { isBadRequest() } }
         tagged("""{"fundamentos":["NOPE"]}""").andExpect { status { isBadRequest() } }
-        tagged("""{"principles":["CONTENCAO","PROGRESSAO","COBERTURA_OFENSIVA"]}""")
-            .andExpect { status { isBadRequest() } }
+        val three = """"principles":["CONTENCAO","PROGRESSAO","COBERTURA_OFENSIVA"],"fundamentos":[],"actions":[]"""
+        tagged("{$three}").andExpect { status { isCreated() } }
         tagged("""{"controlChaos":6}""").andExpect { status { isBadRequest() } }
     }
 

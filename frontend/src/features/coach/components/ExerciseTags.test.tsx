@@ -46,7 +46,7 @@ describe("ExerciseTags", () => {
 		expect(screen.queryByRole("button", { name: "Superioridade numérica" })).toBeNull();
 	});
 
-	it("keeps two princípios at most and drops fundamentos that no longer apply", async () => {
+	it("takes more than two princípios, keeping the fundamentos that still apply", async () => {
 		const onChange = show({
 			...NO_DETAILS,
 			principles: ["O1", "O2"],
@@ -55,8 +55,8 @@ describe("ExerciseTags", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Mobilidade" }));
 		await waitFor(() => expect(onChange).toHaveBeenCalled());
 		expect(onChange.mock.calls[0]?.[0]).toMatchObject({
-			principles: ["O2", "O3"],
-			fundamentos: ["F2"],
+			principles: ["O1", "O2", "O3"],
+			fundamentos: ["F1", "F2"],
 		});
 	});
 });

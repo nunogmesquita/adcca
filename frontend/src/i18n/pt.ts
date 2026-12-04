@@ -5764,7 +5764,7 @@ export const pt = {
 			details: {
 				fpfCategory: "Categoria FPF",
 				moment: "Momento do jogo",
-				principles: "Princípios, até 2",
+				principles: "Princípios",
 				fundamentos: "Fundamentos destes princípios",
 				actions: "Ações, opcional",
 				taskType: "Tipo de tarefa",
