@@ -5766,7 +5766,7 @@ export const pt = {
 				moment: "Momento do jogo",
 				principles: "Princípios",
 				fundamentos: "Fundamentos destes princípios",
-				actions: "Ações, opcional",
+				actions: "Ações",
 				taskType: "Tipo de tarefa",
 				numericalRelation: "Relação numérica",
 				category: {
