@@ -186,6 +186,7 @@ class ExerciseLibraryService(
             lastEditorName = exercise.updatedBy?.let { names[it] },
             updatedAt = exercise.updatedAt!!,
             sport = exercise.sport,
+            materials = exercise.materials,
         )
     }
 

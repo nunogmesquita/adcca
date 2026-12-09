@@ -16,6 +16,15 @@ enum class FpfCategory { ATAQUE, DEFESA, TRANSICOES, ESQUEMAS_TATICOS, GERAL, GU
 /** Whether an exercise is played or isolated technique, which the 25% rule counts. */
 enum class TaskType { GAME_BASED, ISOLATED }
 
+/** The club's training material an exercise can ask for. */
+enum class MaterialItem {
+    BOLAS, CONES, SINALIZADORES, COLETES, MINI_BALIZAS, BALIZAS, ESTACAS, ARCOS, BARREIRAS,
+    ESCADA_COORDENACAO, ELASTICOS, BOLAS_MEDICINAIS,
+}
+
+/** How many of one item an exercise needs. */
+data class ExerciseMaterial(val item: MaterialItem = MaterialItem.BOLAS, val quantity: Int = 1)
+
 /** What an exercise trains, in the Referencial's codes, and how it is set up. */
 data class ExerciseDetails(
     val fpfCategory: FpfCategory? = null,
@@ -54,6 +63,8 @@ data class ExerciseContent(
     val playersMax: Int? = null,
     /** What the coach points out while it runs. */
     val feedback: String? = null,
+    /** What it needs, one entry per item. */
+    val materials: List<ExerciseMaterial> = emptyList(),
 )
 
 @Entity
@@ -120,9 +131,14 @@ class Exercise(
 
 ) : BaseEntity() {
 
+    /** What it needs, one entry per item. */
+    @JdbcTypeCode(SqlTypes.JSON)
+    @Column(nullable = false, columnDefinition = "jsonb")
+    var materials: List<ExerciseMaterial> = emptyList()
+
     fun content() = ExerciseContent(
         name, part, form, space, players, constraints, objectives, description,
-        durationMinutes, repetitions, restSeconds, diagramDocumentId, details, playersMax, feedback,
+        durationMinutes, repetitions, restSeconds, diagramDocumentId, details, playersMax, feedback, materials,
     )
 
     fun apply(content: ExerciseContent) {
@@ -133,6 +149,7 @@ class Exercise(
         players = content.players
         playersMax = content.playersMax
         feedback = content.feedback
+        materials = content.materials
         constraints = content.constraints
         objectives = content.objectives
         description = content.description

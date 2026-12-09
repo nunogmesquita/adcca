@@ -182,4 +182,10 @@ describe("training plan draft", () => {
 		expect(copy.content).not.toHaveProperty("id");
 		expect(copy.content).not.toHaveProperty("currentVersion");
 	});
+
+	it("a library exercise's copy keeps the material it needs", () => {
+		const materials = [{ item: "CONES" as const, quantity: 5 }];
+		const copy = fromLibrary({ ...content(), materials, id: "e1", currentVersion: 1 });
+		expect(copy.content.materials).toEqual(materials);
+	});
 });

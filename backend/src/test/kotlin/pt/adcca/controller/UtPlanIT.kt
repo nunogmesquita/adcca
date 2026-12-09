@@ -119,6 +119,18 @@ class UtPlanIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an exercise's copy in a plan keeps the material it needs`() {
+        val rondo = """{"content":{"name":"Rondo","part":"MAIN",
+            "materials":[{"item":"CONES","quantity":5},{"item":"BOLAS","quantity":2}]}}"""
+        savePlan("""{"exercises":[$rondo]}""").andExpect {
+            status { isOk() }
+            jsonPath("$.exercises[0].content.materials.length()") { value(2) }
+            jsonPath("$.exercises[0].content.materials[0].item") { value("CONES") }
+            jsonPath("$.exercises[0].content.materials[0].quantity") { value(5) }
+        }
+    }
+
+    @Test
     fun `a plan saved before exercises had tags still opens`() {
         savePlan("""{"exercises":[${exercise("Rondo", "INITIAL")}]}""").andExpect { status { isOk() } }
         jdbc.update("UPDATE ut_plan_exercises SET content = content - 'details'")

@@ -137,6 +137,23 @@ class ExerciseLibraryIT : IntegrationTestBase() {
     }
 
     @Test
+    fun `an exercise lists the material it needs, from the club's list`() {
+        val materials = """[{"item":"CONES","quantity":5},{"item":"COLETES","quantity":4}]"""
+        val id = createdId("""{"name":"Rondo","part":"MAIN","materials":$materials}""")
+        mvc.get("/api/v1/coach/exercises/$id") { with(coachJwt) }.andExpect {
+            jsonPath("$.materials.length()") { value(2) }
+            jsonPath("$.materials[0].item") { value("CONES") }
+            jsonPath("$.materials[1].quantity") { value(4) }
+        }
+        fun needing(listed: String) = create("""{"name":"X","part":"MAIN","materials":$listed}""")
+        needing("""[{"item":"CONES","quantity":0}]""").andExpect { status { isBadRequest() } }
+        needing("""[{"item":"CONES","quantity":100}]""").andExpect { status { isBadRequest() } }
+        needing("""[{"item":"CONES","quantity":2},{"item":"CONES","quantity":3}]""")
+            .andExpect { status { isBadRequest() } }
+        needing("""[{"item":"TRAMPOLIM","quantity":1}]""").andExpect { status { isBadRequest() } }
+    }
+
+    @Test
     fun `overwriting adds a version and an identical save does not`() {
         val id = createdId("""{"name":"Rondo","part":"INITIAL","players":6}""")
         overwrite(id, """{"name":"Rondo","part":"INITIAL","players":6}""").andExpect {

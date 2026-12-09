@@ -13,6 +13,7 @@ import {
 import { workRest } from "../library/exerciseNumbers";
 import { DiagramField } from "./DiagramField";
 import { ExerciseForWho } from "./ExerciseForWho";
+import { ExerciseMaterialsField } from "./ExerciseMaterialsField";
 import { ExerciseTags } from "./ExerciseTags";
 
 interface ExerciseFieldsProps {
@@ -113,6 +114,11 @@ export function ExerciseFields({
 				value={form.space}
 				maxLength={160}
 				onChange={(v) => set("space", v)}
+			/>
+			<ExerciseMaterialsField
+				value={form.materials}
+				onChange={(materials) => set("materials", materials)}
+				disabled={disabled}
 			/>
 			<TextAreaField
 				wide

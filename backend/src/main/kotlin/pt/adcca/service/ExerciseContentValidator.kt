@@ -6,6 +6,7 @@ import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
 import pt.adcca.model.ExerciseContent
 import pt.adcca.model.ExerciseDetails
+import pt.adcca.model.ExerciseMaterial
 import pt.adcca.model.enums.ActionGrouping
 import pt.adcca.model.enums.UtPart
 
@@ -46,7 +47,17 @@ class ExerciseContentValidator(
             restSeconds = request.restSeconds,
             diagramDocumentId = request.diagramDocumentId,
             details = details(request.details ?: ExerciseDetails()),
+            materials = materials(request.materials.orEmpty()),
         )
+    }
+
+    /** Each item once, in a sensible amount. */
+    private fun materials(materials: List<ExerciseMaterial>): List<ExerciseMaterial> {
+        val repeated = materials.map { it.item }.toSet().size != materials.size
+        if (repeated || materials.any { it.quantity !in 1..MAX_QUANTITY }) {
+            throw BadRequestException(invalid("material"))
+        }
+        return materials
     }
 
     /** The upper end needs a lower one and cannot be under it. */
@@ -135,5 +146,6 @@ class ExerciseContentValidator(
         const val MAX_METERS = 60
         const val MAX_CONTROL_CHAOS = 5
         const val MAX_RELATION = 40
+        const val MAX_QUANTITY = 99
     }
 }

@@ -18,6 +18,29 @@ export type FpfCategory =
 export type TaskType = "GAME_BASED" | "ISOLATED";
 
 /** What an exercise trains, in the Referencial's codes, and how it is set up. */
+/** The club's training material an exercise can ask for, in the order it is offered. */
+export const MATERIAL_ITEMS = [
+	"BOLAS",
+	"CONES",
+	"SINALIZADORES",
+	"COLETES",
+	"MINI_BALIZAS",
+	"BALIZAS",
+	"ESTACAS",
+	"ARCOS",
+	"BARREIRAS",
+	"ESCADA_COORDENACAO",
+	"ELASTICOS",
+	"BOLAS_MEDICINAIS",
+] as const;
+export type MaterialItem = (typeof MATERIAL_ITEMS)[number];
+
+/** How many of one item an exercise needs. */
+export interface ExerciseMaterial {
+	item: MaterialItem;
+	quantity: number;
+}
+
 export interface ExerciseDetails {
 	fpfCategory: FpfCategory | null;
 	moment: string | null;
@@ -64,6 +87,8 @@ export interface ExerciseInput {
 	description: string | null;
 	/** What the coach points out while it runs. */
 	feedback: string | null;
+	/** What it needs, one entry per item; missing in plans saved before it existed. */
+	materials?: ExerciseMaterial[];
 	durationMinutes: number | null;
 	repetitions: number | null;
 	restSeconds: number | null;
