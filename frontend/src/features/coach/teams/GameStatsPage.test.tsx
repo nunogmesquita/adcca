@@ -132,7 +132,7 @@ afterEach(cleanup);
 describe("GameStatsPage", () => {
 	it("shows the score and the statistics of the recorded game", async () => {
 		show();
-		expect(await screen.findByText(/Iniciados A 1 – 0 Académico/)).toBeInTheDocument();
+		expect(await screen.findByText(/ADCCA 1 – 0 Académico/)).toBeInTheDocument();
 		expect(screen.getAllByText("Golos").length).toBeGreaterThan(0);
 		expect(screen.getByRole("region", { name: "Estatísticas por jogador" })).toBeInTheDocument();
 	});
@@ -176,7 +176,7 @@ describe("GameStatsPage", () => {
 		await waitFor(() =>
 			expect(live.deleteEvent).toHaveBeenCalledWith("t1", "g1", expect.any(String), goal.id),
 		);
-		expect(await screen.findByText(/Iniciados A 0 – 0 Académico/)).toBeInTheDocument();
+		expect(await screen.findByText(/ADCCA 0 – 0 Académico/)).toBeInTheDocument();
 	});
 
 	it("keeps a correction on this device when there is no connection", async () => {
@@ -188,7 +188,7 @@ describe("GameStatsPage", () => {
 			screen.getAllByRole("button", { name: "Eliminar" }).at(-1) as HTMLElement,
 		);
 		expect(await screen.findByText(/Sem rede: as correções/)).toBeInTheDocument();
-		expect(await screen.findByText(/Iniciados A 0 – 0 Académico/)).toBeInTheDocument();
+		expect(await screen.findByText(/ADCCA 0 – 0 Académico/)).toBeInTheDocument();
 		expect(await liveStore().loadChanges("g1")).toEqual([{ kind: "delete", id: goal.id }]);
 		await liveStore().removeChanges("g1", [goal.id]);
 	});

@@ -2,6 +2,7 @@ import { useState } from "react";
 import { Link } from "react-router";
 import { createEvent, type TeamEventInput } from "@/api/coachCalendar";
 import { Alert, CreateButton, EmptyState, LoadingState } from "@/components/ui";
+import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
@@ -12,7 +13,7 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** The team's games, next ones first and played ones below, newest first. */
 export function GamesPage() {
-	const { teamId, teamName, competition: teamCompetition } = useTeamContext();
+	const { teamId, competition: teamCompetition } = useTeamContext();
 	const features = useTeamFeatures();
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const [adding, setAdding] = useState(false);
@@ -77,7 +78,7 @@ export function GamesPage() {
 						<ul className="space-y-3">
 							{group.list.map((event) => (
 								<li key={event.id}>
-									<GameCard event={event} to={event.id} teamName={teamName} />
+									<GameCard event={event} to={event.id} teamName={CLUB_NAME} />
 								</li>
 							))}
 						</ul>

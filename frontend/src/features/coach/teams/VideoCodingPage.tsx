@@ -4,6 +4,7 @@ import { fetchCallUp } from "@/api/coachGames";
 import { Field } from "@/components/form/Field";
 import { Alert, Button, LoadingState } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
+import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { LiveEventPad } from "../live/components/LiveEventPad";
 import { RecentEvents } from "../live/components/LiveSidePanels";
@@ -25,7 +26,7 @@ type Half = 1 | 2;
 
 /** Adds what was seen on the recording: each line lands at the game's clock for that point of the video. */
 export function VideoCodingPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId } = useTeamContext();
 	const { event } = useGame();
 	const game = event.game;
 	const live = useLiveGame({ teamId, gameId: event.id });
@@ -99,7 +100,7 @@ export function VideoCodingPage() {
 					: t("coach.video.gameClock", { time: formatClock(second) })}
 			</p>
 			<LiveEventPad
-				teamName={teamName}
+				teamName={CLUB_NAME}
 				opponent={game.opponent}
 				recordPlayers={game.recordPlayers}
 				onCourt={players}
@@ -112,7 +113,7 @@ export function VideoCodingPage() {
 			<RecentEvents
 				events={live.events}
 				players={players}
-				teamName={teamName}
+				teamName={CLUB_NAME}
 				opponent={game.opponent}
 				enabled={live.holding}
 				onUndo={() => void live.undoLast()}

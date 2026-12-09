@@ -8,6 +8,7 @@ import {
 import { fetchSquad, type SquadAthlete } from "@/api/coachTeams";
 import { Alert, EmptyState, LoadingState } from "@/components/ui";
 import { ChipGroup } from "@/components/ui/ChipGroup";
+import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { ResultsSeasonView } from "../components/ResultsSeasonView";
 import { SeasonStatsView } from "../components/SeasonStatsView";
@@ -67,7 +68,7 @@ function ResultsSeasonStats() {
 
 /** Built from every game that was recorded live this season. */
 function LiveSeasonStats() {
-	const { teamId, teamName, nivel } = useTeamContext();
+	const { teamId, nivel } = useTeamContext();
 	const features = useTeamFeatures();
 	const [view, setView] = useState<View>("season");
 	const [logs, setLogs] = useState<SeasonGameLog[] | null>(null);
@@ -119,7 +120,7 @@ function LiveSeasonStats() {
 				<SeasonStatsView
 					totals={season.totals}
 					players={season.players}
-					teamName={teamName}
+					teamName={CLUB_NAME}
 					names={names}
 					competitive={features.competitiveStats}
 				/>

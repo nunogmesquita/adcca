@@ -3,6 +3,7 @@ import { Link, Outlet, useParams } from "react-router";
 import { type TeamEvent, type TeamEventInput, updateEvent } from "@/api/coachCalendar";
 import type { TeamFeatures } from "@/api/teams";
 import { Alert, Badge, Button, Icon, LoadingState, NavTabs } from "@/components/ui";
+import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { gameMatchup } from "../calendar/eventStyle";
@@ -128,9 +129,7 @@ export function GameLayout() {
 
 			<header className="flex flex-wrap items-start justify-between gap-3">
 				<div className="min-w-0">
-					<h2 className="text-xl font-semibold text-on-surface">
-						{gameMatchup(team.teamName, game)}
-					</h2>
+					<h2 className="text-xl font-semibold text-on-surface">{gameMatchup(CLUB_NAME, game)}</h2>
 					<p className="mt-1 text-sm text-text-light first-letter:uppercase">
 						{dayTitle(when.date)} · {when.time}
 						{game.venue && ` · ${game.venue}`}

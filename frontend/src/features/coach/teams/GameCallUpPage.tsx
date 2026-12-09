@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from "react";
 import { fetchGuestCandidates } from "@/api/coachAttendance";
 import { type CallUp, fetchCallUp, saveCallUp } from "@/api/coachGames";
 import { Alert, Button, LoadingState } from "@/components/ui";
+import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { type CallUpDraft, copyFrom, isDirty, toDraft, toInput } from "../attendance/callUpDraft";
 import { lisbonInstant, lisbonParts } from "../calendar/calendarDates";
@@ -14,7 +15,7 @@ const clock = (instant: string) => lisbonParts(instant).time;
 
 /** The call-up of a game: pick the squad, set the meeting, save, and print it. */
 export function GameCallUpPage() {
-	const { teamId, teamName } = useTeamContext();
+	const { teamId } = useTeamContext();
 	const features = useTeamFeatures();
 	const { event, sameDayGames = [] } = useGame();
 	const [copying, setCopying] = useState(false);
@@ -149,7 +150,7 @@ export function GameCallUpPage() {
 				</div>
 			</div>
 
-			<CallUpSheet teamName={teamName} event={event} callUp={callUp} />
+			<CallUpSheet teamName={CLUB_NAME} event={event} callUp={callUp} />
 		</div>
 	);
 }

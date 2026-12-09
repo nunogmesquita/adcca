@@ -56,7 +56,7 @@ describe("VideoCodingPage", () => {
 		);
 		await userEvent.type(screen.getByLabelText(/Tempo no vídeo/), "16:30");
 		expect(screen.getByText(/12:00/)).toBeTruthy();
-		await userEvent.click(screen.getByRole("button", { name: "Iniciados A" }));
+		await userEvent.click(screen.getByRole("button", { name: "ADCCA" }));
 		await userEvent.click(screen.getByRole("button", { name: "Canto" }));
 		await userEvent.click(screen.getByRole("button", { name: "Direito" }));
 		expect(hook.record.mock.calls[0]?.[0][0]).toMatchObject({
