@@ -1,5 +1,5 @@
 import type { ExerciseDetails } from "@/api/coachLibrary";
-import type { PlaySide } from "@/api/coachReferencial";
+import { ACTION_GROUPINGS, type PlaySide } from "@/api/coachReferencial";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
 import { useReferencial } from "../referencial/useReferencial";
@@ -85,14 +85,38 @@ export function ExerciseTags({
 					disabled={disabled}
 				/>
 			)}
-			<MultiSelectChips
-				label={t("coach.library.details.actions")}
-				options={referencial.actions.map((a) => a.code)}
-				labelOf={labelOf}
-				selected={details.actions}
-				onChange={(codes) => onChange({ ...details, actions: codes })}
-				disabled={disabled}
-			/>
+			<section className="space-y-2">
+				<h3 className="text-sm font-semibold text-on-surface">
+					{t("coach.library.details.actions")}
+				</h3>
+				<div className="grid gap-4 sm:grid-cols-2">
+					{ACTION_GROUPINGS.map((grouping) => {
+						const ofGrouping = referencial.actions
+							.filter((a) => a.grouping === grouping)
+							.map((a) => a.code);
+						if (ofGrouping.length === 0) return null;
+						return (
+							<MultiSelectChips
+								key={grouping}
+								label={t(`coach.referencial.grouping.${grouping}`)}
+								options={ofGrouping}
+								labelOf={labelOf}
+								selected={details.actions.filter((code) => ofGrouping.includes(code))}
+								onChange={(codes) =>
+									onChange({
+										...details,
+										actions: [
+											...details.actions.filter((code) => !ofGrouping.includes(code)),
+											...codes,
+										],
+									})
+								}
+								disabled={disabled}
+							/>
+						);
+					})}
+				</div>
+			</section>
 		</div>
 	);
 }

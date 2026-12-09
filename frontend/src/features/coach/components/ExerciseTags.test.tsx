@@ -21,7 +21,11 @@ vi.mock("../referencial/useReferencial", () => ({
 			{ code: "F2", name: "Superioridade numérica" },
 			{ code: "F3", name: "Fechar linhas de passe" },
 		],
-		actions: [{ code: "A1", name: "Passe" }],
+		actions: [
+			{ code: "A1", name: "Passe", grouping: "INDIVIDUAL_OFFENSIVE" },
+			{ code: "A2", name: "Desarme", grouping: "INDIVIDUAL_DEFENSIVE" },
+			{ code: "A3", name: "Tabela", grouping: "COLLECTIVE_OFFENSIVE" },
+		],
 	}),
 }));
 
@@ -51,6 +55,22 @@ describe("ExerciseTags", () => {
 
 		await userEvent.click(within(offensive).getByRole("button", { name: "Penetração" }));
 		expect(onChange.mock.calls[0]?.[0]).toMatchObject({ principles: ["D1", "O1"] });
+	});
+
+	it("groups the ações by their type in the Referencial, and a pick keeps the other groups'", async () => {
+		const onChange = show({ ...NO_DETAILS, actions: ["A2"] });
+		const individual = screen.getByRole("group", { name: "Individuais ofensivas" });
+		expect(within(individual).getByRole("button", { name: "Passe" })).toBeTruthy();
+		expect(within(individual).queryByRole("button", { name: "Tabela" })).toBeNull();
+		expect(
+			within(screen.getByRole("group", { name: "Coletivas ofensivas" })).getByRole("button", {
+				name: "Tabela",
+			}),
+		).toBeTruthy();
+		expect(screen.queryByRole("group", { name: "Coletivas complexas" })).toBeNull();
+
+		await userEvent.click(within(individual).getByRole("button", { name: "Passe" }));
+		expect(onChange.mock.calls[0]?.[0]).toMatchObject({ actions: ["A2", "A1"] });
 	});
 
 	it("offers the fundamentos of the chosen princípios", () => {
