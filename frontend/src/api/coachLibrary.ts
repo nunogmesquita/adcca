@@ -31,6 +31,8 @@ export interface ExerciseDetails {
 	/** From 1, fully controlled, to 5, like a game. */
 	controlChaos: number | null;
 	contact: boolean | null;
+	/** A goalkeeper's exercise rather than one for field players; futsal only. */
+	goalkeeper: boolean;
 }
 
 export const NO_DETAILS: ExerciseDetails = {
@@ -45,6 +47,7 @@ export const NO_DETAILS: ExerciseDetails = {
 	taskType: null,
 	controlChaos: null,
 	contact: null,
+	goalkeeper: false,
 };
 
 /** What an exercise says, in the library and in a training plan. */
@@ -90,6 +93,7 @@ export interface ExerciseSummary {
 	classified: boolean;
 	principles: string[];
 	sport?: string;
+	goalkeeper?: boolean;
 }
 
 export interface Exercise extends ExerciseContent {
@@ -109,6 +113,8 @@ export interface ExerciseFilters {
 	principle?: string;
 	/** Each sport has its own library. */
 	sport?: string;
+	/** Goalkeepers' exercises, field players' ones, or both when left out. */
+	goalkeeper?: boolean;
 }
 
 export type UploadedDiagram = UploadedFile;
@@ -122,6 +128,7 @@ export async function fetchExercises(filters: ExerciseFilters = {}): Promise<Exe
 	if (filters.q?.trim()) params.set("q", filters.q.trim());
 	if (filters.principle) params.set("principle", filters.principle);
 	if (filters.sport) params.set("sport", filters.sport);
+	if (filters.goalkeeper != null) params.set("goalkeeper", String(filters.goalkeeper));
 	const query = params.toString();
 	const response = await authFetch(query ? `${BASE}?${query}` : BASE);
 	return response.json();

@@ -5767,6 +5767,15 @@ export const pt = {
 			unclassified: "Por classificar",
 			allPrinciples: "Todos os princípios",
 			principle: "Princípio",
+			forWho: {
+				legend: "Para quem é o exercício",
+				filter: "Para",
+				all: "Todos",
+				field: "Jogadores de campo",
+				fieldHint: "Princípios e ações do jogo.",
+				goalkeeper: "Guarda-redes",
+				goalkeeperHint: "Só as ações do guarda-redes.",
+			},
 			details: {
 				principles: "Princípios",
 				fundamentos: "Fundamentos destes princípios",

@@ -25,6 +25,7 @@ vi.mock("../referencial/useReferencial", () => ({
 			{ code: "A1", name: "Passe", grouping: "INDIVIDUAL_OFFENSIVE" },
 			{ code: "A2", name: "Desarme", grouping: "INDIVIDUAL_DEFENSIVE" },
 			{ code: "A3", name: "Tabela", grouping: "COLLECTIVE_OFFENSIVE" },
+			{ code: "G1", name: "Defesas", grouping: "GOALKEEPER" },
 		],
 	}),
 }));
@@ -71,6 +72,24 @@ describe("ExerciseTags", () => {
 
 		await userEvent.click(within(individual).getByRole("button", { name: "Passe" }));
 		expect(onChange.mock.calls[0]?.[0]).toMatchObject({ actions: ["A2", "A1"] });
+	});
+
+	it("offers a field players' exercise no goalkeeper ações", () => {
+		show();
+		expect(screen.queryByRole("button", { name: "Defesas" })).toBeNull();
+		expect(screen.queryByRole("group", { name: "Guarda-redes" })).toBeNull();
+	});
+
+	it("offers a goalkeeper's exercise only the goalkeeper ações, and no princípios", () => {
+		show({ ...NO_DETAILS, goalkeeper: true });
+		expect(
+			within(screen.getByRole("group", { name: "Guarda-redes" })).getByRole("button", {
+				name: "Defesas",
+			}),
+		).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Passe" })).toBeNull();
+		expect(screen.queryByRole("button", { name: "Contenção" })).toBeNull();
+		expect(screen.queryByText("Princípios")).toBeNull();
 	});
 
 	it("offers the fundamentos of the chosen princípios", () => {

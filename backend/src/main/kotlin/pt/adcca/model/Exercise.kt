@@ -31,6 +31,8 @@ data class ExerciseDetails(
     /** From 1, fully controlled, to 5, like a game. */
     val controlChaos: Int? = null,
     val contact: Boolean? = null,
+    /** A goalkeeper's exercise rather than one for field players; futsal only. */
+    val goalkeeper: Boolean = false,
 )
 
 /** What describes an exercise. It is a library exercise's current content, a saved version, and a plan's copy. */
@@ -141,6 +143,7 @@ class Exercise(
         details = content.details
     }
 
-    /** Classified once it says what principle it trains. */
-    val classified: Boolean get() = details.principles.isNotEmpty()
+    /** Classified once it says what principle it trains; a goalkeeper's, which ações. */
+    val classified: Boolean get() =
+        if (details.goalkeeper) details.actions.isNotEmpty() else details.principles.isNotEmpty()
 }

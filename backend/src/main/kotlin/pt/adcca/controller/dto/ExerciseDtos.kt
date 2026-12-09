@@ -45,6 +45,8 @@ data class ExerciseSummaryResponse(
     val principles: List<String>,
     val sport: String = "Futsal",
     val playersMax: Int? = null,
+    /** A goalkeeper's exercise rather than one for field players. */
+    val goalkeeper: Boolean = false,
 )
 
 data class ExerciseResponse(

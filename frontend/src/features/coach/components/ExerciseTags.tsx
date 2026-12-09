@@ -47,34 +47,42 @@ export function ExerciseTags({
 		});
 	};
 
+	const groupings = ACTION_GROUPINGS.filter(
+		(grouping) => (grouping === "GOALKEEPER") === details.goalkeeper,
+	);
+
 	return (
 		<div className="space-y-6 sm:col-span-2">
-			<section className="space-y-2">
-				<h3 className="text-sm font-semibold text-on-surface">
-					{t("coach.library.details.principles")}
-				</h3>
-				<div className="grid gap-4 sm:grid-cols-2">
-					{SIDES.map((side) => {
-						const ofSide = referencial.principles.filter((p) => p.side === side).map((p) => p.code);
-						return (
-							<MultiSelectChips
-								key={side}
-								label={t(`coach.referencial.side.${side}`)}
-								options={ofSide}
-								labelOf={labelOf}
-								selected={details.principles.filter((code) => ofSide.includes(code))}
-								onChange={(codes) =>
-									choosePrinciples([
-										...details.principles.filter((code) => !ofSide.includes(code)),
-										...codes,
-									])
-								}
-								disabled={disabled}
-							/>
-						);
-					})}
-				</div>
-			</section>
+			{!details.goalkeeper && (
+				<section className="space-y-2">
+					<h3 className="text-sm font-semibold text-on-surface">
+						{t("coach.library.details.principles")}
+					</h3>
+					<div className="grid gap-4 sm:grid-cols-2">
+						{SIDES.map((side) => {
+							const ofSide = referencial.principles
+								.filter((p) => p.side === side)
+								.map((p) => p.code);
+							return (
+								<MultiSelectChips
+									key={side}
+									label={t(`coach.referencial.side.${side}`)}
+									options={ofSide}
+									labelOf={labelOf}
+									selected={details.principles.filter((code) => ofSide.includes(code))}
+									onChange={(codes) =>
+										choosePrinciples([
+											...details.principles.filter((code) => !ofSide.includes(code)),
+											...codes,
+										])
+									}
+									disabled={disabled}
+								/>
+							);
+						})}
+					</div>
+				</section>
+			)}
 			{fundamentos.length > 0 && (
 				<MultiSelectChips
 					label={t("coach.library.details.fundamentos")}
@@ -90,7 +98,7 @@ export function ExerciseTags({
 					{t("coach.library.details.actions")}
 				</h3>
 				<div className="grid gap-4 sm:grid-cols-2">
-					{ACTION_GROUPINGS.map((grouping) => {
+					{groupings.map((grouping) => {
 						const ofGrouping = referencial.actions
 							.filter((a) => a.grouping === grouping)
 							.map((a) => a.code);

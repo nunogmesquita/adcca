@@ -16,7 +16,7 @@ const authors = [{ id: "c1", name: "Rita" }];
 describe("ExerciseFilters", () => {
 	it("filters by players, author and text, with no part or moment", async () => {
 		const onChange = vi.fn();
-		render(<ExerciseFilters filters={{}} authors={authors} onChange={onChange} />);
+		render(<ExerciseFilters filters={{}} authors={authors} onChange={onChange} futsal={false} />);
 		expect(screen.getAllByRole("combobox")).toHaveLength(1);
 		await userEvent.selectOptions(screen.getByRole("combobox"), "c1");
 		expect(onChange).toHaveBeenLastCalledWith({ authorId: "c1" });
@@ -24,6 +24,28 @@ describe("ExerciseFilters", () => {
 		expect(onChange).toHaveBeenLastCalledWith({ players: 6 });
 		await userEvent.type(screen.getByLabelText("Pesquisar"), "r");
 		expect(onChange).toHaveBeenLastCalledWith({ q: "r" });
+	});
+
+	it("filters the futsal library by goalkeepers' or field players' exercises", async () => {
+		const onChange = vi.fn();
+		const { rerender } = render(
+			<ExerciseFilters
+				filters={{ principle: "CONTENCAO" }}
+				authors={authors}
+				onChange={onChange}
+			/>,
+		);
+		const forWho = screen.getByLabelText(/^Para/);
+		await userEvent.selectOptions(forWho, "field");
+		expect(onChange).toHaveBeenLastCalledWith({ principle: "CONTENCAO", goalkeeper: false });
+		await userEvent.selectOptions(forWho, "goalkeeper");
+		expect(onChange).toHaveBeenLastCalledWith({ goalkeeper: true, principle: undefined });
+
+		rerender(
+			<ExerciseFilters filters={{ goalkeeper: true }} authors={authors} onChange={onChange} />,
+		);
+		await userEvent.selectOptions(screen.getByLabelText(/^Para/), "");
+		expect(onChange).toHaveBeenLastCalledWith({ goalkeeper: undefined, principle: undefined });
 	});
 
 	it("offers to clear only when a filter is on", async () => {

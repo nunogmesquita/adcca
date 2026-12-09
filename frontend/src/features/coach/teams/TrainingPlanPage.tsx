@@ -450,6 +450,7 @@ export function TrainingPlanPage() {
 			{dialog?.kind === "library" && (
 				<LibraryPicker
 					search={searchLibrary}
+					futsal={sport === FUTSAL}
 					onPick={(exercise) => void pickFromLibrary(exercise.id, dialog.part)}
 					onClose={closeDialog}
 				/>
