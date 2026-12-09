@@ -78,7 +78,7 @@ describe("PlaybookPage", () => {
 		api.fetchPlaybook.mockResolvedValue(testPlaybook());
 		renderPage("/?capitulo=saida");
 		await userEvent.click(await screen.findByRole("button", { name: "Imprimir" }));
-		expect(await screen.findByText("Caderno completo")).toBeTruthy();
+		expect(await screen.findByText("Caderno tático completo")).toBeTruthy();
 		expect(screen.getByText("Este capítulo")).toBeTruthy();
 	});
 });

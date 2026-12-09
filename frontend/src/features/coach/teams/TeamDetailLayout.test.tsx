@@ -97,7 +97,7 @@ describe("TeamDetailLayout", () => {
 			expect(await screen.findByRole("link", { name: tab })).toBeInTheDocument();
 		}
 		expect(screen.queryByRole("link", { name: "Aquecimento" })).toBeNull();
-		expect(screen.queryByRole("link", { name: "Caderno" })).toBeNull();
+		expect(screen.queryByRole("link", { name: "Caderno tático" })).toBeNull();
 	});
 
 	it("opens from a saved game when there is no connection", async () => {
