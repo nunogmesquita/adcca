@@ -2,7 +2,15 @@ import { describe, expect, it } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { SeasonPlan } from "@/api/coachPlan";
 import { holiday, training } from "../components/calendarFixtures";
-import { blockOn, dayEntries, mainKind, periodMonths, periodOf, yearRow } from "./seasonPlan";
+import {
+	blockOn,
+	dayEntries,
+	mainKind,
+	periodMonths,
+	periodOf,
+	sessionEvent,
+	yearRow,
+} from "./seasonPlan";
 
 const game = (
 	overrides: Partial<NonNullable<TeamEvent["game"]>> = {},
@@ -130,5 +138,13 @@ describe("seasonPlan", () => {
 				{ kind: "PAUSE", lines: ["Pausa letiva"] },
 			]);
 		});
+	});
+
+	it("lets a day's training hold its session, whatever else is on", () => {
+		const t = event("TRAINING");
+		expect(sessionEvent([event("GAME_ANALYSIS"), t, event("MEETING_PARENTS")])).toBe(t);
+		const analysis = event("GAME_ANALYSIS");
+		expect(sessionEvent([event("OTHER"), analysis])).toBe(analysis);
+		expect(sessionEvent([])).toBeUndefined();
 	});
 });

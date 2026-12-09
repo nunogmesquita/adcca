@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
 import { eventLabel, gameTitle } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { eventsByDay, mainKind } from "../plan/seasonPlan";
+import { eventsByDay, sessionEvent } from "../plan/seasonPlan";
 import { type A4Sheet, DARK_RED, NAVY, PALE, paragraph, RED, SOFT, TINT, WHITE } from "./a4Sheet";
 import { EMPTY_COLOR, KIND_COLORS } from "./dayColors";
 
@@ -92,8 +92,8 @@ export function weekSheet(sheet: A4Sheet, data: WeekSheetData) {
 			sheet.text(j, center, top + 6, { font: "display", size: 17, color: WHITE, align: "center" });
 
 		const list = byDay.get(day) ?? [];
-		const kind = mainKind(list);
-		const event = list.find((e) => e.type === kind);
+		const event = sessionEvent(list);
+		const kind = event?.type;
 		const training = kind === "TRAINING" ? event : undefined;
 		if (training) {
 			const session = week.sessions.find((s) => s.eventId === training.id);

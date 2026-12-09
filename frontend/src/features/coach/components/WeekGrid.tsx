@@ -8,7 +8,7 @@ import { todayIso } from "@/utils/dateUtils";
 import { addDays, lisbonParts } from "../calendar/calendarDates";
 import { EVENT_CLASSES, eventLabel, gameTitle } from "../calendar/eventStyle";
 import { daysToGame, matchDayLabel, suggestedEmphasis } from "../plan/matchDay";
-import { eventHref, eventsByDay, mainKind } from "../plan/seasonPlan";
+import { eventHref, eventsByDay, sessionEvent } from "../plan/seasonPlan";
 
 const PARTS = ["INITIAL", "MAIN", "FINAL"] as const;
 const WEEKDAYS = ["mon", "tue", "wed", "thu", "fri", "sat", "sun"] as const;
@@ -45,11 +45,7 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 	const sessionOf = (eventId: string) => sessions.find((s) => s.eventId === eventId);
 
 	/** The event a day's main block shows: the day's first training, or else its main kind. */
-	const mainEventOf = (day: string): TeamEvent | undefined => {
-		const list = byDay.get(day) ?? [];
-		const kind = mainKind(list);
-		return kind ? list.find((e) => e.type === kind) : undefined;
-	};
+	const mainEventOf = (day: string): TeamEvent | undefined => sessionEvent(byDay.get(day) ?? []);
 	/** The rest of a day's events, which the main block leaves out. */
 	const moreOn = (day: string) => {
 		const main = mainEventOf(day);
@@ -100,9 +96,8 @@ export function WeekGrid({ teamId, monday, events, sessions, suggest }: WeekGrid
 	};
 
 	const other = (day: string, column: number) => {
-		const list = byDay.get(day) ?? [];
-		const kind = mainKind(list);
-		const event = list.find((e) => e.type === kind);
+		const event = mainEventOf(day);
+		const kind = event?.type;
 		const style = { gridColumn: column, gridRow: `${FIRST_ROW} / span ${SESSION_ROWS}` };
 		const noLoad = (
 			<span

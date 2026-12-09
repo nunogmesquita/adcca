@@ -43,6 +43,17 @@ export function mainKind(events: readonly TeamEvent[]): TeamEventType | null {
 	return PRIORITY.find((kind) => events.some((event) => event.type === kind)) ?? null;
 }
 
+/**
+ * The event that holds a day's session on the week: its first training, so the training's parts
+ * stay in view when a meeting or an analysis is added that day; else the day's main kind.
+ */
+export function sessionEvent(events: readonly TeamEvent[]): TeamEvent | undefined {
+	const training = events.find((event) => event.type === "TRAINING");
+	if (training) return training;
+	const kind = mainKind(events);
+	return kind ? events.find((event) => event.type === kind) : undefined;
+}
+
 /** Where an event of the plan opens. */
 export function eventHref(teamId: string, event: TeamEvent): string {
 	const team = `/treinador/equipas/${teamId}`;

@@ -93,6 +93,21 @@ describe("WeekGrid", () => {
 		expect(screen.getByRole("link", { name: /UT 15/ })).toBeTruthy();
 	});
 
+	it("keeps a training's parts when an analysis is added on its day", () => {
+		const analysis = {
+			id: "a2",
+			type: "GAME_ANALYSIS",
+			title: null,
+			startsAt: "2026-11-03T18:00:00Z",
+			endsAt: "2026-11-03T19:00:00Z",
+		} as TeamEvent;
+		show(true, [...events, analysis]);
+
+		expect(screen.getByText("Rondo, GR+3x2+GR")).toBeTruthy();
+		expect(screen.getByText("540 UA")).toBeTruthy();
+		expect(screen.getByRole("link", { name: /Análise de jogo/ })).toBeTruthy();
+	});
+
 	it("adds no extra row when each day has one event", () => {
 		show();
 		expect(screen.queryByText("Outros eventos")).toBeNull();
