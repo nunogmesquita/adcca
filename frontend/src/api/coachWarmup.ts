@@ -1,4 +1,5 @@
 import { authFetch } from "./authFetch";
+import type { ImportSource } from "./coachTeams";
 import { API_BASE_URL } from "./http";
 
 /** A timed block of a warm-up: free text, or a copy of a library exercise. */
@@ -52,4 +53,16 @@ export async function saveWarmup(
 /** Drops one game's own version, so the game follows the team's warm-up again. */
 export async function deleteWarmupOverride(teamId: string, eventId: string): Promise<void> {
 	await authFetch(`${base(teamId)}/override${query(eventId)}`, { method: "DELETE" });
+}
+
+/** Teams of the same sport, any season and any coach, with a warm-up of their own to import. */
+export async function fetchWarmupSources(teamId: string): Promise<ImportSource[]> {
+	const response = await authFetch(`${base(teamId)}/sources`);
+	return response.json();
+}
+
+/** Replaces the team's warm-up with a copy of team [fromTeamId]'s. */
+export async function importWarmup(teamId: string, fromTeamId: string): Promise<Warmup> {
+	const response = await authFetch(`${base(teamId)}/copy?from=${fromTeamId}`, { method: "POST" });
+	return response.json();
 }

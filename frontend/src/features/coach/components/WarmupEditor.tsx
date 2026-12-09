@@ -3,12 +3,14 @@ import type { TeamEvent } from "@/api/coachCalendar";
 import {
 	deleteWarmupOverride,
 	fetchWarmup,
+	fetchWarmupSources,
+	importWarmup,
 	saveWarmup,
 	type Warmup,
 	type WarmupContent,
 	type WarmupTrack,
 } from "@/api/coachWarmup";
-import { Alert, Button, LoadingState } from "@/components/ui";
+import { Alert, Button, LoadingState, showSuccess } from "@/components/ui";
 import { TrackTimeline } from "@/components/ui/TrackTimeline";
 import { useReadOnly } from "@/contexts/ReadOnlyContext";
 import { t } from "@/i18n";
@@ -18,6 +20,7 @@ import { moveBlock, removeBlock, setBlock, TRACKS } from "../plan/warmup";
 import { warmupChoice } from "../print/planSheets";
 import { useTeamContext } from "../teams/TeamContext";
 import { A4ExportDialog } from "./A4ExportDialog";
+import { ImportFromTeamDialog } from "./ImportFromTeamDialog";
 import { WarmupBlockDialog } from "./WarmupBlockDialog";
 
 interface WarmupEditorProps {
@@ -40,6 +43,7 @@ export function WarmupEditor({ teamId, eventId, game }: WarmupEditorProps) {
 	const readOnly = useReadOnly();
 	const { teamName } = useTeamContext();
 	const [exporting, setExporting] = useState(false);
+	const [importing, setImporting] = useState(false);
 	const [saved, setSaved] = useState<Warmup | null>(null);
 	const [content, setContent] = useState<WarmupContent | null>(null);
 	const [open, setOpen] = useState<Open | null>(null);
@@ -119,6 +123,11 @@ export function WarmupEditor({ teamId, eventId, game }: WarmupEditorProps) {
 				</Button>
 				{!readOnly && (
 					<>
+						{!eventId && (
+							<Button variant="outline" onClick={() => setImporting(true)}>
+								{t("coach.importTeam.open")}
+							</Button>
+						)}
 						<Button variant="outline" onClick={() => setOpen({ track: "field", index: null })}>
 							{t("coach.warmup.addBlock")}
 						</Button>
@@ -148,6 +157,22 @@ export function WarmupEditor({ teamId, eventId, game }: WarmupEditorProps) {
 				<A4ExportDialog
 					onClose={() => setExporting(false)}
 					sheets={[warmupChoice(teamName, seasonOf(game?.startsAt), () => content, game)]}
+				/>
+			)}
+			{importing && (
+				<ImportFromTeamDialog
+					loadSources={() => fetchWarmupSources(teamId)}
+					hint={t("coach.warmup.importHint")}
+					replaces={saved.exists ? t("coach.warmup.importReplaces") : undefined}
+					unsaved={saved.exists && dirty}
+					onImport={async (source) => {
+						const next = await importWarmup(teamId, source.teamId);
+						setSaved(next);
+						setContent(next.content);
+						setImporting(false);
+						showSuccess(t("coach.importTeam.done", { team: source.teamName }));
+					}}
+					onClose={() => setImporting(false)}
 				/>
 			)}
 			{open && (

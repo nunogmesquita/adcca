@@ -331,12 +331,13 @@ export interface FunctionDocSave {
 	notes: string;
 }
 
-export interface FunctionDocSource {
+/** A team of the same sport, any season and any coach, whose document this team can import. */
+export interface ImportSource {
 	teamId: string;
 	teamName: string;
-	sport: string;
 	level: string;
 	season: string;
+	coaches: string[];
 }
 
 const functionsUrl = (teamId: string, kind: FunctionDocKind) =>
@@ -371,7 +372,7 @@ export async function saveFunctionDoc(
 export async function fetchFunctionDocSources(
 	teamId: string,
 	kind: FunctionDocKind,
-): Promise<FunctionDocSource[]> {
+): Promise<ImportSource[]> {
 	const response = await authFetch(`${functionsUrl(teamId, kind)}/sources`);
 	return response.json();
 }

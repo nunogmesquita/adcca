@@ -29,20 +29,45 @@ const renderPage = (path = "/") =>
 describe("PlaybookPage", () => {
 	beforeEach(() => vi.clearAllMocks());
 
-	it("offers to start from the template or copy another caderno", async () => {
+	it("offers to start from the template or import another team's caderno", async () => {
 		api.fetchPlaybook.mockResolvedValue(testPlaybook({ exists: false, version: null }));
 		api.fetchPlaybookSources.mockResolvedValue([
-			{ teamId: "old", teamName: "Iniciados A", season: "2025/2026", chapters: 8, moves: 12 },
+			{
+				teamId: "old",
+				teamName: "Iniciados A",
+				level: "INICIADOS",
+				season: "2025/2026",
+				coaches: [],
+			},
 		]);
 		api.copyPlaybook.mockResolvedValue(testPlaybook());
 		renderPage();
 		expect(
 			await screen.findByRole("heading", { name: "Começar o caderno desta equipa" }),
 		).toBeTruthy();
-		await screen.findByRole("option", { name: "Iniciados A 2025/2026: 12 jogadas" });
-		await userEvent.click(screen.getByRole("button", { name: "Copiar" }));
+		await userEvent.click(screen.getByRole("button", { name: "Importar de outra equipa" }));
+		await userEvent.click(await screen.findByRole("radio", { name: /Iniciados A/ }));
+		expect(screen.queryByText(/Substitui/)).toBeNull();
+		await userEvent.click(screen.getByRole("button", { name: "Importar" }));
 		await waitFor(() => expect(api.copyPlaybook).toHaveBeenCalledWith("t1", "old"));
 		expect(await screen.findByRole("heading", { name: "1. Identidade e estratégia" })).toBeTruthy();
+	});
+
+	it("warns that importing replaces a caderno the team already has", async () => {
+		api.fetchPlaybook.mockResolvedValue(testPlaybook());
+		api.fetchPlaybookSources.mockResolvedValue([
+			{
+				teamId: "old",
+				teamName: "Iniciados A",
+				level: "INICIADOS",
+				season: "2025/2026",
+				coaches: [],
+			},
+		]);
+		renderPage();
+		await userEvent.click(await screen.findByRole("button", { name: "Importar de outra equipa" }));
+		await userEvent.click(await screen.findByRole("radio", { name: /Iniciados A/ }));
+		expect(screen.getByText("Substitui o caderno tático desta equipa.")).toBeInTheDocument();
 	});
 
 	it("opens the chapter in the address, and saves when a move is taken out", async () => {

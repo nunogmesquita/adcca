@@ -7,12 +7,12 @@ import {
 	fetchFunctionDocSources,
 	saveFunctionDoc,
 } from "@/api/coachTeams";
-import { Alert, Button, ConfirmDialog, LoadingState } from "@/components/ui";
+import { Alert, Button, ConfirmDialog, LoadingState, showSuccess } from "@/components/ui";
 import { SegmentedControl } from "@/components/ui/SegmentedControl";
 import { t } from "@/i18n";
-import { CopyFunctionDocDialog } from "../components/CopyFunctionDocDialog";
 import { FunctionsEditor } from "../components/FunctionsEditor";
 import { FunctionsPoster } from "../components/FunctionsPoster";
+import { ImportFromTeamDialog } from "../components/ImportFromTeamDialog";
 import { saveProblem, toSaveRequest } from "../functions/functionDoc";
 import { useTeamContext } from "./TeamContext";
 
@@ -105,7 +105,7 @@ export function FunctionsPage() {
 				/>
 				<div className="flex flex-wrap gap-2">
 					<Button variant="outline" onClick={() => setCopying(true)}>
-						{t("coach.functions.copyFrom")}
+						{t("coach.importTeam.open")}
 					</Button>
 					<Button variant="outline" onClick={() => window.print()} disabled={!draft || dirty}>
 						{t("coach.functions.print")}
@@ -152,14 +152,18 @@ export function FunctionsPage() {
 			)}
 
 			{copying && (
-				<CopyFunctionDocDialog
+				<ImportFromTeamDialog
 					loadSources={loadSources}
-					onCopy={async (sourceTeamId) => {
-						const next = await copyFunctionDoc(teamId, kind, sourceTeamId);
+					hint={t("coach.functions.importHint")}
+					replaces={saved?.version != null ? t("coach.functions.importReplaces") : undefined}
+					unsaved={dirty}
+					onImport={async (source) => {
+						const next = await copyFunctionDoc(teamId, kind, source.teamId);
 						setSaved(next);
 						setDraft(next);
-						setJustSaved(true);
+						setJustSaved(false);
 						setCopying(false);
+						showSuccess(t("coach.importTeam.done", { team: source.teamName }));
 					}}
 					onClose={() => setCopying(false)}
 				/>
