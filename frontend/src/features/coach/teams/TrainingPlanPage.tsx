@@ -488,7 +488,7 @@ export function TrainingPlanPage() {
 							hint: "",
 							landscape: false,
 							fileName: `ut-${event.utNumber ?? start.date}`,
-							options: ["diagrams", "handFill", "internalNotes"],
+							options: ["diagrams"],
 							draw: async (sheet, options) => {
 								const pictures = options.diagrams
 									? await Promise.all(
@@ -521,7 +521,6 @@ export function TrainingPlanPage() {
 										principleName: (code) =>
 											referencial?.principles.find((p) => p.code === code)?.name ?? code,
 										diagrams,
-										prevention: sport === FUTSAL ? undefined : [t("coach.print.prevention")],
 									},
 									options,
 								);

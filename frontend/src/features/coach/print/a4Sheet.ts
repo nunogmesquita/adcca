@@ -95,6 +95,4 @@ export function paragraph(
 /** Options the coach picks in the export dialog. */
 export interface SheetOptions {
 	readonly diagrams: boolean;
-	readonly handFill: boolean;
-	readonly internalNotes: boolean;
 }

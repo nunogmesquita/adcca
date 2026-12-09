@@ -47,8 +47,6 @@ interface A4ExportDialogProps {
 
 const OPTION_LABEL = {
 	diagrams: "coach.print.withDiagrams",
-	handFill: "coach.print.withHandFill",
-	internalNotes: "coach.print.withNotes",
 } as const;
 
 /** Picks a planning sheet, its week or month and what goes on it, then downloads or prints the PDF. */
@@ -56,8 +54,6 @@ export function A4ExportDialog({ sheets, onClose }: A4ExportDialogProps) {
 	const [id, setId] = useState(sheets[0]?.id);
 	const [options, setOptions] = useState<SheetOptions>({
 		diagrams: true,
-		handFill: true,
-		internalNotes: false,
 	});
 	const [picked, setPicked] = useState<Record<string, string>>({});
 	const [busy, setBusy] = useState(false);

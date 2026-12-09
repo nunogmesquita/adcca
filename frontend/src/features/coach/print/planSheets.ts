@@ -95,7 +95,7 @@ export function seasonMondays(start: string, end: string): string[] {
  */
 export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 	const { teamId, team, sport, season, plan, calendar, focus, today, suggest } = input;
-	const { settings, events, blackouts, notes } = calendar;
+	const { settings, events, blackouts } = calendar;
 	const week = (monday: string) => weekNumber(settings.trainingStart, monday);
 	const weekLabel = (monday: string) =>
 		`${t("coach.yearPlan.weekLabel", { number: String(week(monday)) })}, ${formatDayMonth(monday)} a ${formatDayMonth(addDays(monday, 6))}`;
@@ -110,7 +110,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 			hint: weekLabel(focusMonday),
 			landscape: true,
 			fileName: `semana-${week(focusMonday)}-${slug(team)}`,
-			options: ["handFill", "internalNotes"],
+			options: [],
 			periods: {
 				label: t("coach.print.pickWeek"),
 				initial: focusMonday,
@@ -120,23 +120,19 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 					fileName: `semana-${week(monday)}-${slug(team)}`,
 				})),
 			},
-			draw: async (sheet, options, picked) => {
+			draw: async (sheet, _options, picked) => {
 				const monday = picked ?? focusMonday;
-				return weekSheet(
-					sheet,
-					{
-						team,
-						sport,
-						season,
-						number: week(monday),
-						monday,
-						events,
-						week: await fetchWeekPlan(teamId, monday),
-						suggest,
-						lastGame: lastResult(events, monday),
-					},
-					options,
-				);
+				return weekSheet(sheet, {
+					team,
+					sport,
+					season,
+					number: week(monday),
+					monday,
+					events,
+					week: await fetchWeekPlan(teamId, monday),
+					suggest,
+					lastGame: lastResult(events, monday),
+				});
 			},
 		},
 		{
@@ -145,7 +141,7 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 			hint: formatMonth(focusMonth, "long"),
 			landscape: true,
 			fileName: `mes-${focusMonth}-${slug(team)}`,
-			options: ["handFill", "internalNotes"],
+			options: [],
 			periods: {
 				label: t("coach.print.pickMonth"),
 				initial: focusMonth,
@@ -155,23 +151,18 @@ export function planSheets(input: PlanSheetsInput): A4SheetChoice[] {
 					fileName: `mes-${month}-${slug(team)}`,
 				})),
 			},
-			draw: (sheet, options, picked) => {
+			draw: (sheet, _options, picked) => {
 				const month = picked ?? focusMonth;
-				return monthSheet(
-					sheet,
-					{
-						team,
-						season,
-						month,
-						seasonStart: settings.trainingStart,
-						events,
-						blackouts,
-						blocks: plan.blocks,
-						game: monthGame(events, month, today),
-						note: notes.find((n) => n.key === month)?.note,
-					},
-					options,
-				);
+				return monthSheet(sheet, {
+					team,
+					season,
+					month,
+					seasonStart: settings.trainingStart,
+					events,
+					blackouts,
+					blocks: plan.blocks,
+					game: monthGame(events, month, today),
+				});
 			},
 		},
 		{

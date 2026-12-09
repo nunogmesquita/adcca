@@ -30,14 +30,14 @@ describe("A4ExportDialog", () => {
 	beforeEach(() => vi.clearAllMocks());
 
 	it("draws the chosen sheet with the options, and downloads it", async () => {
-		const week = choice("week", { options: ["handFill", "internalNotes"] });
+		const week = choice("week", { options: ["diagrams"] });
 		render(<A4ExportDialog sheets={[choice("month"), week]} onClose={vi.fn()} />);
 		await userEvent.click(screen.getByRole("button", { name: "week" }));
 		await userEvent.click(screen.getByRole("button", { name: "Descarregar PDF" }));
 		await waitFor(() => expect(output.downloadPdf).toHaveBeenCalledWith("pdf", "week.pdf"));
 		expect(week.draw).toHaveBeenCalledWith(
 			expect.anything(),
-			expect.objectContaining({ handFill: true, internalNotes: false }),
+			{ diagrams: true },
 			undefined,
 		);
 	});

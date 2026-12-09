@@ -9,13 +9,11 @@ import { blockOn, eventsByDay, isPause, weekNumber } from "../plan/seasonPlan";
 import {
 	type A4Sheet,
 	DARK_RED,
-	LINE,
 	lineHeight,
 	NAVY,
 	PALE,
 	paragraph,
 	RED,
-	type SheetOptions,
 	SOFT,
 	TINT,
 	WHITE,
@@ -43,12 +41,10 @@ export interface MonthSheetData {
 	readonly blocks: readonly TrainingBlock[];
 	/** The month's next game, for "Quando jogamos". */
 	readonly game: TeamEvent | null;
-	/** The month's own note. */
-	readonly note?: string | null;
 }
 
 /** A month on a landscape sheet: the weeks, then when we play. */
-export function monthSheet(sheet: A4Sheet, data: MonthSheetData, options: SheetOptions) {
+export function monthSheet(sheet: A4Sheet, data: MonthSheetData) {
 	const { team, season, month, seasonStart, events, blackouts, blocks, game } = data;
 	const left = sheet.margin;
 	const name = formatMonth(month, "long");
@@ -161,18 +157,11 @@ export function monthSheet(sheet: A4Sheet, data: MonthSheetData, options: SheetO
 		left,
 		bottom + 1,
 	);
-	aside(sheet, left + gridWidth + ASIDE_GAP, top, game, data.note, options);
+	aside(sheet, left + gridWidth + ASIDE_GAP, top, game);
 	sheet.finish(`ADCCA, ${team}, época ${season}`);
 }
 
-function aside(
-	sheet: A4Sheet,
-	x: number,
-	top: number,
-	game: TeamEvent | null,
-	note: string | null | undefined,
-	options: SheetOptions,
-) {
+function aside(sheet: A4Sheet, x: number, top: number, game: TeamEvent | null) {
 	sheet.box(x, top, ASIDE, 14, RED);
 	sheet.text(t("coach.yearPlan.whenWePlay").toUpperCase(), x + 2.5, top + 4.5, {
 		font: "display",
@@ -217,17 +206,5 @@ function aside(
 	} else {
 		sheet.text(t("coach.yearPlan.noGame"), x, y + 2, { size: 9.5, color: SOFT });
 		y += 8;
-	}
-	if (options.internalNotes && note) {
-		y += 2;
-		sheet.text(t("coach.calendar.objectives"), x, y, { font: "bold", size: 10 });
-		y = paragraph(sheet, note, x, y + 5, ASIDE, { size: 9.5 }, 6) + 1;
-	}
-	if (options.handFill) {
-		y += 2;
-		sheet.text(t("coach.print.handNotes"), x, y, { font: "bold", size: 10 });
-		for (let row = 1; row <= 4; row += 1) {
-			sheet.line(x, y + row * 6.5, x + ASIDE, y + row * 6.5, LINE);
-		}
 	}
 }
