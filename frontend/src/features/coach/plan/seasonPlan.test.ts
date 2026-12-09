@@ -1,7 +1,28 @@
 import { describe, expect, it } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { SeasonPlan } from "@/api/coachPlan";
-import { blockOn, mainKind, periodMonths, periodOf, yearRow } from "./seasonPlan";
+import { holiday, training } from "../components/calendarFixtures";
+import { blockOn, dayEntries, mainKind, periodMonths, periodOf, yearRow } from "./seasonPlan";
+
+const game = (
+	overrides: Partial<NonNullable<TeamEvent["game"]>> = {},
+	timeTbd = false,
+): TeamEvent =>
+	({
+		...training("g1", "2026-10-24", 0),
+		type: "GAME",
+		utNumber: null,
+		startsAt: "2026-10-24T16:00:00Z",
+		timeTbd,
+		game: {
+			homeAway: "HOME",
+			opponent: "Cr Candoso",
+			official: true,
+			round: "4",
+			result: { goalsFor: null, goalsAgainst: null },
+			...overrides,
+		},
+	}) as TeamEvent;
 
 const plan: SeasonPlan = {
 	competitiveStart: "2026-10-03",
@@ -55,5 +76,59 @@ describe("seasonPlan", () => {
 			{ period: "COMPETITIVE", months: 2 },
 			{ period: "OFF_SEASON", months: 1 },
 		]);
+	});
+
+	describe("dayEntries", () => {
+		it("says a training's UT number", () => {
+			expect(dayEntries("2026-10-06", [training("t", "2026-10-06", 12)], [])).toMatchObject([
+				{ kind: "TRAINING", lines: ["UT 12"] },
+			]);
+		});
+
+		it("says a game's round, opponent with home or away, and time", () => {
+			expect(dayEntries("2026-10-24", [game()], [])[0]?.lines).toEqual([
+				"4ª J.",
+				"vs Cr Candoso",
+				"17:00",
+			]);
+			expect(
+				dayEntries("2026-10-24", [game({ homeAway: "AWAY", round: null, official: false })], [])[0]
+					?.lines,
+			).toEqual(["Amigável", "@ Cr Candoso", "17:00"]);
+			expect(
+				dayEntries(
+					"2026-10-24",
+					[game({ result: { goalsFor: 4, goalsAgainst: 2 } as never })],
+					[],
+				)[0]?.lines.at(-1),
+			).toBe("4-2");
+			expect(dayEntries("2026-10-24", [game({}, true)], [])[0]?.lines.at(-1)).toBe(
+				"Hora a definir",
+			);
+		});
+
+		it("names other events by their title, or their kind, with the time", () => {
+			const meeting = {
+				...training("m", "2026-10-07", 0),
+				type: "MEETING_PARENTS",
+				utNumber: null,
+			} as TeamEvent;
+			expect(dayEntries("2026-10-07", [meeting], [])[0]?.lines).toEqual(["Reunião pais", "18:00"]);
+			const dinner = { ...meeting, type: "OTHER", title: "Jantar de Natal" } as TeamEvent;
+			expect(dayEntries("2026-10-07", [dinner], [])[0]?.lines[0]).toBe("Jantar de Natal");
+		});
+
+		it("puts a holiday or a pause first, then the events in the order they happen", () => {
+			const late = training("late", "2026-10-05", 2, { startsAt: "2026-10-05T19:00:00Z" });
+			const early = training("early", "2026-10-05", 1);
+			const entries = dayEntries("2026-10-05", [late, early], [holiday]);
+			expect(entries.map((e) => e.kind)).toEqual(["HOLIDAY", "TRAINING", "TRAINING"]);
+			expect(entries[0]).toMatchObject({ lines: ["Feriado"], label: "Implantação da República" });
+			expect(entries[1]?.lines).toEqual(["UT 1"]);
+			const pause = { ...holiday, kind: "TEAM" as const, name: "Pausa letiva" };
+			expect(dayEntries("2026-10-05", [], [pause])).toMatchObject([
+				{ kind: "PAUSE", lines: ["Pausa letiva"] },
+			]);
+		});
 	});
 });

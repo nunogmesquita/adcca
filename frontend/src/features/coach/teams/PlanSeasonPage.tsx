@@ -54,6 +54,7 @@ export function PlanSeasonPage() {
 						plan={plan}
 						events={events}
 						blackouts={blackouts}
+						seasonStart={settings.trainingStart}
 						onSelectDay={(day) => {
 							setFocus(day);
 							navigate("../microciclo");
