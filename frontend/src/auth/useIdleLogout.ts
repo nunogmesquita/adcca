@@ -6,7 +6,7 @@ import { IDLE_WARNING_MS, idleRemainingMs, LAST_ACTIVITY_KEY, recordActivity } f
  * fire it too: route changes, carousels), and API calls never count, so polling cannot keep a
  * session alive. Keyboard scrolling is keydown; wheel and scrollbar drags are wheel/pointerdown.
  */
-const ACTIVITY_EVENTS = ["keydown", "pointerdown", "wheel", "touchstart"] as const;
+export const ACTIVITY_EVENTS = ["keydown", "pointerdown", "wheel", "touchstart"] as const;
 /** Input bursts write the shared timestamp at most this often. */
 const ACTIVITY_THROTTLE_MS = 5_000;
 const TICK_MS = 1_000;
