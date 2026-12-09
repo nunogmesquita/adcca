@@ -1,4 +1,5 @@
 import { cleanup, render, screen, within } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes } from "react-router";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import type { TeamCalendar, TeamEvent } from "@/api/coachCalendar";
@@ -20,7 +21,6 @@ const settings = {
 	defaultEnd: "2027-07-31",
 	configured: true,
 	generatedAt: null,
-	wellnessEnabled: false,
 };
 
 const calendar = (events: TeamEvent[]): TeamCalendar => ({
@@ -112,5 +112,23 @@ describe("TrainingUnitsPage", () => {
 		show();
 
 		expect(await screen.findByText("Ainda não há treinos. Crie-os em Planos.")).toBeInTheDocument();
+	});
+
+	it("puts the ones done and the next ones side by side, a few at a time", async () => {
+		const done = Array.from({ length: 10 }, (_, i) =>
+			training(`d${i}`, `2026-10-0${(i % 9) + 1}`, i + 1),
+		);
+		api.fetchCalendar.mockResolvedValue(calendar(done));
+		show();
+
+		const column = await screen.findByRole("region", { name: /Realizadas/ });
+		expect(within(column).getAllByRole("listitem")).toHaveLength(8);
+		await userEvent.click(within(column).getByRole("button", { name: "Ver mais (2)" }));
+		expect(within(column).getAllByRole("listitem")).toHaveLength(10);
+		expect(
+			within(screen.getByRole("region", { name: /Próximas/ })).getByText(
+				"Não há treinos marcados.",
+			),
+		).toBeInTheDocument();
 	});
 });
