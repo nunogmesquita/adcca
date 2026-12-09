@@ -5,17 +5,20 @@ import { t } from "@/i18n";
 export const EVENT_CLASSES: Record<TeamEventType, string> = {
 	TRAINING: "bg-plan-training-bg text-plan-training-text",
 	GAME: "bg-primary text-white",
-	GAME_ANALYSIS: "bg-status-info-bg text-status-info-text",
+	GAME_ANALYSIS: "bg-plan-analysis-bg text-plan-analysis-text",
 	MEETING_ATHLETES: "bg-status-warning-bg text-status-warning-text",
-	MEETING_PARENTS: "bg-status-warning-bg text-status-warning-text",
+	MEETING_PARENTS: "bg-plan-parents-bg text-plan-parents-text",
 	PHYSICAL_TEST: "bg-status-success-bg text-status-success-text",
 	TOURNAMENT: "bg-primary-dark text-white",
 	RECOVERY: "bg-status-accent-bg text-status-accent-text",
-	OTHER: "bg-status-neutral-bg text-status-neutral-text",
+	OTHER: "bg-plan-other-bg text-plan-other-text",
 };
 
 /** Days the team doesn't train, on every planning sheet. */
 export const PAUSE_CLASSES = "bg-status-neutral-bg text-status-neutral-text";
+
+/** National holidays: nobody trains, so they stand out from a team's own pauses. */
+export const HOLIDAY_CLASSES = "bg-plan-holiday-bg text-plan-holiday-text";
 
 /** "ADCCA x GD Vilar", with the home team first. */
 export function gameTitle(game: Pick<GameDetails, "homeAway" | "opponent">): string {
