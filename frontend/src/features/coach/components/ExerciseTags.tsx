@@ -1,4 +1,5 @@
 import type { ExerciseDetails } from "@/api/coachLibrary";
+import type { PlaySide } from "@/api/coachReferencial";
 import { MultiSelectChips } from "@/components/ui/MultiSelectChips";
 import { t } from "@/i18n";
 import { useReferencial } from "../referencial/useReferencial";
@@ -10,6 +11,8 @@ interface ExerciseTagsProps {
 	/** False for sports without the futsal referencial: nothing is asked. */
 	readonly referencial?: boolean;
 }
+
+const SIDES: readonly PlaySide[] = ["OFFENSIVE", "DEFENSIVE"];
 
 /** What an exercise trains, in the Referencial's words. Fundamentos follow the chosen princípios. */
 export function ExerciseTags({
@@ -45,15 +48,33 @@ export function ExerciseTags({
 	};
 
 	return (
-		<div className="space-y-4 sm:col-span-2">
-			<MultiSelectChips
-				label={t("coach.library.details.principles")}
-				options={referencial.principles.map((p) => p.code)}
-				labelOf={labelOf}
-				selected={details.principles}
-				onChange={choosePrinciples}
-				disabled={disabled}
-			/>
+		<div className="space-y-6 sm:col-span-2">
+			<section className="space-y-2">
+				<h3 className="text-sm font-semibold text-on-surface">
+					{t("coach.library.details.principles")}
+				</h3>
+				<div className="grid gap-4 sm:grid-cols-2">
+					{SIDES.map((side) => {
+						const ofSide = referencial.principles.filter((p) => p.side === side).map((p) => p.code);
+						return (
+							<MultiSelectChips
+								key={side}
+								label={t(`coach.referencial.side.${side}`)}
+								options={ofSide}
+								labelOf={labelOf}
+								selected={details.principles.filter((code) => ofSide.includes(code))}
+								onChange={(codes) =>
+									choosePrinciples([
+										...details.principles.filter((code) => !ofSide.includes(code)),
+										...codes,
+									])
+								}
+								disabled={disabled}
+							/>
+						);
+					})}
+				</div>
+			</section>
 			{fundamentos.length > 0 && (
 				<MultiSelectChips
 					label={t("coach.library.details.fundamentos")}

@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from "@testing-library/react";
+import { cleanup, render, screen, waitFor, within } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { NO_DETAILS } from "@/api/coachLibrary";
@@ -39,6 +39,18 @@ describe("ExerciseTags", () => {
 		expect(screen.getByRole("button", { name: "Contenção" })).toBeTruthy();
 		expect(screen.getByRole("button", { name: "Penetração" })).toBeTruthy();
 		expect(screen.queryByRole("combobox")).toBeNull();
+	});
+
+	it("splits the princípios into offensive and defensive, and a pick keeps the other side's", async () => {
+		const onChange = show({ ...NO_DETAILS, principles: ["D1"] });
+		const offensive = screen.getByRole("group", { name: "Ofensivos" });
+		const defensive = screen.getByRole("group", { name: "Defensivos" });
+		expect(within(offensive).getByRole("button", { name: "Penetração" })).toBeTruthy();
+		expect(within(defensive).getByRole("button", { name: "Contenção" })).toBeTruthy();
+		expect(within(offensive).queryByRole("button", { name: "Contenção" })).toBeNull();
+
+		await userEvent.click(within(offensive).getByRole("button", { name: "Penetração" }));
+		expect(onChange.mock.calls[0]?.[0]).toMatchObject({ principles: ["D1", "O1"] });
 	});
 
 	it("offers the fundamentos of the chosen princípios", () => {
