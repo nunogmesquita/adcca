@@ -33,7 +33,7 @@ describe("MediaLinksPanel", () => {
 	it("says what to do when there are none", () => {
 		show(true, []);
 		expect(
-			screen.getByText("Ainda não há ligações. Cole o link do Google Drive."),
+			screen.getByText("Ainda não há ligações. Cole o link do YouTube ou do Google Drive."),
 		).toBeInTheDocument();
 	});
 

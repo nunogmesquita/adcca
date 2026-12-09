@@ -1,12 +1,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
-	addMedia,
 	fetchEfforts,
 	fetchMedia,
 	type GameEffort,
 	type GameEfforts,
 	type MediaLink,
-	removeMedia,
 	saveEfforts,
 } from "@/api/coachGameExtras";
 import { fetchCallUp } from "@/api/coachGames";
@@ -16,7 +14,6 @@ import { Alert, LoadingState } from "@/components/ui";
 import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { GameEffortPanel } from "../components/GameEffortPanel";
-import { MediaLinksPanel } from "../components/MediaLinksPanel";
 import { GameEventLog } from "../live/components/GameEventLog";
 import { GameReport } from "../live/components/GameReport";
 import { GameStatsView } from "../live/components/GameStatsView";
@@ -171,18 +168,6 @@ export function GameStatsPage() {
 					onSave={async (next) => showEfforts(await saveEfforts(teamId, event.id, next))}
 				/>
 			)}
-			<MediaLinksPanel
-				links={media}
-				isGame
-				onAdd={async (input) => {
-					const created = await addMedia(teamId, event.id, input);
-					setMedia((list) => [...list, created]);
-				}}
-				onRemove={async (id) => {
-					await removeMedia(teamId, event.id, id);
-					setMedia((list) => list.filter((l) => l.id !== id));
-				}}
-			/>
 			<GameEventLog
 				videoKickoff={
 					media.find((m) => m.kickoffOffsetSeconds != null)?.kickoffOffsetSeconds ?? null

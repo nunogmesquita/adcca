@@ -4473,15 +4473,6 @@ export const pt = {
 			side: { US: "Nós", THEM: "Adversário" },
 			map: "Onde recuperámos e perdemos a bola",
 		},
-		video: {
-			hint: "Veja o jogo gravado e registe o que viu. Cada linha fica no minuto certo do jogo.",
-			start: "Começar a registar",
-			half: "Parte",
-			kickoff: "Tempo do apito no vídeo",
-			time: "Tempo no vídeo",
-			needTime: "Indique o apito e o tempo no vídeo.",
-			gameClock: "Minuto do jogo: {{time}}",
-		},
 		yearPlan: {
 			yearTitle: "Macrociclo",
 			seasonTitle: "Competição, objetivos e perguntas",
@@ -4748,7 +4739,9 @@ export const pt = {
 		},
 		media: {
 			title: "Vídeo",
-			empty: "Ainda não há ligações. Cole o link do Google Drive.",
+			empty: "Ainda não há ligações. Cole o link do YouTube ou do Google Drive.",
+			gameHint:
+				"Carregue o vídeo do jogo no YouTube (não listado) ou no Google Drive e cole aqui o link. O início do jogo no vídeo, se o indicar, põe cada lance das estatísticas no minuto certo do vídeo.",
 			url: "Link",
 			label: "Nome",
 			kickoffOffset: "Início do jogo no vídeo",

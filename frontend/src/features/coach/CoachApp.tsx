@@ -29,6 +29,7 @@ import { GameEffortPage } from "@/features/coach/teams/GameEffortPage";
 import { GameLayout } from "@/features/coach/teams/GameLayout";
 import { GameStatsPage } from "@/features/coach/teams/GameStatsPage";
 import { GamesPage } from "@/features/coach/teams/GamesPage";
+import { GameVideoPage } from "@/features/coach/teams/GameVideoPage";
 import { LiveGamePage } from "@/features/coach/teams/LiveGamePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PhysicalPage } from "@/features/coach/teams/PhysicalPage";
@@ -45,7 +46,6 @@ import {
 } from "@/features/coach/teams/TeamFeatureGate";
 import { TrainingPlanPage } from "@/features/coach/teams/TrainingPlanPage";
 import { TrainingUnitsPage } from "@/features/coach/teams/TrainingUnitsPage";
-import { VideoCodingPage } from "@/features/coach/teams/VideoCodingPage";
 import { WarmupPage } from "@/features/coach/teams/WarmupPage";
 import { CoachAlbumPage, CoachGalleryPage } from "@/features/gallery/TeamGalleryRoutes";
 import { ClubsManager } from "@/features/games/components/ClubsManager";
@@ -110,7 +110,7 @@ export function CoachApp() {
 									<Route path="esforco" element={<GameEffortPage />} />
 								</Route>
 								<Route element={<FeatureGate need={(f) => f.video} inGame />}>
-									<Route path="video" element={<VideoCodingPage />} />
+									<Route path="video" element={<GameVideoPage />} />
 								</Route>
 							</Route>
 						</Route>

@@ -216,25 +216,13 @@ describe("GameStatsPage", () => {
 		);
 	});
 
-	it("adds a video link, and then shows each event's time in the video", async () => {
-		extras.addMedia.mockResolvedValue({
-			id: "m1",
-			url: "https://drive.google.com/x",
-			label: "Jogo",
-			kickoffOffsetSeconds: 95,
-		});
+	it("shows each event's time in the game's video, with no video form of its own", async () => {
+		extras.fetchMedia.mockResolvedValue([
+			{ id: "m1", url: "https://youtu.be/x", label: "Jogo", kickoffOffsetSeconds: 95 },
+		]);
 		show();
-		await userEvent.type(await screen.findByLabelText(/Link/), "https://drive.google.com/x");
-		await userEvent.type(screen.getByLabelText(/Início do jogo no vídeo/), "1:35");
-		await userEvent.click(screen.getByRole("button", { name: "Adicionar ligação" }));
-		await waitFor(() =>
-			expect(extras.addMedia).toHaveBeenCalledWith("t1", "g1", {
-				url: "https://drive.google.com/x",
-				label: null,
-				kickoffOffsetSeconds: 95,
-			}),
-		);
 		// A goal at 1:40 of the first half is at 95 + 100 = 195 s, 3:15, in the video.
 		expect(await screen.findByText(/\[Vídeo 3:15\]/)).toBeInTheDocument();
+		expect(screen.queryByRole("button", { name: "Adicionar ligação" })).toBeNull();
 	});
 });

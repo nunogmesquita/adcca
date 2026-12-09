@@ -153,9 +153,7 @@ afterEach(cleanup);
 describe("GameLayout", () => {
 	it("heads the game with the opponent, the day, the score and the two tabs", async () => {
 		show("/jogos/g1/convocatoria");
-		expect(
-			await screen.findByRole("heading", { name: "ADCCA vs Académico" }),
-		).toBeInTheDocument();
+		expect(await screen.findByRole("heading", { name: "ADCCA vs Académico" })).toBeInTheDocument();
 		// The same line is also on the printable call-up, outside the page.
 		expect(screen.getAllByText(/sábado, 17 de outubro · 10:00 · Pavilhão/).length).toBeGreaterThan(
 			0,
