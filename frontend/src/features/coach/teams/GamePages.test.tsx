@@ -72,7 +72,6 @@ const calendar: TeamCalendar = {
 		defaultEnd: "2027-07-31",
 		configured: true,
 		generatedAt: null,
-		wellnessEnabled: false,
 	},
 	events: [event],
 	blackouts: [],

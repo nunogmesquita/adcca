@@ -38,7 +38,6 @@ const settings = (configured: boolean) => ({
 	defaultEnd: "2027-07-31",
 	configured,
 	generatedAt: null,
-	wellnessEnabled: false,
 });
 
 const calendar = (configured = true, events = [training("a", "2026-10-13", 1)]): TeamCalendar => ({

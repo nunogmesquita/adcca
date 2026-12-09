@@ -82,7 +82,6 @@ const settings = {
 	defaultEnd: "2027-07-31",
 	configured: true,
 	generatedAt: null,
-	wellnessEnabled: false,
 };
 
 const calendar = (events: TeamEvent[]): TeamCalendar => ({
