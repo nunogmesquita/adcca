@@ -8,6 +8,10 @@ import pt.adcca.model.enums.AgeBand
 @Suppress("MagicNumber") // The minutes of each block are the content here.
 object WarmupDefaults {
 
+    /** Field players and goalkeepers do it together, so both tracks hold the same block. */
+    private val SHARED_OPPOSITION =
+        WarmupBlock("Oposição", "2x1+GR, depois 3x2+GR, com remates reais e recarga. Curto e intenso", 5, joined = true)
+
     private val YOUNG = listOf(
         WarmupBlock("Ativar a jogar", "Apanhada com bola ou jogo de lançar, uma bola por criança se possível", 3),
         WarmupBlock(
@@ -30,7 +34,7 @@ object WarmupDefaults {
             6,
         ),
         WarmupBlock("Técnica aberta", "Combinações de passe, rondo 4x1 ou 5x2, remate a partir de combinação", 7),
-        WarmupBlock("Oposição", "2x1+GR, depois 3x2+GR. Curto e intenso", 4, joined = true),
+        SHARED_OPPOSITION,
         WarmupBlock("Potenciar", "3 a 4 acelerações de 10 m, 2 a 3 mudanças de direção", 2),
         WarmupBlock("Final", "Últimos remates e um lembrete de bola parada", 2),
     )
@@ -40,7 +44,7 @@ object WarmupDefaults {
         WarmupBlock("Manuseamento", "Receções nas 4 alturas. Deslocamento em arco sem cruzar os pés", 5),
         WarmupBlock("Figuras", "Cruz, X com deslize, mergulho. Dos dois lados", 4),
         WarmupBlock("Pés e reposição", "Controlo orientado, passes curtos, lançamentos", 3),
-        WarmupBlock("Oposição", "Remates reais com recarga, 1 a 3 defesas seguidas, depois troca", 5, joined = true),
+        SHARED_OPPOSITION,
         WarmupBlock("Curta distância", "1x1 e 2 reposições em 4 segundos", 3),
     )
 
