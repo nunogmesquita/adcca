@@ -6366,7 +6366,7 @@ export const pt = {
 			videoAlt: "{{title}}, vídeo {{n}}",
 			add: "Adicionar",
 			actions: "Mais ações do álbum",
-			edit: "Editar título, data e equipas",
+			edit: "Editar título",
 			delete: "Apagar álbum",
 			deleteTitle: "Apagar este álbum?",
 			deleteMessage:
