@@ -27,8 +27,6 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 type TabLabel =
 	| "coach.games.tabCallUp"
-	| "coach.games.tabFunctions"
-	| "coach.games.tabWarmup"
 	| "coach.games.tabGamePlan"
 	| "coach.games.tabLive"
 	| "coach.games.tabStats"
@@ -37,8 +35,6 @@ type TabLabel =
 
 const TABS: { to: string; label: TabLabel; shows: (features: TeamFeatures) => boolean }[] = [
 	{ to: "convocatoria", label: "coach.games.tabCallUp", shows: () => true },
-	{ to: "funcoes", label: "coach.games.tabFunctions", shows: () => true },
-	{ to: "aquecimento", label: "coach.games.tabWarmup", shows: (f) => f.warmup },
 	{ to: "plano-de-jogo", label: "coach.games.tabGamePlan", shows: (f) => f.playbook },
 	{ to: "ao-vivo", label: "coach.games.tabLive", shows: (f) => f.liveGame },
 	{ to: "estatisticas", label: "coach.games.tabStats", shows: (f) => f.liveGame },

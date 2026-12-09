@@ -1,6 +1,5 @@
 import { useState } from "react";
 import type { CallUpPlayer } from "@/api/coachGames";
-import { Field } from "@/components/form/Field";
 import { Icon } from "@/components/ui";
 import { Alert } from "@/components/ui/Alert";
 import { Badge } from "@/components/ui/Badge";
@@ -20,10 +19,6 @@ import {
 } from "../attendance/callUpDraft";
 import { EmdBadge } from "./EmdBadge";
 import { GuestDialog } from "./GuestDialog";
-
-const KIT_MAX = 120;
-const PLACE_MAX = 160;
-const NOTES_MAX = 1000;
 
 interface CallUpEditorProps {
 	/** False below the age where positions matter. */
@@ -102,53 +97,6 @@ export function CallUpEditor({
 					}
 				/>
 			</div>
-
-			<fieldset className="space-y-3 rounded-lg border border-border p-3">
-				<legend className="px-1 text-sm font-semibold text-on-surface">
-					{t("coach.callUp.meeting")}
-				</legend>
-				<div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-					<Field
-						label={t("coach.callUp.meetingTime")}
-						type="time"
-						value={draft.meetingTime}
-						onChange={(v) => onChange({ ...draft, meetingTime: v })}
-					/>
-					<Field
-						label={t("coach.callUp.meetingPlace")}
-						value={draft.meetingPlace}
-						onChange={(v) => onChange({ ...draft, meetingPlace: v })}
-						maxLength={PLACE_MAX}
-					/>
-					<Field
-						label={t("coach.callUp.max")}
-						type="number"
-						min="1"
-						max="30"
-						value={draft.maxPlayers}
-						onChange={(v) => onChange({ ...draft, maxPlayers: v })}
-					/>
-				</div>
-				<Field
-					label={t("coach.callUp.kit")}
-					value={draft.kit}
-					onChange={(v) => onChange({ ...draft, kit: v })}
-					maxLength={KIT_MAX}
-					placeholder={t("coach.callUp.kitPlaceholder")}
-				/>
-				<label className="block">
-					<span className="text-label mb-1 block text-on-surface-variant">
-						{t("coach.callUp.notes")}
-					</span>
-					<textarea
-						value={draft.notes}
-						maxLength={NOTES_MAX}
-						rows={3}
-						onChange={(e) => onChange({ ...draft, notes: e.target.value })}
-						className="form-input resize-y"
-					/>
-				</label>
-			</fieldset>
 
 			{adding && (
 				<GuestDialog

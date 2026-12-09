@@ -2,7 +2,6 @@ import { cleanup, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, it } from "vitest";
 import type { TeamEvent } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
-import type { FunctionDoc } from "@/api/coachTeams";
 import { CallUpSheet } from "./CallUpSheet";
 
 afterEach(cleanup);
@@ -82,28 +81,8 @@ const callUp: CallUp = {
 	],
 };
 
-const functions: FunctionDoc = {
-	kind: "GAME",
-	version: 0,
-	override: true,
-	moments: [{ id: "m1", name: "Pré-jogo" }],
-	columns: [
-		{
-			id: "c1",
-			coachId: "c1",
-			name: "Marta",
-			functions: [{ function: "DELEGADO", label: null }],
-			vacant: false,
-		},
-	],
-	cells: { m1: { c1: ["Fichas de jogo"] } },
-	notes: "",
-	updatedAt: null,
-	updatedByName: null,
-} as FunctionDoc;
-
-function show(fn: FunctionDoc | null = functions) {
-	render(<CallUpSheet teamName="Iniciados A" event={event} callUp={callUp} functions={fn} />);
+function show(shown: TeamEvent = event) {
+	render(<CallUpSheet teamName="Iniciados A" event={shown} callUp={callUp} />);
 	return screen.getByRole("article");
 }
 
@@ -128,16 +107,17 @@ describe("CallUpSheet", () => {
 		expect(within(sheet).queryByText("Rui Costa")).not.toBeInTheDocument();
 	});
 
-	it("shows when and where to meet, the kit and the notes in Lisbon time", () => {
+	it("says to meet an hour before the game, in Lisbon time, and nothing about the staff", () => {
 		const sheet = show();
-		expect(within(sheet).getByText(/Encontro às 09:00 em Pavilhão/)).toBeInTheDocument();
-		expect(within(sheet).getByText("Camisola vermelha")).toBeInTheDocument();
-		expect(within(sheet).getByText("Levar água")).toBeInTheDocument();
+		expect(within(sheet).getByText("Às 09:00, uma hora antes do jogo.")).toBeInTheDocument();
+		expect(within(sheet).queryByText("Camisola vermelha")).not.toBeInTheDocument();
+		expect(within(sheet).queryByText("Funções")).not.toBeInTheDocument();
 	});
 
-	it("includes the game's Funções, and leaves the section out when there are none", () => {
-		expect(within(show()).getByText("Fichas de jogo")).toBeInTheDocument();
-		cleanup();
-		expect(within(show(null)).queryByText("Funções")).not.toBeInTheDocument();
+	it("leaves the meeting time open while the game's time is not set", () => {
+		const sheet = show({ ...event, timeTbd: true });
+		expect(
+			within(sheet).getByText("Uma hora antes do jogo, quando a hora for marcada."),
+		).toBeInTheDocument();
 	});
 });

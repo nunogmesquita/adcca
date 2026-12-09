@@ -98,15 +98,11 @@ describe("CallUpEditor", () => {
 		expect(screen.queryByText(/pelo menos 5/)).not.toBeInTheDocument();
 	});
 
-	it("edits the meeting details", async () => {
-		const onChange = vi.fn();
-		render(<Harness initial={base([])} onChange={onChange} />);
-		await userEvent.type(screen.getByLabelText(/Local de encontro/), "Pavilhão");
-		await userEvent.type(screen.getByLabelText(/Equipamento/), "Vermelha");
-		expect(onChange.mock.calls.at(-1)?.[0]).toMatchObject({
-			meetingPlace: "Pavilhão",
-			kit: "Vermelha",
-		});
+	it("asks nothing about the meeting: it is always an hour before the game", () => {
+		render(<Harness initial={base([])} />);
+		expect(screen.queryByText("Encontro")).toBeNull();
+		expect(screen.queryByLabelText(/Hora de encontro/)).toBeNull();
+		expect(screen.queryByLabelText(/Equipamento/)).toBeNull();
 	});
 
 	it("offers guests from the club, without the trial-child choice", async () => {

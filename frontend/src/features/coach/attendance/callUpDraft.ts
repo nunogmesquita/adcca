@@ -1,4 +1,5 @@
 import type { CallUp, CallUpInput, CallUpPlayer } from "@/api/coachGames";
+import { lisbonParts } from "../calendar/calendarDates";
 
 /** A call-up as it is edited: the players, and the fields as text. */
 export interface CallUpDraft {
@@ -11,6 +12,14 @@ export interface CallUpDraft {
 }
 
 export const MIN_FOR_LIVE_GAME = 5;
+
+/** The players meet an hour before the game starts. */
+const MEETING_BEFORE_MS = 60 * 60_000;
+
+/** When the players meet for a game starting at this instant, as "16:00" in Lisbon time. */
+export function meetingTime(startsAt: string): string {
+	return lisbonParts(new Date(Date.parse(startsAt) - MEETING_BEFORE_MS).toISOString()).time;
+}
 
 export function toDraft(callUp: CallUp, lisbonTime: (instant: string) => string): CallUpDraft {
 	return {

@@ -355,16 +355,6 @@ export async function fetchFunctionDoc(
 }
 
 /** Drops a game's own version, so the game uses the team's document again. */
-export async function deleteFunctionOverride(
-	teamId: string,
-	kind: FunctionDocKind,
-	eventId: string,
-): Promise<void> {
-	await authFetch(`${functionsUrl(teamId, kind)}/override?eventId=${eventId}`, {
-		method: "DELETE",
-	});
-}
-
 export async function saveFunctionDoc(
 	teamId: string,
 	kind: FunctionDocKind,

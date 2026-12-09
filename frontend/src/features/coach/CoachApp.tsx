@@ -26,11 +26,9 @@ import { ExerciseLibraryPage } from "@/features/coach/teams/ExerciseLibraryPage"
 import { FunctionsPage } from "@/features/coach/teams/FunctionsPage";
 import { GameCallUpPage } from "@/features/coach/teams/GameCallUpPage";
 import { GameEffortPage } from "@/features/coach/teams/GameEffortPage";
-import { GameFunctionsPage } from "@/features/coach/teams/GameFunctionsPage";
 import { GameLayout } from "@/features/coach/teams/GameLayout";
 import { GameStatsPage } from "@/features/coach/teams/GameStatsPage";
 import { GamesPage } from "@/features/coach/teams/GamesPage";
-import { GameWarmupPage } from "@/features/coach/teams/GameWarmupPage";
 import { LiveGamePage } from "@/features/coach/teams/LiveGamePage";
 import { MinhasEquipasPage } from "@/features/coach/teams/MinhasEquipasPage";
 import { PhysicalPage } from "@/features/coach/teams/PhysicalPage";
@@ -98,10 +96,9 @@ export function CoachApp() {
 							<Route path="jogos/:eventId" element={<GameLayout />}>
 								<Route index element={<Navigate to="convocatoria" replace />} />
 								<Route path="convocatoria" element={<GameCallUpPage />} />
-								<Route path="funcoes" element={<GameFunctionsPage />} />
-								<Route element={<FeatureGate need={(f) => f.warmup} inGame />}>
-									<Route path="aquecimento" element={<GameWarmupPage />} />
-								</Route>
+								{/* Funções and Aquecimento are the team's, not one game's: old links open the call-up. */}
+								<Route path="funcoes" element={<Navigate to="../convocatoria" replace />} />
+								<Route path="aquecimento" element={<Navigate to="../convocatoria" replace />} />
 								<Route element={<FeatureGate need={(f) => f.playbook} inGame />}>
 									<Route path="plano-de-jogo" element={<GamePlanPage />} />
 								</Route>

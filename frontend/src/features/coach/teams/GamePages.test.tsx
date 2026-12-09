@@ -6,7 +6,6 @@ import type { TeamCalendar, TeamEvent } from "@/api/coachCalendar";
 import type { CallUp } from "@/api/coachGames";
 import type { FunctionDoc } from "@/api/coachTeams";
 import { GameCallUpPage } from "./GameCallUpPage";
-import { GameFunctionsPage } from "./GameFunctionsPage";
 import { GameLayout } from "./GameLayout";
 import { TeamProvider } from "./TeamContext";
 
@@ -20,7 +19,6 @@ const att = vi.hoisted(() => ({ fetchGuestCandidates: vi.fn() }));
 const teams = vi.hoisted(() => ({
 	fetchFunctionDoc: vi.fn(),
 	saveFunctionDoc: vi.fn(),
-	deleteFunctionOverride: vi.fn(),
 }));
 vi.mock("@/api/coachCalendar", () => cal);
 vi.mock("@/api/coachGames", () => games);
@@ -134,7 +132,6 @@ function show(path: string) {
 					<Route path="/jogos" element={<p>Lista de jogos</p>} />
 					<Route path="/jogos/:eventId" element={<GameLayout />}>
 						<Route path="convocatoria" element={<GameCallUpPage />} />
-						<Route path="funcoes" element={<GameFunctionsPage />} />
 					</Route>
 				</Routes>
 			</TeamProvider>
@@ -166,7 +163,8 @@ describe("GameLayout", () => {
 		expect(screen.getByText("4 – 2")).toBeInTheDocument();
 		const tabs = screen.getByRole("navigation", { name: "Secções do jogo" });
 		expect(within(tabs).getByRole("link", { name: "Convocatória" })).toBeInTheDocument();
-		expect(within(tabs).getByRole("link", { name: "Funções" })).toBeInTheDocument();
+		expect(within(tabs).queryByRole("link", { name: "Funções" })).toBeNull();
+		expect(within(tabs).queryByRole("link", { name: "Aquecimento" })).toBeNull();
 		expect(screen.getByRole("link", { name: /Voltar aos jogos/ })).toHaveAttribute(
 			"href",
 			"/jogos",
@@ -201,7 +199,7 @@ describe("GameLayout", () => {
 });
 
 describe("GameCallUpPage", () => {
-	it("saves the call-up with the meeting as Lisbon time on the game's day", async () => {
+	it("saves the players called up", async () => {
 		games.saveCallUp.mockImplementation(
 			(_t: string, _e: string, input: { players: { athleteId: string }[] }) =>
 				Promise.resolve(
@@ -216,14 +214,11 @@ describe("GameCallUpPage", () => {
 		);
 		show("/jogos/g1/convocatoria");
 		await userEvent.click(await screen.findByRole("button", { name: "Convocar Ana Reis" }));
-		await userEvent.type(screen.getByLabelText(/Hora de encontro/), "09:30");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar convocatória" }));
 		await waitFor(() => expect(games.saveCallUp).toHaveBeenCalled());
 		const input = games.saveCallUp.mock.calls[0]?.[2];
-		// 09:30 Lisbon on 17 October (summer time) is 08:30 UTC.
 		expect(input).toMatchObject({
 			version: null,
-			meetingTime: "2026-10-17T08:30:00.000Z",
 			players: [{ athleteId: "a", guest: false }],
 		});
 		expect(await screen.findByText("Convocatória guardada")).toBeInTheDocument();
@@ -249,47 +244,5 @@ describe("GameCallUpPage", () => {
 		expect(
 			screen.getByRole("button", { name: "Tirar Rui Costa da convocatória" }),
 		).toBeInTheDocument();
-	});
-
-	it("still shows the call-up when the Funções can't be loaded", async () => {
-		teams.fetchFunctionDoc.mockImplementation(() => Promise.reject(new Error("Sem permissão")));
-		show("/jogos/g1/convocatoria");
-		expect(await screen.findByRole("button", { name: "Convocar Ana Reis" })).toBeInTheDocument();
-	});
-});
-
-describe("GameFunctionsPage", () => {
-	it("starts from the team's version and says that changes stay with this game", async () => {
-		show("/jogos/g1/funcoes");
-		expect(await screen.findByText(/A usar as funções da equipa/)).toBeInTheDocument();
-		expect(teams.fetchFunctionDoc).toHaveBeenCalledWith("t1", "game", "g1");
-		expect(screen.queryByRole("button", { name: "Usar as da equipa" })).not.toBeInTheDocument();
-	});
-
-	it("saves a version for this game only", async () => {
-		teams.saveFunctionDoc.mockResolvedValue(doc({ override: true, version: 0, notes: "Só hoje" }));
-		show("/jogos/g1/funcoes");
-		await userEvent.type(
-			await screen.findByRole("textbox", { name: "Notas adicionais" }),
-			"Só hoje",
-		);
-		await userEvent.click(screen.getByRole("button", { name: "Guardar para este jogo" }));
-		await waitFor(() => expect(teams.saveFunctionDoc).toHaveBeenCalled());
-		expect(teams.saveFunctionDoc.mock.calls[0]?.[0]).toBe("t1");
-		expect(teams.saveFunctionDoc.mock.calls[0]?.[3]).toBe("g1");
-		expect(await screen.findByText(/Versão só para este jogo/)).toBeInTheDocument();
-	});
-
-	it("goes back to the team's version", async () => {
-		teams.fetchFunctionDoc
-			.mockResolvedValueOnce(doc({ override: true, version: 0, notes: "Do jogo" }))
-			.mockResolvedValue(doc());
-		teams.deleteFunctionOverride.mockResolvedValue(undefined);
-		show("/jogos/g1/funcoes");
-		await userEvent.click(await screen.findByRole("button", { name: "Usar as da equipa" }));
-		await waitFor(() =>
-			expect(teams.deleteFunctionOverride).toHaveBeenCalledWith("t1", "game", "g1"),
-		);
-		expect(await screen.findByText(/A usar as funções da equipa/)).toBeInTheDocument();
 	});
 });
