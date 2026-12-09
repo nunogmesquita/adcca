@@ -15,7 +15,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.PlaybookResponse
-import pt.adcca.controller.dto.PlaybookSourceResponse
+import pt.adcca.controller.dto.ImportSourceResponse
 import pt.adcca.controller.dto.SavePlaybookRequest
 import pt.adcca.service.CoachAuthService
 import pt.adcca.service.PlaybookService
@@ -43,7 +43,7 @@ class PlaybookController(
     ): PlaybookResponse = service.save(teamId, me(jwt), request)
 
     @GetMapping("/sources")
-    fun sources(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): List<PlaybookSourceResponse> =
+    fun sources(@AuthenticationPrincipal jwt: Jwt?, @PathVariable teamId: UUID): List<ImportSourceResponse> =
         service.sources(teamId, me(jwt))
 
     @PostMapping("/copy")

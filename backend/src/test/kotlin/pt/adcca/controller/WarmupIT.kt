@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -88,6 +89,33 @@ class WarmupIT : IntegrationTestBase() {
         }
         save(base(team), """{"version":0,"field":[$block,$block]}""").andExpect { status { isOk() } }
         save(base(team), """{"version":0,"field":[]}""").andExpect { status { isConflict() } }
+    }
+
+    @Test
+    fun `imports another team's warm-up, replacing the team's but not a game's own`() {
+        val other = """{"title":"Do outro","minutes":4,"joined":true}"""
+        save(base(young), """{"field":[$other],"goalkeeper":[$other]}""").andExpect { status { isOk() } }
+        save(base(team), """{"field":[$block]}""").andExpect { status { isOk() } }
+        save("${base(team)}?eventId=${game.id}", """{"field":[$block,$block]}""").andExpect { status { isOk() } }
+
+        mvc.get("${base(team)}/sources") { with(coachJwt) }.andExpect {
+            jsonPath("$.length()") { value(1) }
+            jsonPath("$[0].teamName") { value("Benjamins A") }
+            jsonPath("$[0].level") { value("BENJAMINS") }
+        }
+        mvc.post("${base(team)}/copy?from=${young.id}") { with(coachJwt) }.andExpect {
+            status { isOk() }
+            jsonPath("$.content.field[0].title") { value("Do outro") }
+            jsonPath("$.content.goalkeeper[0].joined") { value(true) }
+        }
+        mvc.get("${base(team)}?eventId=${game.id}") { with(coachJwt) }.andExpect {
+            jsonPath("$.content.field.length()") { value(2) }
+        }
+    }
+
+    @Test
+    fun `importing from a team with no warm-up of its own is not found`() {
+        mvc.post("${base(team)}/copy?from=${young.id}") { with(coachJwt) }.andExpect { status { isNotFound() } }
     }
 
     @Test

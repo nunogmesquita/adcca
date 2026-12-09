@@ -4,9 +4,9 @@ import java.util.UUID
 import org.springframework.dao.OptimisticLockingFailureException
 import org.springframework.stereotype.Service
 import org.springframework.transaction.annotation.Transactional
+import pt.adcca.controller.dto.ImportSourceResponse
 import pt.adcca.controller.dto.PlaybookChapterResponse
 import pt.adcca.controller.dto.PlaybookResponse
-import pt.adcca.controller.dto.PlaybookSourceResponse
 import pt.adcca.controller.dto.SavePlaybookRequest
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.ConflictException
@@ -27,6 +27,7 @@ class PlaybookService(
     private val repository: TeamPlaybookRepository,
     private val moveRepository: TacticalMoveRepository,
     private val moveService: TacticalMoveService,
+    private val importSources: ImportSourceService,
 ) {
 
     @Transactional(readOnly = true)
@@ -55,34 +56,34 @@ class PlaybookService(
         return response(team, playbook, content)
     }
 
-    /** The cadernos of the other teams this coach can open, newest season first. */
+    /** The cadernos of the other teams of this sport, any season and any coach, newest season first. */
     @Transactional(readOnly = true)
-    fun sources(teamId: UUID, coachId: UUID): List<PlaybookSourceResponse> {
-        futsalTeam(teamId, coachId)
-        val teamIds = teamRepository.findAccessibleIdsByCoachId(coachId).filter { it != teamId }
-        val teams = teamRepository.findAllById(teamIds).associateBy { it.id!! }
-        return repository.findByTeamIdIn(teamIds).mapNotNull { p ->
-            val team = teams[p.teamId] ?: return@mapNotNull null
-            PlaybookSourceResponse(
-                teamId = p.teamId,
-                teamName = team.name,
-                season = team.activity.season,
-                chapters = p.content.chapters.size,
-                moves = p.content.chapters.sumOf { it.moveIds.size },
-            )
-        }.sortedWith(compareByDescending<PlaybookSourceResponse> { it.season }.thenBy { it.teamName })
+    fun sources(teamId: UUID, coachId: UUID): List<ImportSourceResponse> {
+        val team = futsalTeam(teamId, coachId)
+        return importSources.list(repository.findByTeamIdIn(importSources.candidateIds(team)).map { it.teamId })
     }
 
-    /** Starts this team's caderno as a copy of another one the coach can open; the moves stay shared. */
+    /**
+     * Replaces this team's caderno with a copy of another team's; the moves stay the library's. Moves
+     * deleted from the library since are left out, and the answer says how many.
+     */
     @Transactional
     fun copy(teamId: UUID, coachId: UUID, sourceTeamId: UUID): PlaybookResponse {
         val team = futsalTeam(teamId, coachId)
-        accessibleTeam(sourceTeamId, coachId)
-        if (repository.findByTeamId(teamId) != null) throw ConflictException(Messages.PLAYBOOK_EXISTS)
-        val source = repository.findByTeamId(sourceTeamId) ?: throw NotFoundException(Messages.PLAYBOOK_NOT_FOUND)
-        val content = source.content.copy(title = PlaybookDefaults.title(team.activity.season))
-        val playbook = repository.saveAndFlush(TeamPlaybook(teamId, content, coachId))
-        return response(team, playbook, content)
+        val sourceTeam = importSources.source(team, sourceTeamId)
+        val source = repository.findByTeamId(sourceTeam.id!!) ?: throw NotFoundException(Messages.PLAYBOOK_NOT_FOUND)
+        val referenced = source.content.chapters.flatMap { it.moveIds }.toSet()
+        val existing = moveRepository.findAllById(referenced).mapNotNull { it.id }.toSet()
+        val content = source.content.copy(
+            title = PlaybookDefaults.title(team.activity.season),
+            chapters = source.content.chapters.map { c -> c.copy(moveIds = c.moveIds.filter { it in existing }) },
+        )
+        val playbook = repository.findByTeamId(teamId) ?: TeamPlaybook(teamId, content)
+        playbook.content = content
+        playbook.updatedBy = coachId
+        repository.saveAndFlush(playbook)
+        val dropped = source.content.chapters.sumOf { c -> c.moveIds.count { it !in existing } }
+        return response(team, playbook, content).copy(droppedMoves = dropped)
     }
 
     private fun response(team: Team, playbook: TeamPlaybook?, content: PlaybookContent): PlaybookResponse {

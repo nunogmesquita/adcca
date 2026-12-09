@@ -9,4 +9,6 @@ interface TeamWarmupRepository : JpaRepository<TeamWarmup, UUID> {
     fun findByTeamIdAndEventIdIsNull(teamId: UUID): TeamWarmup?
 
     fun findByEventId(eventId: UUID): TeamWarmup?
+
+    fun findByTeamIdInAndEventIdIsNull(teamIds: Collection<UUID>): List<TeamWarmup>
 }
