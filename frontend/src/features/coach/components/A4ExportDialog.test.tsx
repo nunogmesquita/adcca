@@ -6,8 +6,6 @@ import { A4ExportDialog, type A4SheetChoice } from "./A4ExportDialog";
 const output = vi.hoisted(() => ({
 	downloadPdf: vi.fn(),
 	printPdf: vi.fn(),
-	sharePdf: vi.fn(),
-	canShareFiles: vi.fn(() => false),
 }));
 vi.mock("../print/a4Output", () => output);
 vi.mock("../print/a4Assets", () => ({ a4Assets: vi.fn().mockResolvedValue({}) }));
@@ -40,6 +38,7 @@ describe("A4ExportDialog", () => {
 		expect(week.draw).toHaveBeenCalledWith(
 			expect.anything(),
 			expect.objectContaining({ handFill: true, internalNotes: false }),
+			undefined,
 		);
 	});
 
@@ -56,9 +55,28 @@ describe("A4ExportDialog", () => {
 		expect(await screen.findByText("Sem dados")).toBeTruthy();
 	});
 
-	it("offers sharing only where the device can", () => {
-		output.canShareFiles.mockReturnValue(true);
+	it("makes the sheet for the week the coach picks, not only the one in view", async () => {
+		const week = choice("week", {
+			periods: {
+				label: "Semana",
+				initial: "2026-12-07",
+				choices: [
+					{ value: "2026-11-30", label: "Semana 14", fileName: "semana-14" },
+					{ value: "2026-12-07", label: "Semana 15", fileName: "semana-15" },
+				],
+			},
+		});
+		render(<A4ExportDialog sheets={[week]} onClose={vi.fn()} />);
+		const select = screen.getByRole("combobox", { name: /Semana/ });
+		expect(select).toHaveValue("2026-12-07");
+		await userEvent.selectOptions(select, "2026-11-30");
+		await userEvent.click(screen.getByRole("button", { name: "Descarregar PDF" }));
+		await waitFor(() => expect(output.downloadPdf).toHaveBeenCalledWith("pdf", "semana-14.pdf"));
+		expect(week.draw).toHaveBeenCalledWith(expect.anything(), expect.anything(), "2026-11-30");
+	});
+
+	it("does not offer sharing", () => {
 		render(<A4ExportDialog sheets={[choice("month")]} onClose={vi.fn()} />);
-		expect(screen.getByRole("button", { name: "Partilhar" })).toBeTruthy();
+		expect(screen.queryByRole("button", { name: "Partilhar" })).toBeNull();
 	});
 });
