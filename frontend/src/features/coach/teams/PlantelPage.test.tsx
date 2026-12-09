@@ -12,7 +12,6 @@ vi.mock("@/api/coachAttendance", () => ({
 	fetchAttendanceSummary: () =>
 		Promise.resolve([{ athleteId: "Tomás Ferreira", sessions: 4, attended: 3, percent: 75 }]),
 }));
-vi.mock("./CompetitionCard", () => ({ CompetitionCard: () => <p>Classificação</p> }));
 vi.mock("./AthleteDetailModal", () => ({
 	AthleteDetailModal: ({ athlete }: { athlete: SquadAthlete }) => <p>Detalhe de {athlete.name}</p>,
 }));
@@ -60,14 +59,13 @@ afterEach(() => {
 });
 
 describe("PlantelPage", () => {
-	it("lists the squad by shirt number and shows the standings", async () => {
+	it("lists the squad by shirt number, with no competition on it", async () => {
 		api.fetchSquad.mockResolvedValue([athlete("Rui", 9), athlete("Ana", 3), athlete("Zé", null)]);
 
 		show();
 
 		await screen.findByRole("list");
 		expect(names()).toEqual(["Ana", "Rui", "Zé"]);
-		expect(screen.getByText("Classificação")).toBeInTheDocument();
 	});
 
 	it("can put injured athletes first, or sort by name", async () => {
@@ -95,13 +93,12 @@ describe("PlantelPage", () => {
 		expect(screen.getByText("Detalhe de Rui")).toBeInTheDocument();
 	});
 
-	it("shows only the error, without the standings, when the squad fails to load", async () => {
+	it("shows only the error when the squad fails to load", async () => {
 		api.fetchSquad.mockRejectedValue(new Error("Sem permissão"));
 
 		show();
 
 		expect(await screen.findByRole("alert")).toHaveTextContent("Sem permissão");
-		expect(screen.queryByText("Classificação")).toBeNull();
 		expect(screen.queryByRole("list")).toBeNull();
 	});
 
@@ -122,6 +119,5 @@ describe("PlantelPage", () => {
 		expect(names()).toEqual(["Rita", "Ana"].sort());
 		expect(screen.queryByText("7")).toBeNull();
 		expect(screen.queryByRole("option", { name: /camisola/i })).toBeNull();
-		expect(screen.queryByText("Classificação")).toBeNull();
 	});
 });

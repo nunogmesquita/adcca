@@ -16,6 +16,7 @@ import {
 	toGameDetails,
 	toGameForm,
 } from "../calendar/gameForm";
+import { competitionLabel, resultsLinkFor } from "../competitions";
 import { dayTitle } from "../components/CalendarAgenda";
 import { GameResultFields } from "../components/GameResultFields";
 import { ScoreBadge } from "../components/ScoreBadge";
@@ -73,6 +74,7 @@ export function GameLayout() {
 	if (!event?.game) return <Alert>{error ?? t("coach.team.notFound")}</Alert>;
 
 	const game = event.game;
+	const resultsLink = resultsLinkFor(team.competitions ?? [], game.competitionId);
 	const when = lisbonParts(event.startsAt);
 	const score = scoreLine(game);
 	const result = outcome(game);
@@ -97,6 +99,7 @@ export function GameLayout() {
 				game: toGameDetails(editing, features.setScores),
 			};
 			await updateEvent(teamId, event.id, input);
+			void team.reloadCompetitions?.();
 			setForm(null);
 			setMessage({ ok: true, text: t("coach.games.resultSaved") });
 			await reload();
@@ -138,10 +141,12 @@ export function GameLayout() {
 						<Badge variant="gray">
 							{game.homeAway === "HOME" ? t("coach.games.home") : t("coach.games.away")}
 						</Badge>
-						{game.competition && <span>{game.competition}</span>}
-						{game.official && team.competition?.resultsUrl && (
+						{game.competition && (
+							<span>{competitionLabel({ name: game.competition, phase: game.serie })}</span>
+						)}
+						{game.official && resultsLink && (
 							<a
-								href={team.competition.resultsUrl}
+								href={resultsLink}
 								target="_blank"
 								rel="noopener noreferrer"
 								className="font-medium text-primary hover:underline"

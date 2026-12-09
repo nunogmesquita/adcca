@@ -1,14 +1,19 @@
-import type { ReactNode } from "react";
+import { type ReactNode, useState } from "react";
 import type { GameStatus, HomeAway } from "@/api/coachCalendar";
+import type { TeamCompetition } from "@/api/coachTeams";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
 import { ClubPicker } from "@/features/games/components/ClubPicker";
 import { HOME_VENUE } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { type GameForm, HALF_MINUTES, isMapsUrl } from "../calendar/gameForm";
+import { competitionLabel } from "../competitions";
 
 const NAME_MAX = 120;
 const SHORT_MAX = 30;
+const PHASE_MAX = 60;
+/** The picker's last choice: a competition typed for this game alone. */
+const OTHER = "__other";
 const VENUE_MAX = 160;
 const URL_MAX = 500;
 const STATUSES: readonly GameStatus[] = ["SCHEDULED", "POSTPONED", "CANCELLED"];
@@ -25,8 +30,8 @@ interface GameFieldsProps {
 	readonly showStatus?: boolean;
 	/** Shown between the teams and the rest: where the game's day, time and place go. */
 	readonly children?: ReactNode;
-	/** The team's competition (set in the macrociclo): an official game belongs to it. */
-	readonly competition?: { competitionName: string; serie: number | null } | null;
+	/** The team's competitions, kept on Jogos: an official game picks one, or types a one-off. */
+	readonly competitions?: readonly TeamCompetition[];
 	/** Shown under the club when the form was sent without one. */
 	readonly showProblems?: boolean;
 }
@@ -38,9 +43,15 @@ export function GameFields({
 	live = true,
 	showStatus = false,
 	children,
-	competition = null,
+	competitions = [],
 	showProblems = false,
 }: GameFieldsProps) {
+	// A game saved on an entry since removed keeps its name, as a one-off.
+	const picked = competitions.find((c) => c.id === value.competitionId);
+	const [typing, setTyping] = useState(
+		competitions.length > 0 && !picked && value.competition !== "",
+	);
+	const oneOff = competitions.length === 0 || (!picked && (typing || value.competitionId === ""));
 	const set = <K extends keyof GameForm>(key: K, next: GameForm[K]) =>
 		onChange({ ...value, [key]: next });
 
@@ -141,34 +152,39 @@ export function GameFields({
 			)}
 			{value.official && (
 				<>
-					{competition ? (
-						<Field
-							label={t("coach.games.competition")}
-							value={
-								competition.serie == null
-									? competition.competitionName
-									: `${competition.competitionName} · ${t("coach.games.serie")} ${competition.serie}`
-							}
-							hint={t("coach.games.competitionFromTeam")}
-							editing={false}
-							onChange={() => undefined}
+					{competitions.length > 0 && (
+						<SelectField
+							label={t("coach.competition.pick")}
+							value={oneOff ? OTHER : value.competitionId}
+							onChange={(v) => {
+								setTyping(v === OTHER);
+								onChange({ ...value, competitionId: v === OTHER ? "" : v });
+							}}
+							options={[
+								...competitions.map((c) => ({ value: c.id, label: competitionLabel(c) })),
+								{ value: OTHER, label: t("coach.competition.other") },
+							]}
 						/>
-					) : (
-						<>
-							<p className="text-xs text-text-light">{t("coach.games.competitionMissing")}</p>
+					)}
+					{competitions.length === 0 && (
+						<p className="text-xs text-text-light">{t("coach.competition.none")}</p>
+					)}
+					{oneOff && (
+						<div className="grid grid-cols-1 gap-3 sm:grid-cols-[1fr_12rem]">
 							<Field
 								label={t("coach.games.competition")}
 								value={value.competition}
 								onChange={(v) => set("competition", v)}
 								maxLength={NAME_MAX}
+								hint={competitions.length > 0 ? t("coach.competition.otherHint") : undefined}
 							/>
 							<Field
-								label={t("coach.games.serie")}
+								label={t("coach.competition.phase")}
 								value={value.serie}
 								onChange={(v) => set("serie", v)}
-								maxLength={SHORT_MAX}
+								maxLength={PHASE_MAX}
 							/>
-						</>
+						</div>
 					)}
 					<Field
 						label={t("coach.games.round")}

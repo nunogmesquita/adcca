@@ -2,6 +2,7 @@ import { cleanup, render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { MemoryRouter } from "react-router";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import type { TeamCompetition } from "@/api/coachTeams";
 import type { OpponentClub } from "@/api/opponentClubs";
 import { training } from "./calendarFixtures";
 import { EventDialog } from "./EventDialog";
@@ -34,6 +35,17 @@ async function pickClub(name: string) {
 }
 
 const defaults = { date: "2026-10-13", location: "Pavilhão" };
+
+const league: TeamCompetition = {
+	id: "serie",
+	name: "Campeonato Distrital",
+	phase: "1.ª Série",
+	kind: "LEAGUE",
+	resultsUrl: null,
+	position: null,
+	games: 0,
+	table: null,
+};
 
 function show(props: Partial<React.ComponentProps<typeof EventDialog>> = {}) {
 	const onSave = vi.fn().mockResolvedValue(undefined);
@@ -204,7 +216,8 @@ describe("EventDialog", () => {
 
 	it("asks for the game's details when the event is a game, and sends them", async () => {
 		const { onSave } = show({
-			defaults: { date: "2026-10-17", location: "Pavilhão", competition: "Distrital" },
+			defaults: { date: "2026-10-17", location: "Pavilhão", competitionId: "serie" },
+			competitions: [league],
 		});
 		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
 		await pickClub("Académico");
@@ -215,7 +228,7 @@ describe("EventDialog", () => {
 				game: expect.objectContaining({
 					opponentClubId: "c1",
 					status: "SCHEDULED",
-					competition: "Distrital",
+					competitionId: "serie",
 					halfMinutes: 25,
 					homeAway: "HOME",
 				}),
@@ -223,16 +236,17 @@ describe("EventDialog", () => {
 		);
 	});
 
-	it("makes an official game the team's competition, and a friendly none", async () => {
-		const competition = { competitionName: "Campeonato Distrital", serie: 2 };
-		const { onSave } = show({ competition });
+	it("puts an official game on the picked competition, and a friendly on none", async () => {
+		const { onSave } = show({
+			defaults: { date: "2026-10-17", location: "Pavilhão", competitionId: "serie" },
+			competitions: [league],
+		});
 		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
 		await pickClub("Académico");
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		expect(onSave.mock.calls[0]?.[0].game).toMatchObject({
 			official: true,
-			competition: "Campeonato Distrital",
-			serie: "2",
+			competitionId: "serie",
 		});
 
 		onSave.mockClear();
@@ -240,6 +254,7 @@ describe("EventDialog", () => {
 		await userEvent.click(screen.getByRole("button", { name: "Guardar evento" }));
 		expect(onSave.mock.calls[0]?.[0].game).toMatchObject({
 			official: false,
+			competitionId: null,
 			competition: null,
 			serie: null,
 			round: null,

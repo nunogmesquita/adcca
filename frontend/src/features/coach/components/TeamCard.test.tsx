@@ -18,7 +18,7 @@ const team: MyTeam = {
 		{ weekday: "MONDAY", startTime: "20:15", endTime: "21:15" },
 		{ weekday: "THURSDAY", startTime: "20:15", endTime: "21:15" },
 	],
-	competitionSummary: { competitionName: "Liga", position: 2, points: 18 },
+	competitionSummary: { competitionName: "Liga", phase: "Fase de Campeão", position: 2 },
 };
 
 function show(value: MyTeam) {
@@ -44,7 +44,7 @@ describe("TeamCard", () => {
 		expect(screen.getByText("14 atletas")).toBeInTheDocument();
 		expect(screen.getByText("Seg 20:15–21:15")).toBeInTheDocument();
 		expect(screen.getByText("Qui 20:15–21:15")).toBeInTheDocument();
-		expect(screen.getByText(/2º lugar · 18 pts/)).toBeInTheDocument();
+		expect(screen.getByText("Liga · Fase de Campeão · 2º lugar")).toBeInTheDocument();
 	});
 
 	it("says '1 atleta' for a single athlete", () => {
@@ -57,13 +57,13 @@ describe("TeamCard", () => {
 		show({ ...team, schedule: [], competitionSummary: null });
 
 		expect(screen.queryByRole("listitem")).toBeNull();
-		expect(screen.queryByText(/pts/)).toBeNull();
+		expect(screen.queryByText(/Liga/)).toBeNull();
 	});
 
-	it("shows only the points when the team has no position yet", () => {
-		show({ ...team, competitionSummary: { competitionName: "Liga", position: null, points: 3 } });
+	it("shows only the league when the team has no position yet", () => {
+		show({ ...team, competitionSummary: { competitionName: "Liga", phase: null, position: null } });
 
-		expect(screen.getByText(/^3 pts/)).toBeInTheDocument();
+		expect(screen.getByText("Liga")).toBeInTheDocument();
 		expect(screen.queryByText(/lugar/)).toBeNull();
 	});
 });

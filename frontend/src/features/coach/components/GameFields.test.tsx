@@ -20,6 +20,7 @@ vi.mock("@/api/opponentClubs", () => ({
 	createClub: vi.fn(),
 }));
 
+import type { TeamCompetition } from "@/api/coachTeams";
 import { emptyGameForm, type GameForm } from "../calendar/gameForm";
 import { GameFields } from "./GameFields";
 import { GameResultFields } from "./GameResultFields";
@@ -35,7 +36,7 @@ function Harness({
 	Component?: typeof GameFields;
 	showStatus?: boolean;
 }) {
-	const [value, setValue] = useState(emptyGameForm("Distrital"));
+	const [value, setValue] = useState(emptyGameForm());
 	return (
 		<Component
 			value={value}
@@ -56,9 +57,8 @@ describe("GameFields", () => {
 		expect(screen.queryByLabelText(/Estado/)).toBeNull();
 	});
 
-	it("starts with the team's competition and the usual choices", () => {
+	it("starts with the usual choices", () => {
 		render(<Harness onChange={vi.fn()} />);
-		expect(screen.getByDisplayValue("Distrital")).toBeInTheDocument();
 		expect(screen.getByLabelText(/Tipo de jogo/)).toHaveValue("official");
 		expect(screen.queryByLabelText(/Registar os jogadores/)).toBeNull();
 	});
@@ -125,35 +125,87 @@ describe("GameFields for a team that does not record games live", () => {
 	});
 });
 
-describe("GameFields and the team's competition", () => {
-	const competition = { competitionName: "Campeonato Distrital", serie: 2 };
+const entry = (id: string, name: string, phase: string | null): TeamCompetition => ({
+	id,
+	name,
+	phase,
+	kind: "LEAGUE",
+	resultsUrl: null,
+	position: null,
+	games: 0,
+	table: null,
+});
+const competitions = [
+	entry("serie", "Campeonato Distrital", "1.ª Série"),
+	entry("cup", "Taça AF Braga", null),
+];
 
-	it("shows an official game's competition from the team, not as text to type", () => {
-		render(<GameFields value={emptyGameForm()} onChange={vi.fn()} competition={competition} />);
+function Picker({ start, onChange }: { start: GameForm; onChange: (v: GameForm) => void }) {
+	const [value, setValue] = useState(start);
+	return (
+		<GameFields
+			value={value}
+			competitions={competitions}
+			onChange={(v) => {
+				setValue(v);
+				onChange(v);
+			}}
+		/>
+	);
+}
 
-		expect(screen.getByText("Campeonato Distrital · Série 2")).toBeInTheDocument();
-		expect(screen.queryByRole("textbox", { name: /Competição/ })).toBeNull();
-		expect(screen.getByRole("textbox", { name: /Jornada/ })).toBeInTheDocument();
+describe("GameFields and the team's competitions", () => {
+	it("picks an official game's competition from the team's list", async () => {
+		const onChange = vi.fn();
+		render(<Picker start={emptyGameForm("serie")} onChange={onChange} />);
+
+		const picker = screen.getByRole("combobox", { name: /^Competição/ });
+		expect(picker).toHaveValue("serie");
+		expect(
+			screen.getByRole("option", { name: "Campeonato Distrital · 1.ª Série" }),
+		).toBeInTheDocument();
+		expect(screen.queryByRole("textbox", { name: /^Competição/ })).toBeNull();
+
+		await userEvent.selectOptions(picker, "cup");
+		expect(last(onChange).competitionId).toBe("cup");
 	});
 
-	it("asks for the competition by hand only while the team has none", () => {
+	it("types a one-off under Outra…, belonging to no entry", async () => {
+		const onChange = vi.fn();
+		render(<Picker start={emptyGameForm("serie")} onChange={onChange} />);
+
+		await userEvent.selectOptions(screen.getByRole("combobox", { name: /^Competição/ }), "Outra…");
+		await userEvent.type(screen.getByRole("textbox", { name: /^Competição/ }), "Torneio de Natal");
+
+		expect(last(onChange)).toMatchObject({ competitionId: "", competition: "Torneio de Natal" });
+	});
+
+	it("shows a game whose entry was removed as a one-off with its name", () => {
+		const form = { ...emptyGameForm(), competition: "Liga antiga" };
+		render(<Picker start={form} onChange={vi.fn()} />);
+
+		expect(screen.getByRole("combobox", { name: /^Competição/ })).toHaveValue("__other");
+		expect(screen.getByRole("textbox", { name: /^Competição/ })).toHaveValue("Liga antiga");
+	});
+
+	it("asks for the competition by hand while the team has none", () => {
 		render(<GameFields value={emptyGameForm()} onChange={vi.fn()} />);
 
-		expect(screen.getByText(/A equipa ainda não tem competição/)).toBeInTheDocument();
-		expect(screen.getByRole("textbox", { name: /Competição/ })).toBeInTheDocument();
+		expect(screen.getByText(/Adicione as competições da equipa em Jogos/)).toBeInTheDocument();
+		expect(screen.getByRole("textbox", { name: /^Competição/ })).toBeInTheDocument();
 	});
 
-	it("leaves a friendly with no competition, série or jornada", () => {
+	it("leaves a friendly with no competition, phase or jornada", () => {
 		render(
 			<GameFields
-				value={{ ...emptyGameForm(), official: false }}
+				value={{ ...emptyGameForm("serie"), official: false }}
 				onChange={vi.fn()}
-				competition={competition}
+				competitions={competitions}
 			/>,
 		);
 
-		expect(screen.queryByText("Campeonato Distrital · Série 2")).toBeNull();
+		expect(screen.queryByRole("combobox", { name: /^Competição/ })).toBeNull();
 		expect(screen.queryByRole("textbox", { name: /Jornada/ })).toBeNull();
-		expect(screen.queryByRole("textbox", { name: /Série/ })).toBeNull();
+		expect(screen.queryByRole("textbox", { name: /Fase/ })).toBeNull();
 	});
 });

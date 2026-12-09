@@ -47,6 +47,8 @@ export interface GameDetails {
 	opponentCrestUrl: string | null;
 	status: GameStatus;
 	competition: string | null;
+	/** The team's competition entry it belongs to; null for a friendly or a one-off. */
+	competitionId: string | null;
 	/** False for a friendly. */
 	official: boolean;
 	serie: string | null;
@@ -93,6 +95,8 @@ export interface GameDetailsInput {
 	opponentClubId: string;
 	status: GameStatus;
 	competition: string | null;
+	/** The team's competition entry it belongs to; null for a friendly or a one-off. */
+	competitionId: string | null;
 	official: boolean;
 	serie: string | null;
 	round: string | null;

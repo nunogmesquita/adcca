@@ -22,6 +22,7 @@ const game = (
 	opponentCrestUrl: null,
 	status: "SCHEDULED",
 	competition: "Distrital",
+	competitionId: "league",
 	official: true,
 	serie: null,
 	round: "3",
@@ -45,13 +46,24 @@ const game = (
 });
 
 describe("gameForm", () => {
-	it("starts as an official home game of 25-minute halves, with the team's competition", () => {
-		expect(emptyGameForm("Distrital")).toMatchObject({
+	it("starts as an official home game of 25-minute halves, on the team's competition", () => {
+		expect(emptyGameForm("league")).toMatchObject({
 			homeAway: "HOME",
 			official: true,
 			halfMinutes: "25",
 			recordPlayers: true,
-			competition: "Distrital",
+			competitionId: "league",
+			competition: "",
+		});
+	});
+
+	it("sends a friendly with no competition, whatever was picked before", () => {
+		const form = { ...toGameForm(game()), official: false };
+		expect(toGameDetails(form)).toMatchObject({
+			competitionId: null,
+			competition: null,
+			serie: null,
+			round: null,
 		});
 	});
 
@@ -61,6 +73,7 @@ describe("gameForm", () => {
 			homeAway: "HOME",
 			opponentClubId: "club-1",
 			status: "POSTPONED",
+			competitionId: "league",
 			competition: "Distrital",
 			official: true,
 			serie: null,

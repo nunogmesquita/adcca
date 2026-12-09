@@ -6,6 +6,8 @@ import { CLUB_NAME } from "@/features/games/gameRules";
 import { t } from "@/i18n";
 import { todayIso } from "@/utils/dateUtils";
 import { lisbonParts } from "../calendar/calendarDates";
+import { defaultCompetitionId } from "../competitions";
+import { CompetitionsSection } from "../components/CompetitionsSection";
 import { EventDialog } from "../components/EventDialog";
 import { GameCard } from "../components/GameCard";
 import { useTeamCalendar } from "../hooks/useTeamCalendar";
@@ -13,7 +15,7 @@ import { useTeamContext, useTeamFeatures } from "./TeamContext";
 
 /** The team's games, next ones first and played ones below, newest first. */
 export function GamesPage() {
-	const { teamId, competition: teamCompetition } = useTeamContext();
+	const { teamId, competitions, reloadCompetitions } = useTeamContext();
 	const features = useTeamFeatures();
 	const { calendar, loading, error, reload } = useTeamCalendar(teamId);
 	const [adding, setAdding] = useState(false);
@@ -25,12 +27,12 @@ export function GamesPage() {
 	const games = calendar.events.filter((e) => e.type === "GAME" && e.game);
 	const upcoming = games.filter((e) => lisbonParts(e.startsAt).date >= today);
 	const played = games.filter((e) => lisbonParts(e.startsAt).date < today).reverse();
-	const competition = games.find((e) => e.game?.competition)?.game?.competition ?? null;
 
 	const save = async (input: TeamEventInput) => {
 		await createEvent(teamId, input);
 		setAdding(false);
 		await reload();
+		void reloadCompetitions?.();
 	};
 
 	return (
@@ -45,24 +47,17 @@ export function GamesPage() {
 				</div>
 			</div>
 
-			{teamCompetition && (
-				<p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm text-on-surface">
-					<span className="font-semibold">
-						{teamCompetition.competitionName}
-						{teamCompetition.serie != null &&
-							` · ${t("coach.competition.serie")} ${teamCompetition.serie}`}
-					</span>
-					{teamCompetition.resultsUrl && (
-						<a
-							href={teamCompetition.resultsUrl}
-							target="_blank"
-							rel="noopener noreferrer"
-							className="font-medium text-primary hover:underline"
-						>
-							{t("coach.competition.officialResults")}
-						</a>
-					)}
-				</p>
+			{competitions && (
+				<CompetitionsSection
+					teamId={teamId}
+					competitions={competitions}
+					setScores={features.setScores}
+					onChange={async () => {
+						await reloadCompetitions?.();
+						// A renamed entry renames its games.
+						await reload();
+					}}
+				/>
 			)}
 
 			{games.length === 0 && <EmptyState variant="card" message={t("coach.games.empty")} />}
@@ -88,12 +83,17 @@ export function GamesPage() {
 			{adding && (
 				<EventDialog
 					event={null}
-					defaults={{ date: today, location: null, competition, type: "GAME" }}
+					defaults={{
+						date: today,
+						location: null,
+						competitionId: defaultCompetitionId(competitions ?? [], games),
+						type: "GAME",
+					}}
 					onSave={save}
 					onClose={() => setAdding(false)}
 					liveGame={features.liveGame}
 					setScores={features.setScores}
-					competition={teamCompetition}
+					competitions={competitions}
 				/>
 			)}
 		</div>
