@@ -4694,7 +4694,6 @@ export const pt = {
 			round: "Jornada",
 			halfMinutes: "Duração de cada parte",
 			halfMinutesValue: "{{minutes}} minutos",
-			recordPlayers: "Registar os jogadores",
 			result: "Resultado",
 			goalsFor: "Golos da ADCCA",
 			goalsAgainst: "Golos do adversário",

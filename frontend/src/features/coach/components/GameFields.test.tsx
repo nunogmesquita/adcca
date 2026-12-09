@@ -60,7 +60,7 @@ describe("GameFields", () => {
 		render(<Harness onChange={vi.fn()} />);
 		expect(screen.getByDisplayValue("Distrital")).toBeInTheDocument();
 		expect(screen.getByLabelText(/Tipo de jogo/)).toHaveValue("official");
-		expect(screen.getByLabelText(/Registar os jogadores/)).toBeChecked();
+		expect(screen.queryByLabelText(/Registar os jogadores/)).toBeNull();
 	});
 
 	it("reports what is typed and chosen", async () => {

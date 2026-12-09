@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 import type { GameStatus, HomeAway } from "@/api/coachCalendar";
-import { CheckboxField } from "@/components/form/CheckboxField";
 import { Field } from "@/components/form/Field";
 import { SelectField } from "@/components/form/SelectField";
 import { ClubPicker } from "@/features/games/components/ClubPicker";
@@ -17,7 +16,7 @@ const STATUSES: readonly GameStatus[] = ["SCHEDULED", "POSTPONED", "CANCELLED"];
 interface GameFieldsProps {
 	readonly value: GameForm;
 	readonly onChange: (value: GameForm) => void;
-	/** The half length and the player records belong to games recorded live (futsal). */
+	/** The half length belongs to games recorded live (futsal). */
 	readonly live?: boolean;
 	/**
 	 * Whether the game can be postponed or cancelled here: only one already on the calendar; a new
@@ -32,7 +31,7 @@ interface GameFieldsProps {
 	readonly showProblems?: boolean;
 }
 
-/** What makes a calendar event a game: the opponent, the competition, the half length and whether players are recorded. */
+/** What makes a calendar event a game: the opponent, the competition and the half length. */
 export function GameFields({
 	value,
 	onChange,
@@ -179,15 +178,6 @@ export function GameFields({
 					/>
 				</>
 			)}
-			<div className="flex flex-wrap gap-x-6">
-				{live && (
-					<CheckboxField
-						label={t("coach.games.recordPlayers")}
-						checked={value.recordPlayers}
-						onChange={(v) => set("recordPlayers", v)}
-					/>
-				)}
-			</div>
 		</fieldset>
 	);
 }

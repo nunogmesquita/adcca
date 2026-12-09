@@ -158,7 +158,8 @@ export function toGameDetails(form: GameForm, setScores = false): GameDetailsInp
 		venue: form.homeAway === "AWAY" ? orNull(form.venue) : null,
 		venueMapsUrl: form.homeAway === "AWAY" ? orNull(form.venueMapsUrl) : null,
 		halfMinutes: Number(form.halfMinutes),
-		recordPlayers: form.recordPlayers,
+		// Every game records its players live; the choice to keep only the score is gone.
+		recordPlayers: true,
 		result,
 	};
 }

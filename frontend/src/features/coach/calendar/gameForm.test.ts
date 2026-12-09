@@ -90,6 +90,11 @@ describe("gameForm", () => {
 		});
 	});
 
+	it("always records the players, even for a game that once kept only the score", () => {
+		const form = { ...emptyGameForm(), opponentClubId: "c1", recordPlayers: false };
+		expect(toGameDetails(form).recordPlayers).toBe(true);
+	});
+
 	it("reads whole numbers only", () => {
 		expect(parseCount("3")).toBe(3);
 		expect(parseCount(" 0 ")).toBe(0);
