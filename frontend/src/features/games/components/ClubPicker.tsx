@@ -26,7 +26,8 @@ interface ClubPickerProps {
 
 /**
  * Picks the opponent from the shared clubs list, or creates a new club on the spot. The list is
- * small, so it loads once and filters as the name is typed, ignoring case and accents.
+ * small, so it loads once, shows every club in a scrolling list, and filters as the name is typed,
+ * ignoring case and accents.
  */
 export function ClubPicker({
 	value,
@@ -40,7 +41,7 @@ export function ClubPicker({
 	const [creating, setCreating] = useState(false);
 	const [crestError, setCrestError] = useState<string | null>(null);
 	const all = clubs.data ?? [];
-	const matches = useMemo(() => matchClubs(all, query), [all, query]);
+	const matches = useMemo(() => matchClubs(all, query, all.length), [all, query]);
 	const canCreate = query.trim() !== "" && !hasClub(all, query);
 
 	const pick = (club: OpponentClub) => {
@@ -132,7 +133,7 @@ export function ClubPicker({
 			{(query.trim() !== "" || all.length > 0) && clubs.status === "ready" && (
 				<ul
 					aria-label={t("games.club.search")}
-					className="mt-1 overflow-hidden rounded-lg border border-border"
+					className="mt-1 max-h-80 overflow-y-auto overscroll-contain rounded-lg border border-border"
 				>
 					{matches.map((club) => (
 						<li key={club.id}>
