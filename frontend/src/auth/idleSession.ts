@@ -1,5 +1,5 @@
 /** Signed-in users are signed out after this long without input, in any tab. */
-export const IDLE_TIMEOUT_MS = 30 * 60_000;
+export const IDLE_TIMEOUT_MS = 60 * 60_000;
 /** How long before the idle sign-out the warning dialog appears. */
 export const IDLE_WARNING_MS = 60_000;
 

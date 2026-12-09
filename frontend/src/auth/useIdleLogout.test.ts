@@ -57,9 +57,9 @@ describe("useIdleLogout", () => {
 	it("resets on input, and input during the warning dismisses it", () => {
 		const { result } = renderHook(() => useIdleLogout(true, onExpire));
 
-		advance(20 * MINUTE);
+		advance(IDLE_TIMEOUT_MS - 10 * MINUTE);
 		press();
-		advance(20 * MINUTE);
+		advance(IDLE_TIMEOUT_MS - 10 * MINUTE);
 		expect(onExpire).not.toHaveBeenCalled();
 
 		advance(9.5 * MINUTE);
@@ -68,19 +68,19 @@ describe("useIdleLogout", () => {
 			window.dispatchEvent(new PointerEvent("pointerdown"));
 		});
 		expect(result.current.warningSecondsLeft).toBeNull();
-		advance(29 * MINUTE);
+		advance(IDLE_TIMEOUT_MS - MINUTE);
 		expect(onExpire).not.toHaveBeenCalled();
 	});
 
 	it("ignores mouse movement and scrolling", () => {
 		renderHook(() => useIdleLogout(true, onExpire));
 
-		advance(15 * MINUTE);
+		advance(IDLE_TIMEOUT_MS / 2);
 		act(() => {
 			window.dispatchEvent(new MouseEvent("mousemove"));
 			window.dispatchEvent(new Event("scroll"));
 		});
-		advance(15 * MINUTE);
+		advance(IDLE_TIMEOUT_MS / 2);
 
 		expect(onExpire).toHaveBeenCalledOnce();
 	});
@@ -88,10 +88,10 @@ describe("useIdleLogout", () => {
 	it("stayActive resets the clock", () => {
 		const { result } = renderHook(() => useIdleLogout(true, onExpire));
 
-		advance(29.5 * MINUTE);
+		advance(IDLE_TIMEOUT_MS - MINUTE / 2);
 		act(() => result.current.stayActive());
 		expect(result.current.warningSecondsLeft).toBeNull();
-		advance(29 * MINUTE);
+		advance(IDLE_TIMEOUT_MS - MINUTE);
 
 		expect(onExpire).not.toHaveBeenCalled();
 	});
@@ -120,7 +120,7 @@ describe("useIdleLogout", () => {
 	it("activity in another tab keeps this tab alive and closes its warning", () => {
 		const { result } = renderHook(() => useIdleLogout(true, onExpire));
 
-		advance(29.5 * MINUTE);
+		advance(IDLE_TIMEOUT_MS - MINUTE / 2);
 		expect(result.current.warningSecondsLeft).not.toBeNull();
 
 		act(() => {
@@ -129,7 +129,7 @@ describe("useIdleLogout", () => {
 			window.dispatchEvent(new StorageEvent("storage", { key: LAST_ACTIVITY_KEY }));
 		});
 		expect(result.current.warningSecondsLeft).toBeNull();
-		advance(29 * MINUTE);
+		advance(IDLE_TIMEOUT_MS - MINUTE);
 
 		expect(onExpire).not.toHaveBeenCalled();
 	});
