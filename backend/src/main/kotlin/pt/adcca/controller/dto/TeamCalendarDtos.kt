@@ -16,13 +16,11 @@ data class TeamSeasonSettingsResponse(
     /** False until the coach has confirmed the period once. */
     val configured: Boolean,
     val generatedAt: Instant?,
-    val wellnessEnabled: Boolean,
 )
 
 data class SaveSeasonSettingsRequest(
     val trainingStart: LocalDate? = null,
     val trainingEnd: LocalDate? = null,
-    val wellnessEnabled: Boolean? = null,
 )
 
 data class TeamEventResponse(

@@ -93,7 +93,6 @@ class TeamCalendarService(
         val saved = current ?: TeamSeason(teamId, start, end)
         saved.trainingStart = start
         saved.trainingEnd = end
-        saved.wellnessEnabled = request.wellnessEnabled ?: saved.wellnessEnabled
         seasonRepository.save(saved)
         return settings(team)
     }
@@ -307,7 +306,6 @@ class TeamCalendarService(
             defaultEnd = defaultEnd,
             configured = saved != null,
             generatedAt = saved?.generatedAt,
-            wellnessEnabled = saved?.wellnessEnabled ?: false,
         )
     }
 

@@ -42,7 +42,6 @@ import pt.adcca.repository.ParentRepository
 import pt.adcca.repository.SeasonRepository
 import pt.adcca.repository.TeamEventRepository
 import pt.adcca.repository.TeamRepository
-import pt.adcca.repository.TeamSeasonRepository
 import java.time.Instant
 
 /** Attendance of a training session over HTTP, as a coach of the team. */
@@ -58,7 +57,6 @@ class AttendanceIT : IntegrationTestBase() {
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var eventRepository: TeamEventRepository
     @Autowired private lateinit var injuryRepository: AthleteInjuryRepository
-    @Autowired private lateinit var teamSeasonRepository: TeamSeasonRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
@@ -171,7 +169,7 @@ class AttendanceIT : IntegrationTestBase() {
     }
 
     @Test
-    fun `wellness is kept only when the team switched it on, and needs all four answers`() {
+    fun `wellness is kept only when the training asks it, and needs all four answers`() {
         val body = """{"rows":[{"athleteId":"${ana.id}","status":"PRESENT",
             "wellness":{"sleep":6,"fatigue":3,"stress":2,"soreness":4}}]}"""
         save(training, body).andExpect {
@@ -179,9 +177,15 @@ class AttendanceIT : IntegrationTestBase() {
             jsonPath("$.wellnessEnabled") { value(false) }
             jsonPath("$.rows[?(@.name=='Ana')].wellness") { value(org.hamcrest.Matchers.contains(org.hamcrest.Matchers.nullValue())) }
         }
-        teamSeasonRepository.saveAndFlush(
-            pt.adcca.model.TeamSeason(team.id!!, LocalDate.of(2026, 9, 1), LocalDate.of(2027, 7, 31), wellnessEnabled = true),
-        )
+        mvc.put("${sheet(training)}/wellness") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"enabled":true}"""
+        }.andExpect {
+            status { isOk() }
+            jsonPath("$.wellnessEnabled") { value(true) }
+        }
+        mvc.get(sheet(event(team, TeamEventType.TRAINING, "2026-10-15T17:00:00Z", "2026-10-15T18:30:00Z"))) { with(coachJwt) }.andExpect { jsonPath("$.wellnessEnabled") { value(false) } }
         save(training, body).andExpect {
             jsonPath("$.wellnessEnabled") { value(true) }
             jsonPath("$.rows[?(@.name=='Ana')].wellness.sleep") { value(6) }

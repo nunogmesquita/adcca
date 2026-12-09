@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.RestController
 import pt.adcca.controller.dto.AttendanceSheetResponse
 import pt.adcca.controller.dto.AttendanceSummaryResponse
+import pt.adcca.controller.dto.AttendanceWellnessRequest
 import pt.adcca.controller.dto.GuestCandidateResponse
 import pt.adcca.controller.dto.SaveAttendanceRequest
 import pt.adcca.service.AttendanceService
@@ -44,6 +45,14 @@ class AttendanceController(
         @PathVariable eventId: UUID,
         @Valid @RequestBody request: SaveAttendanceRequest,
     ): AttendanceSheetResponse = service.save(teamId, eventId, me(jwt), request)
+
+    @PutMapping("/calendar/events/{eventId}/attendance/wellness")
+    fun wellness(
+        @AuthenticationPrincipal jwt: Jwt?,
+        @PathVariable teamId: UUID,
+        @PathVariable eventId: UUID,
+        @RequestBody request: AttendanceWellnessRequest,
+    ): AttendanceSheetResponse = service.setWellness(teamId, eventId, me(jwt), request.enabled)
 
     @GetMapping("/attendance/guest-candidates")
     fun guestCandidates(
