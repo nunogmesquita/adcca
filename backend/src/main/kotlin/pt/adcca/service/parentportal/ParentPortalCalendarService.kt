@@ -125,7 +125,10 @@ class ParentPortalCalendarService(
             to.plusDays(1).atStartOfDay(CalendarRules.LISBON).toInstant(),
         ).filter { it.type !in COACH_ONLY && (planned || it.type != TeamEventType.TRAINING) }
         val games = gameDetailsService.responses(events.mapNotNull { it.id })
-        val resultsUrl = competitionRepository.findByTeamIdAndSeason(team.id!!, team.activity.season)?.resultsUrl
+        // A game links to its own competition's results, else to the latest one that has a link.
+        val entries = competitionRepository.findByTeamIdAndSeasonOrderByCreatedAtAsc(team.id!!, team.activity.season)
+        val linkOf = entries.associate { it.id to it.resultsUrl }
+        val latestLink = entries.lastOrNull { it.resultsUrl != null }?.resultsUrl
         val fromEvents = events.map { event ->
             val game = games[event.id]
             Draft(
@@ -140,8 +143,9 @@ class ParentPortalCalendarService(
                         it.opponent,
                         it.homeAway,
                         it.venue,
-                        it.competition,
-                        resultsUrl.takeIf { _ -> it.official },
+                        // The phase too: "Distrital · Fase de Campeão".
+                        it.competition?.let { name -> listOfNotNull(name, it.serie).joinToString(" · ") },
+                        (linkOf[it.competitionId] ?: latestLink).takeIf { _ -> it.official },
                     )
                 },
             )

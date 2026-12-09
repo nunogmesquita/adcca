@@ -10,6 +10,7 @@ import org.springframework.security.test.web.servlet.request.SecurityMockMvcRequ
 import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfigurers.springSecurity
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.ResultActionsDsl
+import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
 import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
@@ -39,6 +40,7 @@ class GameIT : IntegrationTestBase() {
     @Autowired private lateinit var activityRepository: ActivityRepository
     @Autowired private lateinit var teamRepository: TeamRepository
     @Autowired private lateinit var clubRepository: OpponentClubRepository
+    @Autowired private lateinit var competitionRepository: pt.adcca.repository.TeamCompetitionRepository
 
     private lateinit var mvc: MockMvc
     private lateinit var team: Team
@@ -64,6 +66,50 @@ class GameIT : IntegrationTestBase() {
             jsonPath("$.game.competition") { value("Distrital") }
             jsonPath("$.game.homeAway") { value("HOME") }
             jsonPath("$.game.recordPlayers") { value(true) }
+        }
+    }
+
+    @Test
+    fun `an official game belongs to one of the team's competitions, which counts it in its table`() {
+        val competitions = "/api/v1/admin/coaches/my-teams/${team.id}/competitions"
+        val league = Regex("\"id\":\"([^\"]+)\"").find(
+            post(competitions, """{"name":"Distrital","phase":"1.ª Série"}""").andReturn().response.contentAsString,
+        )!!.groupValues[1]
+
+        post(
+            base(team),
+            gameBody("Académico", """"official":true,"competitionId":"$league","result":{"goalsFor":3,"goalsAgainst":1}"""),
+        ).andExpect {
+            status { isCreated() }
+            jsonPath("$.game.competitionId") { value(league) }
+            jsonPath("$.game.competition") { value("Distrital") }
+            jsonPath("$.game.serie") { value("1.ª Série") }
+        }
+        mvc.get(competitions) { with(coachJwt) }.andExpect {
+            jsonPath("$[0].games") { value(1) }
+            jsonPath("$[0].table.wins") { value(1) }
+            jsonPath("$[0].table.goalsFor") { value(3) }
+        }
+
+        // A renamed phase reaches its games; a removed one leaves them their name.
+        put("$competitions/$league", """{"name":"Distrital","phase":"Fase de Campeão"}""").andExpect { status { isOk() } }
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/calendar?from=2026-10-01&to=2026-10-31") { with(coachJwt) }
+            .andExpect { jsonPath("$.events[0].game.serie") { value("Fase de Campeão") } }
+        mvc.delete("$competitions/$league") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        mvc.get("/api/v1/admin/coaches/my-teams/${team.id}/calendar?from=2026-10-01&to=2026-10-31") { with(coachJwt) }
+            .andExpect {
+                jsonPath("$.events[0].game.competition") { value("Distrital") }
+                jsonPath("$.events[0].game.competitionId") { doesNotExist() }
+            }
+    }
+
+    @Test
+    fun `a game cannot belong to another team's competition`() {
+        val other = teamOf("Juvenis A", coachRepository.save(Coach(name = "Game Other")))
+        val theirs = pt.adcca.model.TeamCompetition(team = other, season = "2026/2027", competitionName = "Liga")
+        val saved = competitionRepository.saveAndFlush(theirs)
+        post(base(team), gameBody("Académico", """"official":true,"competitionId":"${saved.id}"""")).andExpect {
+            status { isNotFound() }
         }
     }
 

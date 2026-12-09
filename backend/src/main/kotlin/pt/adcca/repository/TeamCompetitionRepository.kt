@@ -6,11 +6,8 @@ import pt.adcca.model.TeamCompetition
 
 interface TeamCompetitionRepository : JpaRepository<TeamCompetition, UUID> {
 
-    fun findByTeamIdAndSeason(teamId: UUID, season: String): TeamCompetition?
+    /** A team's competitions of [season], in the order they were added. */
+    fun findByTeamIdAndSeasonOrderByCreatedAtAsc(teamId: UUID, season: String): List<TeamCompetition>
 
-    fun findByTeamIdInAndSeason(teamIds: Collection<UUID>, season: String): List<TeamCompetition>
-
-    fun findByTeamId(teamId: UUID): List<TeamCompetition>
-
-    fun deleteByTeamIdAndSeason(teamId: UUID, season: String)
+    fun findByTeamIdInAndSeasonOrderByCreatedAtAsc(teamIds: Collection<UUID>, season: String): List<TeamCompetition>
 }

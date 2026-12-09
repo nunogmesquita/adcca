@@ -12,6 +12,7 @@ import org.springframework.security.test.web.servlet.setup.SecurityMockMvcConfig
 import org.springframework.test.web.servlet.MockMvc
 import org.springframework.test.web.servlet.delete
 import org.springframework.test.web.servlet.get
+import org.springframework.test.web.servlet.post
 import org.springframework.test.web.servlet.put
 import org.springframework.test.web.servlet.setup.DefaultMockMvcBuilder
 import org.springframework.test.web.servlet.setup.MockMvcBuilders
@@ -103,68 +104,63 @@ class CoachMyTeamsIT : IntegrationTestBase() {
     fun `another coach's team is refused`() {
         mvc.get("/api/v1/admin/coaches/my-teams/${otherCoachTeam.id}/squad") { with(coachJwt) }
             .andExpect { status { isForbidden() } }
-        mvc.put("/api/v1/admin/coaches/my-teams/${otherCoachTeam.id}/competition") {
+        mvc.post("/api/v1/admin/coaches/my-teams/${otherCoachTeam.id}/competitions") {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"competitionName":"Liga","serie":1,"position":1,"points":0,"gamesPlayed":3,"wins":0,"draws":0,"losses":1,"goalsFor":8,"goalsAgainst":5,"nextOpponents":["Sporting"]}"""
+            content = """{"name":"Liga"}"""
         }.andExpect { status { isForbidden() } }
     }
 
     @Test
-    fun `competition is saved, read and deleted on the team's own season`() {
-        val path = "/api/v1/admin/coaches/my-teams/${team.id}/competition"
-        mvc.put(path) {
+    fun `a team keeps several competitions, in the order they were added`() {
+        val path = "/api/v1/admin/coaches/my-teams/${team.id}/competitions"
+        fun add(body: String) = mvc.post(path) {
             with(coachJwt)
             contentType = MediaType.APPLICATION_JSON
-            content = """{"competitionName":"Liga","serie":1,"position":1,"points":6,"gamesPlayed":3,"wins":2,"draws":0,"losses":1,"goalsFor":8,"goalsAgainst":5,"nextOpponents":["Sporting"]}"""
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.season") { value(SEASON) }
-            jsonPath("$.points") { value(6) }
+            content = body
         }
+        add("""{"name":"Distrital Iniciados","phase":"1.ª Série","resultsUrl":"https://resultados.fpf.pt/x","position":2}""")
+            .andExpect {
+                status { isCreated() }
+                jsonPath("$.kind") { value("LEAGUE") }
+                jsonPath("$.table.played") { value(0) }
+            }
+        add("""{"name":"Taça AF Braga","kind":"CUP","position":1}""").andExpect {
+            status { isCreated() }
+            jsonPath("$.position") { doesNotExist() }
+            jsonPath("$.table") { doesNotExist() }
+        }
+        val phase = add("""{"name":"Distrital Iniciados","phase":"Fase de Campeão"}""")
+            .andReturn().response.contentAsString.substringAfter("\"id\":\"").substringBefore("\"")
+
         mvc.get(path) { with(coachJwt) }.andExpect {
             status { isOk() }
-            jsonPath("$.competitionName") { value("Liga") }
+            jsonPath("$[*].phase") { value(org.hamcrest.Matchers.contains("1.ª Série", null, "Fase de Campeão")) }
+            jsonPath("$[0].resultsUrl") { value("https://resultados.fpf.pt/x") }
         }
-        mvc.delete(path) { with(coachJwt) }.andExpect { status { isNoContent() } }
-        mvc.get(path) { with(coachJwt) }.andExpect { status { isOk() } }
+        mvc.put("$path/$phase") {
+            with(coachJwt)
+            contentType = MediaType.APPLICATION_JSON
+            content = """{"name":"Distrital Iniciados","phase":"Fase Final"}"""
+        }.andExpect { jsonPath("$.phase") { value("Fase Final") } }
+        mvc.delete("$path/$phase") { with(coachJwt) }.andExpect { status { isNoContent() } }
+        mvc.get(path) { with(coachJwt) }.andExpect { jsonPath("$.length()") { value(2) } }
     }
 
     @Test
-    fun `the competition details are set apart from the standings, with the federation link`() {
-        val base = "/api/v1/admin/coaches/my-teams/${team.id}/competition"
-        mvc.put(base) {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"competitionName":"Liga","serie":1,"position":1,"points":6,"gamesPlayed":3,"wins":2,"draws":0,"losses":1,"goalsFor":8,"goalsAgainst":5,"nextOpponents":[]}"""
-        }.andExpect { status { isOk() } }
-
-        mvc.put("$base/details") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"competitionName":"Campeonato Distrital","serie":2,"resultsUrl":"https://resultados.fpf.pt/x"}"""
-        }.andExpect {
-            status { isOk() }
-            jsonPath("$.competitionName") { value("Campeonato Distrital") }
-            jsonPath("$.serie") { value(2) }
-            jsonPath("$.resultsUrl") { value("https://resultados.fpf.pt/x") }
-            jsonPath("$.points") { value(6) }
+    fun `a competition needs a name, a safe link and a position of 1 or more`() {
+        val path = "/api/v1/admin/coaches/my-teams/${team.id}/competitions"
+        listOf(
+            """{"name":" "}""",
+            """{"name":"Liga","resultsUrl":"javascript:alert(1)"}""",
+            """{"name":"Liga","position":0}""",
+        ).forEach { body ->
+            mvc.post(path) {
+                with(coachJwt)
+                contentType = MediaType.APPLICATION_JSON
+                content = body
+            }.andExpect { status { isBadRequest() } }
         }
-
-        mvc.put("$base/details") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"competitionName":"Liga","resultsUrl":"javascript:alert(1)"}"""
-        }.andExpect { status { isBadRequest() } }
-    }
-
-    @Test
-    fun `competition rejects negative numbers`() {
-        mvc.put("/api/v1/admin/coaches/my-teams/${team.id}/competition") {
-            with(coachJwt)
-            contentType = MediaType.APPLICATION_JSON
-            content = """{"competitionName":"Liga","serie":1,"position":1,"points":-3,"gamesPlayed":3,"wins":0,"draws":0,"losses":1,"goalsFor":8,"goalsAgainst":5,"nextOpponents":["Sporting"]}"""
-        }.andExpect { status { isBadRequest() } }
     }
 
     private fun activity(level: String) = Activity(

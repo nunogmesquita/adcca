@@ -154,7 +154,8 @@ object Messages {
     const val COACH_IN_USE_ACTIVITIES = "é o treinador de %s"
     const val COACH_IN_USE_ORDERS = "tem encomendas de equipamento (%s)"
     const val NON_NEGATIVE = "Não pode ser negativo"
-    const val COMPETITION_OPPONENT_TOO_LONG = "O nome de um adversário não pode ter mais de %d caracteres"
+    const val COMPETITION_POSITION = "A posição tem de ser 1 ou mais"
+    const val COMPETITION_NOT_FOUND = "Esta competição não existe nesta equipa"
 
     // Team
     const val TEAM_NOT_FOUND = "Equipa não encontrada: %s"

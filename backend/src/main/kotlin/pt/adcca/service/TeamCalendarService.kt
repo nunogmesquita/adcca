@@ -258,7 +258,9 @@ class TeamCalendarService(
             val saved = eventRepository.saveAndFlush(event)
             val game = if (saved.type == TeamEventType.GAME) {
                 val setScores = TeamFeatures.of(team).setScores
-                gameDetailsService.response(gameDetailsService.upsert(saved.id!!, request.game, setScores, dateMoved))
+                gameDetailsService.response(
+                    gameDetailsService.upsert(team.id!!, saved.id!!, request.game, setScores, dateMoved),
+                )
             } else {
                 gameDetailsService.remove(saved.id!!)
                 null

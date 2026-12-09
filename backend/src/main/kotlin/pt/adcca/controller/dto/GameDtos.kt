@@ -22,10 +22,13 @@ data class GameDetailsRequest(
     val homeAway: HomeAway? = null,
     /** The club played; its name is copied onto the game. */
     val opponentClubId: UUID? = null,
+    /** One of the team's competitions; its name and phase are copied onto the game. */
+    val competitionId: UUID? = null,
+    /** A one-off competition typed for this game, when [competitionId] is left out. */
     @field:Size(max = 120)
     val competition: String? = null,
     val official: Boolean? = null,
-    @field:Size(max = 30)
+    @field:Size(max = 60)
     val serie: String? = null,
     @field:Size(max = 30)
     val round: String? = null,
@@ -47,6 +50,7 @@ data class GameDetailsResponse(
     val opponentCrestUrl: String?,
     val status: GameStatus,
     val competition: String?,
+    val competitionId: UUID?,
     val official: Boolean,
     val serie: String?,
     val round: String?,

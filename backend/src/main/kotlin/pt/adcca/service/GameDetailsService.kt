@@ -7,17 +7,20 @@ import pt.adcca.controller.dto.GameDetailsResponse
 import pt.adcca.controller.dto.GameResultDto
 import pt.adcca.error.BadRequestException
 import pt.adcca.error.Messages
+import pt.adcca.error.NotFoundException
 import pt.adcca.model.GameDetails
 import pt.adcca.model.OpponentClub
 import pt.adcca.model.SetScore
 import pt.adcca.model.enums.HomeAway
 import pt.adcca.repository.GameDetailsRepository
+import pt.adcca.repository.TeamCompetitionRepository
 
 /** The fixture details of games: opponent, competition, half length, mode and result. */
 @Service
 class GameDetailsService(
     private val repository: GameDetailsRepository,
     private val clubService: OpponentClubService,
+    private val competitionRepository: TeamCompetitionRepository,
 ) {
 
     /**
@@ -27,6 +30,7 @@ class GameDetailsService(
      * A postponed game whose date moved ([dateMoved]) is scheduled again.
      */
     fun upsert(
+        teamId: UUID,
         eventId: UUID,
         request: GameDetailsRequest?,
         setScores: Boolean = false,
@@ -46,13 +50,13 @@ class GameDetailsService(
         details.opponent = club.name
         details.opponentClubId = club.id
         details.status = GameRules.statusAfter(request.status, existing?.status, dateMoved)
-        details.competition = request.competition.clean()
         details.official = request.official ?: details.official
-        details.serie = request.serie.clean()
+        details.applyCompetition(teamId, request)
         details.round = request.round.clean()
         if (!details.official) {
             // A friendly belongs to no competition.
             details.competition = null
+            details.competitionId = null
             details.serie = null
             details.round = null
         }
@@ -61,6 +65,17 @@ class GameDetailsService(
         details.recordPlayers = request.recordPlayers ?: details.recordPlayers
         if (setScores) details.applySets(sets) else details.applyGoals(result)
         return repository.save(details)
+    }
+
+    /** One of the team's competitions, its name and phase copied; or a one-off typed for this game. */
+    private fun GameDetails.applyCompetition(teamId: UUID, request: GameDetailsRequest) {
+        val entry = request.competitionId?.let { id ->
+            competitionRepository.findById(id).orElse(null)?.takeIf { it.team.id == teamId }
+                ?: throw NotFoundException(Messages.COMPETITION_NOT_FOUND)
+        }
+        competitionId = entry?.id
+        competition = entry?.competitionName ?: request.competition.clean()
+        serie = if (entry != null) entry.phase else request.serie.clean()
     }
 
     /** Home is the club's pavilion; away is what was typed, else the opponent's usual pavilion. */
@@ -144,6 +159,7 @@ class GameDetailsService(
             opponentCrestUrl = crestUrl,
             status = status,
             competition = competition,
+            competitionId = competitionId,
             official = official,
             serie = serie,
             round = round,
