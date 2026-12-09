@@ -30,3 +30,30 @@ describe("warmup", () => {
 		expect(moveBlock(content, "field", 0, -1)).toBe(content);
 	});
 });
+
+describe("setBlock on a shared block", () => {
+	const b = (title: string, minutes: number, joined = false) => ({
+		title,
+		text: null,
+		minutes,
+		sourceExerciseId: null,
+		joined,
+	});
+
+	it("gives the other track's shared block at the same minute the same exercise", () => {
+		const content = {
+			field: [b("Ativar", 4), b("Oposição", 4, true)],
+			goalkeeper: [b("Figuras", 4), b("Oposição", 5, true)],
+		};
+		const next = setBlock(content, "field", 1, { ...b("Oposição", 6, true), text: "2x1+GR" });
+		expect(next.goalkeeper[1]).toEqual({ ...b("Oposição", 6, true), text: "2x1+GR" });
+		expect(next.goalkeeper[0]).toEqual(b("Figuras", 4));
+	});
+
+	it("leaves the other track alone when nothing shared lines up", () => {
+		const content = { field: [b("Oposição", 4, true)], goalkeeper: [b("Figuras", 4)] };
+		expect(setBlock(content, "field", 0, b("Oposição", 6, true)).goalkeeper).toEqual([
+			b("Figuras", 4),
+		]);
+	});
+});
