@@ -46,11 +46,12 @@ vi.mock("amazon-cognito-identity-js", () => ({
 }));
 
 function Probe() {
-	const { user, loading, logout } = useAuth();
+	const { user, loading, logout, signedOut } = useAuth();
 	if (loading) return <p>loading</p>;
 	return (
 		<div>
 			<p>{user ? `signed in as ${user.email}` : "signed out"}</p>
+			{signedOut && <p>session ended here</p>}
 			<button type="button" onClick={() => logout()}>
 				logout
 			</button>
@@ -88,10 +89,12 @@ describe("AuthProvider logout", () => {
 		vi.stubGlobal("fetch", fetchMock);
 		renderProvider();
 		expect(await screen.findByText("signed in as admin@adcca.pt")).toBeInTheDocument();
+		expect(screen.queryByText("session ended here")).not.toBeInTheDocument();
 
 		act(() => screen.getByText("logout").click());
 
 		expect(screen.getByText("signed out")).toBeInTheDocument();
+		expect(screen.getByText("session ended here")).toBeInTheDocument();
 		expect(cognito.currentUser.signOut).toHaveBeenCalledWith();
 		expect(fetchMock).toHaveBeenCalledOnce();
 		const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
@@ -306,6 +309,7 @@ describe("AuthProvider across tabs", () => {
 		otherTabSignsOut(JSON.stringify({ reason: null, at: Date.now() }));
 
 		expect(screen.getByText("signed out")).toBeInTheDocument();
+		expect(screen.getByText("session ended here")).toBeInTheDocument();
 		expect(cognito.currentUser.signOut).toHaveBeenCalledOnce();
 		expect(fetch).not.toHaveBeenCalled();
 		expect(replace).not.toHaveBeenCalled();

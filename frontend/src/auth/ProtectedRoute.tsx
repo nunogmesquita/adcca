@@ -10,7 +10,7 @@ interface ProtectedRouteProps {
 }
 
 export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRouteProps>) {
-	const { user, loading } = useAuth();
+	const { user, loading, signedOut } = useAuth();
 	const location = useLocation();
 
 	// Explicit local-dev bypass. Must be opted into via VITE_SKIP_AUTH=true and is
@@ -23,6 +23,8 @@ export function ProtectedRoute({ children, requiredRole }: Readonly<ProtectedRou
 	if (loading) return <PageLoading />;
 
 	if (!user) {
+		// After a sign-out the page belongs to whoever left: the next person starts on their own panel.
+		if (signedOut) return <Navigate to="/login" replace />;
 		// A link from an email to a panel page lands there after signing in.
 		return <Navigate to={loginUrl(undefined, location.pathname + location.search)} replace />;
 	}
