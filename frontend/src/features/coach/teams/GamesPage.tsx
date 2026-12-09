@@ -92,7 +92,6 @@ export function GamesPage() {
 					onClose={() => setAdding(false)}
 					liveGame={features.liveGame}
 					setScores={features.setScores}
-					teamName={teamName}
 					competition={teamCompetition}
 				/>
 			)}

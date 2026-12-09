@@ -103,7 +103,7 @@ export function AdminGameDialog({
 					value={form}
 					onChange={setForm}
 					live={false}
-					teamName="ADCCA"
+					showStatus={Boolean(event?.game)}
 					showProblems={tried}
 				>
 					<div className="grid grid-cols-2 gap-3">

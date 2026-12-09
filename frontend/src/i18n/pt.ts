@@ -4677,7 +4677,6 @@ export const pt = {
 			away: "Fora",
 			vs: "vs {{opponent}}",
 			matchup: "{{home}} vs {{away}}",
-			ourTeam: "A nossa equipa",
 			friendly: "Amigável",
 			kind: "Tipo de jogo",
 			kindOfficial: "Oficial",

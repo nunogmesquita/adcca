@@ -59,8 +59,6 @@ interface EventDialogProps {
 	readonly liveGame?: boolean;
 	/** Whether the team types results set by set (volleyball), so they are kept on save. */
 	readonly setScores?: boolean;
-	/** Our team, shown with the opponent when the event is a game. */
-	readonly teamName?: string;
 	/** The team's competition, which an official game belongs to; set in the macrociclo. */
 	readonly competition?: { competitionName: string; serie: number | null } | null;
 	/** What deleting a game would also delete, so a game with data asks for a typed word. */
@@ -79,7 +77,6 @@ export function EventDialog({
 	eventTypes = EVENT_TYPES,
 	liveGame = true,
 	setScores = false,
-	teamName,
 	competition = null,
 	loadAtStake,
 }: EventDialogProps) {
@@ -234,7 +231,7 @@ export function EventDialog({
 						value={game}
 						onChange={setGame}
 						live={liveGame}
-						teamName={teamName}
+						showStatus={Boolean(event?.game)}
 						competition={competition}
 						showProblems={tried}
 					>

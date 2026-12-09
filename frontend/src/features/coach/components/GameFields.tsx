@@ -19,8 +19,11 @@ interface GameFieldsProps {
 	readonly onChange: (value: GameForm) => void;
 	/** The half length and the player records belong to games recorded live (futsal). */
 	readonly live?: boolean;
-	/** Our team, shown beside the opponent: first when the game is at home, second when away. */
-	readonly teamName?: string;
+	/**
+	 * Whether the game can be postponed or cancelled here: only one already on the calendar; a new
+	 * game is always scheduled.
+	 */
+	readonly showStatus?: boolean;
 	/** Shown between the teams and the rest: where the game's day, time and place go. */
 	readonly children?: ReactNode;
 	/** The team's competition (set in the macrociclo): an official game belongs to it. */
@@ -34,7 +37,7 @@ export function GameFields({
 	value,
 	onChange,
 	live = true,
-	teamName,
+	showStatus = false,
 	children,
 	competition = null,
 	showProblems = false,
@@ -59,17 +62,6 @@ export function GameFields({
 			}
 		/>
 	);
-	const ours = teamName ? (
-		<Field
-			key="ours"
-			label={t("coach.games.ourTeam")}
-			value={teamName}
-			editing={false}
-			onChange={() => undefined}
-		/>
-	) : null;
-	// The home team is listed first, as on the match sheet.
-	const teams = value.homeAway === "HOME" ? [ours, opponent] : [opponent, ours];
 
 	return (
 		<fieldset className="space-y-3 rounded-lg border border-border p-3">
@@ -107,7 +99,7 @@ export function GameFields({
 					/>
 				)}
 			</div>
-			{teams}
+			{opponent}
 			{children}
 			{value.homeAway === "HOME" ? (
 				<Field
@@ -137,12 +129,17 @@ export function GameFields({
 					/>
 				</div>
 			)}
-			<SelectField
-				label={t("games.statusLabel")}
-				value={value.status}
-				onChange={(v) => set("status", v as GameStatus)}
-				options={STATUSES.map((status) => ({ value: status, label: t(`games.status.${status}`) }))}
-			/>
+			{showStatus && (
+				<SelectField
+					label={t("games.statusLabel")}
+					value={value.status}
+					onChange={(v) => set("status", v as GameStatus)}
+					options={STATUSES.map((status) => ({
+						value: status,
+						label: t(`games.status.${status}`),
+					}))}
+				/>
+			)}
 			{value.official && (
 				<>
 					{competition ? (

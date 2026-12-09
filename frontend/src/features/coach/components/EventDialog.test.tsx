@@ -78,18 +78,12 @@ describe("EventDialog", () => {
 		);
 	});
 
-	it("shows our team beside the opponent, first at home and second away", async () => {
-		show({ teamName: "Iniciados A" });
+	it("asks only the opponent, never our own team, and no status for a new game", async () => {
+		show();
 		await userEvent.selectOptions(screen.getAllByRole("combobox")[0] as HTMLElement, "GAME");
-		const order = () =>
-			screen
-				.getAllByText(/^(A nossa equipa|Adversário)/)
-				.map((label) => label.textContent?.replace(/\W*$/, ""));
-		expect(screen.getByText("Iniciados A")).toBeInTheDocument();
-		expect(order()).toEqual(["A nossa equipa", "Adversário"]);
-
-		await userEvent.selectOptions(screen.getByRole("combobox", { name: /Local/ }), "AWAY");
-		expect(order()).toEqual(["Adversário", "A nossa equipa"]);
+		expect(screen.queryByText("A nossa equipa")).toBeNull();
+		expect(screen.getByText(/^Adversário/)).toBeInTheDocument();
+		expect(screen.queryByLabelText(/Estado/)).toBeNull();
 	});
 
 	it("keeps a game to no title, at home in the club's pavilion and away at the opponent's", async () => {

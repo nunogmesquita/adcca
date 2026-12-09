@@ -29,14 +29,17 @@ afterEach(cleanup);
 function Harness({
 	onChange,
 	Component = GameFields,
+	showStatus = true,
 }: {
 	onChange: (v: GameForm) => void;
 	Component?: typeof GameFields;
+	showStatus?: boolean;
 }) {
 	const [value, setValue] = useState(emptyGameForm("Distrital"));
 	return (
 		<Component
 			value={value}
+			showStatus={showStatus}
 			onChange={(v) => {
 				setValue(v);
 				onChange(v);
@@ -48,6 +51,11 @@ function Harness({
 const last = (fn: ReturnType<typeof vi.fn>) => fn.mock.calls.at(-1)?.[0] as GameForm;
 
 describe("GameFields", () => {
+	it("asks no status for a new game, which is always scheduled", () => {
+		render(<Harness onChange={vi.fn()} showStatus={false} />);
+		expect(screen.queryByLabelText(/Estado/)).toBeNull();
+	});
+
 	it("starts with the team's competition and the usual choices", () => {
 		render(<Harness onChange={vi.fn()} />);
 		expect(screen.getByDisplayValue("Distrital")).toBeInTheDocument();
