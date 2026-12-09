@@ -1,5 +1,11 @@
-import type { ExerciseContent, ExerciseInput, UtPart } from "@/api/coachLibrary";
-import { UT_PARTS } from "@/api/coachLibrary";
+import type {
+	ExerciseContent,
+	ExerciseInput,
+	ExerciseMaterial,
+	MaterialItem,
+	UtPart,
+} from "@/api/coachLibrary";
+import { MATERIAL_ITEMS, UT_PARTS } from "@/api/coachLibrary";
 import type {
 	PlanExercise,
 	PlanExerciseInput,
@@ -119,6 +125,23 @@ function exerciseInputs(draft: PlanDraft): PlanExerciseInput[] {
 		sourceVersion: e.sourceVersion,
 		content: toInput(e.content),
 		notDone: e.notDone ?? false,
+	}));
+}
+
+/**
+ * What the training needs, from its exercises: per item, the most any one exercise asks for, since
+ * the same 5 cones serve one exercise after another. In the club's list order.
+ */
+export function planMaterials(draft: Pick<PlanDraft, "exercises">): ExerciseMaterial[] {
+	const most = new Map<MaterialItem, number>();
+	for (const exercise of draft.exercises) {
+		for (const { item, quantity } of exercise.content.materials ?? []) {
+			most.set(item, Math.max(most.get(item) ?? 0, quantity));
+		}
+	}
+	return MATERIAL_ITEMS.filter((item) => most.has(item)).map((item) => ({
+		item,
+		quantity: most.get(item) as number,
 	}));
 }
 

@@ -4,7 +4,7 @@ import { t } from "@/i18n";
 import { lisbonParts } from "../calendar/calendarDates";
 import { dayTitle } from "../components/CalendarAgenda";
 import { exerciseVolume, playersText } from "../library/exerciseForm";
-import { inOrder, type PlanDraft, plannedLoad, volumes } from "../plan/utPlan";
+import { inOrder, type PlanDraft, planMaterials, plannedLoad, volumes } from "../plan/utPlan";
 import { type A4Sheet, INK, lineHeight, paragraph, type SheetOptions, SOFT, TINT } from "./a4Sheet";
 
 const PART = 8;
@@ -93,7 +93,19 @@ export function sessionSheet(sheet: A4Sheet, data: SessionSheetData, options: Sh
 						.join("\n")
 				: draft.objectives;
 		const rows = sheet.lines(text, inner - material - 3, { size: TEXT }, 6);
-		const materialRows = sheet.lines(draft.material, material - 3, { size: TEXT }, 6);
+		const materialText = [
+			...planMaterials(draft).map((m) =>
+				t("coach.plan.materialCount", {
+					count: String(m.quantity),
+					item: t(`coach.library.material.item.${m.item}`),
+				}),
+			),
+			draft.material.trim(),
+		]
+			.filter(Boolean)
+			.join("\n");
+		// Room for the whole list of items, one per line.
+		const materialRows = sheet.lines(materialText, material - 3, { size: TEXT }, 14);
 		const height = Math.max(rows.length, materialRows.length, 2) * lineHeight(TEXT) + 7;
 		const right = left + inner - material;
 		sheet.box(left, y, inner - material, 5, TINT, RULE);
